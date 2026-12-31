@@ -1,4 +1,4 @@
-/// How a bone moves against its parent.
+/// Kind of a bone's movement against its parent.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum RigJointKind {
   /// Not at all.

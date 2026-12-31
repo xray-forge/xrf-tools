@@ -3,7 +3,7 @@ use xrf_gltf::GltfBuilder;
 use xrf_gltf::json::{Index, Mesh, Node, Root, serialize};
 use xrf_hash::ContentKey;
 
-/// What a model's file names after the model itself.
+/// Indices of what a model's file names after the model itself.
 pub(crate) struct ModelKey {
   pub(crate) mesh: Index<Mesh>,
   pub(crate) nodes: [Index<Node>; 2],

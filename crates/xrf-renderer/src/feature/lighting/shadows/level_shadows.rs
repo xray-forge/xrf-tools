@@ -124,8 +124,8 @@ struct CompositionOffer {
   ticket: TimeSliceTicket,
 }
 
-/// What a cascade keeping a static layer offers this frame: the draw of its still casters and trees, and the
-/// composition of its map.
+/// Offer of a cascade keeping a static layer this frame: the draw of its still casters and trees, and the composition
+/// of its map.
 struct SplitOffer {
   draw: Option<CascadeOffer>,
   composition: Option<CompositionOffer>,

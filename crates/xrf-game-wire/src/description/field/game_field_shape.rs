@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::description::field::game_value_description::GameValueDescription;
 
-/// What a field holds. It is written as the member `shape`, with the shape's own members beside it. A parameter of a
-/// script function holds values, never parts.
+/// Shape of a field's contents. It is written as the member `shape`, with the shape's own members beside it. A
+/// parameter of a script function holds values, never parts.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "shape", rename_all = "lowercase")]
 pub enum GameFieldShape {

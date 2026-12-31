@@ -3,7 +3,7 @@ use xrf_ltx_schema::LtxSchema;
 use crate::schema::part_schema::PartSchema;
 use crate::schema::schema_field::SchemaField;
 
-/// Where a model comes from.
+/// Origin of a model.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ModelProvenance {
   /// File the model was made in.

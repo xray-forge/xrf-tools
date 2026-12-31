@@ -17,7 +17,7 @@ pub(crate) struct StaticStagedSector {
   pub records: StaticSectorRecords,
   /// Staging buffers of its geometry.
   pub pages: Vec<StagingBuffer>,
-  /// Its acceleration structures, not built yet; `None` unless `create_structures` made them.
+  /// Acceleration structures of the sector, not built yet; `None` unless `create_structures` made them.
   pub structures: Option<TraceStructures>,
   /// Bytes of its package.
   pub bytes: u64,

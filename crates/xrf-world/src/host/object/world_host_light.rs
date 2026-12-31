@@ -9,7 +9,7 @@ use crate::host::object::world_host_anchor::WorldHostAnchor;
 pub struct WorldHostLight {
   pub key: WorldEffectKey,
   pub anchor: WorldHostAnchor,
-  /// What gives the light, which decides the size of its bulb.
+  /// Source of the light, which decides the size of its bulb.
   pub source: LightSource,
   /// Colour as the engine passes it to the shaders, and range in metres.
   pub color: Vec3,

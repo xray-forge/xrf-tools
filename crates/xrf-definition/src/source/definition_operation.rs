@@ -1,7 +1,7 @@
 use xrf_ltx::LtxKeyOperation;
 
-/// What a line does to its field. A patch applies its lines in this order, so their own order never matters: a field is
-/// cleared before it is set, and a list loses items before it gains any.
+/// Operation of a line on its field. A patch applies its lines in this order, so their own order never matters: a field
+/// is cleared before it is set, and a list loses items before it gains any.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) enum DefinitionOperation {
   /// `!rate`: unset the field, or the part with everything under it.

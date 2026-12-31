@@ -4,7 +4,7 @@ use xrf_definition::DefinitionEntry;
 use crate::clip_set::clip_definition::ClipDefinition;
 use crate::clip_set::clip_set_definition::ClipSetDefinition;
 
-/// How the clips of a glTF file play, read from the definition of a set.
+/// Playback settings of the clips of a glTF file, read from the definition of a set.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ClipSetSource {
   /// Name of the set, empty for the clips of a file that no set describes.
@@ -17,7 +17,7 @@ pub struct ClipSetSource {
   pub(crate) inner_prefixes: Vec<String>,
   /// Keys a second.
   pub rate: f32,
-  /// How a clip plays of which the set says nothing.
+  /// Settings of a clip of which the set says nothing.
   shared: ClipDefinition,
   /// Clips that differ, by their names without the prefix.
   clips: BTreeMap<String, ClipDefinition>,

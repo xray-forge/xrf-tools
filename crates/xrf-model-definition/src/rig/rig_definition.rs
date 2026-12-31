@@ -7,7 +7,7 @@ use crate::schema::part_schema::PartSchema;
 use crate::schema::schema_field::SchemaField;
 use crate::write::definition_text::DefinitionText;
 
-/// What the bones of a skeleton are to physics, to bullets and to clips.
+/// Properties of a skeleton's bones for physics, for bullets and for clips.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RigDefinition {
   pub bones: Vec<RigBone>,

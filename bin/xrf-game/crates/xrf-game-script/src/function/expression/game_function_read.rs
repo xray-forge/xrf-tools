@@ -1,7 +1,7 @@
 use crate::logic::wake::world_read::WorldRead;
 
-/// What the answer of a function depends on, beside the entity it is asked of. It decides whether a rule or a
-/// transition can wait for a condition on it.
+/// Dependency of a function's answer, beside the entity it is asked of. It decides whether a rule or a transition can
+/// wait for a condition on it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum GameFunctionRead {
   /// A part of the world that tells when it changes.

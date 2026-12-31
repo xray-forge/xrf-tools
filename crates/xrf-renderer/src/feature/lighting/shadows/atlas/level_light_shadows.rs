@@ -137,7 +137,7 @@ pub(crate) struct LevelLightShadows {
   sampler: wgpu::Sampler,
   /// Whether a view casts the lights' shadows this frame.
   is_cast: bool,
-  /// What the casting views' casters need of the atlases this frame.
+  /// Needs of the casting views' casters from the atlases this frame.
   needs: LightShadowNeeds,
   allocator: ShadowTileAllocator,
   entries: HashMap<LightKey, LightShadowEntry>,

@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use xrf_cache::{AppCache, AppCacheUsage};
 use xrf_game_console::Pending;
 
-/// What the caches hold on disk, measured again and again on another thread while the Cache panel is open.
+/// Measurement of the caches on disk, repeated on another thread while the Cache panel is open.
 #[derive(Debug, Default)]
 pub(crate) struct GameCacheMeasurement {
   /// Measurement in progress.

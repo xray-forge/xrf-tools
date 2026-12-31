@@ -2,7 +2,7 @@ use xrf_game_serialization::StateSerialize;
 
 use crate::logic::rule::rule_id::RuleId;
 
-/// What a game keeps of one rule.
+/// State that a game keeps of one rule.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, StateSerialize)]
 pub(crate) struct RuleState {
   #[state(required)]

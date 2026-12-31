@@ -3,7 +3,7 @@ use xrf_game_definition::{Definition, DefinitionReference};
 
 use crate::slot::slot_kind::SlotKind;
 
-/// How an item's model shows what is in one of the item's own slots, as a scope on a rifle.
+/// Mount by which an item's model shows what is in one of the item's own slots, as a scope on a rifle.
 ///
 /// The model has a part for it already, which `shown_nodes` names, or the fitted item's own model hangs at a `socket`.
 /// A weapon's first-person model has nodes of the same names.

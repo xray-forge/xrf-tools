@@ -4,7 +4,7 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::state::game_static_data::GameStaticData;
 
-/// What each creature wears in its slots, for weighing hits.
+/// Equipment that each creature wears in its slots, for weighing hits.
 pub(crate) struct GameCreatureEquipment<'a> {
   inventory: Inventory<'a>,
 }

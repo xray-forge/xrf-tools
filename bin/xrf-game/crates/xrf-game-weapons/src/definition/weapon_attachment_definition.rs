@@ -5,7 +5,7 @@ use crate::definition::weapon_attachment_kind::WeaponAttachmentKind;
 use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
 use crate::definition::weapon_sight::WeaponSight;
 
-/// What an item does to the weapon it is fitted in, beside the numbers that its gear modifies.
+/// Effect of an item on the weapon it is fitted in, beside the numbers that its gear modifies.
 #[derive(Clone, Debug, Default, Definition, PartialEq, Serialize)]
 #[definition(kind = WeaponAttachmentKind)]
 pub struct WeaponAttachmentDefinition {

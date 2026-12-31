@@ -87,7 +87,7 @@ pub struct GameState {
   pub(crate) script_callbacks: ScriptCallbacks,
   /// Ticks at which time next wakes rules and state machines, which follow from the definitions and the states.
   pub(crate) logic_timers: LogicTimers,
-  /// What the world's rules and state machines did lately, for tools; nothing in play reads it.
+  /// Record of what the world's rules and state machines did lately, for tools; nothing in play reads it.
   pub logic_trace: LogicTrace,
   /// Threads that step falls in parallel; `None` steps them on the loop's thread, with the same result.
   pub(crate) pool: Option<Arc<ThreadPool>>,

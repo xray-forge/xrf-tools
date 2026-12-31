@@ -17,7 +17,7 @@ pub(crate) struct GameAttackValueReading {
   pub(crate) base: f32,
   /// Value now.
   pub(crate) value: f32,
-  /// What changes the base, in the order it applies: what items and timed effects add, then their factors, then the
+  /// Changes to the base, in the order they apply: what items and timed effects add, then their factors, then the
   /// sources of the attack. A source that changes nothing is left out.
   pub(crate) sources: Vec<GameAttackSourceReading>,
 }

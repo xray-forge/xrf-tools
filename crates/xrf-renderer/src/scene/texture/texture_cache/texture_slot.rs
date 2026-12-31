@@ -21,7 +21,7 @@ pub(super) struct TextureSlot {
   pub(super) scope: String,
   /// Role, which decides its placeholder.
   pub(super) role: TextureRole,
-  /// Which of its mips stay on the GPU: the greatest policy of its requests.
+  /// Policy for the mips that stay on the GPU: the greatest of its requests.
   pub(super) policy: TextureMipPolicy,
   /// Size the views need of it, while it is streamed.
   pub(super) streamed_size: u32,

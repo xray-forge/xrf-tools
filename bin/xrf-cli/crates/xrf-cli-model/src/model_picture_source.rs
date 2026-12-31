@@ -1,6 +1,6 @@
 use xrf_vfs::XrayAsset;
 
-/// Where a picture of a model is.
+/// Place of a model's picture.
 pub(crate) enum ModelPictureSource<'a> {
   /// In the arrays of the model.
   Inside(&'a [u8]),

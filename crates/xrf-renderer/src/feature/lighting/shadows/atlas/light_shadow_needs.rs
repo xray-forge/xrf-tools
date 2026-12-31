@@ -1,4 +1,4 @@
-/// What a scene holds for the local lights' shadows beside what stands still, which decides the atlases it needs.
+/// Needs of a scene for the local lights' shadows beside what stands still, which decide its atlases.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct LightShadowNeeds {
   /// Whether anything sways: trees, or the casters of a drawable kind.

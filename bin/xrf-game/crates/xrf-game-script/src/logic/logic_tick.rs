@@ -12,14 +12,14 @@ use crate::logic::trace::logic_id::LogicId;
 use crate::logic::wake::world_change::WorldChange;
 use crate::logic::wake::world_read::WorldRead;
 
-/// What a tick brings the world's logic, fixed before any of it runs.
+/// Input of the world's logic for one tick, fixed before any of it runs.
 pub(crate) struct LogicTick {
   pub(crate) number: u64,
   /// Simulated time of a tick.
   step: Duration,
-  /// What changed since the last tick.
+  /// Changes since the last tick.
   pub(crate) changes: Vec<WorldChange>,
-  /// Its events, in the order told.
+  /// Events of the tick, in the order told.
   pub(crate) events: Vec<LogicEvent>,
   /// State machines that entered a state in the last tick, or whose subject left the game.
   pub(crate) state_machines: Vec<StateMachineInstanceId>,

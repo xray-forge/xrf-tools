@@ -6,7 +6,7 @@ use crate::definition::weapon_sight_zoom::WeaponSightZoom;
 /// Sight that a firearm is aimed through: its own, or a scope fitted in it.
 #[derive(Clone, Copy, Debug, Definition, PartialEq, Serialize)]
 pub struct WeaponSight {
-  /// How many times larger things look than without the sight. One that zooms magnifies so at most.
+  /// Factor by which things look larger than without the sight. One that zooms magnifies so at most.
   #[field(min = 1)]
   pub magnification: f32,
   /// Zoom of a sight whose magnification the holder changes. Without one it is fixed.

@@ -8,7 +8,7 @@ use crate::read::logic::game_logic_text::GameLogicText;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameRuleListRow {
   pub(crate) name: String,
-  /// What wakes it.
+  /// Trigger that wakes it.
   pub(crate) trigger: String,
   /// Condition as written.
   pub(crate) condition: Option<String>,

@@ -1,4 +1,4 @@
-/// What the check of a text leaves for its caller.
+/// Result of the check of a text, with what it leaves for its caller.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LtxSchemaMatch<'a> {
   /// The text is a value of its type.

@@ -21,7 +21,7 @@ pub(crate) struct ClipKeys {
 }
 
 impl ClipKeys {
-  /// How far from one the length of a rotation key may be.
+  /// Largest difference from one that the length of a rotation key may have.
   const LENGTH_TOLERANCE: f32 = 1e-3;
 
   /// Adds the times of `count` keys, one a frame from the start.

@@ -23,7 +23,7 @@ impl DifficultyImport {
   /// Preset of a game that chooses none (`g_SingleGameDifficulty`).
   const DEFAULT_PRESET: &'static str = "stalker";
 
-  /// Its presets, from the easiest.
+  /// Names of the presets, from the easiest.
   const PRESETS: [&'static str; 4] = ["novice", Self::DEFAULT_PRESET, "veteran", "master"];
 
   /// Start of the name of each level's section of the player's immunities, before the name of its preset.

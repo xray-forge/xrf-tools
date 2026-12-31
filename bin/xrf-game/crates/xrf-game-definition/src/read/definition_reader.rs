@@ -25,7 +25,7 @@ pub struct DefinitionReader<'a> {
   entry: &'a DefinitionEntry,
   /// Path of the part being read, empty at the definition itself.
   path: String,
-  /// What conditions may name; `None` for a kind that holds none.
+  /// Names that conditions may use; `None` for a kind that holds none.
   scope: Option<ExpressionScope<'a>>,
   issues: &'a mut DefinitionIssues,
   references: &'a mut Vec<DefinitionReferenceUse>,

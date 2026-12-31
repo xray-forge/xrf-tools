@@ -3,7 +3,7 @@ use xrf_game_volumes::VolumeEvent;
 
 use crate::logic::logic_event::LogicEvent;
 
-/// What changed in the game for the world's logic, beside the facts and states it reads itself.
+/// Changes in the game for the world's logic, beside the facts and states it reads itself.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct LogicChanges<'t> {
   /// Items that changed holder since the logic last ran.

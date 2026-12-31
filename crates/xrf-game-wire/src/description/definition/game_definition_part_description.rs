@@ -10,7 +10,7 @@ pub struct GameDefinitionPartDescription {
   /// Path of each field that holds the part (`fire`), with 1 for the number of a record and `name` for the name of a
   /// part of a map. The first names the part. The definition itself has one empty path.
   pub paths: Vec<String>,
-  /// How the field of the first path holds it.
+  /// Container in which the field of the first path holds it.
   pub container: GamePartContainer,
   /// Meaning of the definition or the part.
   pub about: String,

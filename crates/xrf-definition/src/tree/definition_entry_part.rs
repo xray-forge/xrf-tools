@@ -5,7 +5,7 @@ use crate::issue::definition_location::DefinitionLocation;
 pub(crate) struct DefinitionEntryPart {
   /// Index in the load order of the layer that wrote it.
   pub(crate) layer: usize,
-  /// Its place among the parts of the definition, in the order written.
+  /// Position among the parts of the definition, in the order written.
   pub(crate) place: usize,
   pub(crate) location: DefinitionLocation,
 }

@@ -36,9 +36,9 @@ pub struct ProjectileDefinition {
   /// Power of a blast's hit from which it goes off at once; without it, no blast sets it off.
   #[field(above = 0)]
   pub detonation_power: Option<f32>,
-  /// What it takes with it over its whole flight; without it, nothing.
+  /// Trail it takes with it over its whole flight; without it, none.
   pub trail: Option<ProjectileTrail>,
-  /// What ends its flight. It has a time, a contact or both.
+  /// Fuse that ends its flight. It has a time, a contact or both.
   pub fuse: ProjectileFuse,
   /// Engine that drives it; without it, it flies by its throw alone.
   pub engine: Option<ProjectileEngine>,

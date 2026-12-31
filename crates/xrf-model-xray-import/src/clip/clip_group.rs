@@ -19,7 +19,7 @@ impl ClipGroup {
   const NAME_LIMIT: usize = 64;
   /// Last word of a group that holds what no other of its level does. It alone may pass [`Self::LIMIT`].
   const REST: &'static str = "other";
-  /// What stands between the words of a name.
+  /// Separator between the words of a name.
   const SEPARATOR: char = '_';
 
   /// Splits the motions of a bank, given by their names, into groups.

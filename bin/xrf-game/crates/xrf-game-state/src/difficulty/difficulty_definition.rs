@@ -11,6 +11,6 @@ use crate::difficulty::difficulty_preset::DifficultyPreset;
 pub struct DifficultyDefinition {
   /// Preset of a game that chooses none.
   pub default: String,
-  /// Its presets by name, each with its values, in the order a menu lists them.
+  /// Presets by name, each with its values, in the order a menu lists them.
   pub presets: OrderedMap<String, DifficultyPreset>,
 }

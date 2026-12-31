@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, ShaderAtomicU32, StorageAr
 
 use crate::feature::lighting::lights::lights_uniform::LightsUniform;
 
-/// What the light tile list pass reads and writes: the frame's depth, each cluster's count of lights, and the list.
+/// Parameters of the light tile list pass: the frame's depth, each cluster's count of lights, and the list.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct LightTileListParameters {

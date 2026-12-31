@@ -4,7 +4,7 @@ use xrf_collections::BTreeMap;
 
 use crate::stats::app_cache_store_usage::AppCacheStoreUsage;
 
-/// What the caches hold on disk, measured by `AppCache::measure`.
+/// Disk usage of the caches, measured by `AppCache::measure`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AppCacheUsage {
   /// Usage of each client with a directory, by its name.

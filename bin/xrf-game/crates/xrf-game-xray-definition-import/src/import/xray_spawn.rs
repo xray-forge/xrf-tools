@@ -5,8 +5,8 @@ use xrf_error::XrfResult;
 use xrf_game_objects::EntityName;
 use xrf_level_source::LevelSpawnRelease;
 
-/// What an import takes from a spawn file: the objects it places, its patrols and the graph that says where they are;
-/// and from the configs, which of the objects never stay.
+/// Contents that an import takes from a spawn file: the objects it places, its patrols and the graph that says where
+/// they are; and from the configs, which of the objects never stay.
 #[derive(Clone, Debug)]
 pub(crate) struct XraySpawn {
   pub(crate) objects: SpawnPlacedObjects,

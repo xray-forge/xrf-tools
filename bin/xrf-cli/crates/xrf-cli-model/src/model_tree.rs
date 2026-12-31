@@ -15,7 +15,7 @@ pub(crate) struct ModelTree {
   pub(crate) root: PathBuf,
   /// Files by path.
   pub(crate) files: Vec<ModelFile>,
-  /// What was given, as a place in the tree. Empty for the root itself.
+  /// Place in the tree that was given. Empty for the root itself.
   pub(crate) scope: String,
 }
 

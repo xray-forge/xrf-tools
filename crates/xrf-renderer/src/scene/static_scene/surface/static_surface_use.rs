@@ -9,7 +9,7 @@ use crate::scene::static_scene::surface::build::static_surface_builder::StaticSu
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 
-/// How a surface is drawn: its row, class, material type and surface passes, one bit each.
+/// Use of a surface in drawing: its row, class, material type and surface passes, one bit each.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct StaticSurfaceUse {
   /// Row in the scene's surfaces, or its number in a sector still being built (`StaticSectorRecords`).

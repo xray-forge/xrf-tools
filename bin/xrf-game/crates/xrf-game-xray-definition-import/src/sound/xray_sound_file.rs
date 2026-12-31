@@ -13,7 +13,7 @@ use crate::sound::named_sound::NamedSound;
 pub(crate) struct XraySoundFile {
   /// Path under the root of the tree.
   pub(crate) path: String,
-  /// What it gives; the reason it gives nothing otherwise.
+  /// Sound that it gives; the reason it gives nothing otherwise.
   pub(crate) sound: Result<NamedSound, String>,
 }
 

@@ -1,4 +1,4 @@
-/// How closely a rule fits a sound. Rules that fit one equally closely are in a tie.
+/// Closeness of a rule's fit to a sound. Rules that fit one equally closely are in a tie.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SoundRuleCloseness {
   /// By its exact path.

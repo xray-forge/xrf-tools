@@ -16,7 +16,7 @@ pub enum WorldRead {
   Items(EntityName),
   /// Who is inside the volume of this name, in lowercase.
   Volume(Arc<str>),
-  /// Which creatures are alive.
+  /// Life or death of creatures.
   Life,
 }
 

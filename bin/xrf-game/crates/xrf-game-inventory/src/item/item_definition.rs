@@ -57,7 +57,7 @@ pub struct ItemDefinition {
   /// a rifle.
   #[field(min = 1)]
   pub slots: DefinitionReferenceMap<SlotKind, u32>,
-  /// How the model shows what is in those slots, one for each that shows anything.
+  /// Mounts by which the model shows what is in those slots, one for each that shows anything.
   pub mounts: Vec<ItemMount>,
   /// Room inside the item for others that are in none of its slots. Without it, the item holds what its slots take.
   pub container: Option<ItemContainer>,

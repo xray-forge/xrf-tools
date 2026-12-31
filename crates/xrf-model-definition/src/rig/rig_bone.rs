@@ -8,7 +8,7 @@ use crate::schema::part_schema::PartSchema;
 use crate::schema::schema_field::SchemaField;
 use crate::write::definition_text::DefinitionText;
 
-/// What a bone is to physics and to bullets.
+/// Properties of a bone for physics and for bullets.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RigBone {
   /// Name of the bone in the glTF file.

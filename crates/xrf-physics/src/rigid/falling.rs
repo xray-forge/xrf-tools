@@ -5,9 +5,9 @@ use crate::rigid::fall_solver::FallSolver;
 use crate::rigid::rigid_body_state::RigidBodyState;
 use crate::rigid::step_bounds::StepBounds;
 
-/// What falls as one in a step: a single body, or several held together by joints.
+/// Bodies that fall as one in a step: a single body, or several held together by joints.
 pub(crate) trait Falling: Send {
-  /// How its contacts are solved.
+  /// Solver of its contacts.
   const SOLVER: FallSolver;
 
   /// Returns the box it stays within over `step` seconds at its present speed.

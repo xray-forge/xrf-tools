@@ -11,12 +11,12 @@ pub struct GameScriptFunctionDescription {
   /// Name of the function (`set_health`), unique in its side.
   pub name: String,
   pub kind: GameScriptFunctionKind,
-  /// What the function is asked of, its first argument, unless it is `none`.
+  /// Subject the function is asked of, its first argument, unless it is `none`.
   pub subject: GameScriptSubject,
   /// Purpose of the function.
   pub about: String,
   /// Parameters after any subject, in call order.
   pub parameters: Vec<GameFieldDescription>,
-  /// What a `value` function answers, null for the other kinds. A subject without the value answers nothing.
+  /// Answer of a `value` function, null for the other kinds. A subject without the value answers nothing.
   pub result: Option<GameValueDescription>,
 }

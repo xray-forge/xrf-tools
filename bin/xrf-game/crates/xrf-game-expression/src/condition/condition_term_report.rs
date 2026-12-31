@@ -7,7 +7,7 @@ use crate::condition::condition_term_value::ConditionTermValue;
 pub struct ConditionTermReport {
   /// Text as written, without a `not` before it.
   pub text: Arc<str>,
-  /// What it read.
+  /// Value that it read.
   pub value: ConditionTermValue,
   pub holds: bool,
   /// Whether the condition holds by its not holding, as under a `not`.

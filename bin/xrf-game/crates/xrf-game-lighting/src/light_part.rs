@@ -9,7 +9,7 @@ use crate::light_type::LightType;
 /// Light that a placed object gives, such as a lamp's.
 #[derive(Clone, Debug, Definition, PartialEq)]
 pub struct LightPart {
-  /// Where it goes.
+  /// Type of the light, by the directions it shines in.
   #[field(default = "point")]
   pub r#type: LightType,
   /// Red, green and blue. An animation replaces it.

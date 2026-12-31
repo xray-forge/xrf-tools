@@ -8,7 +8,7 @@ pub(crate) struct GameDefinitionPart {
   pub(crate) schema: &'static DefinitionSchema,
   /// Paths of the fields holding the part, the first naming it; one empty path for the definition itself.
   pub(crate) paths: Vec<String>,
-  /// How the field of the first path holds it.
+  /// Container in which the field of the first path holds it.
   pub(crate) container: GamePartContainer,
 }
 

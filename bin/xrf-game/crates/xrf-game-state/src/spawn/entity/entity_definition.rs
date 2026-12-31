@@ -20,17 +20,17 @@ pub struct EntityDefinition {
   pub weapon: Option<DefinitionReference<WeaponDefinitionKind>>,
   /// Rounds it is a box of.
   pub ammo: Option<DefinitionReference<AmmoKind>>,
-  /// What it does to a weapon it is fitted in, beside its gear; without it, nothing more.
+  /// Effect on a weapon it is fitted in, beside its gear; without it, nothing more.
   pub weapon_attachment: Option<DefinitionReference<WeaponAttachmentKind>>,
-  /// How it explodes; without it, it does not.
+  /// Explosion it makes; without it, it does not explode.
   pub explosion: Option<DefinitionReference<ExplosionKind>>,
-  /// How it flies when thrown or launched; without it, nobody throws it.
+  /// Flight it makes when thrown or launched; without it, nobody throws it.
   pub projectile: Option<DefinitionReference<ProjectileKind>>,
   /// Protection it gives when worn.
   pub armor: Option<DefinitionReference<ArmorKind>>,
   /// Creature it is; without it, the object neither lives nor moves.
   pub creature: Option<DefinitionReference<CreatureKind>>,
-  /// How it carries items; without it, the object holds none and nobody searches its body.
+  /// Inventory it carries items in; without it, the object holds none and nobody searches its body.
   pub inventory: Option<DefinitionReference<CreatureInventoryKind>>,
   /// Items it starts with, beside those of its character and of its place in the world. A new game may choose other
   /// items for the player.

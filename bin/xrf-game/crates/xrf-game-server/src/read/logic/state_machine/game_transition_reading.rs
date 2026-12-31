@@ -9,7 +9,7 @@ pub struct GameTransitionReading {
   /// State it leaves; `None` for every state that is not final but the one it leads to.
   pub from: Option<String>,
   pub to: String,
-  /// What it waits for: `after 5 s`, `at each death`. `None` for a change of what its condition reads.
+  /// Trigger it waits for: `after 5 s`, `at each death`. `None` for a change of what its condition reads.
   pub waits: Option<String>,
   /// Condition as written.
   pub condition: Option<String>,

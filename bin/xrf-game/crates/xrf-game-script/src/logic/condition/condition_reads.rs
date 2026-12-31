@@ -6,10 +6,10 @@ use crate::function::expression::game_function_read::GameFunctionRead;
 use crate::logic::condition::state_read::StateRead;
 use crate::logic::wake::world_read::WorldRead;
 
-/// What a condition reads of the world.
+/// Parts of the world that a condition reads.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ConditionReads {
-  /// What tells of its changes, so the condition is evaluated again only then.
+  /// Reads that tell of their changes, so the condition is evaluated again only then.
   pub tracked: BTreeSet<WorldRead>,
   /// Names of the functions that nothing tells to have changed.
   pub untracked: BTreeSet<&'static str>,

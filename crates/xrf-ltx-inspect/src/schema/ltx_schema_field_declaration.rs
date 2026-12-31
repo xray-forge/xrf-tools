@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use crate::schema::LtxSchemaEnumDescription;
 
-/// What a schema says of one field.
+/// Declaration of one field in a schema.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

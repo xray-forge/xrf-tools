@@ -10,7 +10,7 @@ pub struct PatrolPointDefinition {
   pub position: Vec3,
   /// Points it leads to, by their numbers. A walker goes on to any of them but the one it came from.
   pub links: Vec<u32>,
-  /// How likely a walker takes each of the links, in the order of `links`. Without them all are alike.
+  /// Weights by which a walker takes each of the links, in the order of `links`. Without them all are alike.
   #[field(min = 0)]
   pub link_weights: Vec<f32>,
   /// Name that scripts read what to do there from, such as `wp00|a=guard`.

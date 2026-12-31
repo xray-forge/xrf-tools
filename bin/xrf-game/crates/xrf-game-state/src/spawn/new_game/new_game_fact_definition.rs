@@ -6,6 +6,6 @@ use xrf_game_facts::FactKind;
 pub struct NewGameFactDefinition {
   /// Fact to set.
   pub fact: DefinitionReference<FactKind>,
-  /// Its value, as the fact's definition writes its default. A boolean without one is true.
+  /// Value of the fact, as the fact's definition writes its default. A boolean without one is true.
   pub value: Option<String>,
 }

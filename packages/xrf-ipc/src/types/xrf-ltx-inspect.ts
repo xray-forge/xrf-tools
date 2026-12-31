@@ -239,13 +239,13 @@ export enum ELtxSchemaBindingState {
 /** Every `ELtxSchemaBindingState` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type LtxSchemaBindingState = `${ELtxSchemaBindingState}`;
 
-/** What a schema says of one word that a field takes. */
+/** Description in a schema of one word that a field takes. */
 export type LtxSchemaEnumDescription = {
   word: string;
   description: string;
 };
 
-/** What a schema says of one field. */
+/** Declaration of one field in a schema. */
 export type LtxSchemaFieldDeclaration = {
   /** Description for a person, empty when none is written. */
   description: string;

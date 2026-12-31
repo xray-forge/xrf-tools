@@ -12111,7 +12111,7 @@
             },
             {
               "name": "presets",
-              "about": "Its presets by name, each with its values, in the order a menu lists them.",
+              "about": "Presets by name, each with its values, in the order a menu lists them.",
               "shape": "map",
               "part": "presets",
               "default": null,
@@ -12694,7 +12694,7 @@
             },
             {
               "name": "weapon_attachment",
-              "about": "What it does to a weapon it is fitted in, beside its gear; without it, nothing more.",
+              "about": "Effect on a weapon it is fitted in, beside its gear; without it, nothing more.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -12709,7 +12709,7 @@
             },
             {
               "name": "explosion",
-              "about": "How it explodes; without it, it does not.",
+              "about": "Explosion it makes; without it, it does not explode.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -12724,7 +12724,7 @@
             },
             {
               "name": "projectile",
-              "about": "How it flies when thrown or launched; without it, nobody throws it.",
+              "about": "Flight it makes when thrown or launched; without it, nobody throws it.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -12769,7 +12769,7 @@
             },
             {
               "name": "inventory",
-              "about": "How it carries items; without it, the object holds none and nobody searches its body.",
+              "about": "Inventory it carries items in; without it, the object holds none and nobody searches its body.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -12889,7 +12889,7 @@
             "alife"
           ],
           "container": "single",
-          "about": "How A-Life treats an entity: when it is online, and what updates it while it is not.",
+          "about": "Treatment of an entity by A-Life: when it is online, and what updates it while it is not.",
           "fields": [
             {
               "name": "switching",
@@ -13964,7 +13964,7 @@
             },
             {
               "name": "mounts",
-              "about": "How the model shows what is in those slots, one for each that shows anything.",
+              "about": "Mounts by which the model shows what is in those slots, one for each that shows anything.",
               "shape": "records",
               "part": "mounts",
               "default": null,
@@ -14075,7 +14075,7 @@
             "mounts"
           ],
           "container": "list",
-          "about": "How an item's model shows what is in one of the item's own slots, as a scope on a rifle. The model has a part for it already, which `shown_nodes` names, or the fitted item's own model hangs at a `socket`. A weapon's first-person model has nodes of the same names.",
+          "about": "Mount by which an item's model shows what is in one of the item's own slots, as a scope on a rifle. The model has a part for it already, which `shown_nodes` names, or the fitted item's own model hangs at a `socket`. A weapon's first-person model has nodes of the same names.",
           "fields": [
             {
               "name": "slot",
@@ -14228,7 +14228,7 @@
             },
             {
               "name": "power_loss",
-              "about": "How much it tires its wearer: walking and jumping cost more stamina by the sum of this over everything worn. Without it, the item adds nothing to the sum.",
+              "about": "Stamina cost to its wearer: walking and jumping cost more stamina by the sum of this over everything worn. Without it, the item adds nothing to the sum.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -14828,7 +14828,7 @@
             ""
           ],
           "container": "single",
-          "about": "How many of each item the dead drop, before the multipliers of the level. The one named `default` counts what the others leave out, so another lists only the items it counts otherwise.",
+          "about": "Counts of each item that the dead drop, before the multipliers of the level. The one named `default` counts what the others leave out, so another lists only the items it counts otherwise.",
           "fields": [
             {
               "name": "counts",
@@ -15225,7 +15225,7 @@
             },
             {
               "name": "value",
-              "about": "Its value, as the fact's definition writes its default. A boolean without one is true.",
+              "about": "Value of the fact, as the fact's definition writes its default. A boolean without one is true.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -15309,7 +15309,7 @@
             },
             {
               "name": "link_weights",
-              "about": "How likely a walker takes each of the links, in the order of `links`. Without them all are alike.",
+              "about": "Weights by which a walker takes each of the links, in the order of `links`. Without them all are alike.",
               "shape": "list",
               "value": {
                 "schema": {
@@ -15495,7 +15495,7 @@
             },
             {
               "name": "item",
-              "about": "How the item it is differs from a new one.",
+              "about": "Differences of the item it is from a new one.",
               "shape": "part",
               "part": "item",
               "optional": false,
@@ -15561,7 +15561,7 @@
             "item"
           ],
           "container": "single",
-          "about": "How a placed item differs from a new one of its definition.",
+          "about": "Differences of a placed item from a new one of its definition.",
           "fields": [
             {
               "name": "condition",
@@ -15693,7 +15693,7 @@
           "fields": [
             {
               "name": "type",
-              "about": "Where it goes.",
+              "about": "Type of the light, by the directions it shines in.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -16296,7 +16296,7 @@
             },
             {
               "name": "trail",
-              "about": "What it takes with it over its whole flight; without it, nothing.",
+              "about": "Trail it takes with it over its whole flight; without it, none.",
               "shape": "part",
               "part": "trail",
               "optional": true,
@@ -16305,7 +16305,7 @@
             },
             {
               "name": "fuse",
-              "about": "What ends its flight. It has a time, a contact or both.",
+              "about": "Fuse that ends its flight. It has a time, a contact or both.",
               "shape": "part",
               "part": "fuse",
               "optional": false,
@@ -16540,7 +16540,7 @@
             },
             {
               "name": "trail",
-              "about": "What the projectile takes with it while the engine burns; without it, nothing.",
+              "about": "Trail the projectile takes with it while the engine burns; without it, none.",
               "shape": "part",
               "part": "trail",
               "optional": true,
@@ -16937,7 +16937,7 @@
           "fields": [
             {
               "name": "when",
-              "about": "What it waits for. Without it, the rule runs each time its `if` becomes true, and does not run again while that stays true. One that is true as the game first has the rule counts.",
+              "about": "Trigger it waits for. Without it, the rule runs each time its `if` becomes true, and does not run again while that stays true. One that is true as the game first has the rule counts.",
               "shape": "part",
               "part": "when",
               "optional": true,
@@ -16991,7 +16991,7 @@
             "when"
           ],
           "container": "single",
-          "about": "What a rule waits for: one of these.",
+          "about": "Trigger that a rule waits for: one of these.",
           "fields": [
             {
               "name": "changed",
@@ -18148,7 +18148,7 @@
             },
             {
               "name": "states",
-              "about": "Its states, at least the initial one.",
+              "about": "States of the state machine, at least the initial one.",
               "shape": "map",
               "part": "states",
               "default": null,
@@ -18628,7 +18628,7 @@
           "fields": [
             {
               "name": "when",
-              "about": "What it waits for. Without it, the transition is evaluated as the state is entered, and then each time a fact or the state of a state machine that its `if` reads changes.",
+              "about": "Trigger it waits for. Without it, the transition is evaluated as the state is entered, and then each time a fact or the state of a state machine that its `if` reads changes.",
               "shape": "part",
               "part": "states.name.transitions.name.when",
               "optional": true,
@@ -18668,7 +18668,7 @@
             },
             {
               "name": "priority",
-              "about": "Its place before others: of transitions that could be taken at once, one of a higher priority is.",
+              "about": "Priority over others: of transitions that could be taken at once, one of a higher priority is.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -18698,7 +18698,7 @@
             "states.name.transitions.name.when"
           ],
           "container": "single",
-          "about": "What a transition waits for: one of these.",
+          "about": "Trigger that a transition waits for: one of these.",
           "fields": [
             {
               "name": "changed",
@@ -19336,7 +19336,7 @@
             "gun.launch"
           ],
           "container": "single",
-          "about": "How a weapon launches the projectiles that its rounds name.",
+          "about": "Launch of the projectiles that a weapon's rounds name.",
           "fields": [
             {
               "name": "speed",
@@ -20443,7 +20443,7 @@
           "fields": [
             {
               "name": "magnification",
-              "about": "How many times larger things look than without the sight. One that zooms magnifies so at most.",
+              "about": "Factor by which things look larger than without the sight. One that zooms magnifies so at most.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -21050,7 +21050,7 @@
             ""
           ],
           "container": "single",
-          "about": "What an item does to the weapon it is fitted in, beside the numbers that its gear modifies.",
+          "about": "Effect of an item on the weapon it is fitted in, beside the numbers that its gear modifies.",
           "fields": [
             {
               "name": "is_suppressing",
@@ -21103,7 +21103,7 @@
           "fields": [
             {
               "name": "magnification",
-              "about": "How many times larger things look than without the sight. One that zooms magnifies so at most.",
+              "about": "Factor by which things look larger than without the sight. One that zooms magnifies so at most.",
               "shape": "value",
               "value": {
                 "schema": {

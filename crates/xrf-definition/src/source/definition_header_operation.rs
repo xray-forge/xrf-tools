@@ -1,4 +1,4 @@
-/// What a header of a definition file does.
+/// Operation of a header of a definition file.
 ///
 /// A layer applies its headers in this order, so it may delete a definition and write it anew.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]

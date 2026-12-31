@@ -4,7 +4,7 @@ use crate::level::volume_index::VolumeIndex;
 use crate::occupancy::volume_event::VolumeEvent;
 use crate::occupancy::volume_occupants::VolumeOccupants;
 
-/// What the step of volumes reads and writes.
+/// State that the step of volumes reads and writes.
 pub struct VolumesContext<'a> {
   pub index: &'a mut VolumeIndex,
   pub occupants: &'a mut VolumeOccupants,

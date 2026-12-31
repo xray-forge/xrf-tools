@@ -17,7 +17,7 @@ use crate::function::game_value_query::GameValueQuery;
 pub struct GameFunctionDeclaration {
   pub name: &'static str,
   pub kind: GameFunctionKind,
-  /// What it is called on, its first argument.
+  /// Subject it is called on, its first argument.
   pub subject: GameFunctionSubjectKind,
   /// Parameters after any subject, in call order, with the function's own description.
   pub parameters: &'static DefinitionSchema,

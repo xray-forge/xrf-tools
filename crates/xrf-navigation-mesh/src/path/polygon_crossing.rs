@@ -6,9 +6,9 @@ use crate::mesh::navigation_polygon_id::NavigationPolygonId;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct PolygonCrossing {
   pub(crate) polygon: NavigationPolygonId,
-  /// Where it begins, an x and z.
+  /// Start of the crossing, an x and z.
   pub(crate) from: Vec2,
-  /// Where it ends, an x and z.
+  /// End of the crossing, an x and z.
   pub(crate) to: Vec2,
   /// Places in the mesh's list of the portals the creature comes and leaves by, where it does.
   pub(crate) portals: [Option<u32>; 2],

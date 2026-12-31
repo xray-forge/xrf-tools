@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// What a script function is asked of. It is written by its snake case name.
+/// Subject that a script function is asked of. It is written by its snake case name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum GameScriptSubject {

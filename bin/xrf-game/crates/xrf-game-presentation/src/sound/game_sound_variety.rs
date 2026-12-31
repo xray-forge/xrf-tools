@@ -1,7 +1,7 @@
 use xrf_collections::HashMap;
 use xrf_random::{RandomAddress, RandomStream};
 
-/// What differs from one play of a sound to the next: the recording of each layer, the pitch and the volume.
+/// Differences between one play of a sound and the next: the recording of each layer, the pitch and the volume.
 ///
 /// It is heard and never simulated, so its draws are apart from the game's.
 #[derive(Debug)]

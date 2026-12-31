@@ -14,7 +14,7 @@ use crate::gltf_uri::format_uri;
 pub struct GltfBuilder {
   root: Root,
   buffer: Vec<u8>,
-  /// What the last view holds.
+  /// Contents of the last view.
   last_usage: Option<ArrayUsage>,
 }
 

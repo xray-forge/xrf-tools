@@ -15,6 +15,6 @@ pub struct ProjectileEngine {
   /// Acceleration upwards while it burns, against gravity.
   #[field(default = 0.0, min = 0, max = 10000, unit = "metres a second squared")]
   pub lift: f32,
-  /// What the projectile takes with it while the engine burns; without it, nothing.
+  /// Trail the projectile takes with it while the engine burns; without it, none.
   pub trail: Option<ProjectileTrail>,
 }

@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_game_definition::Definition;
 
-/// How a weapon launches the projectiles that its rounds name.
+/// Launch of the projectiles that a weapon's rounds name.
 #[derive(Clone, Copy, Debug, Definition, PartialEq, Serialize)]
 pub struct WeaponLaunch {
   /// Speed at the muzzle.

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// How a field holds a part.
+/// Container in which a field holds a part.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum GamePartContainer {

@@ -10,7 +10,7 @@ pub struct CommandGroup {
   pub slug: &'static str,
   /// Display name of the domain, with acronyms in capitals.
   pub label: &'static str,
-  /// What its commands do, in the root help and the documentation.
+  /// Purpose of its commands, in the root help and the documentation.
   pub about: &'static str,
   /// Category in the documentation; `None` for an internal group, which help and documentation leave out.
   pub category: Option<CommandCategory>,

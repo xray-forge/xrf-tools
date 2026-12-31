@@ -1,4 +1,4 @@
-/// What was done to the pictures of one file.
+/// Changes made to the pictures of one file.
 #[derive(Default)]
 pub(crate) struct FileLink {
   /// Pictures replaced by references.

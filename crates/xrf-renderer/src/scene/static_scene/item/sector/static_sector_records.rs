@@ -10,7 +10,7 @@ use crate::scene::texture::streaming::texture_streaming_bounds::TextureStreaming
 pub(crate) struct StaticSectorRecords {
   /// Index of the sector in the level.
   pub sector: u32,
-  /// Its records, whose surfaces are counted in `surfaces` from one; zero is none.
+  /// Writer of the sector's records, whose surfaces are counted in `surfaces` from one; zero is none.
   pub writer: StaticSceneWriter<'static>,
   pub surfaces: Vec<StaticSectorSurface>,
   pub swaying: Vec<StaticSwayingPlace>,

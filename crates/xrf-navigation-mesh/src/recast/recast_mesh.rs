@@ -2,7 +2,7 @@ use rerecast::{DetailNavmesh, PolygonNavmesh};
 
 use crate::recast::outline_sides::OutlineSides;
 
-/// What Recast makes of a tile.
+/// Result of Recast for a tile.
 pub(crate) struct RecastMesh {
   pub(crate) polygons: PolygonNavmesh,
   /// Height triangles of each polygon.

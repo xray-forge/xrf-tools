@@ -9,7 +9,7 @@ use crate::logic::rule::rule_when::RuleWhen;
 #[derive(Debug, Definition)]
 #[definition(kind = RuleKind)]
 pub struct RuleDefinition {
-  /// What it waits for. Without it, the rule runs each time its `if` becomes true, and does not run again while that
+  /// Trigger it waits for. Without it, the rule runs each time its `if` becomes true, and does not run again while that
   /// stays true. One that is true as the game first has the rule counts.
   pub when: Option<RuleWhen>,
   /// Condition that must hold as the rule runs. Rules run one by one in name order, so it reads what earlier ones did.

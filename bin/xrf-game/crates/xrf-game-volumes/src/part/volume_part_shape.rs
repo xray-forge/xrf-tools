@@ -9,7 +9,7 @@ pub enum VolumePartShape {
   },
   Box {
     center: Vec3,
-    /// Its three sides, each a column as long as the side.
+    /// Three sides of the box, each a column as long as the side.
     sides: Mat3,
   },
 }

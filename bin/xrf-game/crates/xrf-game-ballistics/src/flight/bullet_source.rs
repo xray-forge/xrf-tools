@@ -3,7 +3,7 @@ use std::fmt::{self, Display, Formatter};
 use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_serialization::StateSerialize;
 
-/// What sent a bullet flying. Its definition names the damage type of the bullet's hits.
+/// Source of a bullet. Its definition names the damage type of the bullet's hits.
 #[derive(Clone, Debug, Eq, PartialEq, StateSerialize)]
 pub enum BulletSource {
   /// Round of a weapon.

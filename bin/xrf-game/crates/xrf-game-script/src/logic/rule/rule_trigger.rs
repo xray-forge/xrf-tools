@@ -11,7 +11,7 @@ use crate::logic::condition::condition_reads::ConditionReads;
 use crate::logic::rule::rule_when::RuleWhen;
 use crate::logic::wake::world_read::WorldRead;
 
-/// What wakes a rule.
+/// Trigger that wakes a rule.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RuleTrigger {
   /// A change of what its condition reads, or the game first having the rule.

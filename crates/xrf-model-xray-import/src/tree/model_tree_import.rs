@@ -27,7 +27,7 @@ use crate::xray_model_import::XrayModelImport;
 pub struct ModelTreeImport<'a> {
   /// Root of the tree written to: a model goes under `models`, its definitions under `definitions\models`.
   pub destination: &'a Path,
-  /// Where textures, motion banks and skeletons are looked for.
+  /// Search for textures, motion banks and skeletons.
   pub search: XraySearch,
   /// Form of the written models and clips.
   pub format: GltfFormat,

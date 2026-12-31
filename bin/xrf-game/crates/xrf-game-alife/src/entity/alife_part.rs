@@ -5,7 +5,7 @@ use xrf_game_objects::{ObjectId, ObjectRegistry, ObjectSchedule, ObjectSwitching
 use crate::entity::alife_schedule_rule::AlifeScheduleRule;
 use crate::entity::alife_switching::AlifeSwitching;
 
-/// How A-Life treats an entity: when it is online, and what updates it while it is not.
+/// Treatment of an entity by A-Life: when it is online, and what updates it while it is not.
 #[derive(Clone, Debug, Default, Definition, Eq, PartialEq, Serialize)]
 pub struct AlifePart {
   /// When the entity is online. A placement may choose otherwise.

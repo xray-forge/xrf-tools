@@ -3,7 +3,7 @@ use xrf_game_facts::FactKind;
 
 use crate::event::declaration::event_kind::EventKind;
 
-/// What a transition waits for: one of these.
+/// Trigger that a transition waits for: one of these.
 #[derive(Clone, Debug, Definition)]
 pub struct TransitionWhen {
   /// Facts at whose changes it is evaluated, once a tick however many there were: `changed = brought`. What its `if`

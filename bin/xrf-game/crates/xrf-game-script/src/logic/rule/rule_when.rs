@@ -3,7 +3,7 @@ use xrf_game_facts::FactKind;
 
 use crate::event::declaration::event_kind::EventKind;
 
-/// What a rule waits for: one of these.
+/// Trigger that a rule waits for: one of these.
 #[derive(Clone, Debug, Definition)]
 pub struct RuleWhen {
   /// Facts whose changes run the rule while its `if` holds, once a tick however many there were: `changed = brought`.

@@ -13,7 +13,7 @@ pub(crate) struct LevelPlacedSector {
   pub placed: StaticPlacedSector,
   /// Staging buffers of its geometry.
   pub geometry: Vec<StagingBuffer>,
-  /// Its acceleration structures, not built yet; `None` where the scene is not traced.
+  /// Acceleration structures of the sector, not built yet; `None` where the scene is not traced.
   pub structures: Option<TraceStructures>,
   /// Reservation of the geometry's staging bytes in the loads' budget, held until the scene adds the sector.
   pub reservation: StagingReservation,

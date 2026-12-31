@@ -9,11 +9,11 @@ pub struct DevtoolsStateMachines {
   pub list: DevtoolsTable,
   /// Name of the state machine shown below the list and where it stands, or why it is not shown.
   pub title: Option<String>,
-  /// Its states and transitions.
+  /// Graph of the state machine's states and transitions.
   pub graph: DevtoolsGraph,
-  /// What each transition out of its state still lacks, by the number on its edge.
+  /// Conditions that each transition out of its state still lacks, by the number on its edge.
   pub missing: DevtoolsTable,
-  /// Its transitions, each with the number on its edge.
+  /// Transitions of the state machine, each with the number on its edge.
   pub transitions: DevtoolsTable,
   picked: Option<usize>,
 }

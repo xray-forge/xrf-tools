@@ -10,8 +10,8 @@ pub struct GameHandFrame {
   pub hand: WeaponHand,
   /// Attack that the weapon is in, which names its hud and its muzzle's effects.
   pub config: WeaponConfigKey,
-  /// What the firearm's model shows by what is fitted to it, in the first person too; `None` for one that always looks
-  /// the same.
+  /// Appearance of the firearm's model by what is fitted to it, in the first person too; `None` for one that always
+  /// looks the same.
   pub appearance: Option<Arc<ItemAppearance>>,
   /// Microseconds of loop time stepped by the weapons system, the clock of the motion's start and end.
   pub now: u64,

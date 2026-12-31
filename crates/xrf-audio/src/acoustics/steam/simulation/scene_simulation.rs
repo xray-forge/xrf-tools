@@ -45,7 +45,7 @@ struct SharedState {
   is_closed: bool,
 }
 
-/// What became ready since it was last taken.
+/// Results that became ready since they were last taken.
 #[derive(Default)]
 struct ReverbOutput {
   walls: Option<BuiltWalls>,

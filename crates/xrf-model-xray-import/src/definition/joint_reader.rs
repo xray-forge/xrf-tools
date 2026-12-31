@@ -14,7 +14,7 @@ impl JointReader {
     minimum: -180.0,
     maximum: 180.0,
   };
-  /// How far in radians a range may fall short of a whole turn that it stands for.
+  /// Largest angle in radians by which a range may fall short of a whole turn that it stands for.
   const TURN_TOLERANCE: f32 = 1e-3;
 
   /// Reads a joint. It is `None` for a record of no kind the engine knows, or with a limit that is no number.

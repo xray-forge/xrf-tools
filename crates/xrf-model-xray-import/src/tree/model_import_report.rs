@@ -10,7 +10,7 @@ use crate::tree::model_import_finding::ModelImportFinding;
 use crate::tree::source_model::SourceModel;
 use crate::xray_model_import::XrayModelImport;
 
-/// What an import of a tree's models and motion banks wrote, and what it could not take over.
+/// Result of an import of a tree's models and motion banks: what it wrote, and what it could not take over.
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelImportReport {

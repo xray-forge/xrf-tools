@@ -6,7 +6,7 @@ use crate::schema::sound_schemas::SoundSchemas;
 
 /// Definitions of sounds with the lines they are written at, and every problem in them.
 pub struct SoundDefinitionTree {
-  /// What the definitions declare, nothing but names after any failure.
+  /// Declarations of the definitions, nothing but names after any failure.
   pub definitions: SoundDefinitions,
   /// The definitions as they are written.
   pub entries: DefinitionTree,

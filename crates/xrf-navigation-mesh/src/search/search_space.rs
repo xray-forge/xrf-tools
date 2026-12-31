@@ -2,7 +2,7 @@ use crate::search::search_link::SearchLink;
 
 /// Nodes, steps and goal searched by [`AStar`](crate::search::a_star::AStar).
 pub(crate) trait SearchSpace {
-  /// What a search knows of a node it reached. The cheapest way to a node decides it.
+  /// Record that a search keeps of a node it reached. The cheapest way to a node decides it.
   type Node: Copy + Default;
 
   /// Returns the step a search starts with, which costs nothing.

@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-/// What one client's store read and wrote since its caches were opened.
+/// Reads and writes of one client's store since its caches were opened.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct AppCacheStats {
   /// Reads whose entry the client could use.

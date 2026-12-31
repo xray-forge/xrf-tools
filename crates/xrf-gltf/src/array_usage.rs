@@ -1,6 +1,6 @@
 use gltf::json::buffer::Target;
 
-/// What an array of the buffer holds, which decides the view it is in.
+/// Contents of an array of the buffer, which decide the view it is in.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ArrayUsage {
   VertexAttribute,

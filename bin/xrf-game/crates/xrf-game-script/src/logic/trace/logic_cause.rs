@@ -1,7 +1,7 @@
 use crate::event::declaration::event_id::EventId;
 use crate::logic::wake::world_change::WorldChange;
 
-/// What woke a rule or a transition.
+/// Cause that woke a rule or a transition.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum LogicCause {
   /// The game first had the rule.

@@ -20,7 +20,7 @@ pub enum GameWindowedStart {
   },
   /// New game (`start`), as the console's `start` begins one.
   Start {
-    /// What the command line chooses of it; the tree's definitions give the rest.
+    /// Options that the command line chooses; the tree's definitions give the rest.
     options: NewGameOptions,
     /// File the game is recorded to, created anew.
     record: Option<PathBuf>,

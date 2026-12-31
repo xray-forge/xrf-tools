@@ -9,7 +9,7 @@ use crate::schema::part_schema::PartSchema;
 use crate::schema::schema_field::SchemaField;
 use crate::write::definition_text::DefinitionText;
 
-/// How one clip plays.
+/// Playback settings of one clip.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ClipDefinition {
   /// Name without the prefix of the set.
@@ -58,7 +58,7 @@ impl ClipDefinition {
 
   pub(crate) const SCHEMA: &'static str = "clip_set.clip";
 
-  /// How many properties [`Self::list_properties`] has.
+  /// Number of properties that [`Self::list_properties`] has.
   pub(crate) const PROPERTIES: usize = 7;
 
   pub(crate) fn describe() -> LtxSchema {

@@ -6,7 +6,7 @@ use crate::verify::sound_check_rule::SoundCheckRule;
 /// Fault of the definitions, those of the further roots among them.
 pub(crate) struct SoundDefinitionFault {
   pub(crate) finding: Finding,
-  /// What the same fault has in common wherever it is found.
+  /// Text by which the same fault is recognised wherever it is found.
   pub(crate) identity: String,
 }
 

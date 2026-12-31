@@ -4,7 +4,7 @@ use xrf_definition::DefinitionEntry;
 
 use crate::model::material_remap::MaterialRemap;
 
-/// What a model is drawn from and what it plays, read from its definition.
+/// Files and settings that a model is drawn from and plays, read from its definition.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ModelSource {
   /// Path of its glTF file from the root of the game data.

@@ -16,7 +16,7 @@ pub(crate) struct GltfTracks {
   pub(crate) file: GltfFile,
   /// Frames a second.
   pub(crate) rate: f32,
-  /// What each clip is read from.
+  /// Frames that each clip is read from.
   pub(crate) clips: Vec<ClipFrames>,
   /// Space of each bone, or `None` for one that cannot be moved.
   pub(crate) spaces: Vec<Option<BoneSpace>>,

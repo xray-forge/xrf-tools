@@ -20,7 +20,7 @@ use crate::source::definition_syntax::DefinitionSyntax;
 /// Definition file parsed by itself: its headers with their lines, every name checked for spelling.
 #[derive(Clone, Debug)]
 pub(crate) struct DefinitionFile {
-  /// Its headers in the order written, none twice.
+  /// Headers in the order written, none twice.
   pub(crate) parts: Vec<DefinitionFilePart>,
   /// Failure of each header that repeats an earlier one, left out of `parts`.
   pub(crate) repeats: DefinitionIssues,

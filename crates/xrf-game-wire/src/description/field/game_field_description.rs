@@ -9,7 +9,7 @@ pub struct GameFieldDescription {
   pub name: String,
   /// Meaning of the field.
   pub about: String,
-  /// What the field holds.
+  /// Shape of the field's contents.
   #[serde(flatten)]
   pub shape: GameFieldShape,
   /// Value used when the field is left out, as a definition writes it; null when it has none.

@@ -14,7 +14,7 @@ impl ModelPlace {
   pub(crate) const XRAY_DIRECTORY: &'static str = "meshes\\";
   /// Extensions of the sources and of the written files.
   const EXTENSIONS: [&'static str; 4] = [".ogf", ".omf", ".glb", ".gltf"];
-  /// What the names of X-Ray's banks end with, from the end on, and a clip's name can do without.
+  /// Endings of X-Ray's bank names, from the end on, that a clip's name can do without.
   const BANK_ENDINGS: [&'static str; 2] = ["_animation", "_hud"];
 
   /// Returns the place of the file written for a source: the source's with the extension of `format`, below

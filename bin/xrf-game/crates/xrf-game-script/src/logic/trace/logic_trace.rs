@@ -7,7 +7,7 @@ use crate::logic::trace::logic_id::LogicId;
 use crate::logic::trace::logic_stats::LogicStats;
 use crate::logic::trace::logic_trace_entry::LogicTraceEntry;
 
-/// What a game's rules and state machines did since its start or load, for tools alone: it is neither saved nor
+/// Record of a game's rules and state machines since its start or load, for tools alone: it is neither saved nor
 /// digested, and nothing in play reads it.
 #[derive(Clone, Debug, Default)]
 pub struct LogicTrace {

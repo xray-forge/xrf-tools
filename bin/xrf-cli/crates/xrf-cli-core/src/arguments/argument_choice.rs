@@ -4,7 +4,7 @@ use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
 #[derive(Clone, Copy, Debug)]
 pub struct ArgumentChoice<T> {
   pub name: &'static str,
-  /// What the name selects, where the name alone does not say it.
+  /// Effect of choosing the name, where the name alone does not say it.
   pub help: Option<&'static str>,
   pub value: T,
 }

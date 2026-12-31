@@ -2,7 +2,7 @@ use crate::names::expression_functions::ExpressionFunctions;
 use crate::names::expression_names::ExpressionNames;
 use crate::operand::expression_role::ExpressionRole;
 
-/// What a condition may name where it is written.
+/// Names that a condition may use where it is written.
 #[derive(Clone, Copy)]
 pub struct ExpressionScope<'a> {
   pub facts: &'a dyn ExpressionNames,

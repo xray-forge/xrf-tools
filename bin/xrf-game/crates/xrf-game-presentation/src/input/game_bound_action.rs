@@ -1,6 +1,6 @@
 use crate::input::game_action::GameAction;
 
-/// What a bound key does.
+/// Action of a bound key.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum GameBoundAction {
   /// Action that the game has itself.

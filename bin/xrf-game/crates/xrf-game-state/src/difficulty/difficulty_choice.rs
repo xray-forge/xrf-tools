@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 use xrf_collections::BTreeMap;
 use xrf_game_serialization::StateSerialize;
 
-/// What a game plays of one difficulty: a preset, by name, and the values set by hand over it. A preset that changes
-/// between two loads of a game changes the game too.
+/// Choice that a game plays of one difficulty: a preset, by name, and the values set by hand over it. A preset that
+/// changes between two loads of a game changes the game too.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize, StateSerialize)]
 #[serde(deny_unknown_fields)]
 pub struct DifficultyChoice {

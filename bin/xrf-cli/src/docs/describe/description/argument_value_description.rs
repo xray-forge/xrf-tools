@@ -6,7 +6,7 @@ use serde::Serialize;
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ArgumentValueDescription {
   pub name: String,
-  /// What the value selects, when its declaration says it.
+  /// Effect of choosing the value, when its declaration says it.
   pub help: Option<String>,
 }
 

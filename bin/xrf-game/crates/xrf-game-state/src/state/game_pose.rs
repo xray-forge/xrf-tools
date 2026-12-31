@@ -30,7 +30,7 @@ pub struct GamePose {
   /// Visual of the object (`ObjectRegistry::get_visuals`), the same one a creature's body is hit in; `None` without
   /// one.
   pub visual: Option<Arc<str>>,
-  /// What an item's model shows by what is fitted to it; `None` for a model that always looks the same.
+  /// Appearance of an item's model by what is fitted to it; `None` for a model that always looks the same.
   pub appearance: Option<Arc<ItemAppearance>>,
   /// Light that the object gives, as a lamp does; `None` for other objects.
   pub light: Option<Arc<ObjectLight>>,

@@ -10,7 +10,7 @@ pub struct AttackValue {
   pub base: f32,
   /// Value now.
   pub current: f32,
-  /// What changed it after the modifiers of its attribute, in order. A source that changes nothing is not listed.
+  /// Changes after the modifiers of its attribute, in order. A source that changes nothing is not listed.
   pub modifiers: Vec<AttackModifier>,
 }
 

@@ -14,6 +14,6 @@ pub struct LogicFiring {
   pub roles: ExpressionRoles,
   /// Terms of its condition as it held; empty without one.
   pub terms: Vec<ConditionTermReport>,
-  /// Its actions, in the order they ran.
+  /// Actions it ran, in order.
   pub actions: Vec<LogicActionOutcome>,
 }

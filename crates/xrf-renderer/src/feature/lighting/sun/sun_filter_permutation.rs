@@ -1,6 +1,6 @@
 use xrf_renderer_core::ShaderPermutation;
 
-/// How the sun's cascades are read, fixed in the pipeline so `common/sun_shadow` compiles to it alone.
+/// Permutation by which the sun's cascades are read, fixed in the pipeline so `common/sun_shadow` compiles to it alone.
 #[derive(Clone, Copy, Debug, ShaderPermutation)]
 pub(crate) struct SunFilterPermutation {
   /// Reach of the filter in texels each way, the count of its loops; negative to take it from the shadows' uniform.

@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_collections::BTreeMap;
 
-/// What a run did to the files of a tree.
+/// Result of a run over the files of a tree.
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TextureLinkReport {

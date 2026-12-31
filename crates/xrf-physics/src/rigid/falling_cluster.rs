@@ -1,8 +1,8 @@
 use crate::rigid::falling::Falling;
 use crate::rigid::step_bounds::StepBounds;
 
-/// What falls near enough to touch within a step, and so falls in one world. Bodies of different clusters cannot touch,
-/// so clusters step independently and in parallel.
+/// Group of bodies that fall near enough to touch within a step, and so fall in one world. Bodies of different clusters
+/// cannot touch, so clusters step independently and in parallel.
 pub(crate) struct FallingCluster<'step, T> {
   pub(crate) falling: Vec<&'step mut T>,
   /// Box each stays within over the step. They are not merged into one, which would also cover the space between them.

@@ -1,4 +1,4 @@
-/// Where the picture of an image is.
+/// Place of an image's picture.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GltfImageSource<'a> {
   /// In the arrays of the glTF file.

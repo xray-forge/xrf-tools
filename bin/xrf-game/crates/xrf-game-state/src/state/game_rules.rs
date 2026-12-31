@@ -11,6 +11,6 @@ use crate::difficulty::difficulty_choice::DifficultyChoice;
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, StateSerialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameRules {
-  /// What the game plays of each difficulty of its definitions, by the difficulty's name.
+  /// Choice that the game plays of each difficulty of its definitions, by the difficulty's name.
   pub difficulties: BTreeMap<String, DifficultyChoice>,
 }

@@ -10,7 +10,7 @@ use crate::context::gpu_context::GpuContext;
 /// on Vulkan, the compiled shaders on D3D12.
 pub(crate) struct PersistentPipelineCache {
   pub cache: Arc<PipelineCache>,
-  /// Where the data is saved; `None` when the host keeps none or the backend has no such cache.
+  /// Cache entry where the data is saved; `None` when the host keeps none or the backend has no such cache.
   entry: Option<PipelineCacheEntry>,
   /// Content key of the data saved last; `None` when nothing is saved. Locked for a whole save, so an older one never
   /// replaces a newer.

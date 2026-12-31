@@ -6,15 +6,16 @@ use xrf_game_objects::EntityName;
 
 use crate::difficulty::difficulty_choice::DifficultyChoice;
 
-/// What the one who starts a new game chooses of it: the menu, a console line, a script or code. The rest comes from
-/// its definition.
+/// Choices of the one who starts a new game: the menu, a console line, a script or code. The rest comes from its
+/// definition.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct NewGameOptions {
   /// Name of the new game's definition; the default one when left out.
   pub game: Option<String>,
   /// Seed of every random draw; from the clock when left out.
   pub seed: Option<u64>,
-  /// What the game plays of each difficulty, by the difficulty's name; its default preset when nothing names one.
+  /// Choice that the game plays of each difficulty, by the difficulty's name; its default preset when nothing names
+  /// one.
   pub difficulties: BTreeMap<String, DifficultyChoice>,
   /// Entity the player plays; the actor placed when nothing names one.
   pub actor: Option<EntityName>,

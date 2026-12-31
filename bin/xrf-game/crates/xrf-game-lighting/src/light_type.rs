@@ -1,7 +1,7 @@
 use xrf_game_definition::DefinitionChoice;
 use xrf_visual::LightKind;
 
-/// Where a light goes from its place.
+/// Type of a light, by the directions it shines in from its place.
 #[derive(Clone, Copy, Debug, DefinitionChoice, Eq, PartialEq)]
 pub enum LightType {
   /// All around.

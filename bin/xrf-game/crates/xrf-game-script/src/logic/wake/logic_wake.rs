@@ -3,7 +3,7 @@ use xrf_game_expression::ExpressionRoles;
 use crate::logic::logic_event::LogicEvent;
 use crate::logic::trace::logic_cause::LogicCause;
 
-/// What woke a rule or a transition in a tick.
+/// Wake of a rule or a transition in a tick.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct LogicWake {
   pub(crate) cause: LogicCause,

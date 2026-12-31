@@ -1,4 +1,4 @@
-/// What a creature did at the border of a volume.
+/// Kind of a creature's crossing at the border of a volume.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum VolumeEventKind {
   /// It came inside: walked, was moved there, or came online there.

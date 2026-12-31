@@ -22,7 +22,7 @@ pub(crate) struct ModelClips {
   tracks: Vec<ClipTrack>,
   keys: ClipKeys,
   reader: ClipReader,
-  /// How each clip plays.
+  /// Playback settings of each clip.
   clips: Vec<ClipDefinition>,
   /// Names of the motions so far, in lower case.
   names: HashSet<String>,

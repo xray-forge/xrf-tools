@@ -4,7 +4,7 @@ use serde::Serialize;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum GameProjectileStage {
-  /// Its engine drives it.
+  /// Driven by its engine.
   Burning,
   /// It flies by its speed alone.
   Flying,

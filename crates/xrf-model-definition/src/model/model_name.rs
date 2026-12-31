@@ -9,7 +9,7 @@ impl ModelName {
 
   /// Parts of the definitions of a model. A name ends before one, so none of its segments may be one.
   const PARTS: [&'static str; 5] = ["bones", "clips", "masks", "material_remaps", "provenance"];
-  /// What is added to a name that is a part or a number.
+  /// Character added to a name that is a part or a number.
   const SUBSTITUTE: char = '_';
 
   /// Names the definitions of the file at `place`, a path without its extension: dots stand between directories.

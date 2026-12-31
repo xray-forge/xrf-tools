@@ -1,4 +1,4 @@
-/// How a sound plays, given by the host in place of the settings its recording has.
+/// Playback settings of a sound, given by the host in place of the settings its recording has.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WorldSoundSettings {
   /// Distances in metres up to which the sound plays at full volume and beyond which it is silent.

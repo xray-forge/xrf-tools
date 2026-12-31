@@ -20,7 +20,7 @@ pub(crate) struct ModelVertex {
 impl ModelVertex {
   pub(crate) const LINKS: usize = MeshSkin::LINKS;
 
-  /// How far weights may be from what they should be, which is more than their rounding in any of X-Ray's formats.
+  /// Largest error that weights may have, which is more than their rounding in any of X-Ray's formats.
   const WEIGHT_TOLERANCE: f32 = 1e-3;
 
   /// Creates a vertex no bone moves, from a place and a direction in the renderer's space.

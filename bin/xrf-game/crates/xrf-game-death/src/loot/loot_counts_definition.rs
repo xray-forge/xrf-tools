@@ -4,7 +4,7 @@ use xrf_game_definition::Definition;
 use crate::loot::loot_count_definition::LootCountDefinition;
 use crate::loot::loot_counts_kind::LootCountsKind;
 
-/// How many of each item the dead drop, before the multipliers of the level.
+/// Counts of each item that the dead drop, before the multipliers of the level.
 ///
 /// The one named `default` counts what the others leave out, so another lists only the items it counts otherwise.
 #[derive(Clone, Debug, Definition, Eq, PartialEq)]

@@ -7,7 +7,7 @@ use xrf_game_facts::FactKind;
 use crate::event::declaration::event_kind::EventKind;
 use crate::logic::state_machine::written::transition_when::TransitionWhen;
 
-/// What a transition of a state machine waits for.
+/// Trigger that a transition of a state machine waits for.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TransitionTrigger {

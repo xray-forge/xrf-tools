@@ -5,7 +5,7 @@ use xrf_game_weapons::{AttackModifier, AttackSource};
 
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 
-/// What one source changes of a value of an attack. Added angles are in degrees.
+/// Change that one source makes to a value of an attack. Added angles are in degrees.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameAttackSourceReading {

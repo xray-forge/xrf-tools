@@ -2,7 +2,7 @@ use xrf_game_contract::EntityKind;
 use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_objects::ObjectWeapon;
 
-/// How a placed item differs from a new one of its definition.
+/// Differences of a placed item from a new one of its definition.
 #[derive(Clone, Debug, Default, Definition, PartialEq)]
 pub struct ItemPart {
   /// Wear from 0 (broken) to 1; new without one.

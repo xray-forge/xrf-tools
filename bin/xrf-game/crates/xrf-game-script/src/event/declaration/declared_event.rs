@@ -9,7 +9,7 @@ pub struct DeclaredEvent {
   pub name: String,
   /// Parts that entities play in it, in the order declared.
   pub roles: Vec<ExpressionRole>,
-  /// What of the game tells it, or `None` for an event that actions emit.
+  /// Event of the game that tells it, or `None` for an event that actions emit.
   pub native: Option<ScriptEventKind>,
 }
 

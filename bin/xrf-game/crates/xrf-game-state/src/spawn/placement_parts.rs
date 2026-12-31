@@ -10,7 +10,7 @@ use crate::spawn::placement::placement_definition::PlacementDefinition;
 pub struct PlacementParts {
   /// Models. An item without one has the model of its definition, and a creature that of its section.
   pub visuals: HashMap<PlacementKey, ObjectVisual>,
-  /// How items differ from a new one of their definition.
+  /// Differences of items from a new one of their definition.
   pub items: HashMap<PlacementKey, ItemPart>,
   /// Who actors and stalkers are, where their section does not say.
   pub characters: HashMap<PlacementKey, CharacterPart>,
