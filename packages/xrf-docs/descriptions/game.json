@@ -16107,7 +16107,7 @@
               "value": {
                 "schema": {
                   "exclusiveMinimum": 0.0,
-                  "maximum": 3600.0,
+                  "maximum": 86400.0,
                   "type": "number"
                 },
                 "unit": "seconds",
