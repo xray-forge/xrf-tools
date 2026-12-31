@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_renderer_core::{GraphBuffer, StorageArray};
 
 use crate::feature::scene::statics::cull::shadow_cull_uniform::SHADOW_CULL_VIEWS;
@@ -28,7 +28,7 @@ impl ShadowCullHandles {
     &self,
     scene: &StaticSceneHandles,
     slot: u32,
-  ) -> [StaticDrawParameters; StaticLayout::COUNT] {
+  ) -> [StaticDrawParameters; VertexLayout::COUNT] {
     let group: usize = slot as usize / SHADOW_CULL_VIEWS;
     let lists: GraphBuffer = self.lists[group].expect("a shadow view's slot is reserved before it is drawn");
     let offset: u64 = (slot as usize % SHADOW_CULL_VIEWS) as u64 * self.region;

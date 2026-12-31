@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{RenderAssetSource, RenderSector, StaticLayout, StaticSector};
+use xrf_renderer_contract::{RenderAssetSource, RenderSector, StaticSector, VertexLayout};
 use xrf_renderer_core::{FrameEncoder, ProxyAllocator, UploadContext};
 use xrf_testing::TestSkip;
 
@@ -31,7 +31,7 @@ fn create_tree(index: u32, x: f32) -> StaticTraceSwaying {
     position: Vec3::new(x, 0.0, 0.0),
     transform: [0.0; 12],
     geometry: StaticTraceGeometry {
-      layout: StaticLayout::Tree,
+      layout: VertexLayout::Tree,
       first_index: 0,
       index_count: 3,
       vertex_start: 0,

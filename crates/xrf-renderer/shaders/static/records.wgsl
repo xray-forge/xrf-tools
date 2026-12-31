@@ -69,7 +69,7 @@ const DEFERRED_BATCH_COUNT: u32 = 16u;
 const WATER_BATCH_END: u32 = 19u;
 const SWAYING_BATCH_START: u32 = 9u;
 const SWAYING_BATCH_END: u32 = 12u;
-// Number of vertex layouts (`StaticLayout`).
+// Number of vertex layouts (`VertexLayout`).
 const LAYOUT_COUNT: u32 = 3u;
 
 // Surface passes in `StaticSurfacePass`'s order, the refractive glass and then the distortion. Each layout has a draw

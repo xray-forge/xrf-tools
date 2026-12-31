@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 
@@ -7,7 +7,7 @@ use crate::scene::static_scene::trace::static_trace::StaticTrace;
 /// It is a sector's baked section, or an instanced mesh at full detail in its own space.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct StaticTraceGeometry {
-  pub layout: StaticLayout,
+  pub layout: VertexLayout,
   /// First index in the shared index arena.
   pub first_index: u32,
   pub index_count: u32,

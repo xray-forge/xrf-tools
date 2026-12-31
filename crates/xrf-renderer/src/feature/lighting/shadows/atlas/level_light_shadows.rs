@@ -1,5 +1,5 @@
 use xrf_collections::HashMap;
-use xrf_renderer_contract::{RenderPoolUse, StaticLayout};
+use xrf_renderer_contract::{RenderPoolUse, VertexLayout};
 use xrf_streaming::LoadWorkers;
 
 use crate::feature::lighting::shadows::atlas::light_face_rank::LightFaceRank;
@@ -94,7 +94,7 @@ struct FaceDrawn {
 #[derive(Clone, Copy)]
 struct FaceSlot {
   due: FaceDue,
-  layouts: [StaticDrawParameters; StaticLayout::COUNT],
+  layouts: [StaticDrawParameters; VertexLayout::COUNT],
 }
 
 /// Way a face due this frame is drawn.

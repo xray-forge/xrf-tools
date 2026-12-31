@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_renderer_core::GraphTexture;
 
 use crate::feature::scene::statics::draw::static_draw_args::StaticDrawArgs;
@@ -23,7 +23,7 @@ pub(crate) struct WaterDraw<'a> {
   pub view: &'a ViewBinding,
   pub textures: &'a wgpu::BindGroup,
   /// Draws of the camera's visible list, by vertex layout.
-  pub layouts: [StaticDrawParameters; StaticLayout::COUNT],
+  pub layouts: [StaticDrawParameters; VertexLayout::COUNT],
   /// Argument buffers of the cull.
   pub args: StaticDrawArgs,
   pub lit: LightingHandles<'a>,

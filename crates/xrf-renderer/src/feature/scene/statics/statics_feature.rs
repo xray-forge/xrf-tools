@@ -2,7 +2,7 @@ mod statics_feature_gbuffer;
 
 use xrf_math::EPS_S;
 use xrf_math::glam::{Mat4, UVec4, Vec2, Vec3, Vec4};
-use xrf_renderer_contract::{CameraView, RenderDebugView, RenderViewOptions, StaticLayout};
+use xrf_renderer_contract::{CameraView, RenderDebugView, RenderViewOptions, VertexLayout};
 use xrf_renderer_core::{
   FrameGraph, GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment,
   GraphTexture, RasterPassBuilder,
@@ -344,7 +344,7 @@ impl StaticsFeature {
     }
 
     let args: StaticDrawArgs = self.get_draw_args(scene);
-    let layouts: [StaticDrawParameters; StaticLayout::COUNT] = scene.get_camera_draws().layouts;
+    let layouts: [StaticDrawParameters; VertexLayout::COUNT] = scene.get_camera_draws().layouts;
 
     StaticDraws::declare_layouts(
       args

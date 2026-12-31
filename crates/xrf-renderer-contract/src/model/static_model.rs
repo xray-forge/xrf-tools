@@ -5,11 +5,11 @@ use xrf_visual::{
   SectorSurface, VisualClusterTable, VisualClusters, VisualDrawRange, VisualGeometry, VisualPackage, VisualPart,
 };
 
-use crate::model::static_layout::StaticLayout;
 use crate::model::static_mesh_cluster::StaticMeshCluster;
 use crate::model::static_model_part::StaticModelPart;
 use crate::model::static_model_skin::StaticModelSkin;
 use crate::model::static_vertex_words::StaticVertexWords;
+use crate::model::vertex_layout::VertexLayout;
 
 /// Radius of a skinned model's cull sphere, as a multiple of its declared one.
 ///
@@ -59,11 +59,11 @@ impl StaticModel {
       mesh,
     } in package.list_drawn()
     {
-      let vertex_base: u32 = (words.len() / StaticLayout::STRIDE as usize) as u32;
+      let vertex_base: u32 = (words.len() / VertexLayout::STRIDE as usize) as u32;
       let index_base: u32 = indices.len() as u32;
       let level: VisualDrawRange = Self::pick_level(geometry, detail);
       let packed: Vec<u32> = StaticVertexWords::pack_model_words(mesh);
-      let vertices: usize = packed.len() / StaticLayout::STRIDE as usize;
+      let vertices: usize = packed.len() / VertexLayout::STRIDE as usize;
 
       // Drawn, an index past the part's vertices would read another part's.
       let Some(drawn) = mesh

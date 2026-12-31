@@ -4,7 +4,7 @@ use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{
   CameraView, RENDER_MAX_SHADOW_CASCADES, RenderAssetSource, RenderModel, RenderObject, RenderRect, RenderViewOptions,
-  StaticLayout, StaticMeshCluster, StaticModel, StaticModelMobility, StaticModelPart, StaticModelPlace,
+  StaticMeshCluster, StaticModel, StaticModelMobility, StaticModelPart, StaticModelPlace, VertexLayout,
 };
 use xrf_renderer_core::{
   FrameEncoder, FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, ProxyAllocator,
@@ -40,9 +40,9 @@ fn create_model() -> StaticModel {
   let words: Vec<u32> = [[-12.0_f32, 0.0, -6.0], [12.0, 0.0, -6.0], [0.0, 0.0, 12.0]]
     .into_iter()
     .flat_map(|position| {
-      let mut words: [u32; StaticLayout::STRIDE as usize] = [0; StaticLayout::STRIDE as usize];
+      let mut words: [u32; VertexLayout::STRIDE as usize] = [0; VertexLayout::STRIDE as usize];
 
-      for (word, axis) in words[StaticLayout::POSITION..].iter_mut().zip(position) {
+      for (word, axis) in words[VertexLayout::POSITION..].iter_mut().zip(position) {
         *word = axis.to_bits();
       }
 

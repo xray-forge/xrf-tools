@@ -217,7 +217,7 @@ impl VisualPacker {
     }
   }
 
-  /// Checks that a mesh has whole triangles of 16-bit indices, and a value of each attribute for every vertex.
+  /// Checks that a mesh has whole triangles, and a value of each attribute for every vertex.
   fn check_lists(mesh: &Mesh) -> Result<(), VisualSkip> {
     let count: usize = mesh.positions.len();
 
@@ -233,13 +233,6 @@ impl VisualPacker {
       return Err(VisualSkip::malformed(format!(
         "Index count {} is not a whole number of triangles",
         mesh.indices.len()
-      )));
-    }
-
-    if mesh.indices.iter().any(|index| *index > u32::from(u16::MAX)) {
-      return Err(VisualSkip::unsupported(format!(
-        "Names a vertex past {}, the last a 16-bit index reaches",
-        u16::MAX
       )));
     }
 

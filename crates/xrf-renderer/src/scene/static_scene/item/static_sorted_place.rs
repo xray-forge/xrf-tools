@@ -1,5 +1,5 @@
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 
 use crate::scene::static_scene::geometry::static_cluster_run::StaticClusterRun;
 
@@ -10,7 +10,7 @@ pub(crate) struct StaticSortedPlace<'a> {
   pub sphere: Vec4,
   pub place: u32,
   /// Vertex layout of its clusters.
-  pub layout: StaticLayout,
+  pub layout: VertexLayout,
   /// Runs of clusters of its translucent parts, in part order.
   pub clusters: &'a [StaticClusterRun],
 }

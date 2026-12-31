@@ -1,5 +1,5 @@
 use xrf_math::glam::{UVec4, Vec4};
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_renderer_core::{
   GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, GraphTexture,
   GraphTextureDescriptor, StorageValue, UniformBinding,
@@ -168,7 +168,7 @@ impl ReflectionProbeCube {
     // changes; an untraced reflection off the screen misses them until then.
     let args: GraphBuffer = culled.args;
     let offset: u64 = culled.get_args_offset(slot);
-    let layouts: [StaticDrawParameters; StaticLayout::COUNT] = culled.get_layout_draws(scene, slot);
+    let layouts: [StaticDrawParameters; VertexLayout::COUNT] = culled.get_layout_draws(scene, slot);
     let draws: StaticDraws = StaticDraws {
       layouts,
       impostors: scene.get_camera_draws().impostors,

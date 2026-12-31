@@ -1,5 +1,5 @@
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw};
-use xrf_renderer_contract::{StaticLayout, StaticSector};
+use xrf_renderer_contract::{StaticSector, VertexLayout};
 use xrf_renderer_core::UploadContext;
 
 use crate::scene::static_scene::item::sector::static_sector_records::StaticSectorRecords;
@@ -29,7 +29,7 @@ fn measures_the_density_words_of_cut_out_sections_alone_as_it_stages() {
     )
   };
   let sector: StaticSector = StaticSector::from(create_sector(0));
-  let expected: Vec<u32> = StaticTraceDensity::measure(StaticLayout::Baked, &sector.baked.words, &[0, 1, 2, 0, 2, 3]);
+  let expected: Vec<u32> = StaticTraceDensity::measure(VertexLayout::Baked, &sector.baked.words, &[0, 1, 2, 0, 2, 3]);
   let staged: StaticStagedSector =
     StaticStagedSector::stage(&UploadContext::new(&context.device), sector, &[cut_out]).expect("the sector stages");
   let opaque: StaticStagedSector = StaticStagedSector::stage(

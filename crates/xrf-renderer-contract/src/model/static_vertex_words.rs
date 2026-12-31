@@ -1,24 +1,17 @@
 use xrf_visual::{SectorGeometry, VisualMesh, VisualSection};
 
 use crate::model::section_bytes::get_section_bytes;
-use crate::model::static_layout::StaticLayout;
+use crate::model::vertex_layout::VertexLayout;
 
 /// Packing of geometry into the vertex words of the static arenas.
 pub struct StaticVertexWords;
 
 impl StaticVertexWords {
-  /// Normal used when a geometry has none: along `z`, packed as by `pack_direction`.
-  pub(crate) const NEUTRAL_NORMAL: u32 = 0x0080_80FF;
-  /// Tangent used when a geometry has none: along `x`.
-  pub(crate) const NEUTRAL_TANGENT: u32 = 0x00FF_8080;
-  /// Binormal used when a geometry has none: along `y`.
-  pub(crate) const NEUTRAL_BINORMAL: u32 = 0x0080_FF80;
-
-  /// Packs a sector geometry's vertices into `StaticLayout::STRIDE` words each.
+  /// Packs a sector geometry's vertices into `VertexLayout::STRIDE` words each.
   ///
   /// Shorts and bytes are copied as packed words for the vertex shader to decode, and a missing attribute gets a
   /// neutral value.
-  pub fn pack_vertex_words(layout: StaticLayout, geometry: &SectorGeometry, buffer: &[u8]) -> Vec<u32> {
+  pub fn pack_vertex_words(layout: VertexLayout, geometry: &SectorGeometry, buffer: &[u8]) -> Vec<u32> {
     let count: usize = geometry.vertex_count as usize;
     let words = |section: &Option<VisualSection>| -> Option<&[u8]> {
       section.as_ref().map(|section| get_section_bytes(buffer, section))
@@ -32,21 +25,22 @@ impl StaticVertexWords {
     // Vertex-lit geometry has no lightmap coordinate, so that word holds its baked light.
     let colors: Option<&[u8]> = words(&geometry.colors);
     let positions: &[u8] = get_section_bytes(buffer, &geometry.positions);
-    let mut packed: Vec<u32> = Vec::with_capacity(count * StaticLayout::STRIDE as usize);
+    let mut packed: Vec<u32> = Vec::with_capacity(count * VertexLayout::STRIDE as usize);
 
     for vertex in 0..count {
-      let mut words: [u32; StaticLayout::STRIDE as usize] = [0; StaticLayout::STRIDE as usize];
+      let mut words: [u32; VertexLayout::STRIDE as usize] = [0; VertexLayout::STRIDE as usize];
 
       for axis in 0..3 {
-        words[StaticLayout::POSITION + axis] = Self::read_word(Some(positions), vertex, 3, axis).unwrap_or(0);
+        words[VertexLayout::POSITION + axis] = Self::read_word(Some(positions), vertex, 3, axis).unwrap_or(0);
       }
 
-      words[StaticLayout::BINORMAL] = Self::read_word(binormals, vertex, 1, 0).unwrap_or(Self::NEUTRAL_BINORMAL);
-      words[StaticLayout::NORMAL] = Self::read_word(normals, vertex, 1, 0).unwrap_or(Self::NEUTRAL_NORMAL);
-      words[StaticLayout::TANGENT] = Self::read_word(tangents, vertex, 1, 0).unwrap_or(Self::NEUTRAL_TANGENT);
-      words[StaticLayout::UV] = Self::read_word(uvs, vertex, uv_words, 0).unwrap_or(0);
+      words[VertexLayout::BINORMAL] =
+        Self::read_word(binormals, vertex, 1, 0).unwrap_or(VertexLayout::NEUTRAL_BINORMAL);
+      words[VertexLayout::NORMAL] = Self::read_word(normals, vertex, 1, 0).unwrap_or(VertexLayout::NEUTRAL_NORMAL);
+      words[VertexLayout::TANGENT] = Self::read_word(tangents, vertex, 1, 0).unwrap_or(VertexLayout::NEUTRAL_TANGENT);
+      words[VertexLayout::UV] = Self::read_word(uvs, vertex, uv_words, 0).unwrap_or(0);
       // A sector has baked and tree geometry only, never models.
-      words[StaticLayout::EXTRA] = if layout == StaticLayout::Tree {
+      words[VertexLayout::EXTRA] = if layout == VertexLayout::Tree {
         Self::read_word(uvs, vertex, uv_words, 1).unwrap_or(0)
       } else {
         Self::read_word(lightmap_uvs, vertex, 1, 0)
@@ -60,12 +54,12 @@ impl StaticVertexWords {
     packed
   }
 
-  /// Packs a spawned model's posed vertices, already in renderer space, into `StaticLayout::STRIDE` words each.
+  /// Packs a spawned model's posed vertices, already in renderer space, into `VertexLayout::STRIDE` words each.
   ///
-  /// After the position come binormal, normal and tangent, packed by [`Self::pack_direction`], then the base coordinate
-  /// as two floats.
+  /// After the position come binormal, normal and tangent, packed by [`VertexLayout::pack_direction`], then the base
+  /// coordinate as two floats.
   pub(crate) fn pack_model_words(mesh: &VisualMesh) -> Vec<u32> {
-    let mut packed: Vec<u32> = Vec::with_capacity(mesh.positions.len() * StaticLayout::STRIDE as usize);
+    let mut packed: Vec<u32> = Vec::with_capacity(mesh.positions.len() * VertexLayout::STRIDE as usize);
 
     for ((((position, binormal), normal), tangent), [u, v]) in mesh
       .positions
@@ -75,25 +69,18 @@ impl StaticVertexWords {
       .zip(&mesh.tangents)
       .zip(&mesh.uvs)
     {
-      let mut words: [u32; StaticLayout::STRIDE as usize] = [0; StaticLayout::STRIDE as usize];
+      let mut words: [u32; VertexLayout::STRIDE as usize] = [0; VertexLayout::STRIDE as usize];
 
-      words[StaticLayout::POSITION..StaticLayout::BINORMAL].copy_from_slice(&position.map(f32::to_bits));
-      words[StaticLayout::BINORMAL] = Self::pack_direction(*binormal);
-      words[StaticLayout::NORMAL] = Self::pack_direction(*normal);
-      words[StaticLayout::TANGENT] = Self::pack_direction(*tangent);
-      words[StaticLayout::UV] = u.to_bits();
-      words[StaticLayout::EXTRA] = v.to_bits();
+      words[VertexLayout::POSITION..VertexLayout::BINORMAL].copy_from_slice(&position.map(f32::to_bits));
+      words[VertexLayout::BINORMAL] = VertexLayout::pack_direction(*binormal);
+      words[VertexLayout::NORMAL] = VertexLayout::pack_direction(*normal);
+      words[VertexLayout::TANGENT] = VertexLayout::pack_direction(*tangent);
+      words[VertexLayout::UV] = u.to_bits();
+      words[VertexLayout::EXTRA] = v.to_bits();
       packed.extend_from_slice(&words);
     }
 
     packed
-  }
-
-  /// Packs a unit direction as a `D3DCOLOR`: `z`, `y` and `x` from `-1..1` to a byte each, with the fourth byte zero.
-  pub(crate) fn pack_direction([x, y, z]: [f32; 3]) -> u32 {
-    let byte = |value: f32| -> u32 { ((value.clamp(-1.0, 1.0) * 0.5 + 0.5) * 255.0).round() as u32 };
-
-    byte(z) | (byte(y) << 8) | (byte(x) << 16)
   }
 
   /// Returns the greatest distance of a tree's vertices from its foot, each weighted by its rigidity.

@@ -16,7 +16,7 @@ pub(crate) struct StaticSlot {
   pub surface: u32,
   /// Surface passes it takes part in, one bit each by `StaticSurfacePass` index; the cull fills their draw lists.
   pub passes: u32,
-  /// Vertex layout, by `StaticLayout` index, which selects the draw lists of its surface passes.
+  /// Vertex layout, by `VertexLayout` index, which selects the draw lists of its surface passes.
   pub vertex_layout: u32,
 }
 

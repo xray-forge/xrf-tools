@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Mat4, UVec4};
-use xrf_renderer_contract::{RenderModel, StaticLayout, StaticModel, StaticObjectHemisphere};
+use xrf_renderer_contract::{RenderModel, StaticModel, StaticObjectHemisphere, VertexLayout};
 use xrf_renderer_core::ProxyHandle;
 
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
@@ -48,13 +48,13 @@ impl StaticScene {
 
     let mut writer: StaticSceneWriter<'_> = StaticSceneWriter::default();
     let base: StaticGeometryBase = writer.put_geometry(
-      StaticLayout::Model,
+      VertexLayout::Model,
       StaticGeometrySource::Host {
         words: &model.words,
         indices: &model.indices,
       },
     );
-    let vertex_count: u32 = (model.words.len() / StaticLayout::STRIDE as usize) as u32;
+    let vertex_count: u32 = (model.words.len() / VertexLayout::STRIDE as usize) as u32;
     let mut slots: Vec<StaticModelSlot> = Vec::new();
     // Clusters of every translucent part, which each object lists to be drawn sorted.
     let mut sorted: Vec<StaticClusterRun> = Vec::new();
@@ -78,13 +78,13 @@ impl StaticScene {
       else {
         continue;
       };
-      let batch: StaticBatch = StaticBatch::new(StaticLayout::Model, class, material_type);
+      let batch: StaticBatch = StaticBatch::new(VertexLayout::Model, class, material_type);
 
       if class.is_deferred() && model.skin.is_none() {
         let is_cut_out: bool = class == StaticClass::CutOut;
         let densities: Vec<u32> = if is_cut_out {
           StaticTraceDensity::measure(
-            StaticLayout::Model,
+            VertexLayout::Model,
             &model.words,
             &model.indices[part.indices.start as usize..part.indices.end as usize],
           )
@@ -93,7 +93,7 @@ impl StaticScene {
         };
         let traced: StaticTraceGeometry = writer.put_densities(
           StaticTraceGeometry {
-            layout: StaticLayout::Model,
+            layout: VertexLayout::Model,
             first_index: base.index_start + part.indices.start,
             index_count: part.indices.len() as u32,
             vertex_start: base.vertex_start,
@@ -194,7 +194,7 @@ impl StaticScene {
         cluster_slots: writer.cluster_slots,
         sphere: model.sphere,
         bounds: model.bounds,
-        vertex_start: StaticSpans::get_offset(spans.words[StaticLayout::Model.get_index()].as_ref())
+        vertex_start: StaticSpans::get_offset(spans.words[VertexLayout::Model.get_index()].as_ref())
           + base.vertex_start,
         skin: model.skin.as_ref().map(|skin| StaticModelSkin {
           first_link: StaticSpans::get_offset(spans.skins.as_ref()),

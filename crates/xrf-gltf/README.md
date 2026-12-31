@@ -50,7 +50,8 @@ fn main() -> xrf_error::XrfResult {
 
 - The format forbids an empty accessor and a number that is not finite. The builder does not look for either, so the
   caller must refuse them.
-- The format keeps index 65535 for itself, so a list of triangles names at most 65,535 vertices. The caller sees to it.
+- `push_indices` writes 16-bit indices, of which the format keeps 65535 for itself. So a list of triangles written by it
+  names at most 65,535 vertices, and the caller sees to it. `read_indices` has no such limit.
 - Arrays of clip keys that are pushed one after another share a buffer view, which keeps a file of many clips small.
 - `into_content` returns the file, and for a `.gltf` the file of arrays to write beside it.
 - `format_uri` writes a relative path as the format wants it, with every byte outside plain names percent-encoded.

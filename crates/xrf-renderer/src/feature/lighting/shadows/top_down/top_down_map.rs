@@ -1,6 +1,6 @@
 use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
-use xrf_renderer_contract::{CameraView, RenderRect, StaticLayout};
+use xrf_renderer_contract::{CameraView, RenderRect, VertexLayout};
 use xrf_renderer_core::{
   FrameEncoder, GraphBuffer, GraphBufferAccess, GraphDeclaration, GraphDepthAttachment, GraphTexture,
   GraphTextureDescriptor, UniformBinding,
@@ -61,7 +61,7 @@ type TopDownRegion<'a> = (
   &'a ViewBinding,
   [u32; 4],
   u64,
-  [StaticDrawParameters; StaticLayout::COUNT],
+  [StaticDrawParameters; VertexLayout::COUNT],
 );
 
 /// A draw a map offers: its centre, the scene's contents, and how it is drawn.

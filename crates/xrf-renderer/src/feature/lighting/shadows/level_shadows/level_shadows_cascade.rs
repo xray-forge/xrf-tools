@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_renderer_core::{
   FrameGraph, GraphBuffer, GraphBufferAccess, GraphDepthAttachment, GraphTexture, RasterPassBuilder,
 };
@@ -23,7 +23,7 @@ pub(super) struct CutHandles<'a> {
   pub view: &'a ViewBinding,
   pub args: GraphBuffer,
   pub args_offset: u64,
-  pub layouts: [StaticDrawParameters; StaticLayout::COUNT],
+  pub layouts: [StaticDrawParameters; VertexLayout::COUNT],
 }
 
 impl<'a> CutHandles<'a> {

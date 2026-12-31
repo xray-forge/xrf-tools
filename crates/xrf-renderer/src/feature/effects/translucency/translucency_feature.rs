@@ -1,7 +1,7 @@
 mod translucency_feature_glass;
 
 use xrf_math::glam::Mat4;
-use xrf_renderer_contract::{CameraFrustum, CameraView, StaticLayout};
+use xrf_renderer_contract::{CameraFrustum, CameraView, VertexLayout};
 use xrf_renderer_core::{
   FrameEncoder, FrameGraph, GraphBuffer, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment,
   RasterPassBuilder, StorageArray,
@@ -232,7 +232,7 @@ impl TranslucencyFeature {
       return;
     };
     let list: GraphBuffer = bindings.import_buffer(&mut *graph, "sorted translucency", list);
-    let sorted: [StaticDrawParameters; StaticLayout::COUNT] = statics.get_layout_draws(StorageArray::new(list));
+    let sorted: [StaticDrawParameters; VertexLayout::COUNT] = statics.get_layout_draws(StorageArray::new(list));
     let runs: &'a [SortedRun] = &self.sorted_runs;
 
     StaticDraws::declare_layouts(add_over_scene(graph, handles, "sorted translucency"), &sorted)

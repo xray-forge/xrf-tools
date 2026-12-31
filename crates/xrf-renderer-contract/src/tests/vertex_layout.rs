@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec3;
 
-use crate::model::static_vertex_words::StaticVertexWords;
+use crate::model::vertex_layout::VertexLayout;
 
 /// Decodes the word as `vertex.wgsl` does: its bytes as `unorm8x4`, then `.zyx * 2 - 1`.
 fn unpack(word: u32) -> Vec3 {
@@ -12,11 +12,11 @@ fn unpack(word: u32) -> Vec3 {
 #[test]
 fn fills_a_missing_tangent_frame_with_the_three_axes() {
   for (word, axis) in [
-    (StaticVertexWords::NEUTRAL_TANGENT, Vec3::X),
-    (StaticVertexWords::NEUTRAL_BINORMAL, Vec3::Y),
-    (StaticVertexWords::NEUTRAL_NORMAL, Vec3::Z),
+    (VertexLayout::NEUTRAL_TANGENT, Vec3::X),
+    (VertexLayout::NEUTRAL_BINORMAL, Vec3::Y),
+    (VertexLayout::NEUTRAL_NORMAL, Vec3::Z),
   ] {
-    assert_eq!(word, StaticVertexWords::pack_direction(axis.to_array()));
+    assert_eq!(word, VertexLayout::pack_direction(axis.to_array()));
     assert!(
       unpack(word).normalize().abs_diff_eq(axis, 0.01),
       "{:?} unpacks off {axis}",

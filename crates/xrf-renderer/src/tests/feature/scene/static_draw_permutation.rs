@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 
 use crate::feature::scene::statics::draw::static_draw_permutation::StaticDrawPermutation;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
@@ -47,6 +47,6 @@ fn fills_a_self_lit_surface_only_in_the_batches_a_surface_may_light_itself_in() 
 #[test]
 fn reads_a_lightmap_in_every_batch_but_a_models() {
   for (batch, permutation) in list_permutations() {
-    assert_eq!(permutation.has_hemi, batch.layout != StaticLayout::Model, "{batch:?}");
+    assert_eq!(permutation.has_hemi, batch.layout != VertexLayout::Model, "{batch:?}");
   }
 }

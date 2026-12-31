@@ -1,5 +1,5 @@
 use xrf_math::glam::{Vec2, Vec3};
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 
 use crate::scene::static_scene::geometry::static_vertex::StaticVertex;
 
@@ -20,7 +20,7 @@ impl StaticTraceDensity {
   ///
   /// A triangle without area gets the highest density, and one without UV area the lowest. A corner past `words` reads
   /// as zero.
-  pub(crate) fn measure(layout: StaticLayout, words: &[u32], indices: &[u32]) -> Vec<u32> {
+  pub(crate) fn measure(layout: VertexLayout, words: &[u32], indices: &[u32]) -> Vec<u32> {
     indices
       .as_chunks::<3>()
       .0

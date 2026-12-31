@@ -13,4 +13,4 @@ mod render_view_options;
 mod render_view_output;
 mod setting_schema;
 mod static_model;
-mod static_vertex_words;
+mod vertex_layout;

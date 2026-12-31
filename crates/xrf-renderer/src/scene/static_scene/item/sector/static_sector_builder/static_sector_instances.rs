@@ -1,5 +1,5 @@
 use xrf_math::glam::{Mat4, Vec2, Vec4};
-use xrf_renderer_contract::{StaticLayout, StaticSector, StaticVertexWords, read_pods};
+use xrf_renderer_contract::{StaticSector, StaticVertexWords, VertexLayout, read_pods};
 use xrf_visual::{SectorGeometry, SectorInstanceGroup, SectorPackage, SectorProgressive, VisualDrawRange};
 
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
@@ -43,7 +43,7 @@ impl StaticSectorBuilder<'_> {
     else {
       return;
     };
-    let layout: StaticLayout = StaticSector::get_instance_layout(geometry);
+    let layout: VertexLayout = StaticSector::get_instance_layout(geometry);
     let batch: StaticBatch = dressed.get_batch(layout);
     let base: StaticGeometryBase = self.writer.put_geometry(layout, source);
     let info: StaticSlotInfo = StaticSlotInfo {
@@ -74,7 +74,7 @@ impl StaticSectorBuilder<'_> {
       .map_or_else(Vec::new, |it| read_pods(buffer, it));
     let impostors: u32 = self.writer.impostors.len() as u32;
     let instances: usize = (group.instance_count as usize).min(transforms.len() / 16);
-    let sway_reach: f32 = if layout == StaticLayout::Tree {
+    let sway_reach: f32 = if layout == VertexLayout::Tree {
       StaticVertexWords::measure_sway_reach(geometry, buffer)
     } else {
       0.0

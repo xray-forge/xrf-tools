@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 
 use crate::scene::static_scene::draw::static_class::StaticClass;
 
@@ -31,12 +31,12 @@ impl StaticMaterialType {
   /// - Parallax is opaque or cut out in every layout, since its classes (`LM`, `LM_AREF`, `V`, `V_AREF`) may dress any
   ///   mesh.
   /// - Foliage is only cut out in the tree layout.
-  pub(crate) const fn is_drawn_in(self, layout: StaticLayout, class: StaticClass) -> bool {
+  pub(crate) const fn is_drawn_in(self, layout: VertexLayout, class: StaticClass) -> bool {
     match self {
       Self::Standard => true,
-      Self::Terrain => matches!(layout, StaticLayout::Baked) && matches!(class, StaticClass::Opaque),
+      Self::Terrain => matches!(layout, VertexLayout::Baked) && matches!(class, StaticClass::Opaque),
       Self::Parallax => class.is_deferred(),
-      Self::Foliage => matches!(layout, StaticLayout::Tree) && matches!(class, StaticClass::CutOut),
+      Self::Foliage => matches!(layout, VertexLayout::Tree) && matches!(class, StaticClass::CutOut),
     }
   }
 

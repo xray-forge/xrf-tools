@@ -1,6 +1,6 @@
 use xrf_collections::HashMap;
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_renderer_core::{
   AccelerationStructureBinding, FrameEncoder, GraphBuffer, GraphBufferAccess, GraphDeclaration, StorageArray,
   StorageArrayMut,
@@ -302,7 +302,7 @@ impl ViewTlasFeature {
     let slots: GraphBuffer = bindings.import_buffer(graph, "trace sway slots", &trace.slots);
     let indices: GraphBuffer = statics.indices;
     let parameters: TraceSwayParameters = TraceSwayParameters {
-      words: StorageArray::new(statics.words[StaticLayout::Tree.get_index()]),
+      words: StorageArray::new(statics.words[VertexLayout::Tree.get_index()]),
       places: StorageArray::new(statics.places),
       surfaces: StorageArray::new(statics.surfaces),
       wind: statics.wind,
@@ -476,9 +476,9 @@ impl ViewTlasFeature {
             trace.get_records(),
           )),
           trace_places: StorageArray::new(statics.places),
-          trace_baked_words: StorageArray::new(statics.words[StaticLayout::Baked.get_index()]),
-          trace_tree_words: StorageArray::new(statics.words[StaticLayout::Tree.get_index()]),
-          trace_model_words: StorageArray::new(statics.words[StaticLayout::Model.get_index()]),
+          trace_baked_words: StorageArray::new(statics.words[VertexLayout::Baked.get_index()]),
+          trace_tree_words: StorageArray::new(statics.words[VertexLayout::Tree.get_index()]),
+          trace_model_words: StorageArray::new(statics.words[VertexLayout::Model.get_index()]),
           trace_indices: StorageArray::new(statics.indices),
           trace_surfaces: StorageArray::new(statics.surfaces),
           trace_lights: StorageArray::new(bindings.import_buffer(&mut *graph, "light records", &lights.record_buffer)),

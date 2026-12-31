@@ -1,4 +1,4 @@
-// Static vertex as its layout's arena holds it (`StaticLayout`), eight words: the position as three floats, which an
+// Static vertex as its layout's arena holds it (`VertexLayout`), eight words: the position as three floats, which an
 // acceleration structure reads in place; the binormal, normal and tangent as `D3DCOLOR`s; the base coordinate; and a
 // word of the layout's own. That last word is a sector's lightmap coordinate or its water's colour, a tree's rigidity,
 // or the second float of a spawned model's coordinate.

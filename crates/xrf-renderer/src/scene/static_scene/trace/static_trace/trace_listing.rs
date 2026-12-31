@@ -1,6 +1,6 @@
 use xrf_collections::HashMap;
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{RenderModel, StaticLayout};
+use xrf_renderer_contract::{RenderModel, VertexLayout};
 use xrf_renderer_core::ProxyHandle;
 
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
@@ -73,7 +73,7 @@ impl TraceListing {
         for (offset, transform) in group.transforms.iter().enumerate() {
           let place: u32 = group.first_place + offset as u32;
 
-          if group.geometry.layout == StaticLayout::Tree {
+          if group.geometry.layout == VertexLayout::Tree {
             swaying.push(StaticTraceSwaying {
               index: instances.len() as u32,
               place,

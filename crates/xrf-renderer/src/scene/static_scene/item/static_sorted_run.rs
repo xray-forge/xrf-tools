@@ -1,5 +1,5 @@
 use xrf_math::glam::Vec4;
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 
 use crate::scene::static_scene::geometry::static_cluster_run::StaticClusterRun;
 
@@ -13,7 +13,7 @@ pub(crate) struct StaticSortedRun {
   pub sphere: Vec4,
   /// Place it stands at, relative to its item while gathered; `None` for the origin.
   pub place: Option<u32>,
-  pub layout: StaticLayout,
+  pub layout: VertexLayout,
   /// Clusters, relative to its item while gathered.
   pub clusters: StaticClusterRun,
 }

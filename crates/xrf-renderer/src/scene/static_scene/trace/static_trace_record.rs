@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_renderer_core::ShaderStruct;
 
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
@@ -31,9 +31,9 @@ impl From<&StaticTraceGeometry> for StaticTraceRecord {
       surface: geometry.surface,
       flags: if geometry.is_cut_out { Self::CUT_OUT } else { 0 }
         | match geometry.layout {
-          StaticLayout::Baked => 0,
-          StaticLayout::Tree => Self::TREE,
-          StaticLayout::Model => Self::MODEL,
+          VertexLayout::Baked => 0,
+          VertexLayout::Tree => Self::TREE,
+          VertexLayout::Model => Self::MODEL,
         },
       first_density: geometry.first_density,
     }

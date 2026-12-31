@@ -1,7 +1,8 @@
 use xrf_error::XrfResult;
-use xrf_gltf::json::mesh::Mode;
+use xrf_gltf::json::mesh::{Mode, Primitive, Semantic};
 use xrf_gltf::json::scene::UnitQuaternion;
-use xrf_gltf::json::{Index, Node};
+use xrf_gltf::json::validation::Checked;
+use xrf_gltf::json::{Accessor, Index, Material, Mesh as GltfMesh, Node};
 use xrf_gltf::{GltfBuilder, GltfFile};
 use xrf_mesh::Mesh;
 use xrf_model_definition::MaterialRemap;
@@ -144,6 +145,59 @@ fn draws_parts_in_the_order_of_their_nodes_without_the_hit_shapes() -> XrfResult
       .collect::<Vec<&str>>(),
     ["a\\a", "b\\b"]
   );
+
+  Ok(())
+}
+
+#[test]
+fn reads_a_part_of_more_vertices_than_16_bits_count() -> XrfResult {
+  const COUNT: usize = 65_538;
+
+  let meshes: Vec<Mesh> = read(|builder| {
+    let attributes: Vec<(Checked<Semantic>, Index<Accessor>)> = vec![
+      (
+        Checked::Valid(Semantic::Positions),
+        builder.push_positions(&vec![[1.0; 3]; COUNT]),
+      ),
+      (
+        Checked::Valid(Semantic::Normals),
+        builder.push_normals(&vec![[0.0, 0.0, 1.0]; COUNT]),
+      ),
+      (
+        Checked::Valid(Semantic::TexCoords(0)),
+        builder.push_texture_coordinates(&vec![[0.0; 2]; COUNT]),
+      ),
+    ];
+    let material: Index<Material> = builder.push(Material {
+      name: Some(String::from("wood\\wood_planks\\models.model")),
+      ..Material::default()
+    });
+    let mesh: Index<GltfMesh> = builder.push(GltfMesh {
+      extensions: None,
+      extras: Default::default(),
+      name: None,
+      primitives: vec![Primitive {
+        attributes: attributes.into_iter().collect(),
+        extensions: None,
+        extras: Default::default(),
+        // Without indices, every three vertices in turn are a triangle.
+        indices: None,
+        material: Some(material),
+        mode: Checked::Valid(Mode::Triangles),
+        targets: None,
+      }],
+      weights: None,
+    });
+
+    builder.push(Node {
+      mesh: Some(mesh),
+      name: Some(String::from("part")),
+      ..Node::default()
+    })
+  })?;
+
+  assert_eq!(meshes[0].positions.len(), COUNT);
+  assert_eq!(meshes[0].indices[COUNT - 3..], [65_535, 65_537, 65_536]);
 
   Ok(())
 }

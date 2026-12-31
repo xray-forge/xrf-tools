@@ -3,7 +3,7 @@
 use std::ops::Range;
 
 use xrf_material::XraySurfaceEmission;
-use xrf_renderer_contract::{RENDER_MAX_CONTACT_SHADOW_LIGHTS, RenderDebugView, StaticLayout};
+use xrf_renderer_contract::{RENDER_MAX_CONTACT_SHADOW_LIGHTS, RenderDebugView, VertexLayout};
 use xrf_renderer_core::{ShaderAddressSpace, ShaderLayoutVerifier};
 
 use crate::feature::effects::display_blend::display_blend_pass::DisplayBlendPass;
@@ -116,7 +116,7 @@ fn the_cull_counts_batches_as_rust_does() {
 
   assert_eq!(
     get_constant(&library, "static/cull", "LAYOUT_COUNT"),
-    StaticLayout::COUNT as u32
+    VertexLayout::COUNT as u32
   );
   assert_eq!(
     get_constant(&library, "static/cull", "SURFACE_PASS_COUNT"),
@@ -641,13 +641,13 @@ fn the_static_draws_read_a_vertex_s_words_where_rust_packs_them() {
   let library: ShaderLibrary = ShaderLibrary::default();
   let get = |constant: &str| get_constant(&library, "static/vertex", constant) as usize;
 
-  assert_eq!(get("VERTEX_WORDS"), StaticLayout::STRIDE as usize);
-  assert_eq!(get("VERTEX_POSITION"), StaticLayout::POSITION);
-  assert_eq!(get("VERTEX_BINORMAL"), StaticLayout::BINORMAL);
-  assert_eq!(get("VERTEX_NORMAL"), StaticLayout::NORMAL);
-  assert_eq!(get("VERTEX_TANGENT"), StaticLayout::TANGENT);
-  assert_eq!(get("VERTEX_UV"), StaticLayout::UV);
-  assert_eq!(get("VERTEX_EXTRA"), StaticLayout::EXTRA);
+  assert_eq!(get("VERTEX_WORDS"), VertexLayout::STRIDE as usize);
+  assert_eq!(get("VERTEX_POSITION"), VertexLayout::POSITION);
+  assert_eq!(get("VERTEX_BINORMAL"), VertexLayout::BINORMAL);
+  assert_eq!(get("VERTEX_NORMAL"), VertexLayout::NORMAL);
+  assert_eq!(get("VERTEX_TANGENT"), VertexLayout::TANGENT);
+  assert_eq!(get("VERTEX_UV"), VertexLayout::UV);
+  assert_eq!(get("VERTEX_EXTRA"), VertexLayout::EXTRA);
 }
 
 #[test]

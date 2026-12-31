@@ -1,5 +1,5 @@
 use xrf_math::glam::{Vec2, Vec3};
-use xrf_renderer_contract::{StaticGeometryWords, StaticLayout};
+use xrf_renderer_contract::{StaticGeometryWords, VertexLayout};
 
 use crate::scene::static_scene::geometry::static_uv_density::StaticUvDensity;
 
@@ -7,21 +7,21 @@ fn measure(triangles: &[[(Vec3, Vec2); 3]]) -> Option<Vec2> {
   let mut words: Vec<u32> = Vec::new();
 
   for (position, uv) in triangles.iter().flatten() {
-    let mut vertex: Vec<u32> = vec![0; StaticLayout::STRIDE as usize];
+    let mut vertex: Vec<u32> = vec![0; VertexLayout::STRIDE as usize];
 
     for axis in 0..3 {
-      vertex[StaticLayout::POSITION + axis] = position[axis].to_bits();
+      vertex[VertexLayout::POSITION + axis] = position[axis].to_bits();
     }
 
-    vertex[StaticLayout::UV] = uv.x.to_bits();
-    vertex[StaticLayout::EXTRA] = uv.y.to_bits();
+    vertex[VertexLayout::UV] = uv.x.to_bits();
+    vertex[VertexLayout::EXTRA] = uv.y.to_bits();
     words.extend(vertex);
   }
 
   let indices: Vec<u32> = (0..triangles.len() as u32 * 3).collect();
   let count: u32 = indices.len() as u32;
 
-  StaticUvDensity::measure(StaticLayout::Model, &StaticGeometryWords { words, indices }, 0, count)
+  StaticUvDensity::measure(VertexLayout::Model, &StaticGeometryWords { words, indices }, 0, count)
 }
 
 fn lay(size: Vec2, uv: Vec2) -> [(Vec3, Vec2); 3] {

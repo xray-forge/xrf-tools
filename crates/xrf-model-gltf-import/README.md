@@ -58,7 +58,7 @@ model brings itself, inside the file or beside it. `ModelImageReference` names i
 
 A file is refused whole, with the node or the clip that is at fault:
 
-- a part that is no list of triangles, lacks normals or texture coordinates, or has over 65,536 vertices;
+- a part that is no list of triangles, or lacks normals or texture coordinates;
 - a part whose material, or the one put in its place, is not named `<texture>\<shader>`, or that has none;
 - a number of a mesh or a node that is not finite, or a node scaled to nothing or placed too far away for a number to
   tell;

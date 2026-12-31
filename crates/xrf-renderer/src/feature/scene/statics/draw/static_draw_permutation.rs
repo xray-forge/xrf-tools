@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_renderer_core::ShaderPermutation;
 
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
@@ -48,7 +48,7 @@ impl StaticDrawPermutation {
       has_parallax: batch.material_type == StaticMaterialType::Parallax,
       has_foliage: batch.material_type == StaticMaterialType::Foliage,
       // A spawned model's parts bind no lightmap.
-      has_hemi: batch.layout != StaticLayout::Model,
+      has_hemi: batch.layout != VertexLayout::Model,
       // Terrain and parallax surfaces come from described blenders, which give a surface no emission.
       has_emission: matches!(
         batch.material_type,

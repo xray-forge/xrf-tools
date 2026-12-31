@@ -9,9 +9,6 @@ pub(crate) struct PartArrays<'a> {
 }
 
 impl PartArrays<'_> {
-  /// Most vertices of a part, which 16-bit indices reach.
-  const MAX_VERTICES: usize = 1 << 16;
-
   /// Reads an attribute of `N` numbers a vertex, named `name` in messages.
   pub(crate) fn read_vectors<const N: usize>(&self, semantic: &Semantic, name: &str) -> Result<Vec<[f32; N]>, String> {
     let numbers: Vec<f32> = self
@@ -38,13 +35,6 @@ impl PartArrays<'_> {
 
   /// Reads the vertices of each triangle in turn, for a part of `count` vertices.
   pub(crate) fn read_triangles(&self, count: usize) -> Result<Vec<u32>, String> {
-    if count > Self::MAX_VERTICES {
-      return Err(format!(
-        "has a part of {count} vertices, more than the {} a part may have",
-        Self::MAX_VERTICES
-      ));
-    }
-
     let indices: Vec<u32> = match self.part.indices() {
       None => (0..count as u32).collect(),
       Some(indices) if indices.dimensions() == Type::Scalar => {

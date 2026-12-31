@@ -1,5 +1,5 @@
 use xrf_collections::{HashMap, HashSet};
-use xrf_renderer_contract::{RenderModel, StaticLayout};
+use xrf_renderer_contract::{RenderModel, VertexLayout};
 use xrf_renderer_core::{FrameEncoder, ProxyHandle};
 
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
@@ -187,7 +187,7 @@ impl StaticTrace {
               // A vertex's position is its first three words, so the arena is read in place.
               vertex_buffer: inputs.geometry.words[geometry.layout.get_index()].get_buffer(),
               first_vertex: geometry.vertex_start,
-              vertex_stride: u64::from(StaticLayout::STRIDE) * 4,
+              vertex_stride: u64::from(VertexLayout::STRIDE) * 4,
               index_buffer: Some(inputs.geometry.indices.get_buffer()),
               first_index: Some(geometry.first_index),
               transform_buffer: None,

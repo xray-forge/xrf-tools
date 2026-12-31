@@ -1,5 +1,5 @@
 use xrf_math::glam::UVec2;
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_renderer_core::{
   GraphBuffer, GraphDeclaration, GraphTexture, ShaderAtomicU32, StorageArray, StorageArrayMut, UniformBinding,
 };
@@ -28,7 +28,7 @@ pub(crate) struct StaticSceneHandles {
   pub regions: GraphBuffer,
   pub surfaces: GraphBuffer,
   pub indices: GraphBuffer,
-  pub words: [GraphBuffer; StaticLayout::COUNT],
+  pub words: [GraphBuffer; VertexLayout::COUNT],
   pub skins: GraphBuffer,
   pub bones: GraphBuffer,
   pub trace_densities: GraphBuffer,
@@ -80,7 +80,7 @@ impl StaticSceneHandles {
       import("static surfaces", scene.surfaces.buffer.get_buffer()),
       import("static indices", scene.geometry.indices.get_buffer()),
     );
-    let words: [GraphBuffer; StaticLayout::COUNT] = [
+    let words: [GraphBuffer; VertexLayout::COUNT] = [
       import("static baked vertices", scene.geometry.words[0].get_buffer()),
       import("static tree vertices", scene.geometry.words[1].get_buffer()),
       import("static model vertices", scene.geometry.words[2].get_buffer()),
@@ -178,8 +178,8 @@ impl StaticSceneHandles {
     self.get_cull_parameters(StorageArrayMut::new(self.lists), StorageArrayMut::new(self.args))
   }
 
-  /// Returns each layout's draws of the clusters in a visible list, indexed by `StaticLayout::get_index`.
-  pub(crate) fn get_layout_draws(&self, lists: StorageArray<UVec2>) -> [StaticDrawParameters; StaticLayout::COUNT] {
+  /// Returns each layout's draws of the clusters in a visible list, indexed by `VertexLayout::get_index`.
+  pub(crate) fn get_layout_draws(&self, lists: StorageArray<UVec2>) -> [StaticDrawParameters; VertexLayout::COUNT] {
     self.words.map(|words| StaticDrawParameters {
       clusters: StorageArray::new(self.clusters),
       slots: StorageArray::new(self.slots),

@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 
 use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::draw::static_material_type::StaticMaterialType;
@@ -9,7 +9,7 @@ use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 /// Only combinations a surface can have are batches, listed by [`StaticBatch::ALL`].
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct StaticBatch {
-  pub layout: StaticLayout,
+  pub layout: VertexLayout,
   pub class: StaticClass,
   pub material_type: StaticMaterialType,
   /// Whether the wind sways it: a tree's trunk, branches and leaves, not a wreck stored as a tree.
@@ -27,19 +27,19 @@ impl StaticBatch {
   pub(crate) const COUNT: usize = Self::ARRANGED.1;
 
   /// Number of combinations of layout, class, material type and mobility, drawn or not.
-  const COMBINATIONS: usize = StaticLayout::COUNT * StaticClass::ALL.len() * StaticMaterialType::ALL.len() * 2;
+  const COMBINATIONS: usize = VertexLayout::COUNT * StaticClass::ALL.len() * StaticMaterialType::ALL.len() * 2;
 
   /// The batches in [`Self::ALL`]'s order, padded to every combination, with their count.
   const ARRANGED: ([Self; Self::COMBINATIONS], usize) = Self::arrange();
 
   /// Draw lists the cull fills a frame: one a batch, then one a layout and surface pass.
-  pub(crate) const LIST_COUNT: usize = Self::COUNT + StaticLayout::COUNT * StaticSurfacePass::COUNT;
+  pub(crate) const LIST_COUNT: usize = Self::COUNT + VertexLayout::COUNT * StaticSurfacePass::COUNT;
 
   /// Size of one draw list's indirect arguments in bytes.
   pub(crate) const ARGS_BYTES: u64 = size_of::<wgpu::util::DrawIndirectArgs>() as u64;
 
   /// Batch index by layout, class, material type and mobility, or [`Self::UNLISTED`] for a combination never drawn.
-  const INDICES: [[[[u8; 2]; StaticMaterialType::ALL.len()]; StaticClass::ALL.len()]; StaticLayout::COUNT] =
+  const INDICES: [[[[u8; 2]; StaticMaterialType::ALL.len()]; StaticClass::ALL.len()]; VertexLayout::COUNT] =
     Self::index_all();
 
   /// Value in [`Self::INDICES`] of a combination [`Self::ALL`] does not list.
@@ -47,7 +47,7 @@ impl StaticBatch {
 
   /// Batch that pads the arrays the lists are built in.
   const PADDING: Self = Self {
-    layout: StaticLayout::Baked,
+    layout: VertexLayout::Baked,
     class: StaticClass::Opaque,
     material_type: StaticMaterialType::Standard,
     is_swaying: false,
@@ -61,7 +61,7 @@ impl StaticBatch {
 
     self.material_type.is_drawn_in(self.layout, self.class)
       && if self.is_swaying {
-        matches!(self.layout, StaticLayout::Tree) && (matches!(self.class, StaticClass::Opaque) || is_foliage)
+        matches!(self.layout, VertexLayout::Tree) && (matches!(self.class, StaticClass::Opaque) || is_foliage)
       } else {
         !is_foliage
       }
@@ -72,9 +72,9 @@ impl StaticBatch {
     let mut count: usize = 0;
     let mut layout: usize = 0;
 
-    while layout < StaticLayout::COUNT {
-      count = Self::arrange_deferred(&mut batches, count, StaticLayout::ALL[layout], false);
-      count = Self::arrange_deferred(&mut batches, count, StaticLayout::ALL[layout], true);
+    while layout < VertexLayout::COUNT {
+      count = Self::arrange_deferred(&mut batches, count, VertexLayout::ALL[layout], false);
+      count = Self::arrange_deferred(&mut batches, count, VertexLayout::ALL[layout], true);
       layout += 1;
     }
 
@@ -84,11 +84,11 @@ impl StaticBatch {
       if !StaticClass::ALL[class].is_deferred() {
         let mut layout: usize = 0;
 
-        while layout < StaticLayout::COUNT {
+        while layout < VertexLayout::COUNT {
           count = Self::arrange_types(
             &mut batches,
             count,
-            StaticLayout::ALL[layout],
+            VertexLayout::ALL[layout],
             StaticClass::ALL[class],
             false,
           );
@@ -110,7 +110,7 @@ impl StaticBatch {
   const fn arrange_deferred(
     batches: &mut [Self; Self::COMBINATIONS],
     mut count: usize,
-    layout: StaticLayout,
+    layout: VertexLayout,
     is_swaying: bool,
   ) -> usize {
     let mut class: usize = 0;
@@ -131,7 +131,7 @@ impl StaticBatch {
   const fn arrange_types(
     batches: &mut [Self; Self::COMBINATIONS],
     mut count: usize,
-    layout: StaticLayout,
+    layout: VertexLayout,
     class: StaticClass,
     is_swaying: bool,
   ) -> usize {
@@ -168,9 +168,9 @@ impl StaticBatch {
     all
   }
 
-  const fn index_all() -> [[[[u8; 2]; StaticMaterialType::ALL.len()]; StaticClass::ALL.len()]; StaticLayout::COUNT] {
+  const fn index_all() -> [[[[u8; 2]; StaticMaterialType::ALL.len()]; StaticClass::ALL.len()]; VertexLayout::COUNT] {
     let mut indices =
-      [[[[Self::UNLISTED; 2]; StaticMaterialType::ALL.len()]; StaticClass::ALL.len()]; StaticLayout::COUNT];
+      [[[[Self::UNLISTED; 2]; StaticMaterialType::ALL.len()]; StaticClass::ALL.len()]; VertexLayout::COUNT];
     let mut index: usize = 0;
 
     while index < Self::ALL.len() {
@@ -188,7 +188,7 @@ impl StaticBatch {
   /// that type is not drawn (`StaticMaterialType::is_drawn_in`).
   ///
   /// For example, a terrain blender on a mesh that is not the level's own geometry shows its base without its layers.
-  pub(crate) fn new(layout: StaticLayout, class: StaticClass, material_type: StaticMaterialType) -> Self {
+  pub(crate) fn new(layout: VertexLayout, class: StaticClass, material_type: StaticMaterialType) -> Self {
     let batch: Self = Self {
       layout,
       class,
@@ -240,7 +240,7 @@ impl StaticBatch {
   }
 
   /// Returns the draw list index of a surface pass on a layout; these lists follow the batches' own.
-  pub(crate) fn get_pass_list(layout: StaticLayout, pass: StaticSurfacePass) -> u32 {
+  pub(crate) fn get_pass_list(layout: VertexLayout, pass: StaticSurfacePass) -> u32 {
     (Self::COUNT + layout.get_index() * StaticSurfacePass::COUNT + pass.get_index()) as u32
   }
 

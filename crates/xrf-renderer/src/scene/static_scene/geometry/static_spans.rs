@@ -1,10 +1,10 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_renderer_core::Span;
 
 /// Ranges a scene item holds in the static scene's span buffers; `None` where it has no data.
 #[derive(Debug, Default)]
 pub(crate) struct StaticSpans {
-  pub words: [Option<Span>; StaticLayout::COUNT],
+  pub words: [Option<Span>; VertexLayout::COUNT],
   pub indices: Option<Span>,
   /// Clusters and their spheres.
   pub clusters: Option<Span>,

@@ -1,5 +1,5 @@
 use xrf_material::XraySurfaceDescriptor;
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_visual::SectorSurface;
 
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
@@ -47,14 +47,14 @@ impl StaticSurfaceUse {
   /// Returns whether the wind sways it on a mesh of `layout`.
   ///
   /// A tree that stands still is another model stored as a tree, such as a vehicle or a wreck.
-  pub(crate) fn is_swaying(&self, layout: StaticLayout) -> bool {
-    layout == StaticLayout::Tree && !self.is_still
+  pub(crate) fn is_swaying(&self, layout: VertexLayout) -> bool {
+    layout == VertexLayout::Tree && !self.is_still
   }
 
   /// Returns the batch it is drawn in on a mesh of `layout`.
   ///
   /// A cut-out surface on a swaying tree is always foliage, since a leaf is never marched by height.
-  pub(crate) fn get_batch(&self, layout: StaticLayout) -> StaticBatch {
+  pub(crate) fn get_batch(&self, layout: VertexLayout) -> StaticBatch {
     let is_swaying: bool = self.is_swaying(layout);
     let material_type: StaticMaterialType = if is_swaying && self.class == StaticClass::CutOut {
       StaticMaterialType::Foliage

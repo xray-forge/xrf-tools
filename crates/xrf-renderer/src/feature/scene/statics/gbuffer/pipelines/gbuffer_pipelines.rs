@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 
 use crate::feature::scene::quad_overdraw::quad_overdraw_pass::QuadOverdrawPass;
 use crate::feature::scene::statics::draw::static_draw_permutation::StaticDrawPermutation;
@@ -41,7 +41,7 @@ impl GBufferPipelines {
 
   /// Lists the batches with models a helper can mark: the spawned models' deferred ones, not the translucent ones.
   pub(in crate::feature::scene::statics::gbuffer) fn list_marked() -> impl Iterator<Item = StaticBatch> {
-    StaticBatch::list_deferred().filter(|batch| batch.layout == StaticLayout::Model)
+    StaticBatch::list_deferred().filter(|batch| batch.layout == VertexLayout::Model)
   }
 
   /// Lists the batches a pick meets translucent surfaces in: both translucent classes, of every layout.

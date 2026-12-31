@@ -92,15 +92,12 @@ fn a_mesh_without_whole_triangles_is_skipped_with_a_reason() {
 }
 
 #[test]
-fn a_mesh_whose_lists_disagree_or_whose_indices_pass_16_bits_is_skipped() {
-  let whole: Mesh = VisualShape::create_sphere(1.0, 4, 4).expect("4 by 4 to make a sphere");
-  let mut uneven: Mesh = whole.clone();
-  let mut long: Mesh = whole;
+fn a_mesh_whose_lists_disagree_is_skipped() {
+  let mut uneven: Mesh = VisualShape::create_sphere(1.0, 4, 4).expect("4 by 4 to make a sphere");
 
   uneven.uvs.pop();
-  long.indices[0] = 65_536;
 
-  let package: VisualPackage = VisualPacker::pack_meshes(vec![uneven, long]);
+  let package: VisualPackage = VisualPacker::pack_meshes(vec![uneven]);
 
   assert_eq!(
     package.description.submeshes[0].skipped(),
@@ -109,13 +106,18 @@ fn a_mesh_whose_lists_disagree_or_whose_indices_pass_16_bits_is_skipped() {
       "Its attributes disagree on the number of vertices"
     ))
   );
-  assert_eq!(
-    package.description.submeshes[1].skipped(),
-    Some((
-      VisualSkipCause::Unsupported,
-      "Names a vertex past 65535, the last a 16-bit index reaches"
-    ))
-  );
+}
+
+#[test]
+fn packs_a_mesh_of_more_vertices_than_16_bits_count() {
+  let mesh: Mesh = VisualShape::create_sphere(1.0, 256, 256).expect("256 by 256 to make a sphere");
+  let last: u32 = mesh.positions.len() as u32 - 1;
+  let package: VisualPackage = VisualPacker::pack_meshes(vec![mesh]);
+  let packed: Vec<VisualPart<'_>> = package.list_drawn().collect();
+
+  assert_eq!(last, 66_048);
+  assert_eq!(packed[0].geometry.vertex_count, last + 1);
+  assert_eq!(packed[0].mesh.indices.iter().max(), Some(&last));
 }
 
 #[test]
@@ -168,11 +170,9 @@ fn a_submesh_names_the_texture_and_shader_of_its_meshs_material() {
 }
 
 #[test]
-fn makes_no_sphere_of_too_few_or_too_many_segments() {
+fn makes_no_sphere_of_too_few_segments() {
   assert!(VisualShape::create_sphere(1.0, 2, 8).is_none());
   assert!(VisualShape::create_sphere(1.0, 16, 1).is_none());
-  assert!(VisualShape::create_sphere(1.0, 256, 256).is_none());
-  assert!(VisualShape::create_sphere(1.0, 255, 255).is_some());
 }
 
 #[test]

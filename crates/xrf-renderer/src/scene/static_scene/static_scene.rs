@@ -1,8 +1,8 @@
 use xrf_math::glam::Vec4;
 use xrf_math::{Aabb, Vector3d};
 use xrf_renderer_contract::{
-  CameraFrustum, RenderModel, RenderObject, RenderPoolUse, RenderSector, RenderStaticReport, StaticLayout,
-  StaticModelMobility,
+  CameraFrustum, RenderModel, RenderObject, RenderPoolUse, RenderSector, RenderStaticReport, StaticModelMobility,
+  VertexLayout,
 };
 use xrf_renderer_core::{FrameEncoder, ProxyHandle, ProxyStore};
 
@@ -359,7 +359,7 @@ impl StaticScene {
         (!model.sorted.is_empty()).then(|| StaticSortedPlace {
           sphere: object.sphere,
           place: object.place.get_offset(),
-          layout: StaticLayout::Model,
+          layout: VertexLayout::Model,
           clusters: &model.sorted,
         })
       });

@@ -1,5 +1,5 @@
 use xrf_math::glam::Vec4;
-use xrf_renderer_contract::{StaticLayout, StaticMeshCluster};
+use xrf_renderer_contract::{StaticMeshCluster, VertexLayout};
 use xrf_visual::{SectorDescription, SectorSection};
 
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
@@ -29,7 +29,7 @@ impl StaticSectorBuilder<'_> {
       return;
     }
 
-    let base: StaticGeometryBase = self.writer.put_geometry(StaticLayout::Baked, geometry);
+    let base: StaticGeometryBase = self.writer.put_geometry(VertexLayout::Baked, geometry);
     let clusters: GeometryClusters<'_> = GeometryClusters::new(&description.geometry, &self.sector.package.buffer);
 
     for section in &description.sections {
@@ -68,7 +68,7 @@ impl StaticSectorBuilder<'_> {
     else {
       return;
     };
-    let batch: StaticBatch = StaticBatch::new(StaticLayout::Baked, class, material_type);
+    let batch: StaticBatch = StaticBatch::new(VertexLayout::Baked, class, material_type);
     let cut: Vec<StaticMeshCluster> = clusters.cut(section.draw.start, section.draw.count);
     let cluster_spheres: Vec<Vec4> = cut.iter().map(|cluster| cluster.sphere).collect();
     let sphere: Vec4 = Self::bound_spheres(&cluster_spheres);
@@ -78,7 +78,7 @@ impl StaticSectorBuilder<'_> {
       Some(TextureStreamingBounds {
         sphere: cluster.sphere,
         uv_density: StaticUvDensity::measure(
-          StaticLayout::Baked,
+          VertexLayout::Baked,
           &self.sector.baked,
           cluster.first_index,
           cluster.triangles * 3,
@@ -112,7 +112,7 @@ impl StaticSectorBuilder<'_> {
       self.writer.sorted_runs.push(StaticSortedRun {
         sphere,
         place: None,
-        layout: StaticLayout::Baked,
+        layout: VertexLayout::Baked,
         clusters: written.clusters,
       });
     }
@@ -131,7 +131,7 @@ impl StaticSectorBuilder<'_> {
     if class.is_deferred() {
       let traced: StaticTraceGeometry = self.put_densities(
         StaticTraceGeometry {
-          layout: StaticLayout::Baked,
+          layout: VertexLayout::Baked,
           first_index: base.index_start + section.draw.start,
           index_count: section.draw.count,
           vertex_start: base.vertex_start,

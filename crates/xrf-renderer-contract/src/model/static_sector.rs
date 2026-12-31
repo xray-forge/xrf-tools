@@ -2,8 +2,8 @@ use xrf_visual::{SectorGeometry, SectorPackage};
 
 use crate::model::section_bytes::read_pods;
 use crate::model::static_geometry_words::StaticGeometryWords;
-use crate::model::static_layout::StaticLayout;
 use crate::model::static_vertex_words::StaticVertexWords;
+use crate::model::vertex_layout::VertexLayout;
 
 /// Sector packed for the static scene on a loader thread, with its geometry already in the arenas' format.
 #[derive(Debug)]
@@ -18,7 +18,7 @@ pub struct StaticSector {
 impl From<SectorPackage> for StaticSector {
   /// Converts the package's geometries; one without indices becomes empty.
   fn from(package: SectorPackage) -> Self {
-    let convert = |layout: StaticLayout, geometry: &SectorGeometry| -> StaticGeometryWords {
+    let convert = |layout: VertexLayout, geometry: &SectorGeometry| -> StaticGeometryWords {
       if geometry.index_count == 0 {
         return StaticGeometryWords::default();
       }
@@ -28,7 +28,7 @@ impl From<SectorPackage> for StaticSector {
         indices: read_pods::<u32>(&package.buffer, &geometry.indices),
       }
     };
-    let baked: StaticGeometryWords = convert(StaticLayout::Baked, &package.description.geometry);
+    let baked: StaticGeometryWords = convert(VertexLayout::Baked, &package.description.geometry);
     let instances: Vec<StaticGeometryWords> = package
       .description
       .instances
@@ -46,11 +46,11 @@ impl From<SectorPackage> for StaticSector {
 
 impl StaticSector {
   /// Returns the layout of an instanced mesh: `Tree` when it has a second pair of texture coordinates, else `Baked`.
-  pub fn get_instance_layout(geometry: &SectorGeometry) -> StaticLayout {
+  pub fn get_instance_layout(geometry: &SectorGeometry) -> VertexLayout {
     if geometry.uv_components >= 4 {
-      StaticLayout::Tree
+      VertexLayout::Tree
     } else {
-      StaticLayout::Baked
+      VertexLayout::Baked
     }
   }
 }

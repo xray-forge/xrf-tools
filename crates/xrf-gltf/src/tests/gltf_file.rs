@@ -73,6 +73,28 @@ fn reads_indices_and_refuses_an_array_of_anything_else() -> XrfResult {
 }
 
 #[test]
+fn reads_indices_that_16_bits_do_not_hold() -> XrfResult {
+  let indices: [u32; 3] = [0, 65_536, 70_000];
+  let bytes: Vec<u8> = indices.iter().flat_map(|it| it.to_le_bytes()).collect();
+  let document: Value = json!({
+    "asset": { "version": "2.0" },
+    "buffers": [{ "byteLength": bytes.len(), "uri": "indices.bin" }],
+    "bufferViews": [{ "buffer": 0, "byteLength": bytes.len() }],
+    "accessors": [{ "bufferView": 0, "componentType": 5125, "count": indices.len(), "type": "SCALAR" }],
+  });
+  let file: GltfFile = GltfFile::read(document.to_string().as_bytes(), |_| Ok(bytes.clone()))?;
+  let read: Vec<Vec<u32>> = file
+    .get_document()
+    .accessors()
+    .map(|it| file.read_indices(&it))
+    .collect::<XrfResult<_>>()?;
+
+  assert_eq!(read, [indices]);
+
+  Ok(())
+}
+
+#[test]
 fn reads_arrays_whose_elements_stand_between_those_of_others() -> XrfResult {
   let numbers: Vec<u8> = [1.0_f32, 2.0, 7.0, 3.0, 4.0, 8.0]
     .iter()

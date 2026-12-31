@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::Vec4;
-use xrf_renderer_contract::{RenderPoolUse, RenderStaticReport, StaticLayout};
+use xrf_renderer_contract::{RenderPoolUse, RenderStaticReport, VertexLayout};
 use xrf_renderer_core::{
   FrameEncoder, ProxyHandle, ProxyStore, Span, SpanBuffer, SpanGrowthPlan, SpanLane, StagedLane, StoreMirror,
 };
@@ -30,7 +30,7 @@ use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 /// A cull walks the clusters and impostors whole, so a freed range is cleared to read as nothing.
 pub(crate) struct StaticGeometry {
   /// Vertices of each layout, also read by acceleration structure builds where rays are traced.
-  pub words: [SpanBuffer; StaticLayout::COUNT],
+  pub words: [SpanBuffer; VertexLayout::COUNT],
   pub indices: SpanBuffer,
   /// Clusters, with their spheres in the `CLUSTER_SPHERES` lane.
   pub clusters: SpanBuffer,
@@ -72,7 +72,7 @@ impl StaticGeometry {
 
   pub(crate) fn new(device: &wgpu::Device) -> Self {
     let storage: wgpu::BufferUsages = wgpu::BufferUsages::STORAGE;
-    let words: u64 = u64::from(StaticLayout::STRIDE) * 4;
+    let words: u64 = u64::from(VertexLayout::STRIDE) * 4;
     let is_traced: bool = can_trace(device);
     let traced: wgpu::BufferUsages = if is_traced {
       storage | wgpu::BufferUsages::BLAS_INPUT
@@ -206,8 +206,8 @@ impl StaticGeometry {
     let mut plans: Vec<StaticArenaGrowthPlan> = Vec::new();
 
     for (arena, count) in [
-      (StaticArena::Vertices(StaticLayout::Baked), size.baked_vertices),
-      (StaticArena::Vertices(StaticLayout::Tree), size.instance_vertices),
+      (StaticArena::Vertices(VertexLayout::Baked), size.baked_vertices),
+      (StaticArena::Vertices(VertexLayout::Tree), size.instance_vertices),
       (StaticArena::Indices, size.indices),
     ] {
       let plan: Option<SpanGrowthPlan> = self.get_arena(arena).plan_reserve(limits, Self::fit_count(count)?)?;

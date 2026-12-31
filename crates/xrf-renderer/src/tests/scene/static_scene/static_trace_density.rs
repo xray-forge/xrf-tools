@@ -1,25 +1,25 @@
 use xrf_math::glam::{Vec2, Vec3};
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 
 fn create_words(positions: [Vec3; 3], uvs: [[u32; 4]; 3]) -> Vec<u32> {
-  let mut words: Vec<u32> = vec![0; StaticLayout::STRIDE as usize * 3];
+  let mut words: Vec<u32> = vec![0; VertexLayout::STRIDE as usize * 3];
 
   for corner in 0..3 {
-    let vertex: &mut [u32] = &mut words[corner * StaticLayout::STRIDE as usize..][..StaticLayout::STRIDE as usize];
+    let vertex: &mut [u32] = &mut words[corner * VertexLayout::STRIDE as usize..][..VertexLayout::STRIDE as usize];
     let [uv, extra, tangent, binormal]: [u32; 4] = uvs[corner];
 
     for axis in 0..3 {
-      vertex[StaticLayout::POSITION + axis] = positions[corner][axis].to_bits();
+      vertex[VertexLayout::POSITION + axis] = positions[corner][axis].to_bits();
     }
 
-    vertex[StaticLayout::UV] = uv;
-    vertex[StaticLayout::EXTRA] = extra;
-    vertex[StaticLayout::TANGENT] = tangent;
-    vertex[StaticLayout::BINORMAL] = binormal;
+    vertex[VertexLayout::UV] = uv;
+    vertex[VertexLayout::EXTRA] = extra;
+    vertex[VertexLayout::TANGENT] = tangent;
+    vertex[VertexLayout::BINORMAL] = binormal;
   }
 
   words
@@ -47,7 +47,7 @@ fn measures_a_model_triangle_s_density_and_its_cross() {
     [Vec3::ZERO, Vec3::new(2.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 1.0)],
     [uv(0.0, 0.0), uv(1.0, 0.0), uv(0.0, 0.5)],
   );
-  let measured: Vec<u32> = StaticTraceDensity::measure(StaticLayout::Model, &words, &[0, 1, 2]);
+  let measured: Vec<u32> = StaticTraceDensity::measure(VertexLayout::Model, &words, &[0, 1, 2]);
   let (logarithm, across): (f32, Vec2) = read(measured[0]);
 
   assert_eq!(measured.len(), 1);
@@ -81,8 +81,8 @@ fn reads_a_sector_s_and_a_tree_s_base_coordinates_as_the_trace_does() {
     ],
   );
   let expected = |side: f32| 0.5 * (side * side).log2();
-  let (sector, _): (f32, Vec2) = read(StaticTraceDensity::measure(StaticLayout::Baked, &baked, &[0, 1, 2])[0]);
-  let (leaf, _): (f32, Vec2) = read(StaticTraceDensity::measure(StaticLayout::Tree, &tree, &[0, 1, 2])[0]);
+  let (sector, _): (f32, Vec2) = read(StaticTraceDensity::measure(VertexLayout::Baked, &baked, &[0, 1, 2])[0]);
+  let (leaf, _): (f32, Vec2) = read(StaticTraceDensity::measure(VertexLayout::Tree, &tree, &[0, 1, 2])[0]);
   let fraction: f32 = 128.0 / 255.0;
 
   assert!(
@@ -105,11 +105,11 @@ fn stores_a_triangle_of_no_area_densest_and_one_of_no_coordinates_sparsest() {
   );
 
   assert_eq!(
-    StaticTraceDensity::measure(StaticLayout::Model, &flat, &[0, 1, 2])[0] & 0xffff,
+    StaticTraceDensity::measure(VertexLayout::Model, &flat, &[0, 1, 2])[0] & 0xffff,
     0xffff
   );
   assert_eq!(
-    StaticTraceDensity::measure(StaticLayout::Model, &bare, &[0, 1, 2])[0] & 0xffff,
+    StaticTraceDensity::measure(VertexLayout::Model, &bare, &[0, 1, 2])[0] & 0xffff,
     0
   );
 }
@@ -124,7 +124,7 @@ fn puts_the_density_words_of_cut_out_geometry_alone() {
   );
 
   let geometry = |is_cut_out: bool, first_index: u32| StaticTraceGeometry {
-    layout: StaticLayout::Model,
+    layout: VertexLayout::Model,
     first_index,
     index_count: 3,
     vertex_start: 0,
@@ -134,7 +134,7 @@ fn puts_the_density_words_of_cut_out_geometry_alone() {
     is_swaying: false,
     first_density: 7,
   };
-  let measure = |indices: &[u32]| StaticTraceDensity::measure(StaticLayout::Model, &words, indices);
+  let measure = |indices: &[u32]| StaticTraceDensity::measure(VertexLayout::Model, &words, indices);
   let opaque: StaticTraceGeometry = writer.put_densities(geometry(false, 0), &measure(&[0, 1, 2]));
   let first: StaticTraceGeometry = writer.put_densities(geometry(true, 0), &measure(&[0, 1, 2]));
   let second: StaticTraceGeometry = writer.put_densities(geometry(true, 3), &measure(&[0, 2, 1]));

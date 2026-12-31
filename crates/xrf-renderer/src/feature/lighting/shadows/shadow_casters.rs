@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 
@@ -25,7 +25,7 @@ impl ShadowCasters {
       Self::All => true,
       Self::Static => !batch.is_swaying,
       Self::Swaying => batch.is_swaying,
-      Self::Movable => batch.layout == StaticLayout::Model,
+      Self::Movable => batch.layout == VertexLayout::Model,
     }
   }
 }

@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use xrf_math::glam::{Mat4, UVec4, Vec3, Vec4};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderModel, RenderObject, StaticLayout, StaticMeshCluster, StaticModel, StaticModelMobility,
-  StaticModelPart, StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
+  RenderAssetSource, RenderModel, RenderObject, StaticMeshCluster, StaticModel, StaticModelMobility, StaticModelPart,
+  StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform, VertexLayout,
 };
 use xrf_renderer_core::{FrameEncoder, ProxyAllocator, ProxyHandle};
 use xrf_visual::SectorSurface;
@@ -23,7 +23,7 @@ use crate::tests::support::test_workers::create_workers;
 
 fn create_model() -> StaticModel {
   StaticModel {
-    words: vec![0; StaticLayout::STRIDE as usize * 3],
+    words: vec![0; VertexLayout::STRIDE as usize * 3],
     indices: vec![0, 1, 2],
     parts: vec![StaticModelPart {
       indices: 0..3,

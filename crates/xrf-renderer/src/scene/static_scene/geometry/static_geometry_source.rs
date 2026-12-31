@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_renderer_core::StagedLane;
 
 /// Source of a geometry's vertex words and indices: host memory uploaded by the queue, or staging buffers a loader
@@ -16,7 +16,7 @@ impl StaticGeometrySource<'_> {
 
   pub(crate) fn count_vertices(&self) -> u32 {
     match self {
-      Self::Host { words, .. } => (words.len() / StaticLayout::STRIDE as usize) as u32,
+      Self::Host { words, .. } => (words.len() / VertexLayout::STRIDE as usize) as u32,
       Self::Staged { vertices, .. } => vertices.count,
     }
   }

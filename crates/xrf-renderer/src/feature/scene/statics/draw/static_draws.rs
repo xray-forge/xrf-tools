@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_renderer_core::RasterPassBuilder;
 
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
@@ -7,8 +7,8 @@ use crate::feature::scene::statics::draw::static_impostor_parameters::StaticImpo
 /// Bindings of a view's static draws: each layout's parameters over its visible list, and the impostors'.
 #[derive(Clone, Copy)]
 pub(crate) struct StaticDraws {
-  /// Parameters by `StaticLayout::get_index`.
-  pub layouts: [StaticDrawParameters; StaticLayout::COUNT],
+  /// Parameters by `VertexLayout::get_index`.
+  pub layouts: [StaticDrawParameters; VertexLayout::COUNT],
   pub impostors: StaticImpostorParameters,
 }
 
@@ -26,7 +26,7 @@ impl StaticDraws {
   /// Declares what the draws of `layouts` read.
   pub(crate) fn declare_layouts<'g, 'a>(
     builder: RasterPassBuilder<'g, 'a>,
-    layouts: &[StaticDrawParameters; StaticLayout::COUNT],
+    layouts: &[StaticDrawParameters; VertexLayout::COUNT],
   ) -> RasterPassBuilder<'g, 'a> {
     layouts
       .iter()

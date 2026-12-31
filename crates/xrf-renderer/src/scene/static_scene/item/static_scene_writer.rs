@@ -1,5 +1,5 @@
 use xrf_math::glam::Vec4;
-use xrf_renderer_contract::{StaticLayout, StaticMeshCluster};
+use xrf_renderer_contract::{StaticMeshCluster, VertexLayout};
 
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
@@ -30,12 +30,12 @@ use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 #[derive(Default)]
 pub(crate) struct StaticSceneWriter<'a> {
   /// Vertices in each layout and indices, totalled over `geometry`.
-  pub vertex_counts: [u32; StaticLayout::COUNT],
+  pub vertex_counts: [u32; VertexLayout::COUNT],
   pub index_count: u32,
   pub geometry: Vec<StaticGeometryRun<'a>>,
   pub clusters: Vec<StaticCluster>,
   /// Layout of each cluster, in whose words its vertices are counted.
-  cluster_layouts: Vec<StaticLayout>,
+  cluster_layouts: Vec<VertexLayout>,
   pub spheres: Vec<Vec4>,
   pub slots: Vec<StaticSlot>,
   pub places: Vec<StaticPlace>,
@@ -62,7 +62,7 @@ pub(crate) struct StaticSceneWriter<'a> {
 
 impl<'a> StaticSceneWriter<'a> {
   /// Appends a geometry to its layout and to the item's indices; `source` is read when the item is written.
-  pub(crate) fn put_geometry(&mut self, layout: StaticLayout, source: StaticGeometrySource<'a>) -> StaticGeometryBase {
+  pub(crate) fn put_geometry(&mut self, layout: VertexLayout, source: StaticGeometrySource<'a>) -> StaticGeometryBase {
     let base: StaticGeometryBase = StaticGeometryBase {
       vertex_start: self.vertex_counts[layout.get_index()],
       index_start: self.index_count,
@@ -181,7 +181,7 @@ impl<'a> StaticSceneWriter<'a> {
 
   /// Moves the records' references to the item's allocated ranges; the CPU's cluster slots stay relative.
   pub(crate) fn relocate(&mut self, spans: &StaticSpans) {
-    let words: [u32; StaticLayout::COUNT] =
+    let words: [u32; VertexLayout::COUNT] =
       std::array::from_fn(|layout| StaticSpans::get_offset(spans.words[layout].as_ref()));
     let indices: u32 = StaticSpans::get_offset(spans.indices.as_ref());
     let clusters: u32 = StaticSpans::get_offset(spans.clusters.as_ref());

@@ -3,8 +3,8 @@ use std::sync::Arc;
 use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderModel, RenderObject, RenderSector, StaticLayout, StaticMeshCluster, StaticModel,
-  StaticModelMobility, StaticModelPart, StaticModelPlace, StaticModelSkin, StaticObjectTransform, StaticSector,
+  RenderAssetSource, RenderModel, RenderObject, RenderSector, StaticMeshCluster, StaticModel, StaticModelMobility,
+  StaticModelPart, StaticModelPlace, StaticModelSkin, StaticObjectTransform, StaticSector, VertexLayout,
 };
 use xrf_renderer_core::{FrameEncoder, PassParameters, ProxyAllocator, ProxyHandle, UploadContext};
 use xrf_testing::TestSkip;
@@ -105,10 +105,10 @@ fn cs_probe(@builtin(global_invocation_id) id: vec3<u32>) {
 
 fn create_model() -> StaticModel {
   let positions: [[f32; 3]; 3] = [[-1.0, 0.0, -1.0], [1.0, 0.0, -1.0], [0.0, 0.0, 1.0]];
-  let mut words: Vec<u32> = vec![0; StaticLayout::STRIDE as usize * positions.len()];
+  let mut words: Vec<u32> = vec![0; VertexLayout::STRIDE as usize * positions.len()];
 
   for (vertex, position) in positions.iter().enumerate() {
-    let at: usize = vertex * StaticLayout::STRIDE as usize + StaticLayout::POSITION;
+    let at: usize = vertex * VertexLayout::STRIDE as usize + VertexLayout::POSITION;
 
     words[at..at + 3].copy_from_slice(bytemuck::cast_slice(position));
   }
@@ -532,9 +532,9 @@ fn run_probes_through(
     trace.get_instances(),
     trace.get_records(),
     scene.geometry.places.get_buffer(),
-    scene.geometry.words[StaticLayout::Baked.get_index()].get_buffer(),
-    scene.geometry.words[StaticLayout::Tree.get_index()].get_buffer(),
-    scene.geometry.words[StaticLayout::Model.get_index()].get_buffer(),
+    scene.geometry.words[VertexLayout::Baked.get_index()].get_buffer(),
+    scene.geometry.words[VertexLayout::Tree.get_index()].get_buffer(),
+    scene.geometry.words[VertexLayout::Model.get_index()].get_buffer(),
     scene.geometry.indices.get_buffer(),
     scene.surfaces.buffer.get_buffer(),
   ];

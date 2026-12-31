@@ -1,5 +1,5 @@
 use xrf_math::glam::{Mat2, Vec2, Vec3};
-use xrf_renderer_contract::{StaticGeometryWords, StaticLayout};
+use xrf_renderer_contract::{StaticGeometryWords, VertexLayout};
 
 use crate::scene::static_scene::geometry::static_vertex::StaticVertex;
 
@@ -16,7 +16,7 @@ impl StaticUvDensity {
 
   /// Returns the density over `count` indices from `start` of a mesh of `layout`, or `None` when none of its triangles
   /// shows texture detail.
-  pub(crate) fn measure(layout: StaticLayout, words: &StaticGeometryWords, start: u32, count: u32) -> Option<Vec2> {
+  pub(crate) fn measure(layout: VertexLayout, words: &StaticGeometryWords, start: u32, count: u32) -> Option<Vec2> {
     words
       .indices
       .get(start as usize..start as usize + count as usize)?

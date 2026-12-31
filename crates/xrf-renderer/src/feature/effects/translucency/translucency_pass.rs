@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext, RenderPipelineDescription};
 
 use crate::feature::effects::translucency::sorted_run::SortedRun;
@@ -109,7 +109,7 @@ impl TranslucencyPass {
 
     for (batch, pipeline) in StaticBatch::list_translucent().zip(&self.pipelines.translucency) {
       // Models are drawn back to front from the view's sorted list instead.
-      if batch.layout == StaticLayout::Model {
+      if batch.layout == VertexLayout::Model {
         continue;
       }
 
@@ -185,7 +185,7 @@ impl TranslucencyPass {
   ) {
     Self::bind_common(context, view, textures, translucency, sky);
 
-    for (layout, pipeline) in StaticLayout::ALL.into_iter().zip(&self.pipelines.distortion) {
+    for (layout, pipeline) in VertexLayout::ALL.into_iter().zip(&self.pipelines.distortion) {
       let list: u32 = StaticBatch::get_pass_list(layout, StaticSurfacePass::Distortion);
 
       context.bind(&layouts[layout.get_index()]);
@@ -294,7 +294,7 @@ impl TranslucencyPass {
       ViewTargets::DISTORTION,
       Some(wgpu::BlendState::ALPHA_BLENDING),
       wgpu::ColorWrites::ALL,
-      StaticLayout::ALL.into_iter(),
+      VertexLayout::ALL.into_iter(),
     )?;
     // Writes only the mark in the alpha, over the mark of the surface behind.
     let selection = Self::create_layout_pipelines(
@@ -322,14 +322,14 @@ impl TranslucencyPass {
     format: wgpu::TextureFormat,
     blend: Option<wgpu::BlendState>,
     write_mask: wgpu::ColorWrites,
-    layouts: impl Iterator<Item = StaticLayout>,
+    layouts: impl Iterator<Item = VertexLayout>,
   ) -> XrfResult<Vec<wgpu::RenderPipeline>> {
     layouts
       .map(|layout| {
         // A model and a vertex-lit level surface over the frame are lit per vertex, as in the engine's forward passes.
         let vertex: &'static str = match layout {
-          StaticLayout::Model if fragment == TRANSLUCENT_FRAGMENT => "vs_model_lit",
-          StaticLayout::Baked if fragment == TRANSLUCENT_FRAGMENT => "vs_baked_lit",
+          VertexLayout::Model if fragment == TRANSLUCENT_FRAGMENT => "vs_model_lit",
+          VertexLayout::Baked if fragment == TRANSLUCENT_FRAGMENT => "vs_baked_lit",
           layout => layout.get_vertex_entry(),
         };
 

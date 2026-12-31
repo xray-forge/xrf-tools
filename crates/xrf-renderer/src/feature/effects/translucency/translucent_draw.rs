@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_renderer_core::StorageValue;
 
 use crate::feature::effects::translucency::translucency_parameters::TranslucencyParameters;
@@ -19,7 +19,7 @@ pub(crate) struct TranslucentDraw<'a> {
   pub textures: &'a wgpu::BindGroup,
   pub handles: ViewTargetHandles,
   pub statics: StaticSceneHandles,
-  pub layouts: [StaticDrawParameters; StaticLayout::COUNT],
+  pub layouts: [StaticDrawParameters; VertexLayout::COUNT],
   pub args: StaticDrawArgs,
   pub translucency: TranslucencyParameters<'a>,
 }

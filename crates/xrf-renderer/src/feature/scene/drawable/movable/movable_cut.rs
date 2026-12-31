@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_renderer_core::GraphBuffer;
 
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
@@ -9,5 +9,5 @@ use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawPara
 pub(crate) struct MovableCut {
   pub args: GraphBuffer,
   pub offset: u64,
-  pub layouts: [StaticDrawParameters; StaticLayout::COUNT],
+  pub layouts: [StaticDrawParameters; VertexLayout::COUNT],
 }

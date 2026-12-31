@@ -1,11 +1,11 @@
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer_contract::{StaticLayout, StaticMeshCluster, StaticModel, StaticModelPart};
+use xrf_renderer_contract::{StaticMeshCluster, StaticModel, StaticModelPart, VertexLayout};
 use xrf_visual::SectorSurface;
 
 /// Returns a model of one triangle a part, each part of a shader of its own.
 pub(crate) fn create_model(parts: usize) -> StaticModel {
   StaticModel {
-    words: vec![0; StaticLayout::STRIDE as usize * 3],
+    words: vec![0; VertexLayout::STRIDE as usize * 3],
     indices: vec![0, 1, 2],
     parts: (0..parts)
       .map(|index| StaticModelPart {

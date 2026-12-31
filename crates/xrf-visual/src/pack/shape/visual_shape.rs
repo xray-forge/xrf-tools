@@ -53,11 +53,9 @@ impl VisualShape {
 
   /// Creates a sphere around the origin whose uvs wrap once around and once from pole to pole.
   ///
-  /// Returns `None` for fewer than 3 segments around or 2 down, or for more vertices than 16-bit indices address.
+  /// Returns `None` for fewer than 3 segments around or 2 down.
   pub fn create_sphere(radius: f32, width_segments: u16, height_segments: u16) -> Option<Mesh> {
-    let vertices: usize = (usize::from(width_segments) + 1) * (usize::from(height_segments) + 1);
-
-    if width_segments < 3 || height_segments < 2 || vertices > usize::from(u16::MAX) + 1 {
+    if width_segments < 3 || height_segments < 2 {
       return None;
     }
 

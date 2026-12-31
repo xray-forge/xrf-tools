@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 use xrf_renderer_core::{
   ComputeContext, ComputePipelineDescription, PassParameters, PipelineSet, RasterContext, RenderPipelineDescription,
 };
@@ -24,7 +24,7 @@ use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 pub(crate) struct GlassPass {
   layout: wgpu::BindGroupLayout,
   layouts: [wgpu::BindGroupLayout; 4],
-  /// Pipeline of each layout, in `StaticLayout::ALL` order.
+  /// Pipeline of each layout, in `VertexLayout::ALL` order.
   pipelines: PipelineSet<Vec<wgpu::RenderPipeline>>,
   /// Bind group layouts, then pipelines, of the copy's dispatch and of the copy.
   copy_layouts: [wgpu::BindGroupLayout; 2],
@@ -144,7 +144,7 @@ impl GlassPass {
     context.get_pass().set_bind_group(0, &view.bind_group, &[]);
     context.get_pass().set_bind_group(1, textures, &[]);
 
-    for (layout, pipeline) in StaticLayout::ALL.into_iter().zip(self.pipelines.iter()) {
+    for (layout, pipeline) in VertexLayout::ALL.into_iter().zip(self.pipelines.iter()) {
       let list: u32 = StaticBatch::get_pass_list(layout, StaticSurfacePass::Glass);
 
       context.bind(&layouts[layout.get_index()]);
@@ -163,11 +163,11 @@ impl GlassPass {
     source: PipelineSource<'_>,
     [dispatch_layout, copy_layout]: &[wgpu::BindGroupLayout; 2],
   ) -> XrfResult<GlassCopyPipelines> {
-    let list = |layout: StaticLayout| StaticBatch::get_pass_list(layout, StaticSurfacePass::Glass);
+    let list = |layout: VertexLayout| StaticBatch::get_pass_list(layout, StaticSurfacePass::Glass);
     let permutation: GlassCopyPermutation = GlassCopyPermutation {
-      glass_list_baked: list(StaticLayout::Baked),
-      glass_list_tree: list(StaticLayout::Tree),
-      glass_list_model: list(StaticLayout::Model),
+      glass_list_baked: list(VertexLayout::Baked),
+      glass_list_tree: list(VertexLayout::Tree),
+      glass_list_model: list(VertexLayout::Model),
     };
 
     Ok(GlassCopyPipelines {
@@ -200,7 +200,7 @@ impl GlassPass {
       Some(sky_layout),
     ];
 
-    StaticLayout::ALL
+    VertexLayout::ALL
       .into_iter()
       .map(|layout| {
         source.get_render_pipeline(

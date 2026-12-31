@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_material::XraySurfaceDescriptor;
-use xrf_renderer_contract::{StaticGeometryWords, StaticLayout, StaticSector};
+use xrf_renderer_contract::{StaticGeometryWords, StaticSector, VertexLayout};
 use xrf_renderer_core::{StagedLanes, StagingBuffer, StagingLane, UploadContext};
 
 use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
@@ -62,7 +62,7 @@ impl StaticStagedSector {
 
   /// Returns a geometry's vertices as elements of a whole vertex, so none is split between pages.
   fn get_vertices(geometry: &StaticGeometryWords) -> StagingLane<'_> {
-    let size: u64 = u64::from(StaticLayout::STRIDE) * size_of::<u32>() as u64;
+    let size: u64 = u64::from(VertexLayout::STRIDE) * size_of::<u32>() as u64;
 
     StagingLane {
       bytes: bytemuck::cast_slice(&geometry.words),

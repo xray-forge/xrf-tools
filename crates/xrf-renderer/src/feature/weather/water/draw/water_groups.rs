@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticLayout;
+use xrf_renderer_contract::VertexLayout;
 
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::pass::view::view_binding::ViewBinding;
@@ -9,5 +9,5 @@ use crate::pass::view::view_binding::ViewBinding;
 pub(crate) struct WaterGroups<'a> {
   pub view: &'a ViewBinding,
   pub textures: &'a wgpu::BindGroup,
-  pub layouts: [StaticDrawParameters; StaticLayout::COUNT],
+  pub layouts: [StaticDrawParameters; VertexLayout::COUNT],
 }
