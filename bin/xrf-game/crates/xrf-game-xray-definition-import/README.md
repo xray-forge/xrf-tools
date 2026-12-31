@@ -369,8 +369,10 @@ right under `sounds`. [xrf-sound-xray-import](../../../../crates/xrf-sound-xray-
 import when they would give a sound other settings than its own. The sounds stay where they are.
 
 Noted: a sound that does not read, left out; one without a comment, which has the defaults; how many sounds have each type
-for the AI, which no setting holds. The game reads every file in `sounds/`, so the import names those there that it does
-not write.
+for the AI, which no setting holds.
+
+The game reads every file in `sounds/`, so any that is there already would count beside the new ones. The import then
+writes nothing, and with `--force` it removes them, those written by hand too. A tree without sounds leaves them.
 
 ## Checks
 

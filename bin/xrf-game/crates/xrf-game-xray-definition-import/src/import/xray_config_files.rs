@@ -8,6 +8,7 @@ use xrf_ltx_project::LtxProject;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 
 use crate::fact::info_portion_import::InfoPortionImport;
+use crate::sound::xray_sound_file::XraySoundFile;
 use crate::visual::visual_user_data::VisualUserData;
 
 /// Files that an import reads beside `system.ltx` and the spawn.
@@ -19,6 +20,8 @@ pub(crate) struct XrayConfigFiles {
   pub(crate) drops: Option<ConfigFile>,
   /// User data of the models in the meshes directory.
   pub(crate) visuals: Vec<VisualUserData>,
+  /// Sounds in the sounds directory.
+  pub(crate) sounds: Vec<XraySoundFile>,
   /// Game that X-Ray takes the tree for, by its material library; `None` for a tree without one.
   pub(crate) game: Option<GameMtlVersion>,
 }
@@ -29,13 +32,14 @@ impl XrayConfigFiles {
   /// # Errors
   ///
   /// Returns an error when the tree has the file of drops or the material library and it does not read, or when it
-  /// cannot be searched for visuals.
+  /// cannot be searched for visuals or sounds.
   pub(crate) fn read(project: &LtxProject, system: &Ltx) -> XrfResult<Self> {
     Ok(Self {
       partners: InfoPortionImport::read_listed(project.search(), system),
       drops: Self::read_drops(project)
         .map_err(|error| XrfError::invalid(format!("'{}' does not read: {error}", DeathLootConfig::FILE)))?,
       visuals: VisualUserData::read_all(project)?,
+      sounds: XraySoundFile::read_all(project)?,
       game: Self::read_game(project)
         .map_err(|error| XrfError::invalid(format!("'{}' does not read: {error}", GameMtlFile::FILE_NAME)))?,
     })

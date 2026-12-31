@@ -9,7 +9,7 @@ use xrf_game_xray_definition_import::XrayDefinitionImport;
 use crate::launch::game_tree_options::GameTreeOptions;
 use crate::run::game_exit::GameExit;
 
-/// Import of a tree's definitions from its X-Ray configs and spawn, with no game (`import-xray-definitions`).
+/// Import of a tree's definitions from its X-Ray configs, sounds and spawn, with no game (`import-xray-definitions`).
 pub(crate) struct GameRunImportXrayDefinitions;
 
 impl GameRunImportXrayDefinitions {
@@ -42,7 +42,7 @@ impl GameRunImportXrayDefinitions {
       spawn.as_deref().map(|name| files.read_spawn_file(name)).transpose()?,
     )?;
 
-    import.write(directory, is_forced)?;
+    let removed: Vec<String> = import.write(directory, is_forced)?;
 
     let mut output: StdoutLock<'_> = io::stdout().lock();
 
@@ -55,10 +55,18 @@ impl GameRunImportXrayDefinitions {
 
     Self::write_report(&import, directory, &mut output)?;
 
-    for other in import.list_other_level_files(directory)? {
+    for file in removed {
       writeln!(
         output,
-        "Left {} as it was, as the spawn gives no such file",
+        "Removed {}, which this import does not write",
+        directory.join(file).display()
+      )?;
+    }
+
+    for other in import.list_other_files(directory)? {
+      writeln!(
+        output,
+        "Left {} as it was, as the import gives no such file",
         directory.join(other).display()
       )?;
     }

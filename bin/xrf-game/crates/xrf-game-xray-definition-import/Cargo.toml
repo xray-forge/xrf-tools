@@ -22,6 +22,7 @@ xrf-collections = { workspace = true }
 xrf-definition = { workspace = true }
 xrf-dialog = { workspace = true }
 xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-game-alife = { workspace = true }
 xrf-game-attributes = { workspace = true }
@@ -48,6 +49,8 @@ xrf-level-source = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-math = { workspace = true }
+xrf-sound-definition = { workspace = true }
+xrf-sound-xray-import = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
 xrf-weapon = { workspace = true }
@@ -55,6 +58,7 @@ xrf-weapon = { workspace = true }
 [dev-dependencies]
 uuid = { workspace = true }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
+xrf-sound-xray-import = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 [lints]

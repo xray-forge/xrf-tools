@@ -40,11 +40,11 @@ pub enum GameVerbArgument {
   /// value. Exits 0 when nothing fails, even with warnings, 3 when something fails, and 1 when the tree cannot be
   /// checked.
   ValidateConfigs(GameValidateConfigsArguments),
-  /// Writes the tree's definition files from its X-Ray configs
+  /// Writes the tree's definition files from its X-Ray configs and sounds
   ///
-  /// Writes a definition file for each kind of object in the configs, and prints what the definitions cannot hold. Edit
-  /// the definition files from then on. Fails and writes nothing when a file already exists without `--force`, or when
-  /// the configs hold a value the game does not accept.
+  /// Writes a definition file for each kind of object in the configs, and the settings of the sounds as rules. Prints
+  /// what the definitions cannot hold. Edit the definition files from then on. Fails and writes nothing when a
+  /// file already exists without `--force`, or when the configs hold a value the game does not accept.
   ImportXrayDefinitions(GameImportXrayDefinitionsArguments),
   /// Writes the shaders compiled into the game as `.wgsl` files and quits
   ExportShaders(GameExportShadersArguments),

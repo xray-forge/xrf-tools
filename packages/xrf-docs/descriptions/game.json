@@ -946,7 +946,7 @@
       },
       {
         "name": "import-xray-definitions",
-        "about": "Writes the tree's definition files from its X-Ray configs\n\nWrites a definition file for each kind of object in the configs, and prints what the definitions cannot hold. Edit the definition files from then on. Fails and writes nothing when a file already exists without `--force`, or when the configs hold a value the game does not accept.",
+        "about": "Writes the tree's definition files from its X-Ray configs and sounds\n\nWrites a definition file for each kind of object in the configs, and the settings of the sounds as rules. Prints what the definitions cannot hold. Edit the definition files from then on. Fails and writes nothing when a file already exists without `--force`, or when the configs hold a value the game does not accept.",
         "arguments": [
           {
             "name": "directory",
@@ -962,7 +962,7 @@
         "options": [
           {
             "name": "force",
-            "help": "Replaces existing definition files, including any edits made to them",
+            "help": "Replaces existing definition files, including any edits made to them, and every file for sounds",
             "value_name": null,
             "possible_values": [],
             "default": null,

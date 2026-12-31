@@ -16,6 +16,7 @@ pub(crate) mod loot;
 pub(crate) mod patrol;
 pub(crate) mod placement;
 pub(crate) mod slot;
+pub(crate) mod sound;
 pub(crate) mod visual;
 pub(crate) mod weapon;
 

@@ -10,7 +10,7 @@ Commands:
   verify                   Replays a recording without a window and gives the verdict as the exit code
   console                  Runs console lines from a file or standard input against games without a window
   validate-configs         Checks the tree's configs without starting a game, and exits 3 when one fails
-  import-xray-definitions  Writes the tree's definition files from its X-Ray configs
+  import-xray-definitions  Writes the tree's definition files from its X-Ray configs and sounds
   export-shaders           Writes the shaders compiled into the game as `.wgsl` files and quits
   export-schemas           Writes the schemas of the definitions this build reads as `.schema.ltx` files and quits
   help                     Prints this help or, with `--json`, a description of the game

@@ -174,7 +174,7 @@ fn stops_at_a_graph_that_the_game_would_refuse() {
 }
 
 #[test]
-fn lists_the_files_of_levels_that_the_spawn_lacks() {
+fn lists_the_files_of_levels_and_sounds_that_the_import_does_not_write() {
   let root: PathBuf = GeneratedTree::fill(
     "definition-import/other-levels",
     &[
@@ -185,6 +185,7 @@ fn lists_the_files_of_levels_that_the_spawn_lacks() {
       ("levels/shore.ltx", ""),
       ("levels/marsh/patrols.ltx", ""),
       ("levels/shore/mended.ltx", ""),
+      ("sounds/Mended.LTX", ""),
     ],
   )
   .expect("the tree is written");
@@ -192,13 +193,14 @@ fn lists_the_files_of_levels_that_the_spawn_lacks() {
   assert_eq!(
     import(&spawn())
       .expect("imported")
-      .list_other_level_files(&root)
+      .list_other_files(&root)
       .expect("listed"),
     [
       "levels/marsh.graph",
       "levels/marsh.ltx",
       "levels/marsh/patrols.ltx",
-      "levels/shore/mended.ltx"
+      "levels/shore/mended.ltx",
+      "sounds/Mended.LTX"
     ]
   );
 }
