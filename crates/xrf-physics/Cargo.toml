@@ -14,8 +14,9 @@ path = "src/lib.rs"
 log = { workspace = true }
 # Without its `prebuilt` feature, so the build never downloads: `.cargo/config.toml` points `JOLTC_LIB_DIR` at the
 # library `cargo make fetch-sdks` places in `.sdks/jolt`, which the build script takes first. `debug-renderer` matches
-# that library, whose manifest the build script checks.
-oxijolt = { version = "=2.0.1", default-features = false, features = ["debug-renderer"] }
+# that library, whose manifest the build script checks. Not 2.0.1, whose library for Windows is compiled without
+# optimisation: a crowd's tick takes 2 to 16 times as long.
+oxijolt = { version = "=1.6.0", default-features = false, features = ["debug-renderer"] }
 serde = { workspace = true }
 xray-chunk = { workspace = true }
 xray-gamemtl = { workspace = true }

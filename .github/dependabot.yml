@@ -19,6 +19,12 @@ updates:
           - minor
           - patch
     ignore:
+      # Their Jolt library for Windows is compiled without optimisation, which makes a crowd's tick up to 16 times
+      # as long. A later release comes through: check that library before taking it.
+      - dependency-name: oxijolt
+        versions:
+          - "2.0.0"
+          - "2.0.1"
       # `image_dds` re-exports `ddsfile` and requires ^0.5.1, so anything past 0.5 puts two
       # incompatible copies of it in the graph and fails to compile. Patches still come through.
       # Drop this once `image_dds` moves.

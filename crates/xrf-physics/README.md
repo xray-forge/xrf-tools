@@ -72,7 +72,7 @@ it continues from a copy of them bit for bit, on any number of threads.
 ## Native library
 
 `oxijolt` builds without its `prebuilt` feature, so the build never downloads. `cargo make fetch-sdks`
-(`cli/sdks/fetch.mjs`) places oxijolt 2.0.1's release archive for this machine, Windows or Apple silicon, pinned by its
+(`cli/sdks/fetch.mjs`) places oxijolt 1.6.0's release archive for this machine, Windows or Apple silicon, pinned by its
 hash, in `.sdks/jolt`, and `JOLTC_LIB_DIR` in `.cargo/config.toml` points the build there. The archive's manifest must
 match `oxijolt`'s features (`debug-renderer`); the Windows build needs AVX2 and FMA. The Linux CI job skips the crate,
 since no Linux archive is fetched.
