@@ -11,9 +11,11 @@ rust-version.workspace = true
 clap = { workspace = true }
 serde = { workspace = true }
 xrf-cli-core = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-image = { workspace = true }
 xrf-job = { workspace = true }
 xrf-level-map-renderer = { workspace = true }
 xrf-level-source = { workspace = true }
@@ -22,11 +24,13 @@ xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-renderer-offscreen = { workspace = true }
 xrf-streaming = { workspace = true }
+xrf-texture = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-world = { workspace = true }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 xrf-testing = { workspace = true }
 
 [lints]

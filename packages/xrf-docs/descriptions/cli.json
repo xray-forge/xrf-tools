@@ -2462,8 +2462,8 @@
         {
           "name": "render-map",
           "fullName": "xrf-cli level render-map",
-          "about": "Draw a map of a level from above, as a PNG that is transparent where the level has nothing",
-          "usage": "xrf-cli level render-map [OPTIONS] --level <level> --dest <dest> <path>...",
+          "about": "Draw maps of levels from above, transparent where a level has nothing",
+          "usage": "xrf-cli level render-map [OPTIONS] --dest <dest> <--level <level>|--all-levels> <path>...",
           "examples": [
             {
               "about": "Draw a level at the size of the game's own maps",
@@ -2472,14 +2472,26 @@
             {
               "about": "Draw a part of it at twice the size, with the objects that stand there",
               "line": "xrf-cli level render-map ./gamedata --source directory --level zaton --dest ./maps --size 4096 --rect -100,-100,200,200 --show props"
+            },
+            {
+              "about": "Draw every level again as a texture, all at one scale",
+              "line": "xrf-cli level render-map ./gamedata --source directory --all-levels --dest ./maps --force --format dds --pixels-per-metre 1.5"
             }
           ],
-          "requiredChoices": [],
+          "requiredChoices": [
+            {
+              "arguments": [
+                "--level",
+                "--all-levels"
+              ],
+              "isMultiple": false
+            }
+          ],
           "arguments": [
             {
               "id": "path",
               "display": "<path>...",
-              "help": "Gamedata directory or installation that has the level. Repeat to layer roots",
+              "help": "Gamedata directory or installation that has the levels. Repeat to layer roots",
               "isPositional": true,
               "isRequired": true,
               "defaultValue": null,
@@ -2487,19 +2499,59 @@
             },
             {
               "id": "level",
-              "display": "-l, --level <level>",
-              "help": "Name of the level, as its directory in levels",
+              "display": "-l, --level <level>...",
+              "help": "Name of a level, as its directory in levels. Repeatable",
               "isPositional": false,
-              "isRequired": true,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "all-levels",
+              "display": "--all-levels",
+              "help": "Take every level that the roots have, except those without geometry",
+              "isPositional": false,
+              "isRequired": false,
               "defaultValue": null,
               "values": []
             },
             {
               "id": "dest",
               "display": "-d, --dest <dest>",
-              "help": "Directory to write the map to, under the name of the level's own map, such as map_zaton.png",
+              "help": "Directory to write each map to, under the name of the level's own map, such as map_zaton",
               "isPositional": false,
               "isRequired": true,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "format",
+              "display": "--format <format>",
+              "help": "Format of the maps, and the extension of their files",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": "png",
+              "values": [
+                {
+                  "name": "png",
+                  "help": null
+                },
+                {
+                  "name": "dds",
+                  "help": "A BC7 texture with mipmaps, each side rounded to a multiple of four pixels"
+                },
+                {
+                  "name": "tga",
+                  "help": "Uncompressed, as the game's own level map command writes"
+                }
+              ]
+            },
+            {
+              "id": "backdrop",
+              "display": "--backdrop <RRGGBB>",
+              "help": "Colour to put where the level has nothing, as RRGGBB in hex. Transparent by default",
+              "isPositional": false,
+              "isRequired": false,
               "defaultValue": null,
               "values": []
             },
@@ -2555,6 +2607,15 @@
               "isPositional": false,
               "isRequired": false,
               "defaultValue": "2048",
+              "values": []
+            },
+            {
+              "id": "pixels-per-metre",
+              "display": "--pixels-per-metre <pixels-per-metre>",
+              "help": "Pixels of a metre, in place of --size, so that levels of any size are drawn at one scale",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
               "values": []
             },
             {
@@ -2692,7 +2753,7 @@
             {
               "id": "dry-run",
               "display": "--dry-run",
-              "help": "Print the size and the file of the map without drawing it",
+              "help": "Print the size and the file of each map without drawing it",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,
@@ -2701,7 +2762,7 @@
             {
               "id": "force",
               "display": "-f, --force",
-              "help": "Overwrite an existing map",
+              "help": "Overwrite existing maps",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,

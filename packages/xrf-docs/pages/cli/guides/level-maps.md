@@ -19,6 +19,20 @@ transparent.
 If the file exists, the command stops. `--force` replaces it. To see the size and the name of the map first, add
 [`--dry-run`](/cli/level/render-map#dry-run).
 
+## Draw many levels
+
+Repeat `--level` for each level, or use `--all-levels`:
+
+```powershell
+xrf-cli level render-map ./gamedata --source directory --all-levels --dest ./maps --pixels-per-metre 1.5
+```
+
+With [`--pixels-per-metre`](/cli/level/render-map#pixels-per-metre) every map has the same scale, so a small level gets
+a small picture. Without it, the longer side of every map is the same.
+
+A wrong name stops the command before it draws anything. If one level cannot be drawn, the command draws the others,
+names that level and ends with exit code 1.
+
 ## Change what it covers
 
 | To                            | Use                                                                                       |
@@ -58,8 +72,19 @@ maps still differ: those the games ship have land outside the level, sharper det
 
 ## Use it in the game
 
-The game reads maps from `textures/map` as `.dds`. [Convert](/cli/guides/convert-textures) the picture there:
+The game reads maps from `textures/map` as `.dds`. Draw into that directory with `--format dds`. `--force` replaces the
+maps that are there:
+
+```powershell
+xrf-cli level render-map ./gamedata --source directory --level zaton --dest ./gamedata/textures/map --format dds --force
+```
+
+This is a BC7 texture, which the DirectX 9 renderers of the games cannot read. For them, draw a PNG and
+[convert](/cli/guides/convert-textures) it:
 
 ```powershell
 xrf-cli dds convert ./maps/map_zaton.png --dest ./gamedata/textures/map/map_zaton.dds --format bc3
 ```
+
+To fill the empty parts of a map with a colour, use [`--backdrop`](/cli/level/render-map#backdrop), such as
+`--backdrop 20262b`.

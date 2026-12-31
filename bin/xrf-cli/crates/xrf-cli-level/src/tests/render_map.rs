@@ -1,19 +1,23 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use clap::ArgMatches;
 use clap::error::ErrorKind;
-use xrf_cli_core::command::GenericCommand;
+use serde_json::{Value, json};
+use xrf_cli_core::command::command_testing::run_command_with_result;
+use xrf_cli_core::command::{CommandResult, GenericCommand};
 use xrf_error::XrfResult;
 use xrf_level_map_renderer::{LevelMapLook, LevelMapRequest, LevelMapVolume};
-use xrf_level_source::{
-  LevelConsoleDefaults, LevelEntry, LevelMapArea, LevelMapDescription, LevelMapPart, LevelSource,
-};
+use xrf_level_source::{LevelConsoleDefaults, LevelEntry, LevelMapArea, LevelMapDescription, LevelSource};
+use xrf_output::OutputOptions;
 use xrf_renderer_contract::RenderWaterMode;
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XrayVfsHost};
 
-use crate::arguments::{LevelMapLookArguments, LevelMapRequestArguments};
+use crate::arguments::{
+  LevelMapLookArguments, LevelMapOutputArguments, LevelMapRequestArguments, LevelSelectionArguments,
+};
 use crate::render_map::RenderMapCommand;
+use crate::render_map::level_map_target::LevelMapTarget;
 
 const VOLUME: LevelMapVolume = LevelMapVolume {
   area: new_area(-900.0, 900.0),
@@ -38,10 +42,45 @@ fn read(words: &[&str]) -> Result<ArgMatches, clap::Error> {
     .try_get_matches_from([["render-map", "tree", "-l", "zaton", "-d", "maps"].as_slice(), words].concat())
 }
 
+/// Writes a tree with a level for each of `levels`, which has geometry or not.
+fn write_levels(name: &str, levels: &[(&str, bool)]) -> XrfResult<PathBuf> {
+  let root: PathBuf = GeneratedResources::create_dir(&format!("xrf_cli_level/{name}"))?;
+
+  for (level, has_geometry) in levels {
+    let directory: PathBuf = root.join("levels").join(level);
+
+    xrf_fs::create_dir_all(&directory)?;
+    xrf_fs::write(directory.join("level"), [])?;
+
+    if *has_geometry {
+      xrf_fs::write(directory.join("level.geom"), [])?;
+    }
+  }
+
+  Ok(root)
+}
+
+/// Returns the names of the levels that `words` select in the tree at `root`.
+fn select(root: &Path, words: &[&str]) -> XrfResult<Vec<String>> {
+  let search: XraySearch =
+    XrayVfsHost::default().search(&XrayRoots::one(root.to_path_buf(), XrayMountMode::Directory))?;
+  let matches: ArgMatches = RenderMapCommand
+    .init()
+    .try_get_matches_from([["render-map", "tree", "-d", "maps"].as_slice(), words].concat())
+    .expect("the line reads");
+
+  Ok(
+    LevelSelectionArguments::select(&matches, &search, &OutputOptions::default())?
+      .into_iter()
+      .map(|level| level.name)
+      .collect(),
+  )
+}
+
 fn request(words: &[&str], placed: Option<LevelMapArea>) -> LevelMapRequest {
   let matches: ArgMatches = read(words).expect("the line reads");
   let area: Option<LevelMapArea> =
-    LevelMapRequestArguments::choose_area(&matches, placed).expect("the level has the area");
+    LevelMapRequestArguments::choose_area(&matches, "zaton", placed).expect("the level has the area");
 
   LevelMapRequestArguments::of(&matches, area, &VOLUME)
 }
@@ -64,7 +103,7 @@ fn covers_the_levels_own_map_or_everything_where_it_has_none() {
   let asked: ArgMatches = read(&["--area", "level-map"]).unwrap();
 
   assert!(
-    LevelMapRequestArguments::choose_area(&asked, None).is_err(),
+    LevelMapRequestArguments::choose_area(&asked, "zaton", None).is_err(),
     "a map asked for by name is not replaced by another area"
   );
 }
@@ -90,15 +129,54 @@ fn refuses_a_size_and_heights_that_no_level_has_a_map_of() {
 }
 
 #[test]
-fn finds_a_level_whatever_its_case_and_else_lists_those_there_are() -> XrfResult {
-  let root: PathBuf = GeneratedResources::create_dir("xrf_cli_level/find_level")?;
+fn selects_levels_whatever_their_case_and_each_once() -> XrfResult {
+  let root: PathBuf = write_levels("select_named", &[("jupiter", true), ("labx8", false), ("zaton", true)])?;
 
-  for level in ["jupiter", "zaton"] {
-    let directory: PathBuf = root.join("levels").join(level);
+  assert_eq!(
+    select(&root, &["-l", "Zaton", "-l", "jupiter", "-l", "zaton"])?,
+    ["zaton", "jupiter"]
+  );
+  assert!(
+    select(&root, &["-l", "zaton", "-l", "pripyat"])
+      .expect_err("no such level")
+      .to_string()
+      .ends_with("The given roots have jupiter, labx8, zaton")
+  );
+  assert!(select(&root, &["-l", "labx8"]).is_err(), "it has no geometry");
 
-    xrf_fs::create_dir_all(&directory)?;
-    xrf_fs::write(directory.join("level"), [])?;
-  }
+  Ok(())
+}
+
+#[test]
+fn selects_every_level_with_geometry() -> XrfResult {
+  let root: PathBuf = write_levels("select_all", &[("zaton", true), ("labx8", false), ("jupiter", true)])?;
+  let empty: PathBuf = write_levels("select_none", &[("labx8", false)])?;
+
+  assert_eq!(select(&root, &["--all-levels"])?, ["jupiter", "zaton"]);
+  assert!(select(&empty, &["--all-levels"]).is_err());
+
+  Ok(())
+}
+
+#[test]
+fn takes_named_levels_or_all_of_them() {
+  let read = |words: &[&str]| {
+    RenderMapCommand
+      .init()
+      .try_get_matches_from([["render-map", "tree", "-d", "maps"].as_slice(), words].concat())
+      .map_err(|error| error.kind())
+  };
+
+  assert_eq!(read(&[]).unwrap_err(), ErrorKind::MissingRequiredArgument);
+  assert_eq!(
+    read(&["-l", "zaton", "--all-levels"]).unwrap_err(),
+    ErrorKind::ArgumentConflict
+  );
+}
+
+#[test]
+fn refuses_a_map_placed_wrongly_rather_than_taking_it_for_none() -> XrfResult {
+  let root: PathBuf = write_levels("placed_wrongly", &[("zaton", true)])?;
 
   xrf_fs::write(
     root.join("levels/zaton/level.ltx"),
@@ -106,27 +184,75 @@ fn finds_a_level_whatever_its_case_and_else_lists_those_there_are() -> XrfResult
   )?;
 
   let search: XraySearch = XrayVfsHost::default().search(&XrayRoots::one(root, XrayMountMode::Directory))?;
-  let level: LevelEntry = RenderMapCommand::find_level(&search, "Zaton")?;
+  let level: LevelEntry = LevelEntry::list(&search)?.remove(0);
 
-  assert_eq!(level.name, "zaton");
-  assert!(
-    RenderMapCommand::find_level(&search, "pripyat")
-      .expect_err("no such level")
-      .to_string()
-      .ends_with("The given roots have jupiter, zaton")
-  );
-  assert!(
-    LevelMapPart::read_checked(
-      &LevelSource::Asset {
-        logical_path: level.logical_path
-      },
-      &search
+  assert!(LevelMapTarget::read(&read(&[]).expect("the line reads"), level, &search).is_err());
+
+  Ok(())
+}
+
+#[test]
+fn reports_every_level_that_fails() -> XrfResult {
+  let root: PathBuf = write_levels("failing", &[("jupiter", true), ("zaton", true)])?;
+  let run = |words: &[&str]| -> (String, Value) {
+    let root: String = root.display().to_string();
+    let line: Vec<String> = [
+      "render-map",
+      &root,
+      "--source",
+      "directory",
+      "--dest",
+      "maps",
+      "--dry-run",
+      "--json",
+    ]
+    .iter()
+    .chain(words)
+    .map(|word| String::from(*word))
+    .collect();
+    let (verdict, result): (CommandResult, Option<Value>) = run_command_with_result(&RenderMapCommand, &line);
+
+    (
+      verdict.expect_err("empty files are no level").to_string(),
+      result.expect("the report comes with a failure"),
     )
-    .is_err(),
-    "a map placed wrongly is not taken for none"
+  };
+
+  let (error, report): (String, Value) = run(&["--all-levels"]);
+
+  assert!(error.ends_with("2 of 2 maps were not made"), "{error}");
+  assert_eq!(report["maps"], json!([]));
+  assert_eq!(report["failed"][0]["level"], "jupiter");
+  assert_eq!(report["failed"][1]["level"], "zaton");
+
+  let (error, report): (String, Value) = run(&["-l", "zaton"]);
+
+  assert!(
+    error.contains(report["failed"][0]["reason"].as_str().expect("a reason")),
+    "a level alone fails with its reason: {error}"
   );
 
   Ok(())
+}
+
+#[test]
+fn refuses_levels_whose_maps_have_one_file() {
+  let target = |level: &str, file: &str| LevelMapTarget {
+    level: level.to_owned(),
+    source: LevelSource::Asset {
+      logical_path: String::new(),
+    },
+    area: None,
+    file: file.to_owned(),
+  };
+
+  assert!(LevelMapTarget::require_own_files(&[target("a", "map_a.png"), target("b", "map_b.png")]).is_ok());
+
+  let error: String = LevelMapTarget::require_own_files(&[target("a", "map_a.png"), target("b", "MAP_A.png")])
+    .expect_err("one file")
+    .to_string();
+
+  assert!(error.contains("a and b"), "{error}");
 }
 
 #[test]
@@ -191,6 +317,9 @@ fn refuses_what_describes_no_map_as_a_usage_error() {
     ["--console", "r2_tonemap_adaptation 1"],
     ["--size", "0"],
     ["--size", "16385"],
+    ["--pixels-per-metre", "0"],
+    ["--backdrop", "fff"],
+    ["--backdrop", "+12345"],
   ] {
     let refused: clap::Error = read(&words).expect_err("no map");
 
@@ -207,17 +336,56 @@ fn names_the_file_after_the_levels_own_map() {
     texture: texture.map(str::to_owned),
   };
 
+  let format = |words: &[&str]| LevelMapOutputArguments::get_format(&read(words).expect("the line reads"));
+
   assert_eq!(
-    RenderMapCommand::get_file_name("zaton", Some(&place(Some("map\\map_zaton_new")))),
-    "map_zaton_new.png"
+    LevelMapTarget::get_file_name(
+      "zaton",
+      Some(&place(Some("map\\map_zaton_new"))),
+      format(&["--format", "dds"])
+    ),
+    "map_zaton_new.dds"
   );
   assert_eq!(
-    RenderMapCommand::get_file_name("zaton", Some(&place(Some("map\\map_zaton.dds")))),
+    LevelMapTarget::get_file_name("zaton", Some(&place(Some("map\\map_zaton.dds"))), format(&[])),
     "map_zaton.png"
   );
   assert_eq!(
-    RenderMapCommand::get_file_name("zaton", Some(&place(None))),
+    LevelMapTarget::get_file_name("zaton", Some(&place(None)), format(&[])),
     "map_zaton.png"
   );
-  assert_eq!(RenderMapCommand::get_file_name("zaton", None), "map_zaton.png");
+  assert_eq!(
+    LevelMapTarget::get_file_name("zaton", None, format(&[])),
+    "map_zaton.png"
+  );
+}
+
+#[test]
+fn draws_at_a_scale_in_place_of_a_size() {
+  assert_eq!(request(&["--pixels-per-metre", "1.5"], Some(PLACED)).long_side, 1800);
+  assert_eq!(request(&["--pixels-per-metre", "1.5"], None).long_side, 2700);
+  assert_eq!(
+    read(&["--pixels-per-metre", "1", "--size", "2048"]).unwrap_err().kind(),
+    ErrorKind::ArgumentConflict
+  );
+
+  let check = |scale: &str| {
+    LevelMapRequestArguments::check_area(
+      &read(&["--pixels-per-metre", scale]).expect("the line reads"),
+      "zaton",
+      &PLACED,
+    )
+  };
+
+  assert!(check("13").is_ok());
+  assert!(check("14").is_err(), "16800 pixels are past the limit");
+}
+
+#[test]
+fn reads_a_backdrop_in_hex() {
+  let backdrop = |words: &[&str]| LevelMapOutputArguments::get_backdrop(&read(words).expect("the line reads"));
+
+  assert_eq!(backdrop(&["--backdrop", "20262b"]), Some([0x20, 0x26, 0x2b]));
+  assert_eq!(backdrop(&["--backdrop", "#FFFFFF"]), Some([255, 255, 255]));
+  assert_eq!(backdrop(&[]), None);
 }

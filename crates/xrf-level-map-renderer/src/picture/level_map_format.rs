@@ -7,3 +7,14 @@ pub enum LevelMapFormat {
   Tga,
   Dds(LevelMapDdsSettings),
 }
+
+impl LevelMapFormat {
+  /// Returns the extension of its files, without a dot.
+  pub const fn get_extension(self) -> &'static str {
+    match self {
+      Self::Png => "png",
+      Self::Tga => "tga",
+      Self::Dds(_) => "dds",
+    }
+  }
+}

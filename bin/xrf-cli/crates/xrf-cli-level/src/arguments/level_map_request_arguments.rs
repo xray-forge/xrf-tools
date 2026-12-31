@@ -25,6 +25,7 @@ impl LevelMapRequestArguments {
   const BOTTOM: &'static str = "bottom";
   const TOP: &'static str = "top";
   const SIZE: &'static str = "size";
+  const PIXELS_PER_METRE: &'static str = "pixels-per-metre";
   const SUPERSAMPLING: &'static str = "supersampling";
   const SETTLE_FRAMES: &'static str = "settle-frames";
 
@@ -86,6 +87,13 @@ impl LevelMapRequestArguments {
           .value_parser(value_parser!(u32).range(1..=i64::from(RENDER_MAP_MOST_PIXELS))),
       )
       .arg(
+        Arg::new(Self::PIXELS_PER_METRE)
+          .help("Pixels of a metre, in place of --size, so that levels of any size are drawn at one scale")
+          .long(Self::PIXELS_PER_METRE)
+          .conflicts_with(Self::SIZE)
+          .value_parser(Self::parse_scale),
+      )
+      .arg(
         Arg::new(Self::SUPERSAMPLING)
           .help(
             "Times each side is drawn larger and then reduced, for smoother edges. By default 2 up to 4096 pixels, \
@@ -103,13 +111,16 @@ impl LevelMapRequestArguments {
       )
   }
 
-  /// Refuses a size, supersampling or heights that no level has a map of.
+  /// Refuses a size, supersampling or heights that no level has a map of. A scale gives a size only with an area,
+  /// so [`Self::check_area`] checks that.
   ///
   /// # Errors
   ///
   /// Returns an error when the supersampling is past the limit of the size, or `--top` is not above `--bottom`.
   pub(crate) fn check(matches: &ArgMatches) -> XrfResult {
-    LevelMapRequest::resolve_supersampling(Self::get_size(matches), Self::get_supersampling(matches))?;
+    if !matches.contains_id(Self::PIXELS_PER_METRE) {
+      LevelMapRequest::resolve_supersampling(Self::get_size(matches), Self::get_supersampling(matches))?;
+    }
 
     if let (Some(bottom), Some(top)) = (matches.get_one::<f32>(Self::BOTTOM), matches.get_one::<f32>(Self::TOP))
       && bottom >= top
@@ -120,12 +131,27 @@ impl LevelMapRequestArguments {
     Ok(())
   }
 
-  /// Returns the area to draw of a level whose own map covers `placed`; `None` for the whole geometry.
+  /// Refuses a map of `area` in `level` whose size or supersampling is past its limit.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error that names the level.
+  pub(crate) fn check_area(matches: &ArgMatches, level: &str, area: &LevelMapArea) -> XrfResult {
+    LevelMapRequest::resolve_supersampling(Self::get_long_side(matches, area), Self::get_supersampling(matches))
+      .map(|_| ())
+      .map_err(|error| XrfError::invalid(format!("Level {level} has no such map: {error}")))
+  }
+
+  /// Returns the area to draw of `level`, whose own map covers `placed`; `None` for the whole geometry.
   ///
   /// # Errors
   ///
   /// Returns an error when `--area level-map` is given and the level places no map.
-  pub(crate) fn choose_area(matches: &ArgMatches, placed: Option<LevelMapArea>) -> XrfResult<Option<LevelMapArea>> {
+  pub(crate) fn choose_area(
+    matches: &ArgMatches,
+    level: &str,
+    placed: Option<LevelMapArea>,
+  ) -> XrfResult<Option<LevelMapArea>> {
     match (
       matches.get_one::<LevelMapArea>(Self::RECT),
       matches.get_one::<AreaSource>(Self::AREA),
@@ -133,7 +159,9 @@ impl LevelMapRequestArguments {
       (Some(rect), _) => Ok(Some(*rect)),
       (None, Some(AreaSource::LevelGeometry)) => Ok(None),
       (None, Some(AreaSource::LevelMap)) => placed.map(Some).ok_or_else(|| {
-        XrfError::invalid("The level's level.ltx places no map, so its area is --area level-geometry or a --rect")
+        XrfError::invalid(format!(
+          "The level.ltx of {level} places no map, so its area is --area level-geometry or a --rect"
+        ))
       }),
       (None, None) => Ok(placed),
     }
@@ -141,17 +169,30 @@ impl LevelMapRequestArguments {
 
   /// Returns the request for a map of `area`, else of the whole `volume` of the level.
   pub(crate) fn of(matches: &ArgMatches, area: Option<LevelMapArea>, volume: &LevelMapVolume) -> LevelMapRequest {
+    let area: LevelMapArea = area.unwrap_or(volume.area);
+
     LevelMapRequest {
-      area: area.unwrap_or(volume.area),
+      area,
       bottom: matches.get_one::<f32>(Self::BOTTOM).copied().unwrap_or(volume.bottom),
       top: matches.get_one::<f32>(Self::TOP).copied().unwrap_or(volume.top),
-      long_side: Self::get_size(matches),
+      long_side: Self::get_long_side(matches, &area),
       supersampling: Self::get_supersampling(matches),
       settle_frames: *matches
         .get_one::<u32>(Self::SETTLE_FRAMES)
         .expect("Expected the settle frames"),
       is_grassed: LevelMapLookArguments::is_grassed(matches),
     }
+  }
+
+  /// Returns the pixels of the longer side of a map of `area`: the size asked for, or the area's at the scale.
+  fn get_long_side(matches: &ArgMatches, area: &LevelMapArea) -> u32 {
+    let Some(scale) = matches.get_one::<f64>(Self::PIXELS_PER_METRE) else {
+      return Self::get_size(matches);
+    };
+    let width: f64 = f64::from(area.max_x) - f64::from(area.min_x);
+    let height: f64 = f64::from(area.max_z) - f64::from(area.min_z);
+
+    ((width.max(height) * scale).round() as u32).max(1)
   }
 
   fn get_size(matches: &ArgMatches) -> u32 {
@@ -177,6 +218,15 @@ impl LevelMapRequestArguments {
       .ok()
       .filter(|metres| metres.is_finite())
       .ok_or_else(|| format!("expected a number of metres, not '{text}'"))
+  }
+
+  fn parse_scale(text: &str) -> Result<f64, String> {
+    text
+      .trim()
+      .parse::<f64>()
+      .ok()
+      .filter(|scale| scale.is_finite() && *scale > 0.0)
+      .ok_or_else(|| format!("expected a number of pixels above zero, not '{text}'"))
   }
 
   fn parse_rect(text: &str) -> Result<LevelMapArea, String> {
