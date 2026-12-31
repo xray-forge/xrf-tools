@@ -35,6 +35,11 @@ impl CreatureRequests {
     self.use_presses = self.use_presses.saturating_add(1);
   }
 
+  /// Adds `change` to the change of velocity it leaves the ground with.
+  pub fn add_launch(&mut self, change: Vec3) {
+    self.launch = Some(self.launch.unwrap_or_default() + change);
+  }
+
   /// Returns whether there are no requests.
   pub fn is_empty(&self) -> bool {
     let Self {

@@ -1,0 +1,111 @@
+use std::sync::LazyLock;
+
+use serde_json::Value;
+use xrf_game_command::{
+  CommandArgument, CommandAvailability, CommandKind, CommandPresence, CommandSignature, CommandValues,
+};
+use xrf_game_script::{
+  GameActionCommand, GameFunctionDeclaration, GameFunctionKind, GameFunctionSubjectKind, GameFunctions,
+};
+
+use crate::console::commands::action::game_action_argument::GameActionArgument;
+
+/// Signature of the console command that runs an action, made from the action's declaration.
+///
+/// [`Self::list`] makes each once for the process, so the texts made for it are leaked.
+#[derive(Debug)]
+pub(crate) struct GameActionSignature {
+  signature: CommandSignature,
+}
+
+impl GameActionSignature {
+  /// Group of the commands.
+  const GROUP: &'static str = "action";
+
+  /// Argument that names the object the action is done to.
+  const OBJECT: &'static str = "object";
+
+  /// Returns the signature of each action that a line can write, in name order.
+  pub(crate) fn list() -> &'static [Self] {
+    static SIGNATURES: LazyLock<Vec<GameActionSignature>> = LazyLock::new(|| {
+      GameFunctions::list()
+        .iter()
+        .filter(|function| function.kind == GameFunctionKind::Action)
+        .filter_map(GameActionSignature::of)
+        .collect()
+    });
+
+    &SIGNATURES
+  }
+
+  pub(crate) fn get_signature(&self) -> &CommandSignature {
+    &self.signature
+  }
+
+  /// Creates the call of the action with `values`, which are checked against the signature.
+  pub(crate) fn create_command(&self, values: &CommandValues) -> GameActionCommand {
+    let object: Option<u64> = values.get(Self::OBJECT).and_then(Value::as_u64);
+    let mut command: GameActionCommand = GameActionCommand::new(self.signature.name, object);
+
+    for argument in &self.signature.arguments {
+      if argument.name != Self::OBJECT
+        && let Some(value) = values.get(argument.name)
+      {
+        command = command.with_parameter(argument.name, GameActionArgument::format_value(argument, value));
+      }
+    }
+
+    command
+  }
+
+  /// Creates the signature of `function`, or `None` when a line cannot write one of its parameters.
+  fn of(function: &GameFunctionDeclaration) -> Option<Self> {
+    let parameters: Vec<CommandArgument> = function
+      .parameters
+      .fields
+      .iter()
+      .map(GameActionArgument::create)
+      .collect::<Option<Vec<CommandArgument>>>()?;
+
+    Some(Self {
+      signature: CommandSignature {
+        name: function.name,
+        group: Some(Self::GROUP),
+        about: Self::format_about(function.parameters.help),
+        arguments: Self::create_object_argument(function.subject)
+          .into_iter()
+          .chain(parameters)
+          .collect(),
+        exposure: None,
+        availability: CommandAvailability::Development,
+      },
+    })
+  }
+
+  /// Creates the argument for a subject of `kind`; `None` for an action about the world.
+  fn create_object_argument(kind: GameFunctionSubjectKind) -> Option<CommandArgument> {
+    let presence: CommandPresence = match kind {
+      GameFunctionSubjectKind::None => return None,
+      GameFunctionSubjectKind::Entity => CommandPresence::Required,
+      GameFunctionSubjectKind::OptionalEntity => CommandPresence::Optional,
+    };
+
+    Some(CommandArgument::new(
+      Self::OBJECT,
+      "Id of the object, as `find` shows it",
+      CommandKind::of_whole(0, i128::from(u64::MAX)),
+      presence,
+    ))
+  }
+
+  /// Formats an action's `help` as other commands write theirs, in lower case and without the last full stop.
+  fn format_about(help: &'static str) -> &'static str {
+    let help: &str = help.trim_end_matches('.');
+    let mut letters = help.chars();
+
+    match letters.next() {
+      Some(first) => format!("{}{}", first.to_lowercase(), letters.as_str()).leak(),
+      None => help,
+    }
+  }
+}

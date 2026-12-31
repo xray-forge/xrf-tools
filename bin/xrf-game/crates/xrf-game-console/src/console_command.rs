@@ -51,16 +51,24 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     format!("'{name}' is a development command; this run started without --development")
   }
 
-  /// Creates the command `C` declares, with its name, usage, help and listed arguments from its signature.
+  /// Creates the command `C` declares, as [`Self::of_signature`] does.
+  pub fn of<C: ConsoleDeclaration<F> + 'static>() -> Self {
+    Self::of_signature(C::signature(), Self::run_declared::<C>)
+  }
+
+  /// Creates the command of `signature`, with its name, usage, help and listed arguments, which `run` answers.
   ///
   /// A `Development` command is refused outside a development run (`ConsoleContext::is_development`) before its words
   /// or values are read. Supplied words must be in the context's list (`ConsoleContext::list_supplied`), in any case
   /// when typed and exactly when given as values. Refusals use the command model's text.
-  pub fn of<C: ConsoleDeclaration<F> + 'static>() -> Self {
-    let signature: CommandSignature = C::signature();
+  pub fn of_signature(
+    signature: CommandSignature,
+    run: impl for<'a> Fn(&mut F::Context<'a>, &CommandValues) -> ConsoleReply + Clone + Send + 'static,
+  ) -> Self {
     let arguments: Vec<ConsoleArgument> = signature.arguments.iter().map(ConsoleArgument::from).collect();
     let values_signature: CommandSignature = signature.clone();
     let declared: CommandSignature = signature.clone();
+    let run_values = run.clone();
 
     Self {
       name: signature.format_name(),
@@ -82,7 +90,7 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
           });
 
         match held {
-          Ok(values) => Self::run_declared::<C>(context, &values),
+          Ok(values) => run(context, &values),
           Err(refusal) => ConsoleReply::Now(ConsoleAnswer::fail(refusal.to_string())),
         }
       }),
@@ -96,7 +104,7 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
           &|list: &str| Self::list_supplied(context, list),
           false,
         ) {
-          Ok(values) => Self::run_declared::<C>(context, &values),
+          Ok(values) => run_values(context, &values),
           Err(refusal) => ConsoleReply::Now(ConsoleAnswer::fail(refusal.to_string())),
         }
       }),

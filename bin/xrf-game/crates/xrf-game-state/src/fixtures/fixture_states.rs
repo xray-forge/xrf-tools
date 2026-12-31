@@ -323,12 +323,18 @@ pub(crate) fn state_in(physics: PhysicsWorld) -> GameState {
 /// Creates the game of [`state`] with the player on foot at the origin of a 400 m floor at `y = 0`.
 pub fn walking_state() -> GameState {
   let eye: f32 = WalkMode::default().get_eye_height(WalkStance::Standing);
-
-  state_on(
+  let mut state: GameState = state_on(
     floor(),
     MovementCamera::looking_at(Vec3::new(0.0, eye, 0.0), Vec3::new(0.0, eye, 1.0)),
     MovementMode::Walk,
-  )
+  );
+
+  state
+    .world
+    .objects
+    .set_creature(player_id(), ObjectCreature { health: 1.0 });
+
+  state
 }
 
 fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -> GameState {

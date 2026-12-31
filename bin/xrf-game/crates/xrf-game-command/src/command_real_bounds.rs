@@ -53,8 +53,8 @@ impl CommandRealBounds {
     }
   }
 
-  /// Formats a held `value` for a line, in its type's shortest form that reads back as the same value.
-  pub(crate) fn format_word(&self, value: f64) -> String {
+  /// Formats a held `value` as a word, in its type's shortest form that reads back as the same value.
+  pub fn format_word(&self, value: f64) -> String {
     if self.is_single {
       (value as f32).to_string()
     } else {

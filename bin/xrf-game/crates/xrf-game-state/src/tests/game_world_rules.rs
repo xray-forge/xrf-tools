@@ -201,7 +201,7 @@ do.2 = { action = set_health, entity = victim, health = 0.5 }
   let victim: ObjectId = add_shooter(&mut game);
   let mut api: GameObjectApi<'_> = game.open_scripts(0);
 
-  assert!(SetHealthAction { health: 0.0 }.run(&mut api, victim));
+  assert_eq!(SetHealthAction { health: 0.0 }.run(&mut api, victim), Ok(()));
   api.close();
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
@@ -222,7 +222,7 @@ do.2 = { action = set_health, entity = victim, health = 0.5 }
     fired[0]
       .actions
       .iter()
-      .map(|action| action.is_done)
+      .map(|action| action.error.is_none())
       .collect::<Vec<bool>>(),
     [true, false],
     "no fact names a victim"
@@ -261,7 +261,7 @@ do.1 = { action = set_fact, fact = murdered }
 
   let mut api: GameObjectApi<'_> = game.open_scripts(0);
 
-  assert!(SetHealthAction { health: 0.0 }.run(&mut api, victim));
+  assert_eq!(SetHealthAction { health: 0.0 }.run(&mut api, victim), Ok(()));
   api.close();
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);

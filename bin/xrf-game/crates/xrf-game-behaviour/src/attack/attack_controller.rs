@@ -106,7 +106,7 @@ impl AttackController {
         && let Some(launch) = attack.find_leap(time, &order, bodies)?
       {
         log::debug!("Creature {attacker} leaps at {} at tick {tick}", order.target);
-        requests.get_mut_or_default(attacker, tick).launch = Some(launch);
+        requests.get_mut_or_default(attacker, tick).add_launch(launch);
         order.jump = Some(AttackJump { tick, is_over: false });
       }
     }

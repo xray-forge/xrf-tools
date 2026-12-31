@@ -9,6 +9,8 @@ use xrf_game_objects::ObjectId;
 use crate::api::game_object_api::GameObjectApi;
 use crate::binder::binder_update::BinderUpdate;
 use crate::event::script_object_event::ScriptObjectEvent;
+use crate::function::action::game_action_command::GameActionCommand;
+use crate::function::action::game_action_error::GameActionError;
 use crate::hooks::before_hit_guards::{BeforeHitGuard, BeforeHitGuards};
 use crate::hooks::movement_listeners::MovementListeners;
 
@@ -69,6 +71,19 @@ impl GameObjectApi<'_> {
     }
 
     self.close();
+  }
+
+  /// Runs the action that `command` calls.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason it is not done.
+  pub fn run_command(mut self, command: &GameActionCommand) -> Result<(), GameActionError> {
+    let outcome: Result<(), GameActionError> = command.run(&mut self);
+
+    self.close();
+
+    outcome
   }
 
   /// Fires each of `events` on its object, in order.

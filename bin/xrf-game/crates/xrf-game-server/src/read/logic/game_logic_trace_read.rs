@@ -53,7 +53,10 @@ impl GameLogicTraceRead {
       .iter()
       .map(|term| format!("  if {}: {}, reads {}", term.describe(), !term.is_failing(), term.value));
     let actions = firing.actions.iter().map(|action| {
-      let outcome: &str = if action.is_done { "done" } else { "not taken" };
+      let outcome: String = match &action.error {
+        None => String::from("done"),
+        Some(error) => format!("not done, {error}"),
+      };
 
       format!("  do {}: {outcome}", action.text)
     });

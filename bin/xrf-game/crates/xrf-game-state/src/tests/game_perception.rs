@@ -180,7 +180,7 @@ fn killing_binder() -> ScriptModule {
     "killing_binder",
     ScriptFunction::Binder(Arc::new(
       |api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
-        SetHealthAction { health: 0.0 }.run(api, object);
+        SetHealthAction { health: 0.0 }.run(api, object).expect("a creature");
       },
     )),
   );

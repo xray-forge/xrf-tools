@@ -12,6 +12,7 @@ use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectPlace, Object
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
+use crate::fixtures::fixture_falls::launch;
 use crate::fixtures::fixture_states::{
   patrol_state, player_id, record, static_data_mut, walker_id, walking_state, world_command,
 };
@@ -259,6 +260,27 @@ fn a_dog_leaps_at_the_player_strikes_it_once_in_the_air_and_lands() {
   assert!(
     feet(&stepper, player_id()).z < PLAYER.z - 0.1,
     "it pushes who it strikes"
+  );
+}
+
+#[test]
+fn a_dog_launched_as_it_leaps_rises_by_both() {
+  let height = |commands: &dyn Fn(ObjectId) -> Vec<GameCommand>| -> f32 {
+    let (mut stepper, dog): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| monster_state("dog", 5.0));
+
+    stepper.step([]);
+    stepper.step(commands(dog));
+    assert!(leap(&stepper, dog).is_some());
+    stepper.run([], 5);
+
+    feet(&stepper, dog).y
+  };
+  let leapt: f32 = height(&|dog| vec![attack(dog)]);
+  let launched: f32 = height(&|dog| vec![attack(dog), launch(dog, 0.0, 4.0)]);
+
+  assert!(
+    launched > leapt + 0.1,
+    "rose to {launched} and to {leapt} by the leap alone"
   );
 }
 

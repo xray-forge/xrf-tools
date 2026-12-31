@@ -1,7 +1,12 @@
-use xrf_game_contract::{CreatureRequests, CreatureTypes};
+use std::sync::Arc;
+
+use xrf_collections::BTreeMap;
+use xrf_game_behaviour::CreatureStaggerDefinition;
+use xrf_game_contract::{CreatureIntent, CreatureRequests, CreatureTypes};
 use xrf_game_facts::{FactDefinitions, WorldFacts};
 use xrf_game_inventory::{InventoryConfig, InventoryStores, ItemDefinitions};
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_movement::CharacterBody;
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_volumes::VolumeOccupants;
 use xrf_game_world::{Online, Persistent, RandomStreams, Store};
 
@@ -27,6 +32,11 @@ pub struct ScriptContext<'w> {
   pub volumes: &'w VolumeOccupants,
   pub random: &'w mut RandomStreams,
   pub stores: &'w mut ScriptStores,
+  /// Intents and bodies of creatures, which tell where each faces.
+  pub intents: &'w Store<CreatureIntent, Online>,
+  pub character_bodies: &'w Store<CharacterBody, Online>,
+  /// Stagger settings of creatures, by entity.
+  pub staggers: &'w BTreeMap<EntityName, Arc<CreatureStaggerDefinition>>,
   /// Requests to creatures, each taken by its system's next step.
   pub requests: &'w mut Store<CreatureRequests, Online>,
   /// Creatures taken to no health outside a hit, with the tick; the next health step reports their deaths.

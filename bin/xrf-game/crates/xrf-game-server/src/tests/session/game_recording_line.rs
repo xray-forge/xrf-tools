@@ -8,12 +8,12 @@ use xrf_game_inventory::InventoryCommand;
 use xrf_game_movement::{MovementCamera, MovementInput};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_objects::EntityName;
+use xrf_game_script::GameActionCommand;
 use xrf_game_state::fixtures::difficulty_fixtures::choose_presets;
 use xrf_game_state::fixtures::fixture_states::{control_command, world_command};
 use xrf_game_state::{
   DifficultyCommand, GameAttackCommand, GameAttributeCommand, GameControl, GameControlCommand, GameEffectCommand,
-  GameExplodeCommand, GameHitCommand, GameKnockdownCommand, GameLaunchCommand, GameSpawnCommand, GameThrowCommand,
-  GameTimeCommand, GameWorldCommand,
+  GameExplodeCommand, GameHitCommand, GameSpawnCommand, GameThrowCommand, GameTimeCommand, GameWorldCommand,
 };
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedResources;
@@ -117,17 +117,10 @@ fn forms() -> Vec<GameRecordedCommand> {
       bone: Some(String::from("bip01_head")),
       attacker: Some(7327),
     }),
-    GameWorldCommand::Launch(GameLaunchCommand {
-      creature: 7311,
-      forward: 3.5,
-      up: -1.25,
-    }),
-    GameWorldCommand::Knockdown(GameKnockdownCommand {
-      creature: 7311,
-      forward: 3.5,
-      up: 1.0,
-    }),
-    GameWorldCommand::Stagger(7311),
+    GameWorldCommand::RunAction(
+      GameActionCommand::new("launch", Some(7311)).with_parameter("velocity", "0, -1.25, 3.5"),
+    ),
+    GameWorldCommand::RunAction(GameActionCommand::new("add_fact", None).with_parameter("fact", "brought")),
     GameWorldCommand::Throw(GameThrowCommand {
       entity: EntityName::new("grenade_f1"),
       speed: 12.5,

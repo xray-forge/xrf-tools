@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use xrf_game_contract::MovementAction;
 use xrf_game_objects::{ObjectCreature, ObjectId};
-use xrf_game_script::{CallbackKind, GameAction, GameObjectApi, ScriptEvent, SetHealthAction};
+use xrf_game_script::{CallbackKind, GameAction, GameActionCommand, GameObjectApi, ScriptEvent, SetHealthAction};
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, attack};
 use crate::fixtures::fixture_states::{player_id, press, state, walking_state, world_command};
@@ -49,7 +49,7 @@ fn finds_what_a_save_leaves_out() {
       CallbackKind::Hit,
       Some(Arc::new(
         |api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
-          SetHealthAction { health: 1.0 }.run(api, object);
+          SetHealthAction { health: 1.0 }.run(api, object).expect("a creature");
         },
       )),
     );
@@ -75,5 +75,8 @@ fn finds_commands_whose_order_matters() {
 #[test]
 #[should_panic(expected = "commands of tick 0 are refused")]
 fn finds_a_refused_command() {
-  SyncTestStepper::new(state).step([world_command(GameWorldCommand::Stagger(9_999))]);
+  SyncTestStepper::new(state).step([world_command(GameWorldCommand::RunAction(GameActionCommand::new(
+    "stagger",
+    Some(9_999),
+  )))]);
 }

@@ -3,6 +3,7 @@ use std::sync::Arc;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::CreatureShapes;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectVisual, TeleportCause};
+use xrf_game_script::GameActionCommand;
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::definition_fixtures::read_definitions;
@@ -11,7 +12,6 @@ use crate::fixtures::fixture_states::{
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_command::GameCommand;
-use crate::state::game_knockdown_command::GameKnockdownCommand;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
@@ -69,11 +69,20 @@ pub fn fall_state() -> GameState {
 
 /// Creates the command that knocks `id` down at 3 m/s forward and 1 m/s up.
 pub fn knock_down(id: ObjectId) -> GameCommand {
-  world_command(GameWorldCommand::Knockdown(GameKnockdownCommand {
-    creature: id.get_raw(),
-    forward: 3.0,
-    up: 1.0,
-  }))
+  throw("knock_down", id, 3.0, 1.0)
+}
+
+/// Creates the command that launches `id` at `forward` and `up` m/s.
+pub fn launch(id: ObjectId, forward: f32, up: f32) -> GameCommand {
+  throw("launch", id, forward, up)
+}
+
+fn throw(action: &str, id: ObjectId, forward: f32, up: f32) -> GameCommand {
+  world_command(GameWorldCommand::RunAction(
+    GameActionCommand::new(action, Some(id.get_raw()))
+      .with_parameter("velocity", format!("0, {up}, {forward}"))
+      .with_parameter("space", "local"),
+  ))
 }
 
 /// Creates a stepper of a [`fall_state`] whose walker began to fall on the last tick.

@@ -8,13 +8,14 @@ Everything here runs in the tick, and what it changes is saved and replayed. Not
 ## Running scripts
 
 - **`ScriptContext`** is all of the game a script can reach: the registry, the facts, the random streams, the script
-  data, requests to creatures, the list of the killed, and the item definitions. The game state lends these for one
-  yield, so the crate never names the state or its stores.
+  data, requests to creatures, their intents, bodies and stagger settings, the list of the killed, and the item
+  definitions. The game state lends these for one yield, so the crate never names the state or its stores.
 - **`GameObjectApi`** is built from a context and handed to each script function (`&mut GameObjectApi`). Its methods are
   grouped by domain, `game_object_api_<domain>.rs`. A setter writes at once, so a script reads its own writes. A created
   item exists at once and is filled and brought online when the yield ends (`close`).
 - **Runs** (`game_object_api_run.rs`, and `LogicStep` for rules) take the API by value and end its yield: `guard_hits`,
-  `tell_movement`, `fire_all` and `update_binders`. A script holds the API by reference, so it cannot start one.
+  `tell_movement`, `run_command`, `fire_all` and `update_binders`. A script holds the API by reference, so it cannot
+  start one.
 
 ## Functions
 
@@ -26,7 +27,9 @@ what it may do:
 
 - **`GameCondition`** answers yes or no from a `GameQueryContext`, a read-only part of the game, and never draws.
 - **`GameValueQuery`** answers a value from the same, or nothing when the subject has none.
-- **`GameAction`** changes the game, and answers whether the subject could take the change.
+- **`GameAction`** changes the game, or returns the `GameActionError` that says why the subject cannot take the
+  change. A rule, a script and a console command all run it: `GameObjectApi::run_command` takes a `GameActionCommand`,
+  the call as a recording keeps it.
 
 `GameFunctions::list` names them all, and the game's description lists them from it with `API_VERSION`. To add one,
 write its file under `src/function/`, implement a trait with its `Subject`, and add it to the list. Native code calls

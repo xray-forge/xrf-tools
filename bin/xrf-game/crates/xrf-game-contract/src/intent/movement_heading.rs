@@ -43,6 +43,14 @@ impl MovementHeading {
     Vec3::new(angles.x, -self.yaw, angles.z)
   }
 
+  /// Returns `vector` turned by the yaw alone, which takes `+z` to where the heading faces.
+  pub fn turn_level(self, vector: Vec3) -> Vec3 {
+    let (sin, cos): (f32, f32) = self.yaw.sin_cos();
+    let Vec3 { x, y, z } = vector;
+
+    Vec3::new(cos * x + sin * z, y, cos * z - sin * x)
+  }
+
   /// Returns the heading turned by `yaw` and `pitch`, with the pitch limited to [`Self::MOST_PITCH`].
   pub fn turned(self, yaw: f32, pitch: f32) -> Self {
     Self {

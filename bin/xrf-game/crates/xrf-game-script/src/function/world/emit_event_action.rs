@@ -5,6 +5,7 @@ use crate::api::game_object_api::GameObjectApi;
 use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::event::declaration::event_id::EventId;
 use crate::event::declaration::event_kind::EventKind;
+use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
 use crate::logic::logic_event::LogicEvent;
 
@@ -30,14 +31,16 @@ impl GameAction for EmitEventAction {
     Some(self)
   }
 
-  fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> bool {
+  fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> Result<(), GameActionError> {
     if api.context.emitted_events.len() >= LogicEvent::MAX_EMITTED {
-      return false;
+      return Err(GameActionError::TooManyEvents);
     }
 
     let events: &EventDefinitions = api.context.event_definitions;
     let Some(event): Option<EventId> = events.find(self.event.get_name()) else {
-      return false;
+      return Err(GameActionError::EventNotFound {
+        event: String::from(self.event.get_name()),
+      });
     };
     let roles: ExpressionRoles = events
       .get(event)
@@ -46,6 +49,6 @@ impl GameAction for EmitEventAction {
 
     api.context.emitted_events.push(LogicEvent { event, roles });
 
-    true
+    Ok(())
   }
 }

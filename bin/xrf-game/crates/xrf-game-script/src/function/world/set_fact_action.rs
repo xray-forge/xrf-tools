@@ -4,6 +4,7 @@ use xrf_game_facts::{FactDefinitions, FactKind};
 use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
+use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
 use crate::function::world::fact_setting::FactSetting;
 
@@ -64,7 +65,7 @@ impl GameAction for SetFactAction {
       .collect()
   }
 
-  fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> bool {
+  fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> Result<(), GameActionError> {
     let definitions: &FactDefinitions = api.context.fact_definitions;
     let fact: &str = self.fact.get_name();
 
@@ -72,13 +73,16 @@ impl GameAction for SetFactAction {
     match self.get_entity() {
       Some(entity) if definitions.holds_entity(fact) => {
         // The event of an item removed names what has left the game.
-        let entity: Option<ObjectId> = api
+        let entity: ObjectId = api
           .find_entity(entity)
-          .filter(|entity| api.context.objects.get_records().contains(*entity));
+          .filter(|entity| api.context.objects.get_records().contains(*entity))
+          .ok_or(GameActionError::EntityNotFound)?;
 
-        entity.is_some_and(|entity| api.context.facts.set_entity(definitions, fact, entity).is_ok())
+        api.context.facts.set_entity(definitions, fact, entity)?;
       }
-      _ => api.context.facts.set(definitions, fact, self.get_text()).is_ok(),
+      _ => api.context.facts.set(definitions, fact, self.get_text())?,
     }
+
+    Ok(())
   }
 }

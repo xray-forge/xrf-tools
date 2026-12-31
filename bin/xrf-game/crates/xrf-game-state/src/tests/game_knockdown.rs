@@ -9,7 +9,9 @@ use xrf_game_contract::{ItemType, WeaponCommand};
 use xrf_game_inventory::ItemDefinitions;
 use xrf_game_movement::{Knockdown, MovementMode, Mover};
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
-use xrf_game_script::{BinderUpdate, GameObjectApi, ScriptFunction, ScriptModule, ScriptValue};
+use xrf_game_script::{
+  BinderUpdate, GameActionCommand, GameActionError, GameObjectApi, ScriptFunction, ScriptModule, ScriptValue,
+};
 use xrf_math::glam::{Mat4, Vec3};
 
 use crate::fixtures::combat_fixtures::{arm, armed_walking_state};
@@ -20,7 +22,6 @@ use crate::fixtures::fixture_states::{
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::state::game_control::GameControl;
-use crate::state::game_launch_error::GameLaunchError;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
@@ -120,7 +121,9 @@ fn a_creature_asked_to_take_a_firearm_in_hand_does_so_only_once_it_is_up() {
       ScriptFunction::Binder(
         Arc::new(move |api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
           if api.get_value(object, "seen").is_some() {
-            assert!(api.request(object, |requests| requests.equip = Some(rifle)));
+            api
+              .request(object, |requests| requests.equip = Some(rifle))
+              .expect("a creature");
           }
 
           api.set_value(object, "seen", ScriptValue::Bool(true));
@@ -297,14 +300,11 @@ fn a_player_lowers_its_sights_as_it_falls_and_gets_up_with_them_lowered() {
 fn refuses_to_knock_down_or_stagger_what_nothing_moves() {
   let mut state: GameState = fall_state();
 
-  assert_eq!(state.stagger(9_999), Err(GameLaunchError::NoMover { creature: 9_999 }));
-
   let player: u64 = state.world.player.get_raw();
+  let mut stagger = |object: u64| state.run_action(&GameActionCommand::new("stagger", Some(object)));
 
-  assert_eq!(
-    state.stagger(player),
-    Err(GameLaunchError::NeverStaggers { creature: player })
-  );
+  assert_eq!(stagger(9_999), Err(GameActionError::ObjectNotFound { object: 9_999 }));
+  assert_eq!(stagger(player), Err(GameActionError::NeverStaggers { object: player }));
   assert!(state.world.stores.requests.is_empty());
 }
 

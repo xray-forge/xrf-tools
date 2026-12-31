@@ -148,7 +148,7 @@ fn death_of_any_cause_ends_in_its_tick_what_a_used_item_put_on() {
       "dying_binder",
       ScriptFunction::Binder(Arc::new(|api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
         if api.get_value(object, "is_doomed").is_some() {
-          SetHealthAction { health: 0.0 }.run(api, object);
+          SetHealthAction { health: 0.0 }.run(api, object).expect("a creature");
         }
 
         api.set_value(object, "is_doomed", ScriptValue::Bool(true));
@@ -303,7 +303,9 @@ fn requests_a_script_makes_after_their_systems_stepped_are_made_next_tick() {
         Arc::new(move |api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
           if api.get_value(object, "asked").is_none() {
             api.set_value(object, "asked", ScriptValue::Bool(true));
-            assert!(api.request(object, |requests| *requests = ask(medkit)));
+            api
+              .request(object, |requests| *requests = ask(medkit))
+              .expect("a creature");
           }
         }) as Arc<BinderUpdate>,
       ),

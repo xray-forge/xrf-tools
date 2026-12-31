@@ -6,8 +6,8 @@ use xrf_game_facts::FactValues;
 use xrf_game_movement::MoverEvent;
 use xrf_game_objects::{ObjectId, ObjectTransfer};
 use xrf_game_script::{
-  GameObjectApi, GameQueryContext, LogicChanges, LogicEvent, LogicStep, LogicTimers, LogicTrace, RuleDefinitions,
-  RuleStates, ScriptContext, ScriptObjectEvent, StateMachineValues,
+  GameActionCommand, GameActionError, GameObjectApi, GameQueryContext, LogicChanges, LogicEvent, LogicStep,
+  LogicTimers, LogicTrace, RuleDefinitions, RuleStates, ScriptContext, ScriptObjectEvent, StateMachineValues,
 };
 use xrf_game_volumes::VolumeEvent;
 use xrf_game_world::GameWorld;
@@ -48,6 +48,9 @@ impl GameState {
       volumes: &stores.volumes,
       random,
       stores: &mut stores.scripts,
+      intents: &stores.intents,
+      character_bodies: &stores.character_bodies,
+      staggers: &self.static_data.staggers,
       requests: &mut stores.requests,
       killed: &mut stores.health.killed,
       callbacks: &mut self.script_callbacks,
@@ -58,6 +61,15 @@ impl GameState {
       inventory_stores: &mut stores.inventory,
       tick,
     })
+  }
+
+  /// Runs the action of `command` between ticks, through the API that rules and scripts run it with.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason the action is not done.
+  pub(crate) fn run_action(&mut self, command: &GameActionCommand) -> Result<(), GameActionError> {
+    self.open_scripts(self.progress.time.get_tick()).run_command(command)
   }
 
   /// Returns `hits` as the before-hit guards of their targets' types leave them, without those a guard refused.

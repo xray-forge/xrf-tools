@@ -8,8 +8,10 @@ use xrf_game_contract::{
 };
 use xrf_game_inventory::{Inventory, InventoryMut};
 use xrf_game_loop::LoopTime;
-use xrf_game_movement::{CharacterBody, Movement, MovementContext, MovementMode, Mover, WalkStance, WalkState};
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_movement::{
+  CharacterBody, CreatureFacing, Movement, MovementContext, MovementMode, Mover, WalkStance, WalkState,
+};
+use xrf_game_objects::ObjectId;
 use xrf_game_vitals::StaminaLoad;
 use xrf_game_weapons::{WeaponShooter, Weapons, WeaponsContext};
 use xrf_game_world::{GameWorld, Online, RowMut, Store};
@@ -238,7 +240,7 @@ impl GameState {
       let mut body: Option<RowMut<'_, CharacterBody>> = character_bodies.get_mut(id, time.tick);
       let intent: Option<&CreatureIntent> = intents.get(id);
       let input: MoveInput = intent.map(|intent| intent.input).unwrap_or_default();
-      let heading: MovementHeading = Self::find_heading(intent, body.as_deref(), objects, id);
+      let heading: MovementHeading = CreatureFacing::get_heading(intent, body.as_deref(), objects.get_place(id));
       let character: Option<CharacterControllerSettings> = mover
         .needs_character()
         .then(|| {
@@ -286,22 +288,6 @@ impl GameState {
     }
 
     Ok(())
-  }
-
-  /// Returns the heading of creature `id`: its `intent`'s, or that of its `body` or record without one.
-  pub(crate) fn find_heading(
-    intent: Option<&CreatureIntent>,
-    body: Option<&CharacterBody>,
-    objects: &ObjectRegistry,
-    id: ObjectId,
-  ) -> MovementHeading {
-    match (intent, body) {
-      (Some(intent), _) => intent.heading,
-      (None, Some(body)) => body.get_camera().get_heading(),
-      (None, None) => objects.get_place(id).map_or_else(MovementHeading::default, |place| {
-        MovementHeading::of_angles(place.direction)
-      }),
-    }
   }
 
   /// Returns the view of `id`, or the default for a creature without one.

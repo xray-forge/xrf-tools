@@ -3,21 +3,24 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_collections::BTreeMap;
+use xrf_game_behaviour::CreatureStaggerDefinition;
 use xrf_game_contract::{CreatureRequests, Hit, MovementAction, MovementInputKind};
 use xrf_game_health::CreatureDeath;
 use xrf_game_movement::{MovementEvent, MovementInput};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_script::{
-  BeforeHitGuard, BinderUpdate, CallbackKind, EntityQuery, GameAction, GameCondition, GameObjectApi, GameValueQuery,
-  HealthQuery, IsAliveCondition, KnockDownAction, LaunchAction, MovementListener, PositionQuery, ScriptBinder,
-  ScriptCallback, ScriptEvent, ScriptFunction, ScriptModule, ScriptValue, SetHealthAction, StaggerAction,
+  BeforeHitGuard, BinderUpdate, CallbackKind, EntityQuery, GameAction, GameActionError, GameCondition, GameObjectApi,
+  GameValueQuery, HealthQuery, IsAliveCondition, KnockDownAction, LaunchAction, MovementListener, PositionQuery,
+  ScriptBinder, ScriptCallback, ScriptEvent, ScriptFunction, ScriptModule, ScriptValue, SetHealthAction, StaggerAction,
+  VelocitySpace,
 };
 use xrf_game_weapons::WeaponMisfireModifier;
 use xrf_game_world::{Persistent, Store};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, attack};
-use crate::fixtures::fixture_states::{player_control, player_id, walking_state};
+use crate::fixtures::fixture_states::{player_control, player_id, static_data_mut, walking_state};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::state::digest::game_state_digest::GameStateDigest;
@@ -124,7 +127,7 @@ fn a_guard_reads_the_health_it_set_in_the_same_call() {
       if api.get_value(target, "was_alive").is_none() {
         let was_alive: bool = IsAliveCondition {}.holds(&api.get_query_context(), target);
 
-        SetHealthAction { health: 0.0 }.run(api, target);
+        SetHealthAction { health: 0.0 }.run(api, target).expect("a creature");
 
         let is_alive: bool = IsAliveCondition {}.holds(&api.get_query_context(), target);
 
@@ -407,7 +410,7 @@ fn an_objects_own_callback_fires_on_its_hits_and_its_kind_is_saved() {
       CallbackKind::Hit,
       Some(Arc::new(
         |api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
-          SetHealthAction { health: 1.0 }.run(api, object);
+          SetHealthAction { health: 1.0 }.run(api, object).expect("a creature");
         },
       )),
     );
@@ -514,19 +517,43 @@ fn tells_the_actors_jump_and_landing_to_their_listeners_with_the_world_open() {
   assert_eq!(heard("CActor_on_land"), Some(ScriptValue::Number(1.0)));
 }
 
+fn staggers() -> Arc<BTreeMap<EntityName, Arc<CreatureStaggerDefinition>>> {
+  Arc::new(BTreeMap::from([(
+    EntityName::new("stalker"),
+    Arc::new(CreatureStaggerDefinition::default()),
+  )]))
+}
+
 /// Each action's change is in the game at once, or in the request its system takes next.
 #[test]
 fn runs_each_declared_function_on_a_creature_and_refuses_an_object_that_is_none() {
   let (mut game, stalker): (GameState, ObjectId) = scripted(&ScriptModule::default());
   let up: Vec3 = Vec3::new(0.0, 4.0, 0.0);
+
+  static_data_mut(&mut game).staggers = staggers();
+
   let mut api: GameObjectApi<'_> = game.open_scripts(0);
   let rifle: ObjectId = api.create(&EntityName::new("wpn_ak74"), Vec3::ZERO).expect("a rifle");
 
-  assert!(SetHealthAction { health: 0.5 }.run(&mut api, stalker));
+  assert_eq!(SetHealthAction { health: 0.5 }.run(&mut api, stalker), Ok(()));
   assert_eq!(HealthQuery {}.find(&api.get_query_context(), stalker), Some(0.5));
-  assert!(LaunchAction { velocity: up }.run(&mut api, stalker));
-  assert!(KnockDownAction { velocity: -up }.run(&mut api, stalker));
-  assert!(StaggerAction {}.run(&mut api, stalker));
+  assert_eq!(
+    LaunchAction {
+      velocity: up,
+      space: VelocitySpace::World
+    }
+    .run(&mut api, stalker),
+    Ok(())
+  );
+  assert_eq!(
+    KnockDownAction {
+      velocity: -up,
+      space: VelocitySpace::World
+    }
+    .run(&mut api, stalker),
+    Ok(())
+  );
+  assert_eq!(StaggerAction {}.run(&mut api, stalker), Ok(()));
 
   assert_eq!(
     EntityQuery {}.find(&api.get_query_context(), rifle).as_deref(),
@@ -534,8 +561,17 @@ fn runs_each_declared_function_on_a_creature_and_refuses_an_object_that_is_none(
   );
   assert!(!IsAliveCondition {}.holds(&api.get_query_context(), rifle));
   assert_eq!(HealthQuery {}.find(&api.get_query_context(), rifle), None);
-  assert!(!SetHealthAction { health: 1.0 }.run(&mut api, rifle));
-  assert!(!StaggerAction {}.run(&mut api, rifle));
+  let no_creature: Result<(), GameActionError> = Err(GameActionError::NotCreature {
+    object: rifle.get_raw(),
+  });
+
+  assert_eq!(SetHealthAction { health: 1.0 }.run(&mut api, rifle), no_creature);
+  assert_eq!(
+    StaggerAction {}.run(&mut api, rifle),
+    Err(GameActionError::NeverStaggers {
+      object: rifle.get_raw()
+    })
+  );
   api.close();
 
   assert_eq!(
@@ -556,13 +592,31 @@ fn refuses_to_move_an_offline_creature_but_sets_its_health() {
   let (mut game, stalker): (GameState, ObjectId) = scripted(&ScriptModule::default());
 
   game.world.objects.take_offline(stalker);
+  static_data_mut(&mut game).staggers = staggers();
 
   let mut api: GameObjectApi<'_> = game.open_scripts(0);
+  let offline: Result<(), GameActionError> = Err(GameActionError::Offline {
+    object: stalker.get_raw(),
+  });
 
-  assert!(!LaunchAction { velocity: Vec3::Y }.run(&mut api, stalker));
-  assert!(!KnockDownAction { velocity: Vec3::Y }.run(&mut api, stalker));
-  assert!(!StaggerAction {}.run(&mut api, stalker));
-  assert!(SetHealthAction { health: 0.5 }.run(&mut api, stalker));
+  assert_eq!(
+    LaunchAction {
+      velocity: Vec3::Y,
+      space: VelocitySpace::World
+    }
+    .run(&mut api, stalker),
+    offline
+  );
+  assert_eq!(
+    KnockDownAction {
+      velocity: Vec3::Y,
+      space: VelocitySpace::World
+    }
+    .run(&mut api, stalker),
+    offline
+  );
+  assert_eq!(StaggerAction {}.run(&mut api, stalker), offline);
+  assert_eq!(SetHealthAction { health: 0.5 }.run(&mut api, stalker), Ok(()));
   assert_eq!(HealthQuery {}.find(&api.get_query_context(), stalker), Some(0.5));
   api.close();
 

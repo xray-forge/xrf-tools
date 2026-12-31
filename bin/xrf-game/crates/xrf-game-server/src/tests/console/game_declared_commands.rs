@@ -62,10 +62,7 @@ use crate::console::commands::inventory::game_inventory_wield_command::{
 use crate::console::commands::log::game_log_level::GameLogLevel;
 use crate::console::commands::log::game_log_level_command::{GameLogLevelArguments, GameLogLevelCommand};
 use crate::console::commands::movement::game_explode_command::{GameExplodeArguments, GameExplodeCommand};
-use crate::console::commands::movement::game_knockdown_command::{GameKnockdownArguments, GameKnockdownCommand};
-use crate::console::commands::movement::game_launch_command::{GameLaunchArguments, GameLaunchCommand};
 use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
-use crate::console::commands::movement::game_stagger_command::{GameStaggerArguments, GameStaggerCommand};
 use crate::console::commands::movement::game_throw_command::{GameThrowArguments, GameThrowCommand};
 use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
 use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
@@ -321,22 +318,6 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
   read_back::<GameSavesCommand>(&CommandNoArguments {});
   read_back::<GameNoclipCommand>(&CommandNoArguments {});
 
-  for forward in [Some(-3.5), None] {
-    read_back::<GameLaunchCommand>(&GameLaunchArguments {
-      creature: 12,
-      up: 6.0,
-      forward,
-    });
-  }
-
-  for (forward, up) in [(Some(-3.5), Some(1.0)), (Some(2.0), None), (None, None)] {
-    read_back::<GameKnockdownCommand>(&GameKnockdownArguments {
-      creature: 12,
-      forward,
-      up,
-    });
-  }
-
   for creature in [Some(12), None] {
     read_back::<GameEffectApplyCommand>(&GameEffectApplyArguments {
       effect: String::from("medkit_health"),
@@ -377,7 +358,6 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     armor_piercing: Some(0.25),
     attacker: Some(7),
   });
-  read_back::<GameStaggerCommand>(&GameStaggerArguments { creature: 12 });
   read_back::<GameExplodeCommand>(&GameExplodeArguments {
     entity: String::from("grenade_f1"),
     x: -3.5,

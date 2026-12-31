@@ -324,17 +324,9 @@ impl GameState {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Throw(error)),
       },
-      GameWorldCommand::Launch(command) => match self.launch(command) {
+      GameWorldCommand::RunAction(command) => match self.run_action(&command) {
         Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Launch(error)),
-      },
-      GameWorldCommand::Knockdown(command) => match self.knock_down(command) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Launch(error)),
-      },
-      GameWorldCommand::Stagger(creature) => match self.stagger(creature) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Launch(error)),
+        Err(error) => LoopOutcome::Refused(GameError::Action(error)),
       },
       GameWorldCommand::Give { owner, entity } => match self.give(owner, &entity) {
         Ok(()) => LoopOutcome::Taken,

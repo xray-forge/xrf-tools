@@ -3,6 +3,7 @@ use xrf_game_expression::{ExpressionScope, ExpressionType};
 use xrf_game_facts::{FactDefinitions, FactKind};
 
 use crate::api::game_object_api::GameObjectApi;
+use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
 
 /// Adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at
@@ -32,13 +33,11 @@ impl GameAction for AddFactAction {
       .map(|_| format!("cannot add to the fact '{name}', which is no integer"))
   }
 
-  fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> bool {
+  fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> Result<(), GameActionError> {
     let definitions: &FactDefinitions = api.context.fact_definitions;
 
-    api
-      .context
-      .facts
-      .add(definitions, self.fact.get_name(), self.amount)
-      .is_ok()
+    api.context.facts.add(definitions, self.fact.get_name(), self.amount)?;
+
+    Ok(())
   }
 }

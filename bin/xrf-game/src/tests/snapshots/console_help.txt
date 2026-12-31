@@ -1,5 +1,10 @@
 > help
 help [name] - lists the commands. With the name of a command or variable, describes it
+action - lists its commands: knock_down, launch, set_health, stagger
+  action knock_down <object> <x> <y> <z> [space] - knocks an online creature down: it falls limp, thrown with a velocity
+  action launch <object> <x> <y> <z> [space] - launches an online creature off the ground, as a jump or a blast does
+  action set_health <object> <health> - sets the health of a creature at once. A creature left with none dies in the next health step
+  action stagger <object> - makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not
 alife - shows the state of A-Life: its online objects and squads, its switch distances and its last update
   alife events [count] - lists A-Life's events, newest first, each with its tick and the id of its object: 50 by default and at most 200, of the last 5000 kept
   alife status - shows the state of A-Life: its online objects and squads, its switch distances and its last update
@@ -48,8 +53,6 @@ inventory [owner] - lists the items of an owner, the player by default, or what 
   inventory take_all <holder> [owner] - moves every item of an open inventory box, dead creature or bag to a living owner, each placed as a taken item is. The player reaches it within 3 m. Items the owner may not take stay, and the command is refused when that is all of them
   inventory use <item> [owner] - makes a living owner eat, drink or apply a held item at the next tick. The item loses one use and its effects start. A spent item is removed if its definition says so
   inventory wield <slot|none> [owner] - takes the item of a slot in hand, or puts it away if it is already there. With none, puts everything away
-knockdown <creature> [forward] [up] - knocks an online creature down. Its body falls limp, thrown forward and up at the given speeds, and a living creature gets up again
-launch <creature> <up> [forward] - throws an online creature off its feet at the given speeds. It falls by the level's collision and walks on from where it lands
 load [name] - loads a save by name, or the last one written, as X-Ray's load_last_save. A running game on the save's level is replaced in place; otherwise it opens as a new session
 log - lists its commands: level
   log level [target] [error|warn|info|debug|trace|off|default] - shows or sets the log level, which starts from RUST_LOG. A level alone applies to every target; with a target prefix, only to that target. The level default restores the startup rule. It controls what the log file and the drawer receive, while the drawer's own filter (Control and L) only hides records
@@ -86,7 +89,6 @@ settings - lists its commands: list, save
   settings list [part] - lists the variables, or only those whose name contains the part
   settings save - saves the settings changed in this run to the settings file
 spawn <entity> - creates a monster or stalker of the entity, online and at full health, 4 m ahead of the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it
-stagger <creature> - makes an online creature stagger as if hits wore it down, if its entity defines how. The player never staggers
 start [seed] [game=<game>] [actor=<actor>] [loadout=<loadout>] [difficulties=<difficulty>:<preset>...] [facts=<fact>[:<value>]...] - starts a new game, on the level its actor is placed on. It stops any running game. Whatever is left out comes from the new game's definition, else it is a seed from the clock, each difficulty at its default preset and the actor placed
 state_check - copies the world as a save does, writes each part and reads it back strictly. Shows the cost of the copy, the size and costs of each part, and whether it came back the same
 status - shows the state of the game: its tick and day, its camera and its objects
@@ -124,6 +126,27 @@ window_input [on|off] - shows or sets whether the window's keyboard and mouse co
 
 > help help
 help [name] - lists the commands. With the name of a command or variable, describes it
+
+> help action
+action - lists its commands: knock_down, launch, set_health, stagger
+  action knock_down <object> <x> <y> <z> [space] - knocks an online creature down: it falls limp, thrown with a velocity
+  action launch <object> <x> <y> <z> [space] - launches an online creature off the ground, as a jump or a blast does
+  action set_health <object> <health> - sets the health of a creature at once. A creature left with none dies in the next health step
+  action stagger <object> - makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not
+
+> help action knock_down
+action knock_down <object> <x> <y> <z> [space] - knocks an online creature down: it falls limp, thrown with a velocity
+space: world, local
+
+> help action launch
+action launch <object> <x> <y> <z> [space] - launches an online creature off the ground, as a jump or a blast does
+space: world, local
+
+> help action set_health
+action set_health <object> <health> - sets the health of a creature at once. A creature left with none dies in the next health step
+
+> help action stagger
+action stagger <object> - makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not
 
 > help alife
 alife - shows the state of A-Life: its online objects and squads, its switch distances and its last update
@@ -305,12 +328,6 @@ inventory use <item> [owner] - makes a living owner eat, drink or apply a held i
 > help inventory wield
 inventory wield <slot|none> [owner] - takes the item of a slot in hand, or puts it away if it is already there. With none, puts everything away
 
-> help knockdown
-knockdown <creature> [forward] [up] - knocks an online creature down. Its body falls limp, thrown forward and up at the given speeds, and a living creature gets up again
-
-> help launch
-launch <creature> <up> [forward] - throws an online creature off its feet at the given speeds. It falls by the level's collision and walks on from where it lands
-
 > help load
 load [name] - loads a save by name, or the last one written, as X-Ray's load_last_save. A running game on the save's level is replaced in place; otherwise it opens as a new session
 
@@ -444,9 +461,6 @@ settings save - saves the settings changed in this run to the settings file
 
 > help spawn
 spawn <entity> - creates a monster or stalker of the entity, online and at full health, 4 m ahead of the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it
-
-> help stagger
-stagger <creature> - makes an online creature stagger as if hits wore it down, if its entity defines how. The player never staggers
 
 > help start
 start [seed] [game=<game>] [actor=<actor>] [loadout=<loadout>] [difficulties=<difficulty>:<preset>...] [facts=<fact>[:<value>]...] - starts a new game, on the level its actor is placed on. It stops any running game. Whatever is left out comes from the new game's definition, else it is a seed from the clock, each difficulty at its default preset and the actor placed

@@ -2,6 +2,7 @@ use xrf_game_definition::DefinitionPart;
 use xrf_game_expression::{ExpressionEntity, ExpressionScope};
 
 use crate::api::game_object_api::GameObjectApi;
+use crate::function::action::game_action_error::GameActionError;
 use crate::function::declaration::game_function_subject::GameFunctionSubject;
 use crate::function::world::emit_event_action::EmitEventAction;
 
@@ -14,6 +15,8 @@ pub trait GameAction: DefinitionPart + Send + Sync + 'static {
   type Subject: GameFunctionSubject;
 
   /// Returns the reason a definition cannot ask for it with these parameters, by what `scope` declares, if any.
+  ///
+  /// Only definitions are checked by it, so [`Self::run`] must refuse the same.
   fn find_problem(&self, _scope: ExpressionScope<'_>) -> Option<String> {
     None
   }
@@ -33,6 +36,10 @@ pub trait GameAction: DefinitionPart + Send + Sync + 'static {
     None
   }
 
-  /// Changes `subject`; `false` when it cannot take the change, which then changes nothing.
-  fn run(&self, api: &mut GameObjectApi<'_>, subject: Self::Subject) -> bool;
+  /// Changes `subject`.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason `subject` cannot take the change, which then changes nothing.
+  fn run(&self, api: &mut GameObjectApi<'_>, subject: Self::Subject) -> Result<(), GameActionError>;
 }

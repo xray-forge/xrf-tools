@@ -32,6 +32,11 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
     names,
     [
       "help",
+      "action",
+      "action knock_down",
+      "action launch",
+      "action set_health",
+      "action stagger",
       "alife",
       "alife events",
       "alife status",
@@ -80,8 +85,6 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "inventory take_all",
       "inventory use",
       "inventory wield",
-      "knockdown",
-      "launch",
       "load",
       "log",
       "log level",
@@ -118,7 +121,6 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "settings list",
       "settings save",
       "spawn",
-      "stagger",
       "start",
       "state_check",
       "status",
@@ -189,12 +191,12 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 10 kinds by 2, hud's 3 parts by 2, view debug's 29, panel's 11 by 2, screenshot's 2, 5 switches' 2 each,
-  // bind's 31 actions, crash's 4 kinds, travel's and preload's 2 levels each, and the 64 verbs of the alife,
-  // attributes, camera, damage, effects, facts, inventory, log, logic, music, patrol, rules, saves, settings, time,
-  // timings, weapon and weather groups.
+  // bind's 31 actions, crash's 4 kinds, travel's and preload's 2 levels each, and the 68 verbs of the action,
+  // alife, attributes, camera, damage, effects, facts, inventory, log, logic, music, patrol, rules, saves, settings,
+  // time, timings, weapon and weather groups.
   assert_eq!(
     lines.len(),
-    20 + 6 + 29 + 22 + 2 + 5 * 2 + 31 + 4 + 2 * 2 + 64,
+    20 + 6 + 29 + 22 + 2 + 5 * 2 + 31 + 4 + 2 * 2 + 68,
     "{lines:?}"
   );
   // Those lines would crash the test.

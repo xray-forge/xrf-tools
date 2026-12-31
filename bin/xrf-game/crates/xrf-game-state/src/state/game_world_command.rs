@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use xrf_game_movement::MovementCamera;
 use xrf_game_navigation::PatrolCommand;
 use xrf_game_objects::EntityName;
+use xrf_game_script::GameActionCommand;
 
 use crate::difficulty::difficulty_command::DifficultyCommand;
 use crate::state::game_attack_command::GameAttackCommand;
@@ -11,8 +12,6 @@ use crate::state::game_emit_event_command::GameEmitEventCommand;
 use crate::state::game_enter_state_command::GameEnterStateCommand;
 use crate::state::game_explode_command::GameExplodeCommand;
 use crate::state::game_hit_command::GameHitCommand;
-use crate::state::game_knockdown_command::GameKnockdownCommand;
-use crate::state::game_launch_command::GameLaunchCommand;
 use crate::state::game_loadout_command::GameLoadoutCommand;
 use crate::state::game_spawn_command::GameSpawnCommand;
 use crate::state::game_throw_command::GameThrowCommand;
@@ -41,12 +40,8 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   Attack(GameAttackCommand),
   /// Hits a creature, as a script or the console asks, with no weapon.
   Hit(GameHitCommand),
-  /// Throws a creature off its feet with a velocity.
-  Launch(GameLaunchCommand),
-  /// Knocks a creature down, its limp body thrown with a velocity.
-  Knockdown(GameKnockdownCommand),
-  /// Staggers a creature, by raw id, as hits that wore it down do.
-  Stagger(u64),
+  /// Runs an action, as the world's rules run it.
+  RunAction(GameActionCommand),
   /// Sets off an explosion at a position.
   Explode(GameExplodeCommand),
   /// Throws a new projectile from the player's eye along the view.
@@ -81,9 +76,7 @@ impl<L> GameWorldCommand<L> {
       Self::Spawn(command) => GameWorldCommand::Spawn(command.clone()),
       Self::Attack(command) => GameWorldCommand::Attack(*command),
       Self::Hit(command) => GameWorldCommand::Hit(command.clone()),
-      Self::Launch(command) => GameWorldCommand::Launch(*command),
-      Self::Knockdown(command) => GameWorldCommand::Knockdown(*command),
-      Self::Stagger(creature) => GameWorldCommand::Stagger(*creature),
+      Self::RunAction(command) => GameWorldCommand::RunAction(command.clone()),
       Self::Explode(command) => GameWorldCommand::Explode(command.clone()),
       Self::Throw(command) => GameWorldCommand::Throw(command.clone()),
       Self::Give { owner, entity } => GameWorldCommand::Give {
@@ -118,9 +111,7 @@ impl<L> GameWorldCommand<L> {
       Self::Spawn(command) => GameWorldCommand::Spawn(command),
       Self::Attack(command) => GameWorldCommand::Attack(command),
       Self::Hit(command) => GameWorldCommand::Hit(command),
-      Self::Launch(command) => GameWorldCommand::Launch(command),
-      Self::Knockdown(command) => GameWorldCommand::Knockdown(command),
-      Self::Stagger(creature) => GameWorldCommand::Stagger(creature),
+      Self::RunAction(command) => GameWorldCommand::RunAction(command),
       Self::Explode(command) => GameWorldCommand::Explode(command),
       Self::Throw(command) => GameWorldCommand::Throw(command),
       Self::Give { owner, entity } => GameWorldCommand::Give { owner, entity },

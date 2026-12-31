@@ -1309,6 +1309,145 @@
   "console": {
     "commands": [
       {
+        "name": "action knock_down",
+        "about": "knocks an online creature down: it falls limp, thrown with a velocity",
+        "availability": "development",
+        "usage": "<object> <x> <y> <z> [space]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "space": {
+              "description": "Axes of the velocity",
+              "enum": [
+                "world",
+                "local"
+              ],
+              "type": "string"
+            },
+            "velocity": {
+              "description": "Change of its velocity, in metres a second",
+              "items": {
+                "maximum": 50.0,
+                "minimum": -50.0,
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            }
+          },
+          "required": [
+            "object",
+            "velocity"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action launch",
+        "about": "launches an online creature off the ground, as a jump or a blast does",
+        "availability": "development",
+        "usage": "<object> <x> <y> <z> [space]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "space": {
+              "description": "Axes of the velocity",
+              "enum": [
+                "world",
+                "local"
+              ],
+              "type": "string"
+            },
+            "velocity": {
+              "description": "Change of its velocity, in metres a second",
+              "items": {
+                "maximum": 50.0,
+                "minimum": -50.0,
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            }
+          },
+          "required": [
+            "object",
+            "velocity"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action set_health",
+        "about": "sets the health of a creature at once. A creature left with none dies in the next health step",
+        "availability": "development",
+        "usage": "<object> <health>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "health": {
+              "description": "New health, 1 being full",
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "object",
+            "health"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action stagger",
+        "about": "makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not",
+        "availability": "development",
+        "usage": "<object>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "object"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "alife",
         "about": "shows the state of A-Life: its online objects and squads, its switch distances and its last update",
         "availability": "development",
@@ -2549,77 +2688,6 @@
         "answer": null
       },
       {
-        "name": "knockdown",
-        "about": "knocks an online creature down. Its body falls limp, thrown forward and up at the given speeds, and a living creature gets up again",
-        "availability": "development",
-        "usage": "<creature> [forward] [up]",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "creature": {
-              "description": "Id of the online creature, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
-            },
-            "forward": {
-              "description": "Speed in the direction the creature faces, in metres a second, negative for backwards; 0 by default",
-              "maximum": 20.0,
-              "minimum": -20.0,
-              "type": "number"
-            },
-            "up": {
-              "description": "Upward speed in metres a second, negative for downwards; 0 by default",
-              "maximum": 20.0,
-              "minimum": -20.0,
-              "type": "number"
-            }
-          },
-          "required": [
-            "creature"
-          ],
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
-        "name": "launch",
-        "about": "throws an online creature off its feet at the given speeds. It falls by the level's collision and walks on from where it lands",
-        "availability": "development",
-        "usage": "<creature> <up> [forward]",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "creature": {
-              "description": "Id of the online creature, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
-            },
-            "forward": {
-              "description": "Speed in the direction the creature faces, in metres a second, negative for backwards; 0 by default",
-              "maximum": 50.0,
-              "minimum": -50.0,
-              "type": "number"
-            },
-            "up": {
-              "description": "Upward speed in metres a second, negative for downwards",
-              "maximum": 50.0,
-              "minimum": -50.0,
-              "type": "number"
-            }
-          },
-          "required": [
-            "creature",
-            "up"
-          ],
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
         "name": "load",
         "about": "loads a save by name, or the last one written, as X-Ray's load_last_save. A running game on the save's level is replaced in place; otherwise it opens as a new session",
         "availability": "release",
@@ -3300,29 +3368,6 @@
           },
           "required": [
             "entity"
-          ],
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
-        "name": "stagger",
-        "about": "makes an online creature stagger as if hits wore it down, if its entity defines how. The player never staggers",
-        "availability": "development",
-        "usage": "<creature>",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "creature": {
-              "description": "Id of the online creature, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
-            }
-          },
-          "required": [
-            "creature"
           ],
           "type": "object"
         },
@@ -8807,11 +8852,13 @@
           "parameters": [
             {
               "name": "velocity",
-              "about": "Change of its velocity, in world axes.",
+              "about": "Change of its velocity.",
               "shape": "value",
               "value": {
                 "schema": {
                   "items": {
+                    "maximum": 50.0,
+                    "minimum": -50.0,
                     "type": "number"
                   },
                   "maxItems": 3,
@@ -8824,6 +8871,34 @@
               },
               "default": null,
               "required": true
+            },
+            {
+              "name": "space",
+              "about": "Axes of the velocity.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "world",
+                    "local"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "world",
+                    "about": "Axes of the world."
+                  },
+                  {
+                    "name": "local",
+                    "about": "Right of the creature, up and ahead of it, by its facing without the pitch."
+                  }
+                ]
+              },
+              "default": "world",
+              "required": false
             }
           ],
           "result": null
@@ -8836,11 +8911,13 @@
           "parameters": [
             {
               "name": "velocity",
-              "about": "Change of its velocity, in world axes.",
+              "about": "Change of its velocity.",
               "shape": "value",
               "value": {
                 "schema": {
                   "items": {
+                    "maximum": 50.0,
+                    "minimum": -50.0,
                     "type": "number"
                   },
                   "maxItems": 3,
@@ -8853,6 +8930,34 @@
               },
               "default": null,
               "required": true
+            },
+            {
+              "name": "space",
+              "about": "Axes of the velocity.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "world",
+                    "local"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "world",
+                    "about": "Axes of the world."
+                  },
+                  {
+                    "name": "local",
+                    "about": "Right of the creature, up and ahead of it, by its facing without the pitch."
+                  }
+                ]
+              },
+              "default": "world",
+              "required": false
             }
           ],
           "result": null
@@ -8946,7 +9051,7 @@
           "name": "stagger",
           "kind": "action",
           "subject": "entity",
-          "about": "Makes an online creature stagger, as enough hits do. A creature that hits never stagger ignores it.",
+          "about": "Makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not.",
           "parameters": [],
           "result": null
         },
@@ -17101,7 +17206,7 @@
                   },
                   {
                     "name": "stagger",
-                    "about": "Makes an online creature stagger, as enough hits do. A creature that hits never stagger ignores it."
+                    "about": "Makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not."
                   },
                   {
                     "name": "start_state_machine",
@@ -17259,11 +17364,13 @@
                   },
                   {
                     "name": "velocity",
-                    "about": "Change of its velocity, in world axes.",
+                    "about": "Change of its velocity.",
                     "shape": "value",
                     "value": {
                       "schema": {
                         "items": {
+                          "maximum": 50.0,
+                          "minimum": -50.0,
                           "type": "number"
                         },
                         "maxItems": 3,
@@ -17276,6 +17383,34 @@
                     },
                     "default": null,
                     "required": true
+                  },
+                  {
+                    "name": "space",
+                    "about": "Axes of the velocity.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "enum": [
+                          "world",
+                          "local"
+                        ],
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": [
+                        {
+                          "name": "world",
+                          "about": "Axes of the world."
+                        },
+                        {
+                          "name": "local",
+                          "about": "Right of the creature, up and ahead of it, by its facing without the pitch."
+                        }
+                      ]
+                    },
+                    "default": "world",
+                    "required": false
                   }
                 ]
               },
@@ -17300,11 +17435,13 @@
                   },
                   {
                     "name": "velocity",
-                    "about": "Change of its velocity, in world axes.",
+                    "about": "Change of its velocity.",
                     "shape": "value",
                     "value": {
                       "schema": {
                         "items": {
+                          "maximum": 50.0,
+                          "minimum": -50.0,
                           "type": "number"
                         },
                         "maxItems": 3,
@@ -17317,6 +17454,34 @@
                     },
                     "default": null,
                     "required": true
+                  },
+                  {
+                    "name": "space",
+                    "about": "Axes of the velocity.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "enum": [
+                          "world",
+                          "local"
+                        ],
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": [
+                        {
+                          "name": "world",
+                          "about": "Axes of the world."
+                        },
+                        {
+                          "name": "local",
+                          "about": "Right of the creature, up and ahead of it, by its facing without the pitch."
+                        }
+                      ]
+                    },
+                    "default": "world",
+                    "required": false
                   }
                 ]
               },
@@ -18266,7 +18431,7 @@
                   },
                   {
                     "name": "stagger",
-                    "about": "Makes an online creature stagger, as enough hits do. A creature that hits never stagger ignores it."
+                    "about": "Makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not."
                   },
                   {
                     "name": "start_state_machine",
@@ -18424,11 +18589,13 @@
                   },
                   {
                     "name": "velocity",
-                    "about": "Change of its velocity, in world axes.",
+                    "about": "Change of its velocity.",
                     "shape": "value",
                     "value": {
                       "schema": {
                         "items": {
+                          "maximum": 50.0,
+                          "minimum": -50.0,
                           "type": "number"
                         },
                         "maxItems": 3,
@@ -18441,6 +18608,34 @@
                     },
                     "default": null,
                     "required": true
+                  },
+                  {
+                    "name": "space",
+                    "about": "Axes of the velocity.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "enum": [
+                          "world",
+                          "local"
+                        ],
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": [
+                        {
+                          "name": "world",
+                          "about": "Axes of the world."
+                        },
+                        {
+                          "name": "local",
+                          "about": "Right of the creature, up and ahead of it, by its facing without the pitch."
+                        }
+                      ]
+                    },
+                    "default": "world",
+                    "required": false
                   }
                 ]
               },
@@ -18465,11 +18660,13 @@
                   },
                   {
                     "name": "velocity",
-                    "about": "Change of its velocity, in world axes.",
+                    "about": "Change of its velocity.",
                     "shape": "value",
                     "value": {
                       "schema": {
                         "items": {
+                          "maximum": 50.0,
+                          "minimum": -50.0,
                           "type": "number"
                         },
                         "maxItems": 3,
@@ -18482,6 +18679,34 @@
                     },
                     "default": null,
                     "required": true
+                  },
+                  {
+                    "name": "space",
+                    "about": "Axes of the velocity.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "enum": [
+                          "world",
+                          "local"
+                        ],
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": [
+                        {
+                          "name": "world",
+                          "about": "Axes of the world."
+                        },
+                        {
+                          "name": "local",
+                          "about": "Right of the creature, up and ahead of it, by its facing without the pitch."
+                        }
+                      ]
+                    },
+                    "default": "world",
+                    "required": false
                   }
                 ]
               },

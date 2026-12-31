@@ -4,6 +4,7 @@ use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::api::script_context::ScriptContext;
+use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
 
 /// Gives a creature the items of a loadout at once.
@@ -21,7 +22,7 @@ impl GameAction for GiveLoadoutAction {
 
   type Subject = ObjectId;
 
-  fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> bool {
+  fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
     let ScriptContext {
       objects,
       random,
@@ -44,7 +45,8 @@ impl GameAction for GiveLoadoutAction {
       &LoadoutChoice::Named(String::from(self.loadout.get_name())),
       self.is_replacing,
       random,
-    )
-    .is_ok()
+    )?;
+
+    Ok(())
   }
 }

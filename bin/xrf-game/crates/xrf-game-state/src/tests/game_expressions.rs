@@ -82,7 +82,7 @@ fn evaluates_functions_over_the_game_as_it_is_now() {
 
   let mut api: GameObjectApi<'_> = game.open_scripts(0);
 
-  assert!(SetHealthAction { health: 0.25 }.run(&mut api, stalker));
+  assert_eq!(SetHealthAction { health: 0.25 }.run(&mut api, stalker), Ok(()));
   api.close();
   game
     .progress

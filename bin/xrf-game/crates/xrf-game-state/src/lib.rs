@@ -101,8 +101,6 @@ pub use crate::state::game_flight::GameFlight;
 pub use crate::state::game_frame::GameFrame;
 pub use crate::state::game_hand_frame::GameHandFrame;
 pub use crate::state::game_hit_command::GameHitCommand;
-pub use crate::state::game_knockdown_command::GameKnockdownCommand;
-pub use crate::state::game_launch_command::GameLaunchCommand;
 pub use crate::state::game_loadout_command::GameLoadoutCommand;
 pub use crate::state::game_pause_reason::GamePauseReason;
 pub use crate::state::game_pose::GamePose;

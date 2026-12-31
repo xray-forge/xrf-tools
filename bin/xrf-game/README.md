@@ -428,9 +428,10 @@ Common commands; `help` lists all of them:
 | `facts test <condition>`                        | Show whether a condition holds, with the value of each part of it.                |
 | `patrol list [count]`                           | List the level's patrols, nearest first.                                          |
 | `patrol walk <id> [patrol] [continue\|stop]`    | Walk a creature or squad along a patrol; without a patrol, stop it.               |
-| `launch <id> <up> [forward]`                    | Throw an online creature off its feet, in m/s up and the way it faces.            |
-| `knockdown <id> [forward] [up]`                 | Knock a creature or the player down, in m/s; it gets up again.                    |
-| `stagger <id>`                                  | Have a creature stagger as if hits wore it down.                                  |
+| `action launch <id> <x> <y> <z> [local]`        | Throw an online creature off its feet, in m/s; `local` is right, up and ahead.    |
+| `action knock_down <id> <x> <y> <z> [local]`    | Knock a creature or the player down, in m/s; it gets up again.                    |
+| `action stagger <id>`                           | Have a creature stagger as if hits wore it down.                                  |
+| `action set_health <id> <health>`               | Set a creature's health, 1 being full; one left with none dies.                   |
 | `explode <entity> <x> <y> <z>`                  | Set off an entity's explosion at a place: its blast and its fragments.            |
 | `hit <id> <damage type> [power] [bone] ..`      | Hit a creature without a weapon; it passes the armour and all else a hit does.    |
 | `throw <entity> [speed]`                        | Throw a grenade or another projectile from the eye along the view, at 20 m/s.     |

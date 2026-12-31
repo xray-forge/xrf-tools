@@ -1,4 +1,5 @@
-use xrf_game_contract::CreatureType;
+use xrf_game_contract::{CreatureType, MovementHeading};
+use xrf_game_movement::CreatureFacing;
 use xrf_game_objects::{EntityName, ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
 
@@ -31,5 +32,14 @@ impl GameObjectApi<'_> {
   /// Returns the type of creature `id`; `None` for an object that does not exist or is no creature.
   pub(crate) fn get_creature_type(&self, id: ObjectId) -> Option<CreatureType> {
     self.context.creature_types.find(self.context.objects, id)
+  }
+
+  /// Returns the heading that creature `id` faces.
+  pub(crate) fn get_heading(&self, id: ObjectId) -> MovementHeading {
+    CreatureFacing::get_heading(
+      self.context.intents.get(id),
+      self.context.character_bodies.get(id),
+      self.context.objects.get_place(id),
+    )
   }
 }

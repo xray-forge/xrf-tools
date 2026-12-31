@@ -3,6 +3,7 @@
 pub(crate) mod camera;
 pub(crate) mod character_body;
 pub(crate) mod collision;
+pub(crate) mod creature_facing;
 pub(crate) mod event;
 pub(crate) mod fall;
 pub(crate) mod floor;
@@ -24,6 +25,7 @@ pub use crate::camera::movement_camera::MovementCamera;
 pub use crate::character_body::CharacterBody;
 pub use crate::collision::collision_material::CollisionMaterial;
 pub use crate::collision::collision_materials::CollisionMaterials;
+pub use crate::creature_facing::CreatureFacing;
 pub use crate::event::movement_crash::MovementCrash;
 pub use crate::event::movement_event::MovementEvent;
 pub use crate::event::movement_jump::MovementJump;

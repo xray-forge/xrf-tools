@@ -147,7 +147,7 @@ impl<'w> GameObjectApi<'w> {
       .iter()
       .map(|action| LogicActionOutcome {
         text: action.share_text(),
-        is_done: action.run(self),
+        error: action.run(self).err(),
       })
       .collect()
   }

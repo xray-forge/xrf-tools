@@ -6,20 +6,18 @@ use xrf_game_contract::MoveInput;
 use xrf_game_loop::LoopState;
 use xrf_game_movement::{MovementEvent, MovementLanding, MovementMode, Mover, MoverEvent};
 use xrf_game_objects::{ObjectId, ObjectPlace, TeleportCause};
+use xrf_game_script::{GameActionCommand, GameActionError};
 use xrf_game_world::GameWorld;
 use xrf_math::Vector3d;
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::{ObstacleMotion, ObstaclePart, ObstaclePlace, ObstacleShape, PhysicsLevel, PhysicsWorld};
 
-use crate::fixtures::fixture_falls::creature_shapes;
+use crate::fixtures::fixture_falls::{creature_shapes, launch};
 use crate::fixtures::fixture_states::{
   follow_patrol, ground_mesh_over, patrol_state, player_id, static_data_mut, walker_id, walking_state, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
-use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
-use crate::state::game_launch_command::GameLaunchCommand;
-use crate::state::game_launch_error::GameLaunchError;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 use crate::state::game_world_command::GameWorldCommand;
@@ -114,14 +112,6 @@ fn crate_state(size: f32, gap: f32) -> GameState {
     .expect("the crate stands");
 
   ledge_state(physics, |_| false)
-}
-
-fn launch(creature: ObjectId, forward: f32, up: f32) -> GameCommand {
-  world_command(GameWorldCommand::Launch(GameLaunchCommand {
-    creature: creature.get_raw(),
-    forward,
-    up,
-  }))
 }
 
 fn mode(stepper: &SyncTestStepper, id: ObjectId) -> Option<MovementMode> {
@@ -370,15 +360,11 @@ fn carries_a_thrown_player_at_the_speed_it_was_thrown_at() {
 fn refuses_to_launch_what_nothing_moves() {
   let mut state: GameState = patrol_state();
 
-  // A stalker offline, and no object.
-  for creature in [ObjectId::of_index(40).get_raw(), 999] {
-    assert_eq!(
-      state.launch(GameLaunchCommand {
-        creature,
-        forward: 0.0,
-        up: 1.0,
-      }),
-      Err(GameLaunchError::NoMover { creature })
-    );
-  }
+  let offline: u64 = ObjectId::of_index(40).get_raw();
+  let mut launch = |object: u64| {
+    state.run_action(&GameActionCommand::new("launch", Some(object)).with_parameter("velocity", "0, 1, 0"))
+  };
+
+  assert_eq!(launch(offline), Err(GameActionError::Offline { object: offline }));
+  assert_eq!(launch(999), Err(GameActionError::ObjectNotFound { object: 999 }));
 }

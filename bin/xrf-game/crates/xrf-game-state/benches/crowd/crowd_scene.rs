@@ -7,13 +7,11 @@ use xrf_game_graph::{GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePat
 use xrf_game_loop::{LoopSpans, LoopStepper};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectVisual, TeleportCause};
-use xrf_game_state::fixtures::fixture_falls::{creature_shapes, knock_down};
+use xrf_game_state::fixtures::fixture_falls::{creature_shapes, knock_down, launch};
 use xrf_game_state::fixtures::fixture_states::{
   LEVEL, STALKERS, STEP, patrol_state, play_on, record, stand_player, static_data_mut, world_command,
 };
-use xrf_game_state::{
-  GameAttackCommand, GameCommand, GameLaunchCommand, GameLevelVisuals, GameState, GameStaticData, GameWorldCommand,
-};
+use xrf_game_state::{GameAttackCommand, GameCommand, GameLevelVisuals, GameState, GameStaticData, GameWorldCommand};
 use xrf_game_weapons::WeaponState;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
@@ -161,13 +159,7 @@ impl CrowdScene {
     self
       .list_creatures()
       .take(usize::from(count))
-      .map(|id| {
-        world_command(GameWorldCommand::Launch(GameLaunchCommand {
-          creature: id.get_raw(),
-          forward: 2.0,
-          up: 5.0,
-        }))
-      })
+      .map(|id| launch(id, 2.0, 5.0))
       .collect()
   }
 

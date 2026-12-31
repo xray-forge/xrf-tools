@@ -11,6 +11,7 @@ use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::bound_action::BoundAction;
+use crate::function::action::game_action_error::GameActionError;
 use crate::function::action::game_action_name::GameActionName;
 use crate::function::action::read_action::ReadAction;
 use crate::function::declaration::game_function_declaration::GameFunctionDeclaration;
@@ -73,15 +74,17 @@ impl GameActionCall {
       })
   }
 
-  /// Runs the action for the entities `api` holds; `false` when its entity is not there or does not take the change.
-  pub(crate) fn run(&self, api: &mut GameObjectApi<'_>) -> bool {
-    let entity: Option<ObjectId> = match &self.entity {
-      Some(entity) => match api.find_entity(entity) {
-        Some(entity) => Some(entity),
-        None => return false,
-      },
-      None => None,
-    };
+  /// Runs the action for the entities `api` holds.
+  ///
+  /// # Errors
+  ///
+  /// Refuses an entity that is not there, and what the action itself refuses.
+  pub(crate) fn run(&self, api: &mut GameObjectApi<'_>) -> Result<(), GameActionError> {
+    let entity: Option<ObjectId> = self
+      .entity
+      .as_ref()
+      .map(|entity| api.find_entity(entity).ok_or(GameActionError::EntityNotFound))
+      .transpose()?;
 
     (self.run)(api, entity)
   }

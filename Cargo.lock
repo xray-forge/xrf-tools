@@ -10852,6 +10852,7 @@ dependencies = [
  "xrf-collections",
  "xrf-definition",
  "xrf-error",
+ "xrf-game-behaviour",
  "xrf-game-contract",
  "xrf-game-definition",
  "xrf-game-expression",

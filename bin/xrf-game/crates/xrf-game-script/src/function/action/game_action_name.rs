@@ -21,6 +21,11 @@ impl GameActionName {
 
     &ACTIONS
   }
+
+  /// Returns the action named `name`.
+  pub(crate) fn find(name: &str) -> Option<Self> {
+    Self::list().iter().find(|action| action.name == name).map(Self)
+  }
 }
 
 impl DefinitionValue for GameActionName {
@@ -39,10 +44,6 @@ impl DefinitionValue for GameActionName {
   }
 
   fn parse(text: &str) -> Result<Self, String> {
-    Self::list()
-      .iter()
-      .find(|action| action.name == text)
-      .map(Self)
-      .ok_or_else(|| <Self as DefinitionValue>::describe().describe_mismatch(text))
+    Self::find(text).ok_or_else(|| <Self as DefinitionValue>::describe().describe_mismatch(text))
   }
 }

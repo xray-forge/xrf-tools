@@ -82,16 +82,31 @@ fn describes_a_function_by_its_declaration() {
       "about": "Launches an online creature off the ground, as a jump or a blast does.",
       "parameters": [{
         "name": "velocity",
-        "about": "Change of its velocity, in world axes.",
+        "about": "Change of its velocity.",
         "shape": "value",
         "value": {
-          "schema": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+          "schema": { "type": "array", "items": { "type": "number", "minimum": -50.0, "maximum": 50.0 }, "minItems": 3, "maxItems": 3 },
           "unit": "metres a second",
           "reference": null,
           "words": [],
         },
         "default": null,
         "required": true,
+      }, {
+        "name": "space",
+        "about": "Axes of the velocity.",
+        "shape": "value",
+        "value": {
+          "schema": { "type": "string", "enum": ["world", "local"] },
+          "unit": null,
+          "reference": null,
+          "words": [
+            { "name": "world", "about": "Axes of the world." },
+            { "name": "local", "about": "Right of the creature, up and ahead of it, by its facing without the pitch." },
+          ],
+        },
+        "default": "world",
+        "required": false,
       }],
       "result": null,
     })

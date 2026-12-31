@@ -69,7 +69,7 @@ do.1 = { action = set_fact, fact = robbed }
       "  if robbed: true, reads true",
       "  if guide != none: false, reads none",
       "  do action = set_fact, fact = robbed, value = false: done",
-      "  do action = set_health, entity = guide, health = 1: not taken",
+      "  do action = set_health, entity = guide, health = 1: not done, the entity it names is not there",
     ]
   );
   assert_eq!(

@@ -2,8 +2,10 @@ use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
+use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
+use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 use crate::logic::state_machine::written::state_machine_kind::StateMachineKind;
 
 /// Starts a state machine in its initial state on the next tick, for the `entity` if it runs for a subject. A state
@@ -23,16 +25,27 @@ impl GameAction for StartStateMachineAction {
     Some(self.state_machine.get_name())
   }
 
-  fn run(&self, api: &mut GameObjectApi<'_>, subject: Option<ObjectId>) -> bool {
+  fn run(&self, api: &mut GameObjectApi<'_>, subject: Option<ObjectId>) -> Result<(), GameActionError> {
     // A fact may name an object that is gone.
-    if subject.is_some_and(|subject| !api.context.objects.get_records().contains(subject)) {
-      return false;
+    if let Some(subject) = subject
+      && !api.context.objects.get_records().contains(subject)
+    {
+      return Err(GameActionError::ObjectNotFound {
+        object: subject.get_raw(),
+      });
     }
 
     let definitions: &StateMachineDefinitions = api.context.state_machine_definitions;
 
-    definitions
-      .find_instance(self.state_machine.get_name(), subject)
-      .is_ok_and(|instance| api.context.state_machines.start(definitions, instance))
+    let name: &str = self.state_machine.get_name();
+    let instance: StateMachineInstanceId = definitions.find_instance(name, subject)?;
+
+    if !api.context.state_machines.start(definitions, instance) {
+      return Err(GameActionError::AlreadyRunning {
+        state_machine: String::from(name),
+      });
+    }
+
+    Ok(())
   }
 }
