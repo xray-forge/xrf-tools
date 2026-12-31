@@ -18,7 +18,7 @@ destroy_time = 3000
 [bolt]
 $spawn = weapons\\bolt
 class = II_BOLT
-destroy_time = 10000
+destroy_time = 10000000
 
 [grenade_dud]
 $spawn = weapons\\dud
@@ -64,7 +64,7 @@ radius = 0.05
 spin = 450
 
 [projectile.bolt.fuse]
-time = 10
+time = 10000
 "
   );
   assert_eq!(
