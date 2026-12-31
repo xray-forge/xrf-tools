@@ -8,7 +8,7 @@ import { XrayExtension } from "#/types/xrf-extension";
  * The backend converts `dds` textures for display, while images are drawn by the webview as they are.
  */
 export const ARCHIVE_READ_POLICY: ArchiveReadPolicy = {
-  audioExtensions: ["ogg", "wav"],
+  audioExtensions: ["flac", "ogg", "wav"],
   imageExtensions: ["bmp", "jpeg", "jpg", "png"],
   maximumAudioSize: 67108864,
   maximumChunkTreeSize: 8388608,

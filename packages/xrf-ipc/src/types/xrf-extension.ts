@@ -20,6 +20,7 @@ export enum EXrayExtension {
   DS = "ds",
   EFD = "efd",
   ENV_MOD = "env_mod",
+  FLAC = "flac",
   FOG_VOL = "fog_vol",
   GAME = "game",
   GEOM = "geom",
