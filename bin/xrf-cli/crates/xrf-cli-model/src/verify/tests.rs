@@ -434,6 +434,88 @@ fn finds_materials_that_a_variant_cannot_replace_or_draw() -> XrfResult {
 }
 
 #[test]
+fn finds_a_variant_that_the_game_does_not_look_for_or_cannot_draw_from() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/variant-place")?;
+  let text: &str = "[model.guard]\nsource = textures\\wpn\\gun.png\n";
+
+  xrf_fs::create_dir_all(tree.root.join("models"))?;
+  xrf_fs::write(tree.root.join("models/guard.ltx"), text)?;
+
+  let found: Vec<Found> = verify(&tree, "models/guard.ltx");
+
+  assert_eq!(list_rules(&found), ["model.missing-source", "model.unread-definition"]);
+  assert!(found[0].message.contains("it is no glTF file"), "{found:?}");
+  assert_eq!(found[1].subject, "models/guard.ltx");
+
+  Ok(())
+}
+
+#[test]
+fn reads_the_files_of_a_mod_as_the_game_does() -> XrfResult {
+  let game: ModelTreeFixture = ModelTreeFixture::create("model-verify/layered-game")?;
+  let own: ModelTreeFixture = ModelTreeFixture {
+    root: game.root.with_file_name("mod"),
+  };
+  let patch: &str = "![model.walker]\nsource = meshes\\walk_animation.glb\n";
+  let write = |file: &str, text: &str| -> XrfResult {
+    xrf_fs::create_dir_all(own.root.join(file).parent().expect("a directory"))?;
+    xrf_fs::write(own.root.join(file), text)?;
+
+    Ok(())
+  };
+
+  // A mod may have a patch alone.
+  write("meshes/patch.ltx", patch)?;
+  assert_eq!(verify_over(&own, "", &[&game]), []);
+
+  // A patch that the game does not read changes nothing.
+  xrf_fs::remove_file(own.root.join("meshes/patch.ltx"))?;
+  write("configs/patch.ltx", patch)?;
+
+  let found: Vec<Found> = verify_over(&own, "", &[&game]);
+
+  assert_eq!(list_rules(&found), ["model.unread-definition"]);
+  assert_eq!(found[0].subject, "configs/patch.ltx");
+
+  // One at the place of the game's file hides what it would patch.
+  xrf_fs::remove_file(own.root.join("configs/patch.ltx"))?;
+  write(ModelTreeFixture::MODEL_TEXT, patch)?;
+  assert_eq!(list_rules(&verify_over(&own, "", &[&game])), ["model.definition"]);
+
+  // The game's declaration counts already.
+  xrf_fs::remove_file(own.root.join(ModelTreeFixture::MODEL_TEXT))?;
+  write(
+    "meshes/other.ltx",
+    "[model.walker]\nsource = meshes\\walk_animation.glb\n",
+  )?;
+
+  let found: Vec<Found> = verify_over(&own, "", &[&game]);
+
+  assert_eq!(list_rules(&found), ["model.definition"]);
+  assert!(found[0].subject.starts_with("meshes/other.ltx"), "{found:?}");
+
+  Ok(())
+}
+
+#[test]
+fn passes_over_the_partitions_of_x_ray_beside_a_model() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/partitions")?;
+
+  xrf_fs::write(
+    tree.root.join("meshes/arm.glb"),
+    xrf_fs::read(tree.root.join(ModelTreeFixture::MODEL))?,
+  )?;
+  xrf_fs::write(
+    tree.root.join("meshes/arm.ltx"),
+    "[part_0]\nbip01 =\npartition_name = default\n",
+  )?;
+
+  assert_eq!(list_rules(&verify(&tree, "")), ["model.undescribed"]);
+
+  Ok(())
+}
+
+#[test]
 fn checks_a_mod_that_has_definitions_alone() -> XrfResult {
   let game: ModelTreeFixture = ModelTreeFixture::create("model-verify/variant-game")?;
   let own: ModelTreeFixture = ModelTreeFixture {

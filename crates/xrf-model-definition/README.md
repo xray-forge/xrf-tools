@@ -4,7 +4,8 @@ The text that goes with a glTF file: what a model is, what its bones are to phys
 holds the three kinds of definition as types, writes them as LTX and describes them as schemas.
 
 A glTF file holds shapes and keys, which people edit in Blender. Whatever has no shape is a definition, in the syntax of
-[xrf-definition](../xrf-definition/README.md). It reads no definition and does not access the disk.
+[xrf-definition](../xrf-definition/README.md). What a game needs of them is read back through an `XraySearch` of
+[xrf-vfs](../xrf-vfs/README.md).
 
 ```rust
 use xrf_model_definition::{ClipDefinition, ClipSetDefinition, DefinitionText};
@@ -86,6 +87,21 @@ assert!(text.into_string().starts_with("[clip_set.human.walk]\n"));
 
 `clip_sets` takes a group by the start of its name: `human` stands for `human.walk` and `human.rifle`, so a mod adds a
 file of clips to a group without a change to any model.
+
+## What a game reads
+
+`ModelDefinitions::read_layer` reads the definition files under `meshes`, at any depth, and `ModelDefinitions::read`
+the models in them. X-Ray keeps files of its own there, such as the partitions of `arm.ltx`, so an `.ltx` without a
+header of one of the three kinds is passed over.
+
+A game and its mods are one layer. A mod's file hides the game's of the same path, with everything declared there. A mod
+changes a model by a patch, `![model.actors.guard]`, in a file of another path, and cannot delete or declare it anew.
+
+`ModelDefinitions::get` tells what a model is drawn from: its `source` and the materials it replaces, as a
+`ModelSource`. `ModelName::of_place` gives a model's name for the place of its file: `meshes\actors\guard` is
+`actors.guard`. A name has only the characters that a header allows, so two places may come out as one name.
+
+A model that the schemas refuse is reported, and still there when its `source` reads.
 
 ## Checks between files
 

@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use xray_level::LevelShaderEntry;
 use xray_spawn::SpawnLevelObjects;
+use xrf_definition::DefinitionIssues;
 use xrf_engine_target::XrayEngineResolution;
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw};
 use xrf_session::SessionSnapshot;
@@ -272,6 +273,23 @@ impl LevelReport {
   /// Logs that an authored model is refused, and a box is drawn for it.
   pub(crate) fn refused_visual(name: &str, error: &impl Display) {
     log::warn!("Authored model '{name}' is refused, so a box is drawn in its place: {error}");
+  }
+
+  /// Logs that a definition replaces a material which the model's file does not have.
+  pub(crate) fn unused_material_remap(name: &str, material: &str) {
+    log::warn!("Authored model '{name}' replaces the material {material}, which its file does not have");
+  }
+
+  /// Logs that the definitions of models cannot be read, so each model is found by its file alone.
+  pub(crate) fn unreadable_model_definitions(error: &impl Display) {
+    log::warn!("The definitions of models cannot be read: {error}");
+  }
+
+  /// Logs each issue of the definitions of models.
+  pub(crate) fn model_definition_issues(issues: &DefinitionIssues) {
+    for issue in issues {
+      log::warn!("Definitions of models: {issue}");
+    }
   }
 
   /// Logs that a visual's rest cycle is empty, so it stands in bind pose.

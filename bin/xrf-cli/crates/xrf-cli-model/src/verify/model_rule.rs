@@ -7,10 +7,12 @@ pub(crate) enum ModelRule {
   UnreadableFile,
   /// The game's own reader refuses the file.
   RefusedModel,
-  /// A definition names a file that is not there.
+  /// A definition names a file that is not there or is no glTF file.
   MissingSource,
   /// No definition names the file.
   Undescribed,
+  /// A definition file is where the game does not look for one.
+  UnreadDefinition,
   MissingBone,
   /// A definition puts in a material that names no texture.
   UnknownMaterial,
@@ -72,6 +74,7 @@ impl ModelRule {
       | Self::MissingClip
       | Self::MissingMask => true,
       Self::Undescribed
+      | Self::UnreadDefinition
       | Self::MissingTexture
       | Self::EmbeddedImage
       | Self::LateClip
@@ -87,6 +90,7 @@ impl ModelRule {
       Self::RefusedModel => "model.refused",
       Self::MissingSource => "model.missing-source",
       Self::Undescribed => "model.undescribed",
+      Self::UnreadDefinition => "model.unread-definition",
       Self::MissingBone => "model.missing-bone",
       Self::UnknownMaterial => "model.unknown-material",
       Self::MissingMaterial => "model.missing-material",

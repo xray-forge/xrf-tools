@@ -2,8 +2,6 @@ use xrf_collections::BTreeSet;
 use xrf_definition::DefinitionEntry;
 use xrf_model_definition::ClipSetDefinition;
 
-use crate::verify::model_definitions::ModelDefinitions;
-
 /// Clip set that names a file, with what a check of the file needs.
 pub(crate) struct ClipSetUse<'a> {
   pub(crate) name: &'a str,
@@ -19,9 +17,10 @@ impl<'a> ClipSetUse<'a> {
     Self {
       name,
       entry,
-      prefix: ModelDefinitions::get_text(entry, "prefix").unwrap_or_default(),
+      prefix: entry.get_text("prefix").unwrap_or_default(),
       // The schema refuses one that is no number above zero.
-      rate: ModelDefinitions::get_text(entry, "rate")
+      rate: entry
+        .get_text("rate")
         .and_then(|it| it.parse().ok())
         .filter(|it| *it > 0.0)
         .unwrap_or(ClipSetDefinition::DEFAULT_RATE),
@@ -37,7 +36,7 @@ impl<'a> ClipSetUse<'a> {
   pub(crate) fn collect_field(&self, name: &str) -> BTreeSet<&'a str> {
     std::iter::once(String::from(name))
       .chain(self.list_clips().into_iter().map(|it| format!("clips.{it}.{name}")))
-      .filter_map(|it| ModelDefinitions::get_text(self.entry, &it))
+      .filter_map(|it| self.entry.get_text(&it))
       .collect()
   }
 }

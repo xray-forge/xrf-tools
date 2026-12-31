@@ -4,6 +4,7 @@ use xrf_gltf::json::scene::UnitQuaternion;
 use xrf_gltf::json::{Index, Node};
 use xrf_gltf::{GltfBuilder, GltfFile};
 use xrf_mesh::Mesh;
+use xrf_model_definition::MaterialRemap;
 
 use crate::GltfModelImport;
 use crate::fixtures::GltfPartFixture;
@@ -261,6 +262,53 @@ fn refuses_nodes_that_share_a_mesh_past_what_a_model_may_draw() -> XrfResult {
   let error: String = GltfModelImport::new(&file).err().expect("too much").to_string();
 
   assert!(error.contains("has 10000000 array elements"), "{error}");
+
+  Ok(())
+}
+
+fn remap(from: &str, to: &str) -> MaterialRemap {
+  MaterialRemap {
+    from: from.to_owned(),
+    to: to.to_owned(),
+  }
+}
+
+#[test]
+fn draws_a_part_with_the_first_material_that_replaces_its_own() -> XrfResult {
+  let file: GltfFile = create_file(|builder| {
+    GltfPartFixture {
+      material: "wood\\planks\\models.model.001",
+      ..GltfPartFixture::default()
+    }
+    .push_into(builder)
+  })?;
+  let remaps: [MaterialRemap; 3] = [
+    remap("wood\\bark\\models.model", "wood\\moss\\models.model"),
+    remap("wood\\planks\\models.model", "wood\\snow\\models.model"),
+    remap("wood\\planks\\models.model", "wood\\sand\\models.model"),
+  ];
+  let model: GltfModelImport<'_> = GltfModelImport::new(&file)?.with_material_remaps(&remaps);
+
+  assert_eq!(
+    model.read_meshes()?[0].material.as_deref(),
+    Some("wood\\snow\\models.model")
+  );
+  assert_eq!(model.list_unused_remaps().collect::<Vec<_>>(), [&remaps[0]]);
+
+  Ok(())
+}
+
+#[test]
+fn refuses_a_material_put_in_that_names_no_texture() -> XrfResult {
+  let file: GltfFile = create_file(|builder| GltfPartFixture::default().push_into(builder))?;
+  let remaps: [MaterialRemap; 1] = [remap("wood\\wood_planks\\models.model", "snow")];
+  let error: String = GltfModelImport::new(&file)?
+    .with_material_remaps(&remaps)
+    .read_meshes()
+    .unwrap_err()
+    .to_string();
+
+  assert!(error.contains("material snow, which is not named"), "{error}");
 
   Ok(())
 }

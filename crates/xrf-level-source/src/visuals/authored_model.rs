@@ -4,6 +4,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::GltfFile;
 use xrf_math::{Aabb, Vector3d};
 use xrf_mesh::Mesh;
+use xrf_model_definition::MaterialRemap;
 use xrf_model_gltf_import::{GltfClipImport, GltfModelImport};
 use xrf_skeleton::{ClipSet, Skeleton};
 use xrf_visual::{AnimatedSkeleton, AnimationLibrary, VisualPackage, VisualPacker};
@@ -14,16 +15,18 @@ pub(crate) struct AuthoredModel {
   pub(crate) bounds: Aabb,
   /// Bones with the clips of the file, none for a rigid model.
   pub(crate) skeleton: AnimatedSkeleton,
+  /// Materials to replace that the file does not have.
+  pub(crate) unused_materials: Vec<String>,
 }
 
 impl AuthoredModel {
-  /// Reads and packs the model of `file`.
+  /// Reads and packs the model of `file`, with other materials in place of its own.
   ///
   /// # Errors
   ///
   /// Returns the first reason that the file is refused for.
-  pub(crate) fn read(file: GltfFile) -> XrfResult<Self> {
-    let model: GltfModelImport<'_> = GltfModelImport::new(&file)?;
+  pub(crate) fn read(file: GltfFile, material_remaps: &[MaterialRemap]) -> XrfResult<Self> {
+    let model: GltfModelImport<'_> = GltfModelImport::new(&file)?.with_material_remaps(material_remaps);
     let meshes: Vec<Mesh> = model.read_meshes()?;
     let bounds: Aabb = Aabb::from_points(meshes.iter().flat_map(|it| &it.positions).copied().map(Vector3d::from))
       .ok_or_else(|| XrfError::invalid("it has no vertices"))?;
@@ -34,9 +37,12 @@ impl AuthoredModel {
       return Err(XrfError::invalid(reason));
     }
 
+    let unused_materials: Vec<String> = model.list_unused_remaps().map(|it| it.from.clone()).collect();
+
     Ok(Self {
       package,
       bounds,
+      unused_materials,
       skeleton: Self::read_skeleton(file)?,
     })
   }

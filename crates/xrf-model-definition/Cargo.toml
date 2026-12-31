@@ -11,11 +11,16 @@ path = "src/lib.rs"
 
 [dependencies]
 xrf-collections = { workspace = true }
+xrf-definition = { workspace = true }
+xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-schema = { workspace = true }
+xrf-vfs = { workspace = true }
 
 [dev-dependencies]
-xrf-definition = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true

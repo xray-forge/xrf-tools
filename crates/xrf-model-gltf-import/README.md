@@ -12,6 +12,8 @@ Any tool may have written the file. [xrf-gltf](../xrf-gltf/README.md) knows the 
 - In a model with bones, a part without a skin moves with the bone it is on. All its parts may be such ones.
 - The name of its material, `<texture>\<shader>`, is kept without the `.001` that Blender adds to a second one of a name
   (`GltfMaterialName`). What the file says of the material's look is not read.
+- `GltfModelImport::with_material_remaps` draws other materials in place of those in the file, which makes one file
+  serve models of several looks. `list_unused_remaps` lists the replacements of materials that the file does not have.
 - Its tangents are left to packing, even when the file has some.
 - A node with a mesh whose name starts with `hit_` is a hit shape, and is not drawn.
 
@@ -35,7 +37,7 @@ Any tool may have written the file. [xrf-gltf](../xrf-gltf/README.md) knows the 
 A file is refused whole, with the node or the clip that is at fault:
 
 - a part that is no list of triangles, lacks normals or texture coordinates, or has over 65,536 vertices;
-- a part whose material is not named `<texture>\<shader>`, or that has none;
+- a part whose material, or the one put in its place, is not named `<texture>\<shader>`, or that has none;
 - a number of a mesh or a node that is not finite, or a node scaled to nothing or placed too far away for a number to
   tell;
 - a node that is in the scene twice;

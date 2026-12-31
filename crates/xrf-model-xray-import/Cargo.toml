@@ -16,7 +16,6 @@ xray-ogf = { workspace = true }
 xray-omf = { workspace = true }
 xray-skeleton = { workspace = true }
 xrf-collections = { workspace = true }
-xrf-definition = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-gltf = { workspace = true }
@@ -34,6 +33,7 @@ serde_json = { workspace = true }
 xray-chunk = { workspace = true }
 xray-ogf = { workspace = true, features = ["fixtures"] }
 xray-skeleton = { workspace = true, features = ["fixtures"] }
+xrf-definition = { workspace = true }
 xrf-ltx-schema = { workspace = true }
 xrf-testing = { workspace = true }
 

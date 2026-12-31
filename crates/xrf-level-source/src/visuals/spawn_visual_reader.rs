@@ -1,14 +1,15 @@
 use std::fmt::Display;
-use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 use xray_ogf::{OgfFile, OgfHeaderChunk, OgfSkeleton};
 use xrf_collections::BTreeSet;
+use xrf_definition::DefinitionIssues;
 use xrf_error::{XrfError, XrfResult};
-use xrf_gltf::{GltfFile, GltfFormat};
+use xrf_gltf::GltfFormat;
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_material_xray_import::XraySurfaceResolver;
 use xrf_math::Aabb;
+use xrf_model_definition::{ModelDefinitions, ModelName, ModelSource};
 use xrf_vfs::{XrayAsset, XrayAssetRules, XrayAssetType, XrayLogicalPath, XraySearch};
 use xrf_visual::{
   AnimatedSkeleton, VisualDependencies, VisualDescription, VisualMotions, VisualPackage, VisualPacker, VisualRestPose,
@@ -17,9 +18,11 @@ use xrf_visual::{
 
 use crate::parts::LevelTextureReference;
 use crate::report::LevelReport;
+use crate::visuals::authored_file::AuthoredFile;
 use crate::visuals::authored_model::AuthoredModel;
 use crate::visuals::placeholder_visual::PlaceholderVisual;
 use crate::visuals::spawn_visual_key::SpawnVisualKey;
+use crate::visuals::visual_file::VisualFile;
 use crate::visuals::{SpawnVisual, SpawnVisuals};
 
 /// Reads spawned visuals through one search into a session's [`SpawnVisuals`], opening the shader library lazily.
@@ -90,20 +93,21 @@ impl SpawnVisualReader {
   ///
   /// Returns an error for a visual that cannot be read or has no bind pose.
   pub fn read_skeleton(&self, name: &str) -> XrfResult<AnimatedSkeleton> {
-    let asset: XrayAsset = self.find_asset(name).map_err(|error| Self::refuse(name, &error))?;
+    let asset: XrayAsset = match self.find_file(name).map_err(|error| Self::refuse(name, &error))? {
+      VisualFile::Xray(asset) => asset,
+      VisualFile::Authored(file) => {
+        let skeleton: AnimatedSkeleton = file
+          .read(&self.search)
+          .and_then(AuthoredModel::read_skeleton)
+          .map_err(|error| Self::refuse(name, &error))?;
 
-    if Self::is_gltf(&asset) {
-      let skeleton: AnimatedSkeleton = self
-        .read_gltf(&asset)
-        .and_then(AuthoredModel::read_skeleton)
-        .map_err(|error| Self::refuse(name, &error))?;
+        if skeleton.count_bones() == 0 {
+          return Err(Self::refuse(name, &"it carries no bones to animate"));
+        }
 
-      if skeleton.count_bones() == 0 {
-        return Err(Self::refuse(name, &"it carries no bones to animate"));
+        return Ok(skeleton);
       }
-
-      return Ok(skeleton);
-    }
+    };
 
     // Reads only the skeleton's chunks, since parsing the meshes too is far slower.
     let skeleton: Arc<OgfSkeleton> = self
@@ -117,35 +121,36 @@ impl SpawnVisualReader {
     motions.read_skeleton(&self.search, &dependencies)
   }
 
-  /// Returns whether [`Self::get`] would find a file for `name`, without reading it.
+  /// Returns whether [`Self::get`] would find a file or a definition for `name`, without reading the file.
   pub fn is_found(&self, name: &str) -> bool {
-    self.find_asset(name).is_ok()
+    self.find_file(name).is_ok()
   }
 
   /// Returns whether `name`'s file holds geometry [`Self::get`] can pack, without packing it. Static vertices alone of an
   /// `.ogf` pack to nothing. A glTF model is always drawn, as a placeholder when it is refused.
   pub fn is_drawable(&self, name: &str) -> bool {
-    self.find_asset(name).is_ok_and(|asset| {
-      Self::is_gltf(&asset)
-        || self
-          .read_file(&asset)
-          .is_ok_and(|file| VisualPacker::holds_skinned_vertices(&file))
+    self.find_file(name).is_ok_and(|file| match file {
+      VisualFile::Xray(asset) => self
+        .read_file(&asset)
+        .is_ok_and(|file| VisualPacker::holds_skinned_vertices(&file)),
+      VisualFile::Authored(_) => true,
     })
   }
 
   fn read(&self, name: &str, motion: &str) -> XrfResult<SpawnVisual> {
-    let asset: XrayAsset = self.find_asset(name).map_err(|error| Self::refuse(name, &error))?;
+    let asset: XrayAsset = match self.find_file(name).map_err(|error| Self::refuse(name, &error))? {
+      VisualFile::Xray(asset) => asset,
+      VisualFile::Authored(file) => {
+        return Ok(self.read_authored(name, &file, motion).unwrap_or_else(|error| {
+          LevelReport::refused_visual(name, &error);
 
-    if Self::is_gltf(&asset) {
-      return Ok(self.read_authored(name, &asset, motion).unwrap_or_else(|error| {
-        LevelReport::refused_visual(name, &error);
-
-        SpawnVisual {
-          refusal: Some(Self::refuse(name, &error)),
-          ..self.dress(PlaceholderVisual::pack(), None)
-        }
-      }));
-    }
+          SpawnVisual {
+            refusal: Some(Self::refuse(name, &error)),
+            ..self.dress(PlaceholderVisual::pack(), None)
+          }
+        }));
+      }
+    };
 
     let file: Arc<OgfFile> = self.read_file(&asset).map_err(|error| Self::refuse(name, &error))?;
     let package: VisualPackage = VisualPacker::pack(&file);
@@ -164,8 +169,18 @@ impl SpawnVisualReader {
   }
 
   /// Reads an authored model, posed by the first frame of `motion`.
-  fn read_authored(&self, name: &str, asset: &XrayAsset, motion: &str) -> XrfResult<SpawnVisual> {
-    let AuthoredModel { package, skeleton, .. } = AuthoredModel::read(self.read_gltf(asset)?)?;
+  fn read_authored(&self, name: &str, file: &AuthoredFile, motion: &str) -> XrfResult<SpawnVisual> {
+    let AuthoredModel {
+      package,
+      skeleton,
+      unused_materials,
+      ..
+    } = AuthoredModel::read(file.read(&self.search)?, &file.material_remaps)?;
+
+    for material in &unused_materials {
+      LevelReport::unused_material_remap(name, material);
+    }
+
     let rest: Option<VisualRestPose> = skeleton.pose_start(motion).or_else(|| {
       VisualSkeleton::get_rest_pose(&package.description.bones)
         .inspect(|_| LevelReport::empty_rest_motion(name, motion))
@@ -212,22 +227,19 @@ impl SpawnVisualReader {
   /// Returns an error for a visual that cannot be found, or an `.ogf` that cannot be read.
   pub fn read_bounds(&self, name: &str) -> XrfResult<Aabb> {
     self
-      .find_asset(name)
-      .and_then(|asset| {
-        if !Self::is_gltf(&asset) {
-          return self
-            .search
-            .read_parsed(&asset, OgfHeaderChunk::read_from_bytes)
-            .map(|header| header.bounding_box);
-        }
-
+      .find_file(name)
+      .and_then(|file| match file {
+        VisualFile::Xray(asset) => self
+          .search
+          .read_parsed(&asset, OgfHeaderChunk::read_from_bytes)
+          .map(|header| header.bounding_box),
         // Reading the visual reports why a model is refused.
-        Ok(
-          self
-            .read_gltf(&asset)
-            .and_then(AuthoredModel::read)
+        VisualFile::Authored(file) => Ok(
+          file
+            .read(&self.search)
+            .and_then(|it| AuthoredModel::read(it, &file.material_remaps))
             .map_or_else(|_| PlaceholderVisual::get_bounds(), |it| it.bounds),
-        )
+        ),
       })
       .map_err(|error| Self::refuse(name, &error))
   }
@@ -237,61 +249,92 @@ impl SpawnVisualReader {
     self.search.read_parsed(asset, OgfFile::read_from_bytes)
   }
 
-  /// Reads a glTF file, whose arrays may be in one beside it.
-  fn read_gltf(&self, asset: &XrayAsset) -> XrfResult<GltfFile> {
-    GltfFile::read(&self.search.read_asset(asset)?, |path| {
-      let directory: XrayLogicalPath = asset
-        .get_logical_path()
-        .parent()
-        .ok_or_else(|| XrfError::invalid("the file is in no directory"))?;
-
-      self.search.read(directory.join(path)?.as_str())
-    })
-  }
-
-  /// Returns whether a visual's file is an authored glTF one.
-  fn is_gltf(asset: &XrayAsset) -> bool {
-    GltfFormat::find_by_path(Path::new(asset.get_logical_path().as_str())).is_some()
-  }
-
   fn refuse(name: &str, error: &impl Display) -> XrfError {
     XrfError::invalid(format!("Failed to read visual '{name}': {error}"))
   }
 
   /// Finds a visual as `CModelPool::Instance_Load` does: in the level directory, then in the shared meshes. A name that
-  /// is no valid level path is searched only in the shared meshes. In each place the highest-priority root with a file
-  /// of that name answers, with an authored glTF one before X-Ray's.
-  fn find_asset(&self, name: &str) -> XrfResult<XrayAsset> {
+  /// is no valid level path is searched only in the shared meshes.
+  fn find_file(&self, name: &str) -> XrfResult<VisualFile> {
     let rules: XrayAssetRules = XrayAssetType::Ogf
       .get_rules()
       .ok_or_else(|| XrfError::invalid("visuals have no directory of their own"))?;
-    let beside: Option<XrayAsset> = self
+    let beside: Option<VisualFile> = self
       .level
       .as_ref()
       .and_then(|level| level.join(&rules.to_logical_path(name)).ok())
-      .and_then(|ogf| self.find_model(ogf));
+      .and_then(|ogf| self.find_model(ogf, None));
 
-    match beside.or_else(|| self.find_model(rules.locate(name).ok()?)) {
-      Some(asset) => Ok(asset),
+    match beside.or_else(|| self.find_shared_model(rules.locate(name).ok()?)) {
+      Some(file) => Ok(file),
       None => self
         .search
         .resolve(XrayAssetType::Ogf, name)?
         .into_asset()
+        .map(VisualFile::Xray)
         .ok_or_else(|| XrfError::invalid(format!("'{name}' resolves to no model in the mounted roots"))),
     }
   }
 
-  /// Finds the file at `ogf`, or an authored one that stands for it.
-  fn find_model(&self, ogf: XrayLogicalPath) -> Option<XrayAsset> {
+  /// Finds the model of the shared meshes whose X-Ray file would be at `ogf`, by its definition too.
+  fn find_shared_model(&self, ogf: XrayLogicalPath) -> Option<VisualFile> {
+    let name: String = ModelName::of_place(ogf.as_str().rsplit_once('.')?.0);
+    let source: Option<&ModelSource> = self
+      .visuals
+      .get_or_read_definitions(|| self.read_definitions())
+      .get(&name);
+
+    self.find_model(ogf, source)
+  }
+
+  /// Finds the file at `ogf`, or an authored one that stands for it. The highest-priority root with any of them
+  /// answers, and in one root what `source` tells comes first, X-Ray's file last.
+  fn find_model(&self, ogf: XrayLogicalPath, source: Option<&ModelSource>) -> Option<VisualFile> {
+    let definition: Option<XrayLogicalPath> = source.and_then(|it| XrayLogicalPath::new(&it.definition).ok());
     let (stem, _) = ogf.as_str().rsplit_once('.')?;
-    let mut paths: Vec<XrayLogicalPath> = GltfFormat::ALL
-      .into_iter()
-      .filter_map(|format| XrayLogicalPath::new(&format!("{stem}.{}", format.get_extension())).ok())
-      .collect();
+    let mut paths: Vec<XrayLogicalPath> = definition.iter().cloned().collect();
 
-    paths.push(ogf);
+    paths.extend(
+      GltfFormat::ALL
+        .into_iter()
+        .filter_map(|format| XrayLogicalPath::new(&format!("{stem}.{}", format.get_extension())).ok()),
+    );
+    paths.push(ogf.clone());
 
-    self.search.find_first(&paths)
+    let asset: XrayAsset = self.search.find_first(&paths)?;
+    let found: &XrayLogicalPath = asset.get_logical_path();
+
+    // A mod may replace the source's file alone, which leaves the definition in force.
+    if let Some(source) = source
+      && (definition.as_ref() == Some(found) || XrayLogicalPath::new(&source.path).is_ok_and(|it| it == *found))
+    {
+      return Some(VisualFile::Authored(AuthoredFile {
+        path: source.path.clone(),
+        material_remaps: source.material_remaps.clone(),
+      }));
+    }
+
+    Some(if *found == ogf {
+      VisualFile::Xray(asset)
+    } else {
+      VisualFile::Authored(AuthoredFile {
+        path: String::from(found.as_str()),
+        material_remaps: Vec::new(),
+      })
+    })
+  }
+
+  /// Reads the definitions of models in the shared meshes. A file that does not read is logged, and the rest still count.
+  fn read_definitions(&self) -> ModelDefinitions {
+    let mut issues: DefinitionIssues = DefinitionIssues::default();
+    let definitions: ModelDefinitions = ModelDefinitions::read_layer(&self.search, &mut issues)
+      .map(|layer| ModelDefinitions::read(&[layer], &mut issues))
+      .inspect_err(LevelReport::unreadable_model_definitions)
+      .unwrap_or_default();
+
+    LevelReport::model_definition_issues(&issues);
+
+    definitions
   }
 
   /// Lists why a visual's pieces were not packed, each reason once.

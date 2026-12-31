@@ -10,6 +10,11 @@ impl GltfMaterialName {
       .map_or(name, |(name, _)| name)
   }
 
+  /// Returns whether a material written as `name` is the one called `wanted`, whatever number Blender added to it.
+  pub fn is_called(name: &str, wanted: &str) -> bool {
+    name == wanted || Self::strip_copy_number(name) == wanted
+  }
+
   /// Returns the texture that a name `<texture>\<shader>` starts with, or `None` for one that lacks either.
   pub fn find_texture(name: &str) -> Option<&str> {
     name

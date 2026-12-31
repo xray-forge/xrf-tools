@@ -103,7 +103,7 @@ impl ModelTreeImport<'_> {
     let standing_sources: HashSet<String> = self.find_standing_sources(&models)?;
     // Unforced, no file that a model there takes is replaced.
     let standing: Option<ModelDefinitions> = (self.is_forced && self.destination.is_dir())
-      .then(|| ModelDefinitions::read(self.destination, &[]))
+      .then(|| ModelDefinitions::read(self.destination, &ModelSearch::open(Some(self.destination), &[])?))
       .transpose()?;
 
     let search: XraySearch = ModelSearch::open(tree.as_deref(), self.roots)?;
@@ -373,7 +373,7 @@ impl ModelTreeImport<'_> {
     let mut variants: BTreeMap<String, Vec<String>> = BTreeMap::new();
 
     for (name, entry) in standing.list_models() {
-      if let Some(source) = ModelDefinitions::get_text(entry, "source").and_then(|it| XrayLogicalPath::new(it).ok())
+      if let Some(source) = entry.get_text("source").and_then(|it| XrayLogicalPath::new(it).ok())
         && files.contains(&source)
         && !own.contains(&entry.locate("source").file.to_lowercase())
       {

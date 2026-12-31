@@ -95,6 +95,14 @@ impl DefinitionEntry {
     self.fields.insert(path, field);
   }
 
+  /// Returns the text of the field at `path` without its quotes, or `None` when it has none or holds a list or a record.
+  pub fn get_text(&self, path: &str) -> Option<&str> {
+    match &self.get_field(path)?.value {
+      LtxValue::Text(text) => LtxValue::unquote_text(text).ok(),
+      LtxValue::List(_) | LtxValue::Record(_) => None,
+    }
+  }
+
   /// Returns the fields under `path`, each with the rest of its path: `rate` for `fire.rate` under `fire`.
   pub fn list_under<'a>(&'a self, path: &str) -> impl Iterator<Item = (&'a str, &'a DefinitionEntryField)> {
     let prefix: String = format!("{path}.");

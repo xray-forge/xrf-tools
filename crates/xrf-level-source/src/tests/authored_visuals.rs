@@ -10,13 +10,17 @@ use xrf_material::XrayTextureScope;
 use xrf_material_xray_import::fixtures::FixtureTree;
 use xrf_math::{Aabb, Vector3d};
 use xrf_model_gltf_import::fixtures::{GltfClipFixture, GltfPartFixture, GltfRiggedFixture, GltfTrackFixture};
-use xrf_vfs::XrayLogicalPath;
+use xrf_vfs::{
+  XrayInputRecord, XrayLogicalPath, XrayLookupScope, XrayMountId, XrayMountMode, XrayRoots, XraySearch,
+  XrayTransaction, XrayVfs, XrayVfsHost,
+};
 use xrf_visual::{AnimatedSkeleton, VisualSubmesh};
 
 use crate::fixtures::mount_search;
 use crate::visuals::{SpawnVisual, SpawnVisualReader, SpawnVisuals};
 
 const NAME: &str = "dynamics\\box\\plank";
+const VARIANT: &str = "dynamics\\box\\mossy_plank";
 
 fn write(tree: &FixtureTree, part: GltfPartFixture, format: GltfFormat) -> XrfResult {
   write_content(tree, part.write(format, "plank")?, format)
@@ -34,6 +38,41 @@ fn write_content(tree: &FixtureTree, content: GltfContent, format: GltfFormat) -
   }
 
   Ok(())
+}
+
+/// Declares the plank in `file`, and a mossy one drawn from the plank's file.
+fn write_definitions(tree: &FixtureTree, file: &str) -> XrfResult {
+  let directory = tree.root().join("meshes/dynamics/box");
+
+  xrf_fs::create_dir_all(&directory)?;
+  xrf_fs::write(
+    directory.join(file),
+    "[model.dynamics.box.plank]\nsource = meshes\\dynamics\\box\\plank.glb\n\n\
+     [model.dynamics.box.mossy_plank]\nsource = meshes\\dynamics\\box\\plank.glb\n\
+     material_remaps.1 = { from = wood\\wood_planks\\models.model, to = wood\\moss\\models.lod }\n",
+  )?;
+
+  Ok(())
+}
+
+/// Opens `mods` over `game`.
+fn open_over(mods: &FixtureTree, game: &FixtureTree) -> XrfResult<SpawnVisualReader> {
+  let mut vfs: XrayVfs = XrayVfs::new();
+  let first: XrayMountId = vfs.mount_directory("", mods.root())?;
+  let second: XrayMountId = vfs.mount_directory("", game.root())?;
+  let search: XraySearch = XraySearch::new(vfs)
+    .with_search_path("mod", XrayLookupScope::only([first]))
+    .with_search_path("game", XrayLookupScope::only([second]));
+
+  Ok(SpawnVisualReader::new(
+    Arc::new(SpawnVisuals::new()),
+    search,
+    XrayTextureScope::shared(),
+  ))
+}
+
+fn get_texture(visual: &SpawnVisual) -> Option<&str> {
+  visual.package.description.submeshes[0].texture_name.as_deref()
 }
 
 fn open(tree: &FixtureTree) -> SpawnVisualReader {
@@ -253,6 +292,133 @@ fn draws_a_box_for_a_refused_model_and_tells_the_reason() -> XrfResult {
   );
   assert_eq!(part.texture_name.as_deref(), Some("ed\\ed_not_existing_texture"));
   assert_eq!(part.shader_name.as_deref(), Some("models\\model"));
+
+  Ok(())
+}
+
+#[test]
+fn draws_a_variant_from_the_file_of_another_model_with_its_own_materials() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_variant").with_texture("wood\\moss");
+
+  write(&tree, GltfPartFixture::default(), GltfFormat::Binary)?;
+  write_definitions(&tree, "planks.ltx")?;
+
+  let reader: SpawnVisualReader = open(&tree);
+  let visual: Arc<SpawnVisual> = reader.get(VARIANT)?;
+
+  assert!(visual.refusal.is_none());
+  assert_eq!(get_texture(&visual), Some("wood\\moss"));
+  assert_eq!(
+    visual.package.description.submeshes[0].shader_name.as_deref(),
+    Some("models\\lod")
+  );
+  assert!(
+    visual
+      .textures
+      .iter()
+      .any(|it| it.reference == "wood\\moss" && it.logical_path.is_some())
+  );
+  assert_eq!(reader.read_bounds(VARIANT)?, reader.read_bounds(NAME)?);
+  assert!(reader.is_found(VARIANT) && reader.is_drawable(VARIANT));
+  assert_eq!(get_texture(&*reader.get(NAME)?), Some("wood\\wood_planks"));
+
+  Ok(())
+}
+
+#[test]
+fn draws_a_variant_before_the_model_of_x_ray_in_the_same_root() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_variant_first");
+
+  write(&tree, GltfPartFixture::default(), GltfFormat::Binary)?;
+  write_definitions(&tree, "planks.ltx")?;
+  xrf_fs::write(tree.root().join("meshes/dynamics/box/mossy_plank.ogf"), b"no model")?;
+
+  assert_eq!(get_texture(&*open(&tree).get(VARIANT)?), Some("wood\\moss"));
+
+  Ok(())
+}
+
+#[test]
+fn a_mod_replaces_a_variant_by_a_file_of_its_name_or_the_file_it_is_drawn_from() -> XrfResult {
+  let game: FixtureTree = FixtureTree::new("authored_visual_variant_game");
+  let own: FixtureTree = FixtureTree::new("authored_visual_variant_own");
+  let source: FixtureTree = FixtureTree::new("authored_visual_variant_source");
+
+  write(&game, GltfPartFixture::default(), GltfFormat::Binary)?;
+  write_definitions(&game, "planks.ltx")?;
+  xrf_fs::create_dir_all(own.root().join("meshes/dynamics/box"))?;
+  xrf_fs::write(own.root().join("meshes/dynamics/box/mossy_plank.ogf"), b"no model")?;
+  write(
+    &source,
+    GltfPartFixture {
+      positions: [[0.0, 0.0, 0.0], [8.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+      ..GltfPartFixture::default()
+    },
+    GltfFormat::Binary,
+  )?;
+
+  // The mod's own file is read, which is no model.
+  assert!(open_over(&own, &game)?.get(VARIANT).is_err());
+
+  let reader: SpawnVisualReader = open_over(&source, &game)?;
+
+  assert_eq!(reader.read_bounds(VARIANT)?.min.x, -8.0);
+  assert_eq!(get_texture(&*reader.get(VARIANT)?), Some("wood\\moss"));
+
+  Ok(())
+}
+
+#[test]
+fn a_variant_depends_on_the_definitions_it_was_found_by() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_variant_edited");
+
+  write(&tree, GltfPartFixture::default(), GltfFormat::Binary)?;
+  write_definitions(&tree, "planks.ltx")?;
+
+  let host: XrayVfsHost = XrayVfsHost::new(XrayVfs::new());
+  let roots: XrayRoots = XrayRoots::one(tree.root().to_path_buf(), XrayMountMode::Directory);
+  let read = || -> XrfResult<XrayInputRecord> {
+    let record: XrayInputRecord = XrayInputRecord::new();
+    let search: XraySearch = host.search(&roots)?.with_recording(&record);
+
+    SpawnVisualReader::new(Arc::new(SpawnVisuals::new()), search, XrayTextureScope::shared()).get(VARIANT)?;
+
+    Ok(record)
+  };
+  let is_current_after = |record: &XrayInputRecord, path: &str, text: &str| -> XrfResult<bool> {
+    host.commit(&XrayTransaction::new(&host.search(&roots)?).with_write(path, text)?)?;
+
+    Ok(record.is_current_in(host.search(&roots)?.get_vfs()))
+  };
+  let more: &str = "meshes\\more.ltx";
+
+  assert!(
+    is_current_after(&read()?, "configs\\more.ltx", "")?,
+    "another directory"
+  );
+  assert!(
+    !is_current_after(&read()?, more, "[model.more]\nsource = meshes\\more.glb\n")?,
+    "a file was added"
+  );
+  assert!(
+    !is_current_after(&read()?, more, "[model.more]\nsource = meshes\\other.glb\n")?,
+    "a file was edited"
+  );
+
+  Ok(())
+}
+
+#[test]
+fn draws_a_box_for_a_variant_of_a_file_that_is_not_there() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_variant_lost");
+
+  write_definitions(&tree, "planks.ltx")?;
+
+  let reader: SpawnVisualReader = open(&tree);
+  let error: String = reader.get(VARIANT)?.refusal.as_ref().expect("no file").to_string();
+
+  assert!(error.contains("plank.glb"), "{error}");
+  assert!(reader.read_skeleton(VARIANT).is_err());
 
   Ok(())
 }

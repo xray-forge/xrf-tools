@@ -42,8 +42,8 @@ impl ModelVerification {
   pub(crate) fn run(source: &Path, roots: &[PathBuf]) -> XrfResult<Self> {
     let started: Instant = Instant::now();
     let tree: ModelTree = ModelTree::find_with(source, Some(XrayExtension::Ltx))?;
-    let definitions: ModelDefinitions = ModelDefinitions::read(&tree.root, roots)?;
     let search: XraySearch = ModelSearch::open(Some(&tree.root), roots)?;
+    let definitions: ModelDefinitions = ModelDefinitions::read(&tree.root, &search)?;
     let checked: Vec<Self> = tree
       .files
       .par_iter()
@@ -75,13 +75,14 @@ impl ModelVerification {
       duration: Duration::ZERO,
     };
 
-    if verification.files + verification.models == 0 {
+    if tree.files.is_empty() && !definitions.has_file(is_wanted) {
       return Err(ModelTree::new_missing_error(source));
     }
 
     verification
       .findings
       .extend(definitions.list_issues(is_wanted).map(ModelRule::report_issue));
+    definitions.check_places(is_wanted, &mut verification.findings);
     definitions.check_names(&search, is_wanted, &mut verification.findings);
     RemapCheck {
       search: &search,

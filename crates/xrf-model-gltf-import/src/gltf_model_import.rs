@@ -6,7 +6,7 @@ use xrf_gltf::json::mesh::{Mode, Semantic};
 use xrf_gltf::{Document, GltfFile, Node, Primitive};
 use xrf_math::glam::{DAffine3, DMat3, DVec3};
 use xrf_mesh::{Mesh, MeshSkin};
-use xrf_model_definition::HitShapeKind;
+use xrf_model_definition::{HitShapeKind, MaterialRemap};
 use xrf_skeleton::{HitShape, Skeleton};
 
 use crate::game_space::GameSpace;
@@ -23,6 +23,8 @@ pub struct GltfModelImport<'a> {
   /// Nodes of the scene, a parent before its children.
   pub(crate) nodes: Vec<PlacedNode<'a>>,
   pub(crate) bones: ModelBones<'a>,
+  /// Materials drawn in place of those in the file.
+  material_remaps: &'a [MaterialRemap],
 }
 
 impl<'a> GltfModelImport<'a> {
@@ -58,6 +60,27 @@ impl<'a> GltfModelImport<'a> {
       file,
       bones: ModelBones::read(document, &nodes)?,
       nodes,
+      material_remaps: &[],
+    })
+  }
+
+  /// Draws the model with other materials in place of its own: the first of `remaps` that is from a material counts.
+  pub fn with_material_remaps(self, material_remaps: &'a [MaterialRemap]) -> Self {
+    Self {
+      material_remaps,
+      ..self
+    }
+  }
+
+  /// Lists the replacements of materials that the file does not have, which change nothing.
+  pub fn list_unused_remaps(&self) -> impl Iterator<Item = &'a MaterialRemap> {
+    self.material_remaps.iter().filter(|remap| {
+      !self
+        .file
+        .get_document()
+        .materials()
+        .filter_map(|it| it.name())
+        .any(|name| GltfMaterialName::is_called(name, &remap.from))
     })
   }
 
@@ -219,7 +242,7 @@ impl<'a> GltfModelImport<'a> {
     skin: Option<&ModelSkin>,
     place: &DAffine3,
   ) -> Result<Mesh, String> {
-    let mut mesh: Mesh = Self::read_surface(arrays, place)?;
+    let mut mesh: Mesh = self.read_surface(arrays, place)?;
 
     mesh.skin = match skin {
       Some(skin) => Some(skin.read_part(arrays)?),
@@ -252,14 +275,14 @@ impl<'a> GltfModelImport<'a> {
   }
 
   /// Reads one part, at rest and without its bones.
-  fn read_surface(arrays: &PartArrays<'_>, place: &DAffine3) -> Result<Mesh, String> {
+  fn read_surface(&self, arrays: &PartArrays<'_>, place: &DAffine3) -> Result<Mesh, String> {
     let part: &Primitive<'_> = &arrays.part;
 
     if part.mode() != Mode::Triangles {
       return Err(String::from("has a part that is no list of triangles"));
     }
 
-    let material: String = Self::read_material(part)?;
+    let material: String = self.read_material(part)?;
     let positions: Vec<[f32; 3]> = arrays
       .read_vectors(&Semantic::Positions, "positions")?
       .into_iter()
@@ -297,13 +320,17 @@ impl<'a> GltfModelImport<'a> {
     })
   }
 
-  /// Reads the name of a part's material, which tells its texture and its shader.
-  fn read_material(part: &Primitive<'_>) -> Result<String, String> {
-    let name: &str = part
+  /// Reads the name of the material that a part is drawn with, which tells its texture and its shader.
+  fn read_material(&self, part: &Primitive<'_>) -> Result<String, String> {
+    let written: &str = part
       .material()
       .name()
-      .map(GltfMaterialName::strip_copy_number)
       .ok_or_else(|| String::from("has a part without a named material"))?;
+    let name: &str = self
+      .material_remaps
+      .iter()
+      .find(|it| GltfMaterialName::is_called(written, &it.from))
+      .map_or_else(|| GltfMaterialName::strip_copy_number(written), |it| &it.to);
 
     if GltfMaterialName::find_texture(name).is_some() {
       Ok(name.to_owned())

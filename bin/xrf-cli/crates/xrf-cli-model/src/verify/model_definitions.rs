@@ -1,6 +1,5 @@
 use std::path::{Path, PathBuf};
 
-use xrf_cli_core::host_walk::HostWalk;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_definition::{
   DefinitionEntry, DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionKindParts, DefinitionLayer,
@@ -8,13 +7,13 @@ use xrf_definition::{
 };
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
-use xrf_fs::HostFileIdentity;
 use xrf_gltf::GltfFormat;
-use xrf_ltx::LtxValue;
+use xrf_ltx::{Ltx, LtxValue};
 use xrf_ltx_schema::LtxSchemaSet;
 use xrf_model_definition::{ClipSetDefinition, ModelDefinition, ModelSchemas, RigDefinition};
+use xrf_model_xray_import::XrayModelImport;
 use xrf_report::Finding;
-use xrf_vfs::{XrayLogicalPath, XraySearch};
+use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 
 use crate::verify::check::clip_set_use::ClipSetUse;
 use crate::verify::check::name_list::NameList;
@@ -24,32 +23,50 @@ use crate::verify::model_rule::ModelRule;
 pub(crate) struct ModelDefinitions {
   tree: DefinitionTree,
   issues: DefinitionIssues,
+  /// Places of the definition files.
+  files: Vec<String>,
+  /// Those of [`Self::files`] that are where the game does not look.
+  unread: Vec<String>,
 }
 
 impl ModelDefinitions {
-  const KINDS: [&'static str; 3] = [ModelDefinition::KIND, RigDefinition::KIND, ClipSetDefinition::KIND];
-
-  /// Reads the definitions under `tree`, which may patch those under `roots`, the last of them first.
+  /// Reads the definitions that `search` finds as the game does, in one layer, where a file of a higher root hides one of
+  /// its path below. Those under `tree` are named by their place in it, and the others by their whole path.
   ///
   /// # Errors
   ///
-  /// Returns an error when a directory or a file cannot be read.
-  pub(crate) fn read(tree: &Path, roots: &[PathBuf]) -> XrfResult<Self> {
+  /// Returns an error when a file cannot be read.
+  pub(crate) fn read(tree: &Path, search: &XraySearch) -> XrfResult<Self> {
     let schemas: LtxSchemaSet = ModelSchemas::create();
     let mut issues: DefinitionIssues = DefinitionIssues::default();
-    let mut layers: Vec<DefinitionLayer> = Vec::new();
+    let mut unread: Vec<String> = Vec::new();
+    let mut layer: DefinitionLayer = DefinitionLayer { files: Vec::new() };
 
-    for root in roots.iter().rev().filter(|it| it.is_dir()) {
-      // Read twice, a tree would declare everything twice.
-      if !HostFileIdentity::is_same_file(root, tree)? {
-        layers.push(Self::read_layer(root, None)?);
+    for asset in search.list_files() {
+      let place: &XrayLogicalPath = asset.get_logical_path();
+
+      if !place.has_extension(XrayExtension::Ltx) {
+        continue;
       }
+
+      let bytes: Vec<u8> = search.read_asset(&asset)?;
+
+      if !Self::is_definition_file(place, &bytes, search) {
+        continue;
+      }
+
+      let path: String = Self::format_place(&asset, tree);
+
+      if !matches!(place.strip_prefix(ModelSchemas::DIRECTORY), Ok(Some(_))) {
+        unread.push(path.clone());
+      }
+
+      layer.files.push(DefinitionSource { path, bytes });
     }
 
-    layers.push(Self::read_layer(tree, Some(tree))?);
-
+    let files: Vec<String> = layer.files.iter().map(|it| it.path.clone()).collect();
     let mut definitions: DefinitionTree =
-      DefinitionTree::read(&layers, &DefinitionKindParts::from(&schemas), &mut issues);
+      DefinitionTree::read(&[layer], &DefinitionKindParts::from(&schemas), &mut issues);
 
     DefinitionTreeChecker::check(&mut definitions, &schemas, &mut issues);
     issues.sort();
@@ -57,15 +74,26 @@ impl ModelDefinitions {
     Ok(Self {
       tree: definitions,
       issues,
+      files,
+      unread,
     })
   }
 
-  /// Returns the text of a field without its quotes.
-  pub(crate) fn get_text<'a>(entry: &'a DefinitionEntry, path: &str) -> Option<&'a str> {
-    match &entry.get_field(path)?.value {
-      LtxValue::Text(text) => LtxValue::unquote_text(text).ok(),
-      LtxValue::List(_) | LtxValue::Record(_) => None,
-    }
+  /// Returns whether a definition file `is_wanted` by its place.
+  pub(crate) fn has_file(&self, is_wanted: impl Fn(&str) -> bool) -> bool {
+    self.files.iter().any(|it| is_wanted(it))
+  }
+
+  /// Reports the definition files that `is_wanted` by their place and that the game does not read.
+  pub(crate) fn check_places(&self, is_wanted: impl Fn(&str) -> bool, findings: &mut Vec<Finding>) {
+    findings.extend(self.unread.iter().filter(|it| is_wanted(it)).map(|it| {
+      ModelRule::UnreadDefinition
+        .report(format!(
+          "the game reads the definitions of models under {} alone",
+          ModelSchemas::DIRECTORY
+        ))
+        .with_subject(Some(it.clone()))
+    }));
   }
 
   /// Returns the issues that the schemas find in the files that `is_wanted` by their place.
@@ -144,55 +172,43 @@ impl ModelDefinitions {
     }
   }
 
-  /// Reads the definition files under `directory`, named by their place in `tree`, or by their whole path without one.
-  fn read_layer(directory: &Path, tree: Option<&Path>) -> XrfResult<DefinitionLayer> {
-    let mut files: Vec<DefinitionSource> = Vec::new();
-
-    for file in HostWalk::files_with(directory, XrayExtension::Ltx) {
-      let file: PathBuf = file?;
-      let bytes: Vec<u8> = xrf_fs::read_file(&file, "Definitions were not read")?;
-
-      // The configs of X-Ray may be in the same tree.
-      if Self::is_beside_model(&file) || Self::is_definition_file(&bytes) {
-        files.push(DefinitionSource {
-          path: xrf_fs::format_portable_path(tree.and_then(|it| file.strip_prefix(it).ok()).unwrap_or(&file)),
-          bytes,
-        });
-      }
-    }
-
-    Ok(DefinitionLayer { files })
+  /// Returns whether an `.ltx` has definitions. One beside a glTF file is meant to, whatever its headers are, unless it is
+  /// X-Ray's list of the partitions of a model.
+  fn is_definition_file(place: &XrayLogicalPath, bytes: &[u8], search: &XraySearch) -> bool {
+    ModelSchemas::is_definition_file(bytes)
+      || (Self::is_beside_model(place, search)
+        && !Ltx::read_from_str(&String::from_utf8_lossy(bytes)).is_ok_and(|it| XrayModelImport::is_partition_file(&it)))
   }
 
-  fn is_beside_model(file: &Path) -> bool {
-    GltfFormat::ALL
-      .iter()
-      .any(|it| file.with_extension(it.get_extension()).is_file())
-  }
-
-  /// Returns whether a header names a kind of definition that models have.
-  fn is_definition_file(bytes: &[u8]) -> bool {
-    String::from_utf8_lossy(bytes).lines().any(|line| {
-      line
-        .trim_start()
-        .trim_start_matches('!')
-        .strip_prefix('[')
-        .and_then(|it| it.split_once('.'))
-        .is_some_and(|(kind, _)| Self::KINDS.contains(&kind))
+  fn is_beside_model(place: &XrayLogicalPath, search: &XraySearch) -> bool {
+    place.as_str().rsplit_once('.').is_some_and(|(stem, _)| {
+      GltfFormat::ALL
+        .iter()
+        .any(|it| matches!(search.find(&format!("{stem}.{}", it.get_extension())), Ok(Some(_))))
     })
+  }
+
+  /// Names a file by its place in `tree`, or by its whole path when it is elsewhere.
+  fn format_place(asset: &XrayAsset, tree: &Path) -> String {
+    let path: PathBuf = asset
+      .to_physical_path()
+      .unwrap_or_else(|| Path::new(&asset.format_container()).join(asset.get_logical_path().as_str()));
+
+    xrf_fs::format_portable_path(path.strip_prefix(tree).unwrap_or(&path))
   }
 
   /// Returns the definitions of `kind` whose source is the file at `place`.
   fn list_sources(&self, kind: &str, place: &XrayLogicalPath) -> impl Iterator<Item = (&str, &DefinitionEntry)> {
     self.tree.list_kind(kind).filter(move |(_, entry)| {
-      Self::get_text(entry, "source")
+      entry
+        .get_text("source")
         .and_then(|it| XrayLogicalPath::new(it).ok())
         .is_some_and(|it| it == *place)
     })
   }
 
   fn find_rig<'a>(&'a self, model: &'a DefinitionEntry) -> Option<(&'a str, &'a DefinitionEntry)> {
-    let name: &str = Self::get_text(model, "rig")?;
+    let name: &str = model.get_text("rig")?;
 
     let key: DefinitionKey = DefinitionKey {
       kind: String::from(RigDefinition::KIND),
@@ -230,17 +246,23 @@ impl ModelDefinitions {
 
   fn check_source(search: &XraySearch, kind: &str, name: &str, entry: &DefinitionEntry, findings: &mut Vec<Finding>) {
     // The schema reports one that is not written.
-    let Some(source) = Self::get_text(entry, "source") else {
+    let Some(source) = entry.get_text("source") else {
       return;
     };
 
-    if !matches!(search.find(source), Ok(Some(_))) {
-      findings.push(Self::locate(
-        ModelRule::MissingSource,
-        entry.locate("source"),
-        format!("[{kind}.{name}] source: there is no {source}"),
-      ));
-    }
+    let fault: &str = if !matches!(search.find(source), Ok(Some(_))) {
+      "there is no"
+    } else if GltfFormat::find_by_path(Path::new(source)).is_none() {
+      "it is no glTF file:"
+    } else {
+      return;
+    };
+
+    findings.push(Self::locate(
+      ModelRule::MissingSource,
+      entry.locate("source"),
+      format!("[{kind}.{name}] source: {fault} {source}"),
+    ));
   }
 
   /// Reports clip sets that a model plays and nothing declares.

@@ -54,8 +54,8 @@ source = meshes\actors\guard.glb
 material_remaps.1 = { from = act\guard\models.model, to = act\medic\models.model }
 ```
 
-An edit of the shared file changes all of them. To give a variant a shape of its own, export the edited model to a file
-of its own, and name that in the variant's `source`.
+The game draws a variant wherever a visual of its name stands. An edit of the shared file changes all of them. To give a
+variant a shape of its own, export the edited model to a file of its own, and name that in the variant's `source`.
 
 A model whose own glTF file is at the destination already gets it again in a forced run and is no variant, since models
 outside the run may use that file. Import into an empty directory to have files shared anew. A forced import of some
@@ -85,7 +85,9 @@ crate owns the arguments, the sweep, what it writes and the report.
 `verify` takes one `.glb` or `.ltx`, or a directory of them, all from one game data tree. It reads every definition of
 the tree and of each `--root`, so that names resolve, and reports what is wrong with the input alone. A fault that is
 only in a `--root` is not reported. A definition file is an `.ltx` beside a `.glb`, or one with a header of the kind
-`model`, `rig` or `clip_set`.
+`model`, `rig` or `clip_set`. As in the game, a file of the tree hides one of its path in a `--root`, and a mod may patch
+a model of the game but not declare it anew. Each glTF file is checked with its own materials, also when variants alone
+draw it.
 
 A failure is what the game cannot use. It draws a box for a model that it refuses, and `model.refused` tells why in the
 game's own words, since both read the file by
@@ -102,20 +104,21 @@ hold a file against its definitions.
 | `model.foreign-clip`     | A clip's name does not start with the prefix of the file's clip set   |
 | `model.clip-rate`        | Keys are between the frames of the set's `rate`                       |
 | `model.missing-clip`     | The text describes a clip that is not there                           |
-| `model.missing-source`   | A definition names a file that is not there                           |
+| `model.missing-source`   | A definition names a file that is not there or is no glTF file        |
 | `model.missing-mask`     | The rig of a model that plays the clip set does not have its mask     |
 
 A warning is a likely mistake:
 
-| Rule                     | What is wrong                                                                                   |
-| ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `model.undescribed`      | No definition names the file                                                                    |
-| `model.missing-texture`  | The texture of a material is not in the tree or a root                                          |
-| `model.embedded-image`   | An export put pictures into the file or beside it, which `link-textures` replaces               |
-| `model.late-clip`        | A clip has no key at its start                                                                  |
-| `model.clip-target`      | A clip moves what is no bone                                                                    |
-| `model.missing-clip-set` | A model plays a clip set that nothing declares                                                  |
-| `model.unchecked-names`  | A definition of another file does not read, so the names between definitions were not looked up |
+| Rule                      | What is wrong                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| `model.undescribed`       | No definition names the file                                                                    |
+| `model.unread-definition` | A definition file is not under `meshes`, where the game reads them                              |
+| `model.missing-texture`   | The texture of a material is not in the tree or a root                                          |
+| `model.embedded-image`    | An export put pictures into the file or beside it, which `link-textures` replaces               |
+| `model.late-clip`         | A clip has no key at its start                                                                  |
+| `model.clip-target`       | A clip moves what is no bone                                                                    |
+| `model.missing-clip-set`  | A model plays a clip set that nothing declares                                                  |
+| `model.unchecked-names`   | A definition of another file does not read, so the names between definitions were not looked up |
 
 `model.definition` carries the issues that the schemas of
 [xrf-model-definition](../../../../crates/xrf-model-definition/README.md) find, each with its own severity.

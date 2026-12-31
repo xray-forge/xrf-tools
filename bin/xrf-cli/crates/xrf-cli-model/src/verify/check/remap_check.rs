@@ -34,7 +34,9 @@ impl RemapCheck<'_> {
 
     for (name, entry) in definitions.list_models() {
       // One that is not there is reported already.
-      let Some(source) = ModelDefinitions::get_text(entry, "source").and_then(|it| self.search.find(it).ok().flatten())
+      let Some(source) = entry
+        .get_text("source")
+        .and_then(|it| self.search.find(it).ok().flatten())
       else {
         continue;
       };
@@ -61,7 +63,7 @@ impl RemapCheck<'_> {
           continue;
         }
 
-        let Some(from) = ModelDefinitions::get_text(entry, &format!("{path}.from")) else {
+        let Some(from) = entry.get_text(&format!("{path}.from")) else {
           continue;
         };
 
@@ -87,7 +89,7 @@ impl RemapCheck<'_> {
 
   /// Finds what is wrong with the material to draw. The schema reports one that is not written.
   fn find_fault(&self, entry: &DefinitionEntry, path: &str) -> Option<(ModelRule, String)> {
-    let to: &str = ModelDefinitions::get_text(entry, &format!("{path}.to"))?;
+    let to: &str = entry.get_text(&format!("{path}.to"))?;
 
     match GltfMaterialName::find_texture(to) {
       None => Some((

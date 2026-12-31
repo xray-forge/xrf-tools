@@ -11496,6 +11496,7 @@ dependencies = [
  "xray-thm",
  "xrf-cache",
  "xrf-collections",
+ "xrf-definition",
  "xrf-dltx",
  "xrf-engine-target",
  "xrf-environment",
@@ -11514,6 +11515,7 @@ dependencies = [
  "xrf-material-xray-import",
  "xrf-math",
  "xrf-mesh",
+ "xrf-model-definition",
  "xrf-model-gltf-import",
  "xrf-profiler",
  "xrf-session",
@@ -11735,8 +11737,13 @@ version = "0.1.0"
 dependencies = [
  "xrf-collections",
  "xrf-definition",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-fs",
  "xrf-ltx",
  "xrf-ltx-schema",
+ "xrf-testing",
+ "xrf-vfs",
 ]
 
 [[package]]
