@@ -1,3 +1,4 @@
+use xrf_definition::DefinitionEntry;
 use xrf_ltx::LtxValueField;
 use xrf_ltx_schema::{LtxSchema, LtxSchemaField, LtxSchemaType};
 
@@ -27,6 +28,7 @@ impl RigJoint {
   pub(crate) const SCHEMA: &'static str = "rig.joint";
 
   const ANGULAR_LIMITS: [&'static str; 3] = ["angular_limit_x", "angular_limit_y", "angular_limit_z"];
+  const LINEAR_LIMIT_Z: &'static str = "linear_limit_z";
 
   pub(crate) fn describe() -> LtxSchema {
     let [x, y, z] = Self::ANGULAR_LIMITS;
@@ -44,7 +46,7 @@ impl RigJoint {
       .with(y, range(), "The same about Y.")
       .with(z, range(), "The same about Z.")
       .with(
-        "linear_limit_z",
+        Self::LINEAR_LIMIT_Z,
         range(),
         "Least and greatest slide in metres along the bone's own Z axis from its bind pose. It does not slide without one.",
       )
@@ -60,6 +62,35 @@ impl RigJoint {
       )
       .with("break_torque", strength("N m"), "Torque that breaks the joint.")
       .build()
+  }
+
+  /// Returns whether the field `name` of a joint is a limit.
+  pub fn is_limit(name: &str) -> bool {
+    Self::ANGULAR_LIMITS.contains(&name) || name == Self::LINEAR_LIMIT_Z
+  }
+
+  /// Reads the joint at `path`. What the schema refuses is as when it is left out.
+  pub(crate) fn read(entry: &DefinitionEntry, path: &str) -> Self {
+    let locate = |field: &str| format!("{path}.{field}");
+    let read_strength = |field: &str| {
+      entry
+        .get_text(&locate(field))?
+        .parse()
+        .ok()
+        .filter(|it: &f32| it.is_finite() && *it >= 0.0)
+    };
+
+    Self {
+      kind: entry
+        .get_text(&locate("kind"))
+        .and_then(RigJointKind::find_by_word)
+        .unwrap_or_default(),
+      angular_limits: Self::ANGULAR_LIMITS.map(|it| JointLimit::read(entry, &locate(it))),
+      linear_limit_z: JointLimit::read(entry, &locate(Self::LINEAR_LIMIT_Z)),
+      friction: read_strength("friction").unwrap_or_default(),
+      break_force: read_strength("break_force"),
+      break_torque: read_strength("break_torque"),
+    }
   }
 
   fn describe_kind() -> LtxSchemaField {
@@ -89,7 +120,7 @@ impl RigJoint {
     for (name, limit) in Self::ANGULAR_LIMITS
       .into_iter()
       .zip(self.angular_limits)
-      .chain([("linear_limit_z", self.linear_limit_z)])
+      .chain([(Self::LINEAR_LIMIT_Z, self.linear_limit_z)])
     {
       if let Some(JointLimit { minimum, maximum }) = limit {
         fields.push(DefinitionText::create_field(

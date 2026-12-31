@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_error::XrfResult;
 use xrf_gltf::GltfFile;
-use xrf_model_definition::{ClipSetSource, ModelDefinitions, RigMask};
+use xrf_model_definition::{ClipSetSource, ModelDefinitions, RigDefinition, RigMask};
 use xrf_model_gltf_import::{GltfClipImport, GltfModelSource};
 use xrf_skeleton::{ClipSet, Skeleton};
 use xrf_vfs::{XrayLogicalPath, XraySearch};
@@ -20,7 +20,12 @@ pub(crate) struct AuthoredClips<'a> {
   pub(crate) visuals: &'a SpawnVisuals,
 }
 
-impl AuthoredClips<'_> {
+impl<'a> AuthoredClips<'a> {
+  /// Finds the rig that the definition of `authored` names.
+  pub(crate) fn find_rig(&self, authored: &AuthoredFile) -> Option<&'a RigDefinition> {
+    self.definitions.get_rig(authored.rig.as_deref()?)
+  }
+
   /// Creates the skeleton that plays the clips of `authored`, whose glTF file is `file` and has the bones of
   /// `skeleton`: those of the clip sets it names, in their order. The clips in its own file come first when none of the
   /// sets is of that file. A set of another file that does not read is logged and left out.
@@ -39,10 +44,9 @@ impl AuthoredClips<'_> {
     if !skeleton.bones.is_empty() {
       let own: ClipSetSource = ClipSetSource::undescribed(&authored.path);
       let sets: Vec<&ClipSetSource> = self.definitions.list_clip_sets(&authored.clip_sets);
-      let masks: &[RigMask] = authored
-        .rig
-        .as_deref()
-        .map(|it| self.definitions.get_masks(it))
+      let masks: &[RigMask] = self
+        .find_rig(authored)
+        .map(|it| it.masks.as_slice())
         .unwrap_or_default();
       let mut file: Option<GltfFile> = Some(file);
 

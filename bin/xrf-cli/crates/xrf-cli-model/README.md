@@ -105,6 +105,7 @@ hold a file against its definitions.
 | `model.unreadable`       | The file or an array in it does not read                              |
 | `model.refused`          | The game refuses the model, one of its hit shapes or one of its clips |
 | `model.missing-bone`     | A rig, a mask or a layer names a bone that is not there               |
+| `model.joint-limit`      | A limit of a joint has its greatest value first                       |
 | `model.missing-material` | A model replaces a material that its file does not have               |
 | `model.unknown-material` | A model puts in a material that is not named `<texture>\<shader>`     |
 | `model.foreign-clip`     | A clip's name does not start with the prefix of the file's clip set   |
@@ -120,6 +121,8 @@ A warning is a likely mistake:
 | ------------------------- | ----------------------------------------------------------------------------------------------- |
 | `model.undescribed`       | No definition names the file                                                                    |
 | `model.unread-definition` | A definition file is not under `definitions/models`, where the game reads them                  |
+| `model.unlisted-bone`     | A bone has a hit shape and the rig does not list it, so it has no mass, surface or joint        |
+| `model.shared-bone`       | Two masks of a rig have one bone                                                                |
 | `model.missing-texture`   | The texture of a material is not in the tree or a root, and the file has no picture for it      |
 | `model.embedded-image`    | An export put copies of textures into the file or beside it, which `link-textures` replaces     |
 | `model.unused-image`      | A picture is no base colour of a material, written as text or named by no path: it is not drawn |

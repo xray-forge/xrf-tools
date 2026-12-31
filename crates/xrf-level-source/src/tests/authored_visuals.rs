@@ -748,6 +748,37 @@ fn refuses_a_model_whose_own_clips_do_not_read_as_a_set_says() -> XrfResult {
 }
 
 #[test]
+fn gives_the_bones_of_a_model_what_its_own_rig_tells() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_rigs");
+  let directory = tree.root().join("definitions/models");
+
+  write_clips(&tree, "plank.glb", Vec::new())?;
+  xrf_fs::create_dir_all(&directory)?;
+  xrf_fs::write(
+    directory.join("box.ltx"),
+    "[rig.wood.bones]\nbody.joint.kind = rigid\nlid = { surface = objects\\wood, mass = 2 }\n\
+     lid.joint = { kind = ball, angular_limit_x = [0, 90] }\n\n\
+     [rig.stone.bones]\nbody.joint.kind = rigid\nlid = { surface = objects\\stone, mass = 9 }\n\
+     lid.joint.kind = rigid\n\n\
+     [model.dynamics.box.plank]\nsource = models\\dynamics\\box\\plank.glb\nrig = wood\n\n\
+     [model.dynamics.box.mossy_plank]\nsource = models\\dynamics\\box\\plank.glb\nrig = stone\n",
+  )?;
+
+  let reader: SpawnVisualReader = open(&tree);
+  let describe = |name: &str| -> XrfResult<(String, f32, bool)> {
+    let skeleton: AnimatedSkeleton = reader.read_skeleton(name)?;
+    let lid = &skeleton.get_bones()[1];
+
+    Ok((lid.surface.clone(), lid.mass, lid.joint.is_some()))
+  };
+
+  assert_eq!(describe(NAME)?, (String::from("objects\\wood"), 2.0, true));
+  assert_eq!(describe(VARIANT)?, (String::from("objects\\stone"), 9.0, false));
+
+  Ok(())
+}
+
+#[test]
 fn moves_the_bones_that_the_rig_of_each_model_has_in_a_mask() -> XrfResult {
   let tree: FixtureTree = FixtureTree::new("authored_visual_clips_rigs");
   let definitions = tree.root().join("definitions/models/box.ltx");

@@ -28,6 +28,11 @@ impl RigJointKind {
     }
   }
 
+  /// Finds the kind that a definition names by `word`.
+  pub(crate) fn find_by_word(word: &str) -> Option<Self> {
+    Self::ALL.into_iter().find(|it| it.as_word() == word)
+  }
+
   /// Returns the word a definition names the kind by.
   pub(crate) const fn as_word(self) -> &'static str {
     match self {

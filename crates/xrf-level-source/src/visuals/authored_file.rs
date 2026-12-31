@@ -7,7 +7,7 @@ pub(crate) struct AuthoredFile {
   pub(crate) path: String,
   /// Materials drawn in place of those in the file.
   pub(crate) material_remaps: Vec<MaterialRemap>,
-  /// Name of the rig that its clips take their masks from.
+  /// Name of the rig of its bones, from which its clips take their masks.
   pub(crate) rig: Option<String>,
   /// Clip sets it plays, as its definition names them.
   pub(crate) clip_sets: Vec<String>,

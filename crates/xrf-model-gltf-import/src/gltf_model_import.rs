@@ -5,7 +5,7 @@ use xrf_gltf::json::mesh::{Mode, Semantic};
 use xrf_gltf::{Document, GltfFile, Material, Node, Primitive};
 use xrf_math::glam::{DAffine3, DMat3, DVec3};
 use xrf_mesh::{Mesh, MeshSkin};
-use xrf_model_definition::{HitShapeKind, MaterialRemap};
+use xrf_model_definition::{HitShapeKind, MaterialRemap, RigDefinition};
 use xrf_skeleton::{HitShape, Skeleton};
 
 use crate::game_space::GameSpace;
@@ -16,6 +16,7 @@ use crate::mesh::part_arrays::PartArrays;
 use crate::placed_node::PlacedNode;
 use crate::skeleton::hit_shape_reader::HitShapeReader;
 use crate::skeleton::model_bones::ModelBones;
+use crate::skeleton::rig_bone_reader::RigBoneReader;
 
 /// Reads the model of a glTF file into the types the game draws it from.
 pub struct GltfModelImport<'a> {
@@ -25,6 +26,7 @@ pub struct GltfModelImport<'a> {
   pub(crate) bones: ModelBones<'a>,
   /// Materials drawn in place of those in the file.
   material_remaps: &'a [MaterialRemap],
+  rig: Option<&'a RigDefinition>,
 }
 
 impl<'a> GltfModelImport<'a> {
@@ -61,6 +63,7 @@ impl<'a> GltfModelImport<'a> {
       bones: ModelBones::read(document, &nodes)?,
       nodes,
       material_remaps: &[],
+      rig: None,
     })
   }
 
@@ -70,6 +73,12 @@ impl<'a> GltfModelImport<'a> {
       material_remaps,
       ..self
     }
+  }
+
+  /// Gives the bones what `rig` tells of those of their names, whatever the case. A bone that it does not name has no
+  /// surface and no mass, and does not move against the one above.
+  pub fn with_rig(self, rig: Option<&'a RigDefinition>) -> Self {
+    Self { rig, ..self }
   }
 
   /// Lists the replacements of materials that the file does not have, which change nothing.
@@ -109,9 +118,8 @@ impl<'a> GltfModelImport<'a> {
     Ok(parts)
   }
 
-  /// Reads the bones of the model with their hit shapes, none for a rigid one.
-  ///
-  /// A glTF file does not tell their surfaces, masses and joints.
+  /// Reads the bones of the model with their hit shapes, none for a rigid one. Their surfaces, masses and joints are
+  /// those of the rig ([`Self::with_rig`]), since a glTF file does not tell them.
   ///
   /// # Errors
   ///
@@ -121,6 +129,12 @@ impl<'a> GltfModelImport<'a> {
 
     for placed in self.nodes.iter().filter(|it| self.is_hit_shape(it)) {
       self.read_shape(placed, &mut skeleton)?;
+    }
+
+    for described in self.rig.iter().flat_map(|it| &it.bones) {
+      if let Some(bone) = skeleton.find_bone(&described.name) {
+        RigBoneReader::read(described, &mut skeleton.bones[bone]);
+      }
     }
 
     Ok(skeleton)

@@ -1,6 +1,7 @@
 use xrf_collections::{BTreeSet, HashSet};
 use xrf_error::XrfResult;
 use xrf_gltf::{Document, GltfFile, Node};
+use xrf_model_definition::HitShapeKind;
 
 use crate::model_file::ModelFile;
 
@@ -43,6 +44,23 @@ impl<'a> CheckedModel<'a> {
 
   pub(crate) fn is_bone(&self, node: &Node<'_>) -> bool {
     self.bones.contains(&node.index())
+  }
+
+  /// Returns the names of the bones that a hit shape is on.
+  pub(crate) fn list_struck_bones(&self) -> BTreeSet<&str> {
+    self
+      .get_document()
+      .nodes()
+      .filter(|it| {
+        self.is_bone(it)
+          && it.children().any(|it| {
+            it.mesh().is_some()
+              && it.name().is_some_and(|it| it.starts_with(HitShapeKind::PREFIX))
+              && !self.is_bone(&it)
+          })
+      })
+      .filter_map(|it| it.name())
+      .collect()
   }
 
   /// Returns the names of the bones.

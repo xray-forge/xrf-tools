@@ -72,6 +72,16 @@ fn slides_along_z_as_far_as_the_author_set() {
 }
 
 #[test]
+fn holds_an_axis_whose_greatest_limit_comes_first() {
+  let ranges: [(f32, f32); 3] = [(0.5, -0.5), (0.0, FRAC_PI_2), (0.0, 0.0)];
+  let ball: Option<RigJoint> = JointReader::read(&joint(SkeletonJointKind::Joint, ranges));
+  let slider: Option<RigJoint> = JointReader::read(&joint(SkeletonJointKind::Slider, ranges));
+
+  assert_eq!(ball.map(|it| it.angular_limits), Some([None, limit(-90.0, 0.0), None]));
+  assert_eq!(slider.map(|it| it.linear_limit_z), Some(None));
+}
+
+#[test]
 fn leaves_out_what_a_joint_does_not_use() {
   let mut rigid: OgfJointIkData = joint(SkeletonJointKind::Rigid, [(-1.0, 1.0); 3]);
 

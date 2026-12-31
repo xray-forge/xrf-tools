@@ -81,15 +81,16 @@ impl JointReader {
   }
 
   fn read_slide(limit: &SkeletonJointLimit) -> Option<JointLimit> {
-    (limit.min != 0.0 || limit.max != 0.0).then_some(JointLimit {
+    Some(JointLimit {
       minimum: -limit.max,
       maximum: -limit.min,
     })
+    .filter(|it| (it.minimum != 0.0 || it.maximum != 0.0) && it.minimum <= it.maximum)
   }
 
-  /// Creates a limit from radians, or `None` for one that holds the axis still.
+  /// Creates a limit from radians, or `None` for one that holds the axis still, as one with the greatest first does.
   fn read_turn(minimum: f32, maximum: f32) -> Option<JointLimit> {
-    if minimum == 0.0 && maximum == 0.0 {
+    if minimum == 0.0 && maximum == 0.0 || minimum > maximum {
       None
     } else if maximum - minimum >= TAU - Self::TURN_TOLERANCE {
       Some(Self::FREE)

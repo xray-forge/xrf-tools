@@ -14,6 +14,12 @@ pub(crate) enum ModelRule {
   /// A definition file is where the game does not look for one.
   UnreadDefinition,
   MissingBone,
+  /// A rig does not list a bone that has a hit shape.
+  UnlistedBone,
+  /// Two masks of a rig have one bone.
+  SharedBone,
+  /// A limit of a joint has its greatest value first.
+  JointLimit,
   /// A definition puts in a material that names no texture.
   UnknownMaterial,
   /// A definition replaces a material that its file does not have.
@@ -74,6 +80,7 @@ impl ModelRule {
       | Self::RefusedModel
       | Self::MissingSource
       | Self::MissingBone
+      | Self::JointLimit
       | Self::UnknownMaterial
       | Self::MissingMaterial
       | Self::ForeignClip
@@ -83,6 +90,8 @@ impl ModelRule {
       | Self::UnreadableImage => true,
       Self::Undescribed
       | Self::UnreadDefinition
+      | Self::UnlistedBone
+      | Self::SharedBone
       | Self::MissingTexture
       | Self::EmbeddedImage
       | Self::UnusedImage
@@ -102,6 +111,9 @@ impl ModelRule {
       Self::Undescribed => "model.undescribed",
       Self::UnreadDefinition => "model.unread-definition",
       Self::MissingBone => "model.missing-bone",
+      Self::UnlistedBone => "model.unlisted-bone",
+      Self::SharedBone => "model.shared-bone",
+      Self::JointLimit => "model.joint-limit",
       Self::UnknownMaterial => "model.unknown-material",
       Self::MissingMaterial => "model.missing-material",
       Self::MissingTexture => "model.missing-texture",

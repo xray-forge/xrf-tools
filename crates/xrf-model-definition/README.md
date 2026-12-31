@@ -69,6 +69,10 @@ assert!(text.into_string().starts_with("[clip_set.human.walk]\n"));
   head.joint = { kind = ball, angular_limit_x = [-30, 40], angular_limit_y = [-20, 20], friction = 5 }
   ```
 
+  A bone without a joint does not move against the one above, and falls with it. A limit has its least value first. A
+  rig can name only a bone of letters, digits, `_` and `-`, in lower case, so call one `hand_l` in Blender and not
+  `hand.L`.
+
 - **`clip_set`**: the clips of one glTF file. The set's fields hold for every clip, and a clip is written only where
   it differs.
 
@@ -105,8 +109,10 @@ A `ModelSource` also names the rig and the clip sets of the model. `ModelDefinit
 as `ClipSetSource`, each once: in the order the model names them, and within a group by name.
 `ClipSetSource::find_clip` tells how one clip of the file plays, by its name there. A clip that the text does not
 describe plays as its set says, and one without the set's `prefix` is not of the set. Of several
-sets of one file, the one with the longest prefix that fits has the clip. `ModelDefinitions::get_masks` returns the
-masks of a rig.
+sets of one file, the one with the longest prefix that fits has the clip.
+
+`ModelDefinitions::get_rig` returns a rig as a `RigDefinition`, which is also what writes one. A value that the schemas
+refuse is as if it were left out.
 
 A model that the schemas refuse is reported, and still there when its `source` reads.
 
@@ -114,7 +120,7 @@ A model that the schemas refuse is reported, and still there when its `source` r
 
 The schemas check one definition at a time, and that a rig or a model it names is there. They do not check a name in
 `clip_sets`, `mask` or `layer_bone`, nor whether the glTF file has the bones, the clips and the materials that the text
-names. `xrf-cli model verify` does.
+names, or whether two masks of a rig share a bone. `xrf-cli model verify` does.
 
 `HitShapeKind` holds the names of the hit shapes in a glTF file, which the importer writes and the check reads.
 

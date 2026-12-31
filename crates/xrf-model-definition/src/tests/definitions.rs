@@ -7,7 +7,7 @@ use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayLookupScope, XraySearch, XrayVfs};
 
 use crate::model::{MaterialRemap, ModelDefinitions, ModelName, ModelSource};
-use crate::rig::RigMask;
+use crate::rig::{RigBone, RigDefinition, RigMask};
 
 const GUARD: &str = "[model.actors.guard]\nsource = models\\actors\\guard.glb\n\n\
                      [model.actors.medic]\nsource = \"models\\actors\\guard.glb\"\n\
@@ -146,8 +146,11 @@ fn tells_what_a_model_is_drawn_from_by_the_place_it_would_have() {
     Some("models\\actors\\captain.glb")
   );
   assert_eq!(definitions.get("actors.captain"), None);
+
+  let rig: &RigDefinition = definitions.get_rig("actor").expect("the rig is declared");
+
   assert_eq!(
-    definitions.get_masks("actor"),
+    rig.masks,
     [
       RigMask {
         name: String::from("arms"),
@@ -159,7 +162,15 @@ fn tells_what_a_model_is_drawn_from_by_the_place_it_would_have() {
       },
     ]
   );
-  assert!(definitions.get_masks("nobody").is_empty());
+  assert_eq!(
+    rig.bones,
+    [RigBone {
+      name: String::from("hip"),
+      mass: 4.0,
+      ..RigBone::default()
+    }]
+  );
+  assert_eq!(definitions.get_rig("nobody"), None);
 }
 
 #[test]

@@ -9,19 +9,24 @@ use crate::write::definition_text::DefinitionText;
 
 /// Lists what the schemas say against `text`.
 pub(crate) fn check(text: DefinitionText) -> Vec<String> {
+  read_tree(text.into_string()).1
+}
+
+/// Reads `text`, and lists what the schemas say against it.
+pub(crate) fn read_tree(text: String) -> (DefinitionTree, Vec<String>) {
   let schemas: LtxSchemaSet = ModelSchemas::create();
   let mut issues: DefinitionIssues = DefinitionIssues::default();
   let layer: DefinitionLayer = DefinitionLayer {
     files: vec![DefinitionSource {
       path: String::from("model.ltx"),
-      bytes: text.into_string().into_bytes(),
+      bytes: text.into_bytes(),
     }],
   };
   let mut tree: DefinitionTree = DefinitionTree::read(&[layer], &DefinitionKindParts::from(&schemas), &mut issues);
 
   DefinitionTreeChecker::check(&mut tree, &schemas, &mut issues);
 
-  issues.iter().map(ToString::to_string).collect()
+  (tree, issues.iter().map(ToString::to_string).collect())
 }
 
 /// Creates a clip that plays once at speed 1.

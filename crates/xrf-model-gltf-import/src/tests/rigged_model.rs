@@ -4,7 +4,8 @@ use xrf_gltf::json::{Index, Node};
 use xrf_gltf::{GltfContent, GltfFile, GltfFormat};
 use xrf_math::{Cylinder, Obb, Sphere, Vector3d};
 use xrf_mesh::{Mesh, MeshSkin};
-use xrf_skeleton::{HitShape, Skeleton};
+use xrf_model_definition::{JointLimit as RigLimit, RigBone, RigDefinition, RigJoint, RigJointKind};
+use xrf_skeleton::{Bone, BoneJoint, HitShape, JointLimit, Skeleton};
 
 use crate::GltfModelImport;
 use crate::fixtures::{GltfPartFixture, GltfRiggedFixture};
@@ -56,6 +57,103 @@ fn reads_the_bones_of_a_model_and_what_they_move() -> XrfResult {
     })
   );
   assert_eq!(meshes[0].positions[1], [-2.0, 0.0, 0.0]);
+
+  Ok(())
+}
+
+#[test]
+fn takes_what_the_file_does_not_tell_of_a_bone_from_its_rig() -> XrfResult {
+  let file: GltfFile = create_file(|builder| GltfRiggedFixture::default().push_into(builder))?;
+  let rig: RigDefinition = RigDefinition {
+    bones: vec![
+      RigBone {
+        name: String::from("tail"),
+        mass: 1.0,
+        ..RigBone::default()
+      },
+      RigBone {
+        name: String::from("Lid"),
+        surface: Some(String::from("objects\\metal")),
+        mass: 7.0,
+        ignores_rays: true,
+        ignores_physics: true,
+        joint: RigJoint {
+          kind: RigJointKind::Ball,
+          angular_limits: [Some((-10.0, 90.0)), Some((-10.0, 90.0)), None]
+            .map(|it| it.map(|(minimum, maximum)| RigLimit { minimum, maximum })),
+          ..RigJoint::default()
+        },
+        ..RigBone::default()
+      },
+    ],
+    masks: Vec::new(),
+  };
+  let bare: Skeleton = GltfModelImport::new(&file)?.read_skeleton()?;
+  let skeleton: Skeleton = GltfModelImport::new(&file)?.with_rig(Some(&rig)).read_skeleton()?;
+  let [least, most] = [10.0_f32, 90.0].map(f32::to_radians);
+
+  assert_eq!(skeleton.bones[0], bare.bones[0]);
+  assert_eq!(
+    skeleton.bones[1],
+    Bone {
+      surface: String::from("objects\\metal"),
+      mass: 7.0,
+      ignores_rays: true,
+      ignores_physics: true,
+      joint: Some(BoneJoint {
+        limits: [
+          JointLimit {
+            minimum: -least,
+            maximum: most,
+          },
+          // The mirror turns it the other way round.
+          JointLimit {
+            minimum: -most,
+            maximum: least,
+          },
+          JointLimit::default(),
+        ],
+      }),
+      ..bare.bones[1].clone()
+    }
+  );
+
+  Ok(())
+}
+
+#[test]
+fn a_joint_of_each_kind_turns_about_the_axes_that_it_leaves_free() -> XrfResult {
+  let file: GltfFile = create_file(|builder| GltfRiggedFixture::default().push_into(builder))?;
+  let list_turns = |kind: RigJointKind| -> XrfResult<Option<[f32; 3]>> {
+    let rig: RigDefinition = RigDefinition {
+      bones: vec![RigBone {
+        name: String::from("lid"),
+        joint: RigJoint {
+          kind,
+          angular_limits: [Some(RigLimit {
+            minimum: 0.0,
+            maximum: 90.0,
+          }); 3],
+          ..RigJoint::default()
+        },
+        ..RigBone::default()
+      }],
+      masks: Vec::new(),
+    };
+    let skeleton: Skeleton = GltfModelImport::new(&file)?.with_rig(Some(&rig)).read_skeleton()?;
+
+    Ok(skeleton.bones[1].joint.as_ref().map(|it| {
+      it.limits
+        .each_ref()
+        .map(|it| (it.maximum - it.minimum).to_degrees().round())
+    }))
+  };
+
+  assert_eq!(list_turns(RigJointKind::Rigid)?, None);
+  assert_eq!(list_turns(RigJointKind::Ball)?, Some([90.0; 3]));
+  assert_eq!(list_turns(RigJointKind::Wheel)?, Some([90.0, 0.0, 360.0]));
+  assert_eq!(list_turns(RigJointKind::Slider)?, Some([0.0, 0.0, 90.0]));
+  assert_eq!(list_turns(RigJointKind::Free)?, Some([360.0; 3]));
 
   Ok(())
 }

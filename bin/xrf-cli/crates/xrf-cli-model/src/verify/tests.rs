@@ -294,6 +294,124 @@ fn finds_a_mask_that_a_model_without_a_rig_would_move() -> XrfResult {
 }
 
 #[test]
+fn finds_a_bone_with_a_hit_shape_that_the_rig_does_not_list() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/unlisted")?;
+
+  // Another case is the same name.
+  tree.edit(ModelTreeFixture::MODEL, |document, _| {
+    ModelTreeFixture::find_node(document, "bip01_bone_02")["name"] = json!("Bip01_Bone_02");
+  })?;
+  assert_eq!(verify(&tree, ""), []);
+
+  tree.edit_text(ModelTreeFixture::RIG_TEXT, ", bip01_bone_02]", "]")?;
+  tree.edit_text(
+    ModelTreeFixture::RIG_TEXT,
+    "bip01_bone_02 = { surface = default, mass = 0 }\nbip01_bone_02.joint.kind = free\n",
+    "",
+  )?;
+
+  let found: Vec<Found> = verify(&tree, "");
+
+  assert_eq!(list_rules(&found), ["model.unlisted-bone"]);
+  assert!(found[0].message.contains("the bones Bip01_Bone_02,"), "{found:?}");
+
+  Ok(())
+}
+
+#[test]
+fn finds_what_the_lines_of_a_rig_say_against_each_other() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/rig")?;
+
+  tree.edit_text(
+    ModelTreeFixture::RIG_TEXT,
+    "legs = [",
+    "arms = [Bip01_Bone_01]\nlegs = [",
+  )?;
+  tree.edit_text(
+    ModelTreeFixture::RIG_TEXT,
+    ".bones]\n",
+    ".bones]\nbip01_bone_01.joint.angular_limit_y = [40, -10]\n",
+  )?;
+
+  // Another case is the same bone, for a mask that is alone too.
+
+  let found: Vec<Found> = verify(&tree, "");
+
+  assert_eq!(list_rules(&found), ["model.joint-limit", "model.shared-bone"]);
+  assert!(
+    found[0].message.contains("bip01_bone_01.joint.angular_limit_y"),
+    "{found:?}"
+  );
+  assert!(
+    found[1]
+      .message
+      .contains("masks.torso: the mask arms has the bones bip01_bone_01 too"),
+    "{found:?}"
+  );
+  assert!(
+    found
+      .iter()
+      .all(|it| it.subject.starts_with(ModelTreeFixture::RIG_TEXT)),
+    "{found:?}"
+  );
+
+  Ok(())
+}
+
+#[test]
+fn leaves_a_limit_that_is_no_number_to_the_schema() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/rig-number")?;
+
+  tree.edit_text(
+    ModelTreeFixture::RIG_TEXT,
+    ".bones]\n",
+    ".bones]\nbip01_bone_01.joint.angular_limit_y = [0, nan]\n",
+  )?;
+
+  let found: Vec<Found> = verify(&tree, "");
+
+  assert_eq!(found.len(), 1, "{found:?}");
+  assert_ne!(list_rules(&found), ["model.joint-limit"]);
+
+  Ok(())
+}
+
+#[test]
+fn finds_a_bone_that_a_mod_puts_into_a_second_mask() -> XrfResult {
+  let game: ModelTreeFixture = ModelTreeFixture::create("model-verify/shared-game")?;
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/shared-mod")?;
+
+  xrf_fs::remove_file(tree.root.join(ModelTreeFixture::MODEL_TEXT))?;
+  xrf_fs::remove_file(tree.root.join(ModelTreeFixture::CLIPS_TEXT))?;
+
+  // The game's masks come after it by name.
+  let text: String = xrf_fs::read_to_string(tree.root.join(ModelTreeFixture::RIG_TEXT))?;
+  let masks: &str = text
+    .lines()
+    .find(|it| it.ends_with(".masks]"))
+    .expect("the rig has masks");
+
+  xrf_fs::write(
+    tree.root.join("definitions/models/patch.ltx"),
+    format!("!{masks}\narms = [bip01_bone_01]\n"),
+  )?;
+  xrf_fs::remove_file(tree.root.join(ModelTreeFixture::RIG_TEXT))?;
+
+  let found: Vec<Found> = verify_over(&tree, "", &[&game]);
+
+  assert_eq!(list_rules(&found), ["model.shared-bone"]);
+  assert_eq!(found[0].subject, "definitions/models/patch.ltx:2");
+  assert!(
+    found[0]
+      .message
+      .contains("masks.arms: the mask torso has the bones bip01_bone_01 too"),
+    "{found:?}"
+  );
+
+  Ok(())
+}
+
+#[test]
 fn finds_clips_and_bones_that_the_text_names_and_the_file_has_not() -> XrfResult {
   let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/text")?;
 

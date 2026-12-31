@@ -16,16 +16,14 @@ use crate::clip_set::clip_set_source::ClipSetSource;
 use crate::model::model_definition::ModelDefinition;
 use crate::model::model_source::ModelSource;
 use crate::rig::rig_definition::RigDefinition;
-use crate::rig::rig_mask::RigMask;
 use crate::schema::ModelSchemas;
 
-/// Models that the definition files of a game declare, with the clip sets and the masks they play.
+/// Models that the definition files of a game declare, with their rigs and the clip sets they play.
 #[derive(Clone, Debug, Default)]
 pub struct ModelDefinitions {
   sources: BTreeMap<String, ModelSource>,
   clip_sets: BTreeMap<String, ClipSetSource>,
-  /// Masks of each rig.
-  masks: BTreeMap<String, Vec<RigMask>>,
+  rigs: BTreeMap<String, RigDefinition>,
 }
 
 impl ModelDefinitions {
@@ -83,9 +81,9 @@ impl ModelDefinitions {
         .list_kind(ClipSetDefinition::KIND)
         .filter_map(|(name, entry)| Some((String::from(name), ClipSetSource::read(name, entry)?)))
         .collect(),
-      masks: tree
+      rigs: tree
         .list_kind(RigDefinition::KIND)
-        .map(|(name, entry)| (String::from(name), RigMask::read_list(entry)))
+        .map(|(name, entry)| (String::from(name), RigDefinition::read(entry)))
         .collect(),
     };
 
@@ -170,8 +168,8 @@ impl ModelDefinitions {
       .collect()
   }
 
-  /// Returns the masks of the rig called `name`, none for one that is not declared.
-  pub fn get_masks(&self, name: &str) -> &[RigMask] {
-    self.masks.get(name).map(Vec::as_slice).unwrap_or_default()
+  /// Returns the rig called `name`.
+  pub fn get_rig(&self, name: &str) -> Option<&RigDefinition> {
+    self.rigs.get(name)
   }
 }

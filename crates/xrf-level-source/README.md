@@ -34,10 +34,10 @@ changes.
   other materials. A higher root replaces it by a file of the visual's name, but for the definition's own `source`,
   which stays under it. An authored model with bones plays the clips of the clip sets that its definition names, and
   before them those of its own file, unless a set is of that file. Of two clips of one name the first plays. Models
-  share the clips of a file that their sets have in common. A set of another file that does not read is logged and left out. A picture
-  that the model brings for a material is drawn in place of the material's texture. A model that does not read is
-  refused whole: a box half a metre wide is drawn for it, `SpawnVisual::refusal` tells why, and a prop without bones
-  collides as that box.
+  share the clips of a file that their sets have in common. A set of another file that does not read is logged and left
+  out. The bones have the surfaces, masses and joints of the rig that the definition names. A picture that the model
+  brings for a material is drawn in place of the material's texture. A model that does not read is refused whole: a box
+  half a metre wide is drawn for it, `SpawnVisual::refusal` tells why, and a prop without bones collides as that box.
 - `report`: log messages for reading levels (`LevelReport`).
 
 ## Errors

@@ -26,7 +26,12 @@ colour, in the order of the nodes:
   the nodes above is taken off.
 - Its hit shape is the node on it named `hit_box_`, `hit_sphere_` or `hit_cylinder_`, as large as that node's mesh. The
   mesh has to be of that form still, within a hundredth of its size.
-- Its surface, mass and joint are not in the file, so they are left as `Bone::new` has them.
+- Its surface, mass and joint, and whether rays and physics pass it over, are not in the file. They are those of the
+  rig given by `GltfModelImport::with_rig`, by the bone's name in any case. A bone that the rig does not name has no
+  surface and no mass, and is welded to the one above.
+- A joint turns as its kind says: a ball within its limits, a wheel freely about Z and within the limit of X, a slider
+  within the limit of Z, and a free one every way. The slide of a slider, the friction and strength of a joint, the
+  centre of a mass, and what fog does are not read yet.
 
 `GltfClipImport::read` returns the clips of a file, of a model or of nothing but its bones, as a `ClipSetSource` of
 [xrf-model-definition](../xrf-model-definition/README.md) describes them:

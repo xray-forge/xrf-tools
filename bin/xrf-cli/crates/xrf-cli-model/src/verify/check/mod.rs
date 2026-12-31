@@ -8,6 +8,7 @@ pub(crate) mod material_check;
 pub(crate) mod name_list;
 pub(crate) mod refusal_check;
 pub(crate) mod remap_check;
+pub(crate) mod rig_check;
 pub(crate) mod scoped_lines;
 pub(crate) mod skeleton_check;
 pub(crate) mod uneven_clips;

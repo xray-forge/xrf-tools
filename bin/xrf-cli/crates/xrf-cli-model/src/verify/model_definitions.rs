@@ -18,6 +18,7 @@ use crate::model_file::ModelFile;
 use crate::verify::check::clip_set_players::ClipSetPlayers;
 use crate::verify::check::clip_set_use::ClipSetUse;
 use crate::verify::check::name_list::NameList;
+use crate::verify::check::rig_check::RigCheck;
 use crate::verify::check::scoped_lines::ScopedLines;
 use crate::verify::definition_scope::DefinitionScope;
 use crate::verify::model_definition_file::ModelDefinitionFile;
@@ -228,7 +229,7 @@ impl ModelDefinitions {
     self
       .list_sources(ModelDefinition::KIND, place)
       .filter_map(|(_, entry)| self.find_rig(entry))
-      .map(|(name, rig)| (name, rig.list_names("bones")))
+      .map(|(name, rig)| (name, rig.list_names(RigDefinition::BONES)))
       .collect()
   }
 
@@ -294,7 +295,12 @@ impl ModelDefinitions {
     }
 
     for (name, entry) in self.tree.list_kind(RigDefinition::KIND) {
-      Self::check_mask_bones(&Self::create_key(RigDefinition::KIND, name), entry, scope, findings);
+      RigCheck {
+        key: &Self::create_key(RigDefinition::KIND, name),
+        entry,
+        scope,
+      }
+      .check(findings);
     }
   }
 
@@ -393,7 +399,7 @@ impl ModelDefinitions {
 
       let missing: Vec<String> = masks
         .iter()
-        .filter(|mask| !rig.is_some_and(|(_, it)| it.holds(&format!("masks.{mask}"))))
+        .filter(|mask| !rig.is_some_and(|(_, it)| it.holds(&format!("{}.{mask}", RigDefinition::MASKS))))
         .map(|it| String::from(*it))
         .collect();
 
@@ -415,35 +421,5 @@ impl ModelDefinitions {
   /// Lists the lines of a definition: its header, and its fields, which a patch may write in another file.
   pub(crate) fn list_lines(entry: &DefinitionEntry) -> impl Iterator<Item = &DefinitionLocation> {
     std::iter::once(entry.get_location()).chain(entry.list_fields().map(|(_, field)| &field.location))
-  }
-
-  /// Reports bones in the masks of the rig `key` that the rig does not list.
-  fn check_mask_bones(
-    key: &DefinitionKey,
-    entry: &DefinitionEntry,
-    scope: &DefinitionScope<'_>,
-    findings: &mut Vec<Finding>,
-  ) {
-    for (mask, field) in entry
-      .list_under("masks")
-      .filter(|(_, it)| scope.covers(key, &it.location.file))
-    {
-      let missing: Vec<String> = field
-        .value
-        .to_items()
-        .iter()
-        .flat_map(|it| it.iter())
-        .map(ToString::to_string)
-        .filter(|it| !entry.holds(&format!("bones.{it}")))
-        .collect();
-
-      if !missing.is_empty() {
-        findings.push(Self::locate(
-          ModelRule::MissingBone,
-          &field.location,
-          format!("[{key}] masks.{mask}: the rig lists no bones {}", NameList(&missing)),
-        ));
-      }
-    }
   }
 }

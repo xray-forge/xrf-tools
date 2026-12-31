@@ -1,6 +1,8 @@
+use xrf_definition::DefinitionEntry;
 use xrf_ltx::LtxValueField;
 use xrf_ltx_schema::{LtxSchema, LtxSchemaBounds, LtxSchemaField, LtxSchemaPresence, LtxSchemaScalar, LtxSchemaType};
 
+use crate::rig::rig_definition::RigDefinition;
 use crate::rig::rig_joint::RigJoint;
 use crate::schema::part_schema::PartSchema;
 use crate::schema::schema_field::SchemaField;
@@ -75,6 +77,35 @@ impl RigBone {
         "Joint to its parent.",
       )
       .build()
+  }
+
+  /// Reads the bone that `rig` calls `name`. What the schema refuses is as when it is left out.
+  pub(crate) fn read(rig: &DefinitionEntry, name: &str) -> Self {
+    let locate = |field: &str| format!("{}.{name}.{field}", RigDefinition::BONES);
+    let read_number = |text: &str| text.parse().ok().filter(|it: &f32| it.is_finite());
+    let is_set = |field: &str| rig.get_text(&locate(field)) == Some("true");
+
+    Self {
+      name: String::from(name),
+      surface: rig.get_text(&locate("surface")).map(String::from),
+      mass: rig
+        .get_text(&locate("mass"))
+        .and_then(read_number)
+        .filter(|it| *it >= 0.0)
+        .unwrap_or_default(),
+      center_of_mass: rig
+        .list_texts(&locate("center_of_mass"))
+        .iter()
+        .map(|it| read_number(it))
+        .collect::<Option<Vec<f32>>>()
+        .and_then(|it| it.try_into().ok())
+        .unwrap_or_default(),
+      ignores_rays: is_set("ignores_rays"),
+      ignores_physics: is_set("ignores_physics"),
+      ignores_fog: is_set("ignores_fog"),
+      is_removed_on_break: is_set("removed_on_break"),
+      joint: RigJoint::read(rig, &locate("joint")),
+    }
   }
 
   /// Lists the fields of the bone that are not at their defaults, without its joint.

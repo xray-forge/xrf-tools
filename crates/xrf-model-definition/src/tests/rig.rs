@@ -1,5 +1,5 @@
 use crate::rig::{JointLimit, RigBone, RigDefinition, RigJoint, RigJointKind, RigMask};
-use crate::tests::fixtures::check;
+use crate::tests::fixtures::read_tree;
 use crate::write::definition_text::DefinitionText;
 
 #[test]
@@ -59,7 +59,12 @@ glass = { mass = 1, removed_on_break = true }
 glass.joint = { break_force = 100, break_torque = 500 }
 "
   );
-  assert_eq!(check(text), Vec::<String>::new());
+
+  let (tree, issues) = read_tree(text.into_string());
+  let (_, entry) = tree.list_kind(RigDefinition::KIND).next().expect("the rig is written");
+
+  assert_eq!(issues, Vec::<String>::new());
+  assert_eq!(RigDefinition::read(entry), rig);
 }
 
 #[test]
@@ -93,5 +98,38 @@ fn every_kind_of_joint_is_one_the_schema_knows() {
 
   rig.write("door", &mut text);
 
-  assert_eq!(check(text), Vec::<String>::new());
+  let (tree, issues) = read_tree(text.into_string());
+  let (_, entry) = tree.list_kind(RigDefinition::KIND).next().expect("the rig is written");
+
+  assert_eq!(issues, Vec::<String>::new());
+  assert_eq!(RigDefinition::read(entry), rig);
+}
+
+#[test]
+fn what_the_schema_refuses_of_a_bone_is_as_if_it_were_left_out() {
+  let (tree, _) = read_tree(String::from(
+    "[rig.human.bones]\nknee = { mass = -4, center_of_mass = [1, 2], ignores_rays = perhaps }\n\
+     knee.joint = { kind = elbow, angular_limit_x = [10, -10], angular_limit_y = [0, nan], \
+     angular_limit_z = [0, 5], friction = inf }\n",
+  ));
+  let (_, entry) = tree.list_kind(RigDefinition::KIND).next().expect("the rig is written");
+
+  assert_eq!(
+    RigDefinition::read(entry).bones,
+    [RigBone {
+      name: String::from("knee"),
+      joint: RigJoint {
+        angular_limits: [
+          None,
+          None,
+          Some(JointLimit {
+            minimum: 0.0,
+            maximum: 5.0,
+          }),
+        ],
+        ..RigJoint::default()
+      },
+      ..RigBone::default()
+    }]
+  );
 }

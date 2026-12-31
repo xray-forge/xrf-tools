@@ -30,7 +30,9 @@ impl AuthoredModel {
   pub(crate) fn read(authored: &AuthoredFile, clips: &AuthoredClips<'_>) -> XrfResult<Self> {
     let source: GltfModelSource<'_> = GltfModelSource::new(clips.search, &authored.path)?;
     let file: GltfFile = source.read()?;
-    let model: GltfModelImport<'_> = GltfModelImport::new(&file)?.with_material_remaps(&authored.material_remaps);
+    let model: GltfModelImport<'_> = GltfModelImport::new(&file)?
+      .with_material_remaps(&authored.material_remaps)
+      .with_rig(clips.find_rig(authored));
     let parts: Vec<ModelPart> = model.read_parts()?;
     let images: Vec<Option<ModelImageReference>> = parts
       .iter()
@@ -68,7 +70,9 @@ impl AuthoredModel {
   /// Returns an error when the file does not read, or a bone, a hit shape or a clip in it is refused.
   pub(crate) fn read_skeleton(authored: &AuthoredFile, clips: &AuthoredClips<'_>) -> XrfResult<AnimatedSkeleton> {
     let file: GltfFile = GltfModelSource::new(clips.search, &authored.path)?.read()?;
-    let skeleton: Skeleton = GltfModelImport::new(&file)?.read_skeleton()?;
+    let skeleton: Skeleton = GltfModelImport::new(&file)?
+      .with_rig(clips.find_rig(authored))
+      .read_skeleton()?;
 
     clips.animate(authored, file, skeleton)
   }
