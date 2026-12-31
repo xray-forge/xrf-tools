@@ -23,7 +23,7 @@ impl VisualUserData {
   const TEXT_FILE: &'static str = "xrf_visual_user_data.ltx";
 
   /// Directory of the visuals, beside the configs that a project is narrowed to.
-  const MESHES_DIRECTORY: &'static str = "meshes";
+  pub(crate) const MESHES_DIRECTORY: &'static str = "meshes";
 
   /// Reads the user data of every visual in the meshes directory of the tree of `project`, in the order of their paths.
   /// One without any is left out.

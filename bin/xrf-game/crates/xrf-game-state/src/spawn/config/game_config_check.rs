@@ -21,8 +21,8 @@ impl GameConfigCheck {
   /// Section of the player's creature in the games of X-Ray.
   const ACTOR_SECTION: &'static str = "actor";
 
-  /// Checks the weapons, with their hands' model read through `skeletons`, the custom data files of the entities of
-  /// `definitions`, and the actors that new games are played as.
+  /// Checks the weapons, with the models of the hands and of each weapon read through `skeletons`, the custom data
+  /// files of the entities of `definitions`, and the actors that new games are played as.
   pub fn run_all(
     configs: &dyn ConfigSource,
     skeletons: &dyn SkeletonSource,
@@ -30,7 +30,7 @@ impl GameConfigCheck {
   ) -> Vec<Self> {
     vec![
       Self::run("weapons", |issues| {
-        GameWeaponConfigs::read(configs, &definitions.weapons, Self::ACTOR_SECTION, skeletons, issues);
+        GameWeaponConfigs::check(configs, &definitions.weapons, Self::ACTOR_SECTION, skeletons, issues);
       }),
       Self::run("entities", |issues| {
         definitions.entities.check_custom_data(configs, issues);

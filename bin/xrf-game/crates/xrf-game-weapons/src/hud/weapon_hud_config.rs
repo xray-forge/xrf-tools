@@ -14,7 +14,7 @@ use crate::hud::weapon_hud_placement::WeaponHudPlacement;
 /// First-person model of a weapon, its placement and its motions resolved against the hands.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct WeaponHudConfig {
-  /// First-person model of the weapon.
+  /// Name of the weapon's first-person model.
   pub visual: String,
   pub placement: WeaponHudPlacement,
   pub motions: HudMotions,
@@ -25,7 +25,7 @@ pub struct WeaponHudConfig {
 }
 
 impl WeaponHudConfig {
-  /// File name given to motion issues. The hands are read after the definitions, when their lines are no longer known.
+  /// File name given to issues of motions. Models are read after the definitions, when their lines are no longer known.
   const ISSUE_FILE: &'static str = "definitions";
 
   /// Creates the hud named `name` from its definition, with each motion timed by `hands`.
@@ -50,11 +50,22 @@ impl WeaponHudConfig {
     );
 
     Self {
-      visual: definition.visual.clone(),
+      visual: String::from(definition.get_model()),
       placement: definition.placement,
       motions,
       is_full_shot_motion: definition.is_full_shot_motion,
       fire_point: definition.fire_point.clone(),
+    }
+  }
+
+  /// Creates the warning `message` on the field `key` of the hud `name`.
+  pub fn create_warning(name: &str, key: String, message: String) -> ConfigIssue {
+    ConfigIssue {
+      file: String::from(Self::ISSUE_FILE),
+      section: Some(format!("weapon_hud.{name}")),
+      key: Some(key),
+      message,
+      severity: Severity::Warning,
     }
   }
 
@@ -82,11 +93,8 @@ impl WeaponHudConfig {
         };
 
         issues.push(ConfigIssue {
-          file: String::from(Self::ISSUE_FILE),
-          section: Some(format!("weapon_hud.{name}")),
-          key: Some(format!("{path}.{}.motion", given.action.get_name())),
-          message,
           severity,
+          ..Self::create_warning(name, format!("{path}.{}.motion", given.action.get_name()), message)
         });
       }
 

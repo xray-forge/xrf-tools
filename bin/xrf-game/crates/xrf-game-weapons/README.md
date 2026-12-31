@@ -106,6 +106,12 @@ armor_piercing = 0.65
 - `motions` has a field for each action. `motion` is the motion of the hands, and `item_motion` that of the weapon
   model, by default of the same name. `empty_motions` and `last_round_motions` hold the ones that differ with nothing
   loaded and with one round left, the last shot among them. An action of one of these goes before any of `motions`.
+- The two motions start together and each plays at its own length. The hands' one ends the action, so a weapon's motion
+  that is longer is cut. Where the model lacks the motion, it plays its `idle`, so write `item_motion = idle` for a
+  weapon that keeps still. `xrf-game validate-configs` tells of both, a frame's difference aside.
+- In a glTF file, a clip's name begins with the `prefix` of its `clip_set`, and the name here is without it. The clips
+  of a weapon and of its hands may so have one name here and two names in Blender, where both files can be open
+  together.
 - A reload that puts in one round alone, as into one of two barrels, plays `motions.reload_one` where the hud has it,
   and then the sound `reload_one`.
 - An `ammo` field left out does not change the shot.

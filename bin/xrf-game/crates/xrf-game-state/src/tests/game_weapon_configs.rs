@@ -141,6 +141,51 @@ fn reads_each_hud_motion_by_the_length_rate_end_and_marks_of_the_hands_clip() {
   );
 }
 
+/// The rifle's model is the hands' one, by the name with the extension left out, so it has their motions alone.
+#[test]
+fn a_check_reads_the_models_of_the_huds_and_a_new_game_only_the_hands() {
+  let configs: TextConfigSource = configs(&format!("{RIFLE}{}", hands_section()));
+  let read = |text: &str| -> Vec<String> {
+    let definitions: Arc<WeaponDefinitions> =
+      read_weapon_definitions(configs.get_system(), &format!("{RIFLE_DEFINITIONS}{text}"));
+    let mut issues: ConfigIssues = ConfigIssues::default();
+
+    GameWeaponConfigs::check(
+      &configs,
+      &definitions,
+      "actor",
+      &FixtureSkeletons::of_hands(),
+      &mut issues,
+    );
+    issues
+      .iter()
+      .filter(|issue| issue.section.as_deref() == Some("weapon_hud.wpn_ak74_hud"))
+      .map(ToString::to_string)
+      .collect()
+  };
+  let ours: String = HUD.replace("weapons\\wpn_ak74_hud", FixtureSkeletons::VISUAL);
+
+  assert_eq!(
+    read(&ours.replace("wpn_draw", "hand_draw")),
+    [
+      "definitions [weapon_hud.wpn_ak74_hud] motions.idle.item_motion: 'wpn_idle' is no motion of the weapon's model: \
+      the one before it stays"
+    ]
+  );
+  assert_eq!(
+    read(HUD),
+    [
+      "definitions [weapon_hud.wpn_ak74_hud] visual: 'weapons\\wpn_ak74_hud' plays no motion: Not found error: no \
+      skeleton for 'weapons\\wpn_ak74_hud'"
+    ]
+  );
+
+  let skeletons: FixtureSkeletons = FixtureSkeletons::of_hands();
+
+  read_hud(&configs, &skeletons);
+  assert_eq!(skeletons.count_reads(), 1);
+}
+
 #[test]
 fn draws_a_rifle_for_as_long_as_the_hands_clip_plays() {
   let configs: TextConfigSource = configs(&format!("{RIFLE}{}", hands_section()));

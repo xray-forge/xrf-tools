@@ -141,6 +141,35 @@ impl VisualMotions {
     names
   }
 
+  /// Returns the names of [`Self::list_names`] when every animation file is there to give its own.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a reference finds no animation file, or one that it finds cannot be read.
+  pub fn read_names(&self, search: &XraySearch, dependencies: &VisualDependencies) -> XrfResult<Vec<String>> {
+    for dependency in &dependencies.motions {
+      let assets: &[XrayAsset] = dependency.resolution.get_assets();
+
+      if assets.is_empty() {
+        return Err(XrfError::not_found(format!(
+          "Animations '{}' are not found",
+          dependency.reference
+        )));
+      }
+
+      for asset in assets {
+        Self::read_file(search, asset).map_err(|error| {
+          XrfError::invalid(format!(
+            "Animations '{}' cannot be read: {error}",
+            asset.get_logical_path()
+          ))
+        })?;
+      }
+    }
+
+    Ok(self.list_names(search, dependencies))
+  }
+
   /// Reads one motion by name with `read`, from the embedded motions first, then from the referenced files.
   ///
   /// `verb` names the action in error messages.

@@ -57,14 +57,8 @@ impl GamePlayerHud {
   /// Smallest range of a flash in metres, however far it has faded.
   const LEAST_FLASH_RANGE: f32 = 0.1;
 
-  /// Motion played when a weapon lacks the one of its state, as in `attachable_hud_item::anim_play`.
-  const ITEM_FALLBACK_MOTION: &'static str = "idle";
-
   /// Distance ahead of the eye at which a shot pushes the grass, in metres (`ShotPos` in `CWeapon::FireTrace`).
   const GRASS_SHOT_AHEAD: f32 = 1.5;
-
-  /// Extension a HUD section's visual may include, which model names omit.
-  const VISUAL_EXTENSION: &'static str = ".ogf";
 
   pub(crate) fn new(weapons: Arc<WeaponConfigs>, hands: GameHands) -> Self {
     Self {
@@ -132,9 +126,7 @@ impl GamePlayerHud {
 
   /// Returns the first-person model of a weapon.
   fn get_item_model(hud: &WeaponHudConfig) -> WorldObjectModel {
-    Self::get_model(Arc::from(
-      hud.visual.strip_suffix(Self::VISUAL_EXTENSION).unwrap_or(&hud.visual),
-    ))
+    Self::get_model(Arc::from(hud.visual.as_str()))
   }
 
   /// Returns the model of `visual`, which plays the weapon's motions.
@@ -407,7 +399,7 @@ impl GamePlayerHud {
 
     for (key, motion, fallback) in [
       (Self::HANDS_KEY, hands_motion, None),
-      (Self::ITEM_KEY, item_motion, Some(Self::ITEM_FALLBACK_MOTION)),
+      (Self::ITEM_KEY, item_motion, Some(HudMotion::ITEM_FALLBACK)),
     ] {
       cycles.push(WorldHostCycle {
         key: WorldObjectKey::new(key),

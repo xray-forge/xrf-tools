@@ -1,7 +1,7 @@
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
-use xrf_game_weapons::WeaponHudDefinition;
+use xrf_game_weapons::{HudMotion, WeaponHudDefinition};
 
 use crate::import::config_reader::ConfigReader;
 use crate::import::config_section::ConfigSection;
@@ -9,6 +9,7 @@ use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::weapon::firearm_class::FirearmClass;
+use crate::weapon::hud_model_motions::HudModelMotions;
 
 /// Import of one hud section, read as `hud_item_measures::load` and `player_hud_motion_container::load` do.
 pub(crate) struct WeaponHudImport<'a> {
@@ -17,11 +18,12 @@ pub(crate) struct WeaponHudImport<'a> {
   section: ConfigSection<'a>,
   /// Class of the firearm it draws.
   class: FirearmClass,
+  models: &'a HudModelMotions,
   hud: DefinitionWriter,
   notes: &'a mut Vec<DefinitionImportNote>,
 }
 
-impl WeaponHudImport<'_> {
+impl<'a> WeaponHudImport<'a> {
   /// File for huds, under a tree's `definitions`.
   const PATH: &'static str = "weapons/huds.ltx";
 
@@ -114,10 +116,12 @@ impl WeaponHudImport<'_> {
     ),
   ];
 
-  /// Reads the sections named in `huds`, each with the class of its firearm, in the config's order.
+  /// Reads the sections named in `huds`, each with the class of its firearm, in the config's order. `models` has the
+  /// motions of the models they name.
   pub(crate) fn read_all(
     config: &ConfigReader<'_>,
     huds: &BTreeMap<String, FirearmClass>,
+    models: &HudModelMotions,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> DefinitionText {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
@@ -138,6 +142,7 @@ impl WeaponHudImport<'_> {
           name,
           section,
           class: *class,
+          models,
           hud: DefinitionWriter::new::<WeaponHudDefinition>(),
           notes,
         }
@@ -156,10 +161,19 @@ impl WeaponHudImport<'_> {
   }
 
   fn read(mut self) -> WrittenDefinition {
-    match self.section.get("item_visual").filter(|visual| !visual.is_empty()) {
-      Some(visual) => self.hud.write("visual", visual),
+    match self.get_model() {
+      Some(visual) => {
+        self.hud.write("visual", visual);
+
+        if let Some(error) = self.models.find_error(visual) {
+          self.note(
+            HudModelMotions::MODEL_KEY,
+            format!("names a model whose motions do not all read ({error}), so none it lacks is written as `idle`"),
+          );
+        }
+      }
       None => self.note(
-        "item_visual",
+        HudModelMotions::MODEL_KEY,
         "is missing, so the game refuses it until its `visual` is written",
       ),
     }
@@ -183,6 +197,14 @@ impl WeaponHudImport<'_> {
     self.write_motions();
 
     self.hud.finish()
+  }
+
+  /// Returns the first-person model as the config names it.
+  fn get_model(&self) -> Option<&'a str> {
+    self
+      .section
+      .get(HudModelMotions::MODEL_KEY)
+      .filter(|model| !model.is_empty())
   }
 
   /// Writes the placement of the hands and the weapon, preferring the widescreen lines.
@@ -253,8 +275,8 @@ impl WeaponHudImport<'_> {
     }
   }
 
-  /// Writes the motion of `line` as `field`: the hands' motion, the weapon's when it differs, its speed and its early
-  /// end.
+  /// Writes the motion of `line` as `field`: the hands' motion, the weapon's when it plays another, its speed and its
+  /// early end. X-Ray plays the idle motion of a weapon without the hands' one, which the text then says.
   fn write_motion(&mut self, field: &str, key: &str, line: &str) {
     let items: Vec<&str> = line.split(',').map(str::trim).collect();
     let motion: &str = items.first().copied().unwrap_or_default();
@@ -267,7 +289,15 @@ impl WeaponHudImport<'_> {
 
     self.hud.write(&format!("{field}.motion"), motion);
 
-    if let Some(item_motion) = items.get(1).filter(|item| !item.is_empty() && **item != motion) {
+    let item_motion: Option<&str> = match items.get(1).filter(|item| !item.is_empty() && **item != motion) {
+      Some(item_motion) => Some(item_motion),
+      None => self
+        .get_model()
+        .filter(|model| self.models.is_idle_during(model, motion))
+        .map(|_| HudMotion::ITEM_FALLBACK),
+    };
+
+    if let Some(item_motion) = item_motion {
       self.hud.write(&format!("{field}.item_motion"), item_motion);
     }
 

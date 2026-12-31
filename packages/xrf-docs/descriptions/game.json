@@ -20912,7 +20912,7 @@
             },
             {
               "name": "item_motion",
-              "about": "Motion of the weapon model. Defaults to the name of the hands' motion.",
+              "about": "Motion of the weapon model. Defaults to the name of the hands' motion. A model that lacks it plays its `idle`.",
               "shape": "value",
               "value": {
                 "schema": {

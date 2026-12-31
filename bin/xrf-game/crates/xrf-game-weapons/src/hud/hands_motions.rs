@@ -39,26 +39,24 @@ impl HandsMotions {
     self.motions.is_empty()
   }
 
+  /// Returns the names that the variants of the motion `name` have, its own first.
+  pub fn list_variants(name: &str) -> impl Iterator<Item = String> {
+    std::iter::once(String::from(name)).chain((1..=Self::VARIANTS).map(move |index| format!("{name}{index}")))
+  }
+
   /// Returns the variants of `defined` the hands hold, as X-Ray's `player_hud_motion_container::load` finds them.
   ///
   /// The first is its motion, or `hand_idle_doun` where the hands lack it, followed by the numbered variants.
   pub fn resolve(&self, defined: &HudMotionDefinition) -> Vec<HudMotion> {
-    (0..=Self::VARIANTS)
-      .filter_map(|index| {
-        let name: String = if index == 0 {
-          defined.motion.clone()
-        } else {
-          format!("{}{index}", defined.motion)
-        };
-
-        match self.motions.get(&name) {
-          Some(motion) => Some((name, motion)),
-          None if index == 0 => self
-            .motions
-            .get(Self::FALLBACK_MOTION)
-            .map(|motion| (String::from(Self::FALLBACK_MOTION), motion)),
-          None => None,
-        }
+    Self::list_variants(&defined.motion)
+      .enumerate()
+      .filter_map(|(index, name)| match self.motions.get(&name) {
+        Some(motion) => Some((name, motion)),
+        None if index == 0 => self
+          .motions
+          .get(Self::FALLBACK_MOTION)
+          .map(|motion| (String::from(Self::FALLBACK_MOTION), motion)),
+        None => None,
       })
       .map(|(name, motion)| Self::time(defined, name, motion))
       .collect()

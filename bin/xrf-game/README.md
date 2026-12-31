@@ -185,7 +185,7 @@ settings or endpoint. Each line runs after the game has settled, for example `st
 every issue in one run. It checks in this order:
 
 1. `configs`: `system.ltx` resolves;
-2. `weapons`: the hands' motions and the actor's accuracy;
+2. `weapons`: the hands' motions, each weapon's motions paired with them, and the actor's accuracy;
 3. `entities`: the custom data files of the entities read;
 4. `new games`: the actors that new games are played as;
 5. `xray sections`: every section that X-Ray makes an object of has an entity, with an item or a creature where the
@@ -528,18 +528,18 @@ readout shows `Tick 4210 · paused` or `Tick 4203 · stepping to 4210`.
 `draw [kind] [on|off]` draws A-Life and level data into the view, without labels. All kinds start off and are never
 saved:
 
-| Kind          | Draws                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------ |
-| `squads`      | Squads (magenta with a member online, purple without), with a line to their smart.                           |
-| `smarts`      | Smart terrains as blue 15 m posts.                                                                           |
-| `switch`      | The A-Life online and offline distances around the actor (green and red rings).                              |
-| `graph`       | Game graph vertices and edges.                                                                               |
-| `volumes`     | Volumes within 150 m of the view, such as smart terrains and quest zones: light blue, lime while occupied.   |
-| `ladders`     | Ladder boxes in yellow, with their climbing side and points in white.                                        |
-| `paths`       | Ways of creatures sent somewhere: teal, orange making way, red blocked or failed.                            |
-| `falls`       | Fallen bodies: red falling, orange lying, white rising, grey dead; violet staggers. Falling items: red.      |
-| `projectiles` | Projectiles with a line of their next quarter second: red burning, yellow flying, grey lying.                |
-| `navigation`  | Walkable ground near the player: a colour a floor, red out of reach; thick walls, drops, connections.        |
+| Kind          | Draws                                                                                                      |
+| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `squads`      | Squads (magenta with a member online, purple without), with a line to their smart.                         |
+| `smarts`      | Smart terrains as blue 15 m posts.                                                                         |
+| `switch`      | The A-Life online and offline distances around the actor (green and red rings).                            |
+| `graph`       | Game graph vertices and edges.                                                                             |
+| `volumes`     | Volumes within 150 m of the view, such as smart terrains and quest zones: light blue, lime while occupied. |
+| `ladders`     | Ladder boxes in yellow, with their climbing side and points in white.                                      |
+| `paths`       | Ways of creatures sent somewhere: teal, orange making way, red blocked or failed.                          |
+| `falls`       | Fallen bodies: red falling, orange lying, white rising, grey dead; violet staggers. Falling items: red.    |
+| `projectiles` | Projectiles with a line of their next quarter second: red burning, yellow flying, grey lying.              |
+| `navigation`  | Walkable ground near the player: a colour a floor, red out of reach; thick walls, drops, connections.      |
 
 The status read lists the drawn kinds as `drawn`.
 

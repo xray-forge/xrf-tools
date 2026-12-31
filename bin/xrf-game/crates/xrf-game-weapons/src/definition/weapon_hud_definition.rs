@@ -25,3 +25,13 @@ pub struct WeaponHudDefinition {
   #[field(default = true)]
   pub is_full_shot_motion: bool,
 }
+
+impl WeaponHudDefinition {
+  /// Extension that `visual` may have, which the names of models leave out.
+  const MODEL_EXTENSION: &'static str = ".ogf";
+
+  /// Returns the name of the first-person model.
+  pub fn get_model(&self) -> &str {
+    self.visual.strip_suffix(Self::MODEL_EXTENSION).unwrap_or(&self.visual)
+  }
+}

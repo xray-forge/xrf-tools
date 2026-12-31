@@ -59,6 +59,7 @@ xrf-weapon = { workspace = true }
 uuid = { workspace = true }
 xrf-game-contract = { workspace = true, features = ["fixtures"] }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
+xrf-model-xray-import = { workspace = true, features = ["fixtures"] }
 xrf-sound-xray-import = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 

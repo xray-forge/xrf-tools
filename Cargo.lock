@@ -11254,6 +11254,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-ltx-project",
  "xrf-math",
+ "xrf-model-xray-import",
  "xrf-sound-definition",
  "xrf-sound-xray-import",
  "xrf-testing",

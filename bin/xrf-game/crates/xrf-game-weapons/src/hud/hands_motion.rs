@@ -10,3 +10,10 @@ pub struct HandsMotion {
   /// Name and opening second of each mark interval, in the order of the definition.
   pub marks: Vec<(String, f32)>,
 }
+
+impl HandsMotion {
+  /// Returns the seconds the motion plays for at its own rate; `None` for one that never ends.
+  pub fn find_end(&self) -> Option<f32> {
+    (self.is_stopped_at_end && self.speed > 0.0).then_some(self.length / self.speed)
+  }
+}

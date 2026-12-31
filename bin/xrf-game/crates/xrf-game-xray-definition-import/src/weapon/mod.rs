@@ -1,5 +1,6 @@
 pub(crate) mod ammo_import;
 pub(crate) mod firearm_class;
+pub(crate) mod hud_model_motions;
 pub(crate) mod launched_projectiles;
 pub(crate) mod projectile_import;
 pub(crate) mod weapon_attachment_import;

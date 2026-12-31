@@ -7,6 +7,7 @@ mod entities;
 mod explosions;
 mod facts;
 mod fixtures;
+mod hud_motions;
 mod items;
 mod launchers;
 mod levels;

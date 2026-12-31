@@ -8,9 +8,11 @@ use crate::definition::weapon_hud_motions_definition::WeaponHudMotionsDefinition
 use crate::hud::hands_motions::HandsMotions;
 use crate::hud::hud_motion::HudMotion;
 use crate::hud::hud_motions::HudMotions;
+use crate::hud::item_motions::ItemMotions;
 use crate::hud::weapon_action::WeaponAction;
 use crate::hud::weapon_hud_config::WeaponHudConfig;
 use crate::hud::weapon_hud_placement::WeaponHudPlacement;
+use crate::hud::weapon_motion_check::WeaponMotionCheck;
 use crate::tests::fixtures::{RIFLE_HUD, configs, motion};
 
 #[test]
@@ -89,6 +91,93 @@ fn a_motion_the_hands_lack_is_a_warning_with_the_fallback_and_a_failure_without_
     [(format!("{missing}: 'hand_idle_doun' plays"), Severity::Warning)]
   );
   assert_eq!(read(&[]), [], "hands that did not read are an issue of their own");
+}
+
+#[test]
+fn a_weapons_motion_that_is_missing_or_cut_short_is_a_warning() {
+  let motion_of = |motion: &str, item_motion: Option<&str>, speed: f32| {
+    Some(HudMotionDefinition {
+      motion: String::from(motion),
+      item_motion: item_motion.map(String::from),
+      speed,
+      early_end: 0.0,
+    })
+  };
+  let hud: WeaponHudDefinition = WeaponHudDefinition {
+    visual: String::from("hud"),
+    placement: WeaponHudPlacement::default(),
+    fire_point: None,
+    motions: WeaponHudMotionsDefinition {
+      // The fixture's hands lack it, which is said of the hands alone.
+      draw: motion_of("hand_none", None, 1.0),
+      idle: motion_of("hand_idle", None, 1.0),
+      shot: motion_of("hand_shoot", None, 1.0),
+      reload: motion_of("hand_reload", Some("wpn_reload"), 2.0),
+      ..WeaponHudMotionsDefinition::default()
+    },
+    empty_motions: WeaponHudMotionsDefinition {
+      reload: motion_of("hand_reload", Some("wpn_close"), 2.0),
+      ..WeaponHudMotionsDefinition::default()
+    },
+    last_round_motions: WeaponHudMotionsDefinition::default(),
+    is_full_shot_motion: true,
+  };
+  let hands: HandsMotions = HandsMotions::new([
+    (String::from("hand_idle"), motion(4.0, false)),
+    (String::from("hand_shoot"), motion(0.2, true)),
+    (String::from("hand_shoot1"), motion(0.2, true)),
+    (String::from("hand_reload"), motion(3.0, true)),
+  ]);
+  let check = |item: &[(&str, Option<f32>)]| -> Vec<String> {
+    let mut issues: ConfigIssues = ConfigIssues::default();
+
+    WeaponMotionCheck {
+      hud: "wpn_hud",
+      hands: &hands,
+      item: &ItemMotions::new(item.iter().map(|(name, end)| (String::from(*name), *end))),
+      issues: &mut issues,
+    }
+    .run(&hud);
+    assert!(issues.iter().all(|issue| issue.severity == Severity::Warning));
+    issues
+      .iter()
+      .map(|issue| issue.to_string().replace("definitions [weapon_hud.wpn_hud] ", ""))
+      .collect()
+  };
+
+  assert_eq!(
+    check(&[
+      ("idle", None),
+      ("hand_shoot", Some(0.2)),
+      // A frame longer, and far shorter.
+      ("wpn_reload", Some(3.034)),
+      ("wpn_close", Some(1.0)),
+    ]),
+    [
+      "motions.idle.item_motion: 'hand_idle' is no motion of the weapon's model: 'idle' plays",
+      "motions.shot.item_motion: 'hand_shoot1' is no motion of the weapon's model: 'idle' plays",
+    ]
+  );
+  assert_eq!(
+    check(&[
+      ("hand_idle", None),
+      ("hand_shoot", None),
+      ("hand_shoot1", Some(0.2)),
+      ("wpn_close", Some(4.0)),
+    ]),
+    [
+      "motions.reload.item_motion: 'wpn_reload' is no motion of the weapon's model: the one before it stays",
+      "empty_motions.reload.item_motion: 'wpn_close' ends 0.50 s after 'hand_reload' of the hands, which cuts its end",
+    ]
+  );
+  assert_eq!(
+    check(&[]),
+    [
+      "motions.reload.item_motion: 'wpn_reload' is no motion of the weapon's model: the one before it stays",
+      "empty_motions.reload.item_motion: 'wpn_close' is no motion of the weapon's model: the one before it stays",
+    ],
+    "a model without motions stands still, and lacks only what the text says it has"
+  );
 }
 
 #[test]

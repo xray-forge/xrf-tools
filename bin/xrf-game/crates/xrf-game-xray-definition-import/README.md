@@ -136,9 +136,10 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
     takes the first one's, with a note.
   - `hud_fov` and its modifier become degrees; `light_disabled` leaves the flash out.
 - `[weapon_hud.<section>]` in `weapons/huds.ltx`: each section a firearm's `hud` names, once. Widescreen lines (`_16x9`)
-  win. Only the `anm_*` motions the game plays are written, without a weapon's motion named like the hands' one. Those
-  of an empty weapon (`_empty`, a double barrel's `_0`) go in `empty_motions`, and those of the last round
-  (`anm_shot_l`, a double barrel's `_1`) in `last_round_motions`.
+  win. Only the `anm_*` motions the game plays are written, without a weapon's motion named like the hands' one. A
+  weapon whose `.ogf` has no such motion gets `item_motion = idle`, which X-Ray plays then. Those of an empty weapon
+  (`_empty`, a double barrel's `_0`) go in `empty_motions`, and those of the last round (`anm_shot_l`, a double
+  barrel's `_1`) in `last_round_motions`. Noted: a model whose motions do not all read, which gets no `idle`.
 - `[ammo.<section>]` in `weapons/ammo.ltx`: the effect of each ammo section's round on a shot, whose bullets deal
   `bullet` damage. A round with a `fake_grenade_name`, or one that a launcher with a `rocket_class` takes, launches that
   projectile instead.
