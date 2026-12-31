@@ -10,7 +10,8 @@ use xrf_testing::GeneratedResources;
 use xrf_texture::BumpAlignmentVerdict;
 use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch};
 
-use crate::bump_alignment::bump_alignment_set::{BumpAlignmentOutcome, BumpAlignmentSet};
+use crate::bump_alignment::bump_alignment_outcome::BumpAlignmentOutcome;
+use crate::bump_alignment::bump_alignment_set::BumpAlignmentSet;
 use crate::bump_alignment::bump_alignment_survey::BumpAlignmentSurvey;
 
 const SIDE: u32 = 64;

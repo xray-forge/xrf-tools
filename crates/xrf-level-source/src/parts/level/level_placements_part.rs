@@ -8,23 +8,12 @@ use xrf_session::{SessionPart, SessionSnapshot};
 use xrf_vfs::XraySearch;
 
 use crate::level::{LevelSource, SelectedLevel};
+use crate::parts::level::level_placements::LevelPlacements;
 use crate::report::LevelReport;
 
 /// Change event name of the placements part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_PLACEMENTS_PART: &str = "placements";
-
-/// Particles, static sounds, sound environments, fog volumes, environment modifiers and respawn points of a level, one
-/// per companion file. A missing or unreadable file is `None`, and an unreadable one is logged.
-#[derive(Debug, Default)]
-pub struct LevelPlacements {
-  pub particles: Option<LevelPsStaticFile>,
-  pub sounds: Option<LevelSndStaticFile>,
-  pub sound_environments: Option<LevelSndEnvFile>,
-  pub fog_volumes: Option<LevelFogVolFile>,
-  pub env_modifiers: Option<LevelEnvModFile>,
-  pub game: Option<LevelGameFile>,
-}
 
 /// Placements of a level's companion files, read on first request and kept.
 pub struct LevelPlacementsPart;

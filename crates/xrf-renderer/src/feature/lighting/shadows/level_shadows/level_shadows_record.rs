@@ -3,9 +3,9 @@ use xrf_renderer_core::{FrameGraph, GraphDeclaration, GraphDepthAttachment, Grap
 use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
-use crate::feature::lighting::shadows::level_shadows::level_shadows_cascade::{
-  CascadePasses, CascadeTextures, CutHandles,
-};
+use crate::feature::lighting::shadows::level_shadows::cascade_passes::CascadePasses;
+use crate::feature::lighting::shadows::level_shadows::cascade_textures::CascadeTextures;
+use crate::feature::lighting::shadows::level_shadows::cut_handles::CutHandles;
 use crate::feature::lighting::shadows::level_shadows::{
   BAND_PASSES, BANDS, BandDue, COPY_PASSES, CascadeDue, LevelShadows,
 };

@@ -3,8 +3,8 @@ use xrf_game_definition::DefinitionReference;
 use xrf_game_expression::{Condition, ExpressionRole};
 
 use crate::event::declaration::declared_event::DeclaredEvent;
-use crate::event::declaration::event_definition::EventKind;
 use crate::event::declaration::event_definitions::EventDefinitions;
+use crate::event::declaration::event_kind::EventKind;
 use crate::function::action::game_action_call::GameActionCall;
 
 /// Check of the entities that a rule or a transition names, and of the events its actions emit.

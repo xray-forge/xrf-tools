@@ -90,7 +90,8 @@ pub use crate::data::alife::inherited::clear_sky::clear_sky_job_online::ClearSky
 pub use crate::data::alife::inherited::clear_sky::zone::alife_clear_sky_sim_faction::AlifeClearSkySimFaction;
 pub use crate::data::alife::inherited::clear_sky::zone::alife_clear_sky_smart_terrain::AlifeClearSkySmartTerrain;
 pub use crate::data::alife::inherited::clear_sky::zone::clear_sky_combat_manager::ClearSkyCombatManager;
-pub use crate::data::alife::packet::alife_built_fields::{AlifeBuiltDestination, AlifeBuiltFields};
+pub use crate::data::alife::packet::alife_built_destination::AlifeBuiltDestination;
+pub use crate::data::alife::packet::alife_built_fields::AlifeBuiltFields;
 pub use crate::data::alife::packet::spawn_packet::SpawnPacket;
 pub use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 pub use crate::data::alife::placed::spawn_level_arrival::SpawnLevelArrival;

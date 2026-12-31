@@ -8,6 +8,7 @@ mod compile_trees;
 mod compile_unit;
 mod compiled_unit;
 mod early_level_part;
+mod early_start;
 mod game_spawn_compile;
 mod gamedata_compile_options;
 mod gamedata_compile_result;

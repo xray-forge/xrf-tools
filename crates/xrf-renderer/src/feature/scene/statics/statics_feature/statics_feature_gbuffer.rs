@@ -8,7 +8,8 @@ use crate::feature::scene::statics::cull::static_cull_parameters::StaticCullPara
 use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
 use crate::feature::scene::statics::draw::static_draw_bindings::StaticDrawBindings;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
-use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::{StaticGBufferDraw, StaticGBufferPart};
+use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::StaticGBufferDraw;
+use crate::feature::scene::statics::gbuffer::static_gbuffer_part::StaticGBufferPart;
 use crate::feature::scene::statics::gbuffer::static_gbuffer_phase::StaticGBufferPhase;
 use crate::feature::scene::statics::statics_feature::StaticsFeature;
 use crate::feature::view::record::view_record::ViewRecord;

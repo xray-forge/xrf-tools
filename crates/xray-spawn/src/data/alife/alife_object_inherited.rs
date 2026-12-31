@@ -53,7 +53,8 @@ use crate::data::alife::inherited::clear_sky::alife_clear_sky_monster::AlifeClea
 use crate::data::alife::inherited::clear_sky::alife_clear_sky_stalker::AlifeClearSkyStalker;
 use crate::data::alife::inherited::clear_sky::zone::alife_clear_sky_sim_faction::AlifeClearSkySimFaction;
 use crate::data::alife::inherited::clear_sky::zone::alife_clear_sky_smart_terrain::AlifeClearSkySmartTerrain;
-use crate::data::alife::packet::alife_built_fields::{AlifeBuiltDestination, AlifeBuiltFields};
+use crate::data::alife::packet::alife_built_destination::AlifeBuiltDestination;
+use crate::data::alife::packet::alife_built_fields::AlifeBuiltFields;
 use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;

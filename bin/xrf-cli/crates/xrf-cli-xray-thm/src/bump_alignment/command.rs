@@ -5,9 +5,10 @@ use xrf_output::OutputOptions;
 use xrf_texture::BumpAlignmentVerdict;
 use xrf_vfs::XraySearch;
 
+use super::bump_alignment_summary::BumpAlignmentSummary;
 use super::bump_alignment_survey::BumpAlignmentSurvey;
-use super::report::{BumpAlignmentReport, BumpAlignmentSummary};
-use crate::bump_alignment::bump_alignment_set::BumpAlignmentOutcome;
+use super::report::BumpAlignmentReport;
+use crate::bump_alignment::bump_alignment_outcome::BumpAlignmentOutcome;
 
 #[derive(Default)]
 pub(crate) struct BumpAlignmentCommand;

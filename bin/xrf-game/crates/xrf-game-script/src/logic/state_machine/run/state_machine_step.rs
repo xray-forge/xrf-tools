@@ -11,7 +11,9 @@ use crate::logic::state_machine::declared::transition_id::TransitionId;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
 use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 use crate::logic::state_machine::run::state_machine_request::StateMachineRequest;
+use crate::logic::state_machine::run::state_machine_wakes::StateMachineWakes;
 use crate::logic::state_machine::run::transition_instance_id::TransitionInstanceId;
+use crate::logic::state_machine::run::woken_transition::WokenTransition;
 use crate::logic::trace::failed_condition::FailedCondition;
 use crate::logic::trace::logic_action_outcome::LogicActionOutcome;
 use crate::logic::trace::logic_cause::LogicCause;
@@ -31,41 +33,6 @@ use crate::logic::wake::logic_wake::LogicWake;
 /// within one.
 pub(crate) struct StateMachineStep<'s> {
   pub(crate) definitions: &'s StateMachineDefinitions,
-}
-
-/// What the tick brought the state machines, fixed before anything runs.
-pub(crate) struct StateMachineWakes {
-  /// States to enter, asked for by actions or commands.
-  requests: Vec<StateMachineRequest>,
-  /// Transitions that a condition or time woke. Those that wait for an event are found once the requests are entered,
-  /// as a state machine hears the events of the tick it starts in.
-  transitions: Vec<WokenTransition>,
-}
-
-/// Transition woken by the tick, before its condition is evaluated. Its state machine may be in another state.
-struct WokenTransition {
-  instance: StateMachineInstanceId,
-  id: TransitionInstanceId,
-  wake: LogicWake,
-}
-
-impl WokenTransition {
-  /// Creates the transition `id` of `definitions`, woken by `wake`.
-  fn new(definitions: &StateMachineDefinitions, id: TransitionInstanceId, wake: LogicWake) -> Option<Self> {
-    let (state_machine, _) = definitions.find_transition(id.transition)?;
-
-    Some(Self {
-      instance: id.get_instance(state_machine),
-      id,
-      wake,
-    })
-  }
-
-  /// Returns whether one transition at most is taken of this one and `other`: one state machine's, woken by one event
-  /// or both by none.
-  fn is_choice_with(&self, other: &Self) -> bool {
-    self.instance == other.instance && self.wake.event == other.wake.event
-  }
 }
 
 impl StateMachineStep<'_> {

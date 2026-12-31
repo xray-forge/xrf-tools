@@ -4,7 +4,7 @@ use xrf_game_objects::ObjectId;
 use crate::api::game_object_api::GameObjectApi;
 use crate::function::game_action::GameAction;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
-use crate::logic::state_machine::written::state_machine_definition::StateMachineKind;
+use crate::logic::state_machine::written::state_machine_kind::StateMachineKind;
 
 /// Starts a state machine in its initial state on the next tick, for the `entity` if it runs for a subject. A state
 /// machine that runs already is left as it is, and a finished one starts again.

@@ -4,7 +4,7 @@ use serde::Serialize;
 use xrf_game_definition::DefinitionReference;
 use xrf_game_facts::FactKind;
 
-use crate::event::declaration::event_definition::EventKind;
+use crate::event::declaration::event_kind::EventKind;
 use crate::logic::state_machine::written::transition_when::TransitionWhen;
 
 /// What a transition of a state machine waits for.

@@ -4,7 +4,7 @@ use xrf_game_objects::ObjectId;
 use crate::api::game_query_context::GameQueryContext;
 use crate::function::expression::game_function_read::GameFunctionRead;
 use crate::function::game_condition::GameCondition;
-use crate::logic::state_machine::written::state_machine_definition::StateMachineKind;
+use crate::logic::state_machine::written::state_machine_kind::StateMachineKind;
 use crate::logic::wake::world_read::WorldRead;
 
 /// Whether a state machine is in a state. One that runs for a subject is asked with that entity first:

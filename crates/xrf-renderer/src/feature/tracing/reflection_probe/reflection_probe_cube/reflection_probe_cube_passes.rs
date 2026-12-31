@@ -9,7 +9,8 @@ use crate::feature::lighting::shadows::static_shadow_pass::StaticShadowPass;
 use crate::feature::scene::statics::draw::static_draw_bindings::StaticDrawBindings;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
-use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::{StaticGBufferDraw, StaticGBufferPart};
+use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::StaticGBufferDraw;
+use crate::feature::scene::statics::gbuffer::static_gbuffer_part::StaticGBufferPart;
 use crate::feature::scene::statics::static_scene_handles::StaticSceneHandles;
 use crate::feature::tracing::reflection_probe::reflection_probe_band::ReflectionProbeBand;
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::{

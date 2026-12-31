@@ -2,6 +2,7 @@ use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
 use crate::module::{DumpModule, ModuleId, ModuleImage};
+use crate::symbols::found::Found;
 use crate::symbols::pdb_symbols::PdbSymbols;
 
 /// Directories that may hold the modules and symbols of a crashed build, such as an extracted symbols archive.
@@ -12,12 +13,6 @@ use crate::symbols::pdb_symbols::PdbSymbols;
 #[derive(Clone, Debug, Default)]
 pub struct SymbolDirectories {
   directories: Vec<PathBuf>,
-}
-
-/// File found for a module, with whether another build's was passed over.
-pub(crate) struct Found<T> {
-  pub(crate) file: Option<T>,
-  pub(crate) is_mismatched: bool,
 }
 
 impl SymbolDirectories {

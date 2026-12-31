@@ -1,18 +1,15 @@
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc;
+use std::sync::mpsc::{Receiver, Sender};
 use std::thread;
 
 use xrf_game_overlay::OverlayImage;
+
+use crate::catalog::game_picture_answer::GamePictureAnswer;
 
 /// Worker thread that makes pictures in request order. Once dropped, it finishes the current picture and ends.
 pub(crate) struct GamePictureLoader<K> {
   asks: Sender<K>,
   answers: Receiver<GamePictureAnswer<K>>,
-}
-
-/// Finished picture, or `None` when it could not be made.
-pub(crate) struct GamePictureAnswer<K> {
-  pub(crate) key: K,
-  pub(crate) image: Option<OverlayImage>,
 }
 
 impl<K: Send + 'static> GamePictureLoader<K> {

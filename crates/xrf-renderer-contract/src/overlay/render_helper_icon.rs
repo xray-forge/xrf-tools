@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::overlay::render_helper_icon_entry::RenderHelperIconEntry;
+
 /// Icon that a helper draws at a point with a constant size on screen.
 ///
 /// It is a cell of the atlas `assets/helpers/icons.png`, made from the Material icon that [`RENDER_HELPER_ICONS`]
@@ -24,15 +26,6 @@ pub enum RenderHelperIcon {
   SpawnPoint,
 }
 
-/// Helper icon and the `@mui/icons-material` module name of the Material icon it is made from.
-#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RenderHelperIconEntry {
-  pub icon: RenderHelperIcon,
-  pub material: &'static str,
-}
-
 /// Every helper icon in atlas order, row by row and left to right.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_HELPER_ICONS: &[RenderHelperIconEntry] = &[
@@ -50,12 +43,6 @@ pub const RENDER_HELPER_ICONS: &[RenderHelperIconEntry] = &[
   RenderHelperIconEntry::new(RenderHelperIcon::RespawnPoint, "RestartAlt"),
   RenderHelperIconEntry::new(RenderHelperIcon::SpawnPoint, "MyLocation"),
 ];
-
-impl RenderHelperIconEntry {
-  const fn new(icon: RenderHelperIcon, material: &'static str) -> Self {
-    Self { icon, material }
-  }
-}
 
 impl RenderHelperIcon {
   /// Returns the icon's cell in the atlas, its position in [`RENDER_HELPER_ICONS`].

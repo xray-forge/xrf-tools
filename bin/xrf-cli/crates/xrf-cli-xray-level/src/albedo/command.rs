@@ -6,9 +6,10 @@ use xrf_material::XrayTextureScope;
 use xrf_output::OutputOptions;
 use xrf_vfs::XrayLogicalPath;
 
+use super::level_albedo_summary::LevelAlbedoSummary;
 use super::level_albedo_survey::LevelAlbedoSurvey;
-use super::report::{LevelAlbedoReport, LevelAlbedoSummary};
-use crate::albedo::albedo_texture::AlbedoOutcome;
+use super::report::LevelAlbedoReport;
+use crate::albedo::albedo_outcome::AlbedoOutcome;
 use crate::level_assets::LevelAssets;
 use crate::level_selection::LevelSelection;
 

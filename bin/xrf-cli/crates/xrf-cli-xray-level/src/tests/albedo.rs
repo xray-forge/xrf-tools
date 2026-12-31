@@ -11,7 +11,8 @@ use xrf_testing::GeneratedResources;
 use xrf_texture::AlbedoVerdict;
 use xrf_vfs::{XrayLogicalPath, XrayMountMode, XrayRoots, XraySearch};
 
-use crate::albedo::albedo_texture::{AlbedoOutcome, AlbedoTexture};
+use crate::albedo::albedo_outcome::AlbedoOutcome;
+use crate::albedo::albedo_texture::AlbedoTexture;
 use crate::albedo::level_albedo_survey::LevelAlbedoSurvey;
 
 fn write_grey(root: &Path, path: &str, value: u8) -> XrfResult {

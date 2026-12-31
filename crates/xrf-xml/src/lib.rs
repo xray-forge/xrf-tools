@@ -6,6 +6,7 @@ pub(crate) mod engine;
 pub(crate) mod markup;
 pub(crate) mod source;
 pub(crate) mod write;
+pub(crate) mod xml_branch;
 pub(crate) mod xml_descendants;
 pub(crate) mod xml_parse_options;
 

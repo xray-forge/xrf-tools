@@ -6,7 +6,8 @@ use xrf_material_xray_import::XrayMaterialResolver;
 use xrf_texture::{BumpAlignment, BumpAlignmentLevel};
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayResolution, XraySearch};
 
-use crate::bump_alignment::bump_alignment_set::{BumpAlignmentOutcome, BumpAlignmentSet};
+use crate::bump_alignment::bump_alignment_outcome::BumpAlignmentOutcome;
+use crate::bump_alignment::bump_alignment_set::BumpAlignmentSet;
 
 /// Survey of every texture set whose descriptor declares a bump, each compared with its diffuse.
 pub(crate) struct BumpAlignmentSurvey {

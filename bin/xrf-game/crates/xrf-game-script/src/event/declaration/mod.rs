@@ -5,3 +5,4 @@ pub(crate) mod event_checks;
 pub(crate) mod event_definition;
 pub(crate) mod event_definitions;
 pub(crate) mod event_id;
+pub(crate) mod event_kind;

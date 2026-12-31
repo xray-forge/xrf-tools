@@ -3,8 +3,9 @@ use xrf_math::{EPS_L, Vector3d};
 use xrf_renderer_contract::{CameraFrustum, RenderDirectionalLight};
 use xrf_visual::{LightDescription, LightKind, LightSource};
 
+use crate::feature::lighting::lights::asks::light_fades::LightFades;
 use crate::feature::lighting::lights::asks::light_gates::LightGates;
-use crate::feature::lighting::lights::asks::light_in_view::{LightFades, LightInView};
+use crate::feature::lighting::lights::asks::light_in_view::LightInView;
 use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
 use crate::lighting::lamp::light_basis::LightBasis;

@@ -6,7 +6,7 @@ use xrf_game_definition::DefinitionReference;
 use xrf_game_expression::Condition;
 use xrf_game_facts::FactKind;
 
-use crate::event::declaration::event_definition::EventKind;
+use crate::event::declaration::event_kind::EventKind;
 use crate::logic::condition::condition_reads::ConditionReads;
 use crate::logic::rule::rule_when::RuleWhen;
 use crate::logic::wake::world_read::WorldRead;

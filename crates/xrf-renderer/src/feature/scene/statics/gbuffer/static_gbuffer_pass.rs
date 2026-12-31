@@ -10,7 +10,8 @@ use crate::feature::scene::statics::gbuffer::pipelines::gbuffer_frame_pipelines:
 use crate::feature::scene::statics::gbuffer::pipelines::gbuffer_impostor_pipelines::GBufferImpostorPipelines;
 use crate::feature::scene::statics::gbuffer::pipelines::gbuffer_layouts::GBufferLayouts;
 use crate::feature::scene::statics::gbuffer::pipelines::gbuffer_pipelines::GBufferPipelines;
-use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::{StaticGBufferDraw, StaticGBufferPart};
+use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::StaticGBufferDraw;
+use crate::feature::scene::statics::gbuffer::static_gbuffer_part::StaticGBufferPart;
 use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;

@@ -1,6 +1,8 @@
 use serde::Serialize;
 use xrf_texture::BumpAlignment;
 
+use crate::bump_alignment::bump_alignment_outcome::BumpAlignmentOutcome;
+
 /// Diffuse and bump of one descriptor, with how well they match.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,22 +21,6 @@ pub(crate) struct BumpAlignmentSet {
   pub is_borrowed: bool,
   #[serde(flatten)]
   pub outcome: BumpAlignmentOutcome,
-}
-
-/// Outcome of comparing one set.
-#[derive(Debug, Serialize)]
-#[serde(tag = "status", rename_all = "camelCase", rename_all_fields = "camelCase")]
-pub(crate) enum BumpAlignmentOutcome {
-  Measured {
-    alignment: BumpAlignment,
-  },
-  /// Diffuse held by no root, as for a descriptor left behind by a removed texture.
-  MissingDiffuse,
-  /// Bump held by no root, so the renderer binds its replacement; `xray-gamedata verify` reports it.
-  MissingBump,
-  Unread {
-    reason: String,
-  },
 }
 
 impl BumpAlignmentSet {

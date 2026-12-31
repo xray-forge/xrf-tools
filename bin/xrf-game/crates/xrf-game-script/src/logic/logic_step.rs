@@ -5,10 +5,12 @@ use crate::logic::logic_changes::LogicChanges;
 use crate::logic::logic_event::LogicEvent;
 use crate::logic::logic_tick::LogicTick;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
-use crate::logic::rule::rule_step::{RuleStep, WokenRule};
+use crate::logic::rule::rule_step::RuleStep;
+use crate::logic::rule::woken_rule::WokenRule;
 use crate::logic::state::rule_states::RuleStates;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
-use crate::logic::state_machine::run::state_machine_step::{StateMachineStep, StateMachineWakes};
+use crate::logic::state_machine::run::state_machine_step::StateMachineStep;
+use crate::logic::state_machine::run::state_machine_wakes::StateMachineWakes;
 use crate::logic::trace::logic_trace::LogicTrace;
 use crate::logic::wake::logic_timers::LogicTimers;
 

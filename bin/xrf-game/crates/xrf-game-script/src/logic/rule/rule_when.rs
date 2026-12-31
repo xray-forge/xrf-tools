@@ -1,7 +1,7 @@
 use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_facts::FactKind;
 
-use crate::event::declaration::event_definition::EventKind;
+use crate::event::declaration::event_kind::EventKind;
 
 /// What a rule waits for: one of these.
 #[derive(Clone, Debug, Definition)]

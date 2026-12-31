@@ -6,6 +6,7 @@ use crate::logic::rule::declared_rule::DeclaredRule;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::rule::rule_id::RuleId;
 use crate::logic::rule::rule_trigger::RuleTrigger;
+use crate::logic::rule::woken_rule::WokenRule;
 use crate::logic::state::rule_states::RuleStates;
 use crate::logic::trace::failed_condition::FailedCondition;
 use crate::logic::trace::logic_action_outcome::LogicActionOutcome;
@@ -21,12 +22,6 @@ use crate::logic::wake::logic_wake::LogicWake;
 pub(crate) struct RuleStep<'s> {
   pub(crate) rules: &'s RuleDefinitions,
   pub(crate) states: &'s mut RuleStates,
-}
-
-/// Rule woken by the tick, before its condition is evaluated.
-pub(crate) struct WokenRule {
-  rule: RuleId,
-  wake: LogicWake,
 }
 
 impl RuleStep<'_> {

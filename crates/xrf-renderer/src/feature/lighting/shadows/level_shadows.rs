@@ -17,7 +17,9 @@ use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_motion::SunMotion;
 
-mod level_shadows_cascade;
+mod cascade_passes;
+mod cascade_textures;
+mod cut_handles;
 mod level_shadows_frame;
 mod level_shadows_offers;
 mod level_shadows_record;

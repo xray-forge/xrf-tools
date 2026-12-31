@@ -1,4 +1,4 @@
-use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::StaticGBufferPart;
+use crate::feature::scene::statics::gbuffer::static_gbuffer_part::StaticGBufferPart;
 
 /// One of a frame's two G-buffer draws.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

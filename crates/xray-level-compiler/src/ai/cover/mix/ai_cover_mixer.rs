@@ -6,9 +6,10 @@ use xrf_math::{Aabb, Vector3d};
 use crate::ai::cover::ai_cover_node::AiCoverNode;
 use crate::ai::cover::ai_node_covers::AiNodeCovers;
 use crate::ai::cover::mix::ai_cover_corner::AiCoverCorner;
-use crate::ai::cover::mix::ai_cover_mix_scratch::{AiCoverMixScratch, AiCoverWeight};
+use crate::ai::cover::mix::ai_cover_mix_scratch::AiCoverMixScratch;
 use crate::ai::cover::mix::ai_cover_tree::AiCoverTree;
 use crate::ai::cover::mix::ai_cover_walk::AiCoverWalk;
+use crate::ai::cover::mix::ai_cover_weight::AiCoverWeight;
 
 /// Mixes the covers of non-corner nodes from the corner nodes (`compute_non_covers`, `xrAI/compiler_cover.cpp`).
 ///

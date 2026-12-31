@@ -9,5 +9,6 @@ pub(crate) mod game_item_icons_request;
 pub(crate) mod game_item_icons_source;
 pub(crate) mod game_item_pictures;
 pub(crate) mod game_picture;
+pub(crate) mod game_picture_answer;
 pub(crate) mod game_picture_loader;
 pub(crate) mod game_pictures;

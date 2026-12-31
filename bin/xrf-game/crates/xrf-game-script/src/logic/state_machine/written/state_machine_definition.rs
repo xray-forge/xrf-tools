@@ -1,16 +1,9 @@
 use xrf_collections::{BTreeMap, OrderedMap};
-use xrf_game_definition::{Definition, DefinitionKind};
+use xrf_game_definition::Definition;
 
 use crate::logic::state_machine::written::state_definition::StateDefinition;
+use crate::logic::state_machine::written::state_machine_kind::StateMachineKind;
 use crate::logic::state_machine::written::transition_definition::TransitionDefinition;
-
-/// Kind of state machine definitions.
-#[derive(Clone, Copy, Debug)]
-pub struct StateMachineKind;
-
-impl DefinitionKind for StateMachineKind {
-  const NAME: &'static str = "state_machine";
-}
 
 /// A state machine: something of the world that is in one state at a time, such as a quest, or each door of a level.
 /// Saves keep the state.

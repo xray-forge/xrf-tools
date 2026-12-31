@@ -1,16 +1,9 @@
-use xrf_game_definition::{Definition, DefinitionKind};
+use xrf_game_definition::Definition;
 use xrf_game_expression::Condition;
 
 use crate::function::action::game_action_call::GameActionCall;
+use crate::logic::rule::rule_kind::RuleKind;
 use crate::logic::rule::rule_when::RuleWhen;
-
-/// Kind of rule definitions.
-#[derive(Clone, Copy, Debug)]
-pub struct RuleKind;
-
-impl DefinitionKind for RuleKind {
-  const NAME: &'static str = "rule";
-}
 
 /// A rule of the world: when something happens and its condition holds, it runs its actions.
 #[derive(Debug, Definition)]

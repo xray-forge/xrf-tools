@@ -1,56 +1,17 @@
-use xrf_renderer_contract::VertexLayout;
-use xrf_renderer_core::{
-  FrameGraph, GraphBuffer, GraphBufferAccess, GraphDepthAttachment, GraphTexture, RasterPassBuilder,
-};
+use xrf_renderer_core::{FrameGraph, GraphDepthAttachment};
 
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
+use crate::feature::lighting::shadows::level_shadows::cascade_textures::CascadeTextures;
+use crate::feature::lighting::shadows::level_shadows::cut_handles::CutHandles;
 use crate::feature::lighting::shadows::level_shadows::{
   FOLIAGE_PASSES, LevelShadows, STATIC_PASSES, SWEEP_SLICES, WHOLE_PASSES,
 };
 use crate::feature::lighting::shadows::shadow_casters::ShadowCasters;
-use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
-use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBindings;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::frame::targets::texture_layer::TextureLayer;
 use crate::pass::build::indirect_args::IndirectArgs;
-use crate::pass::view::view_binding::ViewBinding;
-
-/// A cut's draws in a frame's graph: its view, the buffer and offset of its draw arguments, and its draws by layout.
-#[derive(Clone, Copy)]
-pub(super) struct CutHandles<'a> {
-  pub view: &'a ViewBinding,
-  pub args: GraphBuffer,
-  pub args_offset: u64,
-  pub layouts: [StaticDrawParameters; VertexLayout::COUNT],
-}
-
-impl<'a> CutHandles<'a> {
-  /// Creates the handles of the cut in `slot` of the view's shadow culls, drawn by `view`.
-  pub(super) fn of(record: &ViewRecord<'a>, view: &'a ViewBinding, slot: u32) -> Self {
-    let culled = &record.shadow_culls;
-
-    Self {
-      view,
-      args: culled.args,
-      args_offset: culled.get_args_offset(slot),
-      layouts: culled.get_layout_draws(&record.statics, slot),
-    }
-  }
-
-  /// Declares the buffers its draws read on `builder`.
-  pub(super) fn declare<'g>(&self, builder: RasterPassBuilder<'g, 'a>) -> RasterPassBuilder<'g, 'a> {
-    StaticDraws::declare_layouts(builder.buffer(self.args, GraphBufferAccess::Indirect), &self.layouts)
-  }
-}
-
-/// Textures the cascades draw into: the maps the sun samples, and the static layers when they exist.
-#[derive(Clone, Copy)]
-pub(super) struct CascadeTextures {
-  pub maps: GraphTexture,
-  pub statics: Option<GraphTexture>,
-}
 
 /// Passes of cascade `index`'s draw this frame, from its `cut` into its `textures`.
 pub(super) struct CascadePasses<'a> {

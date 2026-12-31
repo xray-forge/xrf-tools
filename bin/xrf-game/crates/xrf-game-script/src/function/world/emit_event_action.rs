@@ -2,9 +2,9 @@ use xrf_game_definition::{Definition, DefinitionNamedValues, DefinitionReference
 use xrf_game_expression::{ExpressionEntity, ExpressionRoles, ExpressionScope};
 
 use crate::api::game_object_api::GameObjectApi;
-use crate::event::declaration::event_definition::EventKind;
 use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::event::declaration::event_id::EventId;
+use crate::event::declaration::event_kind::EventKind;
 use crate::function::game_action::GameAction;
 use crate::logic::logic_event::LogicEvent;
 

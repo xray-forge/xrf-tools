@@ -2,8 +2,13 @@ use proc_macro2::{Ident, TokenStream};
 use quote::quote;
 use syn::{Error, Expr, Type};
 
+use crate::binding::access::Access;
+use crate::binding::dimension::Dimension;
+use crate::binding::parameter_binding::ParameterBinding;
+use crate::binding::sample::Sample;
+use crate::binding::sampler_kind::SamplerKind;
+use crate::binding::storage_format::StorageFormat;
 use crate::bound_field::BoundField;
-use crate::parameter_binding::{Access, Dimension, ParameterBinding, Sample, SamplerKind, StorageFormat};
 
 /// Code the fields of a parameters struct add to its trait's methods, and the struct's compile-time checks.
 ///

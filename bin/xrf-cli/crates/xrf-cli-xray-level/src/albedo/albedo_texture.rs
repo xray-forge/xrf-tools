@@ -2,6 +2,8 @@ use serde::Serialize;
 use xrf_collections::BTreeSet;
 use xrf_texture::TextureAlbedo;
 
+use crate::albedo::albedo_outcome::AlbedoOutcome;
+
 /// Base texture of the level's albedo-writing surfaces, with its measured albedo.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,22 +20,6 @@ pub(crate) struct AlbedoTexture {
   pub is_terrain: bool,
   #[serde(flatten)]
   pub outcome: AlbedoOutcome,
-}
-
-/// Outcome of measuring one texture's albedo.
-#[derive(Debug, Serialize)]
-#[serde(tag = "status", rename_all = "camelCase", rename_all_fields = "camelCase")]
-pub(crate) enum AlbedoOutcome {
-  Measured {
-    albedo: TextureAlbedo,
-  },
-  /// Texture held by no root, so the renderer binds its replacement.
-  Missing,
-  Unread {
-    reason: String,
-  },
-  /// Texture whose every texel fails the alpha test.
-  Empty,
 }
 
 impl AlbedoTexture {

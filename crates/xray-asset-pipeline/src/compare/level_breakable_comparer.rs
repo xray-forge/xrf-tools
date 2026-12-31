@@ -6,6 +6,8 @@ use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::XrfResult;
 use xrf_math::Affine3d;
 
+use crate::compare::level_breakable_comparison::LevelBreakableComparison;
+
 /// Compares the breakables of two builds of one level by where their glass stands in the world.
 ///
 /// A build fits each part's box anew and cuts the part into fragments at random. Two builds of one glass therefore
@@ -121,14 +123,4 @@ struct PlacedPart {
   entity: String,
   /// Frame the engine draws it in: `setXYZ` of the breakable's angles, at its position.
   frame: Affine3d,
-}
-
-/// Result of comparing the breakables of two builds of a level.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct LevelBreakableComparison {
-  /// Difference of each part that the level's spawn places, by its path in the level's directory; `None` when its glass
-  /// stands alike.
-  pub(super) parts: BTreeMap<String, Option<String>>,
-  /// Names of the breakables that place a part alike.
-  pub(super) entities: BTreeSet<String>,
 }

@@ -8,7 +8,8 @@ use xrf_material_xray_import::XraySurfaceResolver;
 use xrf_texture::TextureAlbedo;
 use xrf_vfs::{XrayAsset, XraySearch};
 
-use crate::albedo::albedo_texture::{AlbedoOutcome, AlbedoTexture};
+use crate::albedo::albedo_outcome::AlbedoOutcome;
+use crate::albedo::albedo_texture::AlbedoTexture;
 
 /// Survey of the base textures of a level's albedo-writing surfaces, each measured as the renderer reads it.
 pub(crate) struct LevelAlbedoSurvey {

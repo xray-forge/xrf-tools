@@ -2,12 +2,13 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use tauri::ipc::Channel;
-use xrf_audio::{
-  AudioBus, AudioEvent, AudioEventSink, AudioServer, AudioTransportCommand, AudioTransportId, AudioTransportState,
-  SoundPeaks,
-};
+use xrf_audio::{AudioBus, AudioServer, AudioTransportCommand, AudioTransportId, AudioTransportState, SoundPeaks};
 use xrf_collections::HashMap;
 use xrf_editor_core::TauriResult;
+
+use crate::preview::preview_entry::PreviewEntry;
+use crate::preview::preview_events::PreviewEvents;
+use crate::preview::preview_table::PreviewTable;
 
 /// Open previews: sounds opened by a domain for a window's page, played on the Previews bus like a media element.
 ///
@@ -22,48 +23,12 @@ pub struct PreviewTransports {
   closings: Arc<Mutex<HashMap<String, u64>>>,
 }
 
-/// Previews by id, shared with the server's event sink.
-type PreviewTable = Arc<Mutex<HashMap<AudioTransportId, PreviewEntry>>>;
-
-struct PreviewEntry {
-  /// Label of the window whose page opened the preview.
-  window: String,
-  /// Encoded sound, kept to read its waveform.
-  bytes: Arc<[u8]>,
-  watcher: Option<Channel<AudioTransportState>>,
-}
-
-/// Event sink of the server, which sends each preview's state to the watching page. It holds the table and not the
-/// server.
-#[derive(Clone, Default)]
-pub struct PreviewEvents {
-  previews: PreviewTable,
-}
-
-impl AudioEventSink for PreviewEvents {
-  fn send(&mut self, event: AudioEvent) {
-    match event {
-      AudioEvent::TransportChanged { id, state } => {
-        let mut previews: MutexGuard<'_, HashMap<AudioTransportId, PreviewEntry>> = lock(&self.previews);
-
-        if let Some(entry) = previews.get_mut(&id)
-          && let Some(watcher) = &entry.watcher
-          // The channel of a closed page refuses the state, so the preview is no longer watched.
-          && watcher.send(state).is_err()
-        {
-          entry.watcher = None;
-        }
-      }
-    }
-  }
-}
-
 impl PreviewTransports {
   /// Creates the previews of `server`, which must have been started with `events`.
   pub fn new(server: AudioServer, events: &PreviewEvents) -> Self {
     Self {
       server,
-      previews: Arc::clone(&events.previews),
+      previews: events.previews.clone(),
       closings: Arc::default(),
     }
   }
@@ -80,7 +45,7 @@ impl PreviewTransports {
       .server
       .open_transport(Arc::clone(&bytes), AudioBus::Previews)
       .map_err(|error| format!("Cannot preview the sound: {error}"))?;
-    let mut previews: MutexGuard<'_, HashMap<AudioTransportId, PreviewEntry>> = lock(&self.previews);
+    let mut previews: MutexGuard<'_, HashMap<AudioTransportId, PreviewEntry>> = self.previews.lock();
 
     // Checked under the table's lock: an earlier close has already raised the count, and a later one finds the entry.
     if self.get_closings(window) != closings {
@@ -164,7 +129,9 @@ impl PreviewTransports {
   ///
   /// Returns an error when the preview is not open.
   pub fn watch(&self, id: AudioTransportId, watcher: Channel<AudioTransportState>) -> TauriResult<()> {
-    lock(&self.previews)
+    self
+      .previews
+      .lock()
       .get_mut(&id)
       .ok_or_else(|| Self::new_missing(id))?
       .watcher = Some(watcher);
@@ -179,7 +146,9 @@ impl PreviewTransports {
   ///
   /// Returns an error when the preview is not open, or the sound cannot be decoded.
   pub fn read_peaks(&self, id: AudioTransportId, count: usize) -> TauriResult<SoundPeaks> {
-    let bytes: Arc<[u8]> = lock(&self.previews)
+    let bytes: Arc<[u8]> = self
+      .previews
+      .lock()
       .get(&id)
       .map(|entry| Arc::clone(&entry.bytes))
       .ok_or_else(|| Self::new_missing(id))?;
@@ -189,7 +158,7 @@ impl PreviewTransports {
 
   /// Stops and closes the preview; one already closed is ignored.
   pub fn close(&self, id: AudioTransportId) {
-    if lock(&self.previews).remove(&id).is_some() {
+    if self.previews.lock().remove(&id).is_some() {
       self.server.close_transport(id);
     }
   }
@@ -199,7 +168,9 @@ impl PreviewTransports {
     // Counted before the table is searched, so a preview opening meanwhile is either found here or sees the new count.
     *self.lock_closings().entry(window.to_owned()).or_default() += 1;
 
-    let closed: Vec<AudioTransportId> = lock(&self.previews)
+    let closed: Vec<AudioTransportId> = self
+      .previews
+      .lock()
       .extract_if(|_, entry| entry.window == window)
       .map(|(id, _)| id)
       .collect();
@@ -212,11 +183,11 @@ impl PreviewTransports {
   /// Closes every preview and ends the server's control thread, when the application exits.
   pub fn shut_down(&self) {
     self.server.shut_down();
-    lock(&self.previews).clear();
+    self.previews.lock().clear();
   }
 
   fn steer(&self, id: AudioTransportId, command: AudioTransportCommand) -> TauriResult<()> {
-    if !lock(&self.previews).contains_key(&id) {
+    if !self.previews.lock().contains_key(&id) {
       return Err(Self::new_missing(id));
     }
 
@@ -239,8 +210,4 @@ impl PreviewTransports {
   fn new_missing(id: AudioTransportId) -> String {
     format!("No preview {id:?} is open")
   }
-}
-
-fn lock(previews: &PreviewTable) -> MutexGuard<'_, HashMap<AudioTransportId, PreviewEntry>> {
-  previews.lock().unwrap_or_else(PoisonError::into_inner)
 }

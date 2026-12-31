@@ -1,4 +1,5 @@
-use crate::xml_descendants::{XmlBranch, XmlDescendants};
+use crate::xml_branch::XmlBranch;
+use crate::xml_descendants::XmlDescendants;
 
 /// XML element with its attributes and child elements in source order.
 #[derive(Clone, Debug, Eq, PartialEq)]

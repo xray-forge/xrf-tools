@@ -2,9 +2,9 @@ use proc_macro2::{Ident, TokenStream};
 use quote::quote;
 use syn::{Attribute, Data, DataStruct, DeriveInput, Error, Fields, GenericParam, LitInt};
 
+use crate::binding::parameter_binding::{ParameterBinding, read_index};
 use crate::binding_numbering::BindingNumbering;
 use crate::bound_field::BoundField;
-use crate::parameter_binding::{ParameterBinding, read_index};
 use crate::parameter_expansion::ParameterExpansion;
 use crate::parameter_field::ParameterField;
 

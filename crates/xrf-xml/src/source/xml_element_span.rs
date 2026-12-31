@@ -4,7 +4,8 @@ use std::ops::Range;
 use xrf_error::XrfResult;
 
 use crate::source::xml_unescape::XmlUnescape;
-use crate::xml_descendants::{XmlBranch, XmlDescendants};
+use crate::xml_branch::XmlBranch;
+use crate::xml_descendants::XmlDescendants;
 use crate::xml_parse_options::XmlParseOptions;
 
 /// XML element with its position in the text it was parsed from.

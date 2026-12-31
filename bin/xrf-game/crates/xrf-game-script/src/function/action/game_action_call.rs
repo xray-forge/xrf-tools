@@ -10,8 +10,9 @@ use xrf_game_expression::{ExpressionEntity, ExpressionRole};
 use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
-use crate::function::action::game_action_binding::{BoundAction, ReadAction};
+use crate::function::action::bound_action::BoundAction;
 use crate::function::action::game_action_name::GameActionName;
+use crate::function::action::read_action::ReadAction;
 use crate::function::declaration::game_function_declaration::GameFunctionDeclaration;
 use crate::function::declaration::game_function_subject_kind::GameFunctionSubjectKind;
 use crate::function::world::emit_event_action::EmitEventAction;

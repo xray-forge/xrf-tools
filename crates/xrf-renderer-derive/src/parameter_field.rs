@@ -1,7 +1,7 @@
 use proc_macro2::Ident;
 use syn::{Attribute, Error};
 
-use crate::parameter_binding::{ParameterBinding, require_bare};
+use crate::binding::parameter_binding::{ParameterBinding, require_bare};
 
 /// Content of a parameters struct's field: one binding, or a run of them from an `#[include]` struct.
 pub(crate) enum ParameterField {
