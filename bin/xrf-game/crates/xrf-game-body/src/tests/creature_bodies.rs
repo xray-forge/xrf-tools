@@ -94,7 +94,9 @@ fn gives_a_creature_coming_online_in_play_its_visuals_body_read_once() {
   let first: ObjectId = scene.add(Some(VISUAL));
   let second: ObjectId = scene.add(Some(&format!("{VISUAL}.ogf")));
 
+  assert!(scene.bodies.needs_bodies(&scene.objects));
   scene.step();
+  assert!(!scene.bodies.needs_bodies(&scene.objects));
 
   let body = scene
     .bodies
@@ -118,6 +120,7 @@ fn reports_a_creature_whose_skeleton_does_not_read() {
   scene.step();
   scene.step();
 
+  assert!(!scene.bodies.needs_bodies(&scene.objects), "asked for once");
   assert!(scene.bodies.get(broken).is_none());
   assert!(
     scene

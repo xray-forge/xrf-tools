@@ -75,13 +75,18 @@ impl GameState {
       locomotion: start.creatures.locomotions,
     };
     let mut weapon_issues: ConfigIssues = ConfigIssues::default();
-    let weapons: Arc<WeaponConfigs> = Arc::new(GameWeaponConfigs::read(
-      &*configs,
-      &start.weapons,
-      start.entities.get_object_section(&start.objects, start.player),
-      &*visuals.skeletons,
-      &mut weapon_issues,
-    ));
+    // The hands' clips are in many files, read in parallel only on a pool. So are the definitions of all models, when
+    // nothing has read them before.
+    let weapons: Arc<WeaponConfigs> = Arc::new(pool.install(|| {
+      xrf_profiler::scope!("load weapons");
+      GameWeaponConfigs::read(
+        &*configs,
+        &start.weapons,
+        start.entities.get_object_section(&start.objects, start.player),
+        &*visuals.skeletons,
+        &mut weapon_issues,
+      )
+    }));
 
     ConfigIssueLog {
       target: module_path!(),

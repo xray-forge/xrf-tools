@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{Alife, AlifeContext};
 use xrf_game_animation::{AnimationStores, CreatureMotions, CreatureMotionsContext};
@@ -7,6 +9,7 @@ use xrf_game_movement::Mover;
 use xrf_game_sound::{MaterialContact, MaterialSounds, MaterialSoundsContext};
 use xrf_game_volumes::{Volumes, VolumesContext};
 use xrf_game_world::GameWorld;
+use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::Vec3;
 
 use crate::body::creature_poser::CreaturePoser;
@@ -107,13 +110,17 @@ impl GameState {
         {
           xrf_profiler::scope!("step bodies");
 
-          bodies.step(
-            time,
-            CreatureBodiesContext {
-              objects,
-              models: self.caches.body_models_mut(),
-            },
-          )?;
+          // A body's clips are in many files, read in parallel only on a pool.
+          let pool: Option<&Arc<ThreadPool>> = self.pool.as_ref().filter(|_| bodies.needs_bodies(objects));
+          let context: CreatureBodiesContext<'_> = CreatureBodiesContext {
+            objects,
+            models: self.caches.body_models_mut(),
+          };
+
+          match pool {
+            Some(pool) => pool.install(|| bodies.step(time, context)),
+            None => bodies.step(time, context),
+          }?;
         }
 
         // Last, because lying bodies are posed by their falls and the motions just stepped.

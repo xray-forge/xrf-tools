@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use xrf_collections::{BTreeMap, HashSet};
 use xrf_definition::{
-  DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionKindParts, DefinitionLayer, DefinitionLocation,
-  DefinitionSource, DefinitionTree, DefinitionTreeChecker,
+  DefinitionEntry, DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionKindParts, DefinitionLayer,
+  DefinitionLocation, DefinitionSource, DefinitionTree, DefinitionTreeChecker,
 };
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
@@ -73,18 +73,9 @@ impl ModelDefinitions {
     DefinitionTreeChecker::check(&mut tree, &schemas, &mut found);
 
     let mut definitions: Self = Self {
-      sources: tree
-        .list_kind(ModelDefinition::KIND)
-        .filter_map(|(name, entry)| Some((String::from(name), ModelSource::read(entry)?)))
-        .collect(),
-      clip_sets: tree
-        .list_kind(ClipSetDefinition::KIND)
-        .filter_map(|(name, entry)| Some((String::from(name), ClipSetSource::read(name, entry)?)))
-        .collect(),
-      rigs: tree
-        .list_kind(RigDefinition::KIND)
-        .map(|(name, entry)| (String::from(name), RigDefinition::read(entry)))
-        .collect(),
+      sources: Self::read_kind(&tree, ModelDefinition::KIND, |_, entry| ModelSource::read(entry)),
+      clip_sets: Self::read_kind(&tree, ClipSetDefinition::KIND, ClipSetSource::read),
+      rigs: Self::read_kind(&tree, RigDefinition::KIND, |_, entry| Some(RigDefinition::read(entry))),
     };
 
     definitions.divide_clips();
@@ -98,6 +89,20 @@ impl ModelDefinitions {
     issues.append(found);
 
     definitions
+  }
+
+  /// Reads the definitions of `kind` in `tree` in parallel, by their names, without those `read` gives nothing for.
+  fn read_kind<T: Send>(
+    tree: &DefinitionTree,
+    kind: &str,
+    read: impl Fn(&str, &DefinitionEntry) -> Option<T> + Sync,
+  ) -> BTreeMap<String, T> {
+    tree
+      .list_kind(kind)
+      .collect::<Vec<(&str, &DefinitionEntry)>>()
+      .into_par_iter()
+      .filter_map(|(name, entry)| Some((String::from(name), read(name, entry)?)))
+      .collect()
   }
 
   /// Tells each clip set which clips of its file are of another, by the longest prefix.

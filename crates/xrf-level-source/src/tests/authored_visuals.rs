@@ -6,6 +6,8 @@ use xrf_error::XrfResult;
 use xrf_gltf::json::Node;
 use xrf_gltf::json::mesh::Mode;
 use xrf_gltf::{GltfBuilder, GltfContent, GltfFormat};
+use xrf_job::parallel::prelude::*;
+use xrf_job::testing::create_test_pool;
 use xrf_material::XrayTextureScope;
 use xrf_material_xray_import::fixtures::FixtureTree;
 use xrf_math::{Aabb, Vector3d};
@@ -668,6 +670,52 @@ fn reads_the_clips_that_models_share_once() -> XrfResult {
   assert_eq!(find_height(&reader.read_skeleton(NAME)?, "idle"), Some(4.0));
   xrf_fs::remove_file(tree.root().join("models/dynamics/box/lids.glb"))?;
   assert_eq!(find_height(&reader.read_skeleton(VARIANT)?, "idle"), Some(4.0));
+
+  Ok(())
+}
+
+#[test]
+fn reads_shared_clip_sets_in_their_order_on_a_pool_and_outside_any() -> XrfResult {
+  const CLIPS: [&str; 6] = ["first", "second", "third", "fourth", "fifth", "sixth"];
+
+  let tree: FixtureTree = FixtureTree::new("authored_visual_clips_workers");
+  let places: Vec<String> = CLIPS
+    .iter()
+    .map(|it| format!("source = models\\dynamics\\box\\{it}.glb"))
+    .collect();
+  let sets: Vec<(&str, &str)> = CLIPS.into_iter().zip(places.iter().map(String::as_str)).collect();
+
+  write_clips(&tree, "plank.glb", Vec::new())?;
+
+  for clip in CLIPS {
+    write_clips(&tree, &format!("{clip}.glb"), vec![hold_lid(clip, 4.0)])?;
+  }
+
+  write_animated(&tree, &format!("[{}]", CLIPS.join(", ")), &sets)?;
+
+  let reader: SpawnVisualReader = open(&tree);
+  let motions: Vec<Vec<String>> = create_test_pool(3).install(|| {
+    [NAME, VARIANT, NAME, VARIANT]
+      .par_iter()
+      .map(|name| {
+        Ok(
+          reader
+            .read_skeleton(name)?
+            .list_motions()
+            .into_iter()
+            .map(String::from)
+            .collect(),
+        )
+      })
+      .collect::<XrfResult<_>>()
+  })?;
+
+  assert!(motions.iter().all(|it| *it == CLIPS), "{motions:?}");
+  assert_eq!(
+    open(&tree).read_skeleton(NAME)?.list_motions(),
+    CLIPS,
+    "outside any pool"
+  );
 
   Ok(())
 }

@@ -4,6 +4,7 @@ pub(crate) mod authored_clips;
 pub(crate) mod authored_file;
 pub(crate) mod authored_model;
 pub(crate) mod clip_library_key;
+pub(crate) mod clip_set_read;
 pub(crate) mod placeholder_visual;
 pub(crate) mod read_cache;
 mod spawn_visual;

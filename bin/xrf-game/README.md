@@ -266,9 +266,8 @@ the player's actor; [`validate-configs`](#checking-configs) lists what is missin
 With `--models` the import also turns every X-Ray model and motion bank under `meshes` into a glTF file under `models`,
 beside the directory of the definitions, which must then be named `definitions`. What is said of a model goes to
 `definitions/models`. The game draws these in place of the X-Ray ones, which stay for what still reads them, such as
-item icons. The textures stay where they are. Call of Pripyat's 877 models take a few seconds and 290 MB, and a game
-takes 1.2 times as long to load with them. A model that cannot be converted is noted, and nothing is written or removed
-for it.
+item icons. The textures stay where they are. Call of Pripyat's 877 models take a few seconds and 290 MB. A model
+that cannot be converted is noted, and nothing is written or removed for it.
 
 `--force --models` replaces the models too, with any edit made to them; `--force` alone leaves them as they are.
 `xrf-cli model import-xray` converts single models, and copies their textures.

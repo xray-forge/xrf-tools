@@ -52,6 +52,7 @@ xrf-visual = { workspace = true }
 xray-shaders = { workspace = true, features = ["fixtures"] }
 xray-thm = { workspace = true }
 xrf-dltx = { workspace = true }
+xrf-job = { workspace = true, features = ["testing"] }
 xrf-level-source = { workspace = true, features = ["fixtures"] }
 xrf-material-xray-import = { workspace = true, features = ["fixtures"] }
 xrf-model-gltf-import = { workspace = true, features = ["fixtures"] }

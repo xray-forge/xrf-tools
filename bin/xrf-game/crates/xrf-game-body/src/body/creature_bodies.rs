@@ -39,6 +39,14 @@ impl CreatureBodies {
     &self.missing
   }
 
+  /// Returns whether the next step reads a body: some online creature has none, or wears another visual.
+  pub fn needs_bodies(&self, objects: &ObjectRegistry) -> bool {
+    objects
+      .get_online()
+      .iter()
+      .any(|(id, _)| objects.get_creatures().get(id).is_some() && self.needs_body(id, objects))
+  }
+
   /// Creates the body of creature `id` from the visual its record names. Fails with the reason when it names none or
   /// the visual's skeleton cannot be read.
   fn attach(id: ObjectId, objects: &ObjectRegistry, models: &mut BodyModelCache) -> Result<CreatureBody, String> {
