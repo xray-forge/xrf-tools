@@ -8,7 +8,9 @@ use xrf_game_server::GameFileSystem;
 use xrf_gltf::GltfFormat;
 use xrf_model_xray_import::{ModelImportReport, ModelSourceFile, ModelTreeImport, StagedModelImport};
 
-/// Import of a tree's X-Ray models and motion banks beside its definitions (`import-xray-definitions --models`).
+use crate::launch::game_model_import_mode::GameModelImportMode;
+
+/// Import of a tree's X-Ray models and motion banks beside its definitions, as part of `import-xray-definitions`.
 pub(crate) struct GameModelImport {
   /// Root of the tree written to, which holds `definitions` and `models`.
   root: PathBuf,
@@ -39,6 +41,44 @@ impl GameModelImport {
           format_path(&directory)
         ))
       })
+  }
+
+  /// Creates the import that `mode` asks for, into the tree whose definitions are in `directory`; `None` when no
+  /// models are to be written. Adds to `notes` why, when that was not asked for.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error as [`Self::new`] does when models are asked for, or when those already there cannot be listed.
+  pub(crate) fn choose(
+    mode: GameModelImportMode,
+    directory: &Path,
+    notes: &mut Vec<String>,
+  ) -> XrfResult<Option<Self>> {
+    match mode {
+      GameModelImportMode::Always => Self::new(directory).map(Some),
+      GameModelImportMode::Never => Ok(None),
+      GameModelImportMode::Auto => {
+        let Ok(import) = Self::new(directory) else {
+          notes.push(format!(
+            "Wrote no models, as the game reads them only beside a directory of definitions named '{}'",
+            Self::DEFINITIONS
+          ));
+
+          return Ok(None);
+        };
+
+        if ModelTreeImport::has_models(&import.root)? {
+          notes.push(format!(
+            "Left the models in {} as they were: '--force --models' replaces them",
+            format_path(&import.root)
+          ));
+
+          return Ok(None);
+        }
+
+        Ok(Some(import))
+      }
+    }
   }
 
   /// Converts every model and motion bank of `files`, to be put in place by [`StagedModelImport::publish`]. Their

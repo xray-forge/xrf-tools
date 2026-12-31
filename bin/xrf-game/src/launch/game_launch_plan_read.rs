@@ -15,6 +15,7 @@ use crate::launch::game_import_xray_definitions_plan::GameImportXrayDefinitionsP
 use crate::launch::game_launch_answer::GameLaunchAnswer;
 use crate::launch::game_launch_plan::GameLaunchPlan;
 use crate::launch::game_launch_run::GameLaunchRun;
+use crate::launch::game_model_import_mode::GameModelImportMode;
 use crate::launch::game_replay_mode::GameReplayMode;
 use crate::launch::game_replay_plan::GameReplayPlan;
 use crate::launch::windowed::game_development_option::GameDevelopmentOption;
@@ -53,7 +54,11 @@ impl GameLaunchPlan {
           directory: arguments.directory,
           spawn: arguments.spawn,
           is_forced: arguments.force,
-          has_models: arguments.models,
+          models: match (arguments.models, arguments.no_models) {
+            (true, _) => GameModelImportMode::Always,
+            (_, true) => GameModelImportMode::Never,
+            _ => GameModelImportMode::Auto,
+          },
         }))
       }
       Some(GameVerbArgument::ExportShaders(arguments)) => Self::Answer(GameLaunchAnswer::ExportShaders {

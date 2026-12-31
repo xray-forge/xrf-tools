@@ -946,7 +946,7 @@
       },
       {
         "name": "import-xray-definitions",
-        "about": "Writes the tree's definition files from its X-Ray configs and sounds\n\nWrites a definition file for each kind of object in the configs, and the settings of the sounds as rules. With `--models`, writes the models as glTF files too. Prints what the written files cannot hold. Edit the written files from then on. Fails and writes nothing when a file already exists without `--force`, or when the configs hold a value the game does not accept.",
+        "about": "Writes the tree's definition files and models from its X-Ray files\n\nWrites a definition file for each kind of object in the configs, and the settings of the sounds as rules. Turns the models and motion banks under `meshes` into glTF files in `models` beside DIRECTORY, which the game draws in place of the X-Ray ones, unless there are some already or DIRECTORY is not named `definitions`. Prints what the written files cannot hold. Edit the written files from then on. Fails and writes nothing when a definition file already exists without `--force`, or when the configs hold a value the game does not accept.",
         "arguments": [
           {
             "name": "directory",
@@ -972,7 +972,17 @@
           },
           {
             "name": "models",
-            "help": "Also turns the models and motion banks under `meshes` into glTF files in `models`, beside DIRECTORY, which must be named `definitions`. The game draws them in place of the X-Ray ones",
+            "help": "Writes the models even when the tree written to has some, which then needs `--force` too. DIRECTORY must be named `definitions`",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "no-models",
+            "help": "Writes no models, so the game draws the X-Ray ones",
             "value_name": null,
             "possible_values": [],
             "default": null,

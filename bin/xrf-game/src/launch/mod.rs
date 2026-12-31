@@ -6,6 +6,7 @@ pub(crate) mod game_launch_answer;
 pub(crate) mod game_launch_plan;
 pub(crate) mod game_launch_plan_read;
 pub(crate) mod game_launch_run;
+pub(crate) mod game_model_import_mode;
 pub(crate) mod game_replay_mode;
 pub(crate) mod game_replay_plan;
 pub(crate) mod game_tree_options;

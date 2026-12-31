@@ -52,6 +52,28 @@ fn stage(
 }
 
 #[test]
+fn tells_whether_a_tree_has_models_by_their_files_alone() -> XrfResult {
+  let root: PathBuf = GeneratedResources::create_dir("model-tree-import/standing")?;
+
+  assert!(!ModelTreeImport::has_models(&root.join("missing"))?);
+
+  xrf_fs::create_dir_all(root.join("models/a"))?;
+  xrf_fs::write(root.join("models/.notes"), b"")?;
+  assert!(!ModelTreeImport::has_models(&root)?, "no model in it");
+
+  for file in ["models/a/b.gltf", "definitions/models/a/b.ltx"] {
+    let file: PathBuf = root.join(file);
+
+    xrf_fs::create_dir_all(root.join("definitions/models/a"))?;
+    xrf_fs::write(&file, b"")?;
+    assert!(ModelTreeImport::has_models(&root)?, "{}", file.display());
+    xrf_fs::remove_file(&file)?;
+  }
+
+  Ok(())
+}
+
+#[test]
 fn imports_what_a_searched_tree_has_under_its_meshes() -> XrfResult {
   let (written, search) = create_tree("searched")?;
   let report: ModelImportReport = stage(&written, &search, ModelSourceFile::list_all(&search)?, false)?.publish()?;

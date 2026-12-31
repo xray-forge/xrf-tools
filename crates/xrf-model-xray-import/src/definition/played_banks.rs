@@ -38,19 +38,22 @@ impl PlayedBanks {
     for dependency in VisualDependencies::resolve_motions(&skeleton, search).motions {
       let reference: String = dependency.reference.to_lowercase();
       let found = dependency.resolution.get_assets();
-      let directory: Option<&str> = Self::WHOLE_DIRECTORY.iter().find_map(|it| reference.strip_suffix(it));
       let mut is_missing: bool = found.is_empty();
 
-      match directory {
-        // One name stands for all that is below it.
-        Some(directory) => played.push(DefinitionName::of_reference(directory)),
-        None if is_missing => played.push(DefinitionName::of_reference(&reference)),
-        None => found
-          .iter()
-          .for_each(|it| played.push(DefinitionName::of_file(it.get_logical_path()))),
+      if is_missing {
+        // The name of a directory stands for all that is below it.
+        played.push(DefinitionName::of_reference(
+          Self::WHOLE_DIRECTORY
+            .iter()
+            .find_map(|it| reference.strip_suffix(it))
+            .unwrap_or(&reference),
+        ));
       }
 
+      // Each is named, since the clip sets of a directory's name would win in the order of their names.
       for bank in found {
+        played.push(DefinitionName::of_file(bank.get_logical_path()));
+
         match banks.read(search, bank) {
           Some(parts) if played.parts.is_empty() && parts.len() > 1 => played.parts.clone_from(&parts),
           Some(_) => {}

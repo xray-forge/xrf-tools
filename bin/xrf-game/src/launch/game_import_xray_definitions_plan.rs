@@ -1,8 +1,9 @@
 use std::path::PathBuf;
 
+use crate::launch::game_model_import_mode::GameModelImportMode;
 use crate::launch::game_tree_options::GameTreeOptions;
 
-/// Definition files, and models when asked for, written from a tree's X-Ray files with no game
+/// Definition files and models written from a tree's X-Ray files with no game
 /// (`import-xray-definitions`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameImportXrayDefinitionsPlan {
@@ -15,5 +16,5 @@ pub struct GameImportXrayDefinitionsPlan {
   /// Whether existing files are replaced.
   pub is_forced: bool,
   /// Whether the tree's models and motion banks are written as glTF files too, in `models` beside [`Self::directory`].
-  pub has_models: bool,
+  pub models: GameModelImportMode,
 }

@@ -12,8 +12,8 @@ use crate::launch::game_import_xray_definitions_plan::GameImportXrayDefinitionsP
 use crate::run::game_exit::GameExit;
 use crate::run::headless::game_model_import::GameModelImport;
 
-/// Import of a tree's definitions from its X-Ray configs, sounds and spawn, and of its models when asked for, with no
-/// game (`import-xray-definitions`).
+/// Import of a tree's definitions from its X-Ray configs, sounds and spawn, and of its models, with no game
+/// (`import-xray-definitions`).
 pub(crate) struct GameRunImportXrayDefinitions;
 
 impl GameRunImportXrayDefinitions {
@@ -41,7 +41,8 @@ impl GameRunImportXrayDefinitions {
   /// Returns an error as [`Self::run`] does.
   fn import(plan: &GameImportXrayDefinitionsPlan) -> XrfResult<GameExit> {
     let directory: &Path = &plan.directory;
-    let models: Option<GameModelImport> = plan.has_models.then(|| GameModelImport::new(directory)).transpose()?;
+    let mut notes: Vec<String> = Vec::new();
+    let models: Option<GameModelImport> = GameModelImport::choose(plan.models, directory, &mut notes)?;
     let files: GameFileSystem = GameFileSystem::mount(&plan.tree.read_root()?)?;
     let spawn: Option<String> = match &plan.spawn {
       Some(name) => Some(name.clone()),
@@ -59,7 +60,11 @@ impl GameRunImportXrayDefinitions {
 
     let staged: Option<StagedModelImport> = models.as_ref().map(|it| it.stage(&files, plan.is_forced)).transpose()?;
     let removed: Vec<String> = import.write(directory, plan.is_forced)?;
-    let report: Option<ModelImportReport> = staged.map(StagedModelImport::publish).transpose()?;
+    let report: Option<ModelImportReport> = staged.map(StagedModelImport::publish).transpose().map_err(|error| {
+      XrfError::invalid(format!(
+        "the definitions are written, but not all of the models, which '--force --models' writes again: {error}"
+      ))
+    })?;
 
     let mut output: StdoutLock<'_> = io::stdout().lock();
 
@@ -74,6 +79,10 @@ impl GameRunImportXrayDefinitions {
 
     if let (Some(models), Some(report)) = (&models, &report) {
       models.write_report(report, &mut output)?;
+    }
+
+    for note in notes {
+      writeln!(output, "{note}")?;
     }
 
     for file in removed {

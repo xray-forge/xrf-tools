@@ -12,6 +12,7 @@ use xrf_model_xray_import::fixtures::PartFixture;
 use xrf_testing::GeneratedResources;
 
 use crate::launch::game_import_xray_definitions_plan::GameImportXrayDefinitionsPlan;
+use crate::launch::game_model_import_mode::GameModelImportMode;
 use crate::launch::game_tree_options::GameTreeOptions;
 use crate::run::game_exit::GameExit;
 use crate::run::headless::game_model_import::GameModelImport;
@@ -97,11 +98,11 @@ fn writes_models_beside_the_definitions_and_leaves_the_textures() -> XrfResult {
 }
 
 #[test]
-fn replaces_models_only_when_both_are_asked_for_and_writes_nothing_when_refused() -> XrfResult {
+fn writes_models_where_there_are_none_and_replaces_them_only_when_both_are_asked_for() -> XrfResult {
   let root: PathBuf = create_tree("game/import-models-again")?;
   let item: PathBuf = root.join("definitions/items/consumables.ltx");
   let model: PathBuf = root.join("models/weapons/gun.glb");
-  let run = |is_forced: bool, has_models: bool| {
+  let run = |is_forced: bool, models: GameModelImportMode| {
     GameRunImportXrayDefinitions::run(&GameImportXrayDefinitionsPlan {
       tree: GameTreeOptions {
         root: Some(root.clone()),
@@ -110,31 +111,76 @@ fn replaces_models_only_when_both_are_asked_for_and_writes_nothing_when_refused(
       directory: root.join("definitions"),
       spawn: None,
       is_forced,
-      has_models,
+      models,
     })
   };
 
-  run(false, false)?;
+  run(false, GameModelImportMode::Never)?;
   assert!(item.is_file());
-  assert!(run(false, true).is_err(), "definitions are in the way");
+  assert!(
+    run(false, GameModelImportMode::Always).is_err(),
+    "definitions are in the way"
+  );
   assert!(!root.join("models").exists());
 
-  run(true, true)?;
+  run(true, GameModelImportMode::Auto)?;
 
   let imported: Vec<u8> = xrf_fs::read(&model)?;
 
   xrf_fs::write(&model, b"edited")?;
-  run(true, false)?;
+  run(true, GameModelImportMode::Auto)?;
   assert_eq!(xrf_fs::read(&model)?, b"edited");
 
   xrf_fs::remove_dir_all(root.join("definitions"))?;
-  assert!(run(false, true).is_err(), "a model is in the way");
+  assert!(
+    run(false, GameModelImportMode::Always).is_err(),
+    "a model is in the way"
+  );
   assert!(!item.exists());
+
+  run(false, GameModelImportMode::Auto)?;
+  assert!(item.is_file());
   assert_eq!(xrf_fs::read(&model)?, b"edited");
 
-  run(true, true)?;
+  run(true, GameModelImportMode::Always)?;
+  assert_eq!(xrf_fs::read(&model)?, imported);
+
+  xrf_fs::remove_dir_all(root.join("definitions"))?;
+  xrf_fs::remove_dir_all(root.join("models"))?;
+  run(false, GameModelImportMode::Auto)?;
   assert_eq!(xrf_fs::read(&model)?, imported);
   assert!(item.is_file());
+
+  Ok(())
+}
+
+#[test]
+fn says_why_it_writes_no_models_unless_told_not_to() -> XrfResult {
+  let root: PathBuf = GeneratedResources::create_dir("game/import-no-models")?;
+  let choose = |mode: GameModelImportMode, directory: &str| {
+    let mut notes: Vec<String> = Vec::new();
+    let import: Option<GameModelImport> = GameModelImport::choose(mode, &root.join(directory), &mut notes)?;
+
+    XrfResult::Ok((import.is_some(), notes.join("\n")))
+  };
+
+  assert_eq!(choose(GameModelImportMode::Auto, "definitions")?, (true, String::new()));
+  assert_eq!(
+    choose(GameModelImportMode::Never, "definitions")?,
+    (false, String::new())
+  );
+  assert!(choose(GameModelImportMode::Always, "out").is_err());
+
+  let (is_importing, note): (bool, String) = choose(GameModelImportMode::Auto, "out")?;
+
+  assert!(!is_importing && note.contains("'definitions'"), "{note}");
+
+  xrf_fs::create_dir_all(root.join("models"))?;
+  xrf_fs::write(root.join("models/gun.glb"), b"edited")?;
+
+  let (is_importing, note): (bool, String) = choose(GameModelImportMode::Auto, "definitions")?;
+
+  assert!(!is_importing && note.contains("'--force --models'"), "{note}");
 
   Ok(())
 }

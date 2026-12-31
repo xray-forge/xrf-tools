@@ -26,6 +26,7 @@ pub use crate::launch::game_import_xray_definitions_plan::GameImportXrayDefiniti
 pub use crate::launch::game_launch_answer::GameLaunchAnswer;
 pub use crate::launch::game_launch_plan::GameLaunchPlan;
 pub use crate::launch::game_launch_run::GameLaunchRun;
+pub use crate::launch::game_model_import_mode::GameModelImportMode;
 pub use crate::launch::game_replay_mode::GameReplayMode;
 pub use crate::launch::game_replay_plan::GameReplayPlan;
 pub use crate::launch::game_tree_options::GameTreeOptions;

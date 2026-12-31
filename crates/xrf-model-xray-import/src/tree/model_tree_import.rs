@@ -3,11 +3,12 @@ use std::path::{Path, PathBuf};
 use xrf_collections::{BTreeMap, BTreeSet, HashSet};
 use xrf_definition::DefinitionKey;
 use xrf_error::{XrfError, XrfResult};
+use xrf_extension::XrayExtension;
 use xrf_fs::{StagedBatch, WrittenFiles, format_path};
 use xrf_gltf::GltfFormat;
 use xrf_job::parallel::prelude::*;
-use xrf_model_definition::{ClipSetDefinition, ModelDefinition, RigDefinition};
-use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
+use xrf_model_definition::{ClipSetDefinition, ModelDefinition, ModelName, ModelSchemas, RigDefinition};
+use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayMountMode, XraySearch, XraySearchPlan};
 
 use crate::definition::shared_rigs::SharedRigs;
 use crate::definition::shared_sources::SharedSources;
@@ -37,6 +38,36 @@ pub struct ModelTreeImport<'a> {
 }
 
 impl ModelTreeImport<'_> {
+  /// Returns whether the tree at `destination` has a model or a definition of one, imported or not.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the tree cannot be searched.
+  pub fn has_models(destination: &Path) -> XrfResult<bool> {
+    for directory in [ModelName::DIRECTORY, ModelSchemas::DIRECTORY] {
+      let directory: PathBuf = destination.join(directory.replace('\\', "/"));
+
+      if !directory.is_dir() {
+        continue;
+      }
+
+      let files: Vec<XrayAsset> = XraySearchPlan::new()
+        .with_root_mode("destination", &directory, XrayMountMode::Directory)?
+        .open()?
+        .list_files();
+
+      if files
+        .iter()
+        .map(XrayAsset::get_logical_path)
+        .any(|it| it.has_extension(XrayExtension::Ltx) || GltfFormat::find_by_path(Path::new(it.as_str())).is_some())
+      {
+        return Ok(true);
+      }
+    }
+
+    Ok(false)
+  }
+
   /// Converts the models and motion banks `files`, and stages what they become beside its places at the destination.
   /// [`StagedModelImport::publish`] puts it there; dropped, it changes no file, but may leave directories empty.
   ///

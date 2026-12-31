@@ -22,7 +22,7 @@ pub struct AnimatedSkeleton {
   skeleton: Skeleton,
   parents: Vec<Option<usize>>,
   binds: Vec<BindTransform>,
-  /// Partition of each bone in the first library that has any, or `None` for a bone in no partition.
+  /// Partition of each bone in the last library that has any, or `None` for a bone in no partition.
   partitions: Vec<Option<u16>>,
   /// Partitions of a motion that names none: all of them, or a single `None` when there are no partitions.
   every_partition: Arc<[Option<u16>]>,
@@ -33,10 +33,12 @@ pub struct AnimatedSkeleton {
 }
 
 impl AnimatedSkeleton {
-  /// Creates a skeleton that plays the motions of `libraries`, searched in order.
+  /// Creates a skeleton that plays the motions of `libraries`, searched in order. Its partitions are the masks of the
+  /// last library that has any, which is the first of X-Ray's motion banks (xray16: `CKinematicsAnimated::Load`).
   pub fn new(skeleton: Skeleton, libraries: Vec<Arc<AnimationLibrary>>) -> Self {
     let masks: &[ClipMask] = libraries
       .iter()
+      .rev()
       .map(|library| library.get_masks())
       .find(|masks| !masks.is_empty())
       .unwrap_or_default();

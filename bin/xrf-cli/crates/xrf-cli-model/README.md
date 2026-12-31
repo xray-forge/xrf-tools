@@ -89,8 +89,7 @@ an editor saved since is not removed, nor is its `.ltx`. A forced run does not l
 
 [xrf-model-xray-import](../../../../crates/xrf-model-xray-import/README.md) converts the models and motions and writes
 them. This crate owns the arguments, the search for the files of the input and their tree, and how the report is shown.
-`xrf-game import-xray-definitions --models` converts all models of a game's tree in the same way, but copies no
-textures.
+`xrf-game import-xray-definitions` converts all models of a game's tree in the same way, but copies no textures.
 
 ## Check after an edit
 

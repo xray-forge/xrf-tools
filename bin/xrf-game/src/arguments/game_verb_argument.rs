@@ -40,12 +40,13 @@ pub enum GameVerbArgument {
   /// value. Exits 0 when nothing fails, even with warnings, 3 when something fails, and 1 when the tree cannot be
   /// checked.
   ValidateConfigs(GameValidateConfigsArguments),
-  /// Writes the tree's definition files from its X-Ray configs and sounds
+  /// Writes the tree's definition files and models from its X-Ray files
   ///
-  /// Writes a definition file for each kind of object in the configs, and the settings of the sounds as rules. With
-  /// `--models`, writes the models as glTF files too. Prints what the written files cannot hold. Edit the written files
-  /// from then on. Fails and writes nothing when a file already exists without `--force`, or when the configs hold a
-  /// value the game does not accept.
+  /// Writes a definition file for each kind of object in the configs, and the settings of the sounds as rules. Turns
+  /// the models and motion banks under `meshes` into glTF files in `models` beside DIRECTORY, which the game draws in
+  /// place of the X-Ray ones, unless there are some already or DIRECTORY is not named `definitions`. Prints what the
+  /// written files cannot hold. Edit the written files from then on. Fails and writes nothing when a definition file
+  /// already exists without `--force`, or when the configs hold a value the game does not accept.
   ImportXrayDefinitions(GameImportXrayDefinitionsArguments),
   /// Writes the shaders compiled into the game as `.wgsl` files and quits
   ExportShaders(GameExportShadersArguments),

@@ -23,6 +23,7 @@ use crate::launch::game_import_xray_definitions_plan::GameImportXrayDefinitionsP
 use crate::launch::game_launch_answer::GameLaunchAnswer;
 use crate::launch::game_launch_plan::GameLaunchPlan;
 use crate::launch::game_launch_run::GameLaunchRun;
+use crate::launch::game_model_import_mode::GameModelImportMode;
 use crate::launch::game_replay_mode::GameReplayMode;
 use crate::launch::game_replay_plan::GameReplayPlan;
 use crate::launch::game_tree_options::GameTreeOptions;
@@ -114,6 +115,7 @@ fn refuses_by_its_verb_each_option_the_run_does_not_serve() {
     vec!["verify", "a.jsonl", "--paused"],
     vec!["verify", "a.jsonl", "--mode", "walk"],
     vec!["export-shaders", "--record", "b.jsonl"],
+    vec!["import-xray-definitions", "out", "--models", "--no-models"],
     vec!["help", "--root", "r"],
   ] {
     assert!(
@@ -334,9 +336,25 @@ fn answers_the_help_verb_checks_configs_and_exports_shaders_and_docs_as_verbs_of
       directory: PathBuf::from("out"),
       spawn: Some(String::from("all")),
       is_forced: true,
-      has_models: true,
+      models: GameModelImportMode::Always,
     })
   );
+
+  for (option, models) in [
+    (None, GameModelImportMode::Auto),
+    (Some("--no-models"), GameModelImportMode::Never),
+  ] {
+    let line: Vec<&str> = ["xrf-game", "import-xray-definitions", "out"]
+      .into_iter()
+      .chain(option)
+      .collect();
+
+    assert!(
+      matches!(run(&line), GameLaunchRun::ImportXrayDefinitions(plan) if plan.models == models && !plan.is_forced),
+      "{option:?}"
+    );
+  }
+
   assert_eq!(
     plan(&["xrf-game", "help", "--json"]),
     GameLaunchPlan::Answer(GameLaunchAnswer::Help { is_json: true })

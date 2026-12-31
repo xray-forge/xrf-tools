@@ -123,6 +123,30 @@ fn names_the_last_bank_first_and_reports_one_that_is_not_there() -> XrfResult {
 }
 
 #[test]
+fn names_each_bank_of_a_directory_the_last_first() -> XrfResult {
+  let root: PathBuf = GeneratedResources::create_dir("definitions/directory")?;
+
+  xrf_fs::create_dir_all(root.join("meshes/hands"))?;
+
+  for bank in ["base", "hands/a", "hands/b"] {
+    xrf_fs::write(
+      root.join(format!("meshes/{bank}.omf")),
+      BankFixture::new(&["idle"]).render()?,
+    )?;
+  }
+
+  let search: XraySearch = XraySearchPlan::new()
+    .with_root_mode("tree", &root, XrayMountMode::Directory)?
+    .open()?;
+  let model: ImportedModel = import(&search, render_playing(&["base", "hands\\*.omf"])?, "walker")?;
+
+  assert_eq!(model.definition.clip_sets, ["hands.b", "hands.a", "base"]);
+  assert!(model.missing_banks.is_empty());
+
+  Ok(())
+}
+
+#[test]
 fn shares_a_rig_only_between_models_that_play_a_bank_together() -> XrfResult {
   let search: XraySearch = open("shared")?;
   let mut rigs: SharedRigs = SharedRigs::default();

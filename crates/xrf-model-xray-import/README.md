@@ -33,7 +33,7 @@ fn main() -> xrf_error::XrfResult {
 ## Import a tree
 
 `ModelTreeImport` converts many models and banks at once, on every worker of the current pool, and writes them as a
-tree. `xrf-cli model import-xray` and `xrf-game import-xray-definitions --models` both run it.
+tree. `xrf-cli model import-xray` and `xrf-game import-xray-definitions` both run it.
 
 ```rust,no_run
 use std::path::Path;

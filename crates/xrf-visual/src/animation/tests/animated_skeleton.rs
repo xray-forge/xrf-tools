@@ -124,6 +124,34 @@ fn plays_a_motion_on_its_own_partition_and_one_naming_none_on_every_partition() 
 }
 
 #[test]
+fn takes_the_partitions_of_the_last_library_that_has_any() {
+  let empty = |bones: &[&str]| {
+    Arc::new(AnimationLibrary::new(ClipSet {
+      masks: bones
+        .iter()
+        .map(|bone| ClipMask {
+          name: String::from(*bone),
+          bones: vec![String::from(*bone)],
+        })
+        .collect(),
+      bones: Vec::new(),
+      tracks: Box::new(Vec::<Vec<ClipTrack>>::new()),
+      clips: Vec::new(),
+    }))
+  };
+  let skeleton: AnimatedSkeleton = skeleton(vec![
+    empty(&["spine", "l_leg"]),
+    Arc::new(library(&[("idle", None)])),
+    empty(&[]),
+  ]);
+
+  assert_eq!(
+    (skeleton.get_partition(0), skeleton.get_partition(1)),
+    (Some(1), Some(0))
+  );
+}
+
+#[test]
 fn drives_each_bone_by_name_blind_to_case_and_leaves_one_no_partition_holds_unposed() {
   let skeleton: AnimatedSkeleton = skeleton(vec![Arc::new(library(&[("idle", None)]))]);
   let idle: AnimationClip = skeleton.find_clip("idle").expect("expect the motion found");

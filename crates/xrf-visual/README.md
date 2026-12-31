@@ -81,7 +81,8 @@ fn main() -> xrf_error::XrfResult {
 
 - Texture dependencies keep their submesh index and resolve as the renderer does, substituting
   `ed\ed_not_existing_texture` for a missing one.
-- Motion references (`.omf` libraries) have no substitute. One containing a mask can resolve to several assets.
+- Motion references (`.omf` libraries) have no substitute. One containing a mask can resolve to several assets. Of
+  several motions with one name, that of the last library plays.
 - Embedded motions are already in the model and are not external dependencies.
 - Resolution never fails as a whole; a reference that cannot be looked up reports a rejected resolution.
 - The caller decides which roots the search covers, and in what order.

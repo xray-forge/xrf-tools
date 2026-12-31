@@ -19,7 +19,8 @@ type MotionReader<T> = fn(&[OgfBone], &[OgfBoneIkData], &[SkeletonPart], &Skelet
 
 /// Skeleton and embedded motions of a visual, kept so that posing a motion does not read the file again.
 ///
-/// Referenced motions are read from the animation files that [`VisualDependencies`] located.
+/// Referenced motions are read from the animation files that [`VisualDependencies`] located. Where several files have a
+/// motion of one name, that of the last one plays (xray16: `CKinematicsAnimated::ID_Cycle_Safe`).
 pub struct VisualMotions {
   pub bones: Vec<OgfBone>,
   pub binds: Vec<OgfBoneIkData>,
@@ -84,7 +85,7 @@ impl VisualMotions {
     self.read_named(search, dependencies, (name, "describe"), VisualMotionBaker::describe)
   }
 
-  /// Creates the skeleton that plays the embedded motions, then those of each referenced animation file.
+  /// Creates the skeleton that plays the embedded motions, then those of each referenced animation file, from the last.
   ///
   /// Files are parsed once and shared through the search's cache. A file that cannot be read is logged and left out.
   ///
@@ -97,16 +98,12 @@ impl VisualMotions {
       .as_ref()
       .filter(|bank| !bank.motions.is_empty())
       .map(|bank| AnimationLibrary::new(XrayClipImport::read_bank(bank.clone())));
-    let referenced = dependencies
-      .motions
-      .iter()
-      .flat_map(|dependency| dependency.resolution.get_assets())
-      .filter_map(|asset| {
-        Self::read_file(search, asset)
-          .map(|file| Arc::clone(&file.library))
-          .inspect_err(|error| log::warn!("Animations '{}' cannot be read: {error}", asset.get_logical_path()))
-          .ok()
-      });
+    let referenced = Self::list_files(dependencies).filter_map(|asset| {
+      Self::read_file(search, asset)
+        .map(|file| Arc::clone(&file.library))
+        .inspect_err(|error| log::warn!("Animations '{}' cannot be read: {error}", asset.get_logical_path()))
+        .ok()
+    });
     let libraries: Vec<Arc<AnimationLibrary>> = embedded.map(Arc::new).into_iter().chain(referenced).collect();
 
     Ok(AnimatedSkeleton::new(
@@ -170,7 +167,8 @@ impl VisualMotions {
     Ok(self.list_names(search, dependencies))
   }
 
-  /// Reads one motion by name with `read`, from the embedded motions first, then from the referenced files.
+  /// Reads one motion by name with `read`, from the embedded motions first, then from the referenced files, from
+  /// the last.
   ///
   /// `verb` names the action in error messages.
   fn read_named<T>(
@@ -189,24 +187,31 @@ impl VisualMotions {
 
     let mut searched: usize = 0;
 
-    for dependency in &dependencies.motions {
-      for asset in dependency.resolution.get_assets() {
-        searched += 1;
+    for asset in Self::list_files(dependencies) {
+      searched += 1;
 
-        let Ok(file) = Self::read_file(search, asset) else {
-          continue;
-        };
+      let Ok(file) = Self::read_file(search, asset) else {
+        continue;
+      };
 
-        if let Some(motion) = file.bank.find_motion(name) {
-          return read(&self.bones, &self.binds, &file.bank.parts, motion)
-            .map_err(|error| XrfError::invalid(format!("Failed to {verb} motion '{name}': {error}")));
-        }
+      if let Some(motion) = file.bank.find_motion(name) {
+        return read(&self.bones, &self.binds, &file.bank.parts, motion)
+          .map_err(|error| XrfError::invalid(format!("Failed to {verb} motion '{name}': {error}")));
       }
     }
 
     Err(XrfError::not_found(format!(
       "Motion '{name}' is in none of the {searched} animation files this visual references"
     )))
+  }
+
+  /// Lists the referenced animation files, the one whose motions win first.
+  fn list_files(dependencies: &VisualDependencies) -> impl Iterator<Item = &XrayAsset> {
+    dependencies
+      .motions
+      .iter()
+      .rev()
+      .flat_map(|dependency| dependency.resolution.get_assets().iter().rev())
   }
 
   /// Reads one animation file, parsed once where the search's cache retains animation files.

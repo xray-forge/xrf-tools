@@ -15,10 +15,13 @@ pub struct GameImportXrayDefinitionsArguments {
   /// sounds. With `--models`, replaces existing models and their definitions too.
   #[arg(long)]
   pub force: bool,
-  /// Also turns the models and motion banks under `meshes` into glTF files in `models`, beside DIRECTORY, which must be
-  /// named `definitions`. The game draws them in place of the X-Ray ones.
-  #[arg(long)]
+  /// Writes the models even when the tree written to has some, which then needs `--force` too. DIRECTORY must be named
+  /// `definitions`.
+  #[arg(long, conflicts_with = "no_models")]
   pub models: bool,
+  /// Writes no models, so the game draws the X-Ray ones.
+  #[arg(long)]
+  pub no_models: bool,
   /// Spawn whose levels, objects and patrols are read, needed when the tree has several: the name of a file in
   /// `spawns`, without its extension.
   #[arg(long, value_name = "NAME")]
