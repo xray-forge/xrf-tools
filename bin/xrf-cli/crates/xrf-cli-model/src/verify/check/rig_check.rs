@@ -101,7 +101,7 @@ impl RigCheck<'_> {
         self.report(
           ModelRule::JointLimit,
           field,
-          &format!("{path}: the least comes first, so the game holds the joint still here"),
+          &format!("{path}: the greatest comes first, so the game holds the joint still here"),
           findings,
         );
       }
