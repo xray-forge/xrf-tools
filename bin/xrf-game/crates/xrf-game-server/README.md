@@ -35,19 +35,6 @@ seed, recording, save context, gameplay log and the histories of its events.
   and once per frame after the pump. `wait` blocks a windowless run until a notice arrives, such as the replay verdict
   (`Replayed`).
 
-## Scenarios
-
-`GameScenarioRunner` plays `scenario` definitions on a tree. It reads them from the files and directories of its caller
-(`GameScenarioFiles`), for the definitions of the tree, which refuses scenarios of its own. A warning there is an error,
-as what a misspelt name leaves out would not be checked. It reads the tree's world once, and opens each game in it as a
-load does, but steps it itself (`GameScenarioPlay`), with no loop thread: so it sees each refused action and every tick,
-and runs as fast as the game steps. A level change needs the server, so a scenario stays on its first level.
-
-The first play asks the expectations (`ScenarioCheck`) and keeps a save of tick 1 and digests every 100 ticks. The second
-play starts from that save. At each of those ticks it compares the digests, saves and loads, and compares them again,
-so a difference tells whether a step or a load made it. A `GameScenarioReport` has the verdict and everything that
-failed.
-
 ## Console and reads
 
 `GameServerFamily` is the server's console family, and `GameServerCommands::create` builds its commands. Each command

@@ -75,8 +75,7 @@ burn = 0.1
 ## Templates
 
 The page of each kind has a template with every field. Copy it into an `.ltx` file in `definitions`, name the
-definition, fill in what is left empty, and take the `;` off the other fields you want. Only a `scenario`, a test of the
-game, goes [in a file elsewhere](../automation.md#test-the-game-with-scenarios).
+definition, fill in what is left empty, and take the `;` off the other fields you want.
 [`xrf-game validate-configs`](../command-line/validate-configs.md) then lists every mistake with its file and line.
 
 ## Schemas

@@ -194,8 +194,6 @@ The server owns the save file around the body, its origin and the digest check.
 - `NewGameDefinitions::resolve` fills the rest from a `new_game` definition, the one named `default` unless the options
   name another, and gives a `NewGame` with everything settled. A recording keeps that whole, so a replay does not ask
   the definitions.
-- `ScenarioDefinitions` (`scenario/`) reads the `scenario` definitions of files outside the tree, for the
-  `GameDefinitions` of a game, and `ScenarioCheck` asks the expectations of one while its game is played. `xrf-game-server` plays them.
 - `LevelDefinitions` (`spawn/level/`) holds the `level` definitions: where each level lies in the space that all share,
   and its links to others. `create_graph` joins the levels' own graphs into the world's, in the order of their names,
   and each link to the vertices nearest to its two ends. So a level's file names no other level.

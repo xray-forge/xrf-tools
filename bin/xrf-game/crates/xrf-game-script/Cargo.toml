@@ -39,7 +39,6 @@ xrf-game-serialization = { workspace = true }
 xrf-game-volumes = { workspace = true }
 xrf-game-weapons = { workspace = true }
 xrf-game-world = { workspace = true }
-xrf-ltx = { workspace = true }
 xrf-math = { workspace = true }
 xrf-navigation-mesh = { workspace = true }
 xrf-random = { workspace = true }

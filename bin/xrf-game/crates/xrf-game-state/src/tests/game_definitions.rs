@@ -7,9 +7,7 @@ use xrf_game_expression::Select;
 use xrf_game_simulation::{SquadDescription, SquadSize};
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
-use crate::fixtures::definition_fixtures::{
-  DAMAGE_TYPES, SOUNDS, read_definitions, read_level_contents, read_scenarios,
-};
+use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, SOUNDS, read_definitions, read_level_contents};
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::level::level_contents::LevelContents;
 
@@ -240,35 +238,6 @@ states.done.final = true
       "[rule.seen] asks for the volume 'zat_yrad', which no level has; did you mean 'zat_yard'?",
       "[state_machine.quest] asks for the volume 'qqqqqqqqqqqq', which no level has",
     ]
-  );
-
-  let (scenarios, issues) = read_scenarios(
-    "\
-[scenario.visit]
-ticks = 1
-expect.away = { when = never, if = in_volume(actor, zat_yart) }
-expect.poor = { when = never, if = item_count(actor, space_restrictor) > 0 }
-
-[scenario.stay]
-ticks = 1
-expect.away = { when = never, if = in_volume(actor, jup_yard) }
-",
-    &definitions,
-  );
-
-  assert_eq!(issues.len(), 1, "{issues:?}");
-  assert!(
-    issues[0].contains("counts 'space_restrictor', an entity that is no item"),
-    "{issues:?}"
-  );
-  assert_eq!(
-    scenarios.list_unknown_volumes("visit", &definitions, [&contents]),
-    ["[scenario.visit] asks for the volume 'zat_yart', which no level has; did you mean 'zat_yard'?"]
-  );
-  assert!(
-    scenarios
-      .list_unknown_volumes("stay", &definitions, [&contents])
-      .is_empty()
   );
 }
 

@@ -39,7 +39,6 @@ impl GameActionBinding {
     }
 
     Some(ReadAction {
-      parameters: reader.list_fields().into_declared::<F>(),
       entry: action.get_entry(),
       entities: reader
         .get_scope()

@@ -135,7 +135,7 @@ impl EventDefinitions {
 
   /// Returns the reason an action cannot emit what `emitted` says, if any. An undeclared event has none, as the
   /// reference to it is refused for that.
-  pub fn find_emit_problem(&self, emitted: &EmitEventAction) -> Option<String> {
+  pub(crate) fn find_emit_problem(&self, emitted: &EmitEventAction) -> Option<String> {
     let event: &DeclaredEvent = self.get(self.find(emitted.event.get_name())?)?;
 
     if event.native.is_some() {

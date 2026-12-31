@@ -3,20 +3,17 @@
 use std::f32::consts::FRAC_PI_2;
 
 use xrf_game_contract::{CreatureIntent, CreatureRequests, MovementHeading};
-use xrf_game_definition::DefinitionLoader;
-use xrf_game_expression::{ExpressionRole, ExpressionRoleEntity, ExpressionRoles};
 use xrf_game_facts::{FactValue, FactValues};
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{
-  CreatureError, GameAction, GameActionCall, GameActionCommand, GameActionError, GameObjectApi, KnockDownAction,
-  LaunchAction, VelocitySpace,
+  CreatureError, GameAction, GameActionCommand, GameActionError, GameObjectApi, KnockDownAction, LaunchAction,
+  VelocitySpace,
 };
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::combat_fixtures::{add_shooter, armed_state};
-use crate::fixtures::definition_fixtures::{create_loader, read_definitions, read_scenarios};
+use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{player_id, static_data_mut};
-use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_state::GameState;
 
 fn shooter() -> (GameState, ObjectId) {
@@ -183,58 +180,4 @@ fn names_an_entity_by_an_object_s_id_the_actor_or_a_fact_and_by_nothing_else() {
   assert_eq!(set(&mut game, "none", "actor"), Ok(()));
   assert_eq!(set(&mut game, "guide", "none"), Ok(()));
   assert_eq!(get(&game, "guide"), Some(FactValue::Entity(None)));
-}
-
-#[test]
-fn makes_the_command_of_a_written_action_with_its_lists_its_named_objects_and_only_what_it_declares() {
-  // Nothing of the game emits or awaits the event, which it is warned of.
-  let mut loader: DefinitionLoader = create_loader(
-    "\
-[level.zaton]
-
-[entity.crate]
-
-[placement.zaton.box]
-entity = crate
-position = 0, 0, 0
-
-[event.found]
-roles = item
-",
-  );
-  let game: GameDefinitions = GameDefinitions::read(&mut loader, None);
-  let (scenarios, _) = read_scenarios(
-    "\
-[scenario.search]
-ticks = 1
-objects.box = zaton.box
-objects.other = zaton.box
-script.act.do.1 = { action = launch, entity = actor, velocity = [0.1, 4.7, -2.3], space = local, colour = red }
-script.act.do.2 = { action = emit_event, event = found, roles.item = box }
-expect.alive = { when = always, if = is_alive(actor) }
-",
-    &game,
-  );
-  let actions: &[GameActionCall] = &scenarios.get("search").expect("the scenario").script["act"].r#do;
-  let (_, stalker): (GameState, ObjectId) = shooter();
-  let roles: ExpressionRoles = ["box", "other"]
-    .into_iter()
-    .map(|name| ExpressionRoleEntity {
-      role: ExpressionRole::new(name),
-      entity: stalker,
-    })
-    .collect();
-  let mut emitted: GameActionCommand = GameActionCommand::new("emit_event", None)
-    .with_parameter("event", "found")
-    .with_parameter("roles.item", "box");
-
-  emitted.roles.insert(String::from("box"), stalker.get_raw());
-
-  assert_eq!(
-    actions[0].create_command(Some(stalker), &roles),
-    GameActionCommand::new("launch", Some(stalker.get_raw()))
-      .with_parameter("velocity", "0.1, 4.7, -2.3")
-      .with_parameter("space", "local")
-  );
-  assert_eq!(actions[1].create_command(None, &roles), emitted);
 }

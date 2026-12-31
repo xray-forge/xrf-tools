@@ -1,5 +1,3 @@
-use std::path::PathBuf;
-
 use xrf_game_state::TimeToKillRequest;
 
 use crate::launch::game_console_plan::GameConsolePlan;
@@ -23,17 +21,6 @@ pub enum GameLaunchRun {
   },
   /// Console lines run with no window (`console`).
   Console(GameConsolePlan),
-  /// Scenarios of files played with no window (`run-scenarios`). The exit code is 2 when one failed.
-  RunScenarios {
-    /// Tree they are played on.
-    tree: GameTreeOptions,
-    /// Files and directories with the scenarios.
-    paths: Vec<PathBuf>,
-    /// Scenarios to run, in order; every one without any.
-    names: Vec<String>,
-    /// Whether the reports are printed as JSON instead of text.
-    is_json: bool,
-  },
   /// Check of the tree's configs with no game (`validate-configs`). The exit code is 3 when a check failed.
   ValidateConfigs {
     /// Tree checked.
@@ -61,10 +48,7 @@ impl GameLaunchRun {
       Self::Windowed(plan) => &plan.tree,
       Self::Console(plan) => &plan.tree,
       Self::ImportXrayDefinitions(plan) => &plan.tree,
-      Self::Verify { tree, .. }
-      | Self::RunScenarios { tree, .. }
-      | Self::ValidateConfigs { tree, .. }
-      | Self::TimeToKill { tree, .. } => tree,
+      Self::Verify { tree, .. } | Self::ValidateConfigs { tree, .. } | Self::TimeToKill { tree, .. } => tree,
     }
   }
 
@@ -73,18 +57,16 @@ impl GameLaunchRun {
     match self {
       Self::Windowed(plan) => plan.window.is_development,
       Self::Console(plan) => plan.is_development,
-      Self::Verify { .. }
-      | Self::RunScenarios { .. }
-      | Self::ValidateConfigs { .. }
-      | Self::TimeToKill { .. }
-      | Self::ImportXrayDefinitions(_) => false,
+      Self::Verify { .. } | Self::ValidateConfigs { .. } | Self::TimeToKill { .. } | Self::ImportXrayDefinitions(_) => {
+        false
+      }
     }
   }
 
   /// Returns whether the run plays a game, so that a monitor watches it for native crashes and freezes.
   pub fn is_game(&self) -> bool {
     match self {
-      Self::Windowed(_) | Self::Verify { .. } | Self::RunScenarios { .. } | Self::Console(_) => true,
+      Self::Windowed(_) | Self::Verify { .. } | Self::Console(_) => true,
       Self::ValidateConfigs { .. } | Self::TimeToKill { .. } | Self::ImportXrayDefinitions(_) => false,
     }
   }
@@ -103,7 +85,6 @@ impl GameLaunchRun {
       Self::Windowed(plan) => plan.is_attended(),
       Self::Verify { .. }
       | Self::Console(_)
-      | Self::RunScenarios { .. }
       | Self::ValidateConfigs { .. }
       | Self::TimeToKill { .. }
       | Self::ImportXrayDefinitions(_) => false,

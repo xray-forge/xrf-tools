@@ -6,6 +6,7 @@ use xrf_game_state::{GameDefinitions, GameWorldStart};
 use xrf_job::parallel::ThreadPool;
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
+use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_progress::GameLoadProgress;
@@ -108,7 +109,20 @@ impl<P: GameLoadParts> GameOpening<P> {
         (host, request, files?)
       }
     };
-    let world: GameWorldStart = files.create_start(&request, &host.game)?;
+    let definitions: &GameDefinitions = host.game.get_definitions();
+    let configs: &GameConfigs = host.game.get_configs();
+    let mut world: GameWorldStart = GameWorldStart::place(
+      files.graph,
+      files.contents,
+      definitions,
+      configs,
+      request.level.as_deref(),
+    )?;
+
+    if let Some(actor) = &request.game.actor {
+      world.set_actor(actor, definitions, configs)?;
+    }
+
     let (image, start): (Option<P::Picture>, XrfResult<P::Start>) = pool.join(
       || {
         P::read_picture(

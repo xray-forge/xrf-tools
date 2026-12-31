@@ -10,7 +10,7 @@ use xrf_game_collision::CreatureBodyDefinition;
 use xrf_game_config::{ConfigFile, SectionNames};
 use xrf_game_contract::{BodyZoneDefinition, BodyZones, ItemType};
 use xrf_game_death::{LootCountsDefinition, LootCountsDefinitions};
-use xrf_game_definition::{DefinitionKind, DefinitionKinds, DefinitionLoader, DefinitionType};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionType};
 use xrf_game_effects::{EffectDefinition, EffectDefinitions};
 use xrf_game_expression::Condition;
 use xrf_game_facts::{FactDefinition, FactDefinitions};
@@ -45,8 +45,6 @@ use crate::difficulty::difficulty_definition::DifficultyDefinition;
 use crate::difficulty::difficulty_definitions::DifficultyDefinitions;
 use crate::input::input_action_definition::InputActionDefinition;
 use crate::input::input_action_definitions::InputActionDefinitions;
-use crate::scenario::scenario_definition::ScenarioDefinition;
-use crate::scenario::scenario_kind::ScenarioKind;
 use crate::spawn::creature_definition::CreatureDefinition;
 use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
@@ -106,10 +104,6 @@ impl GameDefinitions {
     loader.refuse_other_kinds(
       |kind| !LevelContents::owns_kind(kind),
       "is read with its level: put it in a file under definitions\\levels\\<level>\\",
-    );
-    loader.refuse_other_kinds(
-      |kind| kind != ScenarioKind::NAME,
-      "is a test and no part of the game: put it in a file outside the tree, and name that to 'run-scenarios'",
     );
     loader.refuse_other_kinds(
       |kind| sounds.find_kind(kind).is_none(),
@@ -290,27 +284,17 @@ impl GameDefinitions {
   /// Returns a line for each volume that a rule or a state machine names and that neither the whole world nor any of
   /// `levels`, the contents of them all, places.
   pub fn list_unknown_volumes<'a>(&'a self, levels: impl IntoIterator<Item = &'a LevelContents>) -> Vec<String> {
-    let rules = Self::list_rule_conditions(&self.rules).map(|(name, condition)| (format!("rule.{name}"), condition));
-    let state_machines = Self::list_transition_conditions(&self.state_machines)
-      .map(|(name, condition)| (format!("state_machine.{name}"), condition));
-
-    self.find_unknown_volumes(rules.chain(state_machines), levels)
-  }
-
-  /// Returns a line for each volume that `conditions`, given with the keys of their definitions, name and that nothing
-  /// places.
-  pub(crate) fn find_unknown_volumes<'a>(
-    &'a self,
-    conditions: impl Iterator<Item = (String, &'a Condition)>,
-    levels: impl IntoIterator<Item = &'a LevelContents>,
-  ) -> Vec<String> {
     let known: BTreeSet<&str> = levels
       .into_iter()
       .flat_map(|contents| contents.placements.list_volumes())
       .chain(self.placements.list_volumes())
       .collect();
+    let rules = Self::list_rule_conditions(&self.rules).map(|(name, condition)| (format!("rule.{name}"), condition));
+    let state_machines = Self::list_transition_conditions(&self.state_machines)
+      .map(|(name, condition)| (format!("state_machine.{name}"), condition));
 
-    conditions
+    rules
+      .chain(state_machines)
       .map(|(name, condition)| (name, ConditionReads::of(condition).tracked))
       .flat_map(|(name, reads)| {
         reads.into_iter().filter_map(move |read| match read {
@@ -373,8 +357,8 @@ impl GameDefinitions {
     })
   }
 
-  /// Lists every kind of definition that the game reads, for the loaders and the docs: those of a tree, its levels and
-  /// its sounds, and the scenarios beside it.
+  /// Lists every kind that a tree's definitions have, those read with their level or with the sounds too, for the
+  /// loaders and the docs.
   pub fn list_kinds() -> DefinitionKinds {
     DefinitionKinds::default()
       .with::<EntityDefinition>()
@@ -413,7 +397,6 @@ impl GameDefinitions {
       .with::<LevelDefinition>()
       .with::<PlacementDefinition>()
       .with::<PatrolDefinition>()
-      .with::<ScenarioDefinition>()
       .with_schemas(&SoundSchemas::create())
       .with_schemas(&ModelSchemas::create())
   }
@@ -474,7 +457,7 @@ impl GameDefinitions {
   }
 
   /// Warns of each entity that `conditions`, given with the names of their definitions `T`, count and that is no item.
-  pub(crate) fn check_counts<'a, T: DefinitionType>(
+  fn check_counts<'a, T: DefinitionType>(
     loader: &mut DefinitionLoader,
     items: &ItemDefinitions,
     conditions: impl Iterator<Item = (&'a str, &'a Condition)>,

@@ -61,32 +61,4 @@ impl GameSaveCodec {
 
     GameSaveLoad::apply(state, &header, &body, &self.context)
   }
-
-  /// Loads the save file `bytes`, written at `tick` by this same game, into `state`, as a new process does: into fresh
-  /// caches. The caller compares the digests of the two states.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error as [`load`](Self::load) does, and for another origin or a read that skipped, defaulted or dropped
-  /// anything.
-  pub(crate) fn load_whole(&self, tick: u64, state: &mut GameState, bytes: &[u8]) -> XrfResult<()> {
-    state.caches.clear();
-
-    let load: GameSaveLoad = self.load(tick, state, bytes)?;
-
-    if let Some(difference) = load.differences.first() {
-      return Err(XrfError::invalid(format!(
-        "the save names another origin than the game that wrote it: {difference}"
-      )));
-    }
-
-    if let Some(note) = load.notes.first() {
-      return Err(XrfError::invalid(format!(
-        "the state did not read back whole, {} notes, the first: {note}",
-        load.notes.len()
-      )));
-    }
-
-    Ok(())
-  }
 }

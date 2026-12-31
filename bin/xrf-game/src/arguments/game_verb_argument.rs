@@ -6,7 +6,6 @@ use crate::arguments::verb::game_export_shaders_arguments::GameExportShadersArgu
 use crate::arguments::verb::game_import_xray_definitions_arguments::GameImportXrayDefinitionsArguments;
 use crate::arguments::verb::game_load_arguments::GameLoadArguments;
 use crate::arguments::verb::game_replay_arguments::GameReplayArguments;
-use crate::arguments::verb::game_run_scenarios_arguments::GameRunScenariosArguments;
 use crate::arguments::verb::game_start_arguments::GameStartArguments;
 use crate::arguments::verb::game_time_to_kill_arguments::GameTimeToKillArguments;
 use crate::arguments::verb::game_validate_configs_arguments::GameValidateConfigsArguments;
@@ -36,14 +35,6 @@ pub enum GameVerbArgument {
   /// the first line that fails: its answer is a failure, or a game it started or moved does not load or settle.
   /// Commands that need a window answer that this run has none.
   Console(GameConsoleArguments),
-  /// Plays the scenarios of files without a window, and exits 2 when one fails
-  ///
-  /// A scenario is a definition: a new game, the actions to run in it, and what must be true at which tick. Each is
-  /// played as fast as it goes, then again from a save of its first tick, saved and loaded on the way, and both plays
-  /// must go the same.
-  ///
-  /// Exits 0 when every scenario passed, 2 when one failed or its game did not open, and 1 when none could be run.
-  RunScenarios(GameRunScenariosArguments),
   /// Checks the tree's configs without starting a game, and exits 3 when one fails
   ///
   /// Reads the configs as a new game does, and prints every issue on standard output with the file and line of the

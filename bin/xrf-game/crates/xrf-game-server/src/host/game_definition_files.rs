@@ -1,4 +1,3 @@
-use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use xrf_collections::BTreeMap;
@@ -6,16 +5,15 @@ use xrf_definition::{DefinitionIssue, DefinitionIssues, DefinitionLayer};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::DefinitionLoader;
-use xrf_game_state::{GameDefinitions, LevelContents, ScenarioDefinitions};
+use xrf_game_state::{GameDefinitions, LevelContents};
 use xrf_job::parallel::prelude::*;
 use xrf_model_definition::ModelDefinitions;
 use xrf_report::Severity;
 use xrf_sound_definition::SoundDefinitions;
 
 use crate::host::game_file_system::GameFileSystem;
-use crate::scenario::game_scenario_files::GameScenarioFiles;
 
-/// Definition files of a tree, or of scenarios beside it, as read into `T`, with their issues.
+/// Definition files of a tree as read into `T`, with their issues.
 #[derive(Debug)]
 pub(crate) struct GameDefinitionFiles<T> {
   /// Definitions as read. A game may take them only through [`Self::into_definitions`].
@@ -111,28 +109,6 @@ impl GameDefinitionFiles<LevelContents> {
   }
 }
 
-impl GameDefinitionFiles<ScenarioDefinitions> {
-  /// Reads the scenarios of the files at `paths`, outside the tree, for the game of `game`. Take them through
-  /// [`Self::into_checked_definitions`].
-  ///
-  /// # Errors
-  ///
-  /// Returns an error as [`GameScenarioFiles::read`] does.
-  pub(crate) fn read_scenarios(paths: &[PathBuf], game: &GameDefinitions) -> XrfResult<Self> {
-    let started: Instant = Instant::now();
-    let mut loader: DefinitionLoader =
-      DefinitionLoader::new(GameDefinitions::list_kinds(), &[GameScenarioFiles::read(paths)?])
-        .with_others(game.get_names().clone());
-    let definitions: ScenarioDefinitions = ScenarioDefinitions::read(&mut loader, game);
-
-    Ok(Self {
-      definitions,
-      issues: loader.finish(),
-      elapsed: started.elapsed(),
-    })
-  }
-}
-
 impl GameDefinitionFiles<BTreeMap<String, LevelContents>> {
   /// Reads the contents of every level of `game`, by name, in parallel on the installed pool.
   ///
@@ -183,25 +159,11 @@ impl<T> GameDefinitionFiles<T> {
       return Ok(self.definitions);
     }
 
-    Err(Self::create_error(failures))
-  }
+    let lines: Vec<String> = failures.iter().map(ToString::to_string).collect();
 
-  /// Returns the definitions of a test, where a warning is an error too: what is misspelt there would not be checked.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error naming every issue with its file and line.
-  pub(crate) fn into_checked_definitions(self) -> XrfResult<T> {
-    if self.issues.is_empty() {
-      Ok(self.definitions)
-    } else {
-      Err(Self::create_error(self.issues.iter()))
-    }
-  }
-
-  fn create_error<'i>(issues: impl IntoIterator<Item = &'i DefinitionIssue>) -> XrfError {
-    let lines: Vec<String> = issues.into_iter().map(ToString::to_string).collect();
-
-    XrfError::invalid(format!("the definition files do not load:\n{}", lines.join("\n")))
+    Err(XrfError::invalid(format!(
+      "the definition files do not load:\n{}",
+      lines.join("\n")
+    )))
   }
 }

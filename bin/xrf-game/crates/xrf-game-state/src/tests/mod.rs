@@ -61,6 +61,5 @@ mod level_definitions;
 mod new_game;
 mod patrol_definitions;
 mod placement_definitions;
-mod scenario_definitions;
 mod sync_test_stepper;
 mod time_to_kill;
