@@ -1,4 +1,4 @@
-use std::f32::consts::FRAC_1_SQRT_2;
+use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_8};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::GltfFile;
@@ -331,6 +331,45 @@ fn passes_over_what_a_clip_moves_that_is_no_bone() -> XrfResult {
   })?;
 
   assert_eq!(set.tracks.read_tracks(0)?, [ClipTrack::default(), ClipTrack::default()]);
+
+  Ok(())
+}
+
+#[test]
+fn samples_each_track_at_its_own_times_beside_those_that_share_theirs() -> XrfResult {
+  let tracks: Vec<ClipTrack> = read(GltfRiggedFixture {
+    clips: vec![clip(vec![
+      GltfTrackFixture {
+        node: 0,
+        ..GltfTrackFixture::default()
+      },
+      GltfTrackFixture {
+        times: vec![0.0, 1.0 / 30.0],
+        values: vec![[0.0, 1.0, 0.0, 0.0], [0.0, 3.0, 0.0, 0.0]],
+        ..GltfTrackFixture::default()
+      },
+      GltfTrackFixture {
+        path: Property::Rotation,
+        values: vec![REST, TURN],
+        ..GltfTrackFixture::default()
+      },
+    ])],
+    ..GltfRiggedFixture::default()
+  })?
+  .tracks
+  .read_tracks(0)?;
+
+  assert_near(
+    &tracks[0].translations,
+    &[[0.0, 1.0, 0.0], [0.0, 1.5, 0.0], [0.0, 2.0, 0.0]],
+  );
+  assert_near(
+    &tracks[1].translations,
+    &[[0.0, 1.0, 0.0], [0.0, 3.0, 0.0], [0.0, 3.0, 0.0]],
+  );
+  assert_eq!(tracks[1].rotations.len(), 3);
+  assert_eq!(tracks[1].rotations[0], Quaternion::IDENTITY);
+  assert!((tracks[1].rotations[1].w - FRAC_PI_8.cos()).abs() < 1e-3, "{tracks:?}");
 
   Ok(())
 }

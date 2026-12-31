@@ -73,6 +73,28 @@ fn reads_indices_and_refuses_an_array_of_anything_else() -> XrfResult {
 }
 
 #[test]
+fn reads_arrays_whose_elements_stand_between_those_of_others() -> XrfResult {
+  let numbers: Vec<u8> = [1.0_f32, 2.0, 7.0, 3.0, 4.0, 8.0]
+    .iter()
+    .flat_map(|it| it.to_le_bytes())
+    .collect();
+  let document: Value = json!({
+    "asset": { "version": "2.0" },
+    "buffers": [{ "byteLength": 24, "uri": "test.bin" }],
+    "bufferViews": [{ "buffer": 0, "byteLength": 24, "byteStride": 12 }],
+    "accessors": [
+      { "bufferView": 0, "componentType": 5126, "count": 2, "type": "VEC2" },
+      { "bufferView": 0, "byteOffset": 8, "componentType": 5126, "count": 2, "type": "SCALAR" },
+    ],
+  });
+  let file: GltfFile = GltfFile::read(document.to_string().as_bytes(), |_| Ok(numbers.clone()))?;
+
+  assert_eq!(read_all(&file)?, [vec![1.0, 2.0, 3.0, 4.0], vec![7.0, 8.0]]);
+
+  Ok(())
+}
+
+#[test]
 fn refuses_an_array_that_passes_the_end_of_its_view() -> XrfResult {
   let mut glb: Vec<u8> = create(|builder| {
     builder.push_positions(&[[1.0, 2.0, 3.0]]);

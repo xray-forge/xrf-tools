@@ -14,6 +14,7 @@ bytemuck = { workspace = true }
 gltf = { version = "1.4.1", default-features = false, features = ["names"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 
 [lints]

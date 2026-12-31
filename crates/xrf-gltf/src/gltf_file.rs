@@ -127,7 +127,7 @@ impl GltfFile {
   ///
   /// Returns an error when the array is sparse, has no data, or passes the end of the file's buffer.
   pub fn check_array(&self, accessor: &Accessor<'_>) -> XrfResult {
-    self.list_elements(accessor).map(drop)
+    self.list_runs(accessor).map(drop)
   }
 
   /// Reads the numbers of an array, element after element, with normalized integers as fractions.
@@ -136,18 +136,36 @@ impl GltfFile {
   ///
   /// Returns an error when the array is sparse, has no data, or passes the end of the file's buffer.
   pub fn read_numbers(&self, accessor: &Accessor<'_>) -> XrfResult<Vec<f32>> {
-    let kind: DataType = accessor.data_type();
-    let is_normalized: bool = accessor.normalized();
-    // Listed first, so that a length which the file does not hold reserves nothing.
-    let elements = self.list_elements(accessor)?;
-    let mut numbers: Vec<f32> = Vec::with_capacity(accessor.count() * accessor.dimensions().multiplicity());
+    let runs = self.list_runs(accessor)?;
+    // The greatest number of each kind of integer, which is one when they are fractions.
+    let (mut numbers, limit): (Vec<f32>, Option<f32>) = match accessor.data_type() {
+      DataType::I8 => (
+        Self::decode(accessor, runs, |it| i8::from_le_bytes(it).into()),
+        Some(i8::MAX.into()),
+      ),
+      DataType::U8 => (
+        Self::decode(accessor, runs, |it| u8::from_le_bytes(it).into()),
+        Some(u8::MAX.into()),
+      ),
+      DataType::I16 => (
+        Self::decode(accessor, runs, |it| i16::from_le_bytes(it).into()),
+        Some(i16::MAX.into()),
+      ),
+      DataType::U16 => (
+        Self::decode(accessor, runs, |it| u16::from_le_bytes(it).into()),
+        Some(u16::MAX.into()),
+      ),
+      DataType::U32 => (
+        Self::decode(accessor, runs, |it| u32::from_le_bytes(it) as f32),
+        Some(u32::MAX as f32),
+      ),
+      DataType::F32 => (Self::decode(accessor, runs, f32::from_le_bytes), None),
+    };
 
-    for element in elements {
-      numbers.extend(
-        element
-          .chunks_exact(kind.size())
-          .map(|it| Self::read_number(it, kind, is_normalized)),
-      );
+    if let Some(limit) = limit.filter(|_| accessor.normalized()) {
+      for number in &mut numbers {
+        *number = (*number / limit).max(-1.0);
+      }
     }
 
     Ok(numbers)
@@ -160,22 +178,12 @@ impl GltfFile {
   /// Returns an error when the array holds anything else, is sparse, has no data, or passes the end of the file's
   /// buffer.
   pub fn read_indices(&self, accessor: &Accessor<'_>) -> XrfResult<Vec<u32>> {
-    let elements = self.list_elements(accessor)?;
+    let runs = self.list_runs(accessor)?;
 
     match accessor.data_type() {
-      DataType::U8 => Ok(elements.flatten().copied().map(u32::from).collect()),
-      DataType::U16 => Ok(
-        elements
-          .flat_map(|it| it.as_chunks().0)
-          .map(|it| u32::from(u16::from_le_bytes(*it)))
-          .collect(),
-      ),
-      DataType::U32 => Ok(
-        elements
-          .flat_map(|it| it.as_chunks().0)
-          .map(|it| u32::from_le_bytes(*it))
-          .collect(),
-      ),
+      DataType::U8 => Ok(Self::decode(accessor, runs, |it| u8::from_le_bytes(it).into())),
+      DataType::U16 => Ok(Self::decode(accessor, runs, |it| u16::from_le_bytes(it).into())),
+      DataType::U32 => Ok(Self::decode(accessor, runs, u32::from_le_bytes)),
       DataType::I8 | DataType::I16 | DataType::F32 => Err(XrfError::invalid(format!(
         "Array {} holds no indices",
         accessor.index()
@@ -183,8 +191,24 @@ impl GltfFile {
     }
   }
 
-  /// Returns the bytes of each element of an array.
-  fn list_elements(&self, accessor: &Accessor<'_>) -> XrfResult<impl Iterator<Item = &[u8]>> {
+  /// Decodes the components of `accessor`, each `N` bytes of one of `runs`.
+  fn decode<'a, const N: usize, T>(
+    accessor: &Accessor<'_>,
+    runs: impl Iterator<Item = &'a [u8]>,
+    read: impl Fn([u8; N]) -> T,
+  ) -> Vec<T> {
+    // The runs are inside the file, so a length that it does not hold reserves nothing.
+    let mut values: Vec<T> = Vec::with_capacity(accessor.count() * accessor.dimensions().multiplicity());
+
+    for run in runs {
+      values.extend(run.as_chunks().0.iter().map(|it| read(*it)));
+    }
+
+    values
+  }
+
+  /// Returns the bytes of an array: all of them at once, or those of each element when others are between them.
+  fn list_runs(&self, accessor: &Accessor<'_>) -> XrfResult<impl Iterator<Item = &[u8]>> {
     let refuse = |reason: &str| XrfError::invalid(format!("Array {} {reason}", accessor.index()));
     let view: gltf::buffer::View<'_> = accessor
       .view()
@@ -198,39 +222,23 @@ impl GltfFile {
     let bytes: &[u8] = view_bytes
       .get(accessor.offset()..)
       .ok_or_else(|| refuse("passes the end of its view"))?;
-    let stride: usize = view.stride().unwrap_or(accessor.size()).max(accessor.size());
-    let is_inside: bool = (accessor.count().saturating_sub(1))
+    let (size, count): (usize, usize) = (accessor.size(), accessor.count());
+    let stride: usize = view.stride().unwrap_or(size).max(size);
+    let is_inside: bool = (count.saturating_sub(1))
       .checked_mul(stride)
-      .and_then(|it| it.checked_add(accessor.size()))
-      .is_some_and(|it| accessor.count() == 0 || it <= bytes.len());
+      .and_then(|it| it.checked_add(size))
+      .is_some_and(|it| count == 0 || it <= bytes.len());
 
     if !is_inside {
       return Err(refuse("passes the end of its view"));
     }
 
-    let size: usize = accessor.size();
-
-    Ok(bytes.chunks(stride).take(accessor.count()).map(move |it| &it[..size]))
-  }
-
-  /// Reads one component. Its bytes are as many as `kind` has.
-  fn read_number(bytes: &[u8], kind: DataType, is_normalized: bool) -> f32 {
-    let (value, limit): (f32, f32) = match kind {
-      DataType::I8 => (f32::from(i8::from_le_bytes([bytes[0]])), f32::from(i8::MAX)),
-      DataType::U8 => (f32::from(bytes[0]), f32::from(u8::MAX)),
-      DataType::I16 => (f32::from(i16::from_le_bytes([bytes[0], bytes[1]])), f32::from(i16::MAX)),
-      DataType::U16 => (f32::from(u16::from_le_bytes([bytes[0], bytes[1]])), f32::from(u16::MAX)),
-      DataType::U32 => (
-        u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]) as f32,
-        u32::MAX as f32,
-      ),
-      DataType::F32 => return f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]),
+    let (length, stride, runs): (usize, usize, usize) = if stride == size {
+      (size * count, (size * count).max(1), 1)
+    } else {
+      (size, stride, count)
     };
 
-    if is_normalized {
-      (value / limit).max(-1.0)
-    } else {
-      value
-    }
+    Ok(bytes.chunks(stride).take(runs).map(move |it| &it[..length]))
   }
 }

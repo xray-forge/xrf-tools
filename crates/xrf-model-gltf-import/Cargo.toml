@@ -19,8 +19,17 @@ xrf-model-definition = { workspace = true }
 xrf-skeleton = { workspace = true }
 
 [features]
-# A glTF model the tests of dependent crates read.
+# A glTF model the bench of this crate and the tests of dependent crates read.
 fixtures = []
+
+[dev-dependencies]
+xrf-bench = { workspace = true }
+xrf-model-gltf-import = { workspace = true, features = ["fixtures"] }
+
+# Reading the keys of one clip of 30 seconds.
+[[bench]]
+name = "clip"
+harness = false
 
 [lints]
 workspace = true

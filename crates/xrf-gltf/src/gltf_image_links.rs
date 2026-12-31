@@ -1,6 +1,5 @@
-use std::collections::{BTreeMap, BTreeSet};
-
 use serde_json::Value;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::gltf_buffer_file::GltfBufferFile;

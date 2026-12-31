@@ -1,7 +1,8 @@
 use xrf_collections::HashMap;
+use xrf_collections::hash_map::Entry;
 use xrf_error::{XrfError, XrfResult};
-use xrf_gltf::GltfFile;
-use xrf_gltf::animation::Property;
+use xrf_gltf::animation::{Property, Sampler};
+use xrf_gltf::{Accessor, GltfFile};
 use xrf_math::glam::{DQuat, DVec3, DVec4, Vec4Swizzles};
 use xrf_math::{Quaternion, Vector3d};
 use xrf_skeleton::{ClipTrack, ClipTrackSource};
@@ -62,7 +63,10 @@ impl ClipTrackSource for GltfTracks {
     ) else {
       return Err(XrfError::not_found(format!("Clip {clip} has no tracks")));
     };
+    let rate: f64 = self.rate.into();
     let mut tracks: Vec<ClipTrack> = vec![ClipTrack::default(); self.spaces.len()];
+    // Frames of the keys by the array of their times, which the tracks of a clip mostly share.
+    let mut frames: HashMap<usize, Vec<f64>> = HashMap::default();
 
     for channel in animation.channels() {
       let Some((bone, space)) = self
@@ -73,8 +77,16 @@ impl ClipTrackSource for GltfTracks {
         continue;
       };
       let track: &mut ClipTrack = &mut tracks[bone];
-      let sample =
-        || -> XrfResult<Vec<DVec4>> { Ok(KeyCurve::read(&self.file, &channel.sampler(), self.rate)?.sample(*count)) };
+      let sampler: Sampler<'_> = channel.sampler();
+      let mut sample = || -> XrfResult<Vec<DVec4>> {
+        let times: Accessor<'_> = sampler.input();
+        let frames: &[f64] = match frames.entry(times.index()) {
+          Entry::Occupied(entry) => entry.into_mut(),
+          Entry::Vacant(entry) => entry.insert(KeyCurve::read_frames(&self.file, &times, rate)?),
+        };
+
+        Ok(KeyCurve::read(&self.file, &sampler, frames, rate)?.sample(*count))
+      };
 
       match channel.target().property() {
         Property::Rotation => track.rotations = Self::read_rotations(sample()?, space)?,

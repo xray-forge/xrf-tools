@@ -11276,6 +11276,7 @@ dependencies = [
  "gltf",
  "serde",
  "serde_json",
+ "xrf-collections",
  "xrf-error",
 ]
 
@@ -11753,12 +11754,14 @@ dependencies = [
 name = "xrf-model-gltf-import"
 version = "0.1.0"
 dependencies = [
+ "xrf-bench",
  "xrf-collections",
  "xrf-error",
  "xrf-gltf",
  "xrf-math",
  "xrf-mesh",
  "xrf-model-definition",
+ "xrf-model-gltf-import",
  "xrf-skeleton",
 ]
 

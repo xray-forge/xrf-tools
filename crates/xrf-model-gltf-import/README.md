@@ -79,4 +79,5 @@ assert!(error.to_string().contains("nothing to draw"));
 
 ## Checks
 
-Run `cargo test --locked -p xrf-model-gltf-import` from the repository root.
+Run `cargo test --locked -p xrf-model-gltf-import` from the repository root. `cargo bench -p xrf-model-gltf-import`
+measures reading the keys of a clip.

@@ -1,6 +1,5 @@
-use std::collections::hash_map::Entry;
-
 use xrf_collections::HashMap;
+use xrf_collections::hash_map::Entry;
 use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::json::mesh::{Mode, Semantic};
 use xrf_gltf::{Document, GltfFile, Node, Primitive};
