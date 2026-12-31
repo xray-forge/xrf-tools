@@ -25,7 +25,8 @@ impl WeaponThrowImport {
   const PATH: &'static str = "weapons/throwables.ltx";
 
   /// Keys of a throw, which one that is left out does not count as unread.
-  const KEYS: [&'static str; 5] = [
+  const KEYS: [&'static str; 6] = [
+    "hud",
     "force_const",
     "force_min",
     "force_max",
@@ -55,12 +56,16 @@ impl WeaponThrowImport {
       if !matches!(
         alife_class,
         AlifeClass::CseAlifeItemGrenade | AlifeClass::CseAlifeItemBolt
-      ) || ProjectileImport::find_fuse(*section).is_none()
-      {
+      ) {
         continue;
       }
 
       section.skip(&Self::KEYS);
+
+      // The import of its flight tells of one without a fuse.
+      if ProjectileImport::find_fuse(*section).is_none() {
+        continue;
+      }
 
       let Some(hud) = config.find(section.get("hud").unwrap_or_default()) else {
         notes.push(DefinitionImportNote::of_key(

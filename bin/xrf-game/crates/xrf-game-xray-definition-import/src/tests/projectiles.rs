@@ -23,6 +23,8 @@ destroy_time = 10000000
 [grenade_dud]
 $spawn = weapons\\dud
 class = G_F1_S
+hud = grenade_dud_hud
+force_const = 10
 ";
 
 #[test]
@@ -80,13 +82,15 @@ time = 10000
       "projectile = bolt"
     ]
   );
-  assert!(
+  assert_eq!(
     import
       .notes
       .iter()
-      .any(|note| note.to_string() == "[grenade_dud] destroy_time: is no time above 0, so nobody throws it"),
-    "{:?}",
-    import.notes
+      .map(ToString::to_string)
+      .filter(|note| note.starts_with("[grenade_dud]"))
+      .collect::<Vec<String>>(),
+    ["[grenade_dud] destroy_time: is no time above 0, so nobody throws it"],
+    "the keys of a throw are not told of as well"
   );
   assert_eq!(import.issues.iter().count(), 0, "{:?}", import.issues);
 }
