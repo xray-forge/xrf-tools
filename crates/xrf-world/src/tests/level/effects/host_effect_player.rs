@@ -13,11 +13,13 @@ use xrf_renderer_contract::{
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::LightSource;
 
+use crate::host::object::world_effect_key::WorldEffectKey;
 use crate::host::object::world_host_anchor::WorldHostAnchor;
 use crate::host::object::world_host_effect::WorldHostEffect;
 use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_socket::WorldHostSocket;
+use crate::host::object::world_host_sustained_effect::WorldHostSustainedEffect;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::skinned_object::SkinnedObject;
@@ -36,6 +38,12 @@ const VISUAL: &str = "crate";
 const OBJECT: Vec3 = Vec3::new(0.2, -0.1, -0.4);
 const OFFSET: Vec3 = Vec3::new(0.0, 0.05, -0.3);
 
+const KEY: WorldEffectKey = WorldEffectKey {
+  group: 1,
+  id: 1,
+  index: 0,
+};
+
 const WAIT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Default)]
@@ -44,6 +52,10 @@ struct SocketPosts {
   moved: Option<Mat4>,
   light: Option<Vec3>,
   is_light_removed: bool,
+  velocity: Vec3,
+  /// Whether an effect was stopped with its living particles left to die out.
+  is_stopped: bool,
+  is_emitter_removed: bool,
 }
 
 struct SocketScene {
@@ -54,6 +66,10 @@ struct SocketScene {
   light_handles: ProxyAllocator<RenderPlacedLight>,
   effects: HostEffectPlayer,
   anchor: WorldHostAnchor,
+  sustained: Vec<WorldHostSustainedEffect>,
+  /// Emitter added last.
+  emitter: Option<ProxyHandle<RenderEmitter>>,
+  finished: Vec<ProxyHandle<RenderEmitter>>,
 }
 
 impl SocketScene {
@@ -97,6 +113,9 @@ impl SocketScene {
       light_handles: ProxyAllocator::new(),
       effects: HostEffectPlayer::new(),
       anchor: WorldHostAnchor::Socket(socket),
+      sustained: Vec::new(),
+      emitter: None,
+      finished: Vec::new(),
     }
   }
 
@@ -108,7 +127,7 @@ impl SocketScene {
       is_following: true,
     };
     let light: WorldHostLight = WorldHostLight {
-      key: 1,
+      key: KEY,
       anchor: self.anchor.clone(),
       source: LightSource::Shot,
       color: Vec3::ONE,
@@ -121,15 +140,16 @@ impl SocketScene {
       HostEffectSystems {
         emitters: &mut self.emitters,
         light_handles: &mut self.light_handles,
-        finished: &[],
+        finished: &self.finished,
         library: Some(&self.library),
       },
       HostedEffects {
         effects: if is_starting { std::slice::from_ref(&flame) } else { &[] },
+        sustained: &self.sustained,
         lights: std::slice::from_ref(&light),
       },
       &mut AnchorPlaces {
-        objects: &self.streamed.objects,
+        objects: self.streamed.objects.get_wanted(),
         animation: &mut self.streamed.animation,
         source: &self.source,
         camera,
@@ -138,18 +158,29 @@ impl SocketScene {
 
     let mut posts: SocketPosts = SocketPosts::default();
 
+    self.finished.clear();
+
     for update in updates {
       match update {
         RenderSceneUpdate::AddEmitter {
+          handle,
           transform,
           is_first_person,
           ..
-        } => posts.added = Some((EngineSpace::mirror_transform(transform), is_first_person)),
-        RenderSceneUpdate::MoveEmitter { transform, .. } => {
+        } => {
+          posts.added = Some((EngineSpace::mirror_transform(transform), is_first_person));
+          self.emitter = Some(handle);
+        }
+        RenderSceneUpdate::MoveEmitter {
+          transform, velocity, ..
+        } => {
+          posts.velocity = EngineSpace::mirror(velocity);
           posts.moved = Some(EngineSpace::mirror_transform(transform));
         }
         RenderSceneUpdate::SetLight { light, .. } => posts.light = Some(Vec3::from(light.position)),
         RenderSceneUpdate::RemoveLight(_) => posts.is_light_removed = true,
+        RenderSceneUpdate::StopEffect { is_deferred, .. } => posts.is_stopped = is_deferred,
+        RenderSceneUpdate::RemoveEmitter(_) => posts.is_emitter_removed = true,
         _ => {}
       }
     }
@@ -233,4 +264,69 @@ fn stands_an_effect_and_light_at_a_fixed_place_without_any_object() {
   let posts: SocketPosts = scene.advance(stand(Vec3::X, Some(60.0)), false);
 
   assert!(posts.moved.is_none(), "it follows nothing: {posts:?}");
+}
+
+fn trail(x: f32) -> WorldHostSustainedEffect {
+  WorldHostSustainedEffect {
+    key: KEY,
+    anchor: WorldHostAnchor::Object {
+      object: WorldObjectKey::new(1),
+      offset: Mat4::from_translation(Vec3::Z),
+    },
+    particles: Arc::from(FLAME),
+    velocity: Vec3::new(x, 2.0, 3.0),
+  }
+}
+
+#[test]
+fn moves_a_sustained_effect_with_its_object_and_lets_it_die_out_once_unlisted() {
+  let mut scene: SocketScene = SocketScene::start(movable(1, &Arc::from(VISUAL), 6.0));
+  let place: Mat4 = scene.streamed.find(1).place.transform * Mat4::from_translation(Vec3::Z);
+  let camera: CameraFrame = stand(Vec3::ZERO, None);
+
+  scene.sustained = vec![trail(1.0)];
+
+  let posts: SocketPosts = scene.advance(camera, false);
+
+  assert_eq!(posts.added, Some((place, false)));
+  assert_eq!((posts.moved, posts.velocity), (Some(place), Vec3::new(1.0, 2.0, 3.0)));
+
+  scene.sustained = vec![trail(5.0)];
+
+  let posts: SocketPosts = scene.advance(camera, false);
+
+  assert!(posts.added.is_none(), "it already plays: {posts:?}");
+  assert_eq!(posts.velocity, Vec3::new(5.0, 2.0, 3.0));
+
+  scene.sustained.clear();
+
+  let posts: SocketPosts = scene.advance(camera, false);
+
+  assert!(posts.is_stopped && !posts.is_emitter_removed, "{posts:?}");
+  assert!(posts.moved.is_none(), "it stays where it was: {posts:?}");
+
+  scene.finished.extend(scene.emitter);
+  assert!(scene.advance(camera, false).is_emitter_removed);
+}
+
+#[test]
+fn does_not_restart_a_sustained_effect_that_ended_while_listed() {
+  let mut scene: SocketScene = SocketScene::start(movable(1, &Arc::from(VISUAL), 6.0));
+  let camera: CameraFrame = stand(Vec3::ZERO, None);
+
+  scene.sustained = vec![trail(1.0)];
+  scene.advance(camera, false);
+  scene.finished.extend(scene.emitter);
+
+  assert!(scene.advance(camera, false).is_emitter_removed);
+
+  let posts: SocketPosts = scene.advance(camera, false);
+
+  assert!(posts.added.is_none() && posts.moved.is_none(), "{posts:?}");
+
+  scene.sustained.clear();
+  scene.advance(camera, false);
+  scene.sustained = vec![trail(1.0)];
+
+  assert!(scene.advance(camera, false).added.is_some(), "it is listed anew");
 }

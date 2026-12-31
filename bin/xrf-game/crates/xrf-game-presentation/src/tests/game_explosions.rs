@@ -11,7 +11,7 @@ use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_objects::{EntityName, ObjectId};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::EngineSpace;
-use xrf_world::{WorldHostAnchor, WorldHostEffect, WorldHostLight};
+use xrf_world::{WorldEffectKey, WorldHostAnchor, WorldHostEffect, WorldHostLight};
 
 use crate::visual::game_explosions::GameExplosions;
 
@@ -113,12 +113,12 @@ fn fades_the_light_of_each_explosion_by_its_own_time_and_keeps_its_range_and_key
     "{lights:?}"
   );
   assert!(lights.iter().all(|light| light.range == 14.0 && light.is_shadowed));
-  assert!(lights[0].key != lights[1].key && lights.iter().all(|light| light.key != 0));
+  assert_ne!(lights[0].key, lights[1].key);
 
   let left: Vec<WorldHostLight> = read_lights(&explosions, 800);
 
   assert_eq!(
-    left.iter().map(|light| light.key).collect::<Vec<u64>>(),
+    left.iter().map(|light| light.key).collect::<Vec<WorldEffectKey>>(),
     [lights[1].key]
   );
   assert!(read_lights(&explosions, 1200).is_empty());

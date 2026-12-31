@@ -16073,6 +16073,15 @@
               "required": false
             },
             {
+              "name": "trail",
+              "about": "What it takes with it over its whole flight; without it, nothing.",
+              "shape": "part",
+              "part": "trail",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
               "name": "fuse",
               "about": "What ends its flight. It has a time, a contact or both.",
               "shape": "part",
@@ -16089,6 +16098,120 @@
               "optional": true,
               "default": null,
               "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "trail",
+            "engine.trail"
+          ],
+          "container": "single",
+          "about": "Particles, light and sound that a projectile takes with it, over its whole flight or while its engine burns.",
+          "fields": [
+            {
+              "name": "particles",
+              "about": "Particles that it leaves, pointing backwards. The living ones die out after it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "particles_offset",
+              "about": "Distance behind its centre at which the particles start.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 100.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": "0.0",
+              "required": false
+            },
+            {
+              "name": "light",
+              "about": "Light it gives; without it, none.",
+              "shape": "part",
+              "part": "trail.light",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "sound",
+              "about": "Sound it makes, looped, one recording of each layer. Creatures do not hear it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "trail.light"
+          ],
+          "container": "single",
+          "about": "Light that a projectile takes with it.",
+          "fields": [
+            {
+              "name": "color",
+              "about": "Red, green and blue of the light. Values above 1 are brighter than white.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "range",
+              "about": "Range of the light.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
             }
           ],
           "variants": null
@@ -16191,6 +16314,15 @@
                 "words": []
               },
               "default": "0.0",
+              "required": false
+            },
+            {
+              "name": "trail",
+              "about": "What the projectile takes with it while the engine burns; without it, nothing.",
+              "shape": "part",
+              "part": "trail",
+              "optional": true,
+              "default": null,
               "required": false
             }
           ],

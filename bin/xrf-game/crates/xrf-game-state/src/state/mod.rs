@@ -19,6 +19,7 @@ pub(crate) mod game_error;
 pub(crate) mod game_event;
 pub(crate) mod game_explode_command;
 pub(crate) mod game_explosion_error;
+pub(crate) mod game_flight;
 pub(crate) mod game_frame;
 pub(crate) mod game_hand_frame;
 pub(crate) mod game_holder_inventory;

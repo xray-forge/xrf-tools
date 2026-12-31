@@ -11,6 +11,8 @@ pub struct GameProjectile {
   pub id: ObjectId,
   /// Creature that its explosion is credited to.
   pub owner: ObjectId,
+  /// Weapon that launched it; `None` for one thrown by hand.
+  pub weapon: Option<ObjectId>,
   /// Position in engine space.
   pub position: Vec3,
   /// Metres a second in engine space.

@@ -1,13 +1,13 @@
 use xrf_math::glam::Vec3;
 use xrf_visual::LightSource;
 
+use crate::host::object::world_effect_key::WorldEffectKey;
 use crate::host::object::world_host_anchor::WorldHostAnchor;
 
 /// Point light of a host this frame, such as a shot's flash (`CShootingObject::Light_Render`) or an explosion's.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorldHostLight {
-  /// Key unique among the provider's lights, constant for one light.
-  pub key: u64,
+  pub key: WorldEffectKey,
   pub anchor: WorldHostAnchor,
   /// What gives the light, which decides the size of its bulb.
   pub source: LightSource,

@@ -88,9 +88,15 @@ A scene places its objects by an opaque key (`WorldObjectKey`). Each visual is r
   all from one sample of the host's state. It appends every current object (`WorldHostObject`: key, pick name, visual,
   transform and optional spawn group) in ascending key order with a revision, or returns `Unchanged`, so the world
   merges only on new revisions. With the objects it lists the light that each of them gives (`WorldHostObjectLight`),
-  even an object that is not drawn. Its effects and other lights stand at a `WorldHostAnchor`: a socket of an object, as
-  a weapon's muzzle, or a fixed place, as an explosion's. `Waiting` fills nothing and keeps the scene's objects
-  unloaded until the first answer.
+  even an object that is not drawn. `Waiting` fills nothing and keeps the scene's objects unloaded until the first
+  answer.
+- A host's effects, sounds and other lights stand at a `WorldHostAnchor`: a socket of an object, as a weapon's muzzle, a
+  place by an object, as a rocket's trail, or a fixed place, as an explosion's.
+- A `WorldHostEffect` plays once. A `WorldHostSustainedEffect` or `WorldHostSustainedSound` lasts while the host lists
+  its key (`WorldEffectKey`) and moves with its anchor. Once unlisted, the effect emits no more and its living particles
+  die out, and the sound, which loops, fades.
+- A `WorldHostLaunch` draws an object on its way from a socket to its true place, by a `share` that the host lowers to
+  0. The way is measured when the launch is first listed. The object's anchored effects, sounds and lights come along.
 - Hosted objects are lit by the source's `read_hemi` estimate on the workers before they are placed. Objects without a
   spawn group, such as creatures, are always shown. A change of visual, transform, group, pick name or the bones it
   shows (`bone_visibility`) re-places the object. The scene keeps the provider across reopens and renderer restarts.

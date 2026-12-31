@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use xrf_game_contract::WeaponCommand;
+use xrf_game_loop::LoopState;
 use xrf_game_movement::{MovementCamera, MovementMode, WalkMode, WalkStance};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectSwitching};
 use xrf_math::glam::Vec3;
@@ -14,6 +15,7 @@ use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;
+use crate::state::game_frame::GameFrame;
 use crate::state::game_projectile::GameProjectile;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
@@ -104,6 +106,20 @@ fn a_launched_round_is_an_object_of_the_level_owned_by_who_fired_it() {
   assert!(record.is_level_scoped);
   assert_eq!(record.switching, ObjectSwitching::AlwaysOnline);
   assert_eq!(shown.owner, player_id());
+
+  let frame: GameFrame = state.get_frame();
+  let [flight] = &frame.flights[..] else {
+    panic!("one flight, not {:?}", frame.flights);
+  };
+
+  assert_eq!((flight.id, &flight.entity), (id, &record.entity));
+  assert_eq!(
+    flight.weapon,
+    frame.hand.as_ref().map(|hand| hand.hand.item),
+    "the frame tells what launched it"
+  );
+  assert!(!flight.is_burning, "it has no engine");
+  assert!((flight.velocity.length() - 20.0).abs() < 1.0, "{flight:?}");
   assert_eq!(
     state
       .world

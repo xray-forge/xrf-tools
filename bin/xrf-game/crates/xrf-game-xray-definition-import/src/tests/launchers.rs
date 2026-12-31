@@ -51,6 +51,10 @@ class = G_FAKE
 visual = weapons\\vog
 engine_present = false
 force_explode_time = 10000
+lights_enabled = true
+trail_light_color = 1,0.5,0
+trail_light_range = 4
+fly_particles = weapons\\vog_trail
 blast = 3
 blast_r = 4
 blast_impulse = 100
@@ -65,10 +69,16 @@ engine_work_time = 3000
 engine_impulse = 280
 engine_impulse_up = 133,906
 force_explode_time = 30000
+engine_particles = weapons\\rpg_trail_00
+snd_fly_sound = weapons\\rocket_fly
+lights_enabled = true
+trail_light_color = 0.6,0.5,0.3
+trail_light_range = 15
 
 [spare_missile]
 class = G_RPG7
 engine_present = true
+lights_enabled = true
 ";
 
 fn text(import: &XrayDefinitionImport, path: &str) -> String {
@@ -115,6 +125,14 @@ visual = weapons\\vog
 radius = 0.05
 is_facing_flight = true
 
+[projectile.wpn_fake_missile.trail]
+particles = weapons\\vog_trail
+particles_offset = 1
+
+[projectile.wpn_fake_missile.trail.light]
+color = 1, 0.5, 0
+range = 4
+
 [projectile.wpn_fake_missile.fuse]
 time = 10
 on_contact = true
@@ -124,6 +142,9 @@ visual = weapons\\rocket
 radius = 0.05
 is_facing_flight = true
 
+[projectile.wpn_rpg7_missile.trail]
+sound = weapons.rocket_fly
+
 [projectile.wpn_rpg7_missile.fuse]
 time = 30
 on_contact = true
@@ -132,6 +153,14 @@ on_contact = true
 time = 3
 acceleration = 40
 lift = 19
+
+[projectile.wpn_rpg7_missile.engine.trail]
+particles = weapons\\rpg_trail_00
+particles_offset = 1
+
+[projectile.wpn_rpg7_missile.engine.trail.light]
+color = 0.6, 0.5, 0.3
+range = 15
 
 [projectile.spare_missile]
 radius = 0.05
@@ -161,6 +190,7 @@ projectile = spare_missile
   for note in [
     "[ammo_dud] fake_grenade_name: 'ammo_og-7b' is no projectile, so nothing is launched",
     "[spare_missile] engine_present: is on without a time and an impulse above 0, so it has no engine",
+    "[spare_missile] lights_enabled: is on without a whole colour and a range above 0, so it gives no light",
   ] {
     assert!(notes.iter().any(|it| it == note), "{note}: {notes:?}");
   }

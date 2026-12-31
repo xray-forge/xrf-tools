@@ -703,6 +703,7 @@ impl RenderWorld for World {
           .map(|_| hearing.weather.get_player().get_ambients()),
         rain: hearing.get_rain_frame(None),
         thunder: &hearing.thunders,
+        hosted: &[],
         sequence: hearing.sequence,
       };
       let frame: RenderSceneFrame = scene.level.advance(

@@ -4,6 +4,7 @@ use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{CameraJumps, RenderSceneId, RenderViewSequenceCapture, RenderViewportId};
 
 use crate::contract::sound::world_sound_toggles::WorldSoundToggles;
+use crate::sound::schedule::hosted_sound::HostedSound;
 use crate::sound::weather::rain_frame::RainFrame;
 use crate::sound::weather::thunder_sound::ThunderSound;
 use crate::weather::weather_ambients::WeatherAmbients;
@@ -40,6 +41,8 @@ pub(crate) struct SoundUpdateContext<'a> {
   pub rain: RainFrame,
   /// Thunder strikes of the viewport's weather since its last frame.
   pub thunder: &'a [ThunderSound],
+  /// Sounds of the scene's host that last this frame.
+  pub hosted: &'a [HostedSound<'a>],
   /// Sequence the viewport draws; `None` on the frames' clock.
   pub sequence: Option<RenderViewSequenceCapture>,
 }

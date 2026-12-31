@@ -103,6 +103,7 @@ fn frame() -> LoopFrame<GameFrame> {
       elapsed_per_tick: 10,
       time_factor: 1.0,
       poses: vec![pose(3, None), pose(4, Some(3))],
+      flights: Vec::new(),
       level_entered: 0,
       graph_level: None,
       player: ObjectId::of_index(99),

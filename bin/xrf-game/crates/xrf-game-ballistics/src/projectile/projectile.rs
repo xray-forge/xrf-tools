@@ -13,6 +13,8 @@ pub struct Projectile {
   /// Creature that threw it, whom its explosion is credited to.
   #[state(required)]
   pub owner: ObjectId,
+  /// Weapon that launched it; `None` for one thrown by hand.
+  pub weapon: Option<ObjectId>,
   /// Metres a second in engine space.
   pub velocity: Vec3,
   /// Tick of the throw, from which its fuse and its engine count.
@@ -33,6 +35,7 @@ impl Projectile {
   pub fn new(owner: ObjectId, velocity: Vec3, thrown: u64) -> Self {
     Self {
       owner,
+      weapon: None,
       velocity,
       thrown,
       has_bounced: false,
@@ -40,6 +43,14 @@ impl Projectile {
       is_set_off: false,
       anchor: Vec3::ZERO,
       anchored: thrown,
+    }
+  }
+
+  /// Makes it one that `weapon` launched.
+  pub fn with_weapon(self, weapon: ObjectId) -> Self {
+    Self {
+      weapon: Some(weapon),
+      ..self
     }
   }
 
@@ -51,6 +62,13 @@ impl Projectile {
   /// Returns the time its engine still burns, zero once burnt out, or `None` without an engine.
   pub fn find_burn_left(&self, definition: &ProjectileDefinition, time: &LoopTime) -> Option<Duration> {
     Some(self.find_left(definition.engine.as_ref()?.time, time))
+  }
+
+  /// Returns whether its engine burns at `time`.
+  pub fn is_burning(&self, definition: &ProjectileDefinition, time: &LoopTime) -> bool {
+    self
+      .find_burn_left(definition, time)
+      .is_some_and(|left| !left.is_zero())
   }
 
   /// Returns what is left at `time` of `seconds` counted in whole ticks from the throw.

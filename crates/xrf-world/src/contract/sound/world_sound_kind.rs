@@ -33,6 +33,8 @@ pub enum WorldSoundKind {
   Item,
   /// Explosion of a grenade, a rocket or a gas tank, from its section's `snd_explode`.
   Explosion,
+  /// Projectile in flight, such as a rocket, from its section's `snd_fly_sound`.
+  Projectile,
 }
 
 impl WorldSoundKind {
@@ -41,9 +43,14 @@ impl WorldSoundKind {
     match self {
       Self::Music => WorldSoundCategory::Music,
       Self::Static | Self::Channel | Self::AmbientEffect | Self::Rain | Self::Thunder => WorldSoundCategory::Ambience,
-      Self::Anomaly | Self::Campfire | Self::Footstep | Self::Impact | Self::Weapon | Self::Item | Self::Explosion => {
-        WorldSoundCategory::World
-      }
+      Self::Anomaly
+      | Self::Campfire
+      | Self::Footstep
+      | Self::Impact
+      | Self::Weapon
+      | Self::Item
+      | Self::Explosion
+      | Self::Projectile => WorldSoundCategory::World,
     }
   }
 }

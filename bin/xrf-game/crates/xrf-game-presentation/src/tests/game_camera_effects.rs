@@ -213,6 +213,7 @@ fn walk_frame(tick: u64, held: &[MovementAction], control: f32) -> LoopFrame<Gam
       elapsed_per_tick: 10,
       time_factor: 1.0,
       poses: Vec::new(),
+      flights: Vec::new(),
       level_entered: 0,
       graph_level: None,
       player: ObjectId::of_index(0),

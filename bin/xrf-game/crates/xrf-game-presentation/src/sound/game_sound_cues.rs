@@ -51,6 +51,11 @@ impl GameSoundCues {
     }
   }
 
+  /// Shares the sound definitions that cues name.
+  pub(crate) fn share_definitions(&self) -> Arc<SoundDefinitions> {
+    Arc::clone(&self.definitions)
+  }
+
   /// Returns the one-off sounds of `cue`, one for each layer of a sound definition, in 2D when `listener` is the object
   /// that makes it.
   ///

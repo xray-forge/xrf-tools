@@ -26,6 +26,7 @@ fn a_launchers_round_leaves_along_the_aim_as_its_projectile_and_fires_no_bullet(
   };
   let launch: ProjectileLaunch = ProjectileLaunch {
     shooter: scene.player,
+    weapon: launcher,
     projectile: EntityName::new(GRENADE),
     aim,
     speed: 32.0,

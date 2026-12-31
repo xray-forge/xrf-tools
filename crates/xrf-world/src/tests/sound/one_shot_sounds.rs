@@ -96,6 +96,7 @@ fn context(opened: Instant, now: Duration) -> SoundUpdateContext<'static> {
     ambients: None,
     rain: RainFrame::default(),
     thunder: &[],
+    hosted: &[],
     sequence: None,
   }
 }

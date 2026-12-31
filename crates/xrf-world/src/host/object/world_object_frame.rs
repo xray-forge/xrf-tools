@@ -2,10 +2,13 @@ use crate::host::object::world_host_cycle::WorldHostCycle;
 use crate::host::object::world_host_effect::WorldHostEffect;
 use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
 use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
+use crate::host::object::world_host_launch::WorldHostLaunch;
 use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_object_light::WorldHostObjectLight;
 use crate::host::object::world_host_pose::WorldHostPose;
+use crate::host::object::world_host_sustained_effect::WorldHostSustainedEffect;
+use crate::host::object::world_host_sustained_sound::WorldHostSustainedSound;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_model::WorldObjectModel;
 
@@ -25,6 +28,8 @@ pub struct WorldObjectFrame {
   pub resident_models: Vec<WorldObjectModel>,
   /// Transforms of the movable objects that moved, in any order. Their lights follow them.
   pub transforms: Vec<WorldHostTransform>,
+  /// Movable objects drawn this frame as leaving a socket. Each has its transform among `transforms`.
+  pub launches: Vec<WorldHostLaunch>,
   /// Cycles played by animated objects ([`crate::WorldObjectModel::is_animated`]), listed every frame for every
   /// partition.
   ///
@@ -35,6 +40,10 @@ pub struct WorldObjectFrame {
   pub poses: Vec<WorldHostPose>,
   /// Effects started since the last read, each played once.
   pub effects: Vec<WorldHostEffect>,
+  /// Effects that last while listed; one that is not listed dies out.
+  pub sustained_effects: Vec<WorldHostSustainedEffect>,
+  /// Looped sounds that last while listed; one that is not listed fades out.
+  pub sustained_sounds: Vec<WorldHostSustainedSound>,
   /// Lights beside those of the objects that exist this frame; one that is not listed is removed.
   pub lights: Vec<WorldHostLight>,
   /// Creatures bending the grass this frame; one that is not listed stops bending it.
@@ -51,9 +60,12 @@ impl WorldObjectFrame {
       object_lights,
       resident_models,
       transforms,
+      launches,
       cycles,
       poses,
       effects,
+      sustained_effects,
+      sustained_sounds,
       lights,
       grass_benders,
       grass_shots,
@@ -63,9 +75,12 @@ impl WorldObjectFrame {
     object_lights.clear();
     resident_models.clear();
     transforms.clear();
+    launches.clear();
     cycles.clear();
     poses.clear();
     effects.clear();
+    sustained_effects.clear();
+    sustained_sounds.clear();
     lights.clear();
     grass_benders.clear();
     grass_shots.clear();

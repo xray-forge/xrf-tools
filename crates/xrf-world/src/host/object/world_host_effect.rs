@@ -9,7 +9,7 @@ pub struct WorldHostEffect {
   pub anchor: WorldHostAnchor,
   /// Effect or group in `particles.xr`.
   pub particles: Arc<str>,
-  /// Whether the effect follows its socket, as a weapon's flame does (`UpdateFlameParticles`), or stays where it
+  /// Whether the effect follows its anchor, as a weapon's flame does (`UpdateFlameParticles`), or stays where it
   /// started, as its smoke does.
   pub is_following: bool,
 }

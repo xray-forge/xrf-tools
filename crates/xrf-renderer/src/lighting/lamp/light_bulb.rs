@@ -12,6 +12,8 @@ const ARTEFACT_RADIUS: f32 = 0.15;
 const SHOT_RADIUS: f32 = 0.1;
 /// Emitter radius of an explosion's light, its fireball, in metres.
 const EXPLOSION_RADIUS: f32 = 0.5;
+/// Emitter radius of a projectile's light, the flame of its engine, in metres.
+const PROJECTILE_RADIUS: f32 = 0.1;
 
 /// Returns the emitter radius of a light in metres, by its source.
 ///
@@ -25,5 +27,6 @@ pub(crate) fn get_bulb_radius(light: &LightDescription) -> f32 {
     LightSource::Artefact { .. } => ARTEFACT_RADIUS,
     LightSource::Shot => SHOT_RADIUS,
     LightSource::Explosion => EXPLOSION_RADIUS,
+    LightSource::Projectile => PROJECTILE_RADIUS,
   }
 }

@@ -96,6 +96,7 @@ pub use crate::state::game_enter_state_command::GameEnterStateCommand;
 pub use crate::state::game_error::GameError;
 pub use crate::state::game_event::GameEvent;
 pub use crate::state::game_explode_command::GameExplodeCommand;
+pub use crate::state::game_flight::GameFlight;
 pub use crate::state::game_frame::GameFrame;
 pub use crate::state::game_hand_frame::GameHandFrame;
 pub use crate::state::game_knockdown_command::GameKnockdownCommand;

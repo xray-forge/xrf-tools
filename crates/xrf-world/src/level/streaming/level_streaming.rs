@@ -1,5 +1,5 @@
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
@@ -28,7 +28,7 @@ use crate::level::loading::packed_sector::PackedSector;
 use crate::level::loading::sector_load::SectorLoad;
 use crate::level::streaming::objects::level_objects::LevelObjects;
 use crate::level::streaming::posted_sector::PostedSector;
-use crate::level::streaming::spawn_filter::SpawnFilter;
+use crate::level::streaming::streaming_context::StreamingContext;
 use crate::level::streaming::surface_tally::SurfaceTally;
 
 /// Streams a level into its scene: sectors, objects, lights, grass, helpers and the AI map, read on the workers.
@@ -254,15 +254,12 @@ impl LevelStreaming {
 
   /// Posts this frame's changes: objects placed, removed and lit, lights and grass once read, and finished sectors.
   ///
-  /// `step` is the time since the last frame on the engine's clock, `hidden` filters the objects, and `light_handles`
-  /// allocates the lights they give.
+  /// `light_handles` allocates the lights that the objects give.
   pub(crate) fn stream(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     animation: &mut LevelAnimation,
-    now: Instant,
-    step: Duration,
-    hidden: SpawnFilter<'_>,
+    context: StreamingContext<'_>,
     light_handles: &mut ProxyAllocator<RenderPlacedLight>,
   ) {
     xrf_profiler::scope!("stream level");
@@ -325,9 +322,7 @@ impl LevelStreaming {
       }
     }
 
-    self
-      .objects
-      .stream(updates, animation, now, step, hidden, light_handles);
+    self.objects.stream(updates, animation, context, light_handles);
   }
 
   /// Returns the level's streaming progress.

@@ -166,6 +166,7 @@ impl Weapons<'_> {
   fn launch(hand: &WeaponHand, launch: &WeaponLaunch, projectile: EntityName, context: &mut HolderContext<'_>) {
     context.launches.push(ProjectileLaunch {
       shooter: context.holder,
+      weapon: hand.item,
       projectile,
       aim: context.shooter.aim,
       speed: launch.speed,

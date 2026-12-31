@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use xrf_game_loop::{LoopModel, LoopSubscription};
 use xrf_game_movement::MovementMode;
-use xrf_game_objects::EntityName;
+use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_state::{GameEquipmentModel, GameFrame, GameHandFrame};
 use xrf_game_weapons::{
   HudMotion, WeaponConfig, WeaponConfigs, WeaponFirePoint, WeaponHand, WeaponHudConfig, WeaponHudOffset,
@@ -19,6 +19,7 @@ use xrf_world::{
   WorldHostObject, WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectModel,
 };
 
+use crate::visual::game_effect_group::GameEffectGroup;
 use crate::visual::game_fading_light::GameFadingLight;
 use crate::visual::game_hands::GameHands;
 use crate::visual::game_hud_offset::GameHudOffset;
@@ -52,9 +53,6 @@ impl GamePlayerHud {
   const ITEM_KEY: u64 = u64::MAX;
   const HANDS_PICK: u32 = u32::MAX - 1;
   const ITEM_PICK: u32 = u32::MAX;
-
-  /// Key of the shot's flash, the HUD's only light.
-  const SHOT_LIGHT_KEY: u64 = 0;
 
   /// Smallest range of a flash in metres, however far it has faded.
   const LEAST_FLASH_RANGE: f32 = 0.1;
@@ -245,13 +243,23 @@ impl GamePlayerHud {
     };
 
     lights.push(WorldHostLight {
-      key: Self::SHOT_LIGHT_KEY,
+      key: GameEffectGroup::Shot.get_key(0, 0),
       anchor: WorldHostAnchor::Socket(Self::get_socket(fire_point)),
       source: LightSource::Shot,
       color: light.color * share,
       range: (light.range * share).max(Self::LEAST_FLASH_RANGE),
       is_shadowed: false,
     });
+  }
+
+  /// Returns the fire point of the weapon `item` while `frame` draws it, `None` when it has none or is not drawn.
+  pub(crate) fn find_fire_point(&self, frame: &GameFrame, item: ObjectId) -> Option<WorldHostSocket> {
+    let (hand, _, hud) = self.find_drawn(frame)?;
+
+    (hand.item == item)
+      .then_some(hud.fire_point.as_ref())
+      .flatten()
+      .map(Self::get_socket)
   }
 
   /// Returns the fire point as a socket of the weapon's first-person model, in renderer space.

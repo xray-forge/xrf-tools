@@ -6,6 +6,7 @@ use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
 use xrf_math::glam::Vec3;
 use xrf_physics::GroundState;
 
+use crate::state::game_flight::GameFlight;
 use crate::state::game_hand_frame::GameHandFrame;
 use crate::state::game_pose::GamePose;
 use crate::time::game_clock::GameClock;
@@ -55,6 +56,8 @@ pub struct GameFrame {
   pub time_factor: f32,
   /// Poses of every online object, in id order, so two frames blend in one pass.
   pub poses: Vec<GamePose>,
+  /// Projectiles of the level that do not lie still, in id order.
+  pub flights: Vec<GameFlight>,
   /// Number of levels entered before the played one (`GameLevelState::entered`). A change between two frames makes
   /// presentation show the new level.
   pub level_entered: u32,

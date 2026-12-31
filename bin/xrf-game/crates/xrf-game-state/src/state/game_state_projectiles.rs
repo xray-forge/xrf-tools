@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use xrf_error::XrfResult;
 use xrf_game_ballistics::{
   BlastTarget, BulletTargets, Projectile, ProjectileContext, ProjectileDefinition, ProjectileStep, Projectiles,
@@ -12,6 +10,7 @@ use xrf_math::glam::Vec3;
 
 use crate::body::creature_poser::CreaturePoser;
 use crate::hit::game_bullet_targets::GameBulletTargets;
+use crate::state::game_flight::GameFlight;
 use crate::state::game_projectile::GameProjectile;
 use crate::state::game_projectile_stage::GameProjectileStage;
 use crate::state::game_state::GameState;
@@ -90,7 +89,8 @@ impl GameState {
         direction: ObjectPlace::get_facing(forward),
         ..standing
       };
-      let projectile: Projectile = Projectile::new(launch.shooter, forward * launch.speed, tick);
+      let projectile: Projectile =
+        Projectile::new(launch.shooter, forward * launch.speed, tick).with_weapon(launch.weapon);
 
       if self.create_projectile(&launch.projectile, place, projectile).is_none() {
         log::warn!("No id is left for {} launched by {}", launch.projectile, launch.shooter);
@@ -153,25 +153,51 @@ impl GameState {
   pub fn find_projectile(&self, id: ObjectId, time: &LoopTime) -> Option<GameProjectile> {
     let projectile: &Projectile = self.world.stores.projectiles.get(id)?;
     let definition: &ProjectileDefinition = self.static_data.projectiles.get(self.world.objects.get_entity(id)?)?;
-    let burn_left: Option<Duration> = projectile.find_burn_left(definition, time);
 
     Some(GameProjectile {
       id,
       owner: projectile.owner,
+      weapon: projectile.weapon,
       position: self.world.objects.get_place(id)?.position,
       velocity: projectile.velocity,
       stage: if projectile.is_resting {
         GameProjectileStage::Resting
-      } else if burn_left.is_some_and(|left| !left.is_zero()) {
+      } else if projectile.is_burning(definition, time) {
         GameProjectileStage::Burning
       } else {
         GameProjectileStage::Flying
       },
       fuse_left: projectile.find_fuse_left(definition, time),
       is_ended_by_contact: definition.fuse.on_contact,
-      burn_left,
+      burn_left: projectile.find_burn_left(definition, time),
       detonation_power: definition.detonation_power,
     })
+  }
+
+  /// Returns the flight of every projectile that does not lie still after the last tick, in id order.
+  pub(crate) fn list_flights(&self) -> Vec<GameFlight> {
+    let time: LoopTime = self.progress.time.get_loop_time();
+
+    self
+      .world
+      .stores
+      .projectiles
+      .iter()
+      .filter(|(_, projectile)| !projectile.is_resting)
+      .filter_map(|(id, projectile)| {
+        let entity: &EntityName = self.world.objects.get_entity(id)?;
+        let definition: &ProjectileDefinition = self.static_data.projectiles.get(entity)?;
+
+        Some(GameFlight {
+          id,
+          entity: entity.clone(),
+          weapon: projectile.weapon,
+          thrown: projectile.thrown,
+          is_burning: projectile.is_burning(definition, &time),
+          velocity: projectile.velocity,
+        })
+      })
+      .collect()
   }
 
   /// Flies the projectiles through the tick of `time`, moves their objects and releases those that ended.

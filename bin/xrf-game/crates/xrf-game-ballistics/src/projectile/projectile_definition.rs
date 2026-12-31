@@ -6,6 +6,7 @@ use xrf_physics::PhysicsWorld;
 use crate::projectile::projectile_engine::ProjectileEngine;
 use crate::projectile::projectile_fuse::ProjectileFuse;
 use crate::projectile::projectile_kind::ProjectileKind;
+use crate::projectile::projectile_trail::ProjectileTrail;
 
 /// Flight of a thrown grenade, a launched round, a rocket or a bolt. The entity's explosion, if any, goes off at its
 /// end.
@@ -35,6 +36,8 @@ pub struct ProjectileDefinition {
   /// Power of a blast's hit from which it goes off at once; without it, no blast sets it off.
   #[field(above = 0)]
   pub detonation_power: Option<f32>,
+  /// What it takes with it over its whole flight; without it, nothing.
+  pub trail: Option<ProjectileTrail>,
   /// What ends its flight. It has a time, a contact or both.
   pub fuse: ProjectileFuse,
   /// Engine that drives it; without it, it flies by its throw alone.

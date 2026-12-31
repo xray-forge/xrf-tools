@@ -1,5 +1,6 @@
 //! Scene objects by key, from the level's spawn or a host's provider.
 
+pub(crate) mod launch_offsets;
 pub(crate) mod level_objects;
 pub(crate) mod lighting;
 pub(crate) mod lights;

@@ -135,6 +135,26 @@ detonation_power = 200
 
 [projectile.grenade_f1.fuse]
 time = 2.5
+
+[projectile.rocket]
+visual = weapons\rocket
+radius = 0.05
+is_facing_flight = true
+
+[projectile.rocket.trail]
+sound = rocket_flight
+
+[projectile.rocket.engine]
+time = 3
+acceleration = 40
+
+[projectile.rocket.engine.trail]
+particles = weapons\rpg_trail_00
+particles_offset = 1
+
+[projectile.rocket.engine.trail.light]
+color = 0.6, 0.5, 0.3
+range = 15
 ```
 
 - An entity with an item flies as its item looks. `visual` gives any other its model, such as a launcher's rocket.
@@ -148,6 +168,10 @@ time = 2.5
 - An `engine` burns for its `time` from the throw: it accelerates the projectile along its flight and lifts it against
   gravity. From a standstill it pushes where the projectile points. With `is_facing_flight` it points along its flight
   and `spin` rolls it; otherwise `spin` tumbles it.
+- A `trail` is what it takes with it over its whole flight, and an engine's `trail` what it takes while the engine
+  burns: `particles` left `particles_offset` metres behind its centre, a `light` with shadows, and a looped `sound`. The
+  step reads none of it: presentation shows it by the definition. Creatures do not hear the sound.
+- `Projectile::weapon` is what launched it, `None` for a thrown one, so presentation can draw it from that weapon.
 - `ProjectileDefinition::find_launch_direction` gives the direction in which it leaves to pass through a point, by the
   lower of the two arcs that do. One with an engine flies no arc and has none.
 - A blast's hit of `detonation_power` or more sets it off at the next step, credited to whoever set off the blast.

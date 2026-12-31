@@ -1,6 +1,5 @@
 use std::iter::Peekable;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 use std::vec::Drain;
 
 use xrf_collections::HashSet;
@@ -13,8 +12,8 @@ use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
 use xrf_visual::AnimationMixer;
 
 use crate::host::object::world_host_pose::WorldHostPose;
+use crate::host::object::world_host_sustained_sound::WorldHostSustainedSound;
 use crate::host::object::world_host_transform::WorldHostTransform;
-use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_light::WorldObjectLight;
 use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
@@ -24,9 +23,11 @@ use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::attachment_bone::AttachmentBone;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::animation::skinned_object::SkinnedObject;
+use crate::level::effects::anchor_places::AnchorPlaces;
 use crate::level::effects::hosted_effects::HostedEffects;
 use crate::level::grass::hosted_grass::HostedGrass;
 use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;
+use crate::level::streaming::objects::launch_offsets::LaunchOffsets;
 use crate::level::streaming::objects::lighting::lighting_blend::LightingBlend;
 use crate::level::streaming::objects::lighting::object_estimates::ObjectEstimates;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
@@ -37,6 +38,7 @@ use crate::level::streaming::objects::object_origin::ObjectOrigin;
 use crate::level::streaming::objects::wanted_object::WantedObject;
 use crate::level::streaming::objects::wanted_objects::WantedObjects;
 use crate::level::streaming::spawn_filter::SpawnFilter;
+use crate::level::streaming::streaming_context::StreamingContext;
 
 /// Scene objects by key from one origin: the level's spawn, read once, or a host's provider, read each frame.
 ///
@@ -60,6 +62,8 @@ pub(crate) struct LevelObjects {
   resident_models: Vec<WorldObjectModel>,
   /// Lights that the host's objects give.
   lights: ObjectLights,
+  /// Ways of the objects drawn as leaving a socket.
+  launch_offsets: LaunchOffsets,
   object_handles: ProxyAllocator<RenderObject>,
   /// Spawn groups hidden from the scene.
   hidden_groups: HiddenSpawnGroups,
@@ -85,6 +89,7 @@ impl LevelObjects {
       models: ObjectModels::new(&source, workers),
       estimates: ObjectEstimates::start(&source, workers),
       lights: ObjectLights::new(&source, workers),
+      launch_offsets: LaunchOffsets::default(),
       workers: workers.clone(),
       wanted: WantedObjects::default(),
       merged: WantedObjects::default(),
@@ -216,9 +221,9 @@ impl LevelObjects {
     self.estimates.count_requested()
   }
 
-  /// Returns the wanted object at `key`, if any.
-  pub(crate) fn find_object(&self, key: WorldObjectKey) -> Option<&WantedObject> {
-    self.wanted.find(key)
+  /// Returns the objects the origin wants.
+  pub(crate) fn get_wanted(&self) -> &WantedObjects {
+    &self.wanted
   }
 
   /// Lists unreadable visuals and refused models so far.
@@ -252,17 +257,17 @@ impl LevelObjects {
   /// Posts this frame's changes: new wants of the origin, a few finished models, lighting, and objects placed or
   /// removed.
   ///
-  /// `step` is the time since the last frame, and `hidden` filters the objects. `light_handles` allocates their lights.
+  /// `light_handles` allocates the lights of the objects.
   pub(crate) fn stream(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     animation: &mut LevelAnimation,
-    now: Instant,
-    step: Duration,
-    hidden: SpawnFilter<'_>,
+    context: StreamingContext<'_>,
     light_handles: &mut ProxyAllocator<RenderPlacedLight>,
   ) {
-    self.read_origin(updates, animation, now);
+    let StreamingContext { now, step, hidden, .. } = context;
+
+    self.read_origin(updates, animation, context);
     self.lights.post(updates, light_handles);
     self.is_unsettled |= self.models.post(updates);
     self.take_estimates();
@@ -301,10 +306,16 @@ impl LevelObjects {
     self.stand_poses(animation);
   }
 
-  /// Takes the spawn once read, or reads the provider's frame: merges changed objects and applies transforms.
+  /// Takes the spawn once read, or reads the provider's frame: moves launched objects toward their sockets, merges
+  /// changed objects and applies transforms.
   ///
   /// All transform updates are posted in one batch.
-  fn read_origin(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation, now: Instant) {
+  fn read_origin(
+    &mut self,
+    updates: &mut Vec<RenderSceneUpdate>,
+    animation: &mut LevelAnimation,
+    context: StreamingContext<'_>,
+  ) {
     let mut updated: Vec<StaticObjectTransform> = Vec::new();
 
     match &mut self.origin {
@@ -323,7 +334,21 @@ impl LevelObjects {
       } => {
         frame.clear();
 
-        if let WorldObjectRead::Changed { revision: changed } = provider.read(now, *revision, frame) {
+        let read: WorldObjectRead = provider.read(context.now, *revision, frame);
+
+        if let Some(camera) = context.camera {
+          self.launch_offsets.apply(
+            frame,
+            &mut AnchorPlaces {
+              objects: &self.wanted,
+              animation,
+              source: &self.source,
+              camera,
+            },
+          );
+        }
+
+        if let WorldObjectRead::Changed { revision: changed } = read {
           *revision = Some(changed);
           self.lights.merge(frame.object_lights.drain(..));
           self.merge(updates, animation, &mut updated);
@@ -386,9 +411,18 @@ impl LevelObjects {
     match &self.origin {
       ObjectOrigin::Host { frame, .. } => HostedEffects {
         effects: &frame.effects,
+        sustained: &frame.sustained_effects,
         lights: &frame.lights,
       },
       ObjectOrigin::Unread | ObjectOrigin::Spawn(_) => HostedEffects::default(),
+    }
+  }
+
+  /// Returns the provider's sounds that last this frame; empty for the level's spawn.
+  pub(crate) fn list_sounds(&self) -> &[WorldHostSustainedSound] {
+    match &self.origin {
+      ObjectOrigin::Host { frame, .. } => &frame.sustained_sounds,
+      ObjectOrigin::Unread | ObjectOrigin::Spawn(_) => &[],
     }
   }
 

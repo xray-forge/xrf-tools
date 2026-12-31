@@ -3,9 +3,9 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::{
-  AmbientGust, LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderPlacedLight, RenderSceneFeedback,
-  RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderStreamingProgress, RenderViewSequenceCapture,
-  RenderViewportId,
+  AmbientGust, EngineSpace, LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderPlacedLight,
+  RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderStreamingProgress,
+  RenderViewSequenceCapture, RenderViewportId,
 };
 use xrf_renderer_core::ProxyAllocator;
 use xrf_streaming::{LoadHandle, LoadWorkers, StreamingPriority};
@@ -38,10 +38,12 @@ use crate::level::level_clock_time::LevelClockTime;
 use crate::level::level_update_context::LevelUpdateContext;
 use crate::level::loading::loader_slot::LoaderSlot;
 use crate::level::streaming::level_streaming::LevelStreaming;
+use crate::level::streaming::streaming_context::StreamingContext;
 use crate::sound::level::effect_sound::EffectSound;
 use crate::sound::level::level_sound::LevelSound;
 use crate::sound::level::sound_clock::SoundClock;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
+use crate::sound::schedule::hosted_sound::HostedSound;
 use crate::sound::weather::rain_frame::RainFrame;
 
 /// Level as the world plays it, shared by every viewport showing it: streaming, animation, effects, weather, sound and
@@ -264,9 +266,12 @@ impl WorldLevel {
     self.streaming.stream(
       &mut updates,
       &mut self.animation,
-      now,
-      self.engine_clock.get_step(),
-      context.toggles.get_spawn_filter(),
+      StreamingContext {
+        now,
+        step: self.engine_clock.get_step(),
+        hidden: context.toggles.get_spawn_filter(),
+        camera: Some(context.camera),
+      },
       &mut self.light_handles,
     );
     self
@@ -274,7 +279,7 @@ impl WorldLevel {
       .pose(&mut updates, self.streaming.get_source(), self.engine_clock.get_step());
 
     let mut places: AnchorPlaces<'_> = AnchorPlaces {
-      objects: self.streaming.get_objects(),
+      objects: self.streaming.get_objects().get_wanted(),
       animation: &mut self.animation,
       source: self.streaming.get_source(),
       camera: context.camera,
@@ -287,6 +292,19 @@ impl WorldLevel {
       &mut places,
       &mut self.light_handles,
     );
+
+    let hosted_sounds: Vec<HostedSound<'_>> = self
+      .streaming
+      .get_objects()
+      .list_sounds()
+      .iter()
+      .filter_map(|sound| {
+        Some(HostedSound {
+          sound,
+          position: EngineSpace::mirror(places.find(&sound.anchor)?.shown),
+        })
+      })
+      .collect();
 
     // The first frame of a sequence restarts the ambient effects, as it does the sound schedules.
     if sound.sequence == Some(RenderViewSequenceCapture::Starting) {
@@ -330,6 +348,7 @@ impl WorldLevel {
         hemi: effects.open_sky,
         ..sound.rain
       },
+      hosted: &hosted_sounds,
       ..*sound
     };
 
@@ -393,9 +412,12 @@ impl WorldLevel {
     self.streaming.stream(
       &mut updates,
       &mut self.animation,
-      now,
-      self.engine_clock.get_step(),
-      toggles.get_spawn_filter(),
+      StreamingContext {
+        now,
+        step: self.engine_clock.get_step(),
+        hidden: toggles.get_spawn_filter(),
+        camera: None,
+      },
       &mut self.light_handles,
     );
     self.animation.take_skeletons();

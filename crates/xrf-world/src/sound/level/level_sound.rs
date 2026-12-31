@@ -30,6 +30,7 @@ use crate::sound::level::sound_clock::SoundClock;
 use crate::sound::level::sound_frame_header::SoundFrameHeader;
 use crate::sound::level::sound_time::SoundTime;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
+use crate::sound::schedule::host_sounds::HostSounds;
 use crate::sound::schedule::level_music::LevelMusic;
 use crate::sound::schedule::static_sounds::StaticSounds;
 use crate::sound::schedule::zone_sounds::ZoneSounds;
@@ -38,7 +39,7 @@ use crate::sound::weather::ambient_channels::AmbientChannels;
 use crate::sound::weather::rain_sound::RainSound;
 
 /// Sound of a level: its static sounds, music and zones, and the channels, rain, thunder and ambient effects of its
-/// weather.
+/// weather, and those its host lists.
 ///
 /// Frames go to the host's audio at most sixty times a second. Schedules start at the first frame played. A sequence's
 /// first frame restarts every schedule, so sequences from one time sound alike, and the live view plays on from where
@@ -56,6 +57,7 @@ pub(crate) struct LevelSound {
   is_capturing_sequence: bool,
   channels: AmbientChannels,
   rain: RainSound,
+  hosted: HostSounds,
   /// Emitter last started for each ambient effect, which the same effect replaces when it starts again.
   effects: HashMap<String, u64>,
   emitters: SoundEmitters,
@@ -104,6 +106,7 @@ impl LevelSound {
       is_capturing_sequence: false,
       channels: AmbientChannels::default(),
       rain: RainSound::default(),
+      hosted: HostSounds::new(source, workers),
       effects: HashMap::new(),
       emitters: SoundEmitters::default(),
       outlet: LevelSoundOutlet::Unopened(workers.clone()),
@@ -136,6 +139,7 @@ impl LevelSound {
     // todo: Reopen the sink when the level's collision changes, so the acoustics' walls follow it. They stay as first
     // opened, since a new sink rebuilds Steam Audio's scene, which takes seconds on a large level.
     self.pending = Self::read_sounds(source, workers);
+    self.hosted.reload(source);
   }
 
   /// Advances the sound to `clock` under `context`, starts `effect`'s sound if any, and sends the scene's frame when
@@ -205,6 +209,7 @@ impl LevelSound {
       self.play_effect(engine, effect, now);
     }
 
+    self.hosted.update(&mut self.emitters, engine, context.hosted, now);
     self.play_one_shots(engine, now);
     self.emitters.retire(now);
     self.send(
@@ -371,6 +376,7 @@ impl LevelSound {
     self.level = self.read.as_ref().map(LevelSounds::new);
     self.channels = AmbientChannels::default();
     self.rain = RainSound::default();
+    self.hosted.restart();
     self.effects.clear();
     self.emitters = SoundEmitters::default();
 

@@ -21,6 +21,7 @@ use xrf_world::{
 use crate::visual::game_creature_cycles::GameCreatureCycles;
 use crate::visual::game_explosions::GameExplosions;
 use crate::visual::game_fallen_poses::GameFallenPoses;
+use crate::visual::game_flights::GameFlights;
 use crate::visual::game_item_look::GameItemLook;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
@@ -29,9 +30,9 @@ use crate::visual::game_player_hud::GamePlayerHud;
 /// Provides the online A-Life objects of one level to the world from the loop's frames.
 ///
 /// It draws every object that is not held and has a visual (`GameObjectVisuals`), except the player, a player HUD's
-/// hands, weapon and shot effects, and the explosions. It lists the light of every object that is not held, with a
-/// visual or without. Movable objects are interpolated between the two latest ticks. Walking creatures play the loop's
-/// cycle, and fallen ones are posed by their bones.
+/// hands, weapon and shot effects, the explosions and the trails of projectiles. It lists the light of every object
+/// that is not held, with a visual or without. Movable objects are interpolated between the two latest ticks. Walking
+/// creatures play the loop's cycle, and fallen ones are posed by their bones.
 ///
 /// The world merges the objects again only when the revision changes (`get_revision`). Frames of another level are not
 /// answered, so a released scene keeps its objects.
@@ -43,6 +44,8 @@ pub(crate) struct GameObjectProvider {
   player_hud: Option<Arc<GamePlayerHud>>,
   /// Explosions that go off; `None` draws none.
   explosions: Option<Arc<GameExplosions>>,
+  /// Trails of the projectiles; `None` draws none.
+  flights: Option<Arc<GameFlights>>,
   /// Tick of the last computed revision, `u64::MAX` before any, and the revision itself.
   ///
   /// Only the render thread reads the snapshots, so the two are always written together.
@@ -71,6 +74,7 @@ impl GameObjectProvider {
       cycles: GameCreatureCycles::new(),
       player_hud: None,
       explosions: None,
+      flights: None,
       seen_tick: AtomicU64::new(u64::MAX),
       seen_revision: AtomicU64::new(0),
       drawn: Mutex::new(None),
@@ -108,6 +112,14 @@ impl GameObjectProvider {
   pub(crate) fn with_explosions(self, explosions: Arc<GameExplosions>) -> Self {
     Self {
       explosions: Some(explosions),
+      ..self
+    }
+  }
+
+  /// Adds the trails and launches of `flights`.
+  pub(crate) fn with_flights(self, flights: Arc<GameFlights>) -> Self {
+    Self {
+      flights: Some(flights),
       ..self
     }
   }
@@ -400,6 +412,10 @@ impl WorldObjectProvider for GameObjectProvider {
         hud.append_resident_models(&mut frame.resident_models);
       }
 
+      if let Some(flights) = &self.flights {
+        flights.append_resident_models(&mut frame.resident_models);
+      }
+
       WorldObjectRead::Changed { revision }
     };
 
@@ -416,6 +432,19 @@ impl WorldObjectProvider for GameObjectProvider {
     if let Some(explosions) = &self.explosions {
       explosions.take_effects(&mut frame.effects);
       explosions.append_lights(read.drawn_time, &mut frame.lights);
+    }
+
+    if let Some(flights) = &self.flights {
+      flights.append_trails(&read.latest.state, frame);
+    }
+
+    if let Some(hud) = &self.player_hud {
+      GameFlights::append_launches(
+        &read.latest.state,
+        hud,
+        |tick| read.drawn_time.saturating_sub(self.snapshots.get_time_of(tick)),
+        &mut frame.launches,
+      );
     }
 
     answer

@@ -7,6 +7,8 @@ use crate::combat::shot_aim::ShotAim;
 pub struct ProjectileLaunch {
   /// Creature holding the launcher, to whom the projectile's explosion is credited.
   pub shooter: ObjectId,
+  /// Launcher it leaves.
+  pub weapon: ObjectId,
   /// Entity of the projectile.
   pub projectile: EntityName,
   pub aim: ShotAim,

@@ -8,10 +8,10 @@ use xrf_collections::HashMap;
 use xrf_geometry::BvhTracer;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{
-  LevelPart, RenderLevelSpawn, RenderModel, RenderModelFailure, RenderObject, RenderPlacedLight, RenderSceneFeedback,
-  RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSpawnCategory, RenderSpawnGroup, RenderSpawnObject,
-  RenderViewportId, RenderWorld, StaticModelMobility, StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting,
-  StaticObjectTransform,
+  CameraFrame, LevelPart, RenderLevelSpawn, RenderModel, RenderModelFailure, RenderObject, RenderPlacedLight,
+  RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSpawnCategory, RenderSpawnGroup,
+  RenderSpawnObject, RenderViewportId, RenderWorld, StaticModelMobility, StaticModelPlace, StaticObjectHemisphere,
+  StaticObjectLighting, StaticObjectTransform,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::LoadWorkers;
@@ -19,8 +19,10 @@ use xrf_visual::{BoneVisibility, HemiEstimator};
 
 use crate::contract::world_toggles::WorldToggles;
 use crate::host::object::world_host_attachment::WorldHostAttachment;
+use crate::host::object::world_host_launch::WorldHostLaunch;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_object_light::WorldHostObjectLight;
+use crate::host::object::world_host_socket::WorldHostSocket;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_frame::WorldObjectFrame;
 use crate::host::object::world_object_key::WorldObjectKey;
@@ -36,6 +38,7 @@ use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
 use crate::level::streaming::objects::models::object_models::ObjectModels;
 use crate::level::streaming::objects::wanted_object::WantedObject;
 use crate::level::streaming::spawn_filter::SpawnFilter;
+use crate::level::streaming::streaming_context::StreamingContext;
 use crate::tests::fixtures::{SilentSink, TestLevelReads, TestLevelSource};
 use crate::tests::level::object_lights::{hosted as hosted_light, light};
 use crate::tests::test_workers::create_workers;
@@ -62,6 +65,7 @@ struct TestObjectProvider {
   state: Mutex<TestProviderState>,
   appended: AtomicU32,
   transforms: Mutex<Vec<WorldHostTransform>>,
+  launches: Mutex<Vec<WorldHostLaunch>>,
 }
 
 impl TestObjectProvider {
@@ -101,6 +105,9 @@ impl WorldObjectProvider for TestObjectProvider {
     frame
       .transforms
       .append(&mut self.transforms.lock().unwrap_or_else(PoisonError::into_inner));
+    frame
+      .launches
+      .append(&mut self.launches.lock().unwrap_or_else(PoisonError::into_inner));
 
     if known == Some(revision) {
       return WorldObjectRead::Unchanged;
@@ -781,6 +788,7 @@ pub(super) struct Streamed {
   provider: Arc<TestObjectProvider>,
   source: Arc<dyn WorldLevelSource>,
   reads: Arc<TestLevelReads>,
+  camera: CameraFrame,
 }
 
 impl Streamed {
@@ -828,6 +836,7 @@ impl Streamed {
       provider,
       source,
       reads,
+      camera: CameraFrame::default(),
     }
   }
 
@@ -845,9 +854,12 @@ impl Streamed {
     self.objects.stream(
       &mut updates,
       &mut self.animation,
-      now,
-      step,
-      hidden,
+      StreamingContext {
+        now,
+        step,
+        hidden,
+        camera: Some(self.camera),
+      },
       &mut self.light_handles,
     );
 
@@ -874,8 +886,15 @@ impl Streamed {
   pub(super) fn find(&self, key: u64) -> &WantedObject {
     self
       .objects
-      .find_object(WorldObjectKey::new(key))
+      .get_wanted()
+      .find(WorldObjectKey::new(key))
       .expect("the object wanted")
+  }
+
+  fn find_bone(&mut self, key: u64, bone: &Arc<str>) -> Option<Mat4> {
+    let handle: ProxyHandle<RenderObject> = self.find(key).standing?;
+
+    self.animation.find_bone(handle, bone, &self.source)
   }
 
   /// Has every posted model's textures uploaded, as the scene reports them.
@@ -1081,7 +1100,7 @@ fn forgets_the_lighting_request_of_an_object_removed_while_it_runs() {
       .count(),
     1
   );
-  assert!(streamed.objects.find_object(WorldObjectKey::new(1)).is_none());
+  assert!(streamed.objects.get_wanted().find(WorldObjectKey::new(1)).is_none());
 }
 
 // The result still on its way belongs to the object's old place and must be ignored.
@@ -1180,7 +1199,7 @@ fn stands_its_host_objects_still_unshown_and_keeps_them_across_a_new_host() {
 
   assert!(streamed.find(1).standing.is_some(), "listed again, it stands on");
   assert!(
-    streamed.objects.find_object(WorldObjectKey::new(2)).is_none(),
+    streamed.objects.get_wanted().find(WorldObjectKey::new(2)).is_none(),
     "not listed, it goes"
   );
 }
@@ -1203,7 +1222,7 @@ fn reads_models_given_ahead_unshown_so_its_hosts_objects_stand_on_them() {
 
   assert_eq!(streamed.objects.count_models(), (1, 1), "the model given, read");
   assert!(
-    streamed.objects.find_object(WorldObjectKey::new(1)).is_none(),
+    streamed.objects.get_wanted().find(WorldObjectKey::new(1)).is_none(),
     "nothing placed"
   );
 
@@ -1459,9 +1478,12 @@ fn reads_no_spawn_where_a_host_provides_the_objects_from_the_first_frame() {
   objects.stream(
     &mut Vec::new(),
     &mut animation,
-    Instant::now(),
-    Duration::ZERO,
-    hidden,
+    StreamingContext {
+      now: Instant::now(),
+      step: Duration::ZERO,
+      hidden,
+      camera: None,
+    },
     &mut ProxyAllocator::new(),
   );
 
@@ -1605,4 +1627,50 @@ fn stands_an_object_in_play_once_its_scene_reports_the_model_settled() {
 
   assert!(!is_added(&advance(Vec::new())), "its textures still load");
   assert!(is_added(&advance(vec![model])));
+}
+
+// The way is measured once, so the object does not follow the socket as it moves on.
+#[test]
+fn draws_a_launched_object_on_the_way_from_the_socket_it_left() {
+  let crate_visual: Arc<str> = Arc::from("crate");
+  let mut streamed: Streamed = Streamed::start(vec![
+    animated(movable(1, &crate_visual, -30.0)),
+    movable(2, &crate_visual, -20.0),
+  ]);
+
+  streamed.stream_until(|it| it.find(1).standing.is_some() && it.find(2).standing.is_some());
+
+  let bone: Arc<str> = Arc::from(TestLevelSource::BONE);
+  let started: Instant = Instant::now();
+
+  while streamed.find_bone(1, &bone).is_none() {
+    assert!(started.elapsed() < WAIT, "the skeleton never came");
+    std::thread::sleep(Duration::from_millis(2));
+  }
+
+  let mut launch = |share: Option<f32>, x: f32| -> f32 {
+    streamed
+      .provider
+      .launches
+      .lock()
+      .unwrap()
+      .extend(share.map(|share| WorldHostLaunch {
+        object: WorldObjectKey::new(2),
+        from: WorldHostSocket {
+          object: WorldObjectKey::new(1),
+          bone: Arc::clone(&bone),
+          offset: Vec3::X,
+        },
+        share,
+      }));
+    streamed.move_to(2, x);
+    streamed.stream(Duration::ZERO);
+
+    streamed.find(2).place.transform.w_axis.x
+  };
+
+  assert_eq!(launch(Some(1.0), -20.0), -29.0, "at the socket");
+  assert_eq!(launch(Some(0.5), -18.0), -22.5, "half of nine metres off");
+  assert_eq!(launch(None, -16.0), -16.0);
+  assert_eq!(launch(Some(1.0), -15.0), -29.0, "a new launch is measured anew");
 }

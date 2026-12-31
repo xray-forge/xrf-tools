@@ -802,6 +802,7 @@ impl LoopState for GameState {
           })
         })
         .collect(),
+      flights: self.list_flights(),
       level_entered: self.level.entered,
       graph_level: self.level.graph_level,
       player: self.world.player,

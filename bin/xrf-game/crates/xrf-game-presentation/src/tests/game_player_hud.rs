@@ -54,7 +54,7 @@ motions.idle.item_motion = wpn_idle
 motions.idle.speed = 2
 ";
 
-fn player_hud() -> GamePlayerHud {
+pub(super) fn player_hud() -> GamePlayerHud {
   create_player_hud(HUD)
 }
 
@@ -84,7 +84,7 @@ fn create_player_hud(hud: &str) -> GamePlayerHud {
   )
 }
 
-fn drawn(started: u64, is_aiming: bool) -> GameFrame {
+pub(super) fn drawn(started: u64, is_aiming: bool) -> GameFrame {
   let mut weapon: GameHandFrame = fixture_states::drawn_rifle();
 
   weapon.hand.is_aiming = is_aiming;

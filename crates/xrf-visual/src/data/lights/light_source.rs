@@ -30,6 +30,8 @@ pub enum LightSource {
   Shot,
   /// Light of an explosion (`CExplosive::StartLight`).
   Explosion,
+  /// Light that a projectile such as a rocket takes with it (`CCustomRocket::StartLights`).
+  Projectile,
 }
 
 impl LightSource {

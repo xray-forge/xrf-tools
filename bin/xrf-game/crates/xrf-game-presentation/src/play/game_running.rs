@@ -38,6 +38,7 @@ use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_view_provider::GameViewProvider;
 use crate::view::game_view_target::GameViewTarget;
 use crate::visual::game_explosions::GameExplosions;
+use crate::visual::game_flights::GameFlights;
 use crate::visual::game_object_provider::GameObjectProvider;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_player_hud::GamePlayerHud;
@@ -66,6 +67,7 @@ pub struct GameRunning {
   /// First-person hands and weapon, shared with the world's providers.
   player_hud: Arc<GamePlayerHud>,
   explosions: Arc<GameExplosions>,
+  flights: Arc<GameFlights>,
   /// Visible parts of the HUD, by which the view provider hides the hands.
   hud_visibility: Arc<GameHudVisibility>,
   /// HUD and the screen open over the game.
@@ -112,6 +114,7 @@ impl GameRunning {
       heading,
       weapons,
       explosions,
+      projectiles,
       graph,
     } = opened;
 
@@ -125,6 +128,7 @@ impl GameRunning {
     let screens: GamePlayerScreens = GamePlayerScreens::new(crosshair, simulation.get_loop(), simulation.get_player());
     let mut running: Self = Self {
       weather: GameWeather::new(GameWeatherNames::default()),
+      flights: Arc::new(GameFlights::new(projectiles, sound_cues.share_definitions())),
       sound_cues,
       one_shots: None,
       bindings: GameBindings::new(&controls, &actions, &settings.input),
@@ -202,7 +206,8 @@ impl GameRunning {
       Arc::clone(&self.object_visuals),
     )
     .with_player_hud(Arc::clone(&self.player_hud))
-    .with_explosions(Arc::clone(&self.explosions));
+    .with_explosions(Arc::clone(&self.explosions))
+    .with_flights(Arc::clone(&self.flights));
 
     if let Some(before) = &self.objects {
       objects = objects.following(before);

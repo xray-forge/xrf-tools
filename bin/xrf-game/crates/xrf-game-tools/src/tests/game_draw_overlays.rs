@@ -159,6 +159,7 @@ fn projectile(id: u32, x: f32, stage: GameProjectileStage) -> GameProjectile {
   GameProjectile {
     id: ObjectId::of_index(id),
     owner: ObjectId::of_index(0),
+    weapon: None,
     position: Vec3::new(x, 1.0, 2.0),
     velocity: Vec3::Z * 8.0,
     stage,

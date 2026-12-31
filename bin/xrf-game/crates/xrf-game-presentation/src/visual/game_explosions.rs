@@ -7,6 +7,7 @@ use xrf_renderer_contract::EngineSpace;
 use xrf_visual::LightSource;
 use xrf_world::{WorldHostAnchor, WorldHostEffect, WorldHostLight};
 
+use crate::visual::game_effect_group::GameEffectGroup;
 use crate::visual::game_explosion_light::GameExplosionLight;
 use crate::visual::game_fading_light::GameFadingLight;
 use crate::visual::game_shown_explosions::GameShownExplosions;
@@ -44,7 +45,6 @@ impl GameExplosions {
     }
 
     if let Some(light) = light {
-      // The key 0 is that of the player's shot.
       shown.lit += 1;
 
       let key: u64 = shown.lit;
@@ -86,7 +86,7 @@ impl GameExplosions {
         let share: Option<f32> = light.get_share(now);
 
         lights.extend(share.map(|share| WorldHostLight {
-          key: *key,
+          key: GameEffectGroup::Explosion.get_key(*key, 0),
           anchor: WorldHostAnchor::Position(*position),
           source: LightSource::Explosion,
           color: light.color * share,

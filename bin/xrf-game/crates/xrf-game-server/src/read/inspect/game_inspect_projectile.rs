@@ -13,6 +13,8 @@ use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 pub(crate) struct GameInspectProjectile {
   /// Creature that its explosion is credited to; null once that is gone.
   pub(crate) owner: Option<GameInspectRelative>,
+  /// Weapon that launched it; null for one thrown by hand, or once the weapon is gone.
+  pub(crate) weapon: Option<GameInspectRelative>,
   pub(crate) stage: GameProjectileStage,
   /// Metres a second in engine space.
   pub(crate) velocity: [f32; 3],
@@ -30,6 +32,9 @@ impl GameInspectProjectile {
   pub(crate) fn of(projectile: &GameProjectile, objects: &ObjectRegistry) -> Self {
     Self {
       owner: GameInspectRelative::find(objects, projectile.owner),
+      weapon: projectile
+        .weapon
+        .and_then(|weapon| GameInspectRelative::find(objects, weapon)),
       stage: projectile.stage,
       velocity: projectile.velocity.to_array(),
       fuse_left_s: projectile.fuse_left.as_ref().map(Duration::as_secs_f32),
@@ -39,7 +44,7 @@ impl GameInspectProjectile {
     }
   }
 
-  /// Describes its flight and owner, what ends it, and its engine if it has one.
+  /// Describes its flight and owner, what launched and what ends it, and its engine if it has one.
   pub(crate) fn describe(&self) -> Vec<String> {
     let owner: String = self.owner.as_ref().map_or_else(
       || String::from("one now gone"),
@@ -51,6 +56,12 @@ impl GameInspectProjectile {
       Vec3::from_array(self.velocity).length()
     )];
 
+    lines.extend(
+      self
+        .weapon
+        .as_ref()
+        .map(|weapon| format!("launched by {} {}", weapon.id, weapon.name)),
+    );
     lines.extend(self.fuse_left_s.map(|left| format!("its fuse ends it in {left:.1} s")));
 
     if self.is_ended_by_contact {

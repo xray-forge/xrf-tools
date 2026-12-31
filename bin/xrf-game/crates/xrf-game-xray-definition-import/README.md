@@ -153,7 +153,10 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
   and code. No blast in X-Ray's configs is as strong as the threshold they give, 200, so none sets a grenade off there.
   A launched one (class `G_FAKE` or `G_RPG7`) has its section's `visual`, points along its flight, and explodes on
   contact or after its `force_explode_time`. Its engine's impulses become accelerations by the 7 kg that X-Ray's code
-  gives each.
+  gives each. `fly_particles` and `snd_fly_sound` give the trail of its flight and `engine_particles` that of its
+  engine, 1 m behind it as in X-Ray's code. With `lights_enabled`, the `trail_light_` keys give the light: of the
+  engine's trail, since X-Ray puts it out with the engine, or of the flight's where there is no engine. A light without
+  a whole colour or a range is noted and left out.
 
 Noted:
 

@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use xray_spawn::SpawnId;
-use xrf_audio_scene::{AudioBus, AudioSceneFrame};
+use xrf_audio_scene::{AudioBus, AudioSceneEmitter, AudioSceneFrame};
 use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
@@ -13,12 +13,17 @@ use xrf_renderer_contract::{
 use xrf_streaming::LoadWorkers;
 
 use crate::contract::sound::world_music_command::WorldMusicCommand;
+use crate::contract::sound::world_sound_kind::WorldSoundKind;
+use crate::host::object::world_effect_key::WorldEffectKey;
+use crate::host::object::world_host_anchor::WorldHostAnchor;
+use crate::host::object::world_host_sustained_sound::WorldHostSustainedSound;
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::level::world_music_track::WorldMusicTrack;
 use crate::host::sound::level::world_static_sound::WorldStaticSound;
 use crate::host::sound::sink::world_sound_frame::WorldSoundFrame;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::host::sound::world_sound::WorldSound;
+use crate::host::sound::world_sound_settings::WorldSoundSettings;
 use crate::host::world_host_pause::WorldHostPause;
 use crate::host::world_host_view::WorldHostView;
 use crate::host::world_level_source::WorldLevelSource;
@@ -31,6 +36,7 @@ use crate::sound::level::effect_sound::EffectSound;
 use crate::sound::level::level_sound::LevelSound;
 use crate::sound::level::sound_clock::SoundClock;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
+use crate::sound::schedule::hosted_sound::HostedSound;
 use crate::sound::schedule::zone_states::ZoneStates;
 use crate::sound::weather::rain_frame::RainFrame;
 use crate::sound::weather::thunder_sound::ThunderSound;
@@ -220,7 +226,7 @@ impl Heard {
   }
 
   fn advance(&mut self, now: Duration, sequence: Option<RenderViewSequenceCapture>) {
-    self.advance_with(now, sequence, None);
+    self.advance_with(now, sequence, None, &[]);
   }
 
   fn advance_with(
@@ -228,6 +234,7 @@ impl Heard {
     now: Duration,
     sequence: Option<RenderViewSequenceCapture>,
     effect: Option<EffectSound<'_>>,
+    hosted: &[HostedSound<'_>],
   ) {
     let context: SoundUpdateContext<'_> = SoundUpdateContext {
       scene: RenderSceneId(1),
@@ -245,6 +252,7 @@ impl Heard {
       ambients: None,
       rain: RainFrame::default(),
       thunder: &[],
+      hosted,
       sequence,
     };
 
@@ -563,7 +571,7 @@ fn ends_an_ambient_effects_sound_with_the_effect_across_a_sequences_end() {
       started = played;
     }
 
-    heard.advance_with(now, sequence, effect);
+    heard.advance_with(now, sequence, effect, &[]);
 
     if heard
       .get_last()
@@ -681,6 +689,7 @@ fn hears_a_strike_on_the_levels_clock_as_far_after_as_it_struck() {
     ambients: None,
     rain: RainFrame::default(),
     thunder: &strikes,
+    hosted: &[],
     sequence: None,
   };
 
@@ -852,4 +861,88 @@ fn opens_no_sound_for_a_resident_level_until_a_viewport_shows_it() {
   world.advance_scenes(Instant::now(), HashMap::from([(scene, RenderSceneFeedback::default())]));
 
   assert!(!is_unopened(&source) && world.has_sound(viewport));
+}
+
+fn sustained(velocity: Vec3) -> WorldHostSustainedSound {
+  WorldHostSustainedSound {
+    key: WorldEffectKey {
+      group: 0,
+      id: 7,
+      index: 0,
+    },
+    anchor: WorldHostAnchor::Position(Vec3::ZERO),
+    reference: Arc::from("weapons\\rocket_fly"),
+    kind: WorldSoundKind::Projectile,
+    velocity,
+    settings: Some(WorldSoundSettings {
+      min_distance: 5.0,
+      max_distance: 90.0,
+      base_volume: 0.5,
+      is_occluded: true,
+    }),
+  }
+}
+
+#[test]
+fn loops_a_hosts_sound_while_it_is_listed_and_moves_it() {
+  let mut heard: Heard = Heard::new_read();
+  let sound: WorldHostSustainedSound = sustained(Vec3::new(1.0, 2.0, 3.0));
+  let find = |heard: &Heard| -> Option<AudioSceneEmitter> {
+    heard
+      .get_last()
+      .sound
+      .emitters
+      .iter()
+      .find(|emitter| &*emitter.sound == "weapons\\rocket_fly")
+      .cloned()
+  };
+  let deadline: Instant = Instant::now() + Duration::from_secs(5);
+  let mut at: f64 = 10.0;
+  let mut play = |heard: &mut Heard, position: Option<Vec3>| {
+    let hosted: Vec<HostedSound<'_>> = position
+      .map(|position| HostedSound {
+        sound: &sound,
+        position,
+      })
+      .into_iter()
+      .collect();
+
+    at += 0.1;
+    heard.advance_with(Duration::from_secs_f64(at), None, None, &hosted);
+  };
+
+  // It is read on the workers, so it starts some frames later.
+  while find(&heard).is_none() {
+    assert!(Instant::now() < deadline, "the sound was never read");
+    play(&mut heard, Some(Vec3::X));
+  }
+
+  let started: AudioSceneEmitter = find(&heard).expect("it plays");
+
+  assert!(started.is_looped && !started.is_2d);
+  assert_eq!(
+    (started.min_distance, started.max_distance, started.position),
+    (5.0, 90.0, [1.0, 0.0, 0.0])
+  );
+
+  play(&mut heard, Some(Vec3::Y));
+
+  let moved: AudioSceneEmitter = find(&heard).expect("it plays on");
+
+  assert_eq!((moved.id, moved.start, moved.stop), (started.id, started.start, None));
+  assert_eq!(
+    (moved.position, moved.velocity),
+    ([0.0, 1.0, 0.0], [1.0, 2.0, -3.0]),
+    "in engine space"
+  );
+
+  play(&mut heard, None);
+  assert!(
+    find(&heard).is_none_or(|emitter| emitter.stop.is_some()),
+    "it fades out"
+  );
+
+  play(&mut heard, None);
+  play(&mut heard, None);
+  assert!(find(&heard).is_none());
 }

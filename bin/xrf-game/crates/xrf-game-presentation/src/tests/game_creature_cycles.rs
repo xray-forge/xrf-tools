@@ -58,6 +58,7 @@ fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> Loo
         creature_type: Some(CreatureType::Monster),
         is_moving: false,
       }],
+      flights: Vec::new(),
       level_entered: 0,
       graph_level: None,
       player: ObjectId::of_index(99),

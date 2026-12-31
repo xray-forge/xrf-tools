@@ -240,6 +240,7 @@ pub fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
       elapsed_per_tick: 10,
       time_factor: 10.0,
       poses: Vec::new(),
+      flights: Vec::new(),
       level_entered: 0,
       graph_level: Some(*LEVEL),
       player: ObjectId::of_index(0),

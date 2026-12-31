@@ -35,6 +35,11 @@ impl ProjectileDefinitions {
     }
   }
 
+  /// Iterates over the flight of every entity that has one.
+  pub fn iter(&self) -> impl Iterator<Item = &ProjectileDefinition> {
+    self.projectiles.values()
+  }
+
   /// Returns the flight of `entity`, or `None` for one that nobody throws.
   pub fn get(&self, entity: &EntityName) -> Option<&ProjectileDefinition> {
     self.projectiles.get(entity)

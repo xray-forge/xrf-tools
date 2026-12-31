@@ -42,13 +42,8 @@ impl WorldOneShotSounds {
       }
     };
 
-    if let Some(settings) = one_shot.settings
-      && let Some(info) = &mut sound.info
-    {
-      info.min_distance = settings.min_distance;
-      info.max_distance = settings.max_distance;
-      info.base_volume = settings.base_volume;
-      info.is_occluded = settings.is_occluded;
+    if let Some(settings) = one_shot.settings {
+      sound = sound.with_settings(settings);
     }
 
     // Sending fails once the level is gone, when the sound has nowhere to play.
