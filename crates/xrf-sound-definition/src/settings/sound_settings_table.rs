@@ -79,6 +79,14 @@ impl SoundSettingsTable {
     })
   }
 
+  pub fn count_presets(&self) -> usize {
+    self.presets.len()
+  }
+
+  pub fn count_rules(&self) -> usize {
+    self.rules.len()
+  }
+
   /// Returns the settings of `sound`, its path under `sounds` without the extension. `beside` is what the file beside
   /// the sound sets.
   ///

@@ -21,7 +21,7 @@ pub struct DefinitionIssue {
 
 impl DefinitionIssue {
   /// Creates a failure of the file at `location`, outside any definition.
-  pub(crate) fn of_file(location: DefinitionLocation, message: impl Into<String>) -> Self {
+  pub fn of_file(location: DefinitionLocation, message: impl Into<String>) -> Self {
     Self {
       location,
       key: None,

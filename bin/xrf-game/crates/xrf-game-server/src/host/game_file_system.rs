@@ -226,7 +226,7 @@ impl GameFileSystem {
   ///
   /// Returns an error when the tree cannot be searched or a file cannot be read.
   pub(crate) fn read_sound_definitions(&self) -> XrfResult<DefinitionLayer> {
-    self.read_definition_files(SoundDefinitions::DIRECTORY, &|_| true)
+    SoundDefinitions::read_layer(&self.search()?)
   }
 
   /// Reads the definition files of the level called `name`, those under `definitions\levels\<name>` at any depth, as

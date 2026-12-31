@@ -33,7 +33,8 @@ impl XraySoundImport {
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are no Ogg/Vorbis sound, or the game would refuse the comment.
+  /// Returns an error when the bytes are no Ogg/Vorbis sound, X-Ray would refuse the comment, or it holds a value below
+  /// zero, which no setting can be.
   pub fn read_ogg(bytes: &[u8]) -> XrfResult<ImportedSound> {
     match SoundFile::read_from_bytes(bytes)?.metadata {
       SoundMetadata::EngineDefaults => ImportedSound::read(None),

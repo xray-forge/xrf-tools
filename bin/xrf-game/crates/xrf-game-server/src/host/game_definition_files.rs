@@ -36,7 +36,7 @@ impl GameDefinitionFiles<GameDefinitions> {
     let definitions: GameDefinitions = GameDefinitions::read(&mut loader, system);
     let mut issues: DefinitionIssues = loader.finish();
 
-    // Sounds still play by the settings in their own files, so only the issues are kept.
+    // Each level reads them again to play its sounds, so only the issues are kept.
     SoundDefinitions::read(&[files.read_sound_definitions()?], &mut issues);
 
     Ok(Self {

@@ -1,9 +1,11 @@
 use std::fmt::Display;
 use std::time::Instant;
 
+use xrf_definition::DefinitionIssues;
 use xrf_level_source::{LevelReport, LevelSource};
 use xrf_particles::ParticleLibrary;
 use xrf_renderer_contract::{LevelParts, RenderSceneId, RenderViewportId};
+use xrf_sound_definition::SoundDefinitions;
 use xrf_visual::{SectorDescription, SectorPackage};
 
 use crate::objects::LevelObjectsDescription;
@@ -129,6 +131,38 @@ impl LevelPresentationReport {
   /// Logs that zones play no sound because the spawn or sound configs are unreadable.
   pub(crate) fn missing_zone_sounds(source: &LevelSource, error: &impl Display) {
     log::warn!("Zones of {} play no sound: {error}", source.get_label());
+  }
+
+  /// Logs where the level's sounds take their settings from.
+  pub(crate) fn sound_settings(source: &LevelSource, definitions: &SoundDefinitions) {
+    if definitions.is_empty() {
+      log::info!(
+        "Sounds of {} play by the comments in their files, without rules or presets",
+        source.get_label()
+      );
+    } else {
+      log::info!(
+        "Sounds of {} play by {} rules and {} presets, not by the comments in their files",
+        source.get_label(),
+        definitions.table.count_rules(),
+        definitions.table.count_presets()
+      );
+    }
+  }
+
+  /// Logs that the definitions of sounds cannot be read, so the sounds play by the comments in their files.
+  pub(crate) fn unreadable_sound_definitions(source: &LevelSource, error: &impl Display) {
+    log::warn!(
+      "The definitions of the sounds of {} cannot be read: {error}",
+      source.get_label()
+    );
+  }
+
+  /// Logs each issue of the definitions of sounds, or of the file beside one.
+  pub(crate) fn sound_definition_issues(issues: &DefinitionIssues) {
+    for issue in issues {
+      log::warn!("Definitions of sounds: {issue}");
+    }
   }
 
   /// Logs that the collision form is unreadable, so particles collide with nothing.

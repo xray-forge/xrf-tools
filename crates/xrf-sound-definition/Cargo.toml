@@ -13,10 +13,15 @@ path = "src/lib.rs"
 xrf-collections = { workspace = true }
 xrf-definition = { workspace = true }
 xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-schema = { workspace = true }
 xrf-text = { workspace = true }
 xrf-vfs = { workspace = true }
+
+[dev-dependencies]
+xrf-fs = { workspace = true }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true

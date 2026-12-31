@@ -4,7 +4,7 @@ Settings of sounds: how far a sound carries, how loud it plays and how far creat
 files by path. This crate reads and writes their definitions, finds the settings of a sound, and describes the
 definitions as schemas.
 
-It does not access the disk. The caller passes the bytes of the files.
+Files are read through an `XraySearch` of [xrf-vfs](../xrf-vfs/README.md), or passed as bytes.
 
 ```rust
 use xrf_collections::BTreeMap;
@@ -80,8 +80,9 @@ noise_distance = 2
 
 ## Files
 
-`SoundDefinitions::read` takes the files under `definitions\sounds`, one layer for the base game and one for each mod.
-Any failure refuses them all, and each is reported at its line. That directory holds no other kind of definition.
+`SoundDefinitions::read_layer` reads the files under `definitions\sounds` of a tree, and `SoundDefinitions::read` takes
+them as layers, one for the base game and one for each mod. Any failure refuses them all, and each is reported at its
+line. That directory holds no other kind of definition.
 
 The file beside a sound has its name, `sounds\weapons\ak74\ak74_shoot.ltx`. It holds settings or a `preset` with no
 header, and `SoundDefinitions::read_sidecar` reads it:
@@ -90,6 +91,10 @@ header, and `SoundDefinitions::read_sidecar` reads it:
 preset = gunshot
 volume = 0.8
 ```
+
+`SoundDefinitions::resolve` gives a sound its settings in a tree, with the file beside it. In a tree that declares no
+preset and no rule, the settings that the recording itself holds stand in for them, such as those of an X-Ray comment.
+One rule or preset anywhere is enough for every other sound to have the defaults instead.
 
 `SoundDefinitionWriter` writes both kinds of file. Every number reads back exactly.
 

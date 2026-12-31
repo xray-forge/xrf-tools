@@ -6,6 +6,7 @@ use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;
 
 use crate::parts::LevelHemiPart;
+use crate::sound::LevelSoundFilesPart;
 
 /// Build of a pooled level part, run ahead of the loads that read it so none waits for it inside the pool.
 #[derive(Clone, Copy)]
@@ -18,7 +19,7 @@ impl LevelInputBuild {
   /// Builds of every pooled part the level reads reach, each through the part's own `get`.
   ///
   /// A failure is left to the loads, which read the part again. A test fails when a pooled part is missing here.
-  const ALL: [Self; 9] = [
+  const ALL: [Self; 10] = [
     Self::of::<LevelGeometryPart>(|level, search| {
       let _ = LevelGeometryPart::get(level, search);
     }),
@@ -45,6 +46,9 @@ impl LevelInputBuild {
     }),
     Self::of::<LevelPlacementsPart>(|level, search| {
       let _ = LevelPlacementsPart::get(level, search);
+    }),
+    Self::of::<LevelSoundFilesPart>(|level, search| {
+      let _ = LevelSoundFilesPart::get(level, search);
     }),
   ];
 

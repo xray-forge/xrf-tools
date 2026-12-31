@@ -98,7 +98,6 @@ impl CrateBorder {
           "xray-level",
           "xray-light-anim",
           "xray-particles",
-          "xray-sound",
           "xray-spawn",
         ],
       },

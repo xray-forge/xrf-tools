@@ -50,9 +50,9 @@ burn = 0.1
   fact or a state machine must remember after the player leaves. While a volume's level is not played, `in_volume` finds
   nobody in it.
 - A `sound_rule` gives settings to every sound in a `directory` or to the `files` it lists, and a `sound_preset` holds
-  settings that several rules share. Both stand under `definitions/sounds`, which holds nothing else. The game checks
-  them, and still plays each sound by the settings in the sound's own file. `import-xray-definitions` writes them from
-  the comments in a tree's sounds.
+  settings that several rules share. Both stand under `definitions/sounds`, which holds nothing else. The sounds
+  of a level play by them, and by the comments in their own files only while the tree has no rule and no preset. How far
+  creatures hear a sound still comes from its comment. `import-xray-definitions` writes the rules from those comments.
 - A condition joins facts and functions by `and`, `or`, `not` and brackets, as in
   `robbed and item_count(actor, medkit) >= 2`. [Conditions](../conditions.md) explains how to write one.
 

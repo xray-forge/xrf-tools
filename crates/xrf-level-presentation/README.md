@@ -19,6 +19,10 @@ reads, for hosts that draw their own spawned visuals.
 Level objects, the `LevelObject` values an outliner, picks and helpers share, come from the spawn, the companion files
 and the static lights. Each has a `LevelObjectId`, and its kind gives the helper icon.
 
+Sounds play by the settings that [xrf-sound-definition](../xrf-sound-definition/README.md) finds in the tree: the file
+beside a sound, then the presets and rules. A tree that declares none, or one that is refused, plays by the comments in
+the sounds.
+
 Readers return `XrfResult`, as those of `xrf-level-source` do, and the renderer and world traits pass the errors on
 unchanged.
 

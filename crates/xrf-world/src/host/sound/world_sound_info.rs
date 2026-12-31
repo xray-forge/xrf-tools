@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-/// Properties the engine reads from a sound file as it loads it (`CSoundRender_Source::LoadWave`), with its defaults
-/// where the file has none. A stereo sound always plays 2D.
+/// Length and channels of a sound file, and the settings it plays by: those X-Ray keeps in the file itself
+/// (`CSoundRender_Source::LoadWave`), or those a host has for it. A stereo sound always plays 2D.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WorldSoundInfo {
   /// Length at the sound's own rate, `get_length_sec`.

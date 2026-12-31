@@ -1,9 +1,14 @@
+use std::sync::Arc;
+
 use xrf_collections::BTreeMap;
 use xrf_definition::{
-  DefinitionIssues, DefinitionKey, DefinitionKindParts, DefinitionLayer, DefinitionNames, DefinitionSource,
-  DefinitionTree, DefinitionTreeChecker, HeaderlessDefinitionReader,
+  DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionKindParts, DefinitionLayer, DefinitionLocation,
+  DefinitionNames, DefinitionSource, DefinitionTree, DefinitionTreeChecker, HeaderlessDefinitionReader,
 };
+use xrf_error::XrfResult;
+use xrf_extension::XrayExtension;
 use xrf_ltx_schema::LtxSchemaSet;
+use xrf_vfs::{XrayAsset, XraySearch};
 
 use crate::definition::sound_definition_fields::SoundDefinitionFields;
 use crate::rule::sound_rule::SoundRule;
@@ -24,6 +29,24 @@ pub struct SoundDefinitions {
 impl SoundDefinitions {
   /// Directory of the definition files, under the root of a tree.
   pub const DIRECTORY: &'static str = "definitions\\sounds";
+
+  /// Reads the bytes of every definition file under [`Self::DIRECTORY`], at any depth, as one layer; empty for a tree
+  /// with none.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a file cannot be read.
+  pub fn read_layer(search: &XraySearch) -> XrfResult<DefinitionLayer> {
+    let search: XraySearch = search.clone().with_prefix(Self::DIRECTORY)?;
+    let files: Vec<DefinitionSource> = search
+      .list_files()
+      .iter()
+      .filter(|asset| asset.get_logical_path().has_extension(XrayExtension::Ltx))
+      .map(|asset| Self::read_source(&search, asset))
+      .collect::<XrfResult<_>>()?;
+
+    Ok(DefinitionLayer { files })
+  }
 
   /// Reads the files of `layers`, those under [`Self::DIRECTORY`], starting with the base game's. Every problem is added
   /// to `issues`; `None` when one of them is a failure.
@@ -82,6 +105,68 @@ impl SoundDefinitions {
     })
   }
 
+  /// Returns whether the files declare no preset and no rule, as in a tree whose sounds were never imported.
+  pub fn is_empty(&self) -> bool {
+    self.table.count_presets() == 0 && self.table.count_rules() == 0
+  }
+
+  /// Returns the path of the file beside `sound`, whether there is one or not.
+  pub fn format_sidecar_path(sound: &str) -> String {
+    format!("sounds\\{sound}.{}", XrayExtension::Ltx)
+  }
+
+  /// Returns the settings of `sound` in the tree of `search`.
+  ///
+  /// The file beside the sound has the last word. The presets and rules set the rest, or `read_own` when there are
+  /// none: the settings that the recording itself holds. Every problem of the file beside the sound is added to
+  /// `issues`, and one that is refused or cannot be read sets nothing.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `sound` is no path, or `read_own` fails.
+  pub fn resolve(
+    &self,
+    search: &XraySearch,
+    sound: &str,
+    issues: &mut DefinitionIssues,
+    read_own: impl FnOnce() -> XrfResult<SoundSettings>,
+  ) -> XrfResult<SoundSettings> {
+    let beside: Option<SoundSettingsOverride> =
+      search
+        .find(&Self::format_sidecar_path(sound))?
+        .and_then(|asset| match Self::read_source(search, &asset) {
+          Ok(source) => self.read_sidecar(&source, issues),
+          Err(error) => {
+            let location: DefinitionLocation = DefinitionLocation {
+              file: Arc::from(asset.get_logical_path().as_str()),
+              line: 1,
+            };
+
+            issues.push(DefinitionIssue::of_file(location, format!("cannot be read: {error}")));
+
+            None
+          }
+        });
+
+    if self.is_empty() {
+      let own: SoundSettings = read_own()?;
+
+      Ok(beside.map_or(own, |it| it.apply_to(&own)))
+    } else {
+      self.table.resolve(sound, beside.as_ref())
+    }
+  }
+
+  fn read_source(search: &XraySearch, asset: &XrayAsset) -> XrfResult<DefinitionSource> {
+    // A file system notices an edit made by another program only in a file that it retains, so the text is retained.
+    let text: Arc<Vec<u8>> = search.read_parsed(asset, Ok)?;
+
+    Ok(DefinitionSource {
+      path: String::from(asset.get_logical_path().as_str()),
+      bytes: text.to_vec(),
+    })
+  }
+
   /// Reads `source`, the file beside a sound. Every problem is added to `issues`; `None` when one of them is a failure.
   pub fn read_sidecar(
     &self,
@@ -96,5 +181,16 @@ impl SoundDefinitions {
     .read(source, issues)?;
 
     Some(SoundDefinitionFields { entry: &entry }.read_settings())
+  }
+}
+
+/// Declares nothing.
+impl Default for SoundDefinitions {
+  fn default() -> Self {
+    Self {
+      table: SoundSettingsTable::default(),
+      schemas: SoundSchemas::create(),
+      names: DefinitionNames::default(),
+    }
   }
 }

@@ -1,24 +1,27 @@
-use std::sync::{Mutex, MutexGuard, PoisonError};
-
-use xray_sound::{SoundFile, XraySoundParameters};
-use xrf_collections::HashMap;
+use xrf_definition::DefinitionIssues;
+use xrf_error::XrfResult;
+use xrf_sound::VorbisFile;
+use xrf_sound_definition::{SoundDefinitions, SoundSettings};
+use xrf_sound_xray_import::XraySoundImport;
 use xrf_vfs::{XrayInputAnswer, XraySearch};
 use xrf_world::{WorldSound, WorldSoundInfo};
 
-use crate::sound::LevelSoundFileEntry;
+use crate::report::LevelPresentationReport;
+use crate::sound::{LevelSoundFileCache, LevelSoundFileEntry};
 
-/// Reader of a level's sound files for length, channels and source parameters, each read once per snapshot.
+/// Reader of a level's sound files for length, channels and settings, each read once per snapshot.
 ///
-/// Ogg files are read whole, since their length is on the last page.
+/// The settings come from the tree's definitions, or from the comments in the files of a tree that has none. Ogg files
+/// are read whole, since their length is on the last page.
 pub(crate) struct LevelSoundFiles<'a> {
   search: &'a XraySearch,
-  /// Results by reference, shared by every reader and carried to later snapshots.
-  known: &'a Mutex<HashMap<String, LevelSoundFileEntry>>,
+  /// Definitions and results, shared by every reader and carried to later snapshots.
+  cache: &'a LevelSoundFileCache,
 }
 
 impl<'a> LevelSoundFiles<'a> {
-  pub(crate) fn new(search: &'a XraySearch, known: &'a Mutex<HashMap<String, LevelSoundFileEntry>>) -> Self {
-    Self { search, known }
+  pub(crate) fn new(search: &'a XraySearch, cache: &'a LevelSoundFileCache) -> Self {
+    Self { search, cache }
   }
 
   /// Returns the Ogg path under `$game_sounds$` for a sound reference.
@@ -28,35 +31,32 @@ impl<'a> LevelSoundFiles<'a> {
 
   /// Returns the sound `reference` names, without info when missing or not loadable.
   ///
-  /// A kept result is reused only when this snapshot finds the file at the same source and revision.
+  /// A kept result is reused only when this snapshot finds the sound and the file beside it at the same source and
+  /// revision.
   pub(crate) fn get(&self, reference: &str) -> WorldSound {
     let reference: &str = reference.trim();
     let answer: Option<XrayInputAnswer> = self.search.answer_file(&Self::resolve_path(reference));
+    let sidecar: Option<XrayInputAnswer> = self
+      .search
+      .answer_file(&SoundDefinitions::format_sidecar_path(reference));
     let kept: Option<LevelSoundFileEntry> = self
-      .lock_known()
+      .cache
       .get(reference)
-      .copied()
-      .filter(|kept| kept.answer == answer);
-    // Read outside the lock, so one read blocks no other; racing reads of a file give the same result.
-    let info: Option<WorldSoundInfo> = kept.map_or_else(
-      || {
-        let info: Option<WorldSoundInfo> = self.read_info(reference);
+      .filter(|kept| kept.answer == answer && kept.sidecar == sidecar);
+    // Read outside the cache's lock, so one read blocks no other; racing reads of a file give the same result.
+    let entry: LevelSoundFileEntry = kept.unwrap_or_else(|| {
+      let entry: LevelSoundFileEntry = LevelSoundFileEntry {
+        answer,
+        sidecar,
+        info: self.read_info(reference),
+      };
 
-        self
-          .lock_known()
-          .insert(reference.to_owned(), LevelSoundFileEntry { answer, info });
+      self.cache.insert(reference, entry);
 
-        info
-      },
-      |kept| kept.info,
-    );
+      entry
+    });
 
-    WorldSound::new(reference, info)
-  }
-
-  fn lock_known(&self) -> MutexGuard<'_, HashMap<String, LevelSoundFileEntry>> {
-    // A poisoned lock is safe to use: entries are inserted whole.
-    self.known.lock().unwrap_or_else(PoisonError::into_inner)
+    WorldSound::new(reference, entry.info)
   }
 
   fn read_info(&self, reference: &str) -> Option<WorldSoundInfo> {
@@ -74,17 +74,31 @@ impl<'a> LevelSoundFiles<'a> {
         return None;
       }
     };
-    let file: SoundFile = SoundFile::read_from_bytes(&bytes)
-      .inspect_err(|error| log::warn!("The sound '{reference}' is not a sound the engine loads: {error}"))
-      .ok()?;
-    let parameters: XraySoundParameters = file.metadata.get_parameters();
 
-    Some(WorldSoundInfo {
-      length: file.vorbis.get_duration(),
-      is_stereo: file.vorbis.channels == 2,
-      min_distance: parameters.min_distance,
-      max_distance: parameters.max_distance,
-      base_volume: parameters.base_volume,
+    self
+      .read_sound(reference, &bytes)
+      .inspect_err(|error| log::warn!("The sound '{reference}' does not load: {error}"))
+      .ok()
+  }
+
+  fn read_sound(&self, reference: &str, bytes: &[u8]) -> XrfResult<WorldSoundInfo> {
+    let file: VorbisFile = VorbisFile::read_from_bytes(bytes)?;
+    let mut issues: DefinitionIssues = DefinitionIssues::default();
+    let settings: XrfResult<SoundSettings> =
+      self.cache.definitions.resolve(self.search, reference, &mut issues, || {
+        Ok(XraySoundImport::read_ogg(bytes)?.settings)
+      });
+
+    LevelPresentationReport::sound_definition_issues(&issues);
+
+    let settings: SoundSettings = settings?;
+
+    Ok(WorldSoundInfo {
+      length: file.get_duration(),
+      is_stereo: file.channels == 2,
+      min_distance: settings.min_distance,
+      max_distance: settings.max_distance,
+      base_volume: settings.volume,
     })
   }
 }

@@ -1,4 +1,4 @@
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use xray_spawn::{
   AlifeAnomalousZone, AlifeObject, AlifeObjectAbstract, AlifeObjectAnomalyZone, AlifeObjectCustomZone,
@@ -12,7 +12,7 @@ use xrf_renderer_contract::RenderParticleSource;
 use xrf_vfs::{XraySearch, XrayVfs};
 
 use crate::parts::LevelParticlesPart;
-use crate::sound::{LevelSoundEmitters, LevelSoundFileEntry, LevelSoundFiles};
+use crate::sound::{LevelSoundEmitters, LevelSoundFileCache, LevelSoundFiles};
 use crate::spawn::LevelSpawnZones;
 
 // A built spawn leaves `header.id` unassigned in every object, so only the spawn id tells two campfires apart.
@@ -67,8 +67,8 @@ fn knows_each_campfire_by_one_id_in_its_slow_mode_particles_and_sound() {
   let campfires: [SpawnId; 2] = [SpawnId(13376), SpawnId(13377)];
   let ltx: Ltx = sections();
   let search: XraySearch = XraySearch::new(Arc::new(XrayVfs::new()));
-  let known: Mutex<HashMap<String, LevelSoundFileEntry>> = Mutex::new(HashMap::new());
-  let files: LevelSoundFiles<'_> = LevelSoundFiles::new(&search, &known);
+  let cache: LevelSoundFileCache = LevelSoundFileCache::default();
+  let files: LevelSoundFiles<'_> = LevelSoundFiles::new(&search, &cache);
   let spawn: LevelSpawn = LevelSpawn {
     arrivals: Vec::new(),
     objects: campfires.map(new_campfire).to_vec(),
