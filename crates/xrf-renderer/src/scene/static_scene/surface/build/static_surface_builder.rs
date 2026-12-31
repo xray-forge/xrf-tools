@@ -246,7 +246,9 @@ impl StaticSurfaceBuilder {
       flags |= StaticSurface::IS_DISTORTING;
     }
 
-    if class.is_translucent() && blend == 0 && descriptor.is_some_and(Self::is_glass) && Self::is_glass_texture(surface)
+    if class.is_translucent()
+      && blend == 0
+      && descriptor.is_some_and(|it| Self::is_glass(it) && Self::is_glass_texture(it, surface))
     {
       flags |= StaticSurface::IS_GLASS;
     }
@@ -409,9 +411,16 @@ impl StaticSurfaceBuilder {
       .is_some_and(|shader| GLASS_SHADERS.iter().any(|glass| shader.eq_ignore_ascii_case(glass)))
   }
 
-  /// Returns whether a surface's base texture name marks it as a pane.
-  fn is_glass_texture(surface: &SectorSurface) -> bool {
-    surface.texture_name.as_deref().is_some_and(|name| {
+  /// Returns whether the name of a surface's texture marks it as a pane: its material's, since a model may bring a picture
+  /// of any name for the base.
+  fn is_glass_texture(descriptor: &XraySurfaceDescriptor, surface: &SectorSurface) -> bool {
+    let name: Option<&str> = descriptor
+      .textures
+      .first()
+      .map(String::as_str)
+      .or(surface.texture_name.as_deref());
+
+    name.is_some_and(|name| {
       let name: String = name.to_ascii_lowercase();
 
       GLASS_TEXTURES.iter().any(|glass| {

@@ -11763,11 +11763,13 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-gltf",
+ "xrf-image",
  "xrf-math",
  "xrf-mesh",
  "xrf-model-definition",
  "xrf-model-gltf-import",
  "xrf-skeleton",
+ "xrf-vfs",
 ]
 
 [[package]]
@@ -12034,10 +12036,14 @@ dependencies = [
  "objc2-quartz-core",
  "windows",
  "xrf-collections",
+ "xrf-dds",
  "xrf-directories",
  "xrf-error",
  "xrf-fs",
+ "xrf-gltf",
+ "xrf-image",
  "xrf-material",
+ "xrf-model-gltf-import",
  "xrf-renderer-contract",
  "xrf-testing",
  "xrf-vfs",

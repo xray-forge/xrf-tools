@@ -12,6 +12,7 @@ pub(crate) mod model_tree;
 #[cfg(test)]
 pub(crate) mod model_tree_fixture;
 mod model_tree_root;
+pub(crate) mod texture_match;
 pub(crate) mod verify;
 
 pub use model_group::ModelGroup;

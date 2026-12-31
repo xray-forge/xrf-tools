@@ -11,7 +11,13 @@ use crate::fixtures::GltfPartFixture;
 use crate::tests::model_file::create_file;
 
 fn read(create: impl FnOnce(&mut GltfBuilder) -> Index<Node>) -> XrfResult<Vec<Mesh>> {
-  GltfModelImport::new(&create_file(create)?)?.read_meshes()
+  Ok(
+    GltfModelImport::new(&create_file(create)?)?
+      .read_parts()?
+      .into_iter()
+      .map(|it| it.mesh)
+      .collect(),
+  )
 }
 
 fn read_part(part: GltfPartFixture) -> XrfResult<Vec<Mesh>> {
@@ -290,7 +296,7 @@ fn draws_a_part_with_the_first_material_that_replaces_its_own() -> XrfResult {
   let model: GltfModelImport<'_> = GltfModelImport::new(&file)?.with_material_remaps(&remaps);
 
   assert_eq!(
-    model.read_meshes()?[0].material.as_deref(),
+    model.read_parts()?[0].mesh.material.as_deref(),
     Some("wood\\snow\\models.model")
   );
   assert_eq!(model.list_unused_remaps().collect::<Vec<_>>(), [&remaps[0]]);
@@ -304,7 +310,7 @@ fn refuses_a_material_put_in_that_names_no_texture() -> XrfResult {
   let remaps: [MaterialRemap; 1] = [remap("wood\\wood_planks\\models.model", "snow")];
   let error: String = GltfModelImport::new(&file)?
     .with_material_remaps(&remaps)
-    .read_meshes()
+    .read_parts()
     .unwrap_err()
     .to_string();
 

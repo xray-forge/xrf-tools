@@ -1,13 +1,21 @@
 use xrf_error::XrfResult;
+use xrf_gltf::json::material::PbrMetallicRoughness;
 use xrf_gltf::json::mesh::{Mode, Primitive, Semantic};
+use xrf_gltf::json::texture::Info;
 use xrf_gltf::json::validation::Checked;
 use xrf_gltf::json::{Accessor, Index, Material, Mesh, Node};
 use xrf_gltf::{GltfBuilder, GltfContent, GltfFormat};
+
+use crate::fixtures::GltfImageFixture;
 
 /// Model of one triangle in glTF's space, which faces +Z as its front does.
 pub struct GltfPartFixture {
   pub node: Node,
   pub material: &'static str,
+  /// Picture of the material's base colour, or `None` for a material without one.
+  pub image: Option<GltfImageFixture>,
+  /// Set of texture coordinates that the picture lies on. One past the first is the only one with [`Self::UVS`].
+  pub uv_set: u32,
   pub mode: Mode,
   pub positions: [[f32; 3]; 3],
   pub indices: [u16; 3],
@@ -26,6 +34,8 @@ impl Default for GltfPartFixture {
         ..Node::default()
       },
       material: "wood\\wood_planks\\models.model",
+      image: None,
+      uv_set: 0,
       mode: Mode::Triangles,
       positions: [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
       indices: [0, 1, 2],
@@ -47,10 +57,17 @@ impl GltfPartFixture {
         builder.push_positions(&self.positions),
       ),
       (
-        Checked::Valid(Semantic::TexCoords(0)),
+        Checked::Valid(Semantic::TexCoords(self.uv_set)),
         builder.push_texture_coordinates(&Self::UVS),
       ),
     ];
+
+    for set in 0..self.uv_set {
+      attributes.push((
+        Checked::Valid(Semantic::TexCoords(set)),
+        builder.push_texture_coordinates(&[[0.5; 2]; 3]),
+      ));
+    }
 
     if let Some(normal) = self.normal {
       attributes.push((Checked::Valid(Semantic::Normals), builder.push_normals(&[normal; 3])));
@@ -65,8 +82,18 @@ impl GltfPartFixture {
     }
 
     let indices: Index<Accessor> = builder.push_indices(&self.indices);
+    let base_color_texture: Option<Info> = self.image.map(|it| Info {
+      index: it.push_into(builder),
+      tex_coord: self.uv_set,
+      extensions: None,
+      extras: Default::default(),
+    });
     let material: Index<Material> = builder.push(Material {
       name: Some(self.material.to_owned()),
+      pbr_metallic_roughness: PbrMetallicRoughness {
+        base_color_texture,
+        ..PbrMetallicRoughness::default()
+      },
       ..Material::default()
     });
     let mesh: Index<Mesh> = builder.push(Mesh {

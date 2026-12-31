@@ -19,7 +19,14 @@ pub(crate) enum ModelRule {
   /// A definition replaces a material that its file does not have.
   MissingMaterial,
   MissingTexture,
+  /// A picture that a material is drawn with does not decode.
+  UnreadableImage,
+  /// A picture is a copy of a texture of the game data.
   EmbeddedImage,
+  /// A picture is one that the game does not draw.
+  UnusedImage,
+  /// A picture is moved, turned or scaled on its UV map, which the game does not do.
+  TextureTransform,
   ForeignClip,
   ClipRate,
   MissingClip,
@@ -72,11 +79,14 @@ impl ModelRule {
       | Self::ForeignClip
       | Self::ClipRate
       | Self::MissingClip
-      | Self::MissingMask => true,
+      | Self::MissingMask
+      | Self::UnreadableImage => true,
       Self::Undescribed
       | Self::UnreadDefinition
       | Self::MissingTexture
       | Self::EmbeddedImage
+      | Self::UnusedImage
+      | Self::TextureTransform
       | Self::LateClip
       | Self::ClipTarget
       | Self::MissingClipSet
@@ -95,7 +105,10 @@ impl ModelRule {
       Self::UnknownMaterial => "model.unknown-material",
       Self::MissingMaterial => "model.missing-material",
       Self::MissingTexture => "model.missing-texture",
+      Self::UnreadableImage => "model.unreadable-image",
       Self::EmbeddedImage => "model.embedded-image",
+      Self::UnusedImage => "model.unused-image",
+      Self::TextureTransform => "model.texture-transform",
       Self::ForeignClip => "model.foreign-clip",
       Self::ClipRate => "model.clip-rate",
       Self::MissingClip => "model.missing-clip",

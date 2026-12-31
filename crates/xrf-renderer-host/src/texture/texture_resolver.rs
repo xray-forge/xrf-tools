@@ -2,9 +2,11 @@ use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::XrayTextureScope;
+use xrf_model_gltf_import::ModelImageReference;
 use xrf_vfs::{XrayAssetContainer, XrayAssetType, XrayFileStamp, XrayLogicalPath, XrayRoots, XraySearch, XrayVfsHost};
 
 use crate::texture::located_textures::LocatedTextures;
+use crate::texture::model_image_texture::ModelImageTexture;
 use crate::texture::resolved_texture::ResolvedTexture;
 
 /// Resolver of a render source's texture references within its roots and texture scope.
@@ -97,17 +99,23 @@ impl TextureResolver {
     stamp.map(|stamp| stamp.get_fingerprint())
   }
 
-  /// Reads a texture's bytes, resolving it on first request as the engine's loader does, or returns `None` when it is
-  /// not found.
+  /// Reads a texture's DDS file, resolving it on first request as the engine's loader does, or returns `None` when it is
+  /// not found. A picture of a glTF model ([`ModelImageReference`]) is made into one.
   ///
   /// # Errors
   ///
-  /// Returns an error when the roots cannot be mounted or the file cannot be read.
+  /// Returns an error when the roots cannot be mounted, or the file or the picture cannot be read.
   pub fn read(&self, host: &XrayVfsHost, reference: &str) -> XrfResult<Option<Vec<u8>>> {
-    match self.locate(host, reference)? {
-      Some(logical_path) => self.search(host)?.read(&logical_path).map(Some),
-      None => Ok(None),
+    let Some(logical_path) = self.locate(host, reference)? else {
+      return Ok(None);
+    };
+    let search: XraySearch = self.search(host)?;
+
+    match ModelImageReference::parse(reference) {
+      Some(image) => ModelImageTexture::read(&search, &image),
+      None => search.read(&logical_path),
     }
+    .map(Some)
   }
 
   /// Reads a texture's frame list, `textures\<reference>.seq`, or returns `None` when it is missing or its name is
@@ -135,9 +143,15 @@ impl TextureResolver {
 
   /// Returns the logical path of a reference, or `None` when it is found nowhere.
   fn locate(&self, host: &XrayVfsHost, reference: &str) -> XrfResult<Option<String>> {
-    self.locate_in(&self.located, host, reference, |search| {
-      self.scope.locate_texture(search, reference)
-    })
+    self.locate_in(
+      &self.located,
+      host,
+      reference,
+      |search| match ModelImageReference::parse(reference) {
+        Some(image) => image.locate(search),
+        None => self.scope.locate_texture(search, reference),
+      },
+    )
   }
 
   /// Returns the logical path of a reference's frame list, or `None` when it has none.

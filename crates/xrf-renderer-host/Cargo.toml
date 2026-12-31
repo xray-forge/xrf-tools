@@ -11,14 +11,19 @@ path = "src/lib.rs"
 [dependencies]
 log = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-dds = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-material = { workspace = true }
+xrf-model-gltf-import = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
+xrf-gltf = { workspace = true }
+xrf-image = { workspace = true }
+xrf-model-gltf-import = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 # The window's client area and instance, which native viewports draw their surface over.

@@ -115,6 +115,25 @@ fn takes_a_blended_glass_shader_for_glass_only_on_a_panes_base() {
 }
 
 #[test]
+fn takes_the_material_and_not_the_picture_of_a_model_for_glass() {
+  let of = |texture: &str| XraySurfaceDescriptor {
+    textures: vec![texture.to_owned()],
+    ..create_descriptor(
+      "def_shaders\\def_trans",
+      "LM_AREF",
+      XraySurfaceDraw::Blended { reference: 0 },
+    )
+  };
+  let built: Vec<(u32, StaticClass)> = build(&[
+    (create_surface("models\\box.glb#image0"), of("glas\\pane")),
+    (create_surface("models\\glass_case.glb#image0"), of("wood\\planks")),
+  ]);
+
+  assert_ne!(built[0].0 & StaticSurface::IS_GLASS, 0);
+  assert_eq!(built[1].0 & StaticSurface::IS_GLASS, 0);
+}
+
+#[test]
 fn marches_a_steep_bump_by_its_class_and_a_plain_one_only_on_an_opaque_class() {
   let bumped = |class: &str, mode: XrayBumpMode| XraySurfaceDescriptor {
     bump: Some(create_bump(mode)),

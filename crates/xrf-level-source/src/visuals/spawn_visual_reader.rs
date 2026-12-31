@@ -10,6 +10,7 @@ use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_material_xray_import::XraySurfaceResolver;
 use xrf_math::Aabb;
 use xrf_model_definition::{ModelDefinitions, ModelName, ModelSource};
+use xrf_model_gltf_import::ModelImageReference;
 use xrf_vfs::{XrayAsset, XrayAssetRules, XrayAssetType, XrayLogicalPath, XraySearch};
 use xrf_visual::{
   AnimatedSkeleton, VisualDependencies, VisualDescription, VisualMotions, VisualPackage, VisualPacker, VisualRestPose,
@@ -97,10 +98,8 @@ impl SpawnVisualReader {
     let asset: XrayAsset = match self.find_file(name).map_err(|error| Self::refuse(name, &error))? {
       VisualFile::Xray(asset) => asset,
       VisualFile::Authored(file) => {
-        let skeleton: AnimatedSkeleton = file
-          .read(&self.search)
-          .and_then(AuthoredModel::read_skeleton)
-          .map_err(|error| Self::refuse(name, &error))?;
+        let skeleton: AnimatedSkeleton =
+          AuthoredModel::read_skeleton(&file, &self.search).map_err(|error| Self::refuse(name, &error))?;
 
         if skeleton.count_bones() == 0 {
           return Err(Self::refuse(name, &"it carries no bones to animate"));
@@ -179,7 +178,7 @@ impl SpawnVisualReader {
 
           SpawnVisual {
             refusal: Some(Self::refuse(name, &error)),
-            ..self.dress(PlaceholderVisual::pack(), None)
+            ..self.dress(PlaceholderVisual::pack(), None, &[])
           }
         }));
       }
@@ -198,17 +197,18 @@ impl SpawnVisualReader {
 
     let rest: Option<VisualRestPose> = Self::find_rest_pose(&self.search, name, motion, &file, &package.description);
 
-    Ok(self.dress(package, rest))
+    Ok(self.dress(package, rest, &[]))
   }
 
   /// Reads an authored model, posed by the first frame of `motion`.
   fn read_authored(&self, name: &str, file: &AuthoredFile, motion: &str) -> XrfResult<SpawnVisual> {
     let AuthoredModel {
       package,
+      images,
       skeleton,
       unused_materials,
       ..
-    } = AuthoredModel::read(file.read(&self.search)?, &file.material_remaps)?;
+    } = AuthoredModel::read(file, &self.search)?;
 
     for material in &unused_materials {
       LevelReport::unused_material_remap(name, material);
@@ -219,11 +219,17 @@ impl SpawnVisualReader {
         .inspect(|_| LevelReport::empty_rest_motion(name, motion))
     });
 
-    Ok(self.dress(package, rest))
+    Ok(self.dress(package, rest, &images))
   }
 
-  /// Finds the surfaces and textures of a packed visual.
-  fn dress(&self, package: VisualPackage, rest: Option<VisualRestPose>) -> SpawnVisual {
+  /// Finds the surfaces and textures of a packed visual. A submesh that has one of `images` is coloured by it, and shades
+  /// as its material tells.
+  fn dress(
+    &self,
+    mut package: VisualPackage,
+    rest: Option<VisualRestPose>,
+    images: &[Option<ModelImageReference>],
+  ) -> SpawnVisual {
     let search: &XraySearch = &self.search;
     let resolver: &XraySurfaceResolver = self
       .resolver
@@ -234,6 +240,13 @@ impl SpawnVisualReader {
       .iter()
       .map(|submesh| resolver.describe_submesh(submesh.shader_name.as_deref(), submesh.texture_name.as_deref()))
       .collect();
+
+    for (submesh, image) in package.description.submeshes.iter_mut().zip(images) {
+      if let Some(image) = image {
+        submesh.texture_name = Some(image.to_string());
+      }
+    }
+
     let references: BTreeSet<String> = package
       .description
       .submeshes
@@ -267,12 +280,9 @@ impl SpawnVisualReader {
           .read_parsed(&asset, OgfHeaderChunk::read_from_bytes)
           .map(|header| header.bounding_box),
         // Reading the visual reports why a model is refused.
-        VisualFile::Authored(file) => Ok(
-          file
-            .read(&self.search)
-            .and_then(|it| AuthoredModel::read(it, &file.material_remaps))
-            .map_or_else(|_| PlaceholderVisual::get_bounds(), |it| it.bounds),
-        ),
+        VisualFile::Authored(file) => {
+          Ok(AuthoredModel::read(&file, &self.search).map_or_else(|_| PlaceholderVisual::get_bounds(), |it| it.bounds))
+        }
       })
       .map_err(|error| Self::refuse(name, &error))
   }

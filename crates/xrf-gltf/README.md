@@ -67,7 +67,8 @@ or outside the directory of the glTF file.
 - `read_numbers` returns an array as `f32`, whatever its component type and layout. It refuses a sparse array, and one
   that passes the end of the file.
 - `read_indices` returns the vertices or the bones that an array names, as whole numbers.
-- `list_images` returns the images, each with where its picture is and the materials it colours.
+- `find_image` tells where the picture of an image is, and `list_images` returns them all with the materials they
+  colour.
 
 `read_gltf_document` reads the document alone, and checks no reference in it.
 

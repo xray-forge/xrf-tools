@@ -2,11 +2,11 @@
 
 The `model` commands of `xrf-cli`, for glTF models.
 
-| Command         | Purpose                                                                             |
-| --------------- | ----------------------------------------------------------------------------------- |
-| `import-xray`   | Turns X-Ray models and motion banks into glTF files with definitions and textures   |
-| `verify`        | Checks glTF models for what an export breaks, and against their definitions         |
-| `link-textures` | Replaces the pictures that an export put into a model by references to its textures |
+| Command         | Purpose                                                                           |
+| --------------- | --------------------------------------------------------------------------------- |
+| `import-xray`   | Turns X-Ray models and motion banks into glTF files with definitions and textures |
+| `verify`        | Checks glTF models for what an export breaks, and against their definitions       |
+| `link-textures` | Replaces the copies of textures that an export put into a model by references     |
 
 ## Edit a model in Blender
 
@@ -17,7 +17,8 @@ Blender's defaults add a cube to the model, move the keys of clips off their fra
    import, as Blender turns the times of keys into frames while it reads them.
 3. Import the file, and export it over itself in its own format. For a `.gltf` that is glTF Separate with Keep Original
    on.
-4. After a `.glb`, run `link-textures` on it, as Blender puts a copy of the textures in.
+4. After a `.glb`, run `link-textures` on it, as Blender puts a copy of the textures in. A picture that you painted
+   stays in the file, and the game draws it.
 5. Run `verify` on the file. It reports a cube, keys off their frames and copied textures.
 
 `verify` does not see a frame rate that was set after the import. The clips then come out shorter, at 24/30 of their
@@ -111,6 +112,7 @@ hold a file against its definitions.
 | `model.missing-clip`     | The text describes a clip that is not there                           |
 | `model.missing-source`   | A definition names a file that is not there or is no glTF file        |
 | `model.missing-mask`     | The rig of a model that plays the clip set does not have its mask     |
+| `model.unreadable-image` | A picture that a material is drawn with is no PNG or JPEG, or too big |
 
 A warning is a likely mistake:
 
@@ -118,8 +120,10 @@ A warning is a likely mistake:
 | ------------------------- | ----------------------------------------------------------------------------------------------- |
 | `model.undescribed`       | No definition names the file                                                                    |
 | `model.unread-definition` | A definition file is not under `definitions/models`, where the game reads them                  |
-| `model.missing-texture`   | The texture of a material is not in the tree or a root                                          |
-| `model.embedded-image`    | An export put pictures into the file or beside it, which `link-textures` replaces               |
+| `model.missing-texture`   | The texture of a material is not in the tree or a root, and the file has no picture for it      |
+| `model.embedded-image`    | An export put copies of textures into the file or beside it, which `link-textures` replaces     |
+| `model.unused-image`      | A picture is no base colour of a material, written as text or named by no path: it is not drawn |
+| `model.texture-transform` | A picture is moved, turned or scaled on its UV map, which the game does not do                  |
 | `model.late-clip`         | A clip has no key at its start                                                                  |
 | `model.clip-target`       | A clip moves what is no bone                                                                    |
 | `model.missing-clip-set`  | A model plays a clip set that nothing declares                                                  |
@@ -130,13 +134,28 @@ A warning is a likely mistake:
 
 A `.001` that Blender adds to the name of a material does no harm, so it is not reported.
 
+## Bring pictures in the model
+
+A material may be coloured by a PNG or a JPEG in the model's file, or in a file beside it, of up to 8,192 texels a side.
+The game draws it in place of the texture that the material names. The shader and the bump map are still found by that
+name, so a model made from nothing needs a material named `<texture>\<shader>` too, but no such texture.
+
+- An image that names a file under `textures` is a reference, and the material's texture is drawn. A DDS has to be
+  there, as one beside the model is not read.
+- The picture lies on the UV map that its material picks.
+- A variant that replaces the material draws the texture of the new one.
+- A picture is mostly kept uncompressed in the memory of the graphics card, where it takes four to eight times as much
+  as a DDS texture of its size. Use a texture for what several models share.
+
 ## Put texture references back
 
 `link-textures` changes files in place, and `--dry-run` only reports. It replaces a picture by a reference to the
 texture that its material names, when that is found and no colour differs by more than 2 of 255. Alpha is compared too,
 unless the picture is fully opaque, as Blender drops the alpha that a material does not use. So a picture that was
-painted on stays, with a warning, and so does one that is no base colour, such as a normal map. A picture beside a
-reference stays without one, as the reference counts.
+painted on stays, with a warning, and the game draws it. One that is no base colour, such as a normal map, stays too. A
+picture beside a reference stays without a warning, as the reference counts.
+
+The texture may be a `.png` of the sources. The game draws a `.dds` alone, so it has to be compiled first.
 
 Blender's defaults copy the textures beside a `.gltf`. Their references are replaced too, and the copies that the model
 does not name any more are listed. They are not removed, as another model may name them.

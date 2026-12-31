@@ -32,9 +32,10 @@ changes.
   answers, with an authored `.glb` or `.gltf` before X-Ray's `.ogf`, so a mod's `.ogf` wins over the game's `.glb`. The
   `model` definition of a shared model's name comes before both of its root, and may draw the file of another model with
   other materials. A higher root replaces it by a file of the visual's name, but for the definition's own `source`,
-  which stays under it. An authored model with bones plays the clips of its own file, each by the name it has there. One
-  that does not read is refused whole: a box half a metre wide is drawn for it, `SpawnVisual::refusal` tells why, and a
-  prop without bones collides as that box.
+  which stays under it. An authored model with bones plays the clips of its own file, each by the name it has there. A
+  picture that it brings for a material is drawn in place of the material's texture. A model that does not read is
+  refused whole: a box half a metre wide is drawn for it, `SpawnVisual::refusal` tells why, and a prop without bones
+  collides as that box.
 - `report`: log messages for reading levels (`LevelReport`).
 
 ## Errors

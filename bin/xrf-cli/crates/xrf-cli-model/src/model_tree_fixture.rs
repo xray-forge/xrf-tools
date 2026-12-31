@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use xrf_error::XrfResult;
 use xrf_gltf::GltfFormat;
 use xrf_image::{PngFile, Rgba, RgbaImage};
@@ -53,6 +53,21 @@ impl ModelTreeFixture {
   /// Writes a small picture of one colour as a PNG.
   pub(crate) fn write_picture(path: &Path, colour: [u8; 4]) -> XrfResult {
     PngFile::encode(&RgbaImage::from_pixel(4, 4, Rgba(colour)))?.write_to_path(path)
+  }
+
+  /// Puts the bytes of a picture into the model as the colour of its first material, as an export does.
+  pub(crate) fn embed(&self, picture: &[u8]) -> XrfResult {
+    self.edit(Self::MODEL, |document, buffer| {
+      let views: &mut Vec<Value> = document["bufferViews"].as_array_mut().expect("Expect views");
+      let view: usize = views.len();
+
+      buffer.resize(buffer.len().next_multiple_of(4), 0);
+      views.push(json!({ "buffer": 0, "byteOffset": buffer.len(), "byteLength": picture.len() }));
+      buffer.extend(picture);
+      document["images"] = json!([{ "bufferView": view, "mimeType": "image/png", "name": "gun" }]);
+      document["textures"] = json!([{ "source": 0 }]);
+      document["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"] = json!({ "index": 0 });
+    })
   }
 
   /// Changes the document of a `.glb`, and its buffer.

@@ -1,6 +1,11 @@
 use std::path::PathBuf;
 
+use xrf_dds::DdsFile;
+use xrf_error::XrfResult;
+use xrf_gltf::GltfFormat;
+use xrf_image::{PngFile, Rgba, RgbaImage};
 use xrf_material::XrayTextureScope;
+use xrf_model_gltf_import::fixtures::{GltfImageFixture, GltfPartFixture};
 use xrf_renderer_contract::get_texture_name;
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayLogicalPath, XrayMountMode, XrayRoots, XraySearch, XrayTransaction, XrayVfsHost};
@@ -32,6 +37,63 @@ fn finds_a_sequence_by_any_spelling_and_again_after_forget() {
   resolver.forget(&[get_texture_name("flame.tga")]);
 
   assert!(resolver.is_sequence(&host, "flame"));
+}
+
+#[test]
+fn makes_a_texture_of_a_picture_that_a_model_brings() -> XrfResult {
+  let root: PathBuf = GeneratedResources::create_dir("render/texture_model_images")?;
+  let models: PathBuf = root.join("models");
+  let picture: Vec<u8> = PngFile::encode(&RgbaImage::from_pixel(6, 3, Rgba([200, 100, 50, 30])))?.bytes;
+  let write = |name: &str, image: GltfImageFixture| -> XrfResult {
+    let part: GltfPartFixture = GltfPartFixture {
+      image: Some(image),
+      ..GltfPartFixture::default()
+    };
+
+    Ok(xrf_fs::write(
+      models.join(format!("{name}.glb")),
+      part.write(GltfFormat::Binary, name)?.bytes,
+    )?)
+  };
+
+  xrf_fs::create_dir_all(&models)?;
+  write("inside", GltfImageFixture::Inside(picture.clone()))?;
+  write("broken", GltfImageFixture::Inside(b"no picture".to_vec()))?;
+  xrf_fs::write(models.join("beside.png"), picture)?;
+
+  let host: XrayVfsHost = XrayVfsHost::default();
+  let resolver: TextureResolver = TextureResolver::new(
+    XrayRoots::one(root, XrayMountMode::Directory),
+    XrayTextureScope::shared(),
+    [],
+  );
+
+  for (name, reference) in [
+    ("inside", "models\\inside.glb#image0"),
+    ("beside", "models\\beside.png#image"),
+  ] {
+    let texture: DdsFile = DdsFile::read_from_vec(resolver.read(&host, reference)?.expect("the picture is found"))?;
+
+    assert_eq!(texture.metadata().mipmap_levels, 3, "{name}");
+    assert_eq!(
+      texture.decode_rgba(0)?,
+      RgbaImage::from_pixel(6, 3, Rgba([200, 100, 50, 30])),
+      "{name}"
+    );
+    assert!(resolver.get_stamp(&host, reference).is_some(), "{name}");
+  }
+
+  // The stamp is that of the file that holds the picture, so one painted over is read again.
+  let stamp: Option<u64> = resolver.get_stamp(&host, "models\\beside.png#image");
+
+  xrf_fs::write(models.join("beside.png"), b"painted over")?;
+  assert_ne!(resolver.get_stamp(&host, "models\\beside.png#image"), stamp);
+
+  assert!(resolver.read(&host, "models\\broken.glb#image0").is_err());
+  assert!(resolver.read(&host, "models\\inside.glb#image1").is_err());
+  assert_eq!(resolver.read(&host, "models\\absent.glb#image0")?, None);
+
+  Ok(())
 }
 
 #[test]

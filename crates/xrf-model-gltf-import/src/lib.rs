@@ -5,6 +5,8 @@ pub(crate) mod clip;
 pub mod fixtures;
 pub(crate) mod game_space;
 pub(crate) mod gltf_model_import;
+pub(crate) mod gltf_model_source;
+pub(crate) mod image;
 pub(crate) mod mesh;
 pub(crate) mod placed_node;
 pub(crate) mod skeleton;
@@ -14,4 +16,6 @@ mod tests;
 
 pub use crate::clip::GltfClipImport;
 pub use crate::gltf_model_import::GltfModelImport;
-pub use crate::mesh::GltfMaterialName;
+pub use crate::gltf_model_source::GltfModelSource;
+pub use crate::image::ModelImageReference;
+pub use crate::mesh::{GltfMaterialName, ModelPart};

@@ -154,7 +154,12 @@ impl StaticScene {
     let surfaces: Vec<StaticModelSurfaceKey> = model
       .parts
       .iter()
-      .map(|part| StaticModelSurfaceKey::of(&part.surface))
+      .map(|part| {
+        StaticModelSurfaceKey::of(&StaticSurfaceRequest {
+          surface: &part.surface,
+          descriptor: part.descriptor.as_ref(),
+        })
+      })
       .collect();
     let spans: StaticSpans = self
       .geometry

@@ -13,10 +13,12 @@ path = "src/lib.rs"
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-gltf = { workspace = true }
+xrf-image = { workspace = true }
 xrf-math = { workspace = true }
 xrf-mesh = { workspace = true }
 xrf-model-definition = { workspace = true }
 xrf-skeleton = { workspace = true }
+xrf-vfs = { workspace = true }
 
 [features]
 # A glTF model the bench of this crate and the tests of dependent crates read.

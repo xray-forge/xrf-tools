@@ -1,6 +1,7 @@
+use std::io::Cursor;
 use std::path::Path;
 
-use image::{DynamicImage, ImageFormat, ImageResult, RgbaImage};
+use image::{DynamicImage, ImageFormat, ImageReader, ImageResult, RgbaImage};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_fs::format_path;
 
@@ -20,6 +21,29 @@ impl ImageFileReader {
         .map_err(|error| XrfError::invalid(format!("Failed to read image {}: {error}", format_path(path.as_ref()))))?
         .into_rgba8(),
     )
+  }
+
+  /// Decodes a PNG or a JPEG in memory as RGBA, whichever its bytes are.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `bytes` are neither or do not decode, or a side has over `max_side` pixels.
+  pub fn decode_png_or_jpeg(bytes: &[u8], max_side: u32) -> XrfResult<RgbaImage> {
+    let format: ImageFormat = image::guess_format(bytes)
+      .ok()
+      .filter(|it| matches!(it, ImageFormat::Png | ImageFormat::Jpeg))
+      .ok_or_else(|| XrfError::invalid("The picture is neither PNG nor JPEG"))?;
+    let new_reader = || ImageReader::with_format(Cursor::new(bytes), format);
+    let (width, height): (u32, u32) = new_reader().into_dimensions().map_invalid_err()?;
+
+    // A small file can claim any size, so the size is checked before memory is taken for it.
+    if width.max(height) > max_side {
+      return Err(XrfError::invalid(format!(
+        "The picture of {width}x{height} is over {max_side} pixels a side"
+      )));
+    }
+
+    Ok(new_reader().decode().map_invalid_err()?.into_rgba8())
   }
 
   /// Reads the width and height of the image at `path` from its header, in the format its extension names.
@@ -81,6 +105,35 @@ mod tests {
         "{name}"
       );
     }
+  }
+
+  #[test]
+  fn decodes_a_png_or_a_jpeg_in_memory_within_a_size() {
+    let encode = |format: ImageFormat| {
+      let mut bytes: Vec<u8> = Vec::new();
+
+      DynamicImage::ImageRgb8(RgbImage::new(3, 2))
+        .write_to(&mut Cursor::new(&mut bytes), format)
+        .expect("picture encodes");
+
+      bytes
+    };
+
+    for format in [ImageFormat::Png, ImageFormat::Jpeg] {
+      let bytes: Vec<u8> = encode(format);
+
+      assert_eq!(
+        ImageFileReader::decode_png_or_jpeg(&bytes, 3)
+          .expect("picture decodes")
+          .dimensions(),
+        (3, 2)
+      );
+      assert!(ImageFileReader::decode_png_or_jpeg(&bytes, 2).is_err());
+      assert!(ImageFileReader::decode_png_or_jpeg(&bytes[..bytes.len() / 3], 3).is_err());
+    }
+
+    assert!(ImageFileReader::decode_png_or_jpeg(&encode(ImageFormat::Bmp), 3).is_err());
+    assert!(ImageFileReader::decode_png_or_jpeg(b"", 3).is_err());
   }
 
   #[test]

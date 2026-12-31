@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor};
 use xrf_renderer_contract::RenderAssetSource;
 use xrf_renderer_core::FrameEncoder;
 use xrf_visual::SectorSurface;
@@ -52,11 +53,11 @@ fn drops_a_model_surface_with_the_last_part_that_uses_it() {
 
   assert_eq!(held.len(), 1);
 
-  surfaces.release_model(&[StaticModelSurfaceKey::of(&crate_side)]);
+  surfaces.release_model(&[StaticModelSurfaceKey::of(&ask(&crate_side))]);
 
   assert_eq!(surfaces.list_texture_slots().collect::<Vec<u32>>(), held);
 
-  surfaces.release_model(&[StaticModelSurfaceKey::of(&crate_side)]);
+  surfaces.release_model(&[StaticModelSurfaceKey::of(&ask(&crate_side))]);
 
   assert_eq!(surfaces.list_texture_slots().count(), 0);
   assert_eq!(resolve(&mut surfaces, &barrel), row, "the next surface takes its row");
@@ -65,6 +66,38 @@ fn drops_a_model_surface_with_the_last_part_that_uses_it() {
     row,
     "back again, it takes a row of its own"
   );
+}
+
+#[test]
+fn keeps_apart_the_surfaces_of_two_materials_with_one_picture() {
+  let Some(context) = create_test_context("to hold model surfaces") else {
+    return;
+  };
+  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
+  let mut textures: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let mut surfaces: StaticSurfaces = StaticSurfaces::new(&context.device);
+  let surface: SectorSurface = create_surface("models\\box.glb#image0");
+  let rows: Vec<u32> = ["wood\\planks", "wood\\moss"]
+    .into_iter()
+    .map(|material| {
+      let descriptor: XraySurfaceDescriptor = XraySurfaceDescriptor::opaque(None, XraySurfaceDeclaration::Undeclared)
+        .resolved_from("models\\model", &[material.to_owned()]);
+
+      surfaces
+        .resolve_model(
+          StaticSurfaceRequest {
+            surface: &surface,
+            descriptor: Some(&descriptor),
+          },
+          &mut textures,
+          &source,
+        )
+        .unwrap()
+        .surface
+    })
+    .collect();
+
+  assert_ne!(rows[0], rows[1], "each has the bump of its own material");
 }
 
 #[test]
@@ -82,7 +115,7 @@ fn keeps_a_texture_the_level_samples_when_a_model_lets_go_of_it() {
   let held: Vec<u32> = surfaces.list_texture_slots().collect();
 
   surfaces.resolve_model(ask(&shared), &mut textures, &source).unwrap();
-  surfaces.release_model(&[StaticModelSurfaceKey::of(&shared)]);
+  surfaces.release_model(&[StaticModelSurfaceKey::of(&ask(&shared))]);
 
   assert_eq!(surfaces.list_texture_slots().collect::<Vec<u32>>(), held);
 }
@@ -103,7 +136,7 @@ fn writes_a_reused_row_without_growing_the_buffer() {
 
     surfaces.resolve_model(ask(&surface), &mut textures, &source).unwrap();
     surfaces.put(&context.device, &mut encoder);
-    surfaces.release_model(&[StaticModelSurfaceKey::of(&surface)]);
+    surfaces.release_model(&[StaticModelSurfaceKey::of(&ask(&surface))]);
   }
 
   assert_eq!(surfaces.buffer.get_buffer().size(), size);

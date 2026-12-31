@@ -9,7 +9,9 @@ use xrf_gltf::{GltfBuilder, GltfContent, GltfFormat};
 use xrf_material::XrayTextureScope;
 use xrf_material_xray_import::fixtures::FixtureTree;
 use xrf_math::{Aabb, Vector3d};
-use xrf_model_gltf_import::fixtures::{GltfClipFixture, GltfPartFixture, GltfRiggedFixture, GltfTrackFixture};
+use xrf_model_gltf_import::fixtures::{
+  GltfClipFixture, GltfImageFixture, GltfPartFixture, GltfRiggedFixture, GltfTrackFixture,
+};
 use xrf_vfs::{
   XrayInputRecord, XrayLogicalPath, XrayLookupScope, XrayMountId, XrayMountMode, XrayRoots, XraySearch,
   XrayTransaction, XrayVfs, XrayVfsHost,
@@ -120,6 +122,63 @@ fn draws_an_authored_model_of_either_form_by_the_name_of_a_visual() -> XrfResult
       }
     );
   }
+
+  Ok(())
+}
+
+#[test]
+fn colours_a_part_by_the_picture_that_its_model_brings() -> XrfResult {
+  let picture = |image: GltfImageFixture| GltfPartFixture {
+    image: Some(image),
+    ..GltfPartFixture::default()
+  };
+  let tree: FixtureTree = FixtureTree::new("authored_visual_image").with_texture("wood\\wood_planks");
+
+  for format in GltfFormat::ALL {
+    write(&tree, picture(GltfImageFixture::Inside(b"picture".to_vec())), format)?;
+
+    let visual: Arc<SpawnVisual> = open(&tree).get(NAME)?;
+    let path: String = format!("models\\dynamics\\box\\plank.{}", format.get_extension());
+    let reference: String = format!("{path}#image0");
+
+    assert_eq!(get_texture(&visual), Some(reference.as_str()));
+    assert!(
+      visual
+        .textures
+        .iter()
+        .any(|it| it.reference == reference && it.logical_path.as_deref() == Some(path.as_str()))
+    );
+    // It shades as its material tells all the same.
+    assert_eq!(visual.surfaces[0].textures, ["wood\\wood_planks"]);
+
+    xrf_fs::remove_file(tree.root().join(path.replace('\\', "/")))?;
+  }
+
+  // One that is not there leaves the material its texture, as a reference to a texture does.
+  for path in ["plank.png", "../../../textures/wood/wood_planks.dds"] {
+    write(&tree, picture(GltfImageFixture::Named(path)), GltfFormat::Binary)?;
+    assert_eq!(
+      get_texture(&*open(&tree).get(NAME)?),
+      Some("wood\\wood_planks"),
+      "{path}"
+    );
+  }
+
+  // The name of a file may be written with escapes, and in another case.
+  write(
+    &tree,
+    picture(GltfImageFixture::Named("Old%20plank.png")),
+    GltfFormat::Binary,
+  )?;
+  xrf_fs::write(tree.root().join("models/dynamics/box/old plank.png"), b"picture")?;
+  assert_eq!(
+    get_texture(&*open(&tree).get(NAME)?),
+    Some("models\\dynamics\\box\\old plank.png#image")
+  );
+
+  // A variant is drawn with the texture of the material that it puts in.
+  write_definitions(&tree, "plank.ltx")?;
+  assert_eq!(get_texture(&*open(&tree).get(VARIANT)?), Some("wood\\moss"));
 
   Ok(())
 }

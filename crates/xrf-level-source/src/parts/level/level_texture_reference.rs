@@ -1,6 +1,7 @@
 use serde::Serialize;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
+use xrf_model_gltf_import::ModelImageReference;
 use xrf_vfs::{XrayResolution, XraySearch};
 
 /// Texture named by a level's shader table, and its resolution.
@@ -15,10 +16,14 @@ pub struct LevelTextureReference {
 }
 
 impl LevelTextureReference {
-  /// Locates `reference` within `scope` through `search`, as the engine loader does.
+  /// Locates `reference` within `scope` through `search`, as the engine loader does. A picture of a glTF model is in the
+  /// model's file.
   pub fn locate(scope: &XrayTextureScope, search: &XraySearch, reference: String) -> Self {
     Self {
-      logical_path: scope.locate_texture(search, &reference),
+      logical_path: match ModelImageReference::parse(&reference) {
+        Some(image) => image.locate(search),
+        None => scope.locate_texture(search, &reference),
+      },
       reference,
     }
   }

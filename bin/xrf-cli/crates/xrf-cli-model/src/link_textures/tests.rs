@@ -7,25 +7,12 @@ use xrf_error::XrfResult;
 use crate::link_textures::LinkTexturesCommand;
 use crate::model_tree_fixture::ModelTreeFixture;
 
-/// Puts a picture into the model as the colour of its first material, as an export does.
+/// Puts a picture of one colour into the model.
 fn embed(tree: &ModelTreeFixture, colour: [u8; 4]) -> XrfResult {
   let path: PathBuf = tree.root.join("../picture.png");
 
   ModelTreeFixture::write_picture(&path, colour)?;
-
-  let picture: Vec<u8> = xrf_fs::read_file(&path, "Picture was not read")?;
-
-  tree.edit(ModelTreeFixture::MODEL, |document, buffer| {
-    let views: &mut Vec<Value> = document["bufferViews"].as_array_mut().expect("Expect views");
-    let view: usize = views.len();
-
-    buffer.resize(buffer.len().next_multiple_of(4), 0);
-    views.push(json!({ "buffer": 0, "byteOffset": buffer.len(), "byteLength": picture.len() }));
-    buffer.extend(&picture);
-    document["images"] = json!([{ "bufferView": view, "mimeType": "image/png", "name": "gun" }]);
-    document["textures"] = json!([{ "source": 0 }]);
-    document["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"] = json!({ "index": 0 });
-  })
+  tree.embed(&xrf_fs::read_file(&path, "Picture was not read")?)
 }
 
 fn link(tree: &ModelTreeFixture, extra: &[&str]) -> Value {

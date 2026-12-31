@@ -2,7 +2,7 @@ use xrf_collections::HashMap;
 use xrf_collections::hash_map::Entry;
 use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::json::mesh::{Mode, Semantic};
-use xrf_gltf::{Document, GltfFile, Node, Primitive};
+use xrf_gltf::{Document, GltfFile, Material, Node, Primitive};
 use xrf_math::glam::{DAffine3, DMat3, DVec3};
 use xrf_mesh::{Mesh, MeshSkin};
 use xrf_model_definition::{HitShapeKind, MaterialRemap};
@@ -10,6 +10,7 @@ use xrf_skeleton::{HitShape, Skeleton};
 
 use crate::game_space::GameSpace;
 use crate::mesh::gltf_material_name::GltfMaterialName;
+use crate::mesh::model_part::ModelPart;
 use crate::mesh::model_skin::ModelSkin;
 use crate::mesh::part_arrays::PartArrays;
 use crate::placed_node::PlacedNode;
@@ -89,23 +90,23 @@ impl<'a> GltfModelImport<'a> {
   /// # Errors
   ///
   /// Returns an error when the file draws nothing, or a part of it cannot be drawn as it is written.
-  pub fn read_meshes(&self) -> XrfResult<Vec<Mesh>> {
+  pub fn read_parts(&self) -> XrfResult<Vec<ModelPart>> {
     let mut skins: HashMap<usize, ModelSkin> = HashMap::default();
-    let mut meshes: Vec<Mesh> = Vec::new();
+    let mut parts: Vec<ModelPart> = Vec::new();
 
     for (index, placed) in self.nodes.iter().enumerate() {
       if !self.is_hit_shape(placed) {
-        for mesh in self.read_node(index, &mut skins) {
-          meshes.push(mesh?);
+        for part in self.read_node(index, &mut skins) {
+          parts.push(part?);
         }
       }
     }
 
-    if meshes.is_empty() {
+    if parts.is_empty() {
       return Err(Self::new_empty_error());
     }
 
-    Ok(meshes)
+    Ok(parts)
   }
 
   /// Reads the bones of the model with their hit shapes, none for a rigid one.
@@ -125,7 +126,7 @@ impl<'a> GltfModelImport<'a> {
     Ok(skeleton)
   }
 
-  /// Lists the first error of each part and each hit shape. [`Self::read_meshes`] and [`Self::read_skeleton`] return the
+  /// Lists the first error of each part and each hit shape. [`Self::read_parts`] and [`Self::read_skeleton`] return the
   /// first of them all.
   pub fn list_errors(&self) -> Vec<XrfError> {
     let mut skeleton: Skeleton = self.bones.create_skeleton();
@@ -137,10 +138,10 @@ impl<'a> GltfModelImport<'a> {
       if self.is_hit_shape(placed) {
         errors.extend(self.read_shape(placed, &mut skeleton).err());
       } else {
-        let meshes: Vec<XrfResult<Mesh>> = self.read_node(index, &mut skins);
+        let parts: Vec<XrfResult<ModelPart>> = self.read_node(index, &mut skins);
 
-        is_drawn |= !meshes.is_empty();
-        errors.extend(meshes.into_iter().filter_map(Result::err));
+        is_drawn |= !parts.is_empty();
+        errors.extend(parts.into_iter().filter_map(Result::err));
       }
     }
 
@@ -190,7 +191,7 @@ impl<'a> GltfModelImport<'a> {
   /// Reads each part of the node at `index`, or the error that keeps it from being drawn. One of the node stands alone.
   ///
   /// Keeps each skin in `skins` by its index in the file, since the meshes of a model often share one.
-  fn read_node(&self, index: usize, skins: &mut HashMap<usize, ModelSkin>) -> Vec<XrfResult<Mesh>> {
+  fn read_node(&self, index: usize, skins: &mut HashMap<usize, ModelSkin>) -> Vec<XrfResult<ModelPart>> {
     let placed: &PlacedNode<'_> = &self.nodes[index];
     let Some(mesh) = placed.node.mesh() else {
       return Vec::new();
@@ -240,7 +241,7 @@ impl<'a> GltfModelImport<'a> {
     index: usize,
     skin: Option<&ModelSkin>,
     place: &DAffine3,
-  ) -> Result<Mesh, String> {
+  ) -> Result<ModelPart, String> {
     let mut mesh: Mesh = self.read_surface(arrays, place)?;
 
     mesh.skin = match skin {
@@ -248,11 +249,14 @@ impl<'a> GltfModelImport<'a> {
       None => self.bind_rigid(index, mesh.positions.len())?,
     };
 
-    if mesh.is_whole() {
-      Ok(mesh)
-    } else {
-      Err(String::from("has a part whose arrays are not of as many vertices each"))
+    if !mesh.is_whole() {
+      return Err(String::from("has a part whose arrays are not of as many vertices each"));
     }
+
+    Ok(ModelPart {
+      mesh,
+      base_color_image: self.find_base_color_image(&arrays.part),
+    })
   }
 
   /// Binds `count` vertices of a node without a skin to the bone it is on, or to none in a rigid model.
@@ -312,23 +316,56 @@ impl<'a> GltfModelImport<'a> {
         .map(|it| GameSpace::mirror_vector((turn * Self::widen(it)).normalize_or_zero()))
         .collect(),
       tangents: None,
-      uvs: arrays.read_vectors(&Semantic::TexCoords(0), "texture coordinates")?,
+      uvs: arrays.read_vectors(&Semantic::TexCoords(Self::find_uv_set(part)), "texture coordinates")?,
       skin: None,
       indices,
       detail_levels: Vec::new(),
     })
   }
 
+  /// Returns the set of texture coordinates that the base colour of a part lies on, the first without one.
+  fn find_uv_set(part: &Primitive<'_>) -> u32 {
+    part
+      .material()
+      .pbr_metallic_roughness()
+      .base_color_texture()
+      .map_or(0, |it| it.tex_coord())
+  }
+
+  /// Finds the first replacement of a material written as `name`.
+  fn find_remap(&self, name: &str) -> Option<&'a MaterialRemap> {
+    self
+      .material_remaps
+      .iter()
+      .find(|it| GltfMaterialName::is_called(name, &it.from))
+  }
+
+  /// Finds the image that the file gives the material of a part for its base colour, none for one that is replaced.
+  fn find_base_color_image(&self, part: &Primitive<'_>) -> Option<usize> {
+    let material: Material<'_> = part.material();
+
+    if material.name().is_some_and(|it| self.find_remap(it).is_some()) {
+      return None;
+    }
+
+    Some(
+      material
+        .pbr_metallic_roughness()
+        .base_color_texture()?
+        .texture()
+        .source()
+        .index(),
+    )
+  }
+
   /// Reads the name of the material that a part is drawn with, which tells its texture and its shader.
   fn read_material(&self, part: &Primitive<'_>) -> Result<String, String> {
-    let written: &str = part
-      .material()
+    let material: Material<'_> = part.material();
+    let written: &str = material
       .name()
       .ok_or_else(|| String::from("has a part without a named material"))?;
     let name: &str = self
-      .material_remaps
-      .iter()
-      .find(|it| GltfMaterialName::is_called(written, &it.from))
+      .find_remap(written)
       .map_or_else(|| GltfMaterialName::strip_copy_number(written), |it| &it.to);
 
     if GltfMaterialName::find_texture(name).is_some() {

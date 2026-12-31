@@ -5,15 +5,18 @@ Reads the models of glTF files into the types the game draws them from: the mesh
 Any tool may have written the file. [xrf-gltf](../xrf-gltf/README.md) knows the format;
 [xrf-model-xray-import](../xrf-model-xray-import/README.md) goes the other way and writes X-Ray's models as such files.
 
-`GltfModelImport::read_meshes` returns one mesh for each part that the file's scene draws, in the order of the nodes:
+`GltfModelImport::read_parts` returns the mesh of each part that the file's scene draws, with the image of its base
+colour, in the order of the nodes:
 
 - Each part is placed as its node is, or its bones are, and turned from glTF's right-handed space into the game's
   left-handed one.
 - In a model with bones, a part without a skin moves with the bone it is on. All its parts may be such ones.
 - The name of its material, `<texture>\<shader>`, is kept without the `.001` that Blender adds to a second one of a name
-  (`GltfMaterialName`). What the file says of the material's look is not read.
+  (`GltfMaterialName`). Of what the file says of the material's look, only the image of its base colour is read, with
+  the set of texture coordinates that it lies on.
 - `GltfModelImport::with_material_remaps` draws other materials in place of those in the file, which makes one file
   serve models of several looks. `list_unused_remaps` lists the replacements of materials that the file does not have.
+  A part whose material is replaced has no image.
 - Its tangents are left to packing, even when the file has some.
 - A node with a mesh whose name starts with `hit_` is a hit shape, and is not drawn.
 
@@ -33,6 +36,15 @@ Any tool may have written the file. [xrf-gltf](../xrf-gltf/README.md) knows the 
   the scale that was taken off the one above. A bone may also change its scale.
 - What a clip does not move of a bone it moves stays as at rest, and what it moves that is no bone is passed over.
 - How a clip plays is not in the file, so each plays once, on the whole body, and has no marks.
+
+`GltfModelSource` reads a file of the game data with the arrays beside it. `find_own_image` finds a picture that the
+model brings itself, inside the file or beside it. `ModelImageReference` names it as a texture and reads it:
+`models\box\plank.glb#image0` is inside the model, and `models\box\plank.png#image` a file beside it.
+
+- A picture is a PNG or a JPEG of up to 8,192 texels a side.
+- An image that names a file has that file, even when the model holds a picture for it too. One under `textures` is the
+  game data's texture, which the material's name tells.
+- A picture that is written as text in the document is not read.
 
 A file is refused whole, with the node or the clip that is at fault:
 
@@ -67,7 +79,7 @@ use xrf_model_gltf_import::GltfModelImport;
 
 let text = br#"{ "asset": { "version": "2.0" }, "scenes": [{ "nodes": [0] }], "nodes": [{ "name": "crate" }] }"#;
 let file = GltfFile::read(text, |path| Err(XrfError::not_found(path.to_owned())))?;
-let error = GltfModelImport::new(&file)?.read_meshes().unwrap_err();
+let error = GltfModelImport::new(&file)?.read_parts().unwrap_err();
 
 assert!(error.to_string().contains("nothing to draw"));
 # Ok::<(), XrfError>(())

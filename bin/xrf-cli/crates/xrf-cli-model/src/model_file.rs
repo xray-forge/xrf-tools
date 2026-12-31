@@ -38,23 +38,4 @@ impl ModelFile {
   pub(crate) fn locate_beside(&self, path: &str) -> PathBuf {
     self.path.with_file_name(path)
   }
-
-  /// Returns the place in the tree of a file that this one names, in parts, or `None` when it is outside the tree.
-  pub(crate) fn place_beside(&self, path: &str) -> Option<Vec<String>> {
-    let mut parts: Vec<String> = self.place.as_str().split('\\').map(String::from).collect();
-
-    parts.pop();
-
-    for part in path.split(['/', '\\']) {
-      match part {
-        ".." => {
-          parts.pop()?;
-        }
-        "." | "" => {}
-        part => parts.push(part.to_lowercase()),
-      }
-    }
-
-    Some(parts)
-  }
 }

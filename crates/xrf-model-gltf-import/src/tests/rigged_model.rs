@@ -10,6 +10,10 @@ use crate::GltfModelImport;
 use crate::fixtures::{GltfPartFixture, GltfRiggedFixture};
 use crate::tests::model_file::create_file;
 
+fn read_meshes(model: &GltfModelImport<'_>) -> XrfResult<Vec<Mesh>> {
+  Ok(model.read_parts()?.into_iter().map(|it| it.mesh).collect())
+}
+
 fn name(name: &str) -> Node {
   Node {
     name: Some(name.into()),
@@ -21,7 +25,7 @@ fn read(model: GltfRiggedFixture) -> XrfResult<(Vec<Mesh>, Skeleton)> {
   let file: GltfFile = create_file(|builder| model.push_into(builder))?;
   let model: GltfModelImport<'_> = GltfModelImport::new(&file)?;
 
-  Ok((model.read_meshes()?, model.read_skeleton()?))
+  Ok((read_meshes(&model)?, model.read_skeleton()?))
 }
 
 fn read_shape(shape: Node) -> XrfResult<Option<HitShape>> {
@@ -123,7 +127,7 @@ fn binds_a_part_without_a_skin_to_the_bone_it_is_on() -> XrfResult {
       }
     })?;
     let model: GltfModelImport<'_> = GltfModelImport::new(&file)?;
-    let meshes: Vec<Mesh> = model.read_meshes()?;
+    let meshes: Vec<Mesh> = read_meshes(&model)?;
 
     assert_eq!(meshes.len(), if is_rigid { 1 } else { 2 });
     assert_eq!(model.read_skeleton()?.bones.len(), 2);
@@ -428,7 +432,7 @@ fn refuses_a_part_and_a_hit_shape_that_are_on_no_bone() -> XrfResult {
       ..Node::default()
     })
   })?;
-  let error: String = GltfModelImport::new(&file)?.read_meshes().unwrap_err().to_string();
+  let error: String = GltfModelImport::new(&file)?.read_parts().unwrap_err().to_string();
 
   assert!(error.contains("loose is on no bone"), "{error}");
 
@@ -455,7 +459,7 @@ fn refuses_a_fifth_bone_of_a_vertex_and_a_bone_outside_the_scene() -> XrfResult 
     text.replace("\"WEIGHTS_0\"", "\"JOINTS_1\":0,\"WEIGHTS_0\"").as_bytes(),
     |_| Ok(arrays.clone()),
   )?;
-  let error: String = GltfModelImport::new(&file)?.read_meshes().unwrap_err().to_string();
+  let error: String = GltfModelImport::new(&file)?.read_parts().unwrap_err().to_string();
 
   assert!(
     error.contains("part has vertices that more than 4 bones move"),
@@ -471,7 +475,7 @@ fn refuses_a_fifth_bone_of_a_vertex_and_a_bone_outside_the_scene() -> XrfResult 
       .as_ref()
       .expect("a part and a bone")[0]
   })?;
-  let error: String = GltfModelImport::new(&file)?.read_meshes().unwrap_err().to_string();
+  let error: String = GltfModelImport::new(&file)?.read_parts().unwrap_err().to_string();
 
   assert!(
     error.contains("part is moved by a bone that is not in the scene"),

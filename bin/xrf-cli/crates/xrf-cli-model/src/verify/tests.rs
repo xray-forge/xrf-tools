@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 use xrf_cli_core::command::command_testing::run_command_with_result;
 use xrf_error::XrfResult;
+use xrf_image::{PngFile, Rgba, RgbaImage};
 
 use crate::model_tree_fixture::ModelTreeFixture;
 use crate::verify::VerifyCommand;
@@ -421,6 +422,81 @@ fn reports_what_does_not_read_and_checks_the_rest() -> XrfResult {
 }
 
 #[test]
+fn tells_a_copy_of_a_texture_from_a_picture_of_the_models_own() -> XrfResult {
+  let texture: &str = "textures/wpn/gun.png";
+  let encode =
+    |colour: [u8; 4]| -> XrfResult<Vec<u8>> { Ok(PngFile::encode(&RgbaImage::from_pixel(4, 4, Rgba(colour)))?.bytes) };
+
+  for (name, picture, has_texture, expected) in [
+    (
+      "copy",
+      encode([200, 100, 50, 255])?,
+      true,
+      &["model.embedded-image"][..],
+    ),
+    ("painted", encode([200, 100, 90, 255])?, true, &[]),
+    ("own", encode([200, 100, 90, 255])?, false, &[]),
+    ("broken", b"no picture".to_vec(), true, &["model.unreadable-image"]),
+  ] {
+    let tree: ModelTreeFixture = ModelTreeFixture::create(&format!("model-verify/picture-{name}"))?;
+
+    tree.embed(&picture)?;
+
+    if !has_texture {
+      xrf_fs::remove_file(tree.root.join(texture))?;
+    }
+
+    assert_eq!(list_rules(&verify(&tree, "")), expected, "{name}");
+  }
+
+  Ok(())
+}
+
+#[test]
+fn finds_a_picture_beside_a_model_where_the_game_does() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/beside")?;
+  let game: ModelTreeFixture = ModelTreeFixture::create("model-verify/beside-game")?;
+  let picture: PathBuf = game.root.join("models/gun.png");
+  let name_picture = |uri: &str, extensions: &[&str]| -> XrfResult {
+    tree.edit(ModelTreeFixture::MODEL, |document, _| {
+      document["images"] = json!([{ "uri": uri }]);
+      document["textures"] = json!([{ "source": 0 }]);
+      document["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"] = json!({ "index": 0 });
+      document["extensionsUsed"] = json!(extensions);
+    })
+  };
+  let list = || {
+    Vec::from_iter(
+      verify_over(&tree, "models/walker.glb", &[&game])
+        .into_iter()
+        .map(|it| it.rule),
+    )
+  };
+
+  for path in [&tree, &game].map(|it| it.root.join("textures/wpn/gun.png")) {
+    xrf_fs::remove_file(path)?;
+  }
+
+  name_picture("Gun.png", &[])?;
+  assert_eq!(list(), ["model.missing-texture"]);
+
+  ModelTreeFixture::write_picture(&picture, [0; 4])?;
+  assert_eq!(list(), [""; 0]);
+
+  name_picture("Gun.png", &["KHR_texture_transform"])?;
+  assert_eq!(list(), ["model.texture-transform"]);
+
+  name_picture("https://host/gun.png", &[])?;
+  assert_eq!(list(), ["model.missing-texture", "model.unused-image"]);
+
+  name_picture("gun.png", &[])?;
+  xrf_fs::write(&picture, b"no picture")?;
+  assert_eq!(list(), ["model.unreadable-image"]);
+
+  Ok(())
+}
+
+#[test]
 fn checks_a_text_with_its_arrays_and_the_pictures_beside_it() -> XrfResult {
   let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/split")?;
   let path: PathBuf = tree.split_model(|_| {})?;
@@ -432,7 +508,7 @@ fn checks_a_text_with_its_arrays_and_the_pictures_beside_it() -> XrfResult {
   xrf_fs::write(&path, text.replacen('{', "{\"images\":[{\"uri\":\"gun.png\"}],", 1))?;
   ModelTreeFixture::write_picture(&path.with_file_name("gun.png"), [0; 4])?;
 
-  assert_eq!(list_rules(&verify(&tree, "")), ["model.embedded-image"]);
+  assert_eq!(list_rules(&verify(&tree, "")), ["model.unused-image"]);
 
   xrf_fs::remove_file(path.with_extension("bin"))?;
 

@@ -158,7 +158,7 @@ impl StaticSurfaces {
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
   ) -> Option<StaticSurfaceUse> {
-    let key: StaticModelSurfaceKey = StaticModelSurfaceKey::of(request.surface);
+    let key: StaticModelSurfaceKey = StaticModelSurfaceKey::of(&request);
 
     if let Some(known) = self.model_surfaces.get_mut(&key) {
       known.parts += 1;

@@ -75,29 +75,48 @@ impl GltfFile {
     Ok(())
   }
 
-  /// Returns the images, each with where its picture is. One that names a file and holds a picture too has the file.
+  /// Returns where the picture of an image is, or `None` without one. An image that names a file and holds a picture too
+  /// has the file.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the picture passes the end of the file's buffer.
+  pub fn find_image(&self, index: usize) -> XrfResult<Option<GltfImageSource<'_>>> {
+    let document: &json::Root = self.document.as_json();
+    let Some(image) = document.images.get(index) else {
+      return Ok(None);
+    };
+
+    if let Some(uri) = &image.uri {
+      return Ok(Some(
+        parse_uri(uri).map_or(GltfImageSource::Text(uri), GltfImageSource::File),
+      ));
+    }
+
+    let Some(view) = image.buffer_view.and_then(|it| document.get(it)) else {
+      return Ok(None);
+    };
+    let start: usize = view.byte_offset.map_or(0, |it| it.0 as usize);
+
+    start
+      .checked_add(view.byte_length.0 as usize)
+      .and_then(|end| self.buffer.get(start..end))
+      .map(|it| Some(GltfImageSource::Buffer(it)))
+      .ok_or_else(|| XrfError::invalid(format!("Image {index} passes the end of the file")))
+  }
+
+  /// Returns the images that have a picture, as [`Self::find_image`] finds it.
   ///
   /// # Errors
   ///
   /// Returns an error when a picture passes the end of the file's buffer.
   pub fn list_images(&self) -> XrfResult<Vec<GltfImage<'_>>> {
-    let document: &json::Root = self.document.as_json();
-    let mut images: Vec<GltfImage<'_>> = Vec::with_capacity(document.images.len());
+    let count: usize = self.document.as_json().images.len();
+    let mut images: Vec<GltfImage<'_>> = Vec::with_capacity(count);
 
-    for (index, image) in document.images.iter().enumerate() {
-      let source: GltfImageSource<'_> = match (&image.uri, image.buffer_view.and_then(|it| document.get(it))) {
-        (Some(uri), _) => parse_uri(uri).map_or(GltfImageSource::Text(uri), GltfImageSource::File),
-        (None, Some(view)) => {
-          let start: usize = view.byte_offset.map_or(0, |it| it.0 as usize);
-
-          start
-            .checked_add(view.byte_length.0 as usize)
-            .and_then(|end| self.buffer.get(start..end))
-            .map(GltfImageSource::Buffer)
-            .ok_or_else(|| XrfError::invalid(format!("Image {index} passes the end of the file")))?
-        }
-        // The format wants one of the two.
-        (None, None) => continue,
+    for index in 0..count {
+      let Some(source) = self.find_image(index)? else {
+        continue;
       };
       let mut materials: Vec<&str> = self
         .document

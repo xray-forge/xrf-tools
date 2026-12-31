@@ -8,21 +8,22 @@ It is the only user of the `image` and `png` crates. Every other crate takes the
 
 ## Choose an operation
 
-| Operation                    | Does                                                                   |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| `PngFile::encode`            | Encodes a picture as an RGBA PNG with the default settings             |
-| `PngEncoder`                 | Encodes pixels with a compression level, the sRGB tag or a text chunk  |
-| `PngFile::write_to_path`     | Writes the PNG, staged so that a failed write leaves the replaced file |
-| `PngFile::decode`            | Decodes a PNG to RGBA                                                  |
-| `PngFile::decode_unlimited`  | Decodes without the 512 MB limit; only for a PNG the application wrote |
-| `PngFile::read_text`         | Reads a text chunk by its keyword                                      |
-| `TgaFile::encode`            | Encodes a picture as an uncompressed 32-bit TGA                        |
-| `ImageFileReader::read_rgba` | Reads a picture file to RGBA                                           |
-| `ImageFileReader::read_size` | Reads the width and height of a picture file from its header           |
-| `ImageShape::of_bytes`       | Reads the size and format of a picture in memory from its header       |
-| `ImageFit::fit_to_bounds`    | Scales a picture into a rectangle, letterboxed                         |
+| Operation                             | Does                                                                   |
+| ------------------------------------- | ---------------------------------------------------------------------- |
+| `PngFile::encode`                     | Encodes a picture as an RGBA PNG with the default settings             |
+| `PngEncoder`                          | Encodes pixels with a compression level, the sRGB tag or a text chunk  |
+| `PngFile::write_to_path`              | Writes the PNG, staged so that a failed write leaves the replaced file |
+| `PngFile::decode`                     | Decodes a PNG to RGBA                                                  |
+| `PngFile::decode_unlimited`           | Decodes without the 512 MB limit; only for a PNG the application wrote |
+| `PngFile::read_text`                  | Reads a text chunk by its keyword                                      |
+| `TgaFile::encode`                     | Encodes a picture as an uncompressed 32-bit TGA                        |
+| `ImageFileReader::read_rgba`          | Reads a picture file to RGBA                                           |
+| `ImageFileReader::read_size`          | Reads the width and height of a picture file from its header           |
+| `ImageFileReader::decode_png_or_jpeg` | Decodes a PNG or a JPEG in memory up to a size, by its bytes           |
+| `ImageShape::of_bytes`                | Reads the size and format of a picture in memory from its header       |
+| `ImageFit::fit_to_bounds`             | Scales a picture into a rectangle, letterboxed                         |
 
-`ImageFileReader` picks the format by the file's extension: BMP, DDS, JPEG, PNG or TGA. No other codec is built.
+`ImageFileReader` picks the format of a file by its extension: BMP, DDS, JPEG, PNG or TGA. No other codec is built.
 
 `ImageFit` averages pixels when it scales, and `ImageAlpha` sets how. Use `Coverage` for an icon, so transparent
 pixels add no colour, and `Data` for a bump map, whose channels are averaged separately.
