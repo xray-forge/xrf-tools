@@ -62,9 +62,14 @@ impl Weapons<'_> {
   }
 
   /// Stops the pull and tells the recoil (`StopShooting`, `FireEnd`). The weapon leaves the shots at once unless the
-  /// motion of the last one plays out first.
+  /// motion of the last one plays out first, which one that loops never does.
   fn stop_shooting(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
-    if hand.motion.is_none() || !self.is_full_shot_motion(config) {
+    let is_shot_playing: bool = hand
+      .motion
+      .as_ref()
+      .is_some_and(|motion| motion.state == WeaponState::Fire && motion.end.is_some());
+
+    if !is_shot_playing || !self.is_full_shot_motion(config) {
       self.end_shots(hand, config, context);
     }
 

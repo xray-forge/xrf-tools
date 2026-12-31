@@ -92,6 +92,24 @@ fn a_fitted_launcher_fires_and_wears_by_itself_and_leaves_the_weapon_as_it_was()
 }
 
 #[test]
+fn an_attack_with_a_switch_motion_that_never_ends_is_ready_at_once() {
+  let mut scene: Scene = Scene::new();
+
+  scene.configs = configs_of(&DEFINITIONS.replace(
+    "motions.switch_attack.motion = hand_close",
+    "motions.switch_attack.motion = hand_idle",
+  ));
+
+  let (_, launcher) = drawn_with_launcher(&mut scene);
+
+  switch(&mut scene);
+  pull(&mut scene);
+
+  assert_eq!(scene.get_hand().attack, WeaponAttack::Fitted(launcher));
+  assert_eq!(scene.take_launches().len(), 1);
+}
+
+#[test]
 fn a_second_attack_loads_its_own_rounds_by_itself_once_empty() {
   let mut scene: Scene = Scene::new();
   let (rifle, launcher) = drawn_with_launcher(&mut scene);

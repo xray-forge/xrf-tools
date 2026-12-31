@@ -167,7 +167,8 @@ impl<'a> Weapons<'a> {
   }
 
   /// Switches an idle weapon from its own attack to its second one, or back, at the end of the switch motion or at once
-  /// without one (`CWeaponMagazinedWGrenade::SwitchMode`). A second attack that is a strike is made at once instead.
+  /// without one that ends (`CWeaponMagazinedWGrenade::SwitchMode`). A second attack that is a strike is made at once
+  /// instead.
   pub(crate) fn switch_attack(
     &mut self,
     hand: &mut WeaponHand,
@@ -199,7 +200,7 @@ impl<'a> Weapons<'a> {
       return;
     };
 
-    if self.has_motion(hand, config, WeaponAction::SwitchAttack, context.objects) {
+    if self.has_ending_motion(hand, config, WeaponAction::SwitchAttack, context.objects) {
       hand.is_pending = true;
       self.play_action(
         hand,

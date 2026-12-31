@@ -113,6 +113,28 @@ fn a_looping_motion_of_the_sights_or_the_fire_mode_holds_nothing_up() {
 }
 
 #[test]
+fn a_shot_without_a_motion_that_ends_leaves_the_weapon_idle() {
+  for shot in ["", "motions.shot.motion = hand_idle\n"] {
+    let mut scene: Scene = Scene::new();
+
+    scene.configs = configs_of(&DEFINITIONS.replace("motions.shot.motion = hand_shoot\n", shot));
+
+    let rifle: ObjectId = scene.give(RIFLE);
+
+    scene.load(rifle, 30, 0);
+    scene.activate(scene.player, rifle);
+    scene.run(0.6);
+    scene.command(WeaponCommand::Fire { is_down: true });
+    scene.run(0.01);
+    scene.command(WeaponCommand::Fire { is_down: false });
+    scene.run(0.3);
+
+    assert!(scene.get_rounds(rifle) < 30);
+    assert_eq!(scene.get_hand().state, WeaponState::Idle);
+  }
+}
+
+#[test]
 fn the_sights_let_go_during_a_fire_mode_switch_leave_it_to_end() {
   for lowering in ["", "\nmotions.aim_end.motion = hand_close"] {
     let mut scene: Scene = Scene::new();

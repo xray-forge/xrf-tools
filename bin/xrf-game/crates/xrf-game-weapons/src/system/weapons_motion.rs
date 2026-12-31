@@ -147,10 +147,8 @@ impl Weapons<'_> {
     self.play_action(hand, WeaponAction::Draw, WeaponState::Showing, config, context);
   }
 
-  /// Plays the holster motion (`PlayAnimHide`). The last motion ends in any case, so that a weapon without a holster
-  /// motion is put away at once.
+  /// Plays the holster motion (`PlayAnimHide`). A weapon without one is put away at once.
   pub(crate) fn play_hide(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
-    hand.motion = None;
     self.play_action(hand, WeaponAction::Holster, WeaponState::Hiding, config, context);
   }
 
