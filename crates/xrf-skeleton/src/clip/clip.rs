@@ -17,7 +17,7 @@ pub struct Clip {
   /// Whether it starts again at its end, instead of holding there.
   pub is_looped: bool,
   /// Index of the mask whose bones alone it moves, or `None` for the whole body. A skeleton that plays several sets
-  /// counts in the masks of the first set that has any.
+  /// counts in the masks of the last set that has any.
   pub mask: Option<u16>,
   pub marks: Vec<ClipMark>,
 }

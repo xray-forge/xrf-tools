@@ -83,7 +83,8 @@ impl SoundDefinitionImport {
 
       // Creatures hear the whole sound as far as its farthest recording, and one played louder no farther than that.
       let factor: f32 = played.volume.min(1.0);
-      // X-Ray exempts distant recordings from walls, which would leave a shot close behind one as loud as in the open.
+      // Every layer goes by the first, since walls muffle a weapon's sound in X-Ray whatever its distant recordings
+      // say. One of those that passed them would leave a shot close behind a wall as loud as in the open.
       let is_occluded: bool = sound
         .layers
         .first()

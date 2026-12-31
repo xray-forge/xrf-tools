@@ -52,7 +52,8 @@ xrf-cli dds convert ./map_zaton.png --dest ./gamedata/textures/map/map_zaton.dds
 ```
 
 The texture keeps the size of the picture. Every format but `rgba8` stores blocks of 4 by 4 pixels, so make both sides
-multiples of 4. The command warns when they are not, because a renderer may refuse such a texture.
+multiples of 4. The command warns when they are not, because a renderer may refuse such a texture. It also warns of a
+side over 16384 pixels, the most that DirectX 11 takes.
 
 ## Crop a part
 

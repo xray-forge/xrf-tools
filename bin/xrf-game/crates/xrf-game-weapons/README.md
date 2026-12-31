@@ -180,7 +180,8 @@ fitted_secondary.secondary_hud = wpn_ak74_hud_launcher
 fitted_secondary.sounds.reload = weapons.ak74.launcher_reload
 ```
 
-- A weapon has one second attack at a time. That of the first attachment to have one comes before a built-in one.
+- A weapon has one second attack at a time. That of the first attachment to have one comes before a built-in one. The
+  attachment may be fitted in the weapon itself or in another attachment of it, as in an adapter.
 - One that is a [strike](#strikes) is made at once where another would be switched to, and the weapon stays in its own
   attack: a bayonet stabs and the rifle goes on firing.
 - The magazine of a fitted one is the attachment's own row in the registry. That of a built-in one is a row of the
