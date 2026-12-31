@@ -1,7 +1,7 @@
 use xrf_game_alife::AlifeEvent;
 use xrf_game_attributes::CreatureAttributeChange;
 use xrf_game_ballistics::BulletHit;
-use xrf_game_contract::{Hit, Shot, SoundCue, StaminaExertion};
+use xrf_game_contract::{Hit, ProjectileLaunch, Shot, SoundCue, StaminaExertion};
 use xrf_game_effects::EffectEvent;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
 use xrf_game_inventory::{HolderSearch, ItemUse};
@@ -33,6 +33,8 @@ pub(crate) struct GameChannels {
   pub(crate) weapon_events: TickChannel<WeaponEvent, ActPhase>,
   /// Rounds fired, which ballistics simulates.
   pub(crate) shots: TickChannel<Shot, ActPhase>,
+  /// Projectiles launched by weapons, which become objects of the level.
+  pub(crate) launches: TickChannel<ProjectileLaunch, ActPhase>,
   /// Sounds of firearms.
   pub(crate) cues: TickChannel<SoundCue, ActPhase>,
   /// Hits of bullets and fragments on a level face or a body's bone.
@@ -74,6 +76,7 @@ impl GameChannels {
       exertions,
       weapon_events,
       shots,
+      launches,
       cues,
       bullet_hits,
       blast_hits,
@@ -96,6 +99,7 @@ impl GameChannels {
       && exertions.is_empty()
       && weapon_events.is_empty()
       && shots.is_empty()
+      && launches.is_empty()
       && cues.is_empty()
       && bullet_hits.is_empty()
       && blast_hits.is_empty()

@@ -8,6 +8,7 @@ use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
 use crate::definition::weapon_dispersion_definition::WeaponDispersionDefinition;
 use crate::definition::weapon_fire::WeaponFire;
 use crate::definition::weapon_hud_kind::WeaponHudKind;
+use crate::definition::weapon_launch::WeaponLaunch;
 use crate::definition::weapon_misfire::WeaponMisfire;
 use crate::definition::weapon_muzzle::WeaponMuzzle;
 use crate::definition::weapon_recoil_definition::WeaponRecoilDefinition;
@@ -29,8 +30,10 @@ pub struct WeaponDefinition {
   pub fire: WeaponFire,
   /// Reloading.
   pub reload: WeaponReload,
-  /// Flight and hit values of the bullets.
-  pub bullet: WeaponBullet,
+  /// Flight and hit values of the bullets. Only a weapon whose rounds all launch projectiles needs none.
+  pub bullet: Option<WeaponBullet>,
+  /// Launch of projectiles, for a weapon with rounds that name one.
+  pub launch: Option<WeaponLaunch>,
   /// Dispersion of the shots.
   pub dispersion: WeaponDispersionDefinition,
   /// View recoil from the hip.

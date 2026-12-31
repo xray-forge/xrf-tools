@@ -18,6 +18,7 @@ pub(crate) mod weapon_hud_definition;
 pub(crate) mod weapon_hud_kind;
 pub(crate) mod weapon_hud_motion;
 pub(crate) mod weapon_hud_motions_definition;
+pub(crate) mod weapon_launch;
 pub(crate) mod weapon_light;
 pub(crate) mod weapon_misfire;
 pub(crate) mod weapon_muzzle;

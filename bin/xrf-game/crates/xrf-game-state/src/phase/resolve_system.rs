@@ -1,7 +1,7 @@
 /// System of the resolve phase, in step order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ResolveSystem {
-  /// Projectiles in flight, whose explosions go off next where they end.
+  /// Projectiles in flight, those launched this tick included, whose explosions go off next where they end.
   Projectiles,
   /// The explosions set off, then bullets in flight, including rounds fired and fragments thrown this tick.
   Ballistics,

@@ -118,13 +118,16 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
 
 ## Firearms and ammo
 
-- `[weapon.<section>]` in `weapons/firearms.ltx`: how every section whose class is a rifle, pistol or shotgun fires,
-  loads, wears and jams. Angles stay in degrees and rates in rounds a minute.
+- `[weapon.<section>]` in `weapons/firearms.ltx`: how every section whose class is a rifle, pistol, shotgun or launcher
+  fires, loads, wears and jams. Angles stay in degrees and rates in rounds a minute.
   - `fire_modes` become `single`, `automatic` (-1) or the shots of a burst.
   - X-Ray's class decides the rest in code, so the import writes it. A pistol, a sniper rifle, a double barrel and a
-    shotgun of class `WP_SHOTG` fire once a pull, whatever their `fire_modes`, with a note where they name more. Any
-    other firearm without `fire_modes` is automatic. Only a shotgun or a double barrel loads one round at a time
-    (`tri_state_reload`).
+    shotgun of class `WP_SHOTG` fire once a pull, whatever their `fire_modes`, with a note where they name more, and so
+    does a launcher. Any other firearm without `fire_modes` is automatic. Only a shotgun, a double barrel or an RG-6
+    loads one round at a time (`tri_state_reload`).
+  - A launcher (`WP_RG6`, `WP_RPG7`) has a `launch` of its `launch_speed` in place of a `bullet`. The RG-6 is raised for
+    the drop of its grenade while it is aimed. The RPG-7 magnifies by `max_zoom_factor`, and its item shows the node
+    `grenade` only while it is loaded.
   - `hit_power` lists a value for each difficulty, the hardest first, of which that one is written, with a note where
     they differ.
   - Down the sights (`zoom_cam_*`), only what differs from the hip is written.
@@ -137,22 +140,26 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
   of an empty weapon (`_empty`, a double barrel's `_0`) go in `empty_motions`, and those of the last round
   (`anm_shot_l`, a double barrel's `_1`) in `last_round_motions`.
 - `[ammo.<section>]` in `weapons/ammo.ltx`: the effect of each ammo section's round on a shot, whose bullets deal
-  `bullet` damage.
+  `bullet` damage. A round with a `fake_grenade_name`, or one that a launcher with a `rocket_class` takes, launches that
+  projectile instead.
 - `[explosion.<section>]` in `weapons/explosions.ltx`: the explosion of each entity with a blast (`blast_r` above 0) or
   fragments (`frags` above 0), unlike a smoke grenade. A part without a hit type that X-Ray knows is noted and left out,
-  as are fragments without a speed or range. They pierce at 1, as X-Ray's code gives them. A rocket is no entity, as no
-  level holds one, so its explosion is not imported.
+  as are fragments without a speed or range. They pierce at 1, as X-Ray's code gives them.
 - `[projectile.<section>]` in `weapons/projectiles.ltx`: the flight of each grenade and bolt, with a fuse of its
   `destroy_time`, and a `detonation_power` of its `detonation_threshold_hit`. One without a `destroy_time` is noted and
   left out. Radius, bounciness, friction and spin are the same for all, as X-Ray keeps them in physics shells, materials
   and code. No blast in X-Ray's configs is as strong as the threshold they give, 200, so none sets a grenade off there.
+  A launched one (class `G_FAKE` or `G_RPG7`) has its section's `visual`, points along its flight, and explodes on
+  contact or after its `force_explode_time`. Its engine's impulses become accelerations by the 7 kg that X-Ray's code
+  gives each.
 
 Noted:
 
 - a missing key that X-Ray requires, written as nothing;
 - ammo without a section and a motion without a name, both left out;
 - a weapon without a hud section, which the game refuses until one is written;
-- a weapon of another class with ammo, such as a grenade launcher, which the game does not fire yet.
+- a round or a launcher that names no projectile, and an engine without a time or an impulse;
+- a weapon of another class with ammo, such as a knife, which the game does not fire yet.
 
 ## Creatures
 
@@ -194,8 +201,8 @@ of no size.
 ## Entities
 
 What an object's class says to X-Ray, and the `custom_data` and `story_id` of its section, give an `[entity.<section>]`,
-in the file of its group: `entities/creatures.ltx`, `items.ltx`, `props.ltx`, `squads.ltx` or `zones.ltx`, the last with
-every place, such as a smart terrain, a cover or a ladder:
+in the file of its group: `entities/creatures.ltx`, `items.ltx`, `projectiles.ltx`, `props.ltx`, `squads.ltx` or
+`zones.ltx`, the last with every place, such as a smart terrain, a cover or a ladder:
 
 - `is_solid` for the classes with a physics shell, and for inventory boxes;
 - `is_inventory_box` for inventory boxes;

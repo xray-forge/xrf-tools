@@ -147,6 +147,7 @@ impl GameState {
             events: self.channels.weapon_events.write(&phase),
             cues: self.channels.cues.write(&phase),
             shots: self.channels.shots.write(&phase),
+            launches: self.channels.launches.write(&phase),
           },
         );
         self.fire_weapon_callbacks(time.tick);

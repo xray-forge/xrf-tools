@@ -93,9 +93,9 @@ k_ap = 0.65
 buck_shot = 1
 impair = 1.2
 
-[wpn_rpg7]
-class = WP_RPG7
-ammo_class = ammo_og-7b
+[wpn_knife]
+class = WP_KNIFE
+ammo_class = ammo_5.45x39_ap
 
 [wpn_broken]
 class = WP_BM16
@@ -124,7 +124,7 @@ fn writes_what_firearms_and_rounds_say_away_from_the_games_defaults() {
 
   assert_eq!(
     text(&import, "weapons/ammo.ltx"),
-    "[ammo.ammo_5_45x39_ap]\ndamage_type = bullet\nwear_factor = 1.2\narmor_piercing = 0.65\n"
+    "[ammo.ammo_5_45x39_ap]\ndamage_type = bullet\narmor_piercing = 0.65\nwear_factor = 1.2\n"
   );
   assert_eq!(
     rifle,
@@ -251,7 +251,7 @@ reload.early_end = 0.1
     "[wpn_ak74_hud] item_orientation: is no three numbers, so it is written as nothing",
     "[wpn_ak74_hud] anm_show: names no motion, so it is left out",
     "[wpn_broken] hud: names no hud section, so the game refuses it until its `hud` is written",
-    "[wpn_rpg7]: is no firearm the game fires yet, so it is written as an item alone",
+    "[wpn_knife]: is no firearm the game fires yet, so it is written as an item alone",
     "[wpn_broken] ammo_class: names no ammo, so the game refuses it until its `ammo` is written",
     "[wpn_broken] rpm: fires nothing, so it is written as 600",
     "[wpn_broken] bullet_speed: is missing, so it is written as 0",

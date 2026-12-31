@@ -134,11 +134,14 @@ impl GameDefinitions {
       &attributes,
       &slots,
     );
+    let projectiles: ProjectileDefinitions =
+      ProjectileDefinitions::read(loader, &entities.list_references(|entity| entity.projectile.as_ref()));
     let weapons: WeaponDefinitions = WeaponDefinitions::read(
       loader,
       &entities.list_references(|entity| entity.weapon.as_ref()),
       &entities.list_references(|entity| entity.ammo.as_ref()),
       &entities.list_references(|entity| entity.weapon_attachment.as_ref()),
+      |entity| projectiles.get(entity).is_some(),
     );
 
     for (entity, weapon) in weapons.get_weapons() {
@@ -147,8 +150,6 @@ impl GameDefinitions {
 
     let explosions: ExplosionDefinitions =
       ExplosionDefinitions::read(loader, &entities.list_references(|entity| entity.explosion.as_ref()));
-    let projectiles: ProjectileDefinitions =
-      ProjectileDefinitions::read(loader, &entities.list_references(|entity| entity.projectile.as_ref()));
     let visuals: BTreeMap<String, CreatureVisualDefinition> = loader.read();
     let body_zones: BodyZones = BodyZones::read(loader);
     let armors: ArmorDefinitions = ArmorDefinitions::read(

@@ -90,6 +90,7 @@ armor_piercing = 0.65
 - `hit_power` is the damage of a shot, the same for every holder. What the player deals is multiplied by the game's
   `damage_dealt`.
 - `damage_type` is the damage type of a round's bullets. A round without one hurts nobody, which the load warns of.
+- A round with a `projectile` launches that entity in place of bullets ([Launchers](#launchers)).
 - What fits a weapon is not here: scopes, silencers and launchers are items in the slots of the weapon's item
   ([attachments](../xrf-game-inventory/README.md#attachments)). What they do is in [Attachments](#attachments).
 - `muzzle` is the flame, smoke and flash of a shot, at the hud's `fire_point`. Each may be left out.
@@ -109,6 +110,34 @@ armor_piercing = 0.65
   and then the sound `reload_one`.
 - An `ammo` field left out does not change the shot.
 - A weapon without ammo or a fire mode fails to load, as do an unknown ammo, hud or sound.
+
+## Launchers
+
+A launcher is a weapon whose rounds name a projectile. It has a `launch` in place of a `bullet`, and one that also takes
+rounds with bullets has both:
+
+```ini
+[weapon.wpn_rg-6]
+ammo = ammo_vog-25
+magazine_size = 6
+
+[weapon.wpn_rg-6.launch]
+speed = 32
+is_drop_compensated = true
+
+[ammo.ammo_vog-25]
+projectile = wpn_fake_missile
+```
+
+- The `projectile` is an entity that flies ([projectiles](../xrf-game-ballistics/README.md#projectiles)). How it flies,
+  looks and explodes is its own, so one launcher fires whatever rounds it takes.
+- It leaves the holder's eye along the aim at `speed`, without dispersion, and counts as a shot in all else: the rate,
+  the recoil, the wear, the jam and the sounds.
+- With `is_drop_compensated` an aimed weapon is raised by itself, so that the projectile comes down where the holder
+  looks, up to 300 m away.
+- A weapon fails to load without the `bullet` or the `launch` that one of its rounds needs, and so does a round whose
+  projectile never flies.
+- An item's [`loaded_nodes`](../xrf-game-inventory/README.md#attachments) show a rocket in the tube.
 
 ## Attachments
 
@@ -191,7 +220,8 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 - **Firing** runs at the configured rate, or at the burst rate within a burst. A shot wears the weapon by the round's
   `wear_factor` and may misfire by its condition. A jammed weapon clicks until a reload clears it.
 - **Shots:** each round leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) from the holder's eye.
-  Its power is the weapon's times the round's, and for the player also times `WeaponsContext::damage_dealt`.
+  Its power is the weapon's times the round's, and for the player also times `WeaponsContext::damage_dealt`. A round
+  with a projectile leaves as a `ProjectileLaunch`, which the game state makes an object of the level.
 - **Attributes** of the weapon are read at each shot, and its dispersion at each step.
 - **Dispersion** is the weapon's base, widened by wear, plus the holder's own share. Aiming fixes the share to
   `disp_aim`. Otherwise turning, speed, moving fast, standing, crouching and buckshot scale `disp_base`. The crosshair
@@ -214,8 +244,8 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 
 ## Not modelled
 
-Knives, grenades and the grenade launcher; what a scope changes of the view; sound delays and exclusive stops. Bullets
-and hits belong to [xrf-game-ballistics](../xrf-game-ballistics/README.md) and
+Knives, grenades and the second attack of an under-barrel launcher; what a scope changes of the view; sound delays and
+exclusive stops. Bullets and hits belong to [xrf-game-ballistics](../xrf-game-ballistics/README.md) and
 [xrf-game-health](../xrf-game-health/README.md).
 
 ## Checks

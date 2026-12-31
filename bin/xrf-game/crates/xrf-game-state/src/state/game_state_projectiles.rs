@@ -2,12 +2,12 @@ use std::time::Duration;
 
 use xrf_error::XrfResult;
 use xrf_game_ballistics::{
-  BlastTarget, Projectile, ProjectileContext, ProjectileDefinition, ProjectileStep, Projectiles,
+  BlastTarget, BulletTargets, Projectile, ProjectileContext, ProjectileDefinition, ProjectileStep, Projectiles,
 };
-use xrf_game_contract::Hit;
+use xrf_game_contract::{Hit, ProjectileLaunch, ShotAim};
 use xrf_game_loop::LoopTime;
 use xrf_game_movement::{MovementCamera, Mover};
-use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry, ObjectRelease};
+use xrf_game_objects::{EntityName, ObjectId, ObjectPlace, ObjectRegistry, ObjectRelease, ObjectVisual};
 use xrf_math::glam::Vec3;
 
 use crate::body::creature_poser::CreaturePoser;
@@ -21,6 +21,9 @@ use crate::state::game_throw_command::GameThrowCommand;
 use crate::state::game_throw_error::GameThrowError;
 
 impl GameState {
+  /// Metres within which a weapon with drop compensation finds what it is aimed at, X-Ray's of `CWeaponRG6::FireStart`.
+  const AIMED_RANGE: f32 = 300.0;
+
   /// Creates the projectile of `command` at the player's eye, flying from this tick on.
   ///
   /// It is an object like any other, so it has an id, is drawn and is saved. It exists only while its level is played.
@@ -31,11 +34,10 @@ impl GameState {
   /// [`GameThrowCommand::MAX_SPEED`], and without a player or a free id.
   pub(crate) fn throw(&mut self, command: &GameThrowCommand) -> Result<(), GameThrowError> {
     let GameThrowCommand { entity, speed } = command;
-    let definition: &ProjectileDefinition = self
-      .static_data
-      .projectiles
-      .get(entity)
-      .ok_or_else(|| GameThrowError::NoProjectile { entity: entity.clone() })?;
+
+    if self.static_data.projectiles.get(entity).is_none() {
+      return Err(GameThrowError::NoProjectile { entity: entity.clone() });
+    }
 
     if !(0.0..=GameThrowCommand::MAX_SPEED).contains(speed) {
       return Err(GameThrowError::BadSpeed { speed: *speed });
@@ -46,33 +48,105 @@ impl GameState {
     let standing: ObjectPlace = self.world.objects.get_place(owner).ok_or(GameThrowError::NoPlayer)?;
     let forward: Vec3 = eye.get_forward().normalize_or(Vec3::Z);
     let carried: Vec3 = self.get_player_mover().map_or(Vec3::ZERO, Mover::get_velocity);
-    let velocity: Vec3 = forward * *speed + carried;
     let place: ObjectPlace = ObjectPlace {
       position: eye.position,
-      direction: if definition.is_facing_flight {
-        ObjectPlace::get_pitched_facing(velocity.try_normalize().unwrap_or(forward))
-      } else {
-        ObjectPlace::get_facing(forward)
-      },
+      direction: ObjectPlace::get_facing(forward),
       ..standing
     };
-    let tick: u64 = self.progress.time.get_tick();
-    let id: ObjectId = self
-      .world
-      .objects
-      .create_in_level(entity, place)
+    let projectile: Projectile = Projectile::new(owner, forward * *speed + carried, self.progress.time.get_tick());
+
+    self
+      .create_projectile(entity, place, projectile)
       .ok_or(GameThrowError::NoFreeId)?;
 
-    // An item's definition names the visual that the projectile is drawn with.
-    self.static_data.items.fill_made(&mut self.world.objects, id);
-    self.world.objects.bring_online(id, tick);
-    self
-      .world
-      .stores
-      .projectiles
-      .insert(id, Projectile::new(owner, velocity, tick), tick);
+    Ok(())
+  }
+
+  /// Creates the projectiles that weapons launched this `tick`. They fly from it on.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the level's physics refuses the ray along which a weapon with drop compensation is aimed.
+  pub(crate) fn launch_projectiles(&mut self, tick: u64) -> XrfResult<()> {
+    let launches: Vec<ProjectileLaunch> = self.channels.launches.get().to_vec();
+
+    for launch in launches {
+      let (Some(definition), Some(standing)) = (
+        self.static_data.projectiles.get(&launch.projectile),
+        self.world.objects.get_place(launch.shooter),
+      ) else {
+        continue;
+      };
+      let forward: Vec3 = if launch.is_drop_compensated {
+        self
+          .find_aimed_offset(launch.shooter, launch.aim)?
+          .and_then(|offset| definition.find_launch_direction(offset, launch.speed))
+          .unwrap_or(launch.aim.direction)
+      } else {
+        launch.aim.direction
+      };
+      let place: ObjectPlace = ObjectPlace {
+        position: launch.aim.origin,
+        direction: ObjectPlace::get_facing(forward),
+        ..standing
+      };
+      let projectile: Projectile = Projectile::new(launch.shooter, forward * launch.speed, tick);
+
+      if self.create_projectile(&launch.projectile, place, projectile).is_none() {
+        log::warn!("No id is left for {} launched by {}", launch.projectile, launch.shooter);
+      }
+    }
 
     Ok(())
+  }
+
+  /// Returns the way along `aim` to the first level face or body it meets within [`Self::AIMED_RANGE`], the body of
+  /// `shooter` aside; `None` without one.
+  fn find_aimed_offset(&self, shooter: ObjectId, aim: ShotAim) -> XrfResult<Option<Vec3>> {
+    let line: Vec3 = aim.direction * Self::AIMED_RANGE;
+    let ground: Option<f32> = self.level.physics.cast_solid_ray(aim.origin, line)?;
+    let distance: Option<f32> = self
+      .lend_bodies()
+      .cast_ray(aim.origin, line, Some(shooter))
+      .into_iter()
+      .map(|hit| hit.distance)
+      .chain(ground)
+      .min_by(f32::total_cmp);
+
+    Ok(distance.map(|distance| aim.direction * distance))
+  }
+
+  /// Creates the object of `entity` at `place` that flies as `projectile`. Returns `None` for an entity that is no
+  /// projectile, and without a free id.
+  ///
+  /// It is drawn as the entity's projectile says, or as its item looks. One that points along its flight is
+  /// turned to it.
+  fn create_projectile(&mut self, entity: &EntityName, place: ObjectPlace, projectile: Projectile) -> Option<ObjectId> {
+    let definition: &ProjectileDefinition = self.static_data.projectiles.get(entity)?;
+    let objects: &mut ObjectRegistry = &mut self.world.objects;
+    let tick: u64 = projectile.thrown;
+    let id: ObjectId = objects.create_in_level(
+      entity,
+      ObjectPlace {
+        direction: if definition.is_facing_flight && projectile.velocity != Vec3::ZERO {
+          ObjectPlace::get_pitched_facing(projectile.velocity)
+        } else {
+          place.direction
+        },
+        ..place
+      },
+    )?;
+
+    self.static_data.items.fill_made(objects, id);
+
+    if let Some(visual) = definition.visual.as_deref().and_then(ObjectVisual::of_name) {
+      objects.set_visual(id, visual);
+    }
+
+    objects.bring_online(id, tick);
+    self.world.stores.projectiles.insert(id, projectile, tick);
+
+    Some(id)
   }
 
   /// Returns projectile `id` at `time` as the tools show it; `None` for an object that is no projectile in flight.

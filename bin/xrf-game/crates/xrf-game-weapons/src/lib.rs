@@ -39,6 +39,7 @@ pub use crate::definition::weapon_fire::WeaponFire;
 pub use crate::definition::weapon_hud_definition::WeaponHudDefinition;
 pub use crate::definition::weapon_hud_kind::WeaponHudKind;
 pub use crate::definition::weapon_hud_motions_definition::WeaponHudMotionsDefinition;
+pub use crate::definition::weapon_launch::WeaponLaunch;
 pub use crate::definition::weapon_light::WeaponLight;
 pub use crate::definition::weapon_misfire::WeaponMisfire;
 pub use crate::definition::weapon_muzzle::WeaponMuzzle;

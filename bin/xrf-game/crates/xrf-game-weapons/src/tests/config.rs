@@ -19,7 +19,7 @@ use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE, RIFLE_HUD, SHOTGUN, con
 fn firearms_rounds_and_huds_are_found_by_name() {
   let configs: WeaponConfigs = configs();
 
-  assert_eq!(configs.len(), 3);
+  assert_eq!(configs.len(), 4);
   assert_eq!(
     configs.get(&EntityName::new(SHOTGUN)).map(|it| it.magazine_size),
     Some(2)
@@ -160,6 +160,7 @@ fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
   assert_eq!(
     *configs.get_ammo(&EntityName::new(AP)),
     AmmoDefinition {
+      projectile: None,
       damage_type: Some(DefinitionReference::parse("bullet").expect("a name")),
       distance_factor: 1.2,
       dispersion_factor: 0.8,

@@ -443,3 +443,42 @@ fn a_fuse_of_no_time_or_contact_is_refused() {
     "{issues:?}"
   );
 }
+
+#[test]
+fn a_launched_round_comes_down_on_the_point_it_is_raised_for() {
+  let (definitions, _, _) = read(DEFINITIONS);
+  let find = |entity: &str, offset: Vec3, speed: f32| -> Option<Vec3> {
+    definitions
+      .get(&EntityName::new(entity))
+      .expect("a projectile")
+      .find_launch_direction(offset, speed)
+  };
+
+  for target in [Vec3::new(18.0, 0.3, 0.0), Vec3::new(9.0, 3.0, 4.0)] {
+    let direction: Vec3 = find("round", target - EYE, 20.0).expect("within reach");
+    let mut flight: Flight = Flight::throw("round", ground(), direction * 20.0);
+
+    assert!(direction.is_normalized() && direction.y > (target - EYE).normalize().y);
+    flight.run(90);
+
+    let nearest: f32 = flight
+      .path
+      .windows(2)
+      .map(|ends| {
+        let way: Vec3 = ends[1] - ends[0];
+        let share: f32 = ((target - ends[0]).dot(way) / way.length_squared()).clamp(0.0, 1.0);
+
+        target.distance(ends[0] + way * share)
+      })
+      .fold(f32::MAX, f32::min);
+
+    assert!(nearest < 0.05, "it passes {target} at {nearest} m");
+  }
+
+  assert_eq!(find("round", Vec3::X * 60.0, 20.0), None, "out of reach");
+  assert_eq!(
+    find("rocket", Vec3::X * 5.0, 20.0),
+    None,
+    "its engine makes the flight no arc"
+  );
+}

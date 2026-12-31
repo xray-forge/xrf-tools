@@ -8,6 +8,7 @@ mod explosions;
 mod facts;
 mod fixtures;
 mod items;
+mod launchers;
 mod levels;
 mod loading;
 mod loot_counts;

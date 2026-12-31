@@ -133,9 +133,9 @@ update, perceive, publish. Systems pass results to each other only through the t
 - **Hits** (`hit/`) adapt the creature crates to bullet targets and worn armour.
 - **Knockback** runs after health in resolve. It launches or knocks down creatures the hits left alive, and drops the
   dead. A queued explosion goes off at the next resolve.
-- **Projectiles** fly in resolve, before explosions and bullets. Each is an object of its level, always online there and
-  released with it, so it has an id, is drawn and is saved. Nobody takes one, stands on it or is stopped by it. A blast
-  finds those that it may set off among its targets.
+- **Projectiles** fly in resolve, before explosions and bullets, and those that weapons launched this tick are made
+  first. Each is an object of its level, always online there and released with it, so it has an id, is drawn and is
+  saved. Nobody takes one, stands on it or is stopped by it. A blast finds those that it may set off among its targets.
 - **Loose items** fall in act, between the obstacles and the falls of creatures. An item starts to fall when a transfer
   leaves it with no holder, whoever dropped it, so a script's drop falls too.
 - **Staggers** step after knockback. A fallen or staggering creature does not move, shoot or use.

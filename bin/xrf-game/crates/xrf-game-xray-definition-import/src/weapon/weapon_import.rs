@@ -15,6 +15,7 @@ use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
 use crate::sound::sound_definition_import::SoundDefinitionImport;
 use crate::weapon::firearm_class::FirearmClass;
+use crate::weapon::launched_projectiles::LaunchedProjectiles;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
 use crate::weapon::weapon_sight_import::WeaponSightImport;
 use crate::weapon::weapon_sound_import::WeaponSoundImport;
@@ -38,6 +39,16 @@ impl WeaponImport<'_> {
   /// File for firearms, under a tree's `definitions`.
   const PATH: &'static str = "weapons/firearms.ltx";
 
+  /// Keys of a firearm's bullets.
+  const BULLET_KEYS: [&'static str; 6] = [
+    "bullet_speed",
+    "fire_distance",
+    "hit_power",
+    "hit_impulse",
+    "ap_modifier",
+    "hit_probability_gd_novice",
+  ];
+
   /// Rate used when a section's is missing or not above 0, in rounds a minute.
   const FALLBACK_RATE: f32 = 600.0;
 
@@ -47,12 +58,13 @@ impl WeaponImport<'_> {
   /// Vertical first-person field of view at a share of one, in degrees.
   const LENS_DEGREES: f32 = 83.0;
 
-  /// Reads every firearm of `items`, whose attachments are in `mounts`, returning their hud sections, each with the
-  /// class of its firearm, and the file, and adds each to `references`.
+  /// Reads every firearm of `items`, whose attachments are in `mounts` and whose rounds launch `projectiles`, returning
+  /// their hud sections, each with the class of its firearm, and the file, and adds each to `references`.
   pub(crate) fn read_all(
     config: &ConfigReader<'_>,
     items: &ObjectSections<'_>,
     mounts: &WeaponMountImport,
+    projectiles: &LaunchedProjectiles,
     references: &mut ImportedReferences,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> (BTreeMap<String, FirearmClass>, DefinitionText) {
@@ -88,7 +100,7 @@ impl WeaponImport<'_> {
         sounds: &mut references.sounds,
         notes,
       }
-      .read(config, items, &mut huds);
+      .read(config, items, projectiles, &mut huds);
 
       references.add(definition_name, "weapon", definition_name);
       text.push(definition_name, &weapon);
@@ -102,19 +114,36 @@ impl WeaponImport<'_> {
     mut self,
     config: &ConfigReader<'_>,
     items: &ObjectSections<'_>,
+    projectiles: &LaunchedProjectiles,
     huds: &mut BTreeMap<String, FirearmClass>,
   ) -> WrittenDefinition {
     self
       .weapon
       .write("is_suppressed", self.silencer == Some(WeaponAddonStatus::Permanent));
-    self.write_ammo(items);
+    let rounds: Vec<&str> = self.write_ammo(items);
+    let launching: usize = rounds.iter().filter(|round| projectiles.find(round).is_some()).count();
+
     self.write_magazine_size();
     self.write_hud(config, huds);
     self.weapon.start_part("fire");
     self.write_fire();
     self.write_reload();
-    self.weapon.start_part("bullet");
-    self.write_bullet();
+
+    if launching == 0 || launching < rounds.len() {
+      self.weapon.start_part("bullet");
+      self.write_bullet();
+    } else {
+      self.section.skip(&Self::BULLET_KEYS);
+    }
+
+    if launching > 0 {
+      self.weapon.start_part("launch");
+      self.write_required("speed", "launch_speed", 0.0);
+      self
+        .weapon
+        .write("is_drop_compensated", self.class == FirearmClass::GrenadeLauncher);
+    }
+
     self.weapon.start_part("dispersion");
     self.write_required("base", "fire_dispersion_base", 0.0);
     self.write_optional("worn_factor", "fire_dispersion_condition_factor", 0.0);
@@ -153,6 +182,12 @@ impl WeaponImport<'_> {
       WeaponSightImport {
         section: self.section,
         is_scope: self.scope == Some(WeaponAddonStatus::Permanent),
+        // `CWeaponRPG7::Load` gives its built-in scope a key of its own.
+        key: if self.class == FirearmClass::RocketLauncher {
+          "max_zoom_factor"
+        } else {
+          WeaponSightImport::KEY
+        },
       }
       .write(&mut self.weapon, self.notes);
     }
@@ -272,9 +307,9 @@ impl WeaponImport<'_> {
     }
   }
 
-  /// Writes the ammo the weapon takes, leaving out undefined ammo with a note.
-  fn write_ammo(&mut self, items: &ObjectSections<'_>) {
-    let mut taken: Vec<&str> = Vec::new();
+  /// Writes the ammo the weapon takes, leaving out undefined ammo with a note, and returns it.
+  fn write_ammo<'b>(&mut self, items: &'b ObjectSections<'_>) -> Vec<&'b str> {
+    let mut taken: Vec<&'b str> = Vec::new();
     let sections = self
       .section
       .get("ammo_class")
@@ -300,6 +335,8 @@ impl WeaponImport<'_> {
     } else {
       self.weapon.write("ammo", taken.join(", "));
     }
+
+    taken
   }
 
   fn write_magazine_size(&mut self) {

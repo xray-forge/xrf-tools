@@ -26,6 +26,7 @@ mod game_items_inside;
 mod game_knockback;
 mod game_knockdown;
 mod game_launch;
+mod game_launchers;
 mod game_look;
 mod game_models;
 mod game_patrol;

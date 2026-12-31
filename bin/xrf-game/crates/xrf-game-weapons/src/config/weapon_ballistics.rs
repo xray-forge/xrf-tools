@@ -50,19 +50,28 @@ impl WeaponBallistics {
   /// Default crosshair inertion, X-Ray's `CFireDispertionController::default_inertion`.
   pub const DEFAULT_CROSSHAIR_INERTION: f32 = 5.91;
 
-  /// Creates the ballistics of a weapon from its bullet and dispersion definitions.
-  pub fn of_definition(bullet: &WeaponBullet, dispersion: &WeaponDispersionDefinition) -> Self {
-    Self {
+  /// Creates the ballistics of a weapon from its bullet and dispersion definitions. One without bullets has zeros for
+  /// them.
+  pub fn of_definition(bullet: Option<&WeaponBullet>, dispersion: &WeaponDispersionDefinition) -> Self {
+    let ballistics: Self = Self {
       dispersion_base: dispersion.base.to_radians(),
       dispersion_condition_factor: dispersion.worn_factor,
-      hit_power: bullet.hit_power,
-      hit_impulse: bullet.impulse,
-      fire_distance: bullet.distance,
-      bullet_speed: bullet.speed,
       crosshair_inertion: dispersion.crosshair_time,
-      armor_piercing_factor: bullet.armor_piercing_factor,
-      hit_probability: bullet.hit_probability,
       holder_factors: dispersion.holder.clone(),
+      ..Self::default()
+    };
+
+    match bullet {
+      Some(bullet) => Self {
+        hit_power: bullet.hit_power,
+        hit_impulse: bullet.impulse,
+        fire_distance: bullet.distance,
+        bullet_speed: bullet.speed,
+        armor_piercing_factor: bullet.armor_piercing_factor,
+        hit_probability: bullet.hit_probability,
+        ..ballistics
+      },
+      None => ballistics,
     }
   }
 }

@@ -4,7 +4,9 @@ use xrf_game_attributes::ModifierOperation;
 use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameHandFrame, GameWeaponModel};
-use xrf_game_weapons::{ActiveSight, WeaponAction, WeaponMotionPlay, WeaponSight, WeaponSightZoom, WeaponState};
+use xrf_game_weapons::{
+  ActiveSight, WeaponAction, WeaponLaunch, WeaponMotionPlay, WeaponSight, WeaponSightZoom, WeaponState,
+};
 
 use crate::read::inspect::game_inspect_modifier::GameInspectModifier;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
@@ -45,6 +47,13 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
     hand,
     weapon: fixture_states::loaded_rifle(Some(-1)),
     recoil: (0.5_f32.to_radians(), (-0.25_f32).to_radians()),
+    launch: Some((
+      EntityName::new("vog"),
+      WeaponLaunch {
+        speed: 32.0,
+        is_drop_compensated: true,
+      },
+    )),
     is_suppressed: true,
     sight_entity: Some(EntityName::new("scope")),
     attributes: vec![
@@ -83,6 +92,7 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
       "motion reload at 0 rounds, 300 of 2500 ms",
       "rounds 27/30, carried 90, fire mode A",
       "ammo ammo_5_45x39_fmj",
+      "launches vog at 32 m/s, raised for its drop while aimed",
       "dispersion 1.50 degrees",
       "sight x4.00 of x2.00 to x8.00 in 2 steps, scope (item 9)",
       "weapon_hit_power 0.440, from 0.500 by ×0.8 of 12 silencer, +0 ×1.1 of timed effects",
@@ -101,6 +111,7 @@ fn says_no_motion_or_ammo_and_leaves_out_a_fire_mode_that_no_definition_tells() 
       ..fixture_states::loaded_rifle(None)
     },
     recoil: (0.0, 0.0),
+    launch: None,
     is_suppressed: false,
     sight_entity: None,
     attributes: Vec::new(),

@@ -1,5 +1,5 @@
 use xrf_game_attributes::{AttributeRegistry, CreatureAttributes};
-use xrf_game_contract::{Shot, ViewState};
+use xrf_game_contract::{ProjectileLaunch, Shot, ViewState};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{RandomStreams, RowMut};
 
@@ -22,6 +22,7 @@ pub(crate) struct HolderContext<'a> {
   pub(crate) view: Option<RowMut<'a, ViewState>>,
   pub(crate) events: &'a mut Vec<WeaponEvent>,
   pub(crate) shots: &'a mut Vec<Shot>,
+  pub(crate) launches: &'a mut Vec<ProjectileLaunch>,
 }
 
 impl HolderContext<'_> {

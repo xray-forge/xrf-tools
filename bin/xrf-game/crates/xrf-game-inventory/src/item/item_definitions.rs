@@ -23,7 +23,8 @@ pub struct ItemDefinitions {
   /// Modifiers of each item that has any on its wearer, with the attributes found.
   #[serde(skip)]
   worn_modifiers: HashMap<EntityName, Vec<AttributeModifier>>,
-  /// Look of each item with nothing fitted to it, for those whose model can hide anything or hold others.
+  /// Look of each item with nothing fitted to it and no round loaded, for those whose model can hide anything or hold
+  /// others.
   #[serde(skip)]
   bare_appearances: HashMap<EntityName, Arc<ItemAppearance>>,
   /// Ammo of each weapon. A new weapon takes the first.
@@ -54,10 +55,10 @@ impl ItemDefinitions {
         .collect(),
       bare_appearances: items
         .iter()
-        .filter(|(_, item)| !item.hidden_nodes.is_empty() || !item.mounts.is_empty())
+        .filter(|(_, item)| !item.hidden_nodes.is_empty() || !item.loaded_nodes.is_empty() || !item.mounts.is_empty())
         .map(|(entity, item)| {
           let appearance: ItemAppearance = ItemAppearance {
-            hidden_nodes: item.list_hidden_nodes(|_| false),
+            hidden_nodes: item.list_hidden_nodes(false, |_| false),
             attachments: Vec::new(),
           };
 
@@ -254,8 +255,8 @@ impl ItemDefinitions {
     self.bare_appearances.contains_key(entity)
   }
 
-  /// Returns the look of an item of `entity` with nothing fitted to it, or `None` for one whose model always looks the
-  /// same.
+  /// Returns the look of an item of `entity` with nothing fitted to it and no round loaded, or `None` for one whose
+  /// model always looks the same.
   pub(crate) fn get_bare_appearance(&self, entity: &EntityName) -> Option<&Arc<ItemAppearance>> {
     self.bare_appearances.get(entity)
   }

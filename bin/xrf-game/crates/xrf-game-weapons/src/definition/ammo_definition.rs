@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_game_contract::DamageTypeKind;
+use xrf_game_contract::{DamageTypeKind, EntityKind};
 use xrf_game_definition::{Definition, DefinitionReference};
 
 use crate::definition::ammo_kind::AmmoKind;
@@ -8,6 +8,8 @@ use crate::definition::ammo_kind::AmmoKind;
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = AmmoKind)]
 pub struct AmmoDefinition {
+  /// Entity of the projectile that the round launches in place of bullets, which then has its own flight and explosion.
+  pub projectile: Option<DefinitionReference<EntityKind>>,
   /// Damage type of its bullets; without it, they hurt nobody.
   pub damage_type: Option<DefinitionReference<DamageTypeKind>>,
   /// Factor on the flight distance.
@@ -49,6 +51,7 @@ impl Default for AmmoDefinition {
   /// Creates a round that changes nothing, the same as a definition without fields.
   fn default() -> Self {
     Self {
+      projectile: None,
       damage_type: None,
       distance_factor: 1.0,
       dispersion_factor: 1.0,

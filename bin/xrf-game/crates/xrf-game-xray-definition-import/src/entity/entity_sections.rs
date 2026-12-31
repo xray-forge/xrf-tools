@@ -7,6 +7,7 @@ use crate::entity::entity_file::EntityFile;
 use crate::entity::entity_section::EntitySection;
 use crate::import::config_reader::ConfigReader;
 use crate::import::definition_import_note::DefinitionImportNote;
+use crate::weapon::launched_projectiles::LaunchedProjectiles;
 
 /// Sections of `system.ltx` that give an entity, in the config's order.
 #[derive(Clone, Debug)]
@@ -72,10 +73,21 @@ impl<'a> EntitySections<'a> {
       .map(|index| &self.sections[*index])
   }
 
-  /// Returns the class of `section`; `None` without one or for one that makes no object in A-Life.
-  fn read_class(section: &Section) -> Option<AlifeClass> {
-    let class: AlifeClass = AlifeClass::from_cls_id(&ClsId::from_class_name(section.get("class")?.trim())?);
+  /// Returns whether a section of `class` among these is a launcher's projectile. X-Ray creates it only as it is
+  /// launched, so it alone is here without a class in A-Life.
+  pub(crate) const fn is_projectile(class: &AlifeClass) -> bool {
+    matches!(class, AlifeClass::Unknown)
+  }
 
-    (!matches!(class, AlifeClass::Unknown | AlifeClass::CseAlifeTrader)).then_some(class)
+  /// Returns the class of `section`; `None` without one or for one that makes no object of the game.
+  fn read_class(section: &Section) -> Option<AlifeClass> {
+    let class_id: ClsId = ClsId::from_class_name(section.get("class")?.trim())?;
+    let class: AlifeClass = AlifeClass::from_cls_id(&class_id);
+
+    match class {
+      AlifeClass::CseAlifeTrader => None,
+      AlifeClass::Unknown => LaunchedProjectiles::is_projectile(&class_id).then_some(class),
+      _ => Some(class),
+    }
   }
 }

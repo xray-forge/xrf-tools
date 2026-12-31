@@ -1,6 +1,6 @@
 use xrf_game_objects::EntityName;
 use xrf_game_state::{GameHandFrame, GameWeaponModel};
-use xrf_game_weapons::{ActiveSight, WeaponMotionPlay, WeaponSight};
+use xrf_game_weapons::{ActiveSight, WeaponLaunch, WeaponMotionPlay, WeaponSight};
 
 use crate::read::weapon::game_weapon_attribute_reading::GameWeaponAttributeReading;
 
@@ -11,6 +11,8 @@ pub struct GameWeaponReport {
   pub(crate) weapon: GameWeaponModel,
   /// Vertical and horizontal recoil of the view in radians, zero when none plays.
   pub(crate) recoil: (f32, f32),
+  /// Entity that its loaded round launches, with the launch; `None` for one that fires bullets.
+  pub(crate) launch: Option<(EntityName, WeaponLaunch)>,
   /// Whether its shots are suppressed.
   pub(crate) is_suppressed: bool,
   /// Entity of the scope that its sight belongs to; `None` for its own.
@@ -30,7 +32,7 @@ impl GameWeaponReport {
     }
   }
 
-  /// Describes the firearm: its state, motion, rounds, ammo, dispersion, attributes and any recoil.
+  /// Describes the firearm: its state, motion, rounds, ammo, any launch, dispersion, attributes and any recoil.
   pub(crate) fn describe(&self) -> Vec<String> {
     let GameHandFrame {
       hand,
@@ -80,10 +82,21 @@ impl GameWeaponReport {
         ))
       ),
       format!("ammo {}", weapon.ammo.as_ref().map_or("none", EntityName::as_str)),
-      format!("dispersion {:.2} degrees", dispersion.to_degrees()),
     ]
     .into();
 
+    lines.extend(self.launch.as_ref().map(|(projectile, launch)| {
+      format!(
+        "launches {projectile} at {} m/s{}",
+        launch.speed,
+        if launch.is_drop_compensated {
+          ", raised for its drop while aimed"
+        } else {
+          ""
+        }
+      )
+    }));
+    lines.push(format!("dispersion {:.2} degrees", dispersion.to_degrees()));
     lines.extend(sight.as_ref().map(|sight| self.describe_sight(sight)));
     lines.extend(self.attributes.iter().map(GameWeaponAttributeReading::describe));
 

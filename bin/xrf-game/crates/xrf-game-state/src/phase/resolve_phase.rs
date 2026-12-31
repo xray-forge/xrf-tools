@@ -34,7 +34,10 @@ impl GameState {
     let phase: ResolvePhase = ResolvePhase { _private: () };
 
     match system {
-      ResolveSystem::Projectiles => self.step_projectiles(time)?,
+      ResolveSystem::Projectiles => {
+        self.launch_projectiles(time.tick)?;
+        self.step_projectiles(time)?;
+      }
       ResolveSystem::Ballistics => {
         let blast_targets: Vec<BlastTarget> = self.find_blast_targets();
 

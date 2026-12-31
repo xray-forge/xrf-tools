@@ -45,6 +45,7 @@ use crate::sound::sound_definition_import::SoundDefinitionImport;
 use crate::sound::sound_import::SoundImport;
 use crate::visual::creature_visual_import::CreatureVisualImport;
 use crate::weapon::ammo_import::AmmoImport;
+use crate::weapon::launched_projectiles::LaunchedProjectiles;
 use crate::weapon::projectile_import::ProjectileImport;
 use crate::weapon::weapon_attachment_import::WeaponAttachmentImport;
 use crate::weapon::weapon_hud_import::WeaponHudImport;
@@ -109,8 +110,10 @@ impl XrayDefinitionImport {
       &mut notes,
     );
     let armor: DefinitionText = ArmorImport::read_all(&reader, &items, &mut references, &mut notes);
-    let ammo: DefinitionText = AmmoImport::read_all(&items, &mut references);
-    let (hud_names, firearms) = WeaponImport::read_all(&reader, &items, &mounts, &mut references, &mut notes);
+    let projectiles: LaunchedProjectiles = LaunchedProjectiles::read(&reader, &items, &mut notes);
+    let ammo: DefinitionText = AmmoImport::read_all(&items, &projectiles, &mut references);
+    let (hud_names, firearms) =
+      WeaponImport::read_all(&reader, &items, &mounts, &projectiles, &mut references, &mut notes);
     let huds: DefinitionText = WeaponHudImport::read_all(&reader, &hud_names, &mut notes);
 
     let attachments: DefinitionText = WeaponAttachmentImport::read_all(&items, &mounts, &mut references, &mut notes);

@@ -1,6 +1,6 @@
 use xrf_collections::BTreeMap;
 use xrf_game_contract::EntityReferences;
-use xrf_game_definition::{DefinitionLoader, DefinitionType};
+use xrf_game_definition::{DefinitionLoader, DefinitionReference, DefinitionType};
 use xrf_game_objects::EntityName;
 
 use crate::definition::ammo_definition::AmmoDefinition;
@@ -26,13 +26,17 @@ impl WeaponDefinitions {
   /// Reads every weapon, round, attachment and hud of `loader`, by the entities that refer to them in
   /// `weapon_references`, `ammo_references` and `attachment_references`.
   ///
-  /// Reports a failure for each weapon that takes no ammo or an entity without rounds, has no fire mode, or closes
-  /// after one round though it is filled at once.
+  /// `is_projectile` returns whether an entity flies when it is launched.
+  ///
+  /// Reports a failure for each weapon that takes no ammo or an entity without rounds, lacks what one of its rounds
+  /// needs to leave, has no fire mode, or closes after one round though it is filled at once, and for each round whose
+  /// projectile does not fly.
   pub fn read(
     loader: &mut DefinitionLoader,
     weapon_references: &EntityReferences<WeaponDefinitionKind>,
     ammo_references: &EntityReferences<AmmoKind>,
     attachment_references: &EntityReferences<WeaponAttachmentKind>,
+    is_projectile: impl Fn(&EntityName) -> bool,
   ) -> Self {
     let weapons: BTreeMap<String, WeaponDefinition> = loader.read::<WeaponDefinition>();
     let named_ammo: BTreeMap<String, AmmoDefinition> = loader.read::<AmmoDefinition>();
@@ -51,6 +55,8 @@ impl WeaponDefinitions {
           loader.push_failure::<WeaponDefinition>(name, "ammo", format!("names '{entity}', an entity without rounds"));
         }
       }
+
+      Self::check_delivery(loader, name, weapon, &ammo);
 
       if weapon.fire.modes.is_empty() {
         loader.push_failure::<WeaponDefinition>(
@@ -71,9 +77,24 @@ impl WeaponDefinitions {
 
     for name in named_ammo
       .iter()
-      .filter_map(|(name, ammo)| ammo.damage_type.is_none().then_some(name))
+      .filter_map(|(name, ammo)| (ammo.damage_type.is_none() && ammo.projectile.is_none()).then_some(name))
     {
       loader.push_warning::<AmmoDefinition>(name, "names no damage type, so its bullets hurt nobody");
+    }
+
+    for (name, projectile) in named_ammo
+      .iter()
+      .filter_map(|(name, ammo)| Some((name, ammo.projectile.as_ref()?)))
+    {
+      let entity: EntityName = EntityName::new(projectile.get_name());
+
+      if loader.is_declared(projectile) && !is_projectile(&entity) {
+        loader.push_failure::<AmmoDefinition>(
+          name,
+          "projectile",
+          format!("names '{entity}', an entity that never flies"),
+        );
+      }
     }
 
     for (name, weapon) in &weapons {
@@ -109,6 +130,39 @@ impl WeaponDefinitions {
       ammo,
       attachments: attachment_references.key_by_entity(&attachments),
       huds: loader.read::<WeaponHudDefinition>(),
+    }
+  }
+
+  /// Reports a failure where the `weapon` named `name` has no `bullet` for a round of `ammo` that fires bullets, or no
+  /// `launch` for one that names a projectile.
+  fn check_delivery(
+    loader: &mut DefinitionLoader,
+    name: &str,
+    weapon: &WeaponDefinition,
+    ammo: &BTreeMap<EntityName, AmmoDefinition>,
+  ) {
+    let find_round = |is_launched: bool| -> Option<&str> {
+      weapon.ammo.iter().map(DefinitionReference::get_name).find(|round| {
+        ammo
+          .get(&EntityName::new(round))
+          .is_some_and(|ammo| ammo.projectile.is_some() == is_launched)
+      })
+    };
+
+    if weapon.bullet.is_none()
+      && let Some(round) = find_round(false)
+    {
+      loader.push_failure::<WeaponDefinition>(name, "bullet", format!("is missing, and '{round}' fires bullets"));
+    }
+
+    if weapon.launch.is_none()
+      && let Some(round) = find_round(true)
+    {
+      loader.push_failure::<WeaponDefinition>(
+        name,
+        "launch",
+        format!("is missing, and '{round}' launches a projectile"),
+      );
     }
   }
 

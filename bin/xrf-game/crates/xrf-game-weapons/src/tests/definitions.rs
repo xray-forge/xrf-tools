@@ -75,3 +75,34 @@ fn refuses_a_hud_and_a_sound_that_nothing_defines() {
     ]
   );
 }
+
+#[test]
+fn refuses_a_weapon_that_lacks_what_its_rounds_need_to_leave_and_a_projectile_that_never_flies() {
+  let line = |text: &str| -> usize {
+    let before: &str = DEFINITIONS.split(text).next().expect("the text before");
+
+    before.lines().count() + 1
+  };
+
+  assert_eq!(
+    change("launch.speed = 32\nlaunch.is_drop_compensated = true\n", ""),
+    [format!(
+      "weapons.ltx:{}: failure: [weapon.wpn_rg6] launch: is missing, and 'ammo_vog' launches a projectile",
+      line("[weapon.wpn_rg6]")
+    )]
+  );
+  assert_eq!(
+    change("ammo = ammo_vog\n", "ammo = ammo_vog, ammo_5_45x39_fmj\n"),
+    [format!(
+      "weapons.ltx:{}: failure: [weapon.wpn_rg6] bullet: is missing, and 'ammo_5_45x39_fmj' fires bullets",
+      line("[weapon.wpn_rg6]")
+    )]
+  );
+  assert_eq!(
+    change("projectile = vog", "projectile = wpn_ak74"),
+    [format!(
+      "weapons.ltx:{}: failure: [ammo.ammo_vog] projectile: names 'wpn_ak74', an entity that never flies",
+      line("projectile = vog")
+    )]
+  );
+}

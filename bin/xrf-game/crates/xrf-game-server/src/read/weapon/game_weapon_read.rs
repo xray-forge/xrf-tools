@@ -1,9 +1,9 @@
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::{LoopModelRead, LoopStepper};
-use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_game_state::{GameHandFrame, GameState, GameWeaponModelRead};
-use xrf_game_weapons::{WeaponConfig, WeaponConfigs, WeaponHolder, WeaponModifiers, Weapons};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
+use xrf_game_state::{GameHandFrame, GameState, GameWeaponModel, GameWeaponModelRead};
+use xrf_game_weapons::{WeaponConfig, WeaponConfigs, WeaponHolder, WeaponLaunch, WeaponModifiers, Weapons};
 
 use crate::read::game_read::GameRead;
 use crate::read::weapon::game_weapon_attribute_reading::GameWeaponAttributeReading;
@@ -35,7 +35,15 @@ impl GameRead for GameWeaponRead {
     };
     let fitted: Vec<ObjectId> = inventory.list_fitted(objects, hand.hand.item);
 
+    let weapon: GameWeaponModel = GameWeaponModelRead.build(state)?;
+    let launch: Option<(EntityName, WeaponLaunch)> = weapon.ammo.as_ref().and_then(|ammo| {
+      let projectile: EntityName = EntityName::new(configs.get_ammo(ammo).projectile.as_ref()?.get_name());
+
+      Some((projectile, config.launch?))
+    });
+
     Some(GameWeaponReport {
+      launch,
       is_suppressed: Weapons::is_suppressed(configs, config, objects, &fitted),
       attributes: GameWeaponAttributeReading::list(&modifiers, config, hand.hand.is_aiming),
       recoil: holder
@@ -47,7 +55,7 @@ impl GameRead for GameWeaponRead {
         .as_ref()
         .and_then(|sight| objects.get_entity(sight.item?))
         .cloned(),
-      weapon: GameWeaponModelRead.build(state)?,
+      weapon,
       hand,
     })
   }

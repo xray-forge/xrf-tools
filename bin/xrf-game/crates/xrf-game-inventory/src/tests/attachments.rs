@@ -3,7 +3,9 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
-use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectLifecycle, ObjectRegistry, ObjectVisual};
+use xrf_game_objects::{
+  EntityName, ObjectCreature, ObjectId, ObjectLifecycle, ObjectRegistry, ObjectVisual, ObjectWeapon,
+};
 
 use crate::inventory::inventory_command::InventoryCommand;
 use crate::inventory::inventory_refusal::InventoryRefusal;
@@ -258,4 +260,62 @@ fn a_load_fits_a_gun_to_the_places_it_has_now() {
     Some(&EntityName::new(SCOPE)),
     "nothing is lost"
   );
+}
+
+#[test]
+fn a_launcher_shows_its_rocket_only_with_a_round_loaded() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: TestInventory = armed(None);
+  let gun: ObjectId = item(&mut registry, RIFLE);
+
+  inventory.edit_item(RIFLE, |rifle| {
+    rifle.hidden_nodes = Vec::new();
+    rifle.mounts = Vec::new();
+    rifle.loaded_nodes = vec![String::from("rocket")];
+  });
+
+  let find = |registry: &ObjectRegistry, is_loading: bool| -> Vec<Arc<str>> {
+    let appearance: Option<Arc<ItemAppearance>> = if is_loading {
+      inventory.get().find_appearance_loaded(registry, gun, true)
+    } else {
+      inventory.get().find_appearance(registry, gun)
+    };
+
+    appearance
+      .expect("a launcher that looks different")
+      .hidden_nodes
+      .clone()
+  };
+
+  for (rounds, hidden) in [(0, &["rocket"][..]), (1, &[])] {
+    registry.set_weapon(gun, ObjectWeapon { rounds, ammo_type: 0 });
+    assert_eq!(find(&registry, false), list(hidden));
+    assert_eq!(find(&registry, true), list(&[]), "in the hands of who is loading it");
+  }
+}
+
+#[test]
+fn a_loaded_gun_that_shows_no_round_keeps_the_one_look_of_its_kind() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let inventory: TestInventory = armed(None);
+  let gun: ObjectId = item(&mut registry, RIFLE);
+  let empty: Arc<ItemAppearance> = inventory
+    .get()
+    .find_appearance(&registry, gun)
+    .expect("a gun with mounts");
+
+  registry.set_weapon(
+    gun,
+    ObjectWeapon {
+      rounds: 1,
+      ammo_type: 0,
+    },
+  );
+
+  let loaded: Arc<ItemAppearance> = inventory
+    .get()
+    .find_appearance(&registry, gun)
+    .expect("a gun with mounts");
+
+  assert!(Arc::ptr_eq(&empty, &loaded), "made once, whatever is loaded");
 }

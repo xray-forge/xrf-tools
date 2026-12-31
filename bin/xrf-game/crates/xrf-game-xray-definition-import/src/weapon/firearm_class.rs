@@ -13,6 +13,10 @@ pub(crate) enum FirearmClass {
   Shotgun,
   /// Fires and loads as a shotgun, with motions for the barrels loaded: `CWeaponBM16`.
   DoubleBarrel,
+  /// Fires and loads as a shotgun, and launches its rounds, raised for their drop while it is aimed: `CWeaponRG6`.
+  GrenadeLauncher,
+  /// Fires as a pistol, and launches a rocket that its model shows while it is loaded: `CWeaponRPG7`.
+  RocketLauncher,
 }
 
 impl FirearmClass {
@@ -27,25 +31,33 @@ impl FirearmClass {
     }
   }
 
-  /// Returns the firearm class of `class`, or `None` for knives, binoculars, launchers and every other class that is no
-  /// supported firearm.
+  /// Returns the firearm class of `class`, or `None` for knives, binoculars and every other class that is no supported
+  /// firearm.
   pub(crate) const fn of_cls_id(class: &ClsId) -> Option<Self> {
     match class {
       ClsId::WpAk74 | ClsId::WpLR300 | ClsId::WpVAL | ClsId::WpGroza => Some(Self::Magazined),
       ClsId::WpPM | ClsId::WpHPSA | ClsId::WpSVD | ClsId::WpSVU => Some(Self::Pistol),
       ClsId::WpAshTG => Some(Self::AutomaticShotgun),
       ClsId::WpBM16 => Some(Self::DoubleBarrel),
+      ClsId::WpRG6 => Some(Self::GrenadeLauncher),
+      ClsId::WpRPG7 => Some(Self::RocketLauncher),
       _ => None,
     }
   }
 
   /// Returns whether the class fires one round a pull, whatever its section says.
   pub(crate) const fn is_single_shot(self) -> bool {
-    matches!(self, Self::Pistol | Self::Shotgun | Self::DoubleBarrel)
+    matches!(
+      self,
+      Self::Pistol | Self::Shotgun | Self::DoubleBarrel | Self::GrenadeLauncher | Self::RocketLauncher
+    )
   }
 
   /// Returns whether the class reads `tri_state_reload`.
   pub(crate) const fn may_load_by_round(self) -> bool {
-    matches!(self, Self::AutomaticShotgun | Self::Shotgun | Self::DoubleBarrel)
+    matches!(
+      self,
+      Self::AutomaticShotgun | Self::Shotgun | Self::DoubleBarrel | Self::GrenadeLauncher
+    )
   }
 }

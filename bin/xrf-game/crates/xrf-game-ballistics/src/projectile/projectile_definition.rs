@@ -1,5 +1,7 @@
 use serde::Serialize;
 use xrf_game_definition::Definition;
+use xrf_math::glam::Vec3;
+use xrf_physics::PhysicsWorld;
 
 use crate::projectile::projectile_engine::ProjectileEngine;
 use crate::projectile::projectile_fuse::ProjectileFuse;
@@ -10,6 +12,8 @@ use crate::projectile::projectile_kind::ProjectileKind;
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
 #[definition(kind = ProjectileKind)]
 pub struct ProjectileDefinition {
+  /// Model it flies as, under `models` or X-Ray's `meshes`. Without it, it flies as its item looks.
+  pub visual: Option<String>,
   /// Radius of the ball it collides as.
   #[field(above = 0, max = 2, unit = "metres")]
   pub radius: f32,
@@ -35,4 +39,31 @@ pub struct ProjectileDefinition {
   pub fuse: ProjectileFuse,
   /// Engine that drives it; without it, it flies by its throw alone.
   pub engine: Option<ProjectileEngine>,
+}
+
+impl ProjectileDefinition {
+  /// Returns the unit direction in which it leaves at `speed` metres a second to pass through `offset` from its start,
+  /// by the lower of the two arcs that do.
+  ///
+  /// Returns `None` for a point out of its reach, and with an engine, whose flight is no arc.
+  pub fn find_launch_direction(&self, offset: Vec3, speed: f32) -> Option<Vec3> {
+    if self.engine.is_some() {
+      return None;
+    }
+
+    // Where `offset = velocity * t + gravity * t^2 / 2` and the velocity is as long as the speed, `t^2` solves
+    // `|gravity|^2 / 4 * (t^2)^2 - (offset . gravity + speed^2) * t^2 + |offset|^2 = 0`.
+    let gravity: Vec3 = PhysicsWorld::GRAVITY * self.gravity_scale;
+    let middle: f32 = offset.dot(gravity) + speed * speed;
+    let inner: f32 = middle * middle - gravity.length_squared() * offset.length_squared();
+
+    if middle <= 0.0 || inner < 0.0 {
+      return None;
+    }
+
+    // The smaller root, in the form that also holds without gravity.
+    let time: f32 = (2.0 * offset.length_squared() / (middle + inner.sqrt())).sqrt();
+
+    (offset / time - gravity * (0.5 * time)).try_normalize()
+  }
 }

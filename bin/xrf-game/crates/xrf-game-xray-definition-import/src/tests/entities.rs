@@ -91,6 +91,10 @@ fn writes_a_squad_a_prop_and_a_place_by_their_class() {
 #[test]
 fn writes_every_place_even_one_with_nothing_to_say_and_leaves_out_what_makes_no_object() {
   assert_eq!(
+    import("entities/projectiles.ltx"),
+    "[entity.wpn_fake_missile]\nprojectile = wpn_fake_missile\n"
+  );
+  assert_eq!(
     import("entities/zones.ltx"),
     "[entity.space_restrictor]\nalife.switching = always_online\n\n\
      [entity.smart_terrain]\nis_smart_terrain = true\nalife.switching = always_online\nalife.schedule = smart_terrain\n\n\

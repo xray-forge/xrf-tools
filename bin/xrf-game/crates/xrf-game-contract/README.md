@@ -87,6 +87,8 @@ crate never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xr
   - the dispersion its pellets draw from;
   - each pellet's speed, power, impulse, range and piercing, with the round's factors applied;
   - the weapon's chance to hit the player from far away.
+- `ProjectileLaunch` is a projectile leaving a launcher: who holds it, the projectile's entity, the aim, the speed, and
+  whether it is raised for its drop.
 - `Hit` is damage a creature takes, as the X-Ray `SHit`. It names the target, the object that caused it, the weapon if
   any, the bone hit (none when no bone), the damage type, the power, the armour piercing, and the direction and impulse
   it pushes with.

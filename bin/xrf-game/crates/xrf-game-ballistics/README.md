@@ -122,6 +122,7 @@ detonation_power = 200
 time = 2.5
 ```
 
+- An entity with an item flies as its item looks. `visual` gives any other its model, such as a launcher's rocket.
 - It flies as a ball swept through the level, obstacles and creatures' bodies, not as a body of the physics engine as in
   X-Ray. Its row and its object's place are all a save needs, and a replay flies it the same.
 - It bounces by `bounciness` and slows along a surface by `friction`. It comes to rest on ground that is not too steep,
@@ -132,6 +133,8 @@ time = 2.5
 - An `engine` burns for its `time` from the throw: it accelerates the projectile along its flight and lifts it against
   gravity. From a standstill it pushes where the projectile points. With `is_facing_flight` it points along its flight
   and `spin` rolls it; otherwise `spin` tumbles it.
+- `ProjectileDefinition::find_launch_direction` gives the direction in which it leaves to pass through a point, by the
+  lower of the two arcs that do. One with an engine flies no arc and has none.
 - A blast's hit of `detonation_power` or more sets it off at the next step, credited to whoever set off the blast.
 - One that leaves the level's bounds (open above) or the physics world goes without exploding.
 

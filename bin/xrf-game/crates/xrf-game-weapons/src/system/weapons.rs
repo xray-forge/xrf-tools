@@ -51,8 +51,8 @@ impl<'a> Weapons<'a> {
   pub(crate) const MISFIRE_DOMAIN: u64 = RandomAddress::domain("weapons.misfire");
 
   /// Moves the clock on and steps each holder in id order: the weapon in hand, then the commands, then the motion,
-  /// shots and recoil. Adds the events, their sounds and the shots to the context, and turns the view of a holder that
-  /// has one.
+  /// shots and recoil. Adds the events, their sounds, the shots and the launches to the context, and turns the view of
+  /// a holder that has one.
   ///
   /// The hit power of the player's shots is multiplied by `damage_dealt` of the context, and no other holder's is.
   pub fn step(time: &LoopTime, context: WeaponsContext<'_>) {
@@ -72,6 +72,7 @@ impl<'a> Weapons<'a> {
       events,
       cues,
       shots,
+      launches,
     } = context;
     let misfire: &WeaponMisfireModifier = hooks.misfire.get();
     let first: usize = events.len();
@@ -104,6 +105,7 @@ impl<'a> Weapons<'a> {
           view: views.get_mut(id, time.tick),
           events: &mut *events,
           shots: &mut *shots,
+          launches: &mut *launches,
         };
 
         weapons.sync_hand(&mut context);

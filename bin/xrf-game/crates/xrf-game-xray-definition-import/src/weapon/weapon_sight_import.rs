@@ -6,15 +6,20 @@ use crate::import::definition_import_note::DefinitionImportNote;
 
 /// Import of the sight of a gun or of a scope.
 ///
-/// X-Ray gives what a sight magnifies as an angle of view under one key, `scope_zoom_factor`, a gun for its open sights
-/// and a scope for its lens. Here it is a magnification, which is the same whatever the view's own angle.
+/// X-Ray gives what a sight magnifies as an angle of view under one key, a gun for its open sights and a scope for
+/// its lens. Here it is a magnification, which is the same whatever the view's own angle.
 pub(crate) struct WeaponSightImport<'a> {
   pub(crate) section: ConfigSection<'a>,
   /// Whether it is a scope, which may zoom.
   pub(crate) is_scope: bool,
+  /// Key of what it magnifies, [`Self::KEY`] but for a rocket launcher.
+  pub(crate) key: &'static str,
 }
 
 impl WeaponSightImport<'_> {
+  /// Key of what a sight magnifies.
+  pub(crate) const KEY: &'static str = "scope_zoom_factor";
+
   /// Degrees of the aimed view for each unit of a factor (`CActor::currentFOV`).
   const FACTOR_DEGREES: f32 = 0.75;
 
@@ -25,10 +30,10 @@ impl WeaponSightImport<'_> {
   ///
   /// X-Ray requires the key, so a missing one is noted. A factor of 0 is no sight.
   pub(crate) fn write(&self, definition: &mut DefinitionWriter, notes: &mut Vec<DefinitionImportNote>) -> bool {
-    let Some(factor) = self.section.get_f32("scope_zoom_factor") else {
+    let Some(factor) = self.section.get_f32(self.key) else {
       notes.push(DefinitionImportNote::of_key(
         self.section.get_name(),
-        "scope_zoom_factor",
+        self.key,
         "is missing, so its sight magnifies nothing",
       ));
 

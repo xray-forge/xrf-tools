@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_collections::{HashMap, OrderedMap};
 use xrf_game_attributes::{AttributeRegistry, CreatureAttributes};
-use xrf_game_contract::{Shot, SoundCue, SoundKind, SoundReference, ViewState, WeaponCommand};
+use xrf_game_contract::{ProjectileLaunch, Shot, SoundCue, SoundKind, SoundReference, ViewState, WeaponCommand};
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{EntityName, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
@@ -22,7 +22,7 @@ use crate::state::weapon_stores::WeaponStores;
 use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons::Weapons;
 use crate::system::weapons_context::WeaponsContext;
-use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE, SHOTGUN, configs};
+use crate::tests::fixtures::{AP, BUCK, FMJ, LAUNCHER, PUMP, RIFLE, SHOTGUN, configs};
 use crate::tests::scene_inventory::SceneInventory;
 
 pub(crate) struct Scene {
@@ -39,6 +39,7 @@ pub(crate) struct Scene {
   events: Vec<WeaponEvent>,
   cues: Vec<SoundCue>,
   shots: Vec<Shot>,
+  launches: Vec<ProjectileLaunch>,
   kicks: Vec<ViewState>,
   pub(crate) shooter: WeaponShooter,
   pub(crate) damage_dealt: f32,
@@ -82,6 +83,7 @@ impl Scene {
       events: Vec::new(),
       cues: Vec::new(),
       shots: Vec::new(),
+      launches: Vec::new(),
       kicks: Vec::new(),
       shooter: WeaponShooter::default(),
       damage_dealt: 1.0,
@@ -115,7 +117,7 @@ impl Scene {
     }
 
     assert!(
-      [RIFLE, PUMP, SHOTGUN].contains(&entity),
+      [RIFLE, PUMP, SHOTGUN, LAUNCHER].contains(&entity),
       "the scene gives no '{entity}'"
     );
 
@@ -189,6 +191,7 @@ impl Scene {
         events: &mut self.events,
         cues: &mut self.cues,
         shots: &mut self.shots,
+        launches: &mut self.launches,
       },
     );
     self.commands.clear();
@@ -266,6 +269,10 @@ impl Scene {
 
   pub(crate) fn take_shots(&mut self) -> Vec<Shot> {
     std::mem::take(&mut self.shots)
+  }
+
+  pub(crate) fn take_launches(&mut self) -> Vec<ProjectileLaunch> {
+    std::mem::take(&mut self.launches)
   }
 
   pub(crate) fn take_kicks(&mut self) -> Vec<ViewState> {

@@ -6,6 +6,7 @@ use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::definition::defined_weapon::DefinedWeapon;
 use crate::definition::fire_mode::FireMode;
 use crate::definition::weapon_definition::WeaponDefinition;
+use crate::definition::weapon_launch::WeaponLaunch;
 use crate::definition::weapon_misfire::WeaponMisfire;
 use crate::definition::weapon_muzzle::WeaponMuzzle;
 use crate::definition::weapon_sight::WeaponSight;
@@ -55,6 +56,8 @@ pub struct WeaponConfig {
   /// Whether every shot is suppressed, whatever is fitted.
   pub is_suppressed: bool,
   pub ballistics: WeaponBallistics,
+  /// Launch of the projectiles that rounds name; `None` for a weapon that fires bullets alone.
+  pub launch: Option<WeaponLaunch>,
   /// View recoil from the hip, and while aiming.
   pub recoil: CameraRecoil,
   pub aim_recoil: CameraRecoil,
@@ -96,7 +99,8 @@ impl WeaponConfig {
       muzzle: definition.muzzle.clone(),
       suppressed_muzzle: definition.suppressed_muzzle.clone(),
       is_suppressed: definition.is_suppressed,
-      ballistics: WeaponBallistics::of_definition(&definition.bullet, &definition.dispersion),
+      ballistics: WeaponBallistics::of_definition(definition.bullet.as_ref(), &definition.dispersion),
+      launch: definition.launch,
       aim_recoil: recoil.with_aim(&definition.aim_recoil),
       recoil,
     }

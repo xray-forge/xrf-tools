@@ -34,6 +34,9 @@ pub struct ItemDefinition {
   pub visual: Option<String>,
   /// Nodes of the model that are never shown, with all below them, as a part that a gun does not take.
   pub hidden_nodes: Vec<String>,
+  /// Nodes of the model that are shown only with a round loaded, with all below them, as the rocket in a launcher's
+  /// tube.
+  pub loaded_nodes: Vec<String>,
   /// Weight of the item. An ammo box is weighed full.
   #[field(min = 0, unit = "kilograms")]
   pub weight: f32,
@@ -85,6 +88,7 @@ impl ItemDefinition {
       is_listed: true,
       visual: None,
       hidden_nodes: Vec::new(),
+      loaded_nodes: Vec::new(),
       weight: 0.0,
       cost: 0,
       equip_types: Vec::new(),
@@ -109,11 +113,12 @@ impl ItemDefinition {
   }
 
   /// Returns the nodes of the model that are not shown, where `is_filled` returns whether the slot of a mount holds
-  /// anything.
-  pub fn list_hidden_nodes(&self, is_filled: impl Fn(&ItemMount) -> bool) -> Vec<Arc<str>> {
+  /// anything, and `is_loaded` says whether a round is.
+  pub fn list_hidden_nodes(&self, is_loaded: bool, is_filled: impl Fn(&ItemMount) -> bool) -> Vec<Arc<str>> {
     self
       .hidden_nodes
       .iter()
+      .chain(self.loaded_nodes.iter().filter(|_| !is_loaded))
       .chain(self.mounts.iter().flat_map(|mount| {
         if is_filled(mount) {
           &mount.hidden_nodes

@@ -1,12 +1,14 @@
 use xray_spawn::AlifeClass;
 
 use crate::entity::entity_import::EntityImport;
+use crate::entity::entity_sections::EntitySections;
 
 /// File of entities, one for each group of classes.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) enum EntityFile {
   Creatures,
   Items,
+  Projectiles,
   Props,
   Squads,
   Zones,
@@ -20,6 +22,8 @@ impl EntityFile {
       Self::Creatures
     } else if class.is_inventory_item() {
       Self::Items
+    } else if EntitySections::is_projectile(class) {
+      Self::Projectiles
     } else if EntityImport::is_solid(class) {
       Self::Props
     } else if *class == AlifeClass::SimSquadScripted {
@@ -34,6 +38,7 @@ impl EntityFile {
     match self {
       Self::Creatures => "entities/creatures.ltx",
       Self::Items => "entities/items.ltx",
+      Self::Projectiles => "entities/projectiles.ltx",
       Self::Props => "entities/props.ltx",
       Self::Squads => "entities/squads.ltx",
       Self::Zones => "entities/zones.ltx",

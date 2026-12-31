@@ -8861,6 +8861,21 @@
           "about": "Effect of a round on a shot, as X-Ray's `CCartridge`. Each factor multiplies the weapon's own value.",
           "fields": [
             {
+              "name": "projectile",
+              "about": "Entity of the projectile that the round launches in place of bullets, which then has its own flight and explosion.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "entity",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "damage_type",
               "about": "Damage type of its bullets; without it, they hurt nobody.",
               "shape": "value",
@@ -13527,6 +13542,21 @@
               "required": false
             },
             {
+              "name": "loaded_nodes",
+              "about": "Nodes of the model that are shown only with a round loaded, with all below them, as the rocket in a launcher's tube.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "weight",
               "about": "Weight of the item. An ammo box is weighed full.",
               "shape": "value",
@@ -15810,6 +15840,21 @@
           "container": "single",
           "about": "Flight of a thrown grenade, a launched round, a rocket or a bolt. The entity's explosion, if any, goes off at its end.",
           "fields": [
+            {
+              "name": "visual",
+              "about": "Model it flies as, under `models` or X-Ray's `meshes`. Without it, it flies as its item looks.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
             {
               "name": "radius",
               "about": "Radius of the ball it collides as.",
@@ -18326,12 +18371,21 @@
             },
             {
               "name": "bullet",
-              "about": "Flight and hit values of the bullets.",
+              "about": "Flight and hit values of the bullets. Only a weapon whose rounds all launch projectiles needs none.",
               "shape": "part",
               "part": "bullet",
-              "optional": false,
+              "optional": true,
               "default": null,
-              "required": true
+              "required": false
+            },
+            {
+              "name": "launch",
+              "about": "Launch of projectiles, for a weapon with rounds that name one.",
+              "shape": "part",
+              "part": "launch",
+              "optional": true,
+              "default": null,
+              "required": false
             },
             {
               "name": "dispersion",
@@ -18739,6 +18793,48 @@
                 "words": []
               },
               "default": "1.0",
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "launch"
+          ],
+          "container": "single",
+          "about": "How a weapon launches the projectiles that its rounds name.",
+          "fields": [
+            {
+              "name": "speed",
+              "about": "Speed at the muzzle.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 1000.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres a second",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "is_drop_compensated",
+              "about": "Whether the weapon, while aimed, is raised by itself so that the projectile comes down where the holder looks. It has no effect on a projectile with an engine.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
               "required": false
             }
           ],

@@ -4,6 +4,7 @@ mod definitions;
 mod fixtures;
 mod holders;
 mod hud;
+mod launches;
 mod recoil;
 mod scene;
 mod scene_inventory;

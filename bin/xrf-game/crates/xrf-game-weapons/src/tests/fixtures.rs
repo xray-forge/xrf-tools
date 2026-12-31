@@ -3,6 +3,7 @@ use xrf_game_config::{ConfigFile, ConfigIssues, Severity};
 use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
 use xrf_game_contract::fixtures::sound_fixtures::sound_names;
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
+use xrf_game_objects::EntityName;
 
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::definition::ammo_definition::AmmoDefinition;
@@ -33,6 +34,10 @@ pub(crate) const RIFLE: &str = "wpn_ak74";
 pub(crate) const SHOTGUN: &str = "wpn_toz34";
 /// Pump shotgun that loads single cartridges, with a tube of four.
 pub(crate) const PUMP: &str = "wpn_spas12";
+/// Launcher of a tube of two, whose rounds launch [`GRENADE`].
+pub(crate) const LAUNCHER: &str = "wpn_rg6";
+pub(crate) const ROUND: &str = "ammo_vog";
+pub(crate) const GRENADE: &str = "vog";
 pub(crate) const RIFLE_HUD: &str = "wpn_ak74_hud";
 /// Attachment that suppresses the shots.
 pub(crate) const SUPPRESSOR: &str = "suppressor";
@@ -51,6 +56,10 @@ pub(crate) const SYSTEM: &str = "\
 [ammo_5.45x39_ap]
 
 [ammo_12x70_buck]
+
+[wpn_rg6]
+
+[ammo_vog]
 
 [actor]
 disp_base = 0.5
@@ -160,6 +169,24 @@ sounds.open = spas12_open
 sounds.add_cartridge = spas12_add
 sounds.close = spas12_close
 
+[weapon.wpn_rg6]
+ammo = ammo_vog
+magazine_size = 2
+fire.rate = 120
+fire.modes = single
+launch.speed = 32
+launch.is_drop_compensated = true
+dispersion.base = 1
+recoil.relax_speed = 0
+recoil.dispersion = 0
+recoil.max_vertical = 0
+recoil.max_horizontal = 0
+recoil.step_horizontal = 0
+misfire.start_condition = 0.5
+misfire.end_probability = 0.1
+wear.first_shot = 0.002
+hud = wpn_spas12_hud
+
 [weapon_attachment.suppressor]
 is_suppressing = true
 
@@ -233,6 +260,9 @@ pellets = 8
 is_ricochet_allowed = false
 can_be_unlimited = false
 
+[ammo.ammo_vog]
+projectile = vog
+
 ";
 
 pub(crate) fn hands() -> HandsMotions {
@@ -291,6 +321,7 @@ pub(crate) fn read_definitions(definitions: &str) -> (WeaponDefinitions, Vec<Str
     &refer_to_all(definitions),
     &refer_to_all(definitions),
     &refer_to_all(definitions),
+    |entity| *entity == EntityName::new(GRENADE),
   );
 
   let failures: Vec<String> = loader
@@ -305,7 +336,14 @@ pub(crate) fn read_definitions(definitions: &str) -> (WeaponDefinitions, Vec<Str
 
 /// Returns a header for each entity that [`DEFINITIONS`] names or makes.
 fn list_entities() -> String {
-  ["wpn_ak74", "ammo_5_45x39_fmj", "ammo_5_45x39_ap", "ammo_12x70_buck"]
-    .map(|entity| format!("[entity.{entity}]\n"))
-    .concat()
+  [
+    "wpn_ak74",
+    "ammo_5_45x39_fmj",
+    "ammo_5_45x39_ap",
+    "ammo_12x70_buck",
+    ROUND,
+    GRENADE,
+  ]
+  .map(|entity| format!("[entity.{entity}]\n"))
+  .concat()
 }

@@ -8,7 +8,7 @@ use xrf_game_contract::{DamageTypeId, DamageTypeKind, Hit, MovementHeading, View
 use xrf_game_definition::DefinitionReference;
 use xrf_game_effects::{Effects, EffectsContext};
 use xrf_game_graph::{GraphVertex, GraphVertexId, LevelId, WorldGraph};
-use xrf_game_inventory::InventoryMut;
+use xrf_game_inventory::{Inventory, InventoryMut, ItemAppearance};
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{
   CharacterBody, Knockdowns, Movement, MovementCamera, MovementCrash, MovementError, MovementEvent, MovementMode,
@@ -18,7 +18,9 @@ use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
 use xrf_game_script::{LogicTimers, LogicTrace, ScriptCallbacks};
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
-use xrf_game_weapons::{ActiveSight, AmmoDefinition, WeaponConfig, WeaponConfigs, WeaponHand, WeaponHolder, Weapons};
+use xrf_game_weapons::{
+  ActiveSight, AmmoDefinition, WeaponConfig, WeaponConfigs, WeaponHand, WeaponHolder, WeaponState, Weapons,
+};
 use xrf_game_world::GameWorld;
 use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::Vec3;
@@ -474,11 +476,24 @@ impl GameState {
 
     Some(GameHandFrame {
       hand: hand.clone(),
-      appearance: self.get_inventory().find_appearance(&self.world.objects, hand.item),
+      appearance: self.find_hand_appearance(hand),
       now: self.world.stores.weapons.now,
       dispersion: holder.dispersion.current,
       sight: self.find_sight(hand),
     })
+  }
+
+  /// Returns what the model of the firearm in `hand` shows. While a reload loads it, the round is in the holder's
+  /// hands, so the model shows it.
+  fn find_hand_appearance(&self, hand: &WeaponHand) -> Option<Arc<ItemAppearance>> {
+    let inventory: Inventory<'_> = self.get_inventory();
+    let objects: &ObjectRegistry = &self.world.objects;
+
+    if hand.state == WeaponState::Reload {
+      inventory.find_appearance_loaded(objects, hand.item, true)
+    } else {
+      inventory.find_appearance(objects, hand.item)
+    }
   }
 
   /// Returns the sight of the firearm in `hand`; `None` for one that has none.

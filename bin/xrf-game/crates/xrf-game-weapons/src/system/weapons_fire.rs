@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use xrf_game_contract::Shot;
+use xrf_game_contract::{ProjectileLaunch, Shot};
 use xrf_game_objects::{EntityName, ObjectItem, ObjectWeapon};
 
 use crate::attribute::weapon_attribute::WeaponAttribute;
@@ -9,6 +9,7 @@ use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::definition::ammo_definition::AmmoDefinition;
+use crate::definition::weapon_launch::WeaponLaunch;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hooks::weapon_hooks::WeaponMisfireModifier;
 use crate::state::weapon_hand::WeaponHand;
@@ -78,8 +79,8 @@ impl Weapons<'_> {
   /// Fires one round and returns whether it jammed the weapon (`CheckForMisfire`, `OnShot`, `FireTrace`).
   ///
   /// The misfire is drawn against the chance from the `misfire` hook. The shot spends the round, wears the weapon by
-  /// its own wear times the round's `impair`, and emits its sound, motion, recoil and bullets. A jammed shot fires its
-  /// bullets too.
+  /// its own wear times the round's `impair`, and emits its sound, motion, recoil and bullets, or its projectile. A
+  /// jammed shot leaves too.
   fn fire_round(
     &mut self,
     hand: &mut WeaponHand,
@@ -149,9 +150,27 @@ impl Weapons<'_> {
     context.objects.set_item(hand.item, ObjectItem { condition: worn });
 
     // A jammed shot still leaves: `FireTrace` runs before the jam stops the weapon.
-    self.fire_trace(hand, config, entity, &ammo, worn, context);
+    match (&ammo.projectile, &config.launch) {
+      (Some(projectile), Some(launch)) => {
+        Self::launch(hand, launch, EntityName::new(projectile.get_name()), context);
+      }
+      // The definitions refuse a weapon that takes such a round and launches nothing.
+      (Some(_), None) => {}
+      (None, _) => self.fire_trace(hand, config, entity, &ammo, worn, context),
+    }
 
     is_misfired
+  }
+
+  /// Launches `projectile` from the holder's eye along its aim, whatever the dispersion, as X-Ray's launchers do.
+  fn launch(hand: &WeaponHand, launch: &WeaponLaunch, projectile: EntityName, context: &mut HolderContext<'_>) {
+    context.launches.push(ProjectileLaunch {
+      shooter: context.holder,
+      projectile,
+      aim: context.shooter.aim,
+      speed: launch.speed,
+      is_drop_compensated: launch.is_drop_compensated && hand.is_aiming,
+    });
   }
 
   /// Fires the bullets of a round from the holder's eye along its aim (`FireTrace` and part of `FireBullet`).

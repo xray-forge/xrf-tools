@@ -50,6 +50,7 @@ impl WeaponAttachmentImport {
       let has_sight: bool = scopes.contains(name)
         && items.find(name).is_some_and(|item| {
           WeaponSightImport {
+            key: WeaponSightImport::KEY,
             section: item.section,
             is_scope: true,
           }

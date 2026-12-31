@@ -23,6 +23,7 @@ use crate::item::item_file::ItemFile;
 use crate::item::item_type_import::ItemTypeImport;
 use crate::slot::slot_import::SlotImport;
 use crate::slot::xray_slot::XraySlot;
+use crate::weapon::firearm_class::FirearmClass;
 use crate::weapon::projectile_import::ProjectileImport;
 use crate::weapon::weapon_attachment_import::WeaponAttachmentImport;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
@@ -34,6 +35,8 @@ pub(crate) struct ItemImport<'a> {
   definition_name: &'a str,
   section: ConfigSection<'a>,
   r#type: ItemType,
+  /// Whether its model shows a rocket while it is loaded.
+  is_rocket_launcher: bool,
   category: ItemCategory,
   /// Slot the item fits, numbered from 1.
   slot: Option<u8>,
@@ -46,6 +49,9 @@ pub(crate) struct ItemImport<'a> {
 }
 
 impl<'a> ItemImport<'a> {
+  /// Bone of a rocket launcher's model that is its rocket (`CWeaponRPG7::UpdateMissileVisibility`).
+  const ROCKET_NODE: &'static str = "grenade";
+
   /// Keys of an artefact's light in the world, which its viewers read of the config itself.
   const LIGHT_KEYS: [&'static str; 3] = ["idle_light_shadow", "lights_enabled", "trail_light_range"];
 
@@ -120,6 +126,7 @@ impl<'a> ItemImport<'a> {
         definition_name,
         section,
         r#type,
+        is_rocket_launcher: FirearmClass::of_cls_id(class) == Some(FirearmClass::RocketLauncher),
         category: ItemCategory::of_section(&section),
         slot: Self::read_slot(name, section, notes),
         protections: if r#type == ItemType::Artefact {
@@ -190,6 +197,11 @@ impl<'a> ItemImport<'a> {
     }
 
     self.mounts.write_gun(item, self.definition_name);
+
+    if self.is_rocket_launcher {
+      item.write("loaded_nodes", Self::ROCKET_NODE);
+    }
+
     self.write_gear(item, notes);
     self.write_picture(item);
   }

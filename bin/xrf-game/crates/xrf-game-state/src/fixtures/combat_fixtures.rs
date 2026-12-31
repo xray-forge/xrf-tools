@@ -183,8 +183,8 @@ pub fn armed_walking_state() -> GameState {
   arm_game(walking_state())
 }
 
-/// Arms `game` as [`armed_state`] describes.
-fn arm_game(mut game: GameState) -> GameState {
+/// Reads the firearms and rounds of `definitions`, [`RIFLE_DEFINITIONS`] or a variant, with the rifle's HUD.
+pub(crate) fn read_weapon_configs(definitions: &str) -> WeaponConfigs {
   let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
   let motion = |length: f32, is_stopped_at_end: bool| HandsMotion {
     length,
@@ -199,6 +199,18 @@ fn arm_game(mut game: GameState) -> GameState {
     (String::from("hand_shoot"), motion(0.1, true)),
     (String::from("hand_reload"), motion(1.0, true)),
   ]);
+
+  WeaponConfigs::read(
+    &system,
+    &read_weapon_definitions(&system, &format!("{definitions}{RIFLE_HUD}")),
+    "actor",
+    &hands,
+    &mut ConfigIssues::default(),
+  )
+}
+
+/// Arms `game` as [`armed_state`] describes.
+fn arm_game(mut game: GameState) -> GameState {
   let rifle: ItemDefinition = ItemDefinition {
     weight: 3.0,
     ..create_item(ItemType::Firearm, PRIMARY_SLOT)
@@ -212,13 +224,7 @@ fn arm_game(mut game: GameState) -> GameState {
 
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
-  configs.weapons = Arc::new(WeaponConfigs::read(
-    &system,
-    &read_weapon_definitions(&system, &format!("{RIFLE_DEFINITIONS}{RIFLE_HUD}")),
-    "actor",
-    &hands,
-    &mut ConfigIssues::default(),
-  ));
+  configs.weapons = Arc::new(read_weapon_configs(RIFLE_DEFINITIONS));
   set_health(
     configs,
     &read_definitions(&format!("{DAMAGE_TYPES}{STALKER_DEFINITIONS}")),
