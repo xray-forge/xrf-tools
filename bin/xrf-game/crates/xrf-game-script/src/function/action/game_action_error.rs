@@ -56,7 +56,10 @@ impl Display for GameActionError {
         for (index, DefinitionFieldIssue { path, message }) in issues.iter().enumerate() {
           let separator: &str = if index == 0 { "" } else { "; " };
 
-          write!(formatter, "{separator}'{path}' {message}")?;
+          match path.as_str() {
+            "" => write!(formatter, "{separator}{message}")?,
+            path => write!(formatter, "{separator}parameter '{path}': {message}")?,
+          }
         }
 
         Ok(())

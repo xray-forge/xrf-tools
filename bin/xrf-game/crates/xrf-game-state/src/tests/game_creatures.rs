@@ -7,17 +7,19 @@ use xrf_game_attributes::AttributeRegistry;
 use xrf_game_contract::ItemType;
 use xrf_game_definition::DefinitionReferenceMap;
 use xrf_game_inventory::{
-  CreatureInventories, CreatureInventoryDefinition, InventoryRefusal, ItemDefinition, ItemDefinitions, LoadoutChoice,
-  LoadoutItem, Loadouts, SupplyItem, SupplyList,
+  CreatureInventories, CreatureInventoryDefinition, InventoryRefusal, ItemDefinition, ItemDefinitions, Loadouts,
+  SupplyItem, SupplyList,
 };
 use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, ObjectVisual};
+use xrf_game_script::{GameActionCommand, GameActionError};
 use xrf_game_simulation::SimulationCreature;
 use xrf_math::glam::Vec3;
 
+use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{self, LEVEL, player_id, record, state, static_data_mut, world_command};
+use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_error::GameError;
-use crate::state::game_loadout_command::GameLoadoutCommand;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_world_command::GameWorldCommand;
@@ -188,21 +190,59 @@ fn makes_a_monster_with_its_loadout() {
 #[test]
 fn gives_a_loadout_in_play_beside_what_is_held_or_in_place_of_it() {
   let mut game: GameState = game();
-  let order = |entity: &str, is_replacing: bool| {
-    world_command(GameWorldCommand::GiveLoadout(GameLoadoutCommand {
-      owner: player_id().get_raw(),
-      loadout: LoadoutChoice::Items(vec![LoadoutItem {
-        entity: EntityName::new(entity),
-        count: 2,
-      }]),
-      is_replacing,
-    }))
+  let definitions: GameDefinitions = read_definitions(
+    "\
+[entity.medkit]
+item = medkit
+
+[item.medkit]
+type = consumable
+weight = 1
+cost = 1
+
+[entity.device_pda]
+item = device_pda
+
+[item.device_pda]
+type = miscellaneous
+weight = 1
+cost = 1
+
+[loadout.medkits]
+items.medkit = { item = medkit, count = 2 }
+
+[loadout.devices]
+items.device_pda = { item = device_pda, count = 2 }
+
+[entity.ration]
+item = ration
+
+[item.ration]
+type = consumable
+weight = 1
+cost = 1
+
+[loadout.rations]
+items.ration = { item = ration, count = 2 }
+",
+  );
+  let configs: &mut GameStaticData = static_data_mut(&mut game);
+
+  configs.facts = Arc::clone(&definitions.facts);
+  configs.inventory.loadouts = Arc::clone(&definitions.creatures.loadouts);
+
+  let order = |loadout: &str, is_replacing: bool| {
+    world_command(GameWorldCommand::RunAction(
+      GameActionCommand::new("give_loadout", Some(player_id().get_raw()))
+        .with_parameter("loadout", loadout)
+        .with_parameter("is_replacing", is_replacing.to_string()),
+    ))
   };
 
   game.world.objects.bring_online(player_id(), 0);
 
-  assert_eq!(game.apply(order("medkit", false)), LoopOutcome::Taken);
-  assert_eq!(game.apply(order("device_pda", false)), LoopOutcome::Taken);
+  assert_eq!(game.apply(order("medkits", false)), LoopOutcome::Taken);
+  assert_eq!(game.apply(order("devices", false)), LoopOutcome::Taken);
   assert_eq!(
     held(&game.world.objects, player_id()),
     ["medkit", "medkit", "device_pda", "device_pda"]
@@ -210,12 +250,14 @@ fn gives_a_loadout_in_play_beside_what_is_held_or_in_place_of_it() {
 
   // Refused before anything held goes.
   assert_eq!(
-    game.apply(order("no_such_item", true)),
-    LoopOutcome::Refused(GameError::Inventory(InventoryRefusal::NoLoadoutItem))
+    game.apply(order("rations", true)),
+    LoopOutcome::Refused(GameError::Action(GameActionError::Inventory(
+      InventoryRefusal::NoLoadoutItem
+    )))
   );
   assert_eq!(held(&game.world.objects, player_id()).len(), 4);
 
-  assert_eq!(game.apply(order("medkit", true)), LoopOutcome::Taken);
+  assert_eq!(game.apply(order("medkits", true)), LoopOutcome::Taken);
   assert_eq!(held(&game.world.objects, player_id()), ["medkit", "medkit"]);
 }
 

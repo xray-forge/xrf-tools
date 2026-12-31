@@ -1,6 +1,7 @@
 use xrf_game_expression::{ExpressionRole, ExpressionRoleEntity, ExpressionRoles};
 use xrf_game_objects::ObjectId;
 
+use crate::event::event_error::EventError;
 use crate::event::script_event_kind::ScriptEventKind;
 
 /// Event that rules and state machines can wait for.
@@ -26,6 +27,25 @@ impl DeclaredEvent {
         })
       })
       .collect()
+  }
+
+  /// Checks that it has each of the roles `names`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for the first it does not have.
+  pub(crate) fn ensure_roles<'n>(&self, names: impl IntoIterator<Item = &'n String>) -> Result<(), EventError> {
+    match names
+      .into_iter()
+      .find(|name| !self.roles.iter().any(|role| role.get_name() == name.as_str()))
+    {
+      Some(role) => Err(EventError::RoleNotFound {
+        event: self.name.clone(),
+        role: role.clone(),
+        roles: self.describe_roles(),
+      }),
+      None => Ok(()),
+    }
   }
 
   /// Returns whether it is about somebody or something.

@@ -8,8 +8,9 @@ Everything here runs in the tick, and what it changes is saved and replayed. Not
 ## Running scripts
 
 - **`ScriptContext`** is all of the game a script can reach: the registry, the facts, the random streams, the script
-  data, requests to creatures, their intents, bodies and stagger settings, the list of the killed, and the item
-  definitions. The game state lends these for one yield, so the crate never names the state or its stores.
+  data, requests to creatures, their intents, bodies and stagger settings, the list of the killed, and the definitions
+  of items, facts, rules, state machines and events. The game state lends these for one yield, so the crate never names
+  the state or its stores.
 - **`GameObjectApi`** is built from a context and handed to each script function (`&mut GameObjectApi`). Its methods are
   grouped by domain, `game_object_api_<domain>.rs`. A setter writes at once, so a script reads its own writes. A created
   item exists at once and is filled and brought online when the yield ends (`close`).
@@ -104,9 +105,9 @@ do.1 = { action = set_fact, fact = medic_died }
   do.1 = { action = emit_event, event = jup_b32.signal, roles.subject = subject, roles.scanner = item }
   ```
 
-  It is heard on the next tick, and saved until then. No action emits one of the game's own. An event nothing emits, one
-  nothing waits for, and a role that a listener names and no action fills are warnings. `EventDefinitions` holds both
-  sorts.
+  It is heard on the next tick, and saved until then. A definition may not emit one of the game's own. Three things are
+  warnings: an event nothing emits, one nothing waits for, and a role that a listener names and no action fills. The
+  action refuses to emit an event nothing waits for. `EventDefinitions` holds both sorts.
 
 - **Events that never end.** Rules that always emit what the others of a round run at are refused at load. Where an `if`
   might end the round, nothing can tell before play: then at most `LogicEvent::MAX_EMITTED` events wait for the next
@@ -126,8 +127,8 @@ do.1 = { action = set_fact, fact = medic_died }
 - **`LogicTrace`** keeps for tools, outside saves and digests, the latest runs of rules and state machines: what woke
   each, each term of its condition, and whether each action was done. For each rule and transition it also counts how
   often it was triggered, evaluated and fired (`LogicStats`), and keeps why the latest event did not fire it.
-- **`LogicEvent`** is an event as the logic hears it: which one, and whom it concerns. A command may emit any
-  (`logic emit_event`), and callbacks never hear it.
+- **`LogicEvent`** is an event as the logic hears it: which one, and whom it concerns. The console may emit any
+  (`action emit_event`), the game's own included, and callbacks never hear it.
 
 ## State machines
 

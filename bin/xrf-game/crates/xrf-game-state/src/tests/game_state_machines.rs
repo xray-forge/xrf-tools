@@ -13,11 +13,10 @@ use xrf_game_script::{
 use xrf_game_serialization::{StateKeyChanges, StateReadNote};
 
 use crate::fixtures::definition_fixtures::read_definitions;
-use crate::fixtures::fixture_states::{state, static_data_mut, world_command};
+use crate::fixtures::fixture_states::{emit_event, set_fact, state, static_data_mut, world_command};
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
-use crate::state::game_emit_event_command::GameEmitEventCommand;
 use crate::state::game_enter_state_command::GameEnterStateCommand;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
@@ -70,10 +69,7 @@ fn open(definitions: &str) -> GameState {
 }
 
 fn set(fact: &str, value: &str) -> GameCommand {
-  world_command(GameWorldCommand::SetFact {
-    fact: String::from(fact),
-    value: Some(String::from(value)),
-  })
+  set_fact(fact, Some(value))
 }
 
 fn enter(state_machine: &str, state: Option<&str>) -> GameCommand {
@@ -94,13 +90,7 @@ fn start_for(state_machine: &str, subject: u64) -> GameCommand {
 }
 
 fn emit(event: &str, subject: Option<u64>) -> GameCommand {
-  world_command(GameWorldCommand::EmitEvent(GameEmitEventCommand {
-    event: String::from(event),
-    roles: subject
-      .into_iter()
-      .map(|subject| (String::from("subject"), subject))
-      .collect(),
-  }))
+  emit_event(event, subject.map(|subject| ("subject", subject)))
 }
 
 /// Returns the state of the state machine `name` for each subject, in subject order: `3 shut`.

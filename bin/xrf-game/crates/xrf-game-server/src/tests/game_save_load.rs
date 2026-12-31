@@ -5,8 +5,8 @@ use xrf_game_loop::LoopStepper;
 use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SaveName, SavePlayer};
 use xrf_game_script::LogicSource;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
-use xrf_game_state::fixtures::fixture_states::{NEXT_LEVEL, STEP, squad_state, state, static_data_mut, world_command};
-use xrf_game_state::{GameDefinitions, GameSaved, GameState, GameStateDigest, GameWorldCommand};
+use xrf_game_state::fixtures::fixture_states::{NEXT_LEVEL, STEP, set_fact, squad_state, state, static_data_mut};
+use xrf_game_state::{GameDefinitions, GameSaved, GameState, GameStateDigest};
 
 use crate::fixtures::fixture_saves::save_context;
 use crate::save::file::game_save_context::GameSaveContext;
@@ -194,12 +194,7 @@ states.fallen.final = true
     .replace("after = 3600", "after = 0.02");
   let mut played: LoopStepper<GameState> = LoopStepper::new(STEP, open(SAVED));
 
-  played
-    .step([world_command(GameWorldCommand::SetFact {
-      fact: String::from("robbed"),
-      value: None,
-    })])
-    .expect("a step");
+  played.step([set_fact("robbed", None)]).expect("a step");
 
   for _ in 0..8 {
     played.step([]).expect("a step");

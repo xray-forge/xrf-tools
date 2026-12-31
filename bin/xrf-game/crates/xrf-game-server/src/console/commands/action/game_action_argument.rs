@@ -10,9 +10,31 @@ use xrf_game_definition::{
 pub(crate) struct GameActionArgument;
 
 impl GameActionArgument {
+  /// Kind of a word that the action itself reads: a text, or the name of a definition or an entity.
+  const TEXT: CommandKind = CommandKind::Text {
+    most: CommandKind::LONGEST_WORD,
+  };
+
   /// Creates the argument for parameter `field`, or `None` for one that no word of a line writes.
+  ///
+  /// Values under names of their own are a repeated argument, each `name=value`.
   pub(crate) fn create(field: &DefinitionFieldSchema) -> Option<CommandArgument> {
-    let kind: CommandKind = Self::find_kind(field)?;
+    let value: DefinitionValueType = match field.shape {
+      DefinitionShape::Value(value) => value,
+      DefinitionShape::NamedValues(_) => {
+        return Some(
+          CommandArgument::new(
+            field.name,
+            Self::format_help(field),
+            Self::TEXT,
+            CommandPresence::Repeated,
+          )
+          .with_usage("[<name>=<value>...]"),
+        );
+      }
+      _ => return None,
+    };
+    let kind: CommandKind = Self::find_kind(value, field.bounds)?;
     let presence: CommandPresence = match field.presence {
       DefinitionPresence::Required => CommandPresence::Required,
       DefinitionPresence::Optional | DefinitionPresence::Default(_) => CommandPresence::Optional,
@@ -41,27 +63,33 @@ impl GameActionArgument {
     }
   }
 
-  fn find_kind(field: &DefinitionFieldSchema) -> Option<CommandKind> {
-    let DefinitionShape::Value(value) = field.shape else {
-      return None;
-    };
+  /// Splits an item of named values, `subject=7`, into its name and its value.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason `item` does not read.
+  pub(crate) fn split_named_value(item: &str) -> Result<(&str, &str), String> {
+    item
+      .split_once('=')
+      .filter(|(name, value)| !name.is_empty() && !value.is_empty())
+      .ok_or_else(|| format!("'{item}' does not read: write name=value"))
+  }
 
+  fn find_kind(value: DefinitionValueType, bounds: DefinitionBounds) -> Option<CommandKind> {
     match value {
       DefinitionValueType::Number(number) => Some(match number.get_whole_range() {
-        Some(range) => Self::create_whole(&range, field.bounds),
-        None => CommandKind::Real(Self::create_real_bounds(field.bounds)),
+        Some(range) => Self::create_whole(&range, bounds),
+        None => CommandKind::Real(Self::create_real_bounds(bounds)),
       }),
-      DefinitionValueType::Vector => Some(CommandKind::Point(Self::create_real_bounds(field.bounds))),
+      DefinitionValueType::Vector => Some(CommandKind::Point(Self::create_real_bounds(bounds))),
       DefinitionValueType::Flag => Some(CommandKind::Switch),
       DefinitionValueType::Choice(choices) => Some(CommandKind::Choice {
         values: choices.iter().map(|choice| choice.name).collect::<Vec<&str>>().leak(),
       }),
-      DefinitionValueType::Text
-      | DefinitionValueType::OpenChoice(_)
+      DefinitionValueType::Text | DefinitionValueType::Reference(_) | DefinitionValueType::Entity => Some(Self::TEXT),
+      DefinitionValueType::OpenChoice(_)
       | DefinitionValueType::NumberOrChoice { .. }
-      | DefinitionValueType::Reference(_)
-      | DefinitionValueType::Condition
-      | DefinitionValueType::Entity => None,
+      | DefinitionValueType::Condition => None,
     }
   }
 

@@ -7,13 +7,11 @@ use xrf_game_loop::LoopStepper;
 use xrf_game_serialization::StateReadNote;
 
 use crate::fixtures::definition_fixtures::read_definitions;
-use crate::fixtures::fixture_states::{state, static_data_mut, world_command};
+use crate::fixtures::fixture_states::{emit_event, set_fact, state, static_data_mut};
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::digest::game_state_digest::GameStateDigest;
-use crate::state::game_emit_event_command::GameEmitEventCommand;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
-use crate::state::game_world_command::GameWorldCommand;
 
 const TICK: Duration = Duration::from_millis(10);
 
@@ -198,22 +196,15 @@ impl QuestPlay {
   }
 
   fn set(&mut self, fact: &str, value: &str) {
-    let command = world_command(GameWorldCommand::SetFact {
-      fact: String::from(fact),
-      value: Some(String::from(value)),
-    });
-
-    self.stepper.step([command]).expect("a step");
+    self.stepper.step([set_fact(fact, Some(value))]).expect("a step");
   }
 
   /// Emits `event` about `entity` in its `role`, and lets the quest answer.
   fn emit(&mut self, event: &str, role: &str, entity: u64) {
-    let command = world_command(GameWorldCommand::EmitEvent(GameEmitEventCommand {
-      event: String::from(event),
-      roles: [(String::from(role), entity)].into_iter().collect(),
-    }));
-
-    self.stepper.step([command]).expect("a step");
+    self
+      .stepper
+      .step([emit_event(event, [(role, entity)])])
+      .expect("a step");
     self.step(2);
   }
 

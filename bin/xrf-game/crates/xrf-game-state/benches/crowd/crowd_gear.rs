@@ -1,13 +1,13 @@
 use std::sync::Arc;
 
-use xrf_game_inventory::{LoadoutChoice, LoadoutItem};
 use xrf_game_objects::{EntityName, ObjectId};
+use xrf_game_script::GameActionCommand;
 use xrf_game_state::fixtures::combat_fixtures::{
   RIFLE_DEFINITIONS, RIFLE_HUD, read_weapon_configs, set_health, set_inventory,
 };
 use xrf_game_state::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
 use xrf_game_state::fixtures::fixture_states::world_command;
-use xrf_game_state::{GameCommand, GameDefinitions, GameLoadoutCommand, GameStaticData, GameWorldCommand};
+use xrf_game_state::{GameCommand, GameDefinitions, GameStaticData, GameWorldCommand};
 
 /// Gear of a crowd whose every creature has health, wears armour and artefacts, and carries a pack, and the rifle that
 /// an armed one holds too.
@@ -120,6 +120,13 @@ item = ration
 type = miscellaneous
 weight = 0.5
 cost = 1
+
+[loadout.crowd]
+items.vest = { item = vest }
+items.helmet = { item = helmet }
+items.charm = { item = charm, count = 2 }
+items.plate = { item = plate }
+items.ration = { item = ration, count = 15 }
 ";
 
   /// Gives `configs` the crowd's creatures, slots, items and rifle.
@@ -131,6 +138,8 @@ cost = 1
 
     set_health(configs, &definitions);
     set_inventory(configs, &definitions);
+    // The names of definitions, which a command's parameters are checked against, come with the facts.
+    configs.facts = Arc::clone(&definitions.facts);
     configs.weapons = Arc::new(read_weapon_configs(RIFLE_DEFINITIONS));
   }
 
@@ -144,21 +153,10 @@ cost = 1
 
   /// Returns the command that gives `creature` its gear and its pack.
   pub(crate) fn give(creature: ObjectId) -> GameCommand {
-    let item = |entity: &str, count: u32| LoadoutItem {
-      entity: EntityName::new(entity),
-      count,
-    };
-
-    world_command(GameWorldCommand::GiveLoadout(GameLoadoutCommand {
-      owner: creature.get_raw(),
-      loadout: LoadoutChoice::Items(vec![
-        item("vest", 1),
-        item("helmet", 1),
-        item("charm", 2),
-        item("plate", 1),
-        item("ration", 15),
-      ]),
-      is_replacing: true,
-    }))
+    world_command(GameWorldCommand::RunAction(
+      GameActionCommand::new("give_loadout", Some(creature.get_raw()))
+        .with_parameter("loadout", "crowd")
+        .with_parameter("is_replacing", "true"),
+    ))
   }
 }

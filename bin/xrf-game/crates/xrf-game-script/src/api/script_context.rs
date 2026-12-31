@@ -14,6 +14,7 @@ use crate::callback::script_callbacks::ScriptCallbacks;
 use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::hooks::script_hooks::ScriptHooks;
 use crate::logic::logic_event::LogicEvent;
+use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 use crate::logic::state_machine::run::world_state_machines::WorldStateMachines;
 use crate::store::script_stores::ScriptStores;
@@ -26,6 +27,7 @@ pub struct ScriptContext<'w> {
   pub fact_definitions: &'w FactDefinitions,
   pub state_machines: &'w mut WorldStateMachines,
   pub state_machine_definitions: &'w StateMachineDefinitions,
+  pub rule_definitions: &'w RuleDefinitions,
   pub event_definitions: &'w EventDefinitions,
   /// Events emitted for the logic of the next tick.
   pub emitted_events: &'w mut Vec<LogicEvent>,

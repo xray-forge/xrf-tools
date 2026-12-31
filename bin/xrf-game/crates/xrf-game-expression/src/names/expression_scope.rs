@@ -1,8 +1,10 @@
+use xrf_game_objects::ObjectRegistry;
+
 use crate::names::expression_functions::ExpressionFunctions;
 use crate::names::expression_names::ExpressionNames;
 use crate::operand::expression_role::ExpressionRole;
 
-/// Names that a condition may use where it is written.
+/// Names that a condition or an entity may use where it is written.
 #[derive(Clone, Copy)]
 pub struct ExpressionScope<'a> {
   pub facts: &'a dyn ExpressionNames,
@@ -10,6 +12,8 @@ pub struct ExpressionScope<'a> {
   pub functions: Option<&'a dyn ExpressionFunctions>,
   /// Roles whose entity a condition may name.
   pub roles: &'a [ExpressionRole],
+  /// Objects that a text may name by raw id; `None` for a definition's, which outlives the game an id belongs to.
+  pub objects: Option<&'a ObjectRegistry>,
 }
 
 impl<'a> ExpressionScope<'a> {
@@ -19,6 +23,7 @@ impl<'a> ExpressionScope<'a> {
       facts,
       functions: None,
       roles: &[],
+      objects: None,
     }
   }
 

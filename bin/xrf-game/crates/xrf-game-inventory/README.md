@@ -228,9 +228,8 @@ items.bread = { item = bread, chance = 0.5 }
 - **As a game starts:** a new game may choose the player's (`LoadoutChoice`): a defined one by its name, or, from code,
   a list of items, as a character creation screen puts together. A recording keeps the choice. A loadout that cannot be
   given stops the start.
-- **In play:** the action `give_loadout`, the console's `inventory loadout` and `GameWorldCommand::GiveLoadout` give one
-  to any owner, beside what it holds or in place of it (`give_loadout`). Quest items stay, one in a bag without the
-  bag.
+- **In play:** the action `give_loadout` gives a defined one to any owner, beside what it holds or in place of it. A
+  rule or the console's `action give_loadout` runs it. Quest items stay, one in a bag without the bag.
 
 ## Moving items
 

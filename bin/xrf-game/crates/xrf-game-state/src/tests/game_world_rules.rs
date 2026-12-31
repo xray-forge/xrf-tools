@@ -16,14 +16,13 @@ use xrf_game_serialization::StateReadNote;
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, attack};
 use crate::fixtures::definition_fixtures::read_definitions;
-use crate::fixtures::fixture_states::{player_id, state, static_data_mut, world_command};
+use crate::fixtures::fixture_states::{player_id, set_fact, state, static_data_mut};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
-use crate::state::game_world_command::GameWorldCommand;
 
 const TICK: Duration = Duration::from_millis(10);
 
@@ -42,10 +41,7 @@ fn with(mut game: GameState, definitions: &str) -> GameState {
 }
 
 fn set(fact: &str, value: &str) -> GameCommand {
-  world_command(GameWorldCommand::SetFact {
-    fact: String::from(fact),
-    value: Some(String::from(value)),
-  })
+  set_fact(fact, Some(value))
 }
 
 fn get(game: &GameState, name: &str) -> FactValue {

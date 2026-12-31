@@ -57,7 +57,7 @@ do.1 = { action = set_fact, fact = robbed }
     ["No such rule or state machine has fired lately"]
   );
   assert_eq!(answer("logic rules unknown").lines, ["None of the 5 declared rules"]);
-  assert_eq!(answer("facts set robbed").lines, ["Fact 'robbed' is true"]);
+  assert_eq!(answer("action set_fact robbed").lines, ["Action set_fact is done"]);
 
   let trace: Vec<String> = answer("logic trace guide").lines;
   let (tick, woken) = trace[0].split_once(": ").expect("a firing");
@@ -87,7 +87,7 @@ do.1 = { action = set_fact, fact = robbed }
   );
 
   // Nothing clears the fact now that the first rule has run its once.
-  assert_eq!(answer("facts set robbed").lines, ["Fact 'robbed' is true"]);
+  assert_eq!(answer("action set_fact robbed").lines, ["Action set_fact is done"]);
   assert_eq!(
     answer("logic rule widowed").lines[1..3],
     [
@@ -156,7 +156,7 @@ states.idle.final = true
       "> failed: any state -> failed, at each death, if subject == actor",
     ]
   );
-  assert_eq!(answer("facts set met").lines, ["Fact 'met' is true"]);
+  assert_eq!(answer("action set_fact met").lines, ["Action set_fact is done"]);
   assert!(
     answer("logic state_machines quest")
       .lines
@@ -251,30 +251,33 @@ states.done.final = true
   let mut answer = |line: &str| -> Vec<String> { wait_line(&mut console.ask(line)).lines };
 
   assert_eq!(
-    answer("logic emit_event hit"),
+    answer("action emit_event hit"),
     ["Not taken: no rule or state machine waits for 'hit'"]
   );
   assert_eq!(
-    answer("logic emit_event weapon_fired 7 3"),
-    ["'7' is no entity of a role: write subject=7"]
+    answer("action emit_event weapon_fired 7 3"),
+    ["'7' does not read: write name=value"]
   );
   assert_eq!(
-    answer("logic emit_event weapon_fired subject=7 killer=3"),
+    answer("action emit_event weapon_fired subject=7 killer=3"),
     ["Not taken: the event 'weapon_fired' has no role 'killer': its roles are 'subject'"]
   );
   assert_eq!(
-    answer("logic emit_event deth"),
-    ["Not taken: there is no event 'deth'; did you mean 'death'?"]
+    answer("action emit_event deth"),
+    ["Not taken: parameter 'event': nothing declares [event.deth]; did you mean 'death'?"]
   );
   assert_eq!(
-    answer("logic emit_event death subject=7 subject=3"),
-    ["The role 'subject' is given twice"]
+    answer("action emit_event death subject=7 subject=3"),
+    ["'subject' is given twice"]
   );
   assert_eq!(
-    answer("logic emit_event death subject=90000"),
-    ["Not taken: the game has no object 90000"]
+    answer("action emit_event death subject=90000"),
+    ["Not taken: parameter 'roles.subject': the game has no object 90000"]
   );
-  assert_eq!(answer("logic emit_event death subject=7"), ["Event 'death' is emitted"]);
+  assert_eq!(
+    answer("action emit_event death subject=7"),
+    ["Action emit_event is done"]
+  );
 
   let rule: Vec<String> = answer("logic rule mourning");
 
@@ -304,8 +307,8 @@ states.done.final = true
     "{quest:?}"
   );
   assert_eq!(
-    answer(&format!("logic emit_event death subject={player} killer=7")),
-    ["Event 'death' is emitted"]
+    answer(&format!("action emit_event death subject={player} killer=7")),
+    ["Action emit_event is done"]
   );
   assert_eq!(answer("facts list mourned"), ["mourned  true, by default false"]);
   assert_eq!(

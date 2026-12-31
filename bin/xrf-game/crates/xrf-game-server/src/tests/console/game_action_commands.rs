@@ -33,12 +33,32 @@ fn declares_a_command_by_the_parameters_of_its_action() {
   assert_eq!(
     usages,
     [
+      "action add_fact <fact> [amount]",
+      "action emit_event <event> [<name>=<value>...]",
+      "action give_loadout <object> <loadout> [on|off]",
       "action knock_down <object> <x> <y> <z> [space]",
       "action launch <object> <x> <y> <z> [space]",
+      "action set_fact <fact> [value]",
       "action set_health <object> <health>",
       "action stagger <object>",
+      "action start_state_machine <state_machine> [object]",
     ]
   );
+}
+
+#[test]
+fn gives_every_action_a_command() {
+  let named: Vec<&str> = GameActionSignature::list()
+    .iter()
+    .map(|action| action.get_signature().name)
+    .collect();
+  let declared: Vec<&str> = GameFunctions::list()
+    .iter()
+    .filter(|function| function.kind == GameFunctionKind::Action)
+    .map(|function| function.name)
+    .collect();
+
+  assert_eq!(named, declared);
 }
 
 #[test]
@@ -86,7 +106,12 @@ fn takes_the_numbers_that_a_parameter_takes() {
     create(DefinitionFieldSchema::new::<bool>("is_loud", "Whether.")),
     Some(CommandKind::Switch)
   );
-  assert_eq!(create(DefinitionFieldSchema::new::<String>("name", "Name.")), None);
+  assert_eq!(
+    create(DefinitionFieldSchema::new::<String>("name", "Name.")),
+    Some(CommandKind::Text {
+      most: CommandKind::LONGEST_WORD
+    })
+  );
 }
 
 #[test]
@@ -102,12 +127,56 @@ fn writes_the_same_call_from_a_line_and_from_values() {
 
   assert_eq!(
     launch.create_command(&line),
-    GameActionCommand::new("launch", Some(12))
-      .with_parameter("velocity", "0.1, -6, 3.5")
-      .with_parameter("space", "local")
+    Ok(
+      GameActionCommand::new("launch", Some(12))
+        .with_parameter("velocity", "0.1, -6, 3.5")
+        .with_parameter("space", "local")
+    )
   );
   assert_eq!(launch.create_command(&line), launch.create_command(&values));
   assert!(CommandValues::read_words(signature, "12 0 51 0").is_err());
+}
+
+#[test]
+fn writes_named_values_as_words_and_as_a_list() {
+  let emit: &GameActionSignature = find("emit_event");
+  let signature: &CommandSignature = emit.get_signature();
+  let read = |line: &str| emit.create_command(&CommandValues::read_words(signature, line).expect("a line"));
+  let values: CommandValues = CommandValues::read_json(
+    signature,
+    &json!({ "event": "death", "roles": ["subject=7", "killer=actor"] }),
+  )
+  .expect("values");
+  let command: GameActionCommand = GameActionCommand::new("emit_event", None)
+    .with_parameter("event", "death")
+    .with_parameter("roles.subject", "7")
+    .with_parameter("roles.killer", "actor");
+
+  assert_eq!(read("death subject=7 killer=actor"), Ok(command.clone()));
+  assert_eq!(emit.create_command(&values), Ok(command));
+  assert_eq!(
+    read("death 7"),
+    Err(String::from("'7' does not read: write name=value"))
+  );
+  assert_eq!(
+    read("death subject=7 subject=3"),
+    Err(String::from("'subject' is given twice"))
+  );
+}
+
+#[test]
+fn writes_a_switch_as_a_definition_writes_a_boolean() {
+  let give: &GameActionSignature = find("give_loadout");
+  let values: CommandValues = CommandValues::read_words(give.get_signature(), "7 rich on").expect("a line");
+
+  assert_eq!(
+    give.create_command(&values),
+    Ok(
+      GameActionCommand::new("give_loadout", Some(7))
+        .with_parameter("loadout", "rich")
+        .with_parameter("is_replacing", "true")
+    )
+  );
 }
 
 #[test]

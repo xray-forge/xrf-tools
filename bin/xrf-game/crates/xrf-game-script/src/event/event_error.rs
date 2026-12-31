@@ -10,8 +10,6 @@ pub enum EventError {
     /// Declared name it may be a misspelling of.
     closest: Option<String>,
   },
-  /// Object it would concern is not in the game.
-  ObjectNotFound { object: u64 },
   /// The event has no such role; `roles` describes those it has.
   RoleNotFound { event: String, role: String, roles: String },
   /// No rule and no transition of a state machine waits for it.
@@ -31,7 +29,6 @@ impl Display for EventError {
           None => Ok(()),
         }
       }
-      Self::ObjectNotFound { object } => write!(formatter, "the game has no object {object}"),
       Self::RoleNotFound { event, role, roles } => {
         write!(
           formatter,

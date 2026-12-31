@@ -1,4 +1,4 @@
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::names::expression_fact::ExpressionFact;
 use crate::names::expression_scope::ExpressionScope;
@@ -8,7 +8,7 @@ use crate::values::expression_roles::ExpressionRoles;
 use crate::values::expression_value::ExpressionValue;
 use crate::values::expression_values::ExpressionValues;
 
-/// Entity as a text names it. An object's id is no such text, as it belongs to one game.
+/// Entity as a text names it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ExpressionEntity {
   Actor,
@@ -16,6 +16,8 @@ pub enum ExpressionEntity {
   Role(ExpressionRole),
   /// Entity that the fact of this number holds.
   Fact(u32),
+  /// Object of this id. A definition never names one, as an id belongs to one game.
+  Object(ObjectId),
 }
 
 impl ExpressionEntity {
@@ -34,6 +36,12 @@ impl ExpressionEntity {
   pub fn read(text: &str, scope: ExpressionScope<'_>) -> Result<Self, String> {
     if text == Self::ACTOR {
       return Ok(Self::Actor);
+    }
+
+    if let Some(objects) = scope.objects
+      && let Ok(raw) = text.parse::<u64>()
+    {
+      return Self::read_object(raw, objects);
     }
 
     if let Some(role) = scope.find_role(text) {
@@ -77,7 +85,15 @@ impl ExpressionEntity {
         Some(ExpressionValue::Entity(entity)) => Some(entity),
         _ => None,
       },
+      Self::Object(object) => Some(*object),
     }
+  }
+
+  fn read_object(raw: u64, objects: &ObjectRegistry) -> Result<Self, String> {
+    ObjectId::of_raw(raw)
+      .filter(|object| objects.get_records().contains(*object))
+      .map(Self::Object)
+      .ok_or_else(|| format!("the game has no object {raw}"))
   }
 
   /// Returns the reason the fact `name`, whose definition was refused, cannot be read.
@@ -97,6 +113,7 @@ impl ExpressionEntity {
         Self::ACTOR,
         role.get_name()
       ),
+      None if scope.objects.is_some() => format!("write an object's id, '{}' or a fact that holds one", Self::ACTOR),
       None => format!("write '{}' or a fact that holds one", Self::ACTOR),
     }
   }

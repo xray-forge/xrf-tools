@@ -32,6 +32,7 @@ pub(crate) fn scope() -> ExpressionScope<'static> {
     facts: &Names,
     functions: Some(&Names),
     roles: &*ROLES,
+    objects: None,
   }
 }
 

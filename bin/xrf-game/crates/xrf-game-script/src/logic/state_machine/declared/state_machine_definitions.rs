@@ -56,6 +56,7 @@ impl StateMachineDefinitions {
       functions: Some(&functions),
       // Each transition is then held to the roles of the event it waits for.
       roles: events.get_roles(),
+      objects: None,
     };
     let mut declared: Self = Self::default();
 

@@ -2,11 +2,16 @@ use xrf_game_command::CommandAvailability;
 
 use crate::tests::fixtures::console;
 
-const DECLARED: [(&str, CommandAvailability); 111] = [
+const DECLARED: [(&str, CommandAvailability); 113] = [
+  ("action add_fact", CommandAvailability::Development),
+  ("action emit_event", CommandAvailability::Development),
+  ("action give_loadout", CommandAvailability::Development),
   ("action knock_down", CommandAvailability::Development),
   ("action launch", CommandAvailability::Development),
+  ("action set_fact", CommandAvailability::Development),
   ("action set_health", CommandAvailability::Development),
   ("action stagger", CommandAvailability::Development),
+  ("action start_state_machine", CommandAvailability::Development),
   ("alife", CommandAvailability::Development),
   ("alife events", CommandAvailability::Development),
   ("alife status", CommandAvailability::Development),
@@ -28,7 +33,6 @@ const DECLARED: [(&str, CommandAvailability); 111] = [
   ("explode", CommandAvailability::Development),
   ("export_configs", CommandAvailability::Development),
   ("facts list", CommandAvailability::Development),
-  ("facts set", CommandAvailability::Development),
   ("facts test", CommandAvailability::Development),
   ("find", CommandAvailability::Development),
   ("freeze", CommandAvailability::Development),
@@ -41,7 +45,6 @@ const DECLARED: [(&str, CommandAvailability); 111] = [
   ("inventory drop", CommandAvailability::Development),
   ("inventory drop_active", CommandAvailability::Development),
   ("inventory give", CommandAvailability::Development),
-  ("inventory loadout", CommandAvailability::Development),
   ("inventory move", CommandAvailability::Development),
   ("inventory put", CommandAvailability::Development),
   ("inventory quick_slot", CommandAvailability::Development),
@@ -53,7 +56,6 @@ const DECLARED: [(&str, CommandAvailability); 111] = [
   ("inventory wield", CommandAvailability::Development),
   ("load", CommandAvailability::Release),
   ("log level", CommandAvailability::Development),
-  ("logic emit_event", CommandAvailability::Development),
   ("logic enter_state", CommandAvailability::Development),
   ("logic events", CommandAvailability::Development),
   ("logic rule", CommandAvailability::Development),

@@ -33,10 +33,15 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
     [
       "help",
       "action",
+      "action add_fact",
+      "action emit_event",
+      "action give_loadout",
       "action knock_down",
       "action launch",
+      "action set_fact",
       "action set_health",
       "action stagger",
+      "action start_state_machine",
       "alife",
       "alife events",
       "alife status",
@@ -63,7 +68,6 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "export_configs",
       "facts",
       "facts list",
-      "facts set",
       "facts test",
       "find",
       "freeze",
@@ -75,7 +79,6 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "inventory drop",
       "inventory drop_active",
       "inventory give",
-      "inventory loadout",
       "inventory move",
       "inventory put",
       "inventory quick_slot",
@@ -89,7 +92,6 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "log",
       "log level",
       "logic",
-      "logic emit_event",
       "logic enter_state",
       "logic events",
       "logic rule",
@@ -191,12 +193,12 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 10 kinds by 2, hud's 3 parts by 2, view debug's 29, panel's 11 by 2, screenshot's 2, 5 switches' 2 each,
-  // bind's 31 actions, crash's 4 kinds, travel's and preload's 2 levels each, and the 68 verbs of the action,
+  // bind's 31 actions, crash's 4 kinds, travel's and preload's 2 levels each, and the 70 verbs of the action,
   // alife, attributes, camera, damage, effects, facts, inventory, log, logic, music, patrol, rules, saves, settings,
   // time, timings, weapon and weather groups.
   assert_eq!(
     lines.len(),
-    20 + 6 + 29 + 22 + 2 + 5 * 2 + 31 + 4 + 2 * 2 + 68,
+    20 + 6 + 29 + 22 + 2 + 5 * 2 + 31 + 4 + 2 * 2 + 70,
     "{lines:?}"
   );
   // Those lines would crash the test.

@@ -8,11 +8,9 @@ use crate::difficulty::difficulty_command::DifficultyCommand;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_attribute_command::GameAttributeCommand;
 use crate::state::game_effect_command::GameEffectCommand;
-use crate::state::game_emit_event_command::GameEmitEventCommand;
 use crate::state::game_enter_state_command::GameEnterStateCommand;
 use crate::state::game_explode_command::GameExplodeCommand;
 use crate::state::game_hit_command::GameHitCommand;
-use crate::state::game_loadout_command::GameLoadoutCommand;
 use crate::state::game_spawn_command::GameSpawnCommand;
 use crate::state::game_throw_command::GameThrowCommand;
 use crate::state::level::game_level_entry::GameLevelEntry;
@@ -48,20 +46,14 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   Throw(GameThrowCommand),
   /// Creates a new item of `entity` held by `owner`, as a script's `alife():create` with a parent.
   Give { owner: u64, entity: EntityName },
-  /// Gives a creature a loadout, in place of what it holds or beside it.
-  GiveLoadout(GameLoadoutCommand),
   /// Puts an effect on a creature, or takes effects off it.
   ChangeEffects(GameEffectCommand),
   /// Sets a stored attribute of a creature, as how fed it is.
   SetAttribute(GameAttributeCommand),
   /// Changes a difficulty of the game from the next ticks on, as X-Ray's options menu does in play; saves keep it.
   ChangeDifficulty(DifficultyCommand),
-  /// Sets the fact named `fact` to the value its text writes, `true` for a boolean without one.
-  SetFact { fact: String, value: Option<String> },
   /// Makes a state machine enter a state on the next tick, whatever state it is in.
   EnterState(GameEnterStateCommand),
-  /// Emits an event for the world's rules and state machines alone, as if it had happened.
-  EmitEvent(GameEmitEventCommand),
 }
 
 impl<L> GameWorldCommand<L> {
@@ -83,16 +75,10 @@ impl<L> GameWorldCommand<L> {
         owner: *owner,
         entity: entity.clone(),
       },
-      Self::GiveLoadout(command) => GameWorldCommand::GiveLoadout(command.clone()),
       Self::ChangeEffects(command) => GameWorldCommand::ChangeEffects(command.clone()),
       Self::SetAttribute(command) => GameWorldCommand::SetAttribute(command.clone()),
       Self::ChangeDifficulty(command) => GameWorldCommand::ChangeDifficulty(command.clone()),
-      Self::SetFact { fact, value } => GameWorldCommand::SetFact {
-        fact: fact.clone(),
-        value: value.clone(),
-      },
       Self::EnterState(command) => GameWorldCommand::EnterState(command.clone()),
-      Self::EmitEvent(command) => GameWorldCommand::EmitEvent(command.clone()),
     }
   }
 
@@ -115,13 +101,10 @@ impl<L> GameWorldCommand<L> {
       Self::Explode(command) => GameWorldCommand::Explode(command),
       Self::Throw(command) => GameWorldCommand::Throw(command),
       Self::Give { owner, entity } => GameWorldCommand::Give { owner, entity },
-      Self::GiveLoadout(command) => GameWorldCommand::GiveLoadout(command),
       Self::ChangeEffects(command) => GameWorldCommand::ChangeEffects(command),
       Self::SetAttribute(command) => GameWorldCommand::SetAttribute(command),
       Self::ChangeDifficulty(command) => GameWorldCommand::ChangeDifficulty(command),
-      Self::SetFact { fact, value } => GameWorldCommand::SetFact { fact, value },
       Self::EnterState(command) => GameWorldCommand::EnterState(command),
-      Self::EmitEvent(command) => GameWorldCommand::EmitEvent(command),
     })
   }
 }

@@ -44,8 +44,8 @@ use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_falls::fallen_stepper;
 use crate::fixtures::fixture_states::{
-  LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, player_id, press, record, squad_id,
-  squad_state, state, static_data_mut, walker_id, world_command,
+  LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, player_id, press, record, set_fact,
+  squad_id, squad_state, state, static_data_mut, walker_id, world_command,
 };
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::spawn::game_definitions::GameDefinitions;
@@ -406,10 +406,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   });
   moves(&["progress.facts.changed", "progress.facts.stored"], |game| {
     static_data_mut(game).facts = read_definitions("[fact.test]\n").facts;
-    game.apply(world_command(GameWorldCommand::SetFact {
-      fact: String::from("test"),
-      value: None,
-    }));
+    game.apply(set_fact("test", None));
   });
   moves(&["progress.world_rules.rows"], |game| {
     static_data_mut(game).world_rules =

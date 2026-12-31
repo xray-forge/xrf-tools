@@ -42,7 +42,7 @@ use xrf_game_objects::{
   EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports,
   TeleportCause,
 };
-use xrf_game_script::{LogicTimers, LogicTrace, RuleStates, ScriptCallbacks, WorldStateMachines};
+use xrf_game_script::{GameActionCommand, LogicTimers, LogicTrace, RuleStates, ScriptCallbacks, WorldStateMachines};
 use xrf_game_serialization::StateReadNote;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_game_sound::{MaterialSoundsConfig, SoundRangeCache};
@@ -196,6 +196,26 @@ pub fn world_command<L>(change: GameWorldCommand<L>) -> GameCommand<L> {
     source: GameCommandSource::Console,
     kind: GameCommandKind::World(change),
   }
+}
+
+/// Creates the command that sets `fact` to `value`, or to true without one.
+pub fn set_fact(fact: &str, value: Option<&str>) -> GameCommand {
+  let command: GameActionCommand = GameActionCommand::new("set_fact", None).with_parameter("fact", fact);
+
+  world_command(GameWorldCommand::RunAction(match value {
+    Some(value) => command.with_parameter("value", value),
+    None => command,
+  }))
+}
+
+/// Creates the command that emits `event` with the objects of `roles`.
+pub fn emit_event<'r>(event: &str, roles: impl IntoIterator<Item = (&'r str, u64)>) -> GameCommand {
+  let command: GameActionCommand = roles.into_iter().fold(
+    GameActionCommand::new("emit_event", None).with_parameter("event", event),
+    |command, (role, object)| command.with_parameter(&format!("roles.{role}"), object.to_string()),
+  );
+
+  world_command(GameWorldCommand::RunAction(command))
 }
 
 /// Creates the command of `action` pressed or released by the player's keys.

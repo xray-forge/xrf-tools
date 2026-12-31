@@ -1,6 +1,5 @@
 use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
 
-use crate::console::commands::logic::game_logic_emit_event_command::GameLogicEmitEventCommand;
 use crate::console::commands::logic::game_logic_enter_state_command::GameLogicEnterStateCommand;
 use crate::console::commands::logic::game_logic_events_command::GameLogicEventsCommand;
 use crate::console::commands::logic::game_logic_rule_command::GameLogicRuleCommand;
@@ -26,7 +25,6 @@ impl GameLogicCommands {
     registry.register(ConsoleCommand::of::<GameLogicStateMachineCommand>());
     registry.register(ConsoleCommand::of::<GameLogicEnterStateCommand>());
     registry.register(ConsoleCommand::of::<GameLogicEventsCommand>());
-    registry.register(ConsoleCommand::of::<GameLogicEmitEventCommand>());
     registry.register(ConsoleCommand::of::<GameLogicTraceCommand>());
     registry.register(ConsoleCommand::of::<GameLogicStatsCommand>());
   }

@@ -15,7 +15,8 @@ pub struct SetFactAction {
   /// Fact to set.
   pub fact: DefinitionReference<FactKind>,
   /// New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an
-  /// entity takes `none`, `actor`, a role such as `subject`, or another fact that holds one.
+  /// entity takes `none`, `actor` or another fact that holds one, and also a role such as `subject` in a definition, or
+  /// an object's id in a command.
   pub value: Option<FactSetting>,
 }
 

@@ -49,6 +49,7 @@ fn read(game: &GameState, text: &str) -> Result<Condition, Vec<ExpressionError>>
       facts,
       functions: Some(&GameExpressionFunctions::new(facts.get_definition_names())),
       roles: &[ExpressionRole::new(ExpressionRole::SUBJECT)],
+      objects: None,
     },
   )
 }

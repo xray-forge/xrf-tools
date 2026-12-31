@@ -35,7 +35,10 @@ impl DefinitionValue for FactSetting {
     let text: String = String::parse(text)?;
 
     Ok(Self {
-      entity: scope.and_then(|scope| ExpressionEntity::read(&text, scope).ok()),
+      // A fact may have the name `none` too.
+      entity: scope
+        .filter(|_| text != Self::NONE)
+        .and_then(|scope| ExpressionEntity::read(&text, scope).ok()),
       text,
     })
   }

@@ -1,5 +1,6 @@
 use xrf_definition::DefinitionNames;
 use xrf_game_definition::{DefinitionFieldIssue, DefinitionFields, DefinitionReader};
+use xrf_game_expression::ExpressionScope;
 
 use crate::function::action::bound_action::BoundAction;
 use crate::function::action::game_action_error::GameActionError;
@@ -7,8 +8,9 @@ use crate::function::action::read_action::ReadAction;
 use crate::function::declaration::game_function_subject::GameFunctionSubject;
 use crate::function::game_action::GameAction;
 
-/// Reader of an action's parameters from fields, which may name the definitions given.
-type BindAction = fn(&DefinitionFields, &DefinitionNames) -> Result<Box<BoundAction>, Vec<DefinitionFieldIssue>>;
+/// Reader of an action's parameters from fields, which may name the definitions given and what is in the scope.
+type BindAction =
+  fn(&DefinitionFields, &DefinitionNames, ExpressionScope<'_>) -> Result<Box<BoundAction>, Vec<DefinitionFieldIssue>>;
 
 /// Ways a definition and a command call an action.
 #[derive(Clone, Copy, Debug)]
@@ -23,7 +25,7 @@ impl GameActionBinding {
   pub(crate) fn of<F: GameAction>() -> Self {
     Self {
       read: Self::read::<F>,
-      bind: |parameters, names| parameters.read::<F>(names).map(Self::bind_action),
+      bind: Self::bind::<F>,
     }
   }
 
@@ -45,6 +47,22 @@ impl GameActionBinding {
       emitted: action.get_emitted().cloned(),
       run: Self::bind_action(action),
     })
+  }
+
+  fn bind<F: GameAction>(
+    parameters: &DefinitionFields,
+    names: &DefinitionNames,
+    scope: ExpressionScope<'_>,
+  ) -> Result<Box<BoundAction>, Vec<DefinitionFieldIssue>> {
+    let action: F = parameters.read_in(names, scope)?;
+
+    match action.find_problem(scope) {
+      Some(message) => Err(vec![DefinitionFieldIssue {
+        path: String::new(),
+        message,
+      }]),
+      None => Ok(Self::bind_action(action)),
+    }
   }
 
   fn bind_action<F: GameAction>(action: F) -> Box<BoundAction> {

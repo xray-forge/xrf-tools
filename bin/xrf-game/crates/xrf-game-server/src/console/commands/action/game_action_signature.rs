@@ -43,39 +43,73 @@ impl GameActionSignature {
   }
 
   /// Creates the call of the action with `values`, which are checked against the signature.
-  pub(crate) fn create_command(&self, values: &CommandValues) -> GameActionCommand {
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason a named value does not read.
+  pub(crate) fn create_command(&self, values: &CommandValues) -> Result<GameActionCommand, String> {
     let object: Option<u64> = values.get(Self::OBJECT).and_then(Value::as_u64);
     let mut command: GameActionCommand = GameActionCommand::new(self.signature.name, object);
 
-    for argument in &self.signature.arguments {
-      if argument.name != Self::OBJECT
-        && let Some(value) = values.get(argument.name)
-      {
-        command = command.with_parameter(argument.name, GameActionArgument::format_value(argument, value));
-      }
+    for argument in self
+      .signature
+      .arguments
+      .iter()
+      .filter(|argument| argument.name != Self::OBJECT)
+    {
+      command = match values.get(argument.name) {
+        Some(Value::Array(items)) if argument.presence == CommandPresence::Repeated => {
+          Self::add_named_values(command, argument.name, items)?
+        }
+        Some(value) => command.with_parameter(argument.name, GameActionArgument::format_value(argument, value)),
+        None => command,
+      };
     }
 
-    command
+    Ok(command)
+  }
+
+  /// Adds each of `items`, `name=value`, to `command` as a value of `parameter` under its name.
+  fn add_named_values(
+    mut command: GameActionCommand,
+    parameter: &str,
+    items: &[Value],
+  ) -> Result<GameActionCommand, String> {
+    for item in items.iter().filter_map(Value::as_str) {
+      let (name, value): (&str, &str) = GameActionArgument::split_named_value(item)?;
+      let path: String = format!("{parameter}.{name}");
+
+      if command.parameters.contains_key(&path) {
+        return Err(format!("'{name}' is given twice"));
+      }
+
+      command = command.with_parameter(&path, value);
+    }
+
+    Ok(command)
   }
 
   /// Creates the signature of `function`, or `None` when a line cannot write one of its parameters.
   fn of(function: &GameFunctionDeclaration) -> Option<Self> {
-    let parameters: Vec<CommandArgument> = function
-      .parameters
-      .fields
-      .iter()
-      .map(GameActionArgument::create)
-      .collect::<Option<Vec<CommandArgument>>>()?;
+    let mut arguments: Vec<CommandArgument> = Self::create_object_argument(function.subject)
+      .into_iter()
+      .map(Some)
+      .chain(function.parameters.fields.iter().map(GameActionArgument::create))
+      .collect::<Option<_>>()?;
+
+    // A word goes to the first argument that takes it, so one that may be left out comes after those that may not.
+    arguments.sort_by_key(|argument| match argument.presence {
+      CommandPresence::Required => 0,
+      CommandPresence::Optional => 1,
+      CommandPresence::Repeated => 2,
+    });
 
     Some(Self {
       signature: CommandSignature {
         name: function.name,
         group: Some(Self::GROUP),
         about: Self::format_about(function.parameters.help),
-        arguments: Self::create_object_argument(function.subject)
-          .into_iter()
-          .chain(parameters)
-          .collect(),
+        arguments,
         exposure: None,
         availability: CommandAvailability::Development,
       },

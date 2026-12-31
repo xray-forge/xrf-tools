@@ -16,8 +16,8 @@ use xrf_math::glam::Vec3;
 use crate::fixtures::combat_fixtures::add_shooter;
 use crate::fixtures::definition_fixtures::{read_definitions, read_level_contents};
 use crate::fixtures::fixture_states::{
-  ARRIVAL, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, give_travel_graph, next_level, player_control, player_id, record, state,
-  static_data_mut, world_command,
+  ARRIVAL, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, give_travel_graph, next_level, player_control, player_id, record, set_fact,
+  state, static_data_mut, world_command,
 };
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_command::GameCommand;
@@ -470,10 +470,7 @@ states.lost.final = true
 
   step(&mut stepper, 2);
   stepper
-    .step([world_command(GameWorldCommand::SetFact {
-      fact: String::from("holder"),
-      value: Some(holder.to_string()),
-    })])
+    .step([set_fact("holder", Some(&holder.to_string()))])
     .expect("a step");
   step(&mut stepper, 3);
   assert_eq!(find_state(&stepper), "carried");

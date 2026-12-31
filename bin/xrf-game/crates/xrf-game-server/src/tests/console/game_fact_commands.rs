@@ -25,21 +25,26 @@ fn sets_facts_by_console_lines_and_lists_them_by_change_and_by_name() {
   let mut answer = |line: &str| -> ConsoleAnswer { wait_line(&mut console.ask(line)) };
 
   assert_eq!(answer("facts list").lines, ["None of the 62 declared facts"]);
-  assert_eq!(answer("facts set robbed").lines, ["Fact 'robbed' is true"]);
-  assert_eq!(answer("facts set brought 5").lines, ["Fact 'brought' is 5"]);
+  assert_eq!(answer("action set_fact robbed").lines, ["Action set_fact is done"]);
+  assert_eq!(answer("action set_fact brought 5").lines, ["Action set_fact is done"]);
   assert_eq!(
-    answer("facts set brought five"),
-    ConsoleAnswer::fail("Not taken: fact 'brought': 'five' is no whole number from -2147483648 to 2147483647")
+    answer("action set_fact brought five"),
+    ConsoleAnswer::fail(
+      "Not taken: cannot set the fact 'brought': 'five' is no whole number from -2147483648 to 2147483647"
+    )
   );
   assert_eq!(
-    answer("facts set brougt 5"),
-    ConsoleAnswer::fail("Not taken: no definition declares a fact 'brougt'; did you mean 'brought'?")
+    answer("action set_fact brougt 5"),
+    ConsoleAnswer::fail("Not taken: parameter 'fact': nothing declares [fact.brougt]; did you mean 'brought'?")
   );
   assert_eq!(
     answer("facts list").lines,
     ["brought  5, by default 2", "robbed   true, by default false"]
   );
-  assert_eq!(answer("facts set robbed false").lines, ["Fact 'robbed' is false"]);
+  assert_eq!(
+    answer("action set_fact robbed false").lines,
+    ["Action set_fact is done"]
+  );
   assert_eq!(answer("facts list robbed").lines, ["robbed  false, by default false"]);
   assert_eq!(answer("facts list ed_0").lines.len(), 10);
 
@@ -69,7 +74,7 @@ fn tests_a_condition_over_the_facts_with_the_value_of_each_term() {
       "not brought >= 3  true, reads 2",
     ]
   );
-  assert_eq!(answer("facts set robbed").lines, ["Fact 'robbed' is true"]);
+  assert_eq!(answer("action set_fact robbed").lines, ["Action set_fact is done"]);
   assert_eq!(answer(condition).lines[0], "Holds");
   assert_eq!(answer("facts test true").lines, ["Holds"]);
   assert_eq!(

@@ -14,9 +14,10 @@ pub trait GameAction: DefinitionPart + Send + Sync + 'static {
 
   type Subject: GameFunctionSubject;
 
-  /// Returns the reason a definition cannot ask for it with these parameters, by what `scope` declares, if any.
+  /// Returns the reason it cannot be asked for with these parameters, by what `scope` declares, if any.
   ///
-  /// Only definitions are checked by it, so [`Self::run`] must refuse the same.
+  /// Definitions and commands are checked by it before they run. Native code is not, so [`Self::run`] must refuse the
+  /// same.
   fn find_problem(&self, _scope: ExpressionScope<'_>) -> Option<String> {
     None
   }

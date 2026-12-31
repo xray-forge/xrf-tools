@@ -98,7 +98,7 @@ fn refuses_an_action_or_a_wait_that_the_event_does_not_fit() {
     (
       "roles.scanner = subject",
       "roles.finder = subject",
-      "names a role 'finder', which the event 'jup.signal' does not have: its roles are 'subject', 'scanner'",
+      "the event 'jup.signal' has no role 'finder': its roles are 'subject', 'scanner'",
     ),
     (
       "roles.scanner = subject",

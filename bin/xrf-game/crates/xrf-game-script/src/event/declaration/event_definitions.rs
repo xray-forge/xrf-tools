@@ -8,6 +8,7 @@ use xrf_game_serialization::StateKeySpace;
 use crate::event::declaration::declared_event::DeclaredEvent;
 use crate::event::declaration::event_definition::EventDefinition;
 use crate::event::declaration::event_id::EventId;
+use crate::event::event_error::EventError;
 use crate::event::script_event_kind::ScriptEventKind;
 use crate::event::script_object_event::ScriptObjectEvent;
 use crate::function::world::emit_event_action::EmitEventAction;
@@ -74,6 +75,21 @@ impl EventDefinitions {
     self.events.find(name)
   }
 
+  /// Returns the event `name` with its declaration.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when neither the game nor a definition declares it.
+  pub(crate) fn find_declared(&self, name: &str) -> Result<(EventId, &DeclaredEvent), EventError> {
+    self
+      .find(name)
+      .and_then(|event| Some((event, self.get(event)?)))
+      .ok_or_else(|| EventError::Undeclared {
+        event: String::from(name),
+        closest: self.find_closest(name).map(String::from),
+      })
+  }
+
   /// Returns the declared name closest to the misspelt `name`, if any is close.
   pub fn find_closest(&self, name: &str) -> Option<&str> {
     self.events.find_closest(name)
@@ -129,18 +145,10 @@ impl EventDefinitions {
       ));
     }
 
-    emitted
-      .roles
-      .0
-      .keys()
-      .find(|name| !event.roles.iter().any(|role| role.get_name() == name.as_str()))
-      .map(|name| {
-        format!(
-          "names a role '{name}', which the event '{}' does not have: its roles are {}",
-          event.name,
-          event.describe_roles()
-        )
-      })
+    event
+      .ensure_roles(emitted.roles.0.keys())
+      .err()
+      .map(|error| error.to_string())
   }
 
   fn new(events: Vec<DeclaredEvent>) -> Self {

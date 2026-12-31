@@ -1,10 +1,9 @@
 use std::fmt;
 
-use xrf_game_facts::FactError;
 use xrf_game_inventory::InventoryRefusal;
 use xrf_game_movement::MovementError;
 use xrf_game_navigation::PatrolError;
-use xrf_game_script::{EventError, GameActionError, StateMachineError};
+use xrf_game_script::{GameActionError, StateMachineError};
 
 use crate::difficulty::difficulty_error::DifficultyError;
 use crate::state::game_attack_error::GameAttackError;
@@ -34,9 +33,7 @@ pub enum GameError {
   Throw(GameThrowError),
   Effect(GameEffectError),
   Difficulty(DifficultyError),
-  Fact(FactError),
   StateMachine(StateMachineError),
-  Event(EventError),
 }
 
 impl fmt::Display for GameError {
@@ -56,9 +53,7 @@ impl fmt::Display for GameError {
       Self::Spawn(error) => error.fmt(formatter),
       Self::Effect(error) => error.fmt(formatter),
       Self::Difficulty(error) => error.fmt(formatter),
-      Self::Fact(error) => error.fmt(formatter),
       Self::StateMachine(error) => error.fmt(formatter),
-      Self::Event(error) => error.fmt(formatter),
     }
   }
 }

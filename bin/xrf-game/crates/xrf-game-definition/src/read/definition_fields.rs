@@ -6,6 +6,7 @@ use xrf_collections::BTreeMap;
 use xrf_definition::{
   DefinitionEntry, DefinitionIssues, DefinitionKey, DefinitionLocation, DefinitionNames, DefinitionReferenceUse,
 };
+use xrf_game_expression::ExpressionScope;
 use xrf_ltx::LtxValue;
 
 use crate::read::definition_field_issue::DefinitionFieldIssue;
@@ -71,6 +72,27 @@ impl DefinitionFields {
   ///
   /// Returns every problem found.
   pub fn read<T: DefinitionPart>(&self, names: &DefinitionNames) -> Result<T, Vec<DefinitionFieldIssue>> {
+    self.read_scoped(names, None)
+  }
+
+  /// Reads the fields as [`read`](Self::read) does, with conditions and entities that name what is in `scope`.
+  ///
+  /// # Errors
+  ///
+  /// Returns every problem found.
+  pub fn read_in<T: DefinitionPart>(
+    &self,
+    names: &DefinitionNames,
+    scope: ExpressionScope<'_>,
+  ) -> Result<T, Vec<DefinitionFieldIssue>> {
+    self.read_scoped(names, Some(scope))
+  }
+
+  fn read_scoped<T: DefinitionPart>(
+    &self,
+    names: &DefinitionNames,
+    scope: Option<ExpressionScope<'_>>,
+  ) -> Result<T, Vec<DefinitionFieldIssue>> {
     // No file holds the fields, so their issues keep only the path.
     let location: DefinitionLocation = DefinitionLocation {
       file: Arc::from(""),
@@ -83,7 +105,7 @@ impl DefinitionFields {
     let entry: DefinitionEntry = DefinitionEntry::of_fields(&location, self.fields.clone());
     let mut issues: DefinitionIssues = DefinitionIssues::default();
     let mut references: Vec<DefinitionReferenceUse> = Vec::new();
-    let part: Option<T> = DefinitionReader::read_definition(&key, &entry, None, &mut issues, &mut references);
+    let part: Option<T> = DefinitionReader::read_definition(&key, &entry, scope, &mut issues, &mut references);
     let mut problems: Vec<DefinitionFieldIssue> = issues
       .iter()
       .map(|issue| DefinitionFieldIssue {

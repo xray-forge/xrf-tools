@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_collections::BTreeMap;
 use xrf_game_definition::DefinitionFields;
+use xrf_game_expression::ExpressionScope;
 use xrf_game_facts::FactDefinitions;
 use xrf_game_objects::ObjectId;
 use xrf_text::EditDistance;
@@ -19,8 +20,8 @@ pub struct GameActionCommand {
   pub action: String,
   /// Raw id of the object it is done to; `None` for an action about the world.
   pub object: Option<u64>,
-  /// Parameters by name, each written as in a definition. One left out has its default. An entity cannot be named here,
-  /// neither `actor` nor a role nor a fact.
+  /// Parameters by name, each written as in a definition. One left out has its default. An entity is an object's
+  /// raw id, `actor` or a fact that holds one, and never a role.
   pub parameters: BTreeMap<String, String>,
 }
 
@@ -67,8 +68,12 @@ impl GameActionCommand {
     }
 
     let definitions: &FactDefinitions = api.context.fact_definitions;
+    let scope: ExpressionScope<'_> = ExpressionScope {
+      objects: Some(api.context.objects),
+      ..ExpressionScope::of_facts(definitions)
+    };
     let run: Box<BoundAction> =
-      (binding.bind)(&parameters, definitions.get_definition_names()).map_err(GameActionError::Parameters)?;
+      (binding.bind)(&parameters, definitions.get_definition_names(), scope).map_err(GameActionError::Parameters)?;
 
     api.enter(object.unwrap_or(api.context.player));
 

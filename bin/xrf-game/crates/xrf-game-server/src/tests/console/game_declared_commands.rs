@@ -32,9 +32,6 @@ use crate::console::commands::inventory::game_inventory_drop_command::{
 use crate::console::commands::inventory::game_inventory_give_command::{
   GameInventoryGiveArguments, GameInventoryGiveCommand,
 };
-use crate::console::commands::inventory::game_inventory_loadout_command::{
-  GameInventoryLoadoutArguments, GameInventoryLoadoutCommand,
-};
 use crate::console::commands::inventory::game_inventory_move_command::{
   GameInventoryMoveArguments, GameInventoryMoveCommand,
 };
@@ -235,14 +232,6 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
       entity: String::from("wpn_ak74"),
       owner,
     });
-
-    for replace in [false, true] {
-      read_back::<GameInventoryLoadoutCommand>(&GameInventoryLoadoutArguments {
-        loadout: String::from("rich"),
-        owner,
-        replace,
-      });
-    }
 
     read_back::<GameInventoryTakeCommand>(&GameInventoryTakeArguments { item: 12, owner });
     read_back::<GameInventoryTakeAllCommand>(&GameInventoryTakeAllArguments { holder: 30, owner });

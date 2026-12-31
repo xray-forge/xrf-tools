@@ -1,5 +1,6 @@
 use xrf_game_command::CommandValues;
-use xrf_game_console::{ConsoleCommand, ConsoleRegistry, ConsoleReply};
+use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
+use xrf_game_script::GameActionCommand;
 use xrf_game_state::{GameCommandKind, GameWorldCommand};
 
 use crate::console::commands::action::game_action_signature::GameActionSignature;
@@ -23,9 +24,13 @@ impl GameActionCommands {
 
   fn send(line: &mut GameServerLine<'_>, action: &GameActionSignature, values: &CommandValues) -> ConsoleReply {
     let name: &str = action.get_signature().name;
+    let command: GameActionCommand = match action.create_command(values) {
+      Ok(command) => command,
+      Err(message) => return ConsoleReply::Now(ConsoleAnswer::fail(message)),
+    };
 
     line.send(
-      GameCommandKind::World(GameWorldCommand::RunAction(action.create_command(values))),
+      GameCommandKind::World(GameWorldCommand::RunAction(command)),
       &format!("Action {name} is done"),
     )
   }

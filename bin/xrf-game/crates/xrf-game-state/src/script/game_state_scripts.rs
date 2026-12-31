@@ -43,6 +43,7 @@ impl GameState {
       fact_definitions: &self.static_data.facts,
       state_machines: &mut self.progress.state_machines,
       state_machine_definitions: &self.static_data.state_machines,
+      rule_definitions: &self.static_data.world_rules,
       event_definitions: &self.static_data.events,
       emitted_events: &mut self.progress.emitted_events,
       volumes: &stores.volumes,

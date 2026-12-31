@@ -1309,6 +1309,101 @@
   "console": {
     "commands": [
       {
+        "name": "action add_fact",
+        "about": "adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end",
+        "availability": "development",
+        "usage": "<fact> [amount]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "description": "Amount to add, below 0 to take away",
+              "maximum": 2147483647,
+              "minimum": -2147483648,
+              "type": "integer"
+            },
+            "fact": {
+              "description": "Fact to add to",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "fact"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action emit_event",
+        "about": "emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused",
+        "availability": "development",
+        "usage": "<event> [<name>=<value>...]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "event": {
+              "description": "Event to emit",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "roles": {
+              "description": "Entities that play its parts, by role: `roles.scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's",
+              "items": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "event"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action give_loadout",
+        "about": "gives a creature the items of a loadout at once",
+        "availability": "development",
+        "usage": "<object> <loadout> [on|off]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "is_replacing": {
+              "description": "Whether everything the creature holds goes first, but for quest items. Otherwise the items come beside it",
+              "type": "boolean"
+            },
+            "loadout": {
+              "description": "Loadout to give",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "object",
+            "loadout"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "action knock_down",
         "about": "knocks an online creature down: it falls limp, thrown with a velocity",
         "availability": "development",
@@ -1395,6 +1490,35 @@
         "answer": null
       },
       {
+        "name": "action set_fact",
+        "about": "sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing",
+        "availability": "development",
+        "usage": "<fact> [value]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "fact": {
+              "description": "Fact to set",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "value": {
+              "description": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a role such as `subject` in a definition, or an object's id in a command",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "fact"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "action set_health",
         "about": "sets the health of a creature at once. A creature left with none dies in the next health step",
         "availability": "development",
@@ -1441,6 +1565,35 @@
           },
           "required": [
             "object"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action start_state_machine",
+        "about": "starts a state machine in its initial state on the next tick, for the `entity` if it runs for a subject. A state machine that runs already is left as it is, and a finished one starts again",
+        "availability": "development",
+        "usage": "<state_machine> [object]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "state_machine": {
+              "description": "State machine to start",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "state_machine"
           ],
           "type": "object"
         },
@@ -2047,35 +2200,6 @@
         "answer": null
       },
       {
-        "name": "facts set",
-        "about": "sets a fact of the world, as X-Ray's give_info_portion does an info portion. Without a value a boolean becomes true. Saves keep it",
-        "availability": "development",
-        "usage": "<fact> [value]",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "fact": {
-              "description": "Name of the fact, as `facts list` shows it",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            },
-            "value": {
-              "description": "New value: true or false, a whole number, a definition's name, an object's id or none; true by default",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          "required": [
-            "fact"
-          ],
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
         "name": "facts test",
         "about": "shows whether a condition holds now, with the value each part of it reads: facts, functions such as item_count(actor, medkit) >= 2, and chance(0.3), joined by and, or, not and brackets",
         "availability": "development",
@@ -2375,39 +2499,6 @@
           },
           "required": [
             "entity"
-          ],
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
-        "name": "inventory loadout",
-        "about": "gives an owner the items of a defined loadout, beside what it holds or, with replace, instead of it",
-        "availability": "development",
-        "usage": "<loadout> [owner] [replace]",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "loadout": {
-              "description": "Name of the loadout's definition",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            },
-            "owner": {
-              "description": "Id of the owner, as `find` shows it; the player by default",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
-            },
-            "replace": {
-              "description": "Removes everything the owner holds first, but for quest items",
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "loadout"
           ],
           "type": "object"
         },
@@ -2734,38 +2825,6 @@
               "type": "string"
             }
           },
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
-        "name": "logic emit_event",
-        "about": "wakes the rules and state machines that wait for an event as if it had happened. Nothing else changes: nobody dies of a death emitted, and no script hears it",
-        "availability": "development",
-        "usage": "<event> [roles...]",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "event": {
-              "description": "Event, as `when.event` names it and `logic events` lists it",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            },
-            "roles": {
-              "description": "Entities it concerns, each as `role=id` with an id that `find` shows: `subject=7 killer=3`; one left out is nobody",
-              "items": {
-                "maxLength": 128,
-                "minLength": 1,
-                "type": "string"
-              },
-              "type": "array"
-            }
-          },
-          "required": [
-            "event"
-          ],
           "type": "object"
         },
         "exposure": null,
@@ -8636,7 +8695,7 @@
           "name": "emit_event",
           "kind": "action",
           "subject": "none",
-          "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick, 1024 events at most.",
+          "about": "Emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused.",
           "parameters": [
             {
               "name": "event",
@@ -8655,7 +8714,7 @@
             },
             {
               "name": "roles",
-              "about": "Entities that play its parts: `roles.scanner = subject`. A part left out is nobody's.",
+              "about": "Entities that play its parts, by role: `roles.scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's.",
               "shape": "named_values",
               "value": {
                 "schema": {
@@ -9005,7 +9064,7 @@
             },
             {
               "name": "value",
-              "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor`, a role such as `subject`, or another fact that holds one.",
+              "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a role such as `subject` in a definition, or an object's id in a command.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -17182,7 +17241,7 @@
                   },
                   {
                     "name": "emit_event",
-                    "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick, 1024 events at most."
+                    "about": "Emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused."
                   },
                   {
                     "name": "give_loadout",
@@ -17276,7 +17335,7 @@
                   },
                   {
                     "name": "roles",
-                    "about": "Entities that play its parts: `roles.scanner = subject`. A part left out is nobody's.",
+                    "about": "Entities that play its parts, by role: `roles.scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's.",
                     "shape": "named_values",
                     "value": {
                       "schema": {
@@ -17505,7 +17564,7 @@
                   },
                   {
                     "name": "value",
-                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor`, a role such as `subject`, or another fact that holds one.",
+                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a role such as `subject` in a definition, or an object's id in a command.",
                     "shape": "value",
                     "value": {
                       "schema": {
@@ -18407,7 +18466,7 @@
                   },
                   {
                     "name": "emit_event",
-                    "about": "Emits an event that a definition declares. Rules and state machines hear it on the next tick, 1024 events at most."
+                    "about": "Emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused."
                   },
                   {
                     "name": "give_loadout",
@@ -18501,7 +18560,7 @@
                   },
                   {
                     "name": "roles",
-                    "about": "Entities that play its parts: `roles.scanner = subject`. A part left out is nobody's.",
+                    "about": "Entities that play its parts, by role: `roles.scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's.",
                     "shape": "named_values",
                     "value": {
                       "schema": {
@@ -18730,7 +18789,7 @@
                   },
                   {
                     "name": "value",
-                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor`, a role such as `subject`, or another fact that holds one.",
+                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a role such as `subject` in a definition, or an object's id in a command.",
                     "shape": "value",
                     "value": {
                       "schema": {

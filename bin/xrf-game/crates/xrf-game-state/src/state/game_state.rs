@@ -332,10 +332,6 @@ impl GameState {
         Ok(()) => LoopOutcome::Taken,
         Err(refusal) => LoopOutcome::Refused(GameError::Inventory(refusal)),
       },
-      GameWorldCommand::GiveLoadout(command) => match self.give_loadout(&command) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(refusal) => LoopOutcome::Refused(GameError::Inventory(refusal)),
-      },
       GameWorldCommand::ChangeEffects(command) => match self.change_effects(command) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Effect(error)),
@@ -348,23 +344,9 @@ impl GameState {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Difficulty(error)),
       },
-      GameWorldCommand::SetFact { fact, value } => {
-        match self
-          .progress
-          .facts
-          .set(&self.static_data.facts, &fact, value.as_deref())
-        {
-          Ok(()) => LoopOutcome::Taken,
-          Err(error) => LoopOutcome::Refused(GameError::Fact(error)),
-        }
-      }
       GameWorldCommand::EnterState(command) => match self.enter_state(command) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::StateMachine(error)),
-      },
-      GameWorldCommand::EmitEvent(command) => match self.emit_event(command) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Event(error)),
       },
     }
   }

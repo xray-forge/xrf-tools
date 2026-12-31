@@ -32,6 +32,7 @@ impl GameRead for GameFactTestRead {
       facts: definitions,
       functions: Some(&GameExpressionFunctions::new(definitions.get_definition_names())),
       roles: &[],
+      objects: None,
     };
 
     Ok(Condition::read(&self.condition, scope)?.report(&ExpressionContext {

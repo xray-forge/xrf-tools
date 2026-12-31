@@ -10,12 +10,10 @@ use xrf_game_script::{AddFactAction, FactSetting, GameAction, GameActionError, G
 use xrf_game_serialization::{StateKeyChanges, StateReadNote};
 
 use crate::fixtures::definition_fixtures::read_definitions;
-use crate::fixtures::fixture_states::{state, static_data_mut, world_command};
+use crate::fixtures::fixture_states::{set_fact, state, static_data_mut};
 use crate::state::digest::game_state_digest::GameStateDigest;
-use crate::state::game_command::GameCommand;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
-use crate::state::game_world_command::GameWorldCommand;
 
 const FACTS: &str = "[fact.brought]\ntype = integer\n\n[fact.robbed]\n";
 
@@ -25,13 +23,6 @@ fn declared(definitions: &str) -> GameState {
   static_data_mut(&mut game).facts = read_definitions(definitions).facts;
 
   game
-}
-
-fn set(fact: &str, value: Option<&str>) -> GameCommand {
-  world_command(GameWorldCommand::SetFact {
-    fact: String::from(fact),
-    value: value.map(String::from),
-  })
 }
 
 fn get(game: &GameState, name: &str) -> FactValue {
@@ -50,7 +41,7 @@ fn sets_facts_by_commands_alike_on_two_runs_and_refuses_an_undeclared_one() {
     let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), declared(FACTS));
 
     stepper
-      .step([set("robbed", None), set("brought", Some("3"))])
+      .step([set_fact("robbed", None), set_fact("brought", Some("3"))])
       .expect("a step");
     stepper
   };
@@ -64,13 +55,13 @@ fn sets_facts_by_commands_alike_on_two_runs_and_refuses_an_undeclared_one() {
     GameStateDigest::of(1, played().get_state())
   );
 
-  let LoopOutcome::Refused(refusal) = declared(FACTS).apply(set("robed", None)) else {
+  let LoopOutcome::Refused(refusal) = declared(FACTS).apply(set_fact("robed", None)) else {
     panic!("no fact is named so");
   };
 
   assert_eq!(
     refusal.to_string(),
-    "no definition declares a fact 'robed'; did you mean 'robbed'?"
+    "parameter 'fact': nothing declares [fact.robed]; did you mean 'robbed'?"
   );
 }
 
@@ -108,8 +99,8 @@ fn sets_a_fact_by_its_action_and_reports_a_value_the_fact_does_not_take() {
 fn loads_saved_facts_into_changed_definitions_at_the_defaults_they_do_not_fit() {
   let mut game: GameState = declared(FACTS);
 
-  game.apply(set("robbed", None));
-  game.apply(set("brought", Some("3")));
+  game.apply(set_fact("robbed", None));
+  game.apply(set_fact("brought", Some("3")));
 
   let body: Vec<u8> = game
     .take_saved()

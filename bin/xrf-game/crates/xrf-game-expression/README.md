@@ -23,7 +23,8 @@ facts, and [xrf-game-script](../xrf-game-script/README.md) the functions.
 - `true` and `false` are conditions too.
 - An entity is `actor`, a role in what the condition is evaluated for, such as `subject`, or a fact that holds one. The
   scope names the roles (`ExpressionRole`), and the crate knows none but `subject`. Two entities are compared by `==`
-  or `!=`, and are not equal when both are missing.
+  or `!=`, and are not equal when both are missing. Where the scope has the game's objects (`ExpressionScope::objects`),
+  as for a command, an entity may also be an object's raw id.
 - No fact can be named by a number, `and`, `or`, `not`, `true`, `false` or `actor`: `Condition::is_fact_name` tells,
   and `xrf-game-facts` refuses such a definition. Who names a role keeps it apart from the facts.
 - A function is called with its arguments in brackets, split by commas, and its answer is tested as a fact of the same
