@@ -1,12 +1,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xray_level::LevelVisualsChunk;
 use xrf_audio::AudioAssetSource;
-use xrf_engine_target::{XrayEngine, XrayEngineResolution};
-use xrf_level_source::fixtures::new_level;
+use xrf_level_source::fixtures::new_selected_level;
 use xrf_level_source::{LevelSource, SelectedLevel};
-use xrf_ltx::LtxStandardDialect;
 use xrf_session::{SessionId, SessionPart, SessionSnapshot};
 use xrf_sound::fixtures::WaveFixture;
 use xrf_sound_definition::{SoundPaths, SoundSettings};
@@ -90,19 +87,7 @@ impl SoundTree {
 
   /// Returns a level opened over the tree, with nothing read yet.
   fn open_level(&self) -> SessionSnapshot<SelectedLevel> {
-    SessionSnapshot::new(
-      SessionId::generate(),
-      SelectedLevel {
-        source: level(),
-        roots: self.roots.clone(),
-        dialect: Arc::new(LtxStandardDialect),
-        engine: XrayEngineResolution::named(XrayEngine::Vanilla),
-        level: new_level(&[]),
-        visuals: LevelVisualsChunk { visuals: Vec::new() },
-        outlines: Vec::new(),
-        derived_data: None,
-      },
-    )
+    SessionSnapshot::new(SessionId::generate(), new_selected_level(self.roots.clone()))
   }
 
   fn read_cache(&self) -> LevelSoundFileCache {

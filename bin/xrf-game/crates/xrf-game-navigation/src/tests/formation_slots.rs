@@ -320,16 +320,10 @@ fn stops_a_squad_ending_its_commanders_walk_and_releasing_every_slot() {
     world.step();
   }
 
-  assert_eq!(
-    world.stop(second),
-    Ok(())
-  );
+  assert_eq!(world.stop(second), Ok(()));
   assert_eq!(list_slots(&world.stores.slots), [(first, 0)]);
   assert_eq!(world.find_goal(second), None);
-  assert_eq!(
-    world.stop(squad),
-    Ok(())
-  );
+  assert_eq!(world.stop(squad), Ok(()));
   assert!(world.stores.routes.is_empty());
   assert!(world.stores.slots.is_empty());
 

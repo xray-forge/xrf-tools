@@ -54,45 +54,37 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
   let refusals: Vec<(ObjectId, &str, PatrolError)> = vec![
     (nobody, "loop", PatrolError::ObjectNotFound { object: raw(nobody) }),
     (player, "loop", PatrolError::Player { object: raw(player) }),
-    (
-      squad, "loop",
-      PatrolError::EmptySquad { object: raw(squad) },
-    ),
-    (
-      knife, "loop",
-      PatrolError::NotCreature { object: raw(knife) },
-    ),
-    (
-      offline, "loop",
-      PatrolError::Offline { object: raw(offline) },
-    ),
-    (
-      led_offline, "loop",
-      PatrolError::Offline { object: raw(offline) },
-    ),
+    (squad, "loop", PatrolError::EmptySquad { object: raw(squad) }),
+    (knife, "loop", PatrolError::NotCreature { object: raw(knife) }),
+    (offline, "loop", PatrolError::Offline { object: raw(offline) }),
+    (led_offline, "loop", PatrolError::Offline { object: raw(offline) }),
     (dead, "loop", PatrolError::Dead { object: raw(dead) }),
     (
-      held, "loop",
+      held,
+      "loop",
       PatrolError::Held {
         object: raw(held),
         holder: raw(stalker),
       },
     ),
     (
-      ghost, "loop",
+      ghost,
+      "loop",
       PatrolError::NoSpeed {
         object: raw(ghost),
         entity: EntityName::new("ghost"),
       },
     ),
     (
-      stalker, "nowhere",
+      stalker,
+      "nowhere",
       PatrolError::PatrolNotFound {
         patrol: String::from("nowhere"),
       },
     ),
     (
-      stalker, "empty",
+      stalker,
+      "empty",
       PatrolError::PatrolEmpty {
         patrol: String::from("empty"),
       },
@@ -111,7 +103,10 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
   }
 
   for object in [stalker, squad] {
-    assert_eq!(world.stop(object), Err(PatrolError::NotFollowing { object: raw(object) }));
+    assert_eq!(
+      world.stop(object),
+      Err(PatrolError::NotFollowing { object: raw(object) })
+    );
   }
 
   assert!(world.stores.routes.is_empty());

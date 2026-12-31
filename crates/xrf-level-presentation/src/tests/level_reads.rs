@@ -3,18 +3,17 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use xray_level::{LevelFile, LevelSector, LevelSectorsChunk, LevelVisualsChunk};
+use xray_level::{LevelSector, LevelSectorsChunk};
 use xray_particles::{ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk, ParticlesHeaderChunk};
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_collections::{HashMap, HashSet};
-use xrf_engine_target::{XrayEngine, XrayEngineResolution};
 use xrf_environment::{LevelWeather, WeatherGraphs};
-use xrf_level_source::fixtures::{new_catalog, new_level};
+use xrf_level_source::fixtures::{new_catalog, new_selected_level};
 use xrf_level_source::{
-  LevelEnvironment, LevelEnvironmentPart, LevelSectionsPart, LevelSource, LevelSpawn, LevelSpawnPart,
-  LevelSurfacesPart, LevelTexturesPart, SelectedLevel,
+  LevelEnvironment, LevelEnvironmentPart, LevelSectionsPart, LevelSpawn, LevelSpawnPart, LevelSurfacesPart,
+  LevelTexturesPart, SelectedLevel,
 };
-use xrf_ltx::{Ltx, LtxStandardDialect};
+use xrf_ltx::Ltx;
 use xrf_math::Vector3d;
 use xrf_renderer_contract::RenderLevelHelpers;
 use xrf_session::{SessionId, SessionPartId, SessionParts, SessionSnapshot};
@@ -47,27 +46,15 @@ fn open_level(name: &str) -> LevelRenderSource {
     .write_to_path(&root.join(ParticlesFile::FILE_NAME))
     .expect("the particle library is written");
 
-  let mut level: LevelFile = new_level(&[]);
+  let mut selected: SelectedLevel = new_selected_level(XrayRoots::one(root, XrayMountMode::Directory));
 
-  level.sectors = Some(LevelSectorsChunk {
+  selected.level.sectors = Some(LevelSectorsChunk {
     sectors: vec![LevelSector {
       portals: Vec::new(),
       root: 0,
     }],
   });
 
-  let selected: SelectedLevel = SelectedLevel {
-    source: LevelSource::Asset {
-      logical_path: String::from("levels\\fixture"),
-    },
-    roots: XrayRoots::one(root, XrayMountMode::Directory),
-    dialect: Arc::new(LtxStandardDialect),
-    engine: XrayEngineResolution::named(XrayEngine::Vanilla),
-    level,
-    visuals: LevelVisualsChunk { visuals: Vec::new() },
-    outlines: Vec::new(),
-    derived_data: None,
-  };
   let mut snapshot: SessionSnapshot<SelectedLevel> = SessionSnapshot::new(SessionId::generate(), selected);
 
   snapshot.parts = SessionParts::new()
