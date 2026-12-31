@@ -1,14 +1,13 @@
 use std::path::PathBuf;
 
-use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use xrf_cli_core::arguments::InputArgument;
+use clap::{ArgMatches, Command};
+use xrf_cli_core::arguments::{FurtherRootsArgument, InputArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::report::ReportVerdict;
 use xrf_collections::BTreeMap;
 use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 
-use crate::verify::ogf_texture_resolver::OgfTextureResolver;
 use crate::verify::ogf_verification_result::OgfVerificationResult;
 use crate::verify::ogf_verification_stats::OgfVerificationStats;
 use crate::verify::ogf_verifier::OgfVerifier;
@@ -27,23 +26,15 @@ impl GenericCommand for VerifyCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    command
-      .about("Verify that OGF visuals can be packed for rendering")
-      .arg(
-        Arg::new("root")
-          .help("Root to search for textures after the visual's own tree. Repeatable")
-          .long("root")
-          .action(ArgAction::Append)
-          .value_parser(value_parser!(PathBuf)),
-      )
+    FurtherRootsArgument::declare(
+      command.about("Verify that OGF visuals can be packed for rendering"),
+      "textures",
+    )
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let path: &PathBuf = InputArgument::of(matches);
-    let roots: Vec<PathBuf> = matches
-      .get_many::<PathBuf>("root")
-      .map(|values| values.cloned().collect())
-      .unwrap_or_default();
+    let roots: Vec<PathBuf> = FurtherRootsArgument::of(matches);
 
     let output: OutputOptions = context.get_output().clone();
 
@@ -53,7 +44,8 @@ impl GenericCommand for VerifyCommand {
       xrf_output::info!(output, "Searching textures in {} as well", format_path(root));
     }
 
-    OgfTextureResolver::check_roots(&roots)?;
+    // Opened before the sweep, so a bad root fails once instead of turning every reference into a miss.
+    FurtherRootsArgument::open_search(None, &roots)?;
 
     let result: OgfVerificationResult = OgfVerifier::new(path, roots).run();
 
@@ -143,17 +135,20 @@ impl VerifyCommand {
 mod tests {
   use std::path::PathBuf;
 
+  use xrf_cli_core::arguments::FurtherRootsArgument;
   use xrf_cli_core::command::GenericCommand;
+  use xrf_cli_core::command::command_testing::run_command_with_result;
+  use xrf_testing::GeneratedTree;
 
   use super::VerifyCommand;
 
-  fn roots(arguments: &[&str]) -> Option<Vec<PathBuf>> {
-    VerifyCommand
-      .init()
-      .try_get_matches_from(arguments)
-      .expect("expect the arguments to parse")
-      .get_many::<PathBuf>("root")
-      .map(|values| values.cloned().collect())
+  fn roots(arguments: &[&str]) -> Vec<PathBuf> {
+    FurtherRootsArgument::of(
+      &VerifyCommand
+        .init()
+        .try_get_matches_from(arguments)
+        .expect("expect the arguments to parse"),
+    )
   }
 
   #[test]
@@ -161,12 +156,38 @@ mod tests {
     // Roots repeat and keep the order the engine reads them in.
     assert_eq!(
       roots(&["verify", "meshes", "--root", "base", "--root", "install"]),
-      Some(vec![PathBuf::from("base"), PathBuf::from("install")])
+      [PathBuf::from("base"), PathBuf::from("install")]
     );
   }
 
   #[test]
   fn sweeps_one_tree_when_no_root_is_named() {
-    assert_eq!(roots(&["verify", "meshes"]), None);
+    assert!(roots(&["verify", "meshes"]).is_empty());
+  }
+
+  #[test]
+  fn refuses_a_root_that_does_not_open() {
+    let tree: PathBuf = GeneratedTree::fill(
+      "ogf-verify-roots",
+      &[("meshes/notes.txt", "no visual"), ("textures.db0", "no archive")],
+    )
+    .expect("the tree is written");
+
+    for (root, expected) in [("nowhere", "No root to search at"), ("textures.db0", "does not open")] {
+      let (verdict, report) = run_command_with_result(
+        &VerifyCommand,
+        &[
+          "verify",
+          &tree.join("meshes").display().to_string(),
+          "--root",
+          &tree.join(root).display().to_string(),
+        ]
+        .map(String::from),
+      );
+      let error: String = verdict.expect_err("the root is refused").to_string();
+
+      assert_eq!(report, None);
+      assert!(error.contains(expected), "{error}");
+    }
   }
 }

@@ -1,7 +1,5 @@
-use std::path::PathBuf;
-
-use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use xrf_cli_core::arguments::{InputArgument, JobsArgument};
+use clap::{Arg, ArgAction, ArgMatches, Command};
+use xrf_cli_core::arguments::{FurtherRootsArgument, InputArgument, JobsArgument};
 use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
@@ -13,7 +11,6 @@ use xrf_vfs::XraySearch;
 use crate::link_textures::file_link::FileLink;
 use crate::link_textures::texture_link_report::TextureLinkReport;
 use crate::link_textures::texture_linker::TextureLinker;
-use crate::model_search::ModelSearch;
 use crate::model_tree::ModelTree;
 
 /// Replaces the pictures that an editor put into glTF files by references to the textures they show.
@@ -43,37 +40,25 @@ impl GenericCommand for LinkTexturesCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    let command: Command = command
-      .about(
-        "Replace the pictures that an export put into glTF models or beside them by references to their textures, in \
-         place. A picture that was changed is left",
-      )
-      .arg(
-        Arg::new("root")
-          .help("Root to search for textures, after the input's own tree. Repeatable")
-          .long("root")
-          .action(ArgAction::Append)
-          .value_parser(value_parser!(PathBuf)),
-      )
-      .arg(
-        Arg::new("dry-run")
-          .help("Report what would change without writing")
-          .long("dry-run")
-          .action(ArgAction::SetTrue),
-      );
+    let command: Command = command.about(
+      "Replace the pictures that an export put into glTF models or beside them by references to their textures, in \
+       place. A picture that was changed is left",
+    );
+    let command: Command = FurtherRootsArgument::declare(command, "textures").arg(
+      Arg::new("dry-run")
+        .help("Report what would change without writing")
+        .long("dry-run")
+        .action(ArgAction::SetTrue),
+    );
 
     JobsArgument::declare(command)
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let is_dry_run: bool = matches.get_flag("dry-run");
-    let roots: Vec<PathBuf> = matches
-      .get_many::<PathBuf>("root")
-      .map(|values| values.cloned().collect())
-      .unwrap_or_default();
     let output: OutputOptions = context.get_output().clone();
     let tree: ModelTree = ModelTree::find(InputArgument::of(matches))?;
-    let search: XraySearch = ModelSearch::open(Some(&tree.root), &roots)?;
+    let search: XraySearch = FurtherRootsArgument::open_search(Some(&tree.root), &FurtherRootsArgument::of(matches))?;
     let linker: TextureLinker<'_> = TextureLinker {
       root: &tree.root,
       search: &search,

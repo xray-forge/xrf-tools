@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use xrf_cli_core::arguments::FurtherRootsArgument;
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_job::parallel::prelude::*;
@@ -8,7 +9,6 @@ use xrf_report::Finding;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 
 use crate::model_file::ModelFile;
-use crate::model_search::ModelSearch;
 use crate::model_tree::ModelTree;
 use crate::verify::check::checked_model::CheckedModel;
 use crate::verify::check::clip_check::ClipCheck;
@@ -43,7 +43,7 @@ impl ModelVerification {
   pub(crate) fn run(source: &Path, roots: &[PathBuf]) -> XrfResult<Self> {
     let started: Instant = Instant::now();
     let tree: ModelTree = ModelTree::find_with(source, Some(XrayExtension::Ltx))?;
-    let search: XraySearch = ModelSearch::open(Some(&tree.root), roots)?;
+    let search: XraySearch = FurtherRootsArgument::open_search(Some(&tree.root), roots)?;
     let definitions: ModelDefinitions = ModelDefinitions::read(&tree.root, &search)?;
     let checked: Vec<Self> = tree
       .files

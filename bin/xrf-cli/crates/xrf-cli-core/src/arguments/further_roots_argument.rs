@@ -32,13 +32,17 @@ impl FurtherRootsArgument {
       .unwrap_or_default()
   }
 
-  /// Opens a search of the directory `tree`, then of each of `roots`.
+  /// Opens a search of the directory `tree`, if the input lies in one, then of each of `roots`.
   ///
   /// # Errors
   ///
   /// Returns an error when a root is not there, or an archive of one does not open, whose files would seem missing.
-  pub fn open_search(tree: &Path, roots: &[PathBuf]) -> XrfResult<XraySearch> {
-    let mut plan: XraySearchPlan = XraySearchPlan::new().with_root_mode("tree", tree, XrayMountMode::Directory)?;
+  pub fn open_search(tree: Option<&Path>, roots: &[PathBuf]) -> XrfResult<XraySearch> {
+    let mut plan: XraySearchPlan = XraySearchPlan::new();
+
+    if let Some(tree) = tree {
+      plan = plan.with_root_mode("tree", tree, XrayMountMode::Directory)?;
+    }
 
     for root in roots {
       if !root.exists() {

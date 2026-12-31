@@ -12,7 +12,8 @@ The `xray-ogf` commands of `xrf-cli`, for OGF visuals.
 
 `verify` packs every visual as the renderer would and reports four checks: files that do not read, submeshes that are
 malformed or unsupported, geometry well outside its declared bounds, and textures that are missing or unreadable.
-Textures are searched in the visual's own tree, then in the further roots given.
+Textures are searched in the visual's own tree, then in each `--root`, which may be an installation with archives. A
+root that is not there, or has an archive that does not open, is an error, and nothing is checked.
 
 `fix` rewrites visuals into well-formed bytes without changing anything the engine reads. It works in place, or into
 `--dest` for a single file. `--dry-run` reports the changes without writing.

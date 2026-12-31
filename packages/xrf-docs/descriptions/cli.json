@@ -5165,7 +5165,7 @@
             {
               "id": "root",
               "display": "--root <root>...",
-              "help": "Root to search for textures after the visual's own tree. Repeatable",
+              "help": "Root to search for textures, after the input's own tree. Repeatable",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,

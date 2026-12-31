@@ -29,7 +29,7 @@ impl SoundTree {
   /// Returns an error when a root does not read, or `input` has neither sounds nor definitions of them.
   pub(crate) fn open(input: &Path, roots: &[PathBuf]) -> XrfResult<Self> {
     let root: PathBuf = std::path::absolute(input)?;
-    let tree: Self = Self::list(FurtherRootsArgument::open_search(&root, roots)?, Some(&root));
+    let tree: Self = Self::list(FurtherRootsArgument::open_search(Some(&root), roots)?, Some(&root));
 
     if tree.recordings.is_empty() && !tree.has_definitions() {
       return Err(XrfError::not_found(format!(

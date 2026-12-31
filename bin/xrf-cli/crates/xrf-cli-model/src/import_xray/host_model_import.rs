@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use xrf_cli_core::arguments::FurtherRootsArgument;
 use xrf_cli_core::host_walk::HostWalk;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
@@ -7,8 +8,6 @@ use xrf_fs::format_path;
 use xrf_gltf::GltfFormat;
 use xrf_model_xray_import::{ModelImportFinding, ModelImportReport, ModelSourceFile, ModelTreeImport};
 use xrf_vfs::XrayRootProbe;
-
-use crate::model_search::ModelSearch;
 
 /// Import of the X-Ray models and motion banks below a path of the host.
 pub(crate) struct HostModelImport<'a> {
@@ -65,7 +64,7 @@ impl HostModelImport<'_> {
     let tree: Option<PathBuf> = XrayRootProbe::implied_root(std::path::absolute(first)?);
     let mut report: ModelImportReport = ModelTreeImport {
       destination: self.destination,
-      search: ModelSearch::open(tree.as_deref(), self.roots)?,
+      search: FurtherRootsArgument::open_search(tree.as_deref(), self.roots)?,
       format: self.format,
       is_forced: self.is_forced,
       is_copying_textures: true,

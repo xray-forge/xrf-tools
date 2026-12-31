@@ -518,9 +518,14 @@ fn keeps_models_of_no_tree_apart_as_they_lie_below_the_input() -> XrfResult {
     xrf_fs::write(root.join(place).join("gun.ogf"), &model)?;
   }
 
-  let written: PathBuf = root.join("written");
+  xrf_fs::create_dir_all(root.join("game/textures/wpn"))?;
+  xrf_fs::write(root.join("game/textures/wpn/gun.dds"), b"dds")?;
 
-  assert!(import(&root.join("loose"), &written, &[]).0.is_ok());
+  let written: PathBuf = root.join("written");
+  let game: String = root.join("game").display().to_string();
+
+  assert!(import(&root.join("loose"), &written, &["--root", &game]).0.is_ok());
+  assert_eq!(xrf_fs::read(written.join("textures/wpn/gun.dds"))?, b"dds");
   assert!(written.join("models/a/gun.glb").exists());
   assert!(written.join("definitions/models/b/gun.ltx").exists());
 
@@ -528,14 +533,19 @@ fn keeps_models_of_no_tree_apart_as_they_lie_below_the_input() -> XrfResult {
 }
 
 #[test]
-fn refuses_a_source_or_a_root_that_is_not_there() -> XrfResult {
+fn refuses_a_source_that_is_not_there_and_a_root_that_does_not_open() -> XrfResult {
   let root: PathBuf = create_tree("absent")?;
   let models: PathBuf = root.join("tree/meshes");
   let written: PathBuf = root.join("written");
   let lost: String = root.join("lost").display().to_string();
+  let archive: String = root.join("textures.db0").display().to_string();
+
+  xrf_fs::write(&archive, b"no archive")?;
 
   assert!(get_error(import(Path::new(&lost), &written, &[]).0).contains("lost"));
   assert!(get_error(import(&models, &written, &["--root", &lost]).0).contains("No root to search"));
+  assert!(get_error(import(&models, &written, &["--root", &archive]).0).contains("does not open"));
+  assert!(!written.exists());
 
   Ok(())
 }

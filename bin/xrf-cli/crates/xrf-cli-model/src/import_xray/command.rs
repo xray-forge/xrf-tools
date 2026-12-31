@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use clap::builder::PossibleValuesParser;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use xrf_cli_core::arguments::{InputArgument, JobsArgument};
+use xrf_cli_core::arguments::{FurtherRootsArgument, InputArgument, JobsArgument};
 use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_error::XrfError;
 use xrf_gltf::GltfFormat;
@@ -57,14 +57,8 @@ impl GenericCommand for ImportXrayCommand {
           .long("dest")
           .required(true)
           .value_parser(value_parser!(PathBuf)),
-      )
-      .arg(
-        Arg::new("root")
-          .help("Root to search for textures, motion banks and skeletons, after the input's own tree. Repeatable")
-          .long("root")
-          .action(ArgAction::Append)
-          .value_parser(value_parser!(PathBuf)),
-      )
+      );
+    let command: Command = FurtherRootsArgument::declare(command, "textures, motion banks and skeletons")
       .arg(
         Arg::new("format")
           .help("Form to write: glb for one file, or gltf for a text with its arrays in a .bin file beside it")
@@ -87,10 +81,6 @@ impl GenericCommand for ImportXrayCommand {
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let destination: &PathBuf = matches.get_one::<PathBuf>("dest").expect("the destination is required");
-    let roots: Vec<PathBuf> = matches
-      .get_many::<PathBuf>("root")
-      .map(|values| values.cloned().collect())
-      .unwrap_or_default();
     let name: &String = matches.get_one::<String>("format").expect("the format has a default");
     let format: GltfFormat = GltfFormat::ALL
       .into_iter()
@@ -99,7 +89,7 @@ impl GenericCommand for ImportXrayCommand {
     let output: OutputOptions = context.get_output().clone();
     let report: ModelImportReport = HostModelImport {
       destination,
-      roots: &roots,
+      roots: &FurtherRootsArgument::of(matches),
       format,
       is_forced: matches.get_flag("force"),
     }

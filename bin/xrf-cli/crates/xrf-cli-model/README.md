@@ -24,6 +24,12 @@ Blender's defaults add a cube to the model, move the keys of clips off their fra
 `verify` does not see a frame rate that was set after the import. The clips then come out shorter, at 24/30 of their
 length with Blender's default rate, and pass. Take the old file back and start again.
 
+## Search further roots
+
+Every command looks in the tree of its input first, then in each `--root` in the order given. A root may be an
+installation with archives. One that is not there, or has an archive that does not open, is an error, and nothing is
+written.
+
 ## Import from X-Ray
 
 `import-xray` writes a tree of its own: a model at `models/<path>.glb`, what is said of it at

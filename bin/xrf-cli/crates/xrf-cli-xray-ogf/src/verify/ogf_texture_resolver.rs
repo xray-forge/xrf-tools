@@ -6,11 +6,10 @@
 
 use std::path::{Path, PathBuf};
 
+use xrf_cli_core::arguments::FurtherRootsArgument;
 use xrf_collections::HashMap;
 use xrf_dds::{DdsFile, DdsMetadata};
-use xrf_error::XrfResult;
-use xrf_fs::format_path;
-use xrf_vfs::{XrayAssetType, XrayResolution, XrayRootProbe, XraySearch, XraySearchPlan};
+use xrf_vfs::{XrayAssetType, XrayResolution, XrayRootProbe, XraySearch};
 
 use crate::verify::texture_resolution::TextureResolution;
 
@@ -29,28 +28,12 @@ pub(crate) struct OgfTextureResolver {
 }
 
 impl OgfTextureResolver {
-  /// Name of the visual's own tree in a report's search paths.
-  const VISUAL_ROOT_STEP: &'static str = "visual root";
-
   /// Creates a resolver that searches the visual's own tree, then each named root, as the engine does.
   pub(crate) fn new(roots: Vec<PathBuf>) -> Self {
     Self {
       roots,
       ..Default::default()
     }
-  }
-
-  /// Plans every named root before the sweep, so a bad root fails once instead of turning every reference into a miss.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error for the first root that cannot be planned.
-  pub(crate) fn check_roots(roots: &[PathBuf]) -> XrfResult {
-    for root in roots {
-      XraySearchPlan::new().with_root(root.display().to_string(), root)?;
-    }
-
-    Ok(())
   }
 
   pub(crate) fn resolve(&mut self, visual: &Path, reference: &str) -> TextureResolution {
@@ -113,7 +96,7 @@ impl OgfTextureResolver {
     let search: &XraySearch = self
       .searches
       .entry(root.to_path_buf())
-      .or_insert_with(|| Self::open_search(root, roots))
+      .or_insert_with(|| FurtherRootsArgument::open_search(Some(root), roots).map_err(String::from))
       .as_ref()
       .map_err(|reason| {
         Box::new(TextureResolution::RootUnreadable {
@@ -127,23 +110,6 @@ impl OgfTextureResolver {
         reason: error.to_string(),
       })
     })
-  }
-
-  /// Opens the search over `root`, then each named root, or returns the reason it could not be opened.
-  fn open_search(root: &Path, roots: &[PathBuf]) -> Result<XraySearch, String> {
-    let mut plan: XraySearchPlan = XraySearchPlan::new()
-      .with_root(Self::VISUAL_ROOT_STEP, root)
-      .map_err(|error| format!("Failed to plan root {}: {error}", format_path(root)))?;
-
-    for named in roots {
-      plan = plan
-        .with_root(named.display().to_string(), named)
-        .map_err(|error| format!("Failed to plan root {}: {error}", format_path(named)))?;
-    }
-
-    plan
-      .open()
-      .map_err(|error| format!("Failed to mount root {}: {error}", format_path(root)))
   }
 
   /// Returns the cached DDS header of a texture, by value so it holds no borrow of the resolver.

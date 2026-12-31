@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use xrf_cli_core::arguments::{InputArgument, JobsArgument};
+use clap::{ArgMatches, Command};
+use xrf_cli_core::arguments::{FurtherRootsArgument, InputArgument, JobsArgument};
 use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::report::ReportVerdict;
 use xrf_fs::format_path;
@@ -42,29 +42,18 @@ impl GenericCommand for VerifyCommand {
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Check glTF models for what an export from Blender breaks, and that they have what their .ltx files name")
-      .arg(
-        Arg::new("root")
-          .help("Root to search for definitions and textures, after the input's own tree. Repeatable")
-          .long("root")
-          .action(ArgAction::Append)
-          .value_parser(value_parser!(PathBuf)),
-      );
+      .about("Check glTF models for what an export from Blender breaks, and that they have what their .ltx files name");
 
-    JobsArgument::declare(command)
+    JobsArgument::declare(FurtherRootsArgument::declare(command, "definitions and textures"))
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let path: &PathBuf = InputArgument::of(matches);
-    let roots: Vec<PathBuf> = matches
-      .get_many::<PathBuf>("root")
-      .map(|values| values.cloned().collect())
-      .unwrap_or_default();
     let output: OutputOptions = context.get_output().clone();
 
     xrf_output::info!(output, "Verifying models in {}", format_path(path));
 
-    let verification: ModelVerification = ModelVerification::run(path, &roots)?;
+    let verification: ModelVerification = ModelVerification::run(path, &FurtherRootsArgument::of(matches))?;
 
     for finding in &verification.findings {
       let line: String = format!("{}: {}", finding.subject().unwrap_or("-"), finding.message());
