@@ -4,7 +4,7 @@ use xrf_game_objects::{ObjectAmmo, ObjectCreature, ObjectId, ObjectTrader};
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hud::weapon_action::WeaponAction;
 use crate::state::weapon_state::WeaponState;
-use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE, SHOTGUN};
+use crate::tests::fixtures::{AP, BUCK, DEFINITIONS, FMJ, PUMP, RIFLE, SHOTGUN, configs_of};
 use crate::tests::scene::Scene;
 
 fn drawn_rifle(rounds: u16) -> (Scene, ObjectId) {
@@ -37,6 +37,111 @@ fn a_weapon_taken_in_hand_shows_through_its_draw_then_idles() {
   assert_eq!(scene.get_hand().state, WeaponState::Idle);
   assert!(!scene.get_hand().is_pending);
   assert_eq!(scene.count_events(|kind| *kind == WeaponEventKind::Show), 1);
+}
+
+#[test]
+fn a_weapon_without_a_motion_that_ends_draws_reloads_and_holsters_at_once() {
+  let is_timed = |line: &str| -> bool {
+    ["draw", "holster", "reload", "open", "add_cartridge", "close"]
+      .iter()
+      .any(|action| line.contains(&format!("motions.{action}.motion")))
+  };
+  let lacking: Vec<String> = DEFINITIONS
+    .lines()
+    .filter(|line| !is_timed(line) && !line.starts_with("motions.reload."))
+    .map(String::from)
+    .collect();
+  let looping: Vec<String> = DEFINITIONS
+    .lines()
+    .map(|line| match line.split_once(" = ") {
+      Some((key, _)) if is_timed(line) => format!("{key} = hand_idle"),
+      _ => String::from(line),
+    })
+    .collect();
+
+  for definitions in [lacking, looping] {
+    let mut scene: Scene = Scene::new();
+
+    scene.configs = configs_of(&definitions.join("\n"));
+
+    // The pump is drawn only once the rifle is put away.
+    for (entity, ammo, size) in [(RIFLE, FMJ, 30), (PUMP, BUCK, 4)] {
+      let weapon: ObjectId = scene.give(entity);
+
+      scene.give(ammo);
+      scene.load(weapon, 1, 0);
+      scene.activate(scene.player, weapon);
+      scene.run(0.1);
+      assert_eq!(scene.get_hand().item, weapon);
+      assert_eq!(scene.get_hand().state, WeaponState::Idle, "{entity} is drawn");
+
+      scene.command(WeaponCommand::Reload);
+      scene.run(0.2);
+      assert_eq!(scene.get_rounds(weapon), size, "{entity} is loaded");
+      assert_eq!(scene.get_hand().state, WeaponState::Idle);
+      assert!(!scene.get_hand().is_pending);
+    }
+  }
+}
+
+#[test]
+fn a_looping_motion_of_the_sights_or_the_fire_mode_holds_nothing_up() {
+  let mut scene: Scene = Scene::new();
+
+  scene.configs = configs_of(&DEFINITIONS.replace(
+    "motions.aim.motion = hand_aim",
+    "motions.aim.motion = hand_idle\nmotions.aim_start.motion = hand_idle\nmotions.aim_end.motion = \
+     hand_idle\nmotions.switch_mode.motion = hand_idle",
+  ));
+
+  let rifle: ObjectId = scene.give(RIFLE);
+
+  scene.activate(scene.player, rifle);
+  scene.run(0.6);
+
+  for is_down in [true, false] {
+    scene.command(WeaponCommand::Aim { is_down });
+    scene.run(0.01);
+    assert_eq!(scene.get_hand().is_aiming, is_down);
+    assert_eq!(scene.get_hand().state, WeaponState::Idle);
+  }
+
+  scene.command(WeaponCommand::FireMode { is_next: true });
+  scene.run(0.01);
+  assert_eq!(scene.get_item(rifle).map(|it| it.fire_mode), Some(0));
+  assert!(!scene.get_hand().is_pending);
+}
+
+#[test]
+fn the_sights_let_go_during_a_fire_mode_switch_leave_it_to_end() {
+  for lowering in ["", "\nmotions.aim_end.motion = hand_close"] {
+    let mut scene: Scene = Scene::new();
+
+    scene.configs = configs_of(&DEFINITIONS.replace(
+      "motions.aim.motion = hand_aim",
+      &format!("motions.aim.motion = hand_aim\nmotions.switch_mode.motion = hand_close{lowering}"),
+    ));
+
+    let rifle: ObjectId = scene.give(RIFLE);
+
+    scene.activate(scene.player, rifle);
+    scene.run(0.6);
+    scene.command(WeaponCommand::Aim { is_down: true });
+    scene.command(WeaponCommand::FireMode { is_next: true });
+    scene.run(0.1);
+    scene.command(WeaponCommand::Aim { is_down: false });
+    scene.run(0.1);
+    assert!(!scene.get_hand().is_aiming);
+    assert!(scene.get_hand().is_pending, "the switch lasts 400 ms");
+
+    scene.run(0.4);
+    assert_eq!(scene.get_item(rifle).map(|it| it.fire_mode), Some(0));
+    assert!(!scene.get_hand().is_pending);
+    assert_eq!(
+      scene.get_hand().motion.as_ref().map(|it| it.action),
+      Some(WeaponAction::Idle)
+    );
+  }
 }
 
 #[test]

@@ -138,7 +138,7 @@ impl Weapons<'_> {
   }
 
   /// Raises a free weapon to the sights while `kWPN_ZOOM` is held and lowers it on release, through the raise and lower
-  /// motions where the hud has them.
+  /// motions where the hud has ones that end. A busy weapon is lowered without its motion.
   fn aim(&mut self, hand: &mut WeaponHand, is_down: bool, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     if !config.is_aim_enabled {
       return;
@@ -149,14 +149,19 @@ impl Weapons<'_> {
         return;
       }
 
-      if hand.state != WeaponState::AimStart && self.has_motion(hand, config, WeaponAction::AimStart, context.objects) {
+      if hand.state != WeaponState::AimStart
+        && self.has_ending_motion(hand, config, WeaponAction::AimStart, context.objects)
+      {
         self.switch_state(hand, WeaponState::AimStart, context);
       }
 
       hand.is_aiming = true;
       self.play_idle(hand, config, context);
     } else if hand.is_aiming {
-      if hand.state != WeaponState::AimEnd && self.has_motion(hand, config, WeaponAction::AimEnd, context.objects) {
+      if hand.state != WeaponState::AimEnd
+        && !hand.is_pending
+        && self.has_ending_motion(hand, config, WeaponAction::AimEnd, context.objects)
+      {
         self.switch_state(hand, WeaponState::AimEnd, context);
       }
 
@@ -165,13 +170,13 @@ impl Weapons<'_> {
   }
 
   /// Switches the fire mode of an idle weapon with several modes in its own attack, at the end of the switch motion or
-  /// at once without one (`PlayAnimFireModeSwitch`).
+  /// at once without one that ends (`PlayAnimFireModeSwitch`).
   fn switch_fire_mode(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     if config.fire_modes.len() <= 1 || hand.state != WeaponState::Idle || hand.attack != WeaponAttack::Primary {
       return;
     }
 
-    if self.has_motion(hand, config, WeaponAction::SwitchMode, context.objects) {
+    if self.has_ending_motion(hand, config, WeaponAction::SwitchMode, context.objects) {
       hand.is_pending = true;
       self.play_action(hand, WeaponAction::SwitchMode, WeaponState::SwitchMode, config, context);
     } else {

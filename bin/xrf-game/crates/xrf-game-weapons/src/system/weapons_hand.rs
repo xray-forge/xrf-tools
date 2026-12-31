@@ -119,17 +119,13 @@ impl Weapons<'_> {
   }
 
   /// Handles the mark and the end of the current motion, and returns whether the weapon stays drawn. The mark reloads
-  /// or throws once. The end goes to the state the motion was played as. Hiding and the stages of a throw end at once
-  /// without a motion.
+  /// or throws once. The end goes to the state the motion was played as. A state timed by its motion ends at once
+  /// without one.
   fn update_motion(&mut self, hand: &mut WeaponHand, context: &mut HolderContext<'_>) -> bool {
     let now: u64 = self.now;
+    let state: WeaponState = hand.state;
     let Some(motion) = hand.motion.as_mut() else {
-      return match hand.state {
-        state @ (WeaponState::Hiding | WeaponState::ThrowStart | WeaponState::Throw) => {
-          self.on_motion_end(hand, state, context)
-        }
-        _ => true,
-      };
+      return !state.is_timed_by_motion() || self.on_motion_end(hand, state, context);
     };
 
     if motion.mark.is_some_and(|mark| now >= mark) {

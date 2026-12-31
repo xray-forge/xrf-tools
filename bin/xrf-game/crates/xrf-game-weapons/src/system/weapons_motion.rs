@@ -34,8 +34,9 @@ impl Weapons<'_> {
   /// Plays a random variant of the motion that [`HudMotions::find`](crate::HudMotions::find) picks from `actions` with
   /// `rounds` loaded, which ends as `state` (`CHudItem::PlayHUDMotion`).
   ///
-  /// Actions the hud has no motion for leave the last motion running, as in X-Ray. A reload keeps the first mark that
-  /// fills the magazine, and a throw the first at which it lets go.
+  /// Actions the hud has no motion for leave the last motion running, as in X-Ray. A state timed by its motion
+  /// ([`WeaponState::is_timed_by_motion`]) plays nothing then, nor where its motion loops, so that it ends. A reload
+  /// keeps the first mark that fills the magazine, and a throw the first at which it lets go.
   pub(crate) fn play(
     &mut self,
     hand: &mut WeaponHand,
@@ -45,6 +46,12 @@ impl Weapons<'_> {
     config: &WeaponConfig,
     context: &mut HolderContext<'_>,
   ) {
+    let is_timed: bool = state.is_timed_by_motion();
+
+    if is_timed {
+      hand.motion = None;
+    }
+
     let configs: &WeaponConfigs = self.share_configs();
     let Some(hud) = configs.find_hud(config) else {
       return;
@@ -72,6 +79,11 @@ impl Weapons<'_> {
       None => (Some(now + u64::from(HudMotion::MISSING_DURATION) * 1000), None),
     };
 
+    // One that loops would never end the state.
+    if is_timed && end.is_none() {
+      return;
+    }
+
     hand.motion = Some(WeaponMotionPlay {
       action,
       rounds,
@@ -97,6 +109,29 @@ impl Weapons<'_> {
       .is_some_and(|hud| hud.motions.find(&[action], Self::get_rounds(objects, hand)).is_some())
   }
 
+  /// Returns whether the weapon's hud has a motion for `action` with the rounds loaded, and every variant of it ends.
+  /// An action that waits for its motion never ends otherwise.
+  pub(crate) fn has_ending_motion(
+    &self,
+    hand: &WeaponHand,
+    config: &WeaponConfig,
+    action: WeaponAction,
+    objects: &ObjectRegistry,
+  ) -> bool {
+    self.get_configs().find_hud(config).is_some_and(|hud| {
+      hud
+        .motions
+        .find(&[action], Self::get_rounds(objects, hand))
+        .is_some_and(|(action, rounds)| {
+          hud
+            .motions
+            .get_variants(action, rounds)
+            .iter()
+            .all(|motion| motion.duration.is_some())
+        })
+    })
+  }
+
   /// Returns whether the motion of a shot plays out before the weapon idles (`rpm_anim_fix`).
   pub(crate) fn is_full_shot_motion(&self, config: &WeaponConfig) -> bool {
     self
@@ -117,9 +152,10 @@ impl Weapons<'_> {
 
   /// Plays the idle motion of an idle weapon, and the aimed one while aiming (`PlayAnimIdle`).
   ///
-  /// The moving and sprinting idles loop in the same way and end nothing, so presentation picks them.
+  /// The moving and sprinting idles loop in the same way and end nothing, so presentation picks them. A switch of the
+  /// fire mode or the attack, which plays in idle, plays on to its end.
   pub(crate) fn play_idle(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
-    if hand.state != WeaponState::Idle {
+    if hand.state != WeaponState::Idle || hand.is_pending {
       return;
     }
 

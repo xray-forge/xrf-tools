@@ -87,17 +87,7 @@ impl Weapons<'_> {
     let state: WeaponState = hand.state;
 
     hand.is_pending = true;
-
-    // A stage lasts as long as its own motion. One without a motion that ends is over at once.
-    if state != WeaponState::ThrowHold {
-      hand.motion = None;
-    }
-
     self.play_action(hand, action, state, config, context);
-
-    if state != WeaponState::ThrowHold && hand.motion.as_ref().is_some_and(|motion| motion.end.is_none()) {
-      hand.motion = None;
-    }
   }
 
   /// Moves a throw on after its first stage: a held one waits, and any other is thrown.

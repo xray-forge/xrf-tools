@@ -290,7 +290,8 @@ fitted in it, and `WeaponConfigs::find` returns its values, made beforehand for 
 HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 
 - A motion that holds at its end lasts its length over its rate, minus its `early_end`. A looping one never ends a
-  state.
+  state. A draw, a holster, a reload, a throw, a new fire mode or a move of the sights is over at once without a
+  motion that ends.
 - The hands play the motion of the given name or one of its numbered variants 1 to 8, drawn at random. A motion the
   hands lack is a config issue, and `hand_idle_doun` plays instead.
 - The timing always uses the hands of `[actor_hud_05]`. An outfit's own hands are drawn but never change it.

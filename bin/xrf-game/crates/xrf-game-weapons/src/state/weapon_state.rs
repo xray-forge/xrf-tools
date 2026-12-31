@@ -43,6 +43,14 @@ pub enum WeaponState {
 }
 
 impl WeaponState {
+  /// Returns whether the state lasts as long as its motion, and so is over at once without one.
+  pub(crate) fn is_timed_by_motion(self) -> bool {
+    matches!(
+      self,
+      Self::Showing | Self::Reload | Self::Hiding | Self::ThrowStart | Self::Throw
+    )
+  }
+
   /// Returns the name of the state for the console and the game's reads.
   pub fn get_name(self) -> &'static str {
     match self {
