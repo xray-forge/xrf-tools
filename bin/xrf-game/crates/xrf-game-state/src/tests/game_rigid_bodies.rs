@@ -26,6 +26,9 @@ const ITEM: &str = "wpn_test";
 /// Four seconds, enough for a drop from the hand to come to rest.
 const FALL_TICKS: u64 = 400;
 
+/// Seven seconds, well past the five on the ground after which a body rests even while it rocks.
+const ROCKING_TICKS: u64 = 700;
+
 /// Metres that bodies at rest may sink into what they lie on.
 const SINK: f32 = 0.04;
 
@@ -163,7 +166,8 @@ fn an_item_dropped_against_a_solid_prop_starts_beside_it() {
 
   assert!(dropped.position.z.abs() < 0.05, "over the player's feet: {dropped:?}");
 
-  stepper.run([], FALL_TICKS);
+  // Propped on its end, it may rock for seconds before it rests.
+  stepper.run([], ROCKING_TICKS);
 
   let lying: ObjectPlace = get_place(&stepper, item);
   // The plank is 2 m long, 0.4 m tall on its origin and 0.2 m wide. The box may prop it on end.
