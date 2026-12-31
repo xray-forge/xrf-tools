@@ -24,3 +24,31 @@ pub struct CreatureHarm {
   /// Condition that each worn armour loses, for those that lose any.
   pub wear: Vec<(ObjectId, f32)>,
 }
+
+impl CreatureHarm {
+  /// Hits up to which they are counted one by one. Past it, the rounding of a health that is taken bit by bit tells
+  /// nothing.
+  const MAX_COUNTED_HITS: u32 = 1_000;
+
+  /// Returns the number of hits with this harm that take all of `health`, each weighed alike: without the wear of
+  /// armour, wounds and the last chance. `None` when they take none, and for the dead.
+  ///
+  /// The health is taken hit by hit, as in a game, since what the floats leave of it may need one hit more.
+  pub fn count_hits(&self, health: f32) -> Option<u32> {
+    if !(health > 0.0 && self.lost > 0.0) {
+      return None;
+    }
+
+    let mut left: f32 = health;
+
+    for hits in 1..=Self::MAX_COUNTED_HITS {
+      left -= self.lost;
+
+      if left <= 0.0 {
+        return Some(hits);
+      }
+    }
+
+    Some((health / self.lost).ceil() as u32)
+  }
+}

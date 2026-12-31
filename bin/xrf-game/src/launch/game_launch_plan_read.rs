@@ -1,7 +1,9 @@
 use std::num::NonZeroU64;
 
 use xrf_game_movement::MovementMode;
+use xrf_game_objects::EntityName;
 use xrf_game_server::{GameStartArguments as GameStartWords, GameStartCommand};
+use xrf_game_state::TimeToKillRequest;
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_verb_argument::GameVerbArgument;
@@ -10,6 +12,7 @@ use crate::arguments::verb::game_load_arguments::GameLoadArguments;
 use crate::arguments::verb::game_recording_arguments::GameRecordingArguments;
 use crate::arguments::verb::game_replay_arguments::GameReplayArguments;
 use crate::arguments::verb::game_start_arguments::GameStartArguments;
+use crate::arguments::verb::game_time_to_kill_arguments::GameTimeToKillArguments;
 use crate::launch::game_console_plan::GameConsolePlan;
 use crate::launch::game_import_xray_definitions_plan::GameImportXrayDefinitionsPlan;
 use crate::launch::game_launch_answer::GameLaunchAnswer;
@@ -48,6 +51,7 @@ impl GameLaunchPlan {
         tree: arguments.tree.into(),
         is_json: arguments.json,
       }),
+      Some(GameVerbArgument::TimeToKill(arguments)) => Self::Run(Self::read_time_to_kill(arguments)),
       Some(GameVerbArgument::ImportXrayDefinitions(arguments)) => {
         Self::Run(GameLaunchRun::ImportXrayDefinitions(GameImportXrayDefinitionsPlan {
           tree: arguments.tree.into(),
@@ -70,6 +74,43 @@ impl GameLaunchPlan {
       }),
       Some(GameVerbArgument::Help { json }) => Self::Answer(GameLaunchAnswer::Help { is_json: json }),
     })
+  }
+
+  /// Reads the guns, the target and its gear of `time-to-kill`.
+  fn read_time_to_kill(arguments: GameTimeToKillArguments) -> GameLaunchRun {
+    let GameTimeToKillArguments {
+      weapons,
+      target,
+      visual,
+      wearing,
+      every_armor,
+      zones,
+      json,
+      tree,
+    } = arguments;
+    let read = |name: &String| EntityName::new(name);
+
+    GameLaunchRun::TimeToKill {
+      tree: tree.into(),
+      request: TimeToKillRequest {
+        weapons: weapons.iter().map(read).collect(),
+        target: target.as_ref().map(read),
+        visual,
+        worn: wearing
+          .iter()
+          .map(|worn| {
+            worn
+              .split(',')
+              .filter(|item| !item.trim().is_empty())
+              .map(EntityName::new)
+              .collect()
+          })
+          .collect(),
+        is_every_armor: every_armor,
+        zones,
+      },
+      is_json: json,
+    }
   }
 
   /// Reads the bare command line, which opens a window on the menu.

@@ -97,6 +97,7 @@ impl GameState {
       ResolveSystem::Effects => self.step_effects(&phase, time),
       ResolveSystem::Uses => self.step_uses(&phase, time),
       ResolveSystem::Health => {
+        let asked: Vec<Hit> = self.take_asked_hits(time.tick);
         // Crashes first, then strikes, since movement and strikes come before firing.
         let crashes = self
           .channels
@@ -118,6 +119,7 @@ impl GameState {
           .chain(self.channels.strike_hits.get().iter().cloned())
           .chain(bullets)
           .chain(self.channels.blast_hits.get().iter().cloned())
+          .chain(asked)
           .collect();
         let hits: Vec<Hit> = self.guard_hits(hits, time.tick);
 

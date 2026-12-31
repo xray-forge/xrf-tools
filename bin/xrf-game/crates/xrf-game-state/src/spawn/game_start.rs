@@ -172,20 +172,10 @@ impl GameStart {
     let material_sounds: MaterialSoundsConfig = GameStartConfigs::read_material_sounds(configs, &mut issues);
     let ballistics: BallisticsConfig = GameStartConfigs::read_ballistics(configs, &mut issues);
     let attributes: AttributeRegistry = definitions.attributes.clone();
-    let health: HealthConfigs = HealthConfigs::new(
-      definitions.damage_types.get_rules(&attributes),
-      Arc::clone(&definitions.creatures.healths),
-      Arc::clone(&definitions.creatures.visuals),
-      GameStartConfigs::read_ranks(configs, &mut issues),
-      Arc::clone(&definitions.armors),
-    );
+    let health: HealthConfigs = definitions.create_health_configs(GameStartConfigs::read_ranks(configs, &mut issues));
     let effects: EffectDefinitions = definitions.effects.clone();
     let creatures: GameCreatures = definitions.creatures.clone();
-    let inventory: InventoryConfig = InventoryConfig {
-      slots: Arc::clone(&definitions.slots),
-      creatures: Arc::clone(&creatures.inventories),
-      loadouts: Arc::clone(&creatures.loadouts),
-    };
+    let inventory: InventoryConfig = definitions.create_inventory_config();
     let items: Arc<ItemDefinitions> = Arc::clone(&definitions.items);
     let mut inventory_stores: InventoryStores = InventoryStores::default();
     let death_loot: DeathLootConfig = GameStartConfigs::read_death_loot(configs, &mut issues);

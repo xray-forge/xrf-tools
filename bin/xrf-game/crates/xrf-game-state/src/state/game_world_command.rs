@@ -10,6 +10,7 @@ use crate::state::game_effect_command::GameEffectCommand;
 use crate::state::game_emit_event_command::GameEmitEventCommand;
 use crate::state::game_enter_state_command::GameEnterStateCommand;
 use crate::state::game_explode_command::GameExplodeCommand;
+use crate::state::game_hit_command::GameHitCommand;
 use crate::state::game_knockdown_command::GameKnockdownCommand;
 use crate::state::game_launch_command::GameLaunchCommand;
 use crate::state::game_loadout_command::GameLoadoutCommand;
@@ -38,6 +39,8 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   Spawn(GameSpawnCommand),
   /// Orders a creature to attack another, with its firearm or a monster's body, or to stop.
   Attack(GameAttackCommand),
+  /// Hits a creature, as a script or the console asks, with no weapon.
+  Hit(GameHitCommand),
   /// Throws a creature off its feet with a velocity.
   Launch(GameLaunchCommand),
   /// Knocks a creature down, its limp body thrown with a velocity.
@@ -77,6 +80,7 @@ impl<L> GameWorldCommand<L> {
       Self::ReplaceLevel(level) => GameWorldCommand::ReplaceLevel(level),
       Self::Spawn(command) => GameWorldCommand::Spawn(command.clone()),
       Self::Attack(command) => GameWorldCommand::Attack(*command),
+      Self::Hit(command) => GameWorldCommand::Hit(command.clone()),
       Self::Launch(command) => GameWorldCommand::Launch(*command),
       Self::Knockdown(command) => GameWorldCommand::Knockdown(*command),
       Self::Stagger(creature) => GameWorldCommand::Stagger(*creature),
@@ -113,6 +117,7 @@ impl<L> GameWorldCommand<L> {
       Self::ReplaceLevel(level) => GameWorldCommand::ReplaceLevel(turn(level)?),
       Self::Spawn(command) => GameWorldCommand::Spawn(command),
       Self::Attack(command) => GameWorldCommand::Attack(command),
+      Self::Hit(command) => GameWorldCommand::Hit(command),
       Self::Launch(command) => GameWorldCommand::Launch(command),
       Self::Knockdown(command) => GameWorldCommand::Knockdown(command),
       Self::Stagger(creature) => GameWorldCommand::Stagger(creature),

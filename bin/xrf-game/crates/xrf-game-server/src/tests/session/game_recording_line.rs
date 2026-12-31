@@ -12,8 +12,8 @@ use xrf_game_state::fixtures::difficulty_fixtures::choose_presets;
 use xrf_game_state::fixtures::fixture_states::{control_command, world_command};
 use xrf_game_state::{
   DifficultyCommand, GameAttackCommand, GameAttributeCommand, GameControl, GameControlCommand, GameEffectCommand,
-  GameExplodeCommand, GameKnockdownCommand, GameLaunchCommand, GameSpawnCommand, GameThrowCommand, GameTimeCommand,
-  GameWorldCommand,
+  GameExplodeCommand, GameHitCommand, GameKnockdownCommand, GameLaunchCommand, GameSpawnCommand, GameThrowCommand,
+  GameTimeCommand, GameWorldCommand,
 };
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedResources;
@@ -108,6 +108,14 @@ fn forms() -> Vec<GameRecordedCommand> {
     GameWorldCommand::Attack(GameAttackCommand {
       attacker: 7311,
       target: None,
+    }),
+    GameWorldCommand::Hit(GameHitCommand {
+      creature: 7311,
+      damage_type: String::from("burn"),
+      power: 0.5,
+      armor_piercing: 0.25,
+      bone: Some(String::from("bip01_head")),
+      attacker: Some(7327),
     }),
     GameWorldCommand::Launch(GameLaunchCommand {
       creature: 7311,

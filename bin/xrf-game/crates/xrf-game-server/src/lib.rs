@@ -69,6 +69,7 @@ pub use crate::read::damage::game_damage_table_report::GameDamageTableReport;
 pub use crate::read::damage::game_harm_reading::GameHarmReading;
 pub use crate::read::damage::game_hit_item_reading::GameHitItemReading;
 pub use crate::read::damage::game_hit_step_reading::GameHitStepReading;
+pub use crate::read::damage::game_time_to_kill::GameTimeToKill;
 pub use crate::read::effects::game_effect_count::GameEffectCount;
 pub use crate::read::effects::game_effect_source_reading::GameEffectSourceReading;
 pub use crate::read::effects::game_effects_read::GameEffectsRead;

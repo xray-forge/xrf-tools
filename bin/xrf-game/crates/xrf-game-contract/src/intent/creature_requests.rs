@@ -2,6 +2,7 @@ use xrf_game_objects::ObjectId;
 use xrf_game_serialization::StateSerialize;
 use xrf_math::glam::Vec3;
 
+use crate::combat::hit_request::HitRequest;
 use crate::intent::weapon_command::WeaponCommand;
 
 /// One-shot requests of a controller or a script to a creature's body.
@@ -24,6 +25,8 @@ pub struct CreatureRequests {
   pub knockdown: Option<Vec3>,
   /// Whether to stagger, as after enough hits.
   pub stagger: bool,
+  /// Hits to take, in the order given.
+  pub hits: Vec<HitRequest>,
 }
 
 impl CreatureRequests {
@@ -42,6 +45,7 @@ impl CreatureRequests {
       launch,
       knockdown,
       stagger,
+      hits,
     } = self;
 
     *use_presses == 0
@@ -51,5 +55,6 @@ impl CreatureRequests {
       && launch.is_none()
       && knockdown.is_none()
       && !stagger
+      && hits.is_empty()
   }
 }

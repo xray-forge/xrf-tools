@@ -143,6 +143,61 @@ fn a_cycled_down_weapon_opens_at_the_burst_rate() {
   assert_eq!(rifle.get_shot_time(-1, 2), rifle.shot_time);
 }
 
+#[test]
+fn the_time_of_shots_is_the_sum_of_the_waits_between_them() {
+  let rifle: WeaponConfig = configs().get(&EntityName::new(RIFLE)).expect("read").clone();
+  let of_modes = |fire_modes: Vec<i8>, is_cycle_down: bool| WeaponConfig {
+    fire_modes,
+    is_cycle_down,
+    magazine_size: 5,
+    shot_time: 0.5,
+    mode_shot_time: 0.25,
+    ..rifle.clone()
+  };
+
+  // (the gun, shots of a pull)
+  for (gun, pull) in [
+    (of_modes(vec![1], false), 1),
+    (of_modes(vec![1, -1], false), 5),
+    (of_modes(vec![1, 3], false), 3),
+    (of_modes(vec![1, 4, -1], true), 5),
+    (of_modes(vec![4, 1], true), 1),
+    (of_modes(Vec::new(), false), 1),
+  ] {
+    let queue: i8 = gun.get_queue_size(gun.get_start_fire_mode());
+
+    for shots in [0, 1, 2, 5, 6, 13] {
+      let waits: f32 = (1..shots).map(|shot| gun.get_shot_time(queue, (shot - 1) % pull)).sum();
+
+      assert_eq!(gun.get_time_of_shots(shots), waits, "{shots} of {:?}", gun.fire_modes);
+    }
+  }
+
+  assert!(
+    rifle.get_time_of_shots(u32::MAX).is_finite(),
+    "a target that hardly feels it"
+  );
+}
+
+#[test]
+fn a_gun_reloads_once_its_magazine_is_shot_and_more_shots_are_due() {
+  let rifle: WeaponConfig = WeaponConfig {
+    magazine_size: 5,
+    ..configs().get(&EntityName::new(RIFLE)).expect("read").clone()
+  };
+
+  for (shots, reloads) in [(0, 0), (1, 0), (5, 0), (6, 1), (10, 1), (11, 2)] {
+    assert_eq!(rifle.count_reloads(shots), reloads, "{shots}");
+  }
+
+  let empty: WeaponConfig = WeaponConfig {
+    magazine_size: 0,
+    ..rifle
+  };
+
+  assert_eq!(empty.count_reloads(9), 0);
+}
+
 // The factors of the round scale the weapon's values.
 #[test]
 fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {

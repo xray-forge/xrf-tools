@@ -16,6 +16,7 @@ pub(crate) mod state;
 #[cfg(test)]
 mod tests;
 pub(crate) mod time;
+pub(crate) mod time_to_kill;
 
 pub use crate::damage::damage_type_definition::DamageTypeDefinition;
 pub use crate::damage::damage_type_definitions::DamageTypeDefinitions;
@@ -99,6 +100,7 @@ pub use crate::state::game_explode_command::GameExplodeCommand;
 pub use crate::state::game_flight::GameFlight;
 pub use crate::state::game_frame::GameFrame;
 pub use crate::state::game_hand_frame::GameHandFrame;
+pub use crate::state::game_hit_command::GameHitCommand;
 pub use crate::state::game_knockdown_command::GameKnockdownCommand;
 pub use crate::state::game_launch_command::GameLaunchCommand;
 pub use crate::state::game_loadout_command::GameLoadoutCommand;
@@ -123,3 +125,8 @@ pub use crate::state::level::game_level_state::GameLevelState;
 pub use crate::state::level::game_level_visuals::GameLevelVisuals;
 pub use crate::time::game_clock::GameClock;
 pub use crate::time::game_time_command::GameTimeCommand;
+pub use crate::time_to_kill::shots_to_kill::ShotsToKill;
+pub use crate::time_to_kill::time_to_kill_request::TimeToKillRequest;
+pub use crate::time_to_kill::time_to_kill_row::TimeToKillRow;
+pub use crate::time_to_kill::time_to_kill_table::TimeToKillTable;
+pub use crate::time_to_kill::time_to_kill_zone::TimeToKillZone;

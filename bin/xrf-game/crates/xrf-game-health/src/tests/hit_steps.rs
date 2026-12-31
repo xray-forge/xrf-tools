@@ -17,6 +17,31 @@ fn list_stages(harm: &CreatureHarm) -> Vec<HitStage> {
 }
 
 #[test]
+fn counts_the_hits_that_kill_and_none_for_the_dead_or_for_a_hit_without_harm() {
+  let harm: CreatureHarm = {
+    let mut scene: Scene = Scene::new();
+    let stalker: ObjectId = scene.add_stalker(0);
+
+    scene.step(&[bullet(stalker, None, 0.5, 0.0)]).remove(0).harm
+  };
+
+  for (health, lost, hits) in [
+    (1.0, 0.25, Some(4)),
+    (1.0, 0.3, Some(4)),
+    // Five hits leave 3e-8 of the health.
+    (1.0, 0.2, Some(6)),
+    (1.0, 0.0001, Some(10_000)),
+    (0.5, 2.0, Some(1)),
+    (1.0, 0.0, None),
+    (0.0, 0.5, None),
+  ] {
+    let harm: CreatureHarm = CreatureHarm { lost, ..harm.clone() };
+
+    assert_eq!(harm.count_hits(health), hits, "{lost} of {health}");
+  }
+}
+
+#[test]
 fn lists_each_stage_that_changed_the_power_in_order_and_ends_at_the_power_left() {
   let mut scene: Scene = Scene::new();
   let stalker: ObjectId = scene.add_stalker(0);

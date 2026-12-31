@@ -6,3 +6,4 @@ pub(crate) mod game_harm_reading;
 pub(crate) mod game_hit_item_reading;
 pub(crate) mod game_hit_place;
 pub(crate) mod game_hit_step_reading;
+pub(crate) mod game_time_to_kill;

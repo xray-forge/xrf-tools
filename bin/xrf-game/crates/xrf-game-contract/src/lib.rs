@@ -15,6 +15,7 @@ mod tests;
 
 pub use crate::combat::damage_type_id::DamageTypeId;
 pub use crate::combat::hit::Hit;
+pub use crate::combat::hit_request::HitRequest;
 pub use crate::combat::projectile_launch::ProjectileLaunch;
 pub use crate::combat::shot::Shot;
 pub use crate::combat::shot_aim::ShotAim;

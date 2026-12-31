@@ -10,6 +10,7 @@ Commands:
   verify                   Replays a recording without a window and gives the verdict as the exit code
   console                  Runs console lines from a file or standard input against games without a window
   validate-configs         Checks the tree's configs without starting a game, and exits 3 when one fails
+  time-to-kill             Prints how many shots and seconds each gun takes to kill, by round, armour and body zone
   import-xray-definitions  Writes the tree's definition files and models from its X-Ray files
   export-shaders           Writes the shaders compiled into the game as `.wgsl` files and quits
   export-schemas           Writes the schemas of the definitions this build reads as `.schema.ltx` files and quits

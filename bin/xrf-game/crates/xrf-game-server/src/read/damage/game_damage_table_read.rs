@@ -50,20 +50,11 @@ impl GameDamageTableRead {
       .ok_or_else(|| format!("{entity} {target} takes no hits"))?
       .health;
 
-    if let Some(bone) = &self.bone {
-      let Some(body) = state.world.stores.bodies.get(target) else {
-        return Err(format!(
-          "{entity} {target} has no body now, so its bones are unknown: leave the bone out"
-        ));
-      };
-
-      if !(0..)
-        .map_while(|index| body.model.get_bone_name(index))
-        .any(|name| name.eq_ignore_ascii_case(bone))
-      {
-        return Err(format!("The body of {entity} {target} has no bone '{bone}'"));
-      }
-    }
+    let bone: Option<String> = self
+      .bone
+      .map(|bone| state.find_bone(target, &bone).map(String::from))
+      .transpose()
+      .map_err(|error| error.to_string())?;
 
     let power: f32 = self.power.unwrap_or(Self::POWER);
     let armor_piercing: f32 = self.armor_piercing.unwrap_or_default();
@@ -77,7 +68,7 @@ impl GameDamageTableRead {
           target,
           owner: target,
           weapon: None,
-          bone: self.bone.clone(),
+          bone: bone.clone(),
           damage_type: rule.id,
           power,
           armor_piercing,
@@ -89,7 +80,7 @@ impl GameDamageTableRead {
           damage_type: rule.name.clone(),
           derives_from: rule.derives_from.clone(),
           harm: GameHarmReading::of(&harm, harm.wound, &state.static_data.attributes),
-          hits_to_kill: GameDamageRow::count_hits(health, harm.lost),
+          hits_to_kill: harm.count_hits(health),
         })
       })
       .collect();
@@ -98,8 +89,8 @@ impl GameDamageTableRead {
       object_id: target.get_raw(),
       entity: entity.to_string(),
       health,
-      zones: GameHitPlace::list_zones(self.bone.as_deref(), &state.static_data.body_zones),
-      bone: self.bone,
+      zones: GameHitPlace::list_zones(bone.as_deref(), &state.static_data.body_zones),
+      bone,
       power,
       armor_piercing,
       rows,

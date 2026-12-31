@@ -10,6 +10,7 @@ use crate::console::commands::damage::game_damage_events_command::{
   GameDamageEventsArguments, GameDamageEventsCommand,
 };
 use crate::console::commands::damage::game_damage_table_command::{GameDamageTableArguments, GameDamageTableCommand};
+use crate::console::commands::damage::game_hit_command::{GameHitArguments, GameHitCommand};
 use crate::console::commands::effects::game_attribute_set_command::{
   GameAttributeSetArguments, GameAttributeSetCommand,
 };
@@ -368,6 +369,14 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     armor_piercing: Some(0.25),
   });
   read_back::<GameDamageTableCommand>(&GameDamageTableArguments::default());
+  read_back::<GameHitCommand>(&GameHitArguments {
+    creature: 12,
+    damage_type: String::from("burn"),
+    power: Some(0.5),
+    bone: Some(String::from("bip01_head")),
+    armor_piercing: Some(0.25),
+    attacker: Some(7),
+  });
   read_back::<GameStaggerCommand>(&GameStaggerArguments { creature: 12 });
   read_back::<GameExplodeCommand>(&GameExplodeArguments {
     entity: String::from("grenade_f1"),

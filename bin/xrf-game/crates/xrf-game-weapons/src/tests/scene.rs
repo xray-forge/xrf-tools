@@ -54,7 +54,7 @@ pub(crate) struct Scene {
 }
 
 impl Scene {
-  const STEP: Duration = Duration::from_millis(10);
+  pub(crate) const STEP: Duration = Duration::from_millis(10);
 
   pub(crate) fn new() -> Self {
     let mut objects: ObjectRegistry = ObjectRegistry::default();

@@ -312,6 +312,10 @@ impl GameState {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Attack(error)),
       },
+      GameWorldCommand::Hit(command) => match self.hit(command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Hit(error)),
+      },
       GameWorldCommand::Explode(command) => match self.explode(command) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Explosion(error)),

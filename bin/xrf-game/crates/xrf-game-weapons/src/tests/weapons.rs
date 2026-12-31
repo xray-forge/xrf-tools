@@ -1,5 +1,5 @@
 use xrf_game_contract::WeaponCommand;
-use xrf_game_objects::{ObjectAmmo, ObjectCreature, ObjectId, ObjectTrader};
+use xrf_game_objects::{EntityName, ObjectAmmo, ObjectCreature, ObjectId, ObjectTrader};
 
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hud::weapon_action::WeaponAction;
@@ -177,6 +177,34 @@ fn automatic_fire_spends_a_round_each_shot_time_until_let_go() {
     (condition - (1.0 - 0.001 * spent as f32)).abs() < 1e-5,
     "each shot wears 0.001"
   );
+}
+
+#[test]
+fn a_held_gun_fires_by_the_time_of_shots_and_each_shot_by_a_tick_later_at_most() {
+  for shots in [1, 2, 6] {
+    let (mut scene, rifle) = drawn_rifle(30);
+    let time: f32 = scene
+      .configs
+      .get(&EntityName::new(RIFLE))
+      .expect("the rifle")
+      .get_time_of_shots(shots);
+
+    let tick: f32 = Scene::STEP.as_secs_f32();
+    let mut last: f32 = 0.0;
+
+    scene.command(WeaponCommand::Fire { is_down: true });
+    scene.run(tick);
+
+    while u32::from(30 - scene.get_rounds(rifle)) < shots {
+      scene.run(tick);
+      last += tick;
+    }
+
+    assert!(
+      (time - 1e-3..=time + shots as f32 * tick + 1e-3).contains(&last),
+      "shot {shots} left after {last} s, not {time}"
+    );
+  }
 }
 
 #[test]

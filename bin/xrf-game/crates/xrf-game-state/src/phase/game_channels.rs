@@ -49,7 +49,8 @@ pub(crate) struct GameChannels {
   pub(crate) explosions: TickChannel<Explosion, ResolvePhase>,
   /// Sounds of the explosions.
   pub(crate) explosion_cues: TickChannel<SoundCue, ResolvePhase>,
-  /// All hits on creatures this tick: crashes, creatures' strikes, strikes with weapons, bullets, fragments and blasts.
+  /// All hits on creatures this tick: crashes, creatures' strikes, strikes with weapons, bullets, fragments,
+  /// blasts and those asked for.
   pub(crate) hits: TickChannel<Hit, ResolvePhase>,
   /// Items creatures used.
   pub(crate) item_uses: TickChannel<ItemUse, ResolvePhase>,

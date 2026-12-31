@@ -945,6 +945,113 @@
         ]
       },
       {
+        "name": "time-to-kill",
+        "about": "Prints how many shots and seconds each gun takes to kill, by round, armour and body zone\n\nReads the definitions and starts no game. Two numbers are of the zone's weakest and strongest bone, and `+1r` is a reload on the way, whose time does not count.\n\nWeighs each shot at the muzzle of a new gun with nothing fitted, with every pellet hitting, on an unhurt target in new gear. Leaves out distance, wear, bleeding, difficulty and scripts, and all that fires no bullets: grenades, launchers and knives.",
+        "arguments": [],
+        "options": [
+          {
+            "name": "weapon",
+            "help": "Gun to shoot with, by the name of its entity. Repeat it for more; without it, every gun",
+            "value_name": "ENTITY",
+            "possible_values": [],
+            "default": null,
+            "flag": false,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "target",
+            "help": "Creature to shoot at, by the name of its entity. The player's by default",
+            "value_name": "ENTITY",
+            "possible_values": [],
+            "default": null,
+            "flag": false,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "visual",
+            "help": "Visual of a stalker to shoot at, whose clothes are part of its model. Without it, a stalker has no clothes",
+            "value_name": "NAME",
+            "possible_values": [],
+            "default": null,
+            "flag": false,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "wearing",
+            "help": "Items that the target wears, with commas between them. Repeat it to weigh more sets. Without it, it wears nothing",
+            "value_name": "ENTITIES",
+            "possible_values": [],
+            "default": null,
+            "flag": false,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "every-armor",
+            "help": "Weighs the target in nothing and in each outfit and helmet that it can wear, too",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "zone",
+            "help": "Zone of the body to hit, by the name of its definition. Repeat it for more; without it, every zone",
+            "value_name": "NAME",
+            "possible_values": [],
+            "default": null,
+            "flag": false,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "json",
+            "help": "Prints the report as JSON instead of text",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "root",
+            "help": "Root of the X-Ray game tree: an installation with packed archives, or a loose `gamedata`. By default, the directory of the executable",
+            "value_name": "ROOT",
+            "possible_values": [],
+            "default": null,
+            "flag": false,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "no-cache",
+            "help": "Derives everything from the tree again. The game's caches are neither read nor written, whatever the settings say",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "help",
+            "help": "Print help (see a summary with '-h')",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          }
+        ]
+      },
+      {
         "name": "import-xray-definitions",
         "about": "Writes the tree's definition files and models from its X-Ray files\n\nWrites a definition file for each kind of object in the configs, and the settings of the sounds as rules. Turns the models and motion banks under `meshes` into glTF files in `models` beside DIRECTORY, which the game draws in place of the X-Ray ones, unless there are some already or DIRECTORY is not named `definitions`. Prints what the written files cannot hold. Edit the written files from then on. Fails and writes nothing when a definition file already exists without `--force`, or when the configs hold a value the game does not accept.",
         "arguments": [
@@ -1917,6 +2024,58 @@
               "type": "string"
             }
           },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "hit",
+        "about": "hits a creature without a weapon. The hit passes its armour, immunities, difficulty and scripts as any other does, and may wound, wear and kill. `damage events` then tells what became of it, and `damage table` what would without landing it",
+        "availability": "development",
+        "usage": "<creature> <damage_type> [power] [bone] [armor_piercing] [attacker]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "armor_piercing": {
+              "description": "Piercing of the hit against armour, 0 by default",
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "attacker": {
+              "description": "Id of the object that the hit counts as dealt by; the creature itself by default",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "bone": {
+              "description": "Name of the bone the hit lands on, such as bip01_head; none by default",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "creature": {
+              "description": "Id of the living online creature, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "damage_type": {
+              "description": "Name of the damage type, as `damage table` lists them",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "power": {
+              "description": "Power of the hit, 1 by default",
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            }
+          },
+          "required": [
+            "creature",
+            "damage_type"
+          ],
           "type": "object"
         },
         "exposure": null,

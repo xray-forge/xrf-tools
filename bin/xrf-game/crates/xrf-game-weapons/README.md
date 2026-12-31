@@ -409,6 +409,9 @@ creature carries is read as the player would use it. An attack that is not in us
 dispersion, since that comes from the stance and the movement of whoever has the weapon in hand. Both leave out a
 script's `weapon.misfire` hook.
 
+`WeaponConfig::get_time_of_shots` returns the seconds between the first and the last of a number of shots, and
+`count_reloads` the reloads between them. The [time to kill](../../README.md#time-to-kill) is counted by both.
+
 ## Not modelled
 
 What a scope changes of the view; sound delays and exclusive stops. Bullets and hits belong to

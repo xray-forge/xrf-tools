@@ -29,6 +29,7 @@ The game takes a verb and its own arguments. With no verb it opens on its [menu]
 | `xrf-game verify <file>`                 | A recording replayed fast-forwarded to its end with no window; exits with its verdict.                                            |
 | `xrf-game console [file\|-]`             | [Console lines](#console-without-a-window) from a file or standard input, with no window.                                         |
 | `xrf-game validate-configs [--json]`     | A [check of the tree's configs](#checking-configs), with no game.                                                                 |
+| `xrf-game time-to-kill [--json]`         | The [shots and seconds that guns take to kill](#time-to-kill), from the definitions, with no game.                                |
 | `xrf-game import-xray-definitions <dir>` | [Definition files](#definition-files) written from the tree's X-Ray configs, sounds and spawn. `--force` replaces existing files. |
 | `xrf-game export-shaders [directory]`    | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree).                                   |
 | `xrf-game export-schemas <directory>`    | The [schemas](../../crates/xrf-ltx-schema/README.md) of the definitions this build reads, a file for each kind.                   |
@@ -225,6 +226,45 @@ volumes: passed, 0 failures, 0 warnings, 90.2ms
 A game started on failing configs logs the failures and plays on with defaults. One whose definition files fail does not
 start, and its error lists every failure.
 
+### Time to kill
+
+`xrf-game time-to-kill --root <path>` prints how many shots and seconds each gun takes to kill, for each of its rounds
+and each [zone of the body](crates/xrf-game-health/README.md#body-zones). It reads the definitions, starts no game, and
+weighs shots and hits by the same code that a game does. Use it to compare guns and armour, and to see what a change of
+a definition does.
+
+```text
+$ xrf-game time-to-kill --weapon wpn_ak74 --wearing exo_outfit --zone head --zone hands
+actor, wearing exo_outfit
+weapon    ammo              power  piercing  hands                head
+wpn_ak74  ammo_5_45x39_fmj  0.310  0.450     13 in 1.26s - never  13 in 1.26s
+wpn_ak74  ammo_5_45x39_ap   0.310  0.650     13 in 1.26s - never  13 in 1.26s
+```
+
+A cell has the shots on the bone of the zone that takes the fewest, and on the one that takes the most where they
+differ; `never` is a bone where shots do no harm, such as a finger here. `+1r` is a reload on the way.
+
+| Option              | Weighs                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `--weapon <entity>` | This gun. Repeat it for more. Default: every gun.                                                 |
+| `--target <entity>` | Hits on this creature. Default: the player's.                                                     |
+| `--visual <name>`   | A stalker with this visual, whose clothes protect it.                                             |
+| `--wearing <items>` | The target in these items, with commas between them. Repeat it for more sets. Default: nothing.   |
+| `--every-armor`     | The target in nothing, and in each outfit and helmet that it can wear, too.                       |
+| `--zone <name>`     | This zone of the body. Repeat it for more. Default: every zone.                                   |
+| `--json`            | The same as JSON, with the hits, shots, seconds and reloads of each cell, and `null` for `never`. |
+
+What it assumes:
+
+- The shot leaves a new gun with nothing fitted, all its pellets hit, and no distance slows them.
+- Each hit is weighed on an unhurt target in new gear, so wear, bleeding, a last chance, the difficulty and scripts
+  count for nothing.
+- The first shot takes no time, and the seconds are the waits after it, by the rate of the fire mode that a new gun
+  starts in. A game fires on its ticks, so each shot there may wait up to 10 ms longer. Reloads are counted, and their
+  time is not.
+- A stalker has the lowest rank, and no clothes without `--visual`.
+- Only bullets count: no launched round, throw or strike.
+
 ### Definition files
 
 Definition files are every `.ltx` under the tree's `definitions` directory, written as
@@ -392,6 +432,7 @@ Common commands; `help` lists all of them:
 | `knockdown <id> [forward] [up]`                 | Knock a creature or the player down, in m/s; it gets up again.                    |
 | `stagger <id>`                                  | Have a creature stagger as if hits wore it down.                                  |
 | `explode <entity> <x> <y> <z>`                  | Set off an entity's explosion at a place: its blast and its fragments.            |
+| `hit <id> <damage type> [power] [bone] ..`      | Hit a creature without a weapon; it passes the armour and all else a hit does.    |
 | `throw <entity> [speed]`                        | Throw a grenade or another projectile from the eye along the view, at 20 m/s.     |
 | `alife events [count]`                          | Show recent A-Life switches.                                                      |
 | `damage events [count] [creature]`              | Show the latest hits, with the power after everything that weakened them.         |

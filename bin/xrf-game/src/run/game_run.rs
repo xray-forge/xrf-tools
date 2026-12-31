@@ -12,6 +12,7 @@ use crate::logging::game_log::GameLog;
 use crate::run::game_exit::GameExit;
 use crate::run::headless::game_run_console::GameRunConsole;
 use crate::run::headless::game_run_import_xray_definitions::GameRunImportXrayDefinitions;
+use crate::run::headless::game_run_time_to_kill::GameRunTimeToKill;
 use crate::run::headless::game_run_validate_configs::GameRunValidateConfigs;
 use crate::run::headless::game_run_verify::GameRunVerify;
 use crate::run::windowed::game_run_windowed::GameRunWindowed;
@@ -37,6 +38,7 @@ impl GameRun {
       GameLaunchRun::Verify { tree, replay } => GameRunVerify::run(tree, replay, directories),
       GameLaunchRun::Console(plan) => GameRunConsole::run_plan(plan, directories, log.levels),
       GameLaunchRun::ValidateConfigs { tree, is_json } => GameRunValidateConfigs::run(tree, *is_json),
+      GameLaunchRun::TimeToKill { tree, request, is_json } => GameRunTimeToKill::run(tree, request, *is_json),
       GameLaunchRun::ImportXrayDefinitions(plan) => GameRunImportXrayDefinitions::run(plan),
     }
   }

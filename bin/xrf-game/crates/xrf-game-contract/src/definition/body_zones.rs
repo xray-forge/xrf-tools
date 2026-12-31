@@ -101,6 +101,14 @@ impl BodyZones {
     }
   }
 
+  /// Returns every zone by name, with its bones.
+  pub fn iter(&self) -> impl Iterator<Item = (&str, &[String])> {
+    self
+      .zones
+      .iter()
+      .map(|(name, zone)| (name.as_str(), zone.bones.as_slice()))
+  }
+
   /// Returns the names of the zones that hold `bone`, in any case.
   pub fn list_of_bone(&self, bone: &str) -> impl Iterator<Item = &str> {
     self

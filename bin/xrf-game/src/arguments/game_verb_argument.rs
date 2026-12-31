@@ -7,6 +7,7 @@ use crate::arguments::verb::game_import_xray_definitions_arguments::GameImportXr
 use crate::arguments::verb::game_load_arguments::GameLoadArguments;
 use crate::arguments::verb::game_replay_arguments::GameReplayArguments;
 use crate::arguments::verb::game_start_arguments::GameStartArguments;
+use crate::arguments::verb::game_time_to_kill_arguments::GameTimeToKillArguments;
 use crate::arguments::verb::game_validate_configs_arguments::GameValidateConfigsArguments;
 use crate::arguments::verb::game_verify_arguments::GameVerifyArguments;
 
@@ -40,6 +41,15 @@ pub enum GameVerbArgument {
   /// value. Exits 0 when nothing fails, even with warnings, 3 when something fails, and 1 when the tree cannot be
   /// checked.
   ValidateConfigs(GameValidateConfigsArguments),
+  /// Prints how many shots and seconds each gun takes to kill, by round, armour and body zone
+  ///
+  /// Reads the definitions and starts no game. Two numbers are of the zone's weakest and strongest bone, and `+1r` is a
+  /// reload on the way, whose time does not count.
+  ///
+  /// Weighs each shot at the muzzle of a new gun with nothing fitted, with every pellet hitting, on an unhurt target in
+  /// new gear. Leaves out distance, wear, bleeding, difficulty and scripts, and all that fires no bullets: grenades,
+  /// launchers and knives.
+  TimeToKill(GameTimeToKillArguments),
   /// Writes the tree's definition files and models from its X-Ray files
   ///
   /// Writes a definition file for each kind of object in the configs, and the settings of the sounds as rules. Turns

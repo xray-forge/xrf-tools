@@ -140,16 +140,3 @@ fn names_a_damage_type_with_the_one_it_derives_from() {
   assert!(row(Some("burn")).describe(14).starts_with("frost (burn)  "));
   assert!(row(None).describe(14).starts_with("frost         "));
 }
-
-#[test]
-fn counts_the_hits_that_kill_and_none_for_the_dead_or_for_a_hit_without_harm() {
-  for (health, lost, hits) in [
-    (1.0, 0.25, Some(4)),
-    (1.0, 0.3, Some(4)),
-    (0.5, 2.0, Some(1)),
-    (1.0, 0.0, None),
-    (0.0, 0.5, None),
-  ] {
-    assert_eq!(GameDamageRow::count_hits(health, lost), hits, "{lost} of {health}");
-  }
-}

@@ -12,6 +12,7 @@ use crate::state::game_control_error::GameControlError;
 use crate::state::game_effect_error::GameEffectError;
 use crate::state::game_emit_event_error::GameEmitEventError;
 use crate::state::game_explosion_error::GameExplosionError;
+use crate::state::game_hit_error::GameHitError;
 use crate::state::game_launch_error::GameLaunchError;
 use crate::state::game_spawn_error::GameSpawnError;
 use crate::state::game_throw_error::GameThrowError;
@@ -29,6 +30,7 @@ pub enum GameError {
   Level(GameLevelError),
   Spawn(GameSpawnError),
   Attack(GameAttackError),
+  Hit(GameHitError),
   Launch(GameLaunchError),
   Explosion(GameExplosionError),
   Throw(GameThrowError),
@@ -45,6 +47,7 @@ impl fmt::Display for GameError {
       Self::Control(error) => error.fmt(formatter),
       Self::Movement(error) => error.fmt(formatter),
       Self::Attack(error) => error.fmt(formatter),
+      Self::Hit(error) => error.fmt(formatter),
       Self::Launch(error) => error.fmt(formatter),
       Self::Explosion(error) => error.fmt(formatter),
       Self::Throw(error) => error.fmt(formatter),

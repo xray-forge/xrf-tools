@@ -157,7 +157,9 @@ the damage type, the power and the armour piercing. Its power is reduced in this
 `HitStep` for each stage that changed the power, with the power it left, the worn armour it met, and the worn items
 whose modifiers took part; those of timed effects are only in the sum. `Health::preview` weighs a hit that does not
 land, without the script's hook, which is called for hits that do. The console's `damage events` and `game_read`
-`damage_events` list the latest of the 1,000 hits kept, and `damage table` and `damage_table` preview one of each type.
+`damage_events` list the latest of the 1,000 hits kept, `damage table` and `damage_table` preview one of each type, and
+`hit` lands one. `CreatureHarm::count_hits` counts how many such hits kill, for them and for the
+[time to kill](../../README.md#time-to-kill).
 
 The type says what the power left does. One that takes health takes it times the condition's health share, and times the
 bone's hit scale if the bone scales it. One that fills an attribute adds its power there, as radiation does. One that

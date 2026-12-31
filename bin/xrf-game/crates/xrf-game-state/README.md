@@ -37,7 +37,7 @@ The kinds have two families, split by effect rather than sender.
   key and firearm commands to its `CreatureRequests`, and an `InventoryCommand` to its inventory. A command that names
   no object, or needs an intent the creature lacks, fails with `GameError::Control` and changes nothing.
 - `GameWorldCommand` changes the world directly: the player's pose and noclip, game time, a patrol, a level, a spawn, an
-  attack order, a launch or an explosion, a thrown projectile, a given item, a difficulty, a fact.
+  attack order, a hit, a launch or an explosion, a thrown projectile, a given item, a difficulty, a fact.
 
 A recording line holds either family. Every type in a line rejects unknown fields, so a line in another format is
 refused with its line number.
@@ -72,6 +72,13 @@ What deals damage names its type: the round of a bullet, the blast and the fragm
 weapon or a body, and the body of a creature for its own hard landings. The state makes the hits of bullets, fragments
 and landings, looking up the round, the explosion or the body at the hit, and those of strikes with weapons, on the
 bodies that they reach.
+
+## Time to kill
+
+`TimeToKillTable::read` weighs the shots and seconds that guns take to kill from `GameDefinitions` alone, for the
+[verb](../../README.md#time-to-kill) of that name. It puts a creature of the target's entity in an `ObjectRegistry` of
+its own (`TimeToKillCreature`), has the inventory dress it, takes the shot from `ShotValues` and the harm from
+`Health::preview`. So a new stage of a hit, or a new factor of a shot, is in the table without a change there.
 
 ## Input actions
 

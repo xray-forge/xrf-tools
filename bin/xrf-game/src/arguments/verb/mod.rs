@@ -8,5 +8,6 @@ pub(crate) mod game_load_arguments;
 pub(crate) mod game_recording_arguments;
 pub(crate) mod game_replay_arguments;
 pub(crate) mod game_start_arguments;
+pub(crate) mod game_time_to_kill_arguments;
 pub(crate) mod game_validate_configs_arguments;
 pub(crate) mod game_verify_arguments;

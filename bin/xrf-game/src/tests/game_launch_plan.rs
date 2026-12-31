@@ -11,7 +11,7 @@ use xrf_game_objects::EntityName;
 use xrf_game_platform::PlatformDisplay;
 use xrf_game_server::{GameLoadRequest, GameLoadSource, GameRecordingRequest};
 use xrf_game_state::fixtures::difficulty_fixtures::choose_presets;
-use xrf_game_state::{NewGame, NewGameOptions};
+use xrf_game_state::{NewGame, NewGameOptions, TimeToKillRequest};
 use xrf_game_wire::GameLaunch;
 use xrf_testing::{GeneratedResources, SnapshotFile};
 
@@ -311,12 +311,56 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
 }
 
 #[test]
-fn answers_the_help_verb_checks_configs_and_exports_shaders_and_docs_as_verbs_of_their_own() {
+fn answers_the_help_verb_checks_configs_weighs_the_time_to_kill_and_exports_shaders_and_docs_as_verbs_of_their_own() {
   assert_eq!(
     run(&["xrf-game", "validate-configs", "--json", "--root", "r"]),
     GameLaunchRun::ValidateConfigs {
       tree: tree(Some("r")),
       is_json: true,
+    }
+  );
+  assert_eq!(
+    run(&[
+      "xrf-game",
+      "time-to-kill",
+      "--weapon",
+      "WPN_AK74",
+      "--weapon",
+      "wpn_pm",
+      "--target",
+      "stalker",
+      "--visual",
+      "actors\\suit",
+      "--wearing",
+      "outfit, helmet",
+      "--wearing",
+      "",
+      "--every-armor",
+      "--zone",
+      "head",
+      "--json",
+      "--root",
+      "r"
+    ]),
+    GameLaunchRun::TimeToKill {
+      tree: tree(Some("r")),
+      request: TimeToKillRequest {
+        weapons: vec![EntityName::new("wpn_ak74"), EntityName::new("wpn_pm")],
+        target: Some(EntityName::new("stalker")),
+        visual: Some(String::from("actors\\suit")),
+        worn: vec![vec![EntityName::new("outfit"), EntityName::new("helmet")], Vec::new()],
+        is_every_armor: true,
+        zones: vec![String::from("head")],
+      },
+      is_json: true,
+    }
+  );
+  assert_eq!(
+    run(&["xrf-game", "time-to-kill"]),
+    GameLaunchRun::TimeToKill {
+      tree: tree(None),
+      request: TimeToKillRequest::default(),
+      is_json: false,
     }
   );
   assert_eq!(

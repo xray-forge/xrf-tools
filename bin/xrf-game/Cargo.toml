@@ -56,6 +56,7 @@ xrf-game-definition = { workspace = true }
 xrf-game-endpoint = { workspace = true }
 xrf-game-inventory = { workspace = true }
 xrf-game-movement = { workspace = true }
+xrf-game-objects = { workspace = true }
 xrf-game-platform = { workspace = true }
 xrf-game-presentation = { workspace = true }
 xrf-game-save = { workspace = true }
@@ -90,7 +91,6 @@ xrf-game-devtools = { workspace = true }
 xrf-game-hooks = { workspace = true }
 xrf-game-loop = { workspace = true }
 xrf-game-navigation = { workspace = true }
-xrf-game-objects = { workspace = true }
 xrf-game-overlay = { workspace = true }
 xrf-game-presentation = { workspace = true, features = ["fixtures"] }
 xrf-game-server = { workspace = true, features = ["fixtures"] }

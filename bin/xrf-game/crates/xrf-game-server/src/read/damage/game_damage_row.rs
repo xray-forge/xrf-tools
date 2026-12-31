@@ -17,11 +17,6 @@ pub struct GameDamageRow {
 }
 
 impl GameDamageRow {
-  /// Returns the number of hits of `lost` that take all of `health`.
-  pub(crate) fn count_hits(health: f32, lost: f32) -> Option<u32> {
-    (health > 0.0 && lost > 0.0).then(|| (health / lost).ceil() as u32)
-  }
-
   /// Describes the type with the one it derives from, as `frost (burn)`.
   pub(crate) fn describe_type(&self) -> String {
     match &self.derives_from {

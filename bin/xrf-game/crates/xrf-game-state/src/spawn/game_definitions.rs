@@ -16,11 +16,12 @@ use xrf_game_expression::Condition;
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 use xrf_game_graph::WorldGraph;
 use xrf_game_health::{
-  ArmorDefinition, ArmorDefinitions, CreatureHealthDefinition, CreatureVisualDefinition, HitImmunities,
+  ArmorDefinition, ArmorDefinitions, CreatureHealthDefinition, CreatureVisualDefinition, HealthConfigs, HitImmunities,
+  RankImmunity,
 };
 use xrf_game_inventory::{
-  CreatureInventoryDefinition, EquipTypeDefinition, ItemDefinition, ItemDefinitions, LoadoutDefinition, SlotDefinition,
-  SlotDefinitions,
+  CreatureInventoryDefinition, EquipTypeDefinition, InventoryConfig, ItemDefinition, ItemDefinitions,
+  LoadoutDefinition, SlotDefinition, SlotDefinitions,
 };
 use xrf_game_navigation::CreatureLocomotionDefinition;
 use xrf_game_objects::EntityName;
@@ -239,6 +240,26 @@ impl GameDefinitions {
       .map_err(|error| XrfError::invalid(format!("the new game cannot start: {error}")))?;
 
     Ok(game)
+  }
+
+  /// Creates the configs by which creatures are hurt and heal, with the rank factors of `ranks`.
+  pub(crate) fn create_health_configs(&self, ranks: RankImmunity) -> HealthConfigs {
+    HealthConfigs::new(
+      self.damage_types.get_rules(&self.attributes),
+      Arc::clone(&self.creatures.healths),
+      Arc::clone(&self.creatures.visuals),
+      ranks,
+      Arc::clone(&self.armors),
+    )
+  }
+
+  /// Creates the config by which creatures carry items.
+  pub(crate) fn create_inventory_config(&self) -> InventoryConfig {
+    InventoryConfig {
+      slots: Arc::clone(&self.slots),
+      creatures: Arc::clone(&self.creatures.inventories),
+      loadouts: Arc::clone(&self.creatures.loadouts),
+    }
   }
 
   /// Places the objects of the whole world in the levels of `graph`, with a line for each of their levels that it

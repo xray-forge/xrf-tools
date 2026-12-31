@@ -1,3 +1,5 @@
+use xrf_game_state::TimeToKillRequest;
+
 use crate::launch::game_console_plan::GameConsolePlan;
 use crate::launch::game_import_xray_definitions_plan::GameImportXrayDefinitionsPlan;
 use crate::launch::game_replay_plan::GameReplayPlan;
@@ -26,6 +28,15 @@ pub enum GameLaunchRun {
     /// Whether the report is printed as JSON instead of lines.
     is_json: bool,
   },
+  /// Shots and seconds that the tree's guns take to kill, with no game (`time-to-kill`).
+  TimeToKill {
+    /// Tree whose definitions are read.
+    tree: GameTreeOptions,
+    /// Guns, target and gear.
+    request: TimeToKillRequest,
+    /// Whether the report is printed as JSON instead of text.
+    is_json: bool,
+  },
   /// Definition files written from the tree's configs and spawn with no game (`import-xray-definitions`).
   ImportXrayDefinitions(GameImportXrayDefinitionsPlan),
 }
@@ -37,7 +48,7 @@ impl GameLaunchRun {
       Self::Windowed(plan) => &plan.tree,
       Self::Console(plan) => &plan.tree,
       Self::ImportXrayDefinitions(plan) => &plan.tree,
-      Self::Verify { tree, .. } | Self::ValidateConfigs { tree, .. } => tree,
+      Self::Verify { tree, .. } | Self::ValidateConfigs { tree, .. } | Self::TimeToKill { tree, .. } => tree,
     }
   }
 
@@ -46,7 +57,9 @@ impl GameLaunchRun {
     match self {
       Self::Windowed(plan) => plan.window.is_development,
       Self::Console(plan) => plan.is_development,
-      Self::Verify { .. } | Self::ValidateConfigs { .. } | Self::ImportXrayDefinitions(_) => false,
+      Self::Verify { .. } | Self::ValidateConfigs { .. } | Self::TimeToKill { .. } | Self::ImportXrayDefinitions(_) => {
+        false
+      }
     }
   }
 
@@ -54,7 +67,7 @@ impl GameLaunchRun {
   pub fn is_game(&self) -> bool {
     match self {
       Self::Windowed(_) | Self::Verify { .. } | Self::Console(_) => true,
-      Self::ValidateConfigs { .. } | Self::ImportXrayDefinitions(_) => false,
+      Self::ValidateConfigs { .. } | Self::TimeToKill { .. } | Self::ImportXrayDefinitions(_) => false,
     }
   }
 
@@ -70,7 +83,11 @@ impl GameLaunchRun {
   pub fn is_attended(&self) -> bool {
     match self {
       Self::Windowed(plan) => plan.is_attended(),
-      Self::Verify { .. } | Self::Console(_) | Self::ValidateConfigs { .. } | Self::ImportXrayDefinitions(_) => false,
+      Self::Verify { .. }
+      | Self::Console(_)
+      | Self::ValidateConfigs { .. }
+      | Self::TimeToKill { .. }
+      | Self::ImportXrayDefinitions(_) => false,
     }
   }
 }

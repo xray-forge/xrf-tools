@@ -230,6 +230,45 @@ impl WeaponConfig {
     }
   }
 
+  /// Returns the seconds from the first of `shots` shots to the last, in the mode of a new weapon, where the trigger is
+  /// pulled again as soon as it fires. Each magazine is a pull of its own. Reloads take no time here. A
+  /// gun in a game may take up to a tick longer for each shot, as it fires on ticks alone.
+  pub fn get_time_of_shots(&self, shots: u32) -> f32 {
+    let queue: i8 = self.get_queue_size(self.get_start_fire_mode());
+    let pull: u32 = u32::try_from(queue)
+      .ok()
+      .or(Some(u32::from(self.magazine_size)))
+      .filter(|shots| *shots > 0)
+      .unwrap_or(u32::MAX);
+    let waits: u32 = shots.saturating_sub(1);
+
+    (waits / pull) as f32 * self.get_time_of_pull(queue, pull) + self.get_time_of_pull(queue, waits % pull)
+  }
+
+  /// Returns the seconds that the first `shots` shots of a pull take in a mode of `queue` shots, with the wait after
+  /// the last.
+  fn get_time_of_pull(&self, queue: i8, shots: u32) -> f32 {
+    let longest: u32 = self
+      .fire_modes
+      .iter()
+      .filter_map(|mode| u32::try_from(*mode).ok())
+      .max()
+      .unwrap_or(0);
+    // From then on, every shot of the pull waits as long.
+    let opening: u32 = shots.min(longest);
+    let opening_time: f32 = (0..opening).map(|fired| self.get_shot_time(queue, fired)).sum();
+
+    opening_time + (shots - opening) as f32 * self.get_shot_time(queue, longest)
+  }
+
+  /// Returns the reloads between `shots` shots from a full magazine.
+  pub fn count_reloads(&self, shots: u32) -> u32 {
+    shots
+      .saturating_sub(1)
+      .checked_div(u32::from(self.magazine_size))
+      .unwrap_or(0)
+  }
+
   /// Returns the condition that shot number `shot` of a pull with `ammo` leaves of `condition`.
   pub fn get_worn_condition(&self, condition: f32, shot: u32, ammo: &AmmoDefinition) -> f32 {
     (condition - self.get_wear(shot) * ammo.wear_factor).clamp(0.0, 1.0)
