@@ -27,7 +27,7 @@ fn write(tree: &FixtureTree, part: GltfPartFixture, format: GltfFormat) -> XrfRe
 }
 
 fn write_content(tree: &FixtureTree, content: GltfContent, format: GltfFormat) -> XrfResult {
-  let directory = tree.root().join("meshes/dynamics/box");
+  let directory = tree.root().join("models/dynamics/box");
   let GltfContent { bytes, buffer } = content;
 
   xrf_fs::create_dir_all(&directory)?;
@@ -40,6 +40,16 @@ fn write_content(tree: &FixtureTree, content: GltfContent, format: GltfFormat) -
   Ok(())
 }
 
+/// Writes a file at the place of X-Ray's box `name` that is no model.
+fn write_ogf(tree: &FixtureTree, name: &str) -> XrfResult {
+  let directory = tree.root().join("meshes/dynamics/box");
+
+  xrf_fs::create_dir_all(&directory)?;
+  xrf_fs::write(directory.join(format!("{name}.ogf")), b"no model")?;
+
+  Ok(())
+}
+
 /// Declares the plank in `file`, and a mossy one drawn from the plank's file.
 fn write_definitions(tree: &FixtureTree, file: &str) -> XrfResult {
   let directory = tree.root().join("definitions/models/box");
@@ -47,8 +57,8 @@ fn write_definitions(tree: &FixtureTree, file: &str) -> XrfResult {
   xrf_fs::create_dir_all(&directory)?;
   xrf_fs::write(
     directory.join(file),
-    "[model.dynamics.box.plank]\nsource = meshes\\dynamics\\box\\plank.glb\n\n\
-     [model.dynamics.box.mossy_plank]\nsource = meshes\\dynamics\\box\\plank.glb\n\
+    "[model.dynamics.box.plank]\nsource = models\\dynamics\\box\\plank.glb\n\n\
+     [model.dynamics.box.mossy_plank]\nsource = models\\dynamics\\box\\plank.glb\n\
      material_remaps.1 = { from = wood\\wood_planks\\models.model, to = wood\\moss\\models.lod }\n",
   )?;
 
@@ -216,11 +226,10 @@ fn refuses_a_model_for_a_clip_that_only_one_with_bones_plays() -> XrfResult {
 #[test]
 fn draws_an_authored_model_before_the_one_of_x_ray() -> XrfResult {
   let tree: FixtureTree = FixtureTree::new("authored_visual_first");
-  let ogf = tree.root().join("meshes/dynamics/box/plank.ogf");
 
   write(&tree, GltfPartFixture::default(), GltfFormat::Binary)?;
   // Not one that reads, so the authored file has to come first.
-  xrf_fs::write(ogf, b"no model")?;
+  write_ogf(&tree, "plank")?;
 
   assert!(open(&tree).get(NAME)?.refusal.is_none());
 
@@ -228,7 +237,7 @@ fn draws_an_authored_model_before_the_one_of_x_ray() -> XrfResult {
 }
 
 #[test]
-fn finds_a_model_beside_the_level_before_an_authored_one_of_the_shared_meshes() -> XrfResult {
+fn finds_a_model_beside_the_level_before_a_shared_authored_one() -> XrfResult {
   let tree: FixtureTree = FixtureTree::new("authored_visual_beside");
   let level: XrayLogicalPath = XrayLogicalPath::new("levels\\l01_escape")?;
   let beside = tree.root().join("levels/l01_escape/dynamics/box");
@@ -244,6 +253,18 @@ fn finds_a_model_beside_the_level_before_an_authored_one_of_the_shared_meshes() 
   xrf_fs::write(beside.join("plank.glb"), content.bytes)?;
 
   assert!(open(&tree).beside(Some(level)).get(NAME)?.refusal.is_none());
+
+  Ok(())
+}
+
+#[test]
+fn passes_over_an_authored_model_in_the_directory_of_x_ray() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_misplaced");
+
+  write(&tree, GltfPartFixture::default(), GltfFormat::Binary)?;
+  xrf_fs::rename(tree.root().join("models"), tree.root().join("meshes"))?;
+
+  assert!(!open(&tree).is_found(NAME));
 
   Ok(())
 }
@@ -331,7 +352,7 @@ fn draws_a_variant_before_the_model_of_x_ray_in_the_same_root() -> XrfResult {
 
   write(&tree, GltfPartFixture::default(), GltfFormat::Binary)?;
   write_definitions(&tree, "planks.ltx")?;
-  xrf_fs::write(tree.root().join("meshes/dynamics/box/mossy_plank.ogf"), b"no model")?;
+  write_ogf(&tree, "mossy_plank")?;
 
   assert_eq!(get_texture(&*open(&tree).get(VARIANT)?), Some("wood\\moss"));
 
@@ -346,8 +367,7 @@ fn a_mod_replaces_a_variant_by_a_file_of_its_name_or_the_file_it_is_drawn_from()
 
   write(&game, GltfPartFixture::default(), GltfFormat::Binary)?;
   write_definitions(&game, "planks.ltx")?;
-  xrf_fs::create_dir_all(own.root().join("meshes/dynamics/box"))?;
-  xrf_fs::write(own.root().join("meshes/dynamics/box/mossy_plank.ogf"), b"no model")?;
+  write_ogf(&own, "mossy_plank")?;
   write(
     &source,
     GltfPartFixture {
@@ -397,11 +417,11 @@ fn a_variant_depends_on_the_definitions_it_was_found_by() -> XrfResult {
     "another directory"
   );
   assert!(
-    !is_current_after(&read()?, more, "[model.more]\nsource = meshes\\more.glb\n")?,
+    !is_current_after(&read()?, more, "[model.more]\nsource = models\\more.glb\n")?,
     "a file was added"
   );
   assert!(
-    !is_current_after(&read()?, more, "[model.more]\nsource = meshes\\other.glb\n")?,
+    !is_current_after(&read()?, more, "[model.more]\nsource = models\\other.glb\n")?,
     "a file was edited"
   );
 

@@ -25,10 +25,11 @@ length with Blender's default rate, and pass. Take the old file back and start a
 
 ## Import from X-Ray
 
-`import-xray` writes a tree of its own: a model at `meshes/<path>.glb`, what is said of it at
+`import-xray` writes a tree of its own: a model at `models/<path>.glb`, what is said of it at
 `definitions/models/<path>.ltx`, and its textures under `textures/`. It takes one OGF or OMF, or a directory of them,
-all from one game data tree. Textures, the motion banks that a model plays and the skeletons that motions move are
-looked for in that tree, then in each `--root`. A motion bank of over 100 motions becomes a directory of files.
+all from one game data tree. A model that is beside a level stays there, as `levels/<level>/<path>.glb`. Textures, the
+motion banks that a model plays and the skeletons that motions move are looked for in that tree, then in each `--root`.
+A motion bank of over 100 motions becomes a directory of files.
 
 `--format` chooses the form, and every other command takes both:
 
@@ -53,7 +54,7 @@ names that file and the materials to draw instead, and has a rig, clips and user
 
 ```ltx
 [model.actors.medic]
-source = meshes\actors\guard.glb
+source = models\actors\guard.glb
 material_remaps.1 = { from = act\guard\models.model, to = act\medic\models.model }
 ```
 
@@ -66,7 +67,7 @@ models alone replaces their files, or removes them when it writes the other form
 that takes one. It also names every definition that was in an `.ltx` it replaced or removed and that it did not write
 again, such as one that you joined into it.
 
-Sources that sit in no tree go under `meshes/` as they lie below the input. One that cannot be imported is reported and
+Sources that sit in no tree go under `models/` as they lie below the input. One that cannot be imported is reported and
 the others are still written.
 
 A motion bank that would be written over a model or another bank, such as `door.omf` beside `door.ogf`, is reported and

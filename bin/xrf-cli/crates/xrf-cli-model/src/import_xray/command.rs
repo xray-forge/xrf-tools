@@ -51,7 +51,7 @@ impl GenericCommand for ImportXrayCommand {
       .arg(
         Arg::new("dest")
           .help(
-            "Directory to write to. A model goes under meshes/, its textures under textures/ and its .ltx files under \
+            "Directory to write to. A model goes under models/, its textures under textures/ and its .ltx files under \
              definitions/models/",
           )
           .short('d')

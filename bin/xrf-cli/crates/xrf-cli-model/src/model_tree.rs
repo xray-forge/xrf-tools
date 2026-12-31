@@ -5,10 +5,10 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::format_path;
 use xrf_gltf::GltfFormat;
-use xrf_model_definition::ModelSchemas;
-use xrf_vfs::{XrayLogicalPath, XrayRootProbe};
+use xrf_vfs::XrayLogicalPath;
 
 use crate::model_file::ModelFile;
+use crate::model_tree_root::ModelTreeRoot;
 
 /// glTF files that a command was given, with the root of their game data tree.
 pub(crate) struct ModelTree {
@@ -52,28 +52,23 @@ impl ModelTree {
           .collect::<XrfResult<_>>()?;
 
         others.retain(|it| extension.matches_path(it));
-        // One among the definitions of models shows where the root is.
+        // One of X-Ray's configs may be first, which does not show where the root is.
         others
           .iter()
-          .find(|it| Self::find_defined_root(it).is_some())
+          .find(|it| ModelTreeRoot::find_shown(it).is_some())
           .or(others.first())
           .cloned()
       }
       (None, None) => None,
     }
     .ok_or_else(|| Self::new_missing_error(&source))?;
-    // A glTF file is never among definitions, whatever its directories are called.
-    let root: PathBuf = instead
-      .filter(|it| it.matches_path(&first))
-      .and_then(|_| Self::find_defined_root(&first))
-      .or_else(|| XrayRootProbe::implied_root(&first))
-      .unwrap_or_else(|| {
-        if source.is_file() {
-          source.parent().map_or_else(PathBuf::new, Path::to_path_buf)
-        } else {
-          source.clone()
-        }
-      });
+    let root: PathBuf = ModelTreeRoot::find(&first).unwrap_or_else(|| {
+      if source.is_file() {
+        source.parent().map_or_else(PathBuf::new, Path::to_path_buf)
+      } else {
+        source.clone()
+      }
+    });
     let files: Vec<ModelFile> = paths
       .into_iter()
       .map(|path| {
@@ -94,17 +89,6 @@ impl ModelTree {
   /// Creates the error that there is nothing to take at `source`.
   pub(crate) fn new_missing_error(source: &Path) -> XrfError {
     XrfError::not_found(format!("No glTF models (.glb or .gltf) at {}", format_path(source)))
-  }
-
-  /// Finds the root of the tree that has `file` among the definitions of its models.
-  fn find_defined_root(file: &Path) -> Option<PathBuf> {
-    let directory: String = ModelSchemas::DIRECTORY.replace('\\', "/");
-
-    file
-      .ancestors()
-      .find(|it| Path::new(&it.to_string_lossy().to_lowercase()).ends_with(&directory))
-      .and_then(|it| it.ancestors().nth(Path::new(&directory).components().count()))
-      .map(Path::to_path_buf)
   }
 
   /// Returns the place of a file in its tree.

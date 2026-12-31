@@ -22,7 +22,7 @@ impl PlayedBanks {
   /// End of a reference to every bank of a directory.
   const WHOLE_DIRECTORY: [&'static str; 2] = ["\\*.omf", "\\*"];
 
-  /// Finds the banks that the `references` of the model at `model` name.
+  /// Finds the banks that the `references` of X-Ray's model at `model` name.
   pub(crate) fn find(
     references: Option<OgfKinematicsChunk>,
     model: &XrayLogicalPath,
@@ -43,8 +43,8 @@ impl PlayedBanks {
 
       match directory {
         // One name stands for all that is below it.
-        Some(directory) => played.push(DefinitionName::of_path(directory)),
-        None if is_missing => played.push(DefinitionName::of_path(&reference)),
+        Some(directory) => played.push(DefinitionName::of_reference(directory)),
+        None if is_missing => played.push(DefinitionName::of_reference(&reference)),
         None => found
           .iter()
           .for_each(|it| played.push(DefinitionName::of_file(it.get_logical_path()))),

@@ -237,9 +237,9 @@ impl ModelTreeImport<'_> {
     Ok(report)
   }
 
-  /// Finds each source's place in `tree`, or below `meshes` as it is below `source` when it sits in none. One whose
-  /// name cannot be a place becomes a finding, and so does a motion bank that does not read or has the place of an
-  /// earlier file, and any whose definitions would have the name or the file of another's.
+  /// Finds each source's place in `tree`, or below X-Ray's `meshes` as it is below `source` when it sits in none. One
+  /// whose name cannot be a place becomes a finding, and so does a motion bank that does not read or has the place of
+  /// an earlier file, and any whose definitions would have the name or the file of another's.
   ///
   /// # Errors
   ///

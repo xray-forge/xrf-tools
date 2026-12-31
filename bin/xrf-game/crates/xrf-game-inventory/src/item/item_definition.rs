@@ -30,7 +30,7 @@ pub struct ItemDefinition {
   /// Whether lists of every item offer it. A template for other items or a variant of another item is not offered.
   #[field(default = true)]
   pub is_listed: bool,
-  /// Model of the item, under `meshes`.
+  /// Model of the item, under `models` or X-Ray's `meshes`.
   pub visual: Option<String>,
   /// Nodes of the model that are never shown, with all below them, as a part that a gun does not take.
   pub hidden_nodes: Vec<String>,

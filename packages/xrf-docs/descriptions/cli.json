@@ -2698,7 +2698,7 @@
             {
               "id": "dest",
               "display": "-d, --dest <dest>",
-              "help": "Directory to write to. A model goes under meshes/, its textures under textures/ and its .ltx files under definitions/models/",
+              "help": "Directory to write to. A model goes under models/, its textures under textures/ and its .ltx files under definitions/models/",
               "isPositional": false,
               "isRequired": true,
               "defaultValue": null,
@@ -2759,11 +2759,11 @@
           "examples": [
             {
               "about": "Check one model after its export from Blender",
-              "line": "xrf-cli model verify ./models/meshes/dynamics/weapons/wpn_ak74/wpn_ak74.glb"
+              "line": "xrf-cli model verify ./models/models/dynamics/weapons/wpn_ak74/wpn_ak74.glb"
             },
             {
               "about": "Check every model of a mod that uses rigs and textures of the game",
-              "line": "xrf-cli model verify ./mod/meshes --root ./gamedata"
+              "line": "xrf-cli model verify ./mod/models --root ./gamedata"
             }
           ],
           "requiredChoices": [],
@@ -2805,11 +2805,11 @@
           "examples": [
             {
               "about": "Show what would change in one model",
-              "line": "xrf-cli model link-textures ./models/meshes/dynamics/weapons/wpn_ak74/wpn_ak74.glb --dry-run"
+              "line": "xrf-cli model link-textures ./models/models/dynamics/weapons/wpn_ak74/wpn_ak74.glb --dry-run"
             },
             {
               "about": "Repair every model of a mod that uses textures of the game",
-              "line": "xrf-cli model link-textures ./mod/meshes --root ./gamedata"
+              "line": "xrf-cli model link-textures ./mod/models --root ./gamedata"
             }
           ],
           "requiredChoices": [],

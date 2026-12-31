@@ -5,7 +5,8 @@ pub struct ModelName;
 
 impl ModelName {
   /// Directory of every model, which a name leaves out.
-  const DIRECTORY: &'static str = "meshes\\";
+  pub const DIRECTORY: &'static str = "models";
+
   /// Parts of the definitions of a model. A name ends before one, so none of its segments may be one.
   const PARTS: [&'static str; 4] = ["bones", "clips", "masks", "provenance"];
   /// What is added to a name that is a part or a number.
@@ -17,6 +18,7 @@ impl ModelName {
 
     place
       .strip_prefix(Self::DIRECTORY)
+      .and_then(|it| it.strip_prefix('\\'))
       .unwrap_or(&place)
       .split('\\')
       .map(|it| {

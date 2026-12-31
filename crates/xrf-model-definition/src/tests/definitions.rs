@@ -8,8 +8,8 @@ use xrf_vfs::{XrayLookupScope, XraySearch, XrayVfs};
 
 use crate::model::{MaterialRemap, ModelDefinitions, ModelName, ModelSource};
 
-const GUARD: &str = "[model.actors.guard]\nsource = meshes\\actors\\guard.glb\n\n\
-                     [model.actors.medic]\nsource = \"meshes\\actors\\guard.glb\"\n\
+const GUARD: &str = "[model.actors.guard]\nsource = models\\actors\\guard.glb\n\n\
+                     [model.actors.medic]\nsource = \"models\\actors\\guard.glb\"\n\
                      material_remaps.1 = { from = guard\\models.model, to = medic\\models.model }\n";
 
 fn layer(path: &str, text: &str) -> DefinitionLayer {
@@ -91,7 +91,7 @@ fn tells_what_a_model_is_drawn_from_by_the_place_it_would_have() {
   let mut issues: DefinitionIssues = DefinitionIssues::default();
   let mod_layer: DefinitionLayer = layer(
     "definitions\\models\\patch.ltx",
-    "![model.actors.guard]\nsource = meshes\\actors\\captain.glb\n",
+    "![model.actors.guard]\nsource = models\\actors\\captain.glb\n",
   );
   let definitions: ModelDefinitions = ModelDefinitions::read(
     &[layer("definitions\\models\\guard.ltx", GUARD), mod_layer],
@@ -100,9 +100,9 @@ fn tells_what_a_model_is_drawn_from_by_the_place_it_would_have() {
 
   assert!(issues.is_empty(), "{issues:?}");
   assert_eq!(
-    definitions.get(&ModelName::of_place("Meshes/Actors/Medic")),
+    definitions.get(&ModelName::of_place("Models/Actors/Medic")),
     Some(&ModelSource {
-      path: String::from("meshes\\actors\\guard.glb"),
+      path: String::from("models\\actors\\guard.glb"),
       material_remaps: vec![MaterialRemap {
         from: String::from("guard\\models.model"),
         to: String::from("medic\\models.model"),
@@ -112,7 +112,7 @@ fn tells_what_a_model_is_drawn_from_by_the_place_it_would_have() {
   );
   assert_eq!(
     definitions.get("actors.guard").map(|it| it.path.as_str()),
-    Some("meshes\\actors\\captain.glb")
+    Some("models\\actors\\captain.glb")
   );
   assert_eq!(definitions.get("actors.captain"), None);
 }

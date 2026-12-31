@@ -19,7 +19,8 @@ impl DefinedVisuals {
     }
   }
 
-  /// Returns what `visual`, a model's name in the meshes directory, gives; `None` for one that no definition names.
+  /// Returns what `visual`, a model's name below the directory of models, gives; `None` for one that no definition
+  /// names.
   pub fn get(&self, visual: &str) -> Option<&DefinedVisual> {
     self.visuals.get(&CreatureVisualDefinition::get_name_of(visual))
   }

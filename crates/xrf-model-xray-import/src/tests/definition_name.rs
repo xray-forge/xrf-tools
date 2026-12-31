@@ -1,19 +1,38 @@
+use xrf_error::XrfResult;
+use xrf_vfs::XrayLogicalPath;
+
 use crate::definition::definition_name::DefinitionName;
 
 #[test]
-fn names_a_file_by_its_place_and_never_ends_before_a_part() {
+fn names_a_file_by_its_place_and_never_ends_before_a_part() -> XrfResult {
+  let name = |path: &str| XrayLogicalPath::new(path).map(|it| DefinitionName::of_file(&it));
+
   assert_eq!(
-    DefinitionName::of_path("meshes\\actors\\Stalker_Animation\\walk.glb"),
+    name("models\\actors\\Stalker_Animation\\walk.glb")?,
     "actors.stalker_animation.walk"
   );
+  assert_eq!(name("meshes\\my mod\\clips\\a.b.ogf")?, "my_mod.clips_.a_b");
   assert_eq!(
-    DefinitionName::of_path("dynamics/weapons/wpn_ak74"),
+    DefinitionName::of_reference("dynamics/weapons/wpn_ak74"),
     "dynamics.weapons.wpn_ak74"
   );
-  assert_eq!(
-    DefinitionName::of_path("meshes\\my mod\\clips\\a.b.ogf"),
-    "my_mod.clips_.a_b"
-  );
+
+  Ok(())
+}
+
+#[test]
+fn keeps_a_directory_of_a_model_that_is_called_as_that_of_all() -> XrfResult {
+  for path in ["meshes\\models\\box.ogf", "models\\models\\box.glb"] {
+    assert_eq!(
+      DefinitionName::of_file(&XrayLogicalPath::new(path)?),
+      "models.box",
+      "{path}"
+    );
+  }
+
+  assert_eq!(DefinitionName::of_reference("models\\box"), "models.box");
+
+  Ok(())
 }
 
 #[test]

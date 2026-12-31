@@ -40,7 +40,7 @@ impl SpawnVisualReader {
   /// Cycle a lamp plays from spawn (`CHangingLamp::net_Spawn`); its first frame is the rest pose.
   const IDLE_MOTION: &'static str = "idle";
 
-  /// Creates a reader into `visuals` that resolves textures in `scope` and searches only shared meshes until
+  /// Creates a reader into `visuals` that resolves textures in `scope` and searches only shared models until
   /// `Self::beside` sets a level directory.
   pub fn new(visuals: Arc<SpawnVisuals>, search: XraySearch, scope: XrayTextureScope) -> Self {
     Self {
@@ -253,8 +253,8 @@ impl SpawnVisualReader {
     XrfError::invalid(format!("Failed to read visual '{name}': {error}"))
   }
 
-  /// Finds a visual as `CModelPool::Instance_Load` does: in the level directory, then in the shared meshes. A name that
-  /// is no valid level path is searched only in the shared meshes.
+  /// Finds a visual as `CModelPool::Instance_Load` does: in the level directory, then among the shared models. A name
+  /// that is no valid level path is searched only among the shared ones.
   fn find_file(&self, name: &str) -> XrfResult<VisualFile> {
     let rules: XrayAssetRules = XrayAssetType::Ogf
       .get_rules()
@@ -263,9 +263,9 @@ impl SpawnVisualReader {
       .level
       .as_ref()
       .and_then(|level| level.join(&rules.to_logical_path(name)).ok())
-      .and_then(|ogf| self.find_model(ogf, None));
+      .and_then(|ogf| self.find_model(&ogf, &ogf, None));
 
-    match beside.or_else(|| self.find_shared_model(rules.locate(name).ok()?)) {
+    match beside.or_else(|| self.find_shared_model(rules, name)) {
       Some(file) => Ok(file),
       None => self
         .search
@@ -276,22 +276,31 @@ impl SpawnVisualReader {
     }
   }
 
-  /// Finds the model of the shared meshes whose X-Ray file would be at `ogf`, by its definition too.
-  fn find_shared_model(&self, ogf: XrayLogicalPath) -> Option<VisualFile> {
-    let name: String = ModelName::of_place(ogf.as_str().rsplit_once('.')?.0);
+  /// Finds the shared model that X-Ray calls `reference`: ours under [`ModelName::DIRECTORY`], by its definition too,
+  /// or the file of X-Ray in its own directory.
+  fn find_shared_model(&self, rules: XrayAssetRules, reference: &str) -> Option<VisualFile> {
+    let authored: XrayLogicalPath = XrayLogicalPath::new(ModelName::DIRECTORY)
+      .and_then(|it| it.join(&rules.to_logical_path(reference)))
+      .ok()?;
+    let name: String = ModelName::of_place(authored.as_str().rsplit_once('.')?.0);
     let source: Option<&ModelSource> = self
       .visuals
       .get_or_read_definitions(|| self.read_definitions())
       .get(&name);
 
-    self.find_model(ogf, source)
+    self.find_model(&authored, &rules.locate(reference).ok()?, source)
   }
 
-  /// Finds the file at `ogf`, or an authored one that stands for it. The highest-priority root with any of them
-  /// answers, and in one root what `source` tells comes first, X-Ray's file last.
-  fn find_model(&self, ogf: XrayLogicalPath, source: Option<&ModelSource>) -> Option<VisualFile> {
+  /// Finds X-Ray's file at `ogf`, or an authored one that stands for it, at `authored` but for the extension. The
+  /// highest-priority root with any of them answers. In one root what `source` tells comes first, X-Ray's file last.
+  fn find_model(
+    &self,
+    authored: &XrayLogicalPath,
+    ogf: &XrayLogicalPath,
+    source: Option<&ModelSource>,
+  ) -> Option<VisualFile> {
     let definition: Option<XrayLogicalPath> = source.and_then(|it| XrayLogicalPath::new(&it.definition).ok());
-    let (stem, _) = ogf.as_str().rsplit_once('.')?;
+    let (stem, _) = authored.as_str().rsplit_once('.')?;
     let mut paths: Vec<XrayLogicalPath> = definition.iter().cloned().collect();
 
     paths.extend(
@@ -314,7 +323,7 @@ impl SpawnVisualReader {
       }));
     }
 
-    Some(if *found == ogf {
+    Some(if found == ogf {
       VisualFile::Xray(asset)
     } else {
       VisualFile::Authored(AuthoredFile {

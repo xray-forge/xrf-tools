@@ -91,14 +91,14 @@ file of clips to a group without a change to any model.
 ## What a game reads
 
 `ModelDefinitions::read_layer` reads the definition files under `definitions/models`, at any depth, and
-`ModelDefinitions::read` the models in them. `meshes` holds only what Blender edits. A definition is known by its
+`ModelDefinitions::read` the models in them. `models` holds only what Blender edits. A definition is known by its
 header, so its file may have any name and hold several.
 
 A game and its mods are one layer. A mod's file hides the game's of the same path, with everything declared there. A mod
 changes a model by a patch, `![model.actors.guard]`, in a file of another path, and cannot delete or declare it anew.
 
 `ModelDefinitions::get` tells what a model is drawn from: its `source` and the materials it replaces, as a
-`ModelSource`. `ModelName::of_place` gives a model's name for the place of its file: `meshes\actors\guard` is
+`ModelSource`. `ModelName::of_place` gives a model's name for the place of its file: `models\actors\guard` is
 `actors.guard`. A name has only the characters that a header allows, so two places may come out as one name.
 
 A model that the schemas refuse is reported, and still there when its `source` reads.

@@ -298,7 +298,7 @@ fn reports_the_definitions_of_models() {
       ("configs/system.ltx", ""),
       (
         "definitions/models/weapons/ak74.ltx",
-        "[model.weapons.ak74]\nsource = meshes\\weapons\\ak74.glb\n\n[model.weapons.ak74u]\n",
+        "[model.weapons.ak74]\nsource = models\\weapons\\ak74.glb\n\n[model.weapons.ak74u]\n",
       ),
     ],
   )

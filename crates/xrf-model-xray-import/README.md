@@ -32,9 +32,10 @@ fn main() -> xrf_error::XrfResult {
 
 ## What a model becomes
 
-- **Tree.** A model keeps its place and name: `meshes\a\b.ogf` becomes `meshes\a\b.glb`, or `b.gltf` with `b.bin` in the
-  other form. This page writes `.glb` for either. Its textures are named by a path relative to the file,
-  `../../textures/...dds`, so the caller copies `ImportedModel::textures` into the same tree.
+- **Tree.** A model keeps its name and its place, under `models` in place of X-Ray's `meshes`: `meshes\a\b.ogf` becomes
+  `models\a\b.glb`, or `b.gltf` with `b.bin` in the other form. This page writes `.glb` for either. Its textures are
+  named by a path relative to the file, `../../textures/...dds`, so the caller copies `ImportedModel::textures` into the
+  same tree.
 - **Scene.** One node, `<file>_model`, holds the root bones and the mesh, `<file>_mesh`.
 - **Space.** Metres with Y up and the front at +Z, as in X-Ray. glTF is right-handed and X-Ray is not, so the X axis is
   negated. The renderer negates Z instead, so a reader for it turns the model half a circle about Y.
@@ -62,7 +63,7 @@ Not kept: tangents and binormals, which follow from the mesh, and every detail l
 ## What its definitions say
 
 `ImportedModel::format_definitions` writes them for `definitions\models\a\b.ltx`, the place that
-`XrayModelImport::name_definitions` gives for `meshes\a\b.glb`.
+`XrayModelImport::name_definitions` gives for `models\a\b.glb`.
 
 - **Names.** A definition is named by the model's place: `meshes\a\b.ogf` is `a.b`. Definitions allow lowercase letters,
   digits, `_` and `-`, so any other character of a name becomes `_`, and a name that is a number gets `_` before it.
@@ -86,8 +87,8 @@ Not kept: tangents and binormals, which follow from the mesh, and every detail l
 ## What motions become
 
 - **Files.** The motions a model holds itself are clips in the model's file. A bank becomes a file of its own with the
-  skeleton and no mesh: `meshes\a\b.omf` becomes `meshes\a\b.glb`.
-- **Groups.** A bank of more than 100 motions becomes a directory, `meshes\a\b\<group>.glb`. A group is the motions
+  skeleton and no mesh: `meshes\a\b.omf` becomes `models\a\b.glb`.
+- **Groups.** A bank of more than 100 motions becomes a directory, `models\a\b\<group>.glb`. A group is the motions
   whose names begin with the same word, or the same words where one word has over 100. Those with fewer than 10 of their
   kind go to `other`, or to `<words>_other` below such words, which alone may be larger than 100.
 - **Clip names.** A clip is named `<source>_<motion>`, where the source is the file's name without `_hud` and

@@ -156,7 +156,7 @@ fn names_a_material_by_texture_and_shader_and_shares_it() -> XrfResult {
     document["materials"][2]["pbrMetallicRoughness"].get("baseColorTexture"),
     None
   );
-  assert_eq!(model.path.as_str(), "meshes\\weapons\\gun.glb");
+  assert_eq!(model.path.as_str(), "models\\weapons\\gun.glb");
   assert_eq!(model.textures[0].get_logical_path().as_str(), "textures\\wpn\\gun.dds");
   assert_eq!(model.missing_textures, ["wpn\\lost"]);
 

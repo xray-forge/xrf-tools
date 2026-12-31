@@ -15,8 +15,8 @@ pub(crate) struct ModelTreeFixture {
 }
 
 impl ModelTreeFixture {
-  pub(crate) const MODEL: &'static str = "meshes/walker.glb";
-  pub(crate) const CLIPS: &'static str = "meshes/walk_animation.glb";
+  pub(crate) const MODEL: &'static str = "models/walker.glb";
+  pub(crate) const CLIPS: &'static str = "models/walk_animation.glb";
   pub(crate) const MODEL_TEXT: &'static str = "definitions/models/walker.ltx";
   pub(crate) const RIG_TEXT: &'static str = "definitions/models/walker.rig.ltx";
   pub(crate) const CLIPS_TEXT: &'static str = "definitions/models/walk_animation.ltx";

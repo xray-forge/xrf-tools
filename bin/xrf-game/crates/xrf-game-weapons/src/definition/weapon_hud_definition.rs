@@ -9,7 +9,7 @@ use crate::hud::weapon_hud_placement::WeaponHudPlacement;
 #[derive(Clone, Debug, Definition, PartialEq)]
 #[definition(kind = WeaponHudKind)]
 pub struct WeaponHudDefinition {
-  /// First-person model, under `meshes`.
+  /// First-person model, under `models` or X-Ray's `meshes`.
   pub visual: String,
   /// Placement of the hands and the weapon before the eye.
   pub placement: WeaponHudPlacement,

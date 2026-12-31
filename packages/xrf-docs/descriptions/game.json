@@ -13498,7 +13498,7 @@
             },
             {
               "name": "visual",
-              "about": "Model of the item, under `meshes`.",
+              "about": "Model of the item, under `models` or X-Ray's `meshes`.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -15125,7 +15125,7 @@
             },
             {
               "name": "visual",
-              "about": "Model it is drawn with, under `meshes`. An item without one has the model of its definition, and a creature that of its section in `system.ltx`.",
+              "about": "Model it is drawn with, under `models` or X-Ray's `meshes`. An item without one has the model of its definition, and a creature that of its section in `system.ltx`.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -19989,7 +19989,7 @@
           "fields": [
             {
               "name": "visual",
-              "about": "First-person model, under `meshes`.",
+              "about": "First-person model, under `models` or X-Ray's `meshes`.",
               "shape": "value",
               "value": {
                 "schema": {

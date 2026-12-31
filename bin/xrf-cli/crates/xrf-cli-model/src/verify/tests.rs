@@ -77,7 +77,7 @@ fn verify_model(name: &str, change: impl FnOnce(&mut Value)) -> XrfResult<Vec<Fo
 fn finds_nothing_in_what_the_import_writes() -> XrfResult {
   let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/clean")?;
 
-  for path in ["", "meshes", ModelTreeFixture::MODEL, ModelTreeFixture::CLIPS] {
+  for path in ["", "models", ModelTreeFixture::MODEL, ModelTreeFixture::CLIPS] {
     assert_eq!(verify(&tree, path), [], "{path}");
     assert_eq!(verify_over(&tree, path, &[&tree]), [], "{path}");
   }
@@ -205,7 +205,7 @@ fn finds_clips_whose_keys_are_between_the_frames_and_tells_the_rate_they_fit() -
 #[test]
 fn judges_each_clip_by_the_set_with_the_longest_prefix() -> XrfResult {
   let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/prefixes")?;
-  let set: &str = "[clip_set.legs]\nsource = \"meshes/walk_animation.glb\"\nprefix = walk_walk_1\nrate = 24\n\n";
+  let set: &str = "[clip_set.legs]\nsource = \"models/walk_animation.glb\"\nprefix = walk_walk_1\nrate = 24\n\n";
 
   tree.edit_text(
     ModelTreeFixture::CLIPS_TEXT,
@@ -249,7 +249,7 @@ fn reports_the_faults_of_the_input_and_not_those_of_a_root() -> XrfResult {
 
   xrf_fs::write(
     tree.root.join("definitions/models/patch.ltx"),
-    "![model.walker]\nsource = \"meshes/gone.glb\"\n",
+    "![model.walker]\nsource = \"models/gone.glb\"\n",
   )?;
 
   let found: Vec<Found> = verify_over(&tree, "", &[&game]);
@@ -377,7 +377,7 @@ fn checks_a_text_with_its_arrays_and_the_pictures_beside_it() -> XrfResult {
 
   xrf_fs::remove_file(path.with_extension("bin"))?;
 
-  assert_eq!(list_rules(&verify(&tree, "meshes/walker.gltf")), ["model.unreadable"]);
+  assert_eq!(list_rules(&verify(&tree, "models/walker.gltf")), ["model.unreadable"]);
 
   Ok(())
 }
@@ -436,7 +436,7 @@ fn finds_materials_that_a_variant_cannot_replace_or_draw() -> XrfResult {
   );
   // An edit of the shared file may break its variants, wherever their definitions are.
   assert_eq!(verify(&tree, ModelTreeFixture::MODEL), found);
-  assert_eq!(verify(&tree, "meshes"), found);
+  assert_eq!(verify(&tree, "models"), found);
 
   write_variant(&tree, own, "gun")?;
 
@@ -468,7 +468,7 @@ fn reads_the_files_of_a_mod_as_the_game_does() -> XrfResult {
   let own: ModelTreeFixture = ModelTreeFixture {
     root: game.root.with_file_name("mod"),
   };
-  let patch: &str = "![model.walker]\nsource = meshes\\walk_animation.glb\n";
+  let patch: &str = "![model.walker]\nsource = models\\walk_animation.glb\n";
   let write = |file: &str, text: &str| -> XrfResult {
     xrf_fs::create_dir_all(own.root.join(file).parent().expect("a directory"))?;
     xrf_fs::write(own.root.join(file), text)?;
@@ -498,7 +498,7 @@ fn reads_the_files_of_a_mod_as_the_game_does() -> XrfResult {
   xrf_fs::remove_file(own.root.join(ModelTreeFixture::MODEL_TEXT))?;
   write(
     "definitions/models/other.ltx",
-    "[model.walker]\nsource = meshes\\walk_animation.glb\n",
+    "[model.walker]\nsource = models\\walk_animation.glb\n",
   )?;
 
   let found: Vec<Found> = verify_over(&own, "", &[&game]);
@@ -513,13 +513,14 @@ fn reads_the_files_of_a_mod_as_the_game_does() -> XrfResult {
 }
 
 #[test]
-fn passes_over_the_partitions_of_x_ray_beside_a_model() -> XrfResult {
+fn passes_over_the_partition_files_of_x_ray() -> XrfResult {
   let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/partitions")?;
 
   xrf_fs::write(
-    tree.root.join("meshes/arm.glb"),
+    tree.root.join("models/arm.glb"),
     xrf_fs::read(tree.root.join(ModelTreeFixture::MODEL))?,
   )?;
+  xrf_fs::create_dir_all(tree.root.join("meshes"))?;
   xrf_fs::write(
     tree.root.join("meshes/arm.ltx"),
     "[part_0]\nbip01 =\npartition_name = default\n",
@@ -588,7 +589,7 @@ fn passes_over_the_faults_of_another_model_in_one_file() -> XrfResult {
 
   xrf_fs::write(
     tree.root.join(ModelTreeFixture::MODEL_TEXT),
-    format!("{text}\n[model.other]\nsource = meshes\\gone.glb\nspeed = 2\n"),
+    format!("{text}\n[model.other]\nsource = models\\gone.glb\nspeed = 2\n"),
   )?;
 
   assert_eq!(verify(&tree, ModelTreeFixture::MODEL), []);
@@ -601,11 +602,49 @@ fn passes_over_the_faults_of_another_model_in_one_file() -> XrfResult {
 }
 
 #[test]
+fn checks_a_model_of_a_level_with_the_others() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/level")?;
+  let place: &str = "levels/zaton/meshes/door.glb";
+  let text: &str = "[model.levels.zaton.meshes.door]\nsource = levels\\zaton\\meshes\\door.glb\nrig = walker\n";
+
+  xrf_fs::create_dir_all(tree.root.join("levels/zaton/meshes"))?;
+  xrf_fs::copy(tree.root.join(ModelTreeFixture::MODEL), tree.root.join(place))?;
+  xrf_fs::write(tree.root.join("definitions/models/door.ltx"), text)?;
+  // The copy names its pictures by paths from where the model was.
+  tree.edit(place, |document, _| {
+    document["images"] = json!([]);
+    document["textures"] = json!([]);
+    document["materials"][0]
+      .as_object_mut()
+      .map(|it| it.remove("pbrMetallicRoughness"));
+  })?;
+
+  for path in ["", "levels", place, ModelTreeFixture::MODEL] {
+    assert_eq!(verify(&tree, path), [], "{path}");
+  }
+
+  Ok(())
+}
+
+#[test]
 fn takes_the_root_of_a_model_from_its_own_tree() -> XrfResult {
   let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/definitions/models/project")?;
 
   assert_eq!(verify(&tree, ""), []);
   assert_eq!(verify(&tree, ModelTreeFixture::MODEL), []);
+
+  // A directory of models may have one of that name below it.
+  let nested: &str = "models/props/models/walker.glb";
+
+  xrf_fs::create_dir_all(tree.root.join("models/props/models"))?;
+  xrf_fs::rename(tree.root.join(ModelTreeFixture::MODEL), tree.root.join(nested))?;
+  tree.edit_text(
+    ModelTreeFixture::MODEL_TEXT,
+    "models\\walker.glb",
+    "models\\props\\models\\walker.glb",
+  )?;
+
+  assert_eq!(verify(&tree, nested), []);
 
   Ok(())
 }

@@ -31,11 +31,11 @@ impl GenericCommand for VerifyCommand {
     &[
       CommandExample {
         about: "Check one model after its export from Blender",
-        line: "xrf-cli model verify ./models/meshes/dynamics/weapons/wpn_ak74/wpn_ak74.glb",
+        line: "xrf-cli model verify ./models/models/dynamics/weapons/wpn_ak74/wpn_ak74.glb",
       },
       CommandExample {
         about: "Check every model of a mod that uses rigs and textures of the game",
-        line: "xrf-cli model verify ./mod/meshes --root ./gamedata",
+        line: "xrf-cli model verify ./mod/models --root ./gamedata",
       },
     ]
   }

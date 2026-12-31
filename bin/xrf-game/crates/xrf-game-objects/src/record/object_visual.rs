@@ -8,8 +8,8 @@ use xrf_game_serialization::StateSerialize;
 /// (`CSE_ALifeTraderAbstract::set_specific_character`).
 #[derive(Clone, Debug, Eq, PartialEq, StateSerialize)]
 pub struct ObjectVisual {
-  /// Model name in the meshes directory, without its extension (`CSE_Visual::set_visual`); shared, so frames use it
-  /// without copying.
+  /// Model name below the directory of models, without its extension (`CSE_Visual::set_visual`); shared, so frames use
+  /// it without copying.
   pub name: Arc<str>,
 }
 

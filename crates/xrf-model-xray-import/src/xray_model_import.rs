@@ -40,16 +40,16 @@ impl<'a> XrayModelImport<'a> {
     }
   }
 
-  /// Imports the model held in `ogf`, whose place in its tree is `path`.
+  /// Imports the model held in `ogf`, whose place in its tree is `source`.
   ///
   /// # Errors
   ///
   /// Returns an error when the file does not read, or holds a part or a bone that glTF cannot take whole.
-  pub fn import(&self, ogf: Vec<u8>, path: &XrayLogicalPath) -> XrfResult<ImportedModel> {
+  pub fn import(&self, ogf: Vec<u8>, source: &XrayLogicalPath) -> XrfResult<ImportedModel> {
     let file: OgfFile = OgfFile::read_from_bytes(ogf)?;
     let package: VisualPackage = VisualPacker::pack(&file);
-    let prefix: String = ModelPlace::name_prefix(path);
-    let path: XrayLogicalPath = ModelPlace::name_gltf(path, self.format)?;
+    let prefix: String = ModelPlace::name_prefix(source);
+    let path: XrayLogicalPath = ModelPlace::name_gltf(source, self.format)?;
     let mut builder: GltfBuilder = GltfBuilder::new(ModelPlace::GENERATOR);
     let mut materials: ModelMaterials<'_> = ModelMaterials::new(self.search, &path);
     let mut primitives: Vec<Primitive> = Vec::with_capacity(package.description.submeshes.len());
@@ -124,7 +124,7 @@ impl<'a> XrayModelImport<'a> {
     }
     .compute(&builder)?;
     let definition_name: String = DefinitionName::of_file(&path);
-    let mut played: PlayedBanks = PlayedBanks::find(file.kinematics, &path, self.search, &self.banks);
+    let mut played: PlayedBanks = PlayedBanks::find(file.kinematics, source, self.search, &self.banks);
     let mut parts: &[SkeletonPart] = &played.parts;
 
     if let Some(bank) = &file.motions {
@@ -148,7 +148,7 @@ impl<'a> XrayModelImport<'a> {
           .as_ref()
           .map(OgfLodsChunk::get_visual_name)
           .filter(|it| !it.trim().is_empty())
-          .map(DefinitionName::of_path),
+          .map(DefinitionName::of_reference),
         provenance: file
           .description
           .as_ref()
@@ -205,8 +205,9 @@ impl<'a> XrayModelImport<'a> {
     }
   }
 
-  /// Returns the place of the file written for a model or a motion bank at `path`: the source's, with the extension of
-  /// `format`. A large bank is written as several files in a directory of that name instead.
+  /// Returns the place of the file written for a model or a motion bank at `path`: the source's with the extension of
+  /// `format`, under `models` in place of `meshes`. A large bank is written as several files in a directory of that
+  /// name instead.
   ///
   /// # Errors
   ///

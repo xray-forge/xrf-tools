@@ -9,14 +9,24 @@ use crate::model_place::ModelPlace;
 pub(crate) struct DefinitionName;
 
 impl DefinitionName {
-  /// Names the definitions of the file at `path`: its place without the extension, with dots between directories.
+  /// Names the definitions of the source or the written file at `path`: its place without the directory of all models
+  /// and the extension, with dots between directories.
   pub(crate) fn of_file(path: &XrayLogicalPath) -> String {
-    Self::of_path(path.as_str())
+    ModelName::of_place(&ModelPlace::replace_directory(ModelPlace::strip_extension(
+      path.as_str(),
+    )))
   }
 
-  /// Names the definitions of a file by a path as X-Ray's files write it, with or without the extension.
-  pub(crate) fn of_path(path: &str) -> String {
-    ModelName::of_place(ModelPlace::strip_extension(&path.trim().to_lowercase()))
+  /// Names the definitions of a file by a reference as X-Ray's files write it: a path below the directory of all
+  /// models, with or without the extension.
+  pub(crate) fn of_reference(reference: &str) -> String {
+    let reference: String = reference.trim().to_lowercase();
+
+    ModelName::of_place(&format!(
+      "{}\\{}",
+      ModelName::DIRECTORY,
+      ModelPlace::strip_extension(&reference)
+    ))
   }
 
   /// Names the masks that the partitions of a bank become.

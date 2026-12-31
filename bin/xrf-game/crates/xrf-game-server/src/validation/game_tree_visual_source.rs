@@ -7,7 +7,7 @@ use xrf_material::XrayTextureScope;
 use xrf_vfs::XraySearch;
 use xrf_visual::AnimatedSkeleton;
 
-/// Source of skinned visuals from the tree's shared meshes, without an open level.
+/// Source of skinned visuals from the tree's shared models, without an open level.
 pub(crate) struct GameTreeVisualSource {
   reader: SpawnVisualReader,
 }

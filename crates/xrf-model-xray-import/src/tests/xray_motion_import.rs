@@ -238,7 +238,7 @@ fn names_clips_after_the_bank_and_splits_a_large_one_into_files() -> XrfResult {
   )?;
 
   assert_eq!(small.len(), 1);
-  assert_eq!(small[0].path.as_str(), "meshes\\walk_animation.glb");
+  assert_eq!(small[0].path.as_str(), "models\\walk_animation.glb");
   assert_eq!(small[0].clip_set.clips.len(), 2);
   assert_eq!(
     list_clip_names(&read(&small[0].content.bytes).0),
@@ -250,8 +250,8 @@ fn names_clips_after_the_bank_and_splits_a_large_one_into_files() -> XrfResult {
       .map(|it| (it.path.as_str(), it.clip_set.clips.len()))
       .collect::<Vec<(&str, usize)>>(),
     [
-      ("meshes\\walk_animation\\run.glb", 60),
-      ("meshes\\walk_animation\\walk.glb", 60),
+      ("models\\walk_animation\\run.glb", 60),
+      ("models\\walk_animation\\walk.glb", 60),
     ]
   );
 

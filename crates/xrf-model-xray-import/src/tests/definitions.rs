@@ -84,7 +84,7 @@ fn writes_definitions_that_the_schemas_accept_together() -> XrfResult {
     Vec::<String>::new()
   );
   assert!(
-    model.starts_with("[model.walker]\nsource = meshes\\walker.glb\nrig = walker\nclip_sets = [walk_animation]\n"),
+    model.starts_with("[model.walker]\nsource = models\\walker.glb\nrig = walker\nclip_sets = [walk_animation]\n"),
     "{model}"
   );
   assert!(
@@ -97,7 +97,7 @@ fn writes_definitions_that_the_schemas_accept_together() -> XrfResult {
     "{door}"
   );
   assert!(
-    clips.starts_with("[clip_set.walk_animation]\nsource = meshes\\walk_animation.glb\nprefix = walk_\nrate = 30\n"),
+    clips.starts_with("[clip_set.walk_animation]\nsource = models\\walk_animation.glb\nprefix = walk_\nrate = 30\n"),
     "{clips}"
   );
 
@@ -211,7 +211,7 @@ fn takes_the_clips_of_a_shared_file_from_it_too() -> XrfResult {
   let rig: String = first.format_rig().expect("the model has bones");
   let text: String = second.format_definitions(&first.name);
 
-  assert_eq!(text.matches("source = meshes\\a\\door.glb\n").count(), 2, "{text}");
+  assert_eq!(text.matches("source = models\\a\\door.glb\n").count(), 2, "{text}");
   assert_eq!(
     check(&[&first.format_definitions(&first.name), &rig, &text]),
     Vec::<String>::new()
@@ -251,12 +251,12 @@ fn shares_the_file_of_a_model_with_those_that_differ_in_materials_alone() -> Xrf
   assert_eq!(share(render(["a", "b"])?, "kept")?, None);
   assert_eq!(
     share(render(["a", "a"])?, "twin")?.as_deref(),
-    Some("source = meshes\\one.glb|rig = twin")
+    Some("source = models\\one.glb|rig = twin")
   );
   assert_eq!(
     share(render(["b", "a"])?, "swap")?.as_deref(),
     Some(
-      "source = meshes\\two.glb|material_remaps.1 = { from = a\\models.model, to = b\\models.model }|\
+      "source = models\\two.glb|material_remaps.1 = { from = a\\models.model, to = b\\models.model }|\
        material_remaps.2 = { from = b\\models.model, to = a\\models.model }"
     )
   );

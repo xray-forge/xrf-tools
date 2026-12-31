@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_gltf::GltfFormat;
-use xrf_model_definition::ModelSchemas;
+use xrf_model_definition::{ModelName, ModelSchemas};
 use xrf_vfs::XrayLogicalPath;
 
 /// Names that imported files and what is in them take from their X-Ray source.
@@ -10,14 +10,15 @@ impl ModelPlace {
   /// Tool a file names as its writer. It holds no version, so a new version of the tool alone changes no file.
   pub(crate) const GENERATOR: &'static str = "xrf-model-xray-import";
 
-  /// Directory of every model, which the places of definitions leave out.
-  const DIRECTORY: &'static str = "meshes\\";
+  /// Directory of every X-Ray model and motion bank.
+  const XRAY_DIRECTORY: &'static str = "meshes\\";
   /// Extensions of the sources and of the written files.
   const EXTENSIONS: [&'static str; 4] = [".ogf", ".omf", ".glb", ".gltf"];
   /// What the names of X-Ray's banks end with, from the end on, and a clip's name can do without.
   const BANK_ENDINGS: [&'static str; 2] = ["_animation", "_hud"];
 
-  /// Returns the place of the file written for a source, which is the source's with the extension of `format`.
+  /// Returns the place of the file written for a source: the source's with the extension of `format`, below
+  /// [`ModelName::DIRECTORY`] in place of X-Ray's directory. One beside a level stays there.
   ///
   /// # Errors
   ///
@@ -37,7 +38,7 @@ impl ModelPlace {
     group: Option<&str>,
     format: GltfFormat,
   ) -> XrfResult<XrayLogicalPath> {
-    let place: &str = Self::strip_extension(source.as_str());
+    let place: String = Self::replace_directory(Self::strip_extension(source.as_str()));
     let extension: &str = format.get_extension();
 
     XrayLogicalPath::new(&match group {
@@ -53,8 +54,8 @@ impl ModelPlace {
   ///
   /// Returns an error when the names make no path.
   pub(crate) fn name_definitions(gltf: &XrayLogicalPath, ending: &str) -> XrfResult<XrayLogicalPath> {
-    let place: &str = Self::strip_extension(gltf.as_str());
-    let place: &str = place.strip_prefix(Self::DIRECTORY).unwrap_or(place);
+    let place: &str = gltf.strip_prefix(ModelName::DIRECTORY)?.unwrap_or(gltf.as_str());
+    let place: &str = Self::strip_extension(place);
 
     XrayLogicalPath::new(&format!("{}\\{place}.{ending}", ModelSchemas::DIRECTORY))
   }
@@ -69,6 +70,14 @@ impl ModelPlace {
     }
 
     format!("{name}_")
+  }
+
+  /// Returns `place` below the directory of our models when it is below X-Ray's.
+  pub(crate) fn replace_directory(place: &str) -> String {
+    match place.strip_prefix(Self::XRAY_DIRECTORY) {
+      Some(below) => format!("{}\\{below}", ModelName::DIRECTORY),
+      None => String::from(place),
+    }
   }
 
   /// Returns the name of a file without its extension.

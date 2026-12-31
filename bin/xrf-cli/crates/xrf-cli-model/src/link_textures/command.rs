@@ -33,11 +33,11 @@ impl GenericCommand for LinkTexturesCommand {
     &[
       CommandExample {
         about: "Show what would change in one model",
-        line: "xrf-cli model link-textures ./models/meshes/dynamics/weapons/wpn_ak74/wpn_ak74.glb --dry-run",
+        line: "xrf-cli model link-textures ./models/models/dynamics/weapons/wpn_ak74/wpn_ak74.glb --dry-run",
       },
       CommandExample {
         about: "Repair every model of a mod that uses textures of the game",
-        line: "xrf-cli model link-textures ./mod/meshes --root ./gamedata",
+        line: "xrf-cli model link-textures ./mod/models --root ./gamedata",
       },
     ]
   }

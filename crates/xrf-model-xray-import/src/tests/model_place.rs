@@ -25,11 +25,23 @@ fn places_a_part_of_a_bank_in_a_directory_of_the_banks_name() -> XrfResult {
 
   assert_eq!(
     ModelPlace::name_group(&bank, Some("norm_torso"), GltfFormat::Binary)?.as_str(),
-    "meshes\\actors\\stalker_animation\\norm_torso.glb"
+    "models\\actors\\stalker_animation\\norm_torso.glb"
   );
   assert_eq!(
     ModelPlace::name_gltf(&bank, GltfFormat::Text)?.as_str(),
-    "meshes\\actors\\stalker_animation.gltf"
+    "models\\actors\\stalker_animation.gltf"
+  );
+
+  Ok(())
+}
+
+#[test]
+fn leaves_a_model_beside_its_level() -> XrfResult {
+  let model: XrayLogicalPath = XrayLogicalPath::new("levels\\zaton\\door.ogf")?;
+
+  assert_eq!(
+    ModelPlace::name_gltf(&model, GltfFormat::Binary)?.as_str(),
+    "levels\\zaton\\door.glb"
   );
 
   Ok(())

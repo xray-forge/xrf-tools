@@ -34,8 +34,8 @@ pub struct PlacementDefinition {
   pub story_id: Option<String>,
   /// When A-Life has it online, in place of its entity's switching.
   pub switching: Option<AlifeSwitching>,
-  /// Model it is drawn with, under `meshes`. An item without one has the model of its definition, and a
-  /// creature that of its section in `system.ltx`.
+  /// Model it is drawn with, under `models` or X-Ray's `meshes`. An item without one has the model of its
+  /// definition, and a creature that of its section in `system.ltx`.
   pub visual: Option<String>,
   /// How the item it is differs from a new one.
   pub item: ItemPart,
