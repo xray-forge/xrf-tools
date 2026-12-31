@@ -638,10 +638,18 @@ impl LevelRenderSource {
               .get_cycle()
               .map_or_else(|| visuals.get(name), |cycle| visuals.get_posed(name, cycle))
             {
-              Ok(visual) => Some(NamedSpawnVisual {
-                name: name.as_str(),
-                visual,
-              }),
+              Ok(visual) => {
+                // A refused model is among the failures too, though a placeholder is drawn for it.
+                failures.extend(visual.refusal.as_ref().map(|error| RenderLoadFailure {
+                  name: name.clone(),
+                  reason: error.to_string(),
+                }));
+
+                Some(NamedSpawnVisual {
+                  name: name.as_str(),
+                  visual,
+                })
+              }
               Err(error) => {
                 failures.push(RenderLoadFailure {
                   name: name.clone(),

@@ -3,10 +3,11 @@ use std::collections::hash_map::Entry;
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::json::mesh::{Mode, Semantic};
-use xrf_gltf::{Document, GltfFile, Primitive};
+use xrf_gltf::{Document, GltfFile, Node, Primitive};
 use xrf_math::glam::{DAffine3, DMat3, DVec3};
 use xrf_mesh::{Mesh, MeshSkin};
-use xrf_skeleton::Skeleton;
+use xrf_model_definition::HitShapeKind;
+use xrf_skeleton::{HitShape, Skeleton};
 
 use crate::game_space::GameSpace;
 use crate::mesh::gltf_material_name::GltfMaterialName;
@@ -18,7 +19,7 @@ use crate::skeleton::model_bones::ModelBones;
 
 /// Reads the model of a glTF file into the types the game draws it from.
 pub struct GltfModelImport<'a> {
-  file: &'a GltfFile,
+  pub(crate) file: &'a GltfFile,
   /// Nodes of the scene, a parent before its children.
   pub(crate) nodes: Vec<PlacedNode<'a>>,
   pub(crate) bones: ModelBones<'a>,
@@ -33,7 +34,8 @@ impl<'a> GltfModelImport<'a> {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file has no scene or too much in it, or a node or a bone of it has no one place there.
+  /// Returns an error when the file has no scene or too much in it, a node or a bone of it has no one place there,
+  /// or it has several skeletons.
   pub fn new(file: &'a GltfFile) -> XrfResult<Self> {
     let document: &'a Document = file.get_document();
     let nodes: Vec<PlacedNode<'a>> = PlacedNode::list_scene(
@@ -70,15 +72,15 @@ impl<'a> GltfModelImport<'a> {
     let mut meshes: Vec<Mesh> = Vec::new();
 
     for (index, placed) in self.nodes.iter().enumerate() {
-      if !placed.is_hit_shape() {
-        self
-          .read_node(index, &mut skins, &mut meshes)
-          .map_err(|error| placed.refuse(error))?;
+      if !self.is_hit_shape(placed) {
+        for mesh in self.read_node(index, &mut skins) {
+          meshes.push(mesh?);
+        }
       }
     }
 
     if meshes.is_empty() {
-      return Err(XrfError::invalid("The glTF file has nothing to draw in its scene"));
+      return Err(Self::new_empty_error());
     }
 
     Ok(meshes)
@@ -90,24 +92,66 @@ impl<'a> GltfModelImport<'a> {
   ///
   /// # Errors
   ///
-  /// Returns an error for a hit shape that is under no bone, is the second of one, or has no form.
+  /// Returns an error for a hit shape that is under no bone, is the second of one, or is no box, sphere or cylinder.
   pub fn read_skeleton(&self) -> XrfResult<Skeleton> {
     let mut skeleton: Skeleton = self.bones.create_skeleton();
 
-    for placed in self.nodes.iter().filter(|it| it.is_hit_shape()) {
-      let bone: usize = placed
-        .parent
-        .and_then(|it| self.bones.find(self.nodes[it].node.index()))
-        .ok_or_else(|| placed.refuse("is under no bone"))?;
-      let shape =
-        HitShapeReader::read(self.file, placed, &self.bones.get(bone).rest).map_err(|error| placed.refuse(error))?;
-
-      if skeleton.bones[bone].shape.replace(shape).is_some() {
-        return Err(placed.refuse("is the second hit shape of its bone"));
-      }
+    for placed in self.nodes.iter().filter(|it| self.is_hit_shape(it)) {
+      self.read_shape(placed, &mut skeleton)?;
     }
 
     Ok(skeleton)
+  }
+
+  /// Lists the first error of each part and each hit shape. [`Self::read_meshes`] and [`Self::read_skeleton`] return the
+  /// first of them all.
+  pub fn list_errors(&self) -> Vec<XrfError> {
+    let mut skeleton: Skeleton = self.bones.create_skeleton();
+    let mut skins: HashMap<usize, ModelSkin> = HashMap::default();
+    let mut errors: Vec<XrfError> = Vec::new();
+    let mut is_drawn: bool = false;
+
+    for (index, placed) in self.nodes.iter().enumerate() {
+      if self.is_hit_shape(placed) {
+        errors.extend(self.read_shape(placed, &mut skeleton).err());
+      } else {
+        let meshes: Vec<XrfResult<Mesh>> = self.read_node(index, &mut skins);
+
+        is_drawn |= !meshes.is_empty();
+        errors.extend(meshes.into_iter().filter_map(Result::err));
+      }
+    }
+
+    if !is_drawn {
+      errors.push(Self::new_empty_error());
+    }
+
+    errors
+  }
+
+  fn new_empty_error() -> XrfError {
+    XrfError::invalid("The glTF file has nothing to draw in its scene")
+  }
+
+  /// Returns whether a node shows a hit shape, and is not drawn. A bone may have such a name for reasons of its own.
+  fn is_hit_shape(&self, placed: &PlacedNode<'_>) -> bool {
+    placed.get_name().starts_with(HitShapeKind::PREFIX)
+      && (placed.node.mesh().is_some() || self.bones.find(placed.node.index()).is_none())
+  }
+
+  /// Gives the bone that a hit shape is on the shape.
+  fn read_shape(&self, placed: &PlacedNode<'_>, skeleton: &mut Skeleton) -> XrfResult {
+    let bone: usize = placed
+      .parent
+      .and_then(|it| self.bones.find(self.nodes[it].node.index()))
+      .ok_or_else(|| placed.refuse("is under no bone"))?;
+    let shape: HitShape =
+      HitShapeReader::read(self.file, placed, &self.bones.get(bone).rest).map_err(|error| placed.refuse(error))?;
+
+    match skeleton.bones[bone].shape.replace(shape) {
+      Some(_) => Err(placed.refuse("is the second hit shape of its bone")),
+      None => Ok(()),
+    }
   }
 
   /// Counts the elements of the arrays that a model is read from, once for each node or skin that names them.
@@ -121,44 +165,72 @@ impl<'a> GltfModelImport<'a> {
       .fold(0, |total, array| total.saturating_add(array.count()))
   }
 
-  /// Appends the parts of the node at `index` to `meshes`. An error is phrased with the node as the subject.
+  /// Reads each part of the node at `index`, or the error that keeps it from being drawn. One of the node stands alone.
   ///
   /// Keeps each skin in `skins` by its index in the file, since the meshes of a model often share one.
-  fn read_node(
-    &self,
-    index: usize,
-    skins: &mut HashMap<usize, ModelSkin>,
-    meshes: &mut Vec<Mesh>,
-  ) -> Result<(), String> {
+  fn read_node(&self, index: usize, skins: &mut HashMap<usize, ModelSkin>) -> Vec<XrfResult<Mesh>> {
     let placed: &PlacedNode<'_> = &self.nodes[index];
     let Some(mesh) = placed.node.mesh() else {
-      return Ok(());
+      return Vec::new();
     };
-    let skin: Option<&ModelSkin> = match placed.node.skin() {
-      Some(skin) => Some(match skins.entry(skin.index()) {
-        Entry::Occupied(entry) => entry.into_mut(),
-        Entry::Vacant(entry) => entry.insert(ModelSkin::read(self.file, &skin, &self.bones)?),
-      }),
-      None => None,
+    let skin: Option<&ModelSkin> = match self.read_skin(&placed.node, skins) {
+      Ok(skin) => skin,
+      Err(error) => return vec![Err(placed.refuse(error))],
     };
     let place: &DAffine3 = skin.map_or(&placed.place, |it| &it.place);
 
     if !place.matrix3.determinant().is_normal() {
-      return Err(String::from("is scaled to nothing"));
+      return vec![Err(placed.refuse("is scaled to nothing"))];
     }
 
-    for part in mesh.primitives() {
-      let arrays: PartArrays<'_> = PartArrays { file: self.file, part };
-      let mut mesh: Mesh = Self::read_part(&arrays, place)?;
+    mesh
+      .primitives()
+      .map(|part| {
+        let arrays: PartArrays<'_> = PartArrays { file: self.file, part };
 
-      mesh.skin = match skin {
-        Some(skin) => Some(skin.read_part(&arrays)?),
-        None => self.bind_rigid(index, mesh.positions.len())?,
-      };
-      meshes.push(mesh);
+        self
+          .read_part(&arrays, index, skin, place)
+          .map_err(|error| placed.refuse(error))
+      })
+      .collect()
+  }
+
+  /// Finds the skin of a node in `skins`, or reads it into them. An error is phrased with the node as the subject.
+  fn read_skin<'s>(
+    &self,
+    node: &Node<'_>,
+    skins: &'s mut HashMap<usize, ModelSkin>,
+  ) -> Result<Option<&'s ModelSkin>, String> {
+    let Some(skin) = node.skin() else {
+      return Ok(None);
+    };
+
+    Ok(Some(match skins.entry(skin.index()) {
+      Entry::Occupied(entry) => entry.into_mut(),
+      Entry::Vacant(entry) => entry.insert(ModelSkin::read(self.file, &skin, &self.bones)?),
+    }))
+  }
+
+  /// Reads one part of the node at `index` with what moves it. An error is phrased with the node as the subject.
+  fn read_part(
+    &self,
+    arrays: &PartArrays<'_>,
+    index: usize,
+    skin: Option<&ModelSkin>,
+    place: &DAffine3,
+  ) -> Result<Mesh, String> {
+    let mut mesh: Mesh = Self::read_surface(arrays, place)?;
+
+    mesh.skin = match skin {
+      Some(skin) => Some(skin.read_part(arrays)?),
+      None => self.bind_rigid(index, mesh.positions.len())?,
+    };
+
+    if mesh.is_whole() {
+      Ok(mesh)
+    } else {
+      Err(String::from("has a part whose arrays are not of as many vertices each"))
     }
-
-    Ok(())
   }
 
   /// Binds `count` vertices of a node without a skin to the bone it is on, or to none in a rigid model.
@@ -180,13 +252,14 @@ impl<'a> GltfModelImport<'a> {
   }
 
   /// Reads one part, at rest and without its bones.
-  fn read_part(arrays: &PartArrays<'_>, place: &DAffine3) -> Result<Mesh, String> {
+  fn read_surface(arrays: &PartArrays<'_>, place: &DAffine3) -> Result<Mesh, String> {
     let part: &Primitive<'_> = &arrays.part;
 
     if part.mode() != Mode::Triangles {
       return Err(String::from("has a part that is no list of triangles"));
     }
 
+    let material: String = Self::read_material(part)?;
     let positions: Vec<[f32; 3]> = arrays
       .read_vectors(&Semantic::Positions, "positions")?
       .into_iter()
@@ -210,10 +283,7 @@ impl<'a> GltfModelImport<'a> {
     }
 
     Ok(Mesh {
-      material: part
-        .material()
-        .name()
-        .map(|it| GltfMaterialName::strip_copy_number(it).to_owned()),
+      material: Some(material),
       positions,
       normals: normals
         .into_iter()
@@ -225,6 +295,28 @@ impl<'a> GltfModelImport<'a> {
       indices,
       detail_levels: Vec::new(),
     })
+  }
+
+  /// Reads the name of a part's material, which tells its texture and its shader.
+  fn read_material(part: &Primitive<'_>) -> Result<String, String> {
+    let name: &str = part
+      .material()
+      .name()
+      .map(GltfMaterialName::strip_copy_number)
+      .ok_or_else(|| String::from("has a part without a named material"))?;
+
+    if GltfMaterialName::find_texture(name).is_some() {
+      Ok(name.to_owned())
+    } else if name.starts_with(HitShapeKind::MATERIAL) {
+      Err(format!(
+        "has the material of a hit shape, and its name does not start with {}",
+        HitShapeKind::PREFIX
+      ))
+    } else {
+      Err(format!(
+        "has a part of the material {name}, which is not named <texture>\\<shader>"
+      ))
+    }
   }
 
   fn widen([x, y, z]: [f32; 3]) -> DVec3 {

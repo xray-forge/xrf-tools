@@ -1,4 +1,4 @@
-use xrf_collections::{HashMap, HashSet};
+use xrf_collections::{BTreeSet, HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::Document;
 use xrf_math::glam::{DAffine3, DMat3, DVec3};
@@ -25,12 +25,23 @@ impl<'a> ModelBones<'a> {
   ///
   /// # Errors
   ///
-  /// Returns an error for a bone that has no name or that of another, or is sheared or mirrored.
+  /// Returns an error for a bone that has no name or that of another, or is sheared or mirrored, and for a second
+  /// skeleton.
   pub(crate) fn read(document: &Document, nodes: &[PlacedNode<'a>]) -> XrfResult<Self> {
     let joints: HashSet<usize> = document
       .skins()
       .flat_map(|it| it.joints().map(|it| it.index()).collect::<Vec<usize>>())
       .collect();
+    let skeletons: Vec<&str> = Self::list_skeletons(document, nodes);
+
+    if skeletons.len() > 1 {
+      return Err(XrfError::invalid(format!(
+        "The glTF file has {} skeletons: {}. Export one alone",
+        skeletons.len(),
+        skeletons.join(", ")
+      )));
+    }
+
     let mut names: HashSet<String> = HashSet::default();
     let mut bones: Self = Self::default();
 
@@ -61,6 +72,54 @@ impl<'a> ModelBones<'a> {
     }
 
     Ok(bones)
+  }
+
+  /// Returns the name of the topmost node of each skeleton: bones under one node at the top, or that one skin has. A
+  /// second one is left by another model that was open in the same scene.
+  fn list_skeletons(document: &Document, nodes: &[PlacedNode<'a>]) -> Vec<&'a str> {
+    let mut tops: Vec<usize> = Vec::with_capacity(nodes.len());
+    let mut places: HashMap<usize, usize> = HashMap::with_capacity(nodes.len());
+
+    for (place, placed) in nodes.iter().enumerate() {
+      tops.push(placed.parent.map_or(place, |it| tops[it]));
+      places.insert(placed.node.index(), place);
+    }
+
+    // An earlier top of the same skeleton for each top, or itself for the first one.
+    let mut joined: Vec<usize> = (0..nodes.len()).collect();
+    let mut used: BTreeSet<usize> = BTreeSet::new();
+
+    for skin in document.skins() {
+      let mut first: Option<usize> = None;
+
+      for top in skin
+        .joints()
+        .filter_map(|it| places.get(&it.index()).map(|it| tops[*it]))
+      {
+        let top: usize = Self::find_first(&mut joined, top);
+        let other: usize = first.map_or(top, |it| Self::find_first(&mut joined, it));
+
+        joined[top.max(other)] = top.min(other);
+        first = Some(top.min(other));
+        used.insert(top);
+      }
+    }
+
+    used
+      .into_iter()
+      .filter(|it| joined[*it] == *it)
+      .map(|it| nodes[it].get_name())
+      .collect()
+  }
+
+  /// Follows `joined` from `place` to one that leads to itself, and shortens the way for the next time.
+  fn find_first(joined: &mut [usize], mut place: usize) -> usize {
+    while joined[place] != place {
+      joined[place] = joined[joined[place]];
+      place = joined[place];
+    }
+
+    place
   }
 
   pub(crate) fn is_empty(&self) -> bool {
@@ -111,7 +170,12 @@ impl<'a> ModelBones<'a> {
 
   /// Returns whether a matrix is a rotation: neither scaled, nor sheared, nor mirrored.
   pub(crate) fn is_turn(matrix: &DMat3) -> bool {
-    (matrix.transpose() * *matrix).abs_diff_eq(DMat3::IDENTITY, Self::AXIS_TOLERANCE) && matrix.determinant() > 0.0
+    Self::is_square(matrix) && matrix.determinant() > 0.0
+  }
+
+  /// Returns whether the axes of a matrix are of unit length and at right angles, as those of a mirrored one may be.
+  pub(crate) fn is_square(matrix: &DMat3) -> bool {
+    (matrix.transpose() * *matrix).abs_diff_eq(DMat3::IDENTITY, Self::AXIS_TOLERANCE)
   }
 
   /// Returns the rotation and translation of a bone's place. A scale changes nothing at rest, where the skin undoes it.

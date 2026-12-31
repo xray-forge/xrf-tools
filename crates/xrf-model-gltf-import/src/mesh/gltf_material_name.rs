@@ -9,4 +9,12 @@ impl GltfMaterialName {
       .filter(|(_, number)| number.len() == 3 && number.bytes().all(|it| it.is_ascii_digit()))
       .map_or(name, |(name, _)| name)
   }
+
+  /// Returns the texture that a name `<texture>\<shader>` starts with, or `None` for one that lacks either.
+  pub fn find_texture(name: &str) -> Option<&str> {
+    name
+      .rsplit_once('\\')
+      .filter(|(texture, shader)| !texture.is_empty() && !shader.is_empty())
+      .map(|(texture, _)| texture)
+  }
 }

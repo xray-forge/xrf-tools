@@ -2,7 +2,6 @@ use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::{Node, Scene};
 use xrf_math::glam::{DAffine3, DMat3, DVec3};
-use xrf_model_definition::HitShapeKind;
 
 /// Node of a glTF scene and where it stands in it.
 pub(crate) struct PlacedNode<'a> {
@@ -67,11 +66,6 @@ impl<'a> PlacedNode<'a> {
           translation: origin,
         },
     }
-  }
-
-  /// Returns whether the node shows a hit shape, and is not drawn. A bone may have such a name for reasons of its own.
-  pub(crate) fn is_hit_shape(&self) -> bool {
-    self.get_name().starts_with(HitShapeKind::PREFIX) && self.node.mesh().is_some()
   }
 
   /// Returns the name as messages show it.

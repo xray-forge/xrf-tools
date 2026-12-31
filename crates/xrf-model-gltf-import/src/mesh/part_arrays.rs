@@ -9,6 +9,9 @@ pub(crate) struct PartArrays<'a> {
 }
 
 impl PartArrays<'_> {
+  /// Most vertices of a part, which 16-bit indices reach.
+  const MAX_VERTICES: usize = 1 << 16;
+
   /// Reads an attribute of `N` numbers a vertex, named `name` in messages.
   pub(crate) fn read_vectors<const N: usize>(&self, semantic: &Semantic, name: &str) -> Result<Vec<[f32; N]>, String> {
     let numbers: Vec<f32> = self
@@ -35,15 +38,31 @@ impl PartArrays<'_> {
 
   /// Reads the vertices of each triangle in turn, for a part of `count` vertices.
   pub(crate) fn read_triangles(&self, count: usize) -> Result<Vec<u32>, String> {
-    let Some(indices) = self.part.indices() else {
-      return Ok((0..count as u32).collect());
-    };
-
-    if indices.dimensions() != Type::Scalar {
-      return Err(String::from("has a part whose triangles are no list of vertices"));
+    if count > Self::MAX_VERTICES {
+      return Err(format!(
+        "has a part of {count} vertices, more than the {} a part may have",
+        Self::MAX_VERTICES
+      ));
     }
 
-    self.file.read_indices(&indices).map_err(|error| error.to_string())
+    let indices: Vec<u32> = match self.part.indices() {
+      None => (0..count as u32).collect(),
+      Some(indices) if indices.dimensions() == Type::Scalar => {
+        self.file.read_indices(&indices).map_err(|error| error.to_string())?
+      }
+      Some(_) => return Err(String::from("has a part whose triangles are no list of vertices")),
+    };
+
+    if indices.is_empty() || !indices.len().is_multiple_of(3) {
+      return Err(String::from("has a part that is no whole number of triangles"));
+    }
+
+    match indices.iter().find(|it| **it as usize >= count) {
+      Some(vertex) => Err(format!(
+        "has a part of {count} vertices with a triangle on vertex {vertex}"
+      )),
+      None => Ok(indices),
+    }
   }
 
   fn find<const N: usize>(&self, semantic: &Semantic, name: &str) -> Result<Accessor<'_>, String> {

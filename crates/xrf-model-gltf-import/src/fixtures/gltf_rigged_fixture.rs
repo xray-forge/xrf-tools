@@ -3,6 +3,7 @@ use xrf_gltf::json::mesh::{Mode, Primitive, Semantic};
 use xrf_gltf::json::validation::Checked;
 use xrf_gltf::json::{Accessor, Index, Mesh, Node, Skin};
 use xrf_gltf::{GltfBuilder, GltfContent, GltfFormat};
+use xrf_model_definition::HitShapeKind;
 
 use crate::fixtures::gltf_clip_fixture::GltfClipFixture;
 use crate::fixtures::gltf_part_fixture::GltfPartFixture;
@@ -16,7 +17,8 @@ pub struct GltfRiggedFixture {
   pub part: GltfPartFixture,
   /// Inverse of the place that the part was bound to each bone in, the lid first.
   pub inverse_binds: [[f32; 16]; 2],
-  /// Hit shapes on the lid, each a mesh of 2 by 4 by 6 metres.
+  /// Hit shapes on the lid. The mesh of each fills 2 by 4 by 6 metres, as the kind its name tells would, so a round one
+  /// needs a scale.
   pub shapes: Vec<Node>,
   pub clips: Vec<GltfClipFixture>,
 }
@@ -117,7 +119,25 @@ impl GltfRiggedFixture {
   }
 
   fn push_shape(builder: &mut GltfBuilder, node: Node) -> Index<Node> {
-    let positions: Index<Accessor> = builder.push_positions(&[[-1.0, -2.0, -3.0], [1.0, 2.0, 3.0], [1.0, -2.0, 3.0]]);
+    let points: &[[f32; 3]] = match node.name.as_deref().and_then(HitShapeKind::find_by_name) {
+      Some(HitShapeKind::Sphere) => &[
+        [-1.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0],
+        [0.0, -2.0, 0.0],
+        [0.0, 2.0, 0.0],
+        [0.0, 0.0, -3.0],
+        [0.0, 0.0, 3.0],
+      ],
+      Some(HitShapeKind::Cylinder) => &[
+        [-1.0, -2.0, 0.0],
+        [1.0, 2.0, 0.0],
+        [0.0, 2.0, -3.0],
+        [0.0, -2.0, 3.0],
+        [0.0, 2.0, 0.0],
+      ],
+      Some(HitShapeKind::Box) | None => &[[-1.0, -2.0, -3.0], [1.0, 2.0, 3.0], [1.0, -2.0, 3.0]],
+    };
+    let positions: Index<Accessor> = builder.push_positions(points);
     let mesh: Index<Mesh> = builder.push(Mesh {
       extensions: None,
       extras: Default::default(),

@@ -21,3 +21,21 @@ pub struct Mesh {
   /// Runs of `indices` to draw, finest first; empty for a mesh drawn whole.
   pub detail_levels: Vec<MeshDetailLevel>,
 }
+
+impl Mesh {
+  /// Returns whether each vertex has a value of every attribute that the mesh carries.
+  pub fn is_whole(&self) -> bool {
+    let count: usize = self.positions.len();
+
+    self.normals.len() == count
+      && self.uvs.len() == count
+      && self
+        .tangents
+        .as_ref()
+        .is_none_or(|it| it.tangents.len() == count && it.binormals.len() == count)
+      && self
+        .skin
+        .as_ref()
+        .is_none_or(|it| it.bones.len() == count && it.weights.len() == count)
+  }
+}

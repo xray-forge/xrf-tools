@@ -14,8 +14,8 @@ use crate::verify::check::checked_model::CheckedModel;
 use crate::verify::check::clip_check::ClipCheck;
 use crate::verify::check::clip_set_use::ClipSetUse;
 use crate::verify::check::material_check::MaterialCheck;
+use crate::verify::check::refusal_check::RefusalCheck;
 use crate::verify::check::remap_check::RemapCheck;
-use crate::verify::check::shape_check::ShapeCheck;
 use crate::verify::check::skeleton_check::SkeletonCheck;
 use crate::verify::model_definitions::ModelDefinitions;
 use crate::verify::model_rule::ModelRule;
@@ -109,20 +109,19 @@ impl ModelVerification {
           findings.push(ModelRule::Undescribed.report("no model and no clip set has it as its source"));
         }
 
-        SkeletonCheck::check(&model, &mut findings);
-
         for (name, bones) in definitions.list_rigs(place) {
           SkeletonCheck::check_rig(&model, name, &bones, &mut findings);
         }
 
-        ShapeCheck::check(&model, &mut findings);
-
-        let read: XrfResult = MaterialCheck::check(&model, search, &mut findings)
-          .and_then(|()| ClipCheck::check(&model, &sets, &mut findings));
-
-        if let Err(error) = read {
+        if let Err(error) = MaterialCheck::check(&model, search, &mut findings) {
           findings.push(ModelRule::UnreadableFile.report(error.to_string()));
         }
+
+        ClipCheck::check(&model, &sets, &mut findings);
+
+        let is_model: bool = definitions.has_model(place) || model.get_document().meshes().len() > 0;
+
+        RefusalCheck::check(model.file, is_model, &mut findings);
       }
       Err(error) => findings.push(ModelRule::UnreadableFile.report(error.to_string())),
     }

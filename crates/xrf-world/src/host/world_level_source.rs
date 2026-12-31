@@ -206,7 +206,7 @@ pub trait WorldLevelSource: RenderLevelSource {
   }
 
   /// Reads the bounding box of a visual, in engine-space model coordinates: the one its `.ogf` declares
-  /// (`ogf_header::bb`), or that of a glTF model's vertices.
+  /// (`ogf_header::bb`), or that of what is drawn for a glTF model.
   ///
   /// # Errors
   ///

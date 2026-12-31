@@ -190,6 +190,7 @@ fn reads_a_turned_hit_shape_under_a_scaled_armature() -> XrfResult {
       // A quarter turn about Z takes +Y to -X, which is +X in the game's space.
       rotation: Some(UnitQuaternion([0.0, 0.0, half, half])),
       translation: Some([3.0, 0.0, 1.0]),
+      scale: Some([3.0, 1.0, 1.0]),
       ..name("hit_cylinder_lid")
     }],
     ..GltfRiggedFixture::default()
@@ -267,10 +268,10 @@ fn refuses_bones_that_cannot_move_the_model_as_written() {
     ),
     (
       GltfRiggedFixture {
-        shapes: vec![name("hit_box_lid"), name("hit_sphere_lid")],
+        shapes: vec![name("hit_box_lid"), name("hit_box_lid.001")],
         ..model()
       },
-      "hit_sphere_lid is the second hit shape of its bone",
+      "hit_box_lid.001 is the second hit shape of its bone",
     ),
     (
       GltfRiggedFixture {
@@ -284,6 +285,132 @@ fn refuses_bones_that_cannot_move_the_model_as_written() {
 
     assert!(error.contains(reason), "{error}");
   }
+}
+
+#[test]
+fn lists_every_fault_of_a_model_at_once() -> XrfResult {
+  let file: GltfFile = create_file(|builder| {
+    let shapes: Vec<Node> = vec![
+      // An edit of each: scaled unevenly, and copied with a name of its own.
+      name("hit_sphere_lid"),
+      Node {
+        scale: Some([3.0, 1.0, 2.0]),
+        ..name("hit_cylinder_lid")
+      },
+      name("hit_ball"),
+      name("hit_box_lid"),
+      name("hit_box_lid.001"),
+    ];
+    let model = GltfRiggedFixture {
+      shapes,
+      part: GltfPartFixture {
+        material: "Material.001",
+        ..GltfRiggedFixture::default().part
+      },
+      ..GltfRiggedFixture::default()
+    }
+    .push_into(builder);
+    // Neither is on a bone, and the second is a shape whose mesh is gone.
+    let renamed = GltfPartFixture {
+      node: name("Sphere"),
+      material: "hit_shape",
+      ..GltfPartFixture::default()
+    }
+    .push_into(builder);
+    let empty = builder.push(name("hit_box_tail"));
+
+    builder.push(Node {
+      children: Some(vec![model, renamed, empty]),
+      ..Node::default()
+    })
+  })?;
+  let errors: Vec<String> = GltfModelImport::new(&file)?
+    .list_errors()
+    .iter()
+    .map(ToString::to_string)
+    .collect();
+  let expected: [&str; 7] = [
+    "part has a part of the material Material, which is not named <texture>\\<shader>",
+    "hit_sphere_lid is no sphere any more",
+    "hit_cylinder_lid is no cylinder along its own Y any more",
+    "hit_ball is no known hit shape",
+    "hit_box_lid.001 is the second hit shape of its bone",
+    "Sphere has the material of a hit shape, and its name does not start with hit_",
+    "hit_box_tail is under no bone",
+  ];
+
+  assert_eq!(errors.len(), expected.len(), "{errors:?}");
+
+  for (error, expected) in errors.iter().zip(expected) {
+    assert!(error.contains(expected), "{error}");
+  }
+
+  Ok(())
+}
+
+#[test]
+fn refuses_a_hit_shape_that_is_sheared_or_out_of_reach() {
+  let sheared: Node = Node {
+    matrix: Some([
+      1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+    ]),
+    ..name("hit_box_lid")
+  };
+  let large: Node = Node {
+    scale: Some([f32::MAX, 1.0, 1.0]),
+    ..name("hit_box_lid")
+  };
+
+  for (shape, reason) in [(sheared, "is sheared"), (large, "is too large")] {
+    let error: String = read_shape(shape).expect_err(reason).to_string();
+
+    assert!(error.contains(reason), "{error}");
+  }
+}
+
+#[test]
+fn refuses_a_second_skeleton() -> XrfResult {
+  let file: GltfFile = create_file(|builder| {
+    let models: Vec<Index<Node>> = ["rig", "other"]
+      .map(|rig| {
+        GltfRiggedFixture {
+          armature: name(rig),
+          ..GltfRiggedFixture::default()
+        }
+        .push_into(builder)
+      })
+      .to_vec();
+
+    // The scene has both at its top only when it has no other node there.
+    builder.push(Node {
+      children: Some(models),
+      ..name("scene")
+    })
+  })?;
+
+  // Under one node they are one skeleton, whose bones then share names.
+  let error: String = GltfModelImport::new(&file).err().expect("two of a name").to_string();
+
+  assert!(error.contains("body is the name of two bones"), "{error}");
+
+  let text: &str = r#"{
+    "asset": { "version": "2.0" },
+    "scenes": [{ "nodes": [0, 1] }],
+    "nodes": [{ "name": "rig", "children": [2] }, { "name": "other", "children": [3] }, { "name": "a" }, { "name": "b" }],
+    "skins": [{ "joints": [2] }, { "joints": [3] }, { "joints": [2] }]
+  }"#;
+  let file: GltfFile = GltfFile::read(text.as_bytes(), |path| Err(XrfError::not_found(path.to_owned())))?;
+  let error: String = GltfModelImport::new(&file).err().expect("two skeletons").to_string();
+
+  assert!(error.contains("has 2 skeletons: rig, other"), "{error}");
+
+  // One that has the bones of both makes them one, wherever it stands.
+  let joined: String = text.replace(r#"{ "joints": [2] }]"#, r#"{ "joints": [2, 3] }]"#);
+  let file: GltfFile = GltfFile::read(joined.as_bytes(), |path| Err(XrfError::not_found(path.to_owned())))?;
+
+  assert_eq!(GltfModelImport::new(&file)?.read_skeleton()?.bones.len(), 2);
+
+  Ok(())
 }
 
 #[test]

@@ -5,19 +5,19 @@ use xrf_report::{Finding, RuleId, Severity};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ModelRule {
   UnreadableFile,
+  /// The game's own reader refuses the file.
+  RefusedModel,
   /// A definition names a file that is not there.
   MissingSource,
   /// No definition names the file.
   Undescribed,
-  SeveralSkeletons,
   MissingBone,
+  /// A definition puts in a material that names no texture.
   UnknownMaterial,
   /// A definition replaces a material that its file does not have.
   MissingMaterial,
   MissingTexture,
   EmbeddedImage,
-  BrokenShape,
-  DoubledShape,
   ForeignClip,
   ClipRate,
   MissingClip,
@@ -62,12 +62,11 @@ impl ModelRule {
   fn is_failure(self) -> bool {
     match self {
       Self::UnreadableFile
+      | Self::RefusedModel
       | Self::MissingSource
-      | Self::SeveralSkeletons
       | Self::MissingBone
       | Self::UnknownMaterial
       | Self::MissingMaterial
-      | Self::BrokenShape
       | Self::ForeignClip
       | Self::ClipRate
       | Self::MissingClip
@@ -75,7 +74,6 @@ impl ModelRule {
       Self::Undescribed
       | Self::MissingTexture
       | Self::EmbeddedImage
-      | Self::DoubledShape
       | Self::LateClip
       | Self::ClipTarget
       | Self::MissingClipSet
@@ -86,16 +84,14 @@ impl ModelRule {
   fn get_id(self) -> &'static str {
     match self {
       Self::UnreadableFile => "model.unreadable",
+      Self::RefusedModel => "model.refused",
       Self::MissingSource => "model.missing-source",
       Self::Undescribed => "model.undescribed",
-      Self::SeveralSkeletons => "model.several-skeletons",
       Self::MissingBone => "model.missing-bone",
       Self::UnknownMaterial => "model.unknown-material",
       Self::MissingMaterial => "model.missing-material",
       Self::MissingTexture => "model.missing-texture",
       Self::EmbeddedImage => "model.embedded-image",
-      Self::BrokenShape => "model.broken-shape",
-      Self::DoubledShape => "model.doubled-shape",
       Self::ForeignClip => "model.foreign-clip",
       Self::ClipRate => "model.clip-rate",
       Self::MissingClip => "model.missing-clip",

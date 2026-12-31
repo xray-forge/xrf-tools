@@ -154,6 +154,20 @@ fn refuses_a_part_it_cannot_draw_as_written() {
       "part has a part that is no list of triangles",
     ),
     (
+      GltfPartFixture {
+        indices: [0, 1, 9],
+        ..part()
+      },
+      "part has a part of 3 vertices with a triangle on vertex 9",
+    ),
+    (
+      GltfPartFixture {
+        material: "wood\\",
+        ..part()
+      },
+      "part has a part of the material wood\\, which is not named",
+    ),
+    (
       GltfPartFixture { normal: None, ..part() },
       "part has a part without normals",
     ),
@@ -183,6 +197,36 @@ fn refuses_a_part_it_cannot_draw_as_written() {
 
     assert!(error.contains(reason), "{error}");
   }
+}
+
+#[test]
+fn lists_the_fault_of_every_part_of_a_mesh() -> XrfResult {
+  let text: &str = r#"{
+    "asset": { "version": "2.0" },
+    "scenes": [{ "nodes": [0] }],
+    "nodes": [{ "name": "car", "mesh": 0 }],
+    "meshes": [{ "primitives": [
+      { "attributes": { "POSITION": 0 }, "material": 0 },
+      { "attributes": { "POSITION": 0 }, "material": 1 }
+    ] }],
+    "materials": [{ "name": "Metal" }, { "name": "Glass" }],
+    "accessors": [
+      { "bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0, 0, 0], "max": [0, 0, 0] }
+    ],
+    "bufferViews": [{ "buffer": 0, "byteLength": 36 }],
+    "buffers": [{ "byteLength": 36, "uri": "test.bin" }]
+  }"#;
+  let file: GltfFile = GltfFile::read(text.as_bytes(), |_| Ok(vec![0; 36]))?;
+  let errors: Vec<String> = GltfModelImport::new(&file)?
+    .list_errors()
+    .iter()
+    .map(ToString::to_string)
+    .collect();
+
+  assert_eq!(errors.len(), 2, "{errors:?}");
+  assert!(errors[0].contains("Metal") && errors[1].contains("Glass"));
+
+  Ok(())
 }
 
 #[test]

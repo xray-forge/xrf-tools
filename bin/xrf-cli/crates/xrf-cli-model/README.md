@@ -87,21 +87,23 @@ the tree and of each `--root`, so that names resolve, and reports what is wrong 
 only in a `--root` is not reported. A definition file is an `.ltx` beside a `.glb`, or one with a header of the kind
 `model`, `rig` or `clip_set`.
 
-A failure is what the game cannot use:
+A failure is what the game cannot use. It draws a box for a model that it refuses, and `model.refused` tells why in the
+game's own words, since both read the file by
+[xrf-model-gltf-import](../../../../crates/xrf-model-gltf-import/README.md), which lists the reasons. The other rules
+hold a file against its definitions.
 
-| Rule                      | What is wrong                                                                    |
-| ------------------------- | -------------------------------------------------------------------------------- |
-| `model.unreadable`        | The file or an array in it does not read                                         |
-| `model.several-skeletons` | It holds a second model, which was open in the same scene                        |
-| `model.missing-bone`      | A rig, a mask or a layer names a bone that is not there                          |
-| `model.unknown-material`  | A material is not named `<texture>\<shader>`, or a part has none                 |
-| `model.missing-material`  | A model replaces a material that its file does not have                          |
-| `model.broken-shape`      | A hit shape is on no bone, has an unknown name, or is no box, sphere or cylinder |
-| `model.foreign-clip`      | A clip's name does not start with the prefix of the file's clip set              |
-| `model.clip-rate`         | Keys are between the frames of the set's `rate`                                  |
-| `model.missing-clip`      | The text describes a clip that is not there                                      |
-| `model.missing-source`    | A definition names a file that is not there                                      |
-| `model.missing-mask`      | The rig of a model that plays the clip set does not have its mask                |
+| Rule                     | What is wrong                                                         |
+| ------------------------ | --------------------------------------------------------------------- |
+| `model.unreadable`       | The file or an array in it does not read                              |
+| `model.refused`          | The game refuses the model, one of its hit shapes or one of its clips |
+| `model.missing-bone`     | A rig, a mask or a layer names a bone that is not there               |
+| `model.missing-material` | A model replaces a material that its file does not have               |
+| `model.unknown-material` | A model puts in a material that is not named `<texture>\<shader>`     |
+| `model.foreign-clip`     | A clip's name does not start with the prefix of the file's clip set   |
+| `model.clip-rate`        | Keys are between the frames of the set's `rate`                       |
+| `model.missing-clip`     | The text describes a clip that is not there                           |
+| `model.missing-source`   | A definition names a file that is not there                           |
+| `model.missing-mask`     | The rig of a model that plays the clip set does not have its mask     |
 
 A warning is a likely mistake:
 
@@ -110,7 +112,6 @@ A warning is a likely mistake:
 | `model.undescribed`      | No definition names the file                                                                    |
 | `model.missing-texture`  | The texture of a material is not in the tree or a root                                          |
 | `model.embedded-image`   | An export put pictures into the file or beside it, which `link-textures` replaces               |
-| `model.doubled-shape`    | A bone has two hit shapes, as a copy leaves                                                     |
 | `model.late-clip`        | A clip has no key at its start                                                                  |
 | `model.clip-target`      | A clip moves what is no bone                                                                    |
 | `model.missing-clip-set` | A model plays a clip set that nothing declares                                                  |

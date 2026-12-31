@@ -2,6 +2,7 @@
 
 pub(crate) mod bone_space;
 pub(crate) mod gltf_clip_import;
+pub(crate) mod gltf_clips;
 pub(crate) mod gltf_tracks;
 pub(crate) mod key_curve;
 pub(crate) mod key_times;

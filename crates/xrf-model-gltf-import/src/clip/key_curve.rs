@@ -4,6 +4,8 @@ use xrf_gltf::animation::{Interpolation, Sampler};
 use xrf_gltf::json::accessor::Type;
 use xrf_math::glam::{DQuat, DVec4};
 
+use crate::clip::gltf_clip_import::GltfClipImport;
+
 /// Keys of one track, whose times are in frames of the clip.
 pub(crate) struct KeyCurve {
   /// Frame of each key, ascending. It has a fraction for a key between two frames.
@@ -18,9 +20,6 @@ pub(crate) struct KeyCurve {
 }
 
 impl KeyCurve {
-  /// Largest distance of a key from the frame it is taken to be on, in frames. A time is seldom an exact number.
-  pub(crate) const FRAME_TOLERANCE: f64 = 0.01;
-
   /// Reads the keys of `sampler`, which has as many values as times.
   ///
   /// # Errors
@@ -56,7 +55,7 @@ impl KeyCurve {
     let frame: f64 = f64::from(time) * rate;
     let whole: f64 = frame.round();
 
-    if (frame - whole).abs() <= Self::FRAME_TOLERANCE {
+    if (frame - whole).abs() <= GltfClipImport::FRAME_TOLERANCE {
       whole
     } else {
       frame

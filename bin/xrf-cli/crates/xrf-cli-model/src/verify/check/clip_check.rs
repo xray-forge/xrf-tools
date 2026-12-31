@@ -1,7 +1,7 @@
 use xrf_collections::{BTreeSet, HashSet};
-use xrf_error::XrfResult;
 use xrf_gltf::Animation;
 use xrf_model_definition::ClipSetDefinition;
+use xrf_model_gltf_import::GltfClipImport;
 use xrf_report::Finding;
 
 use crate::verify::check::checked_model::CheckedModel;
@@ -23,15 +23,8 @@ pub(crate) struct ClipCheck {
 }
 
 impl ClipCheck {
-  /// Largest distance of a key from its frame, in frames.
-  const KEY_TOLERANCE: f32 = 0.01;
-
   /// Reports what an export did to the clips of `model`, and what `sets` say of clips and bones it does not have.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the keys of a clip do not read.
-  pub(crate) fn check(model: &CheckedModel<'_>, sets: &[ClipSetUse<'_>], findings: &mut Vec<Finding>) -> XrfResult {
+  pub(crate) fn check(model: &CheckedModel<'_>, sets: &[ClipSetUse<'_>], findings: &mut Vec<Finding>) {
     let mut check: Self = Self::default();
     let mut names: HashSet<&str> = HashSet::default();
 
@@ -56,7 +49,7 @@ impl ClipCheck {
         set
           .or(sets.first())
           .map_or(ClipSetDefinition::DEFAULT_RATE, |it| it.rate),
-      )?;
+      );
     }
 
     check.report(sets, findings);
@@ -64,20 +57,18 @@ impl ClipCheck {
     for set in sets {
       Self::check_text(model, set, &names, findings);
     }
-
-    Ok(())
   }
 
   fn get_name<'a>(clip: &Animation<'a>) -> &'a str {
     clip.name().unwrap_or("a clip without a name")
   }
 
-  fn read_clip(&mut self, model: &CheckedModel<'_>, clip: &Animation<'_>, rate: f32) -> XrfResult {
+  fn read_clip(&mut self, model: &CheckedModel<'_>, clip: &Animation<'_>, rate: f32) {
     let name: &str = Self::get_name(clip);
     let is_even = |times: &[f32], rate: f32| {
       times
         .iter()
-        .all(|it| (it * rate - (it * rate).round()).abs() <= Self::KEY_TOLERANCE)
+        .all(|it| (it * rate - (it * rate).round()).abs() <= GltfClipImport::FRAME_TOLERANCE as f32)
     };
     // Channels that move together share their times.
     let mut read: HashSet<usize> = HashSet::default();
@@ -96,7 +87,10 @@ impl ClipCheck {
         continue;
       }
 
-      let times: Vec<f32> = model.file.read_numbers(&sampler.input())?;
+      // The game refuses a clip whose times do not read, which is reported as such.
+      let Ok(times) = model.file.read_numbers(&sampler.input()) else {
+        continue;
+      };
 
       start = start.min(times.first().copied().unwrap_or_default());
 
@@ -121,8 +115,6 @@ impl ClipCheck {
     if start.is_finite() && start * rate > 0.5 {
       self.late.push(String::from(name));
     }
-
-    Ok(())
   }
 
   fn report(&self, sets: &[ClipSetUse<'_>], findings: &mut Vec<Finding>) {

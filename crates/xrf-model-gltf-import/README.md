@@ -10,7 +10,7 @@ Any tool may have written the file. [xrf-gltf](../xrf-gltf/README.md) knows the 
 - Each part is placed as its node is, or its bones are, and turned from glTF's right-handed space into the game's
   left-handed one.
 - In a model with bones, a part without a skin moves with the bone it is on. All its parts may be such ones.
-- The name of its material is kept, without the `.001` that Blender adds to a second one of a name
+- The name of its material, `<texture>\<shader>`, is kept without the `.001` that Blender adds to a second one of a name
   (`GltfMaterialName`). What the file says of the material's look is not read.
 - Its tangents are left to packing, even when the file has some.
 - A node with a mesh whose name starts with `hit_` is a hit shape, and is not drawn.
@@ -19,7 +19,8 @@ Any tool may have written the file. [xrf-gltf](../xrf-gltf/README.md) knows the 
 
 - A bone stands as its node does in the file, which has to be the pose that the model was bound in. A scale on it or on
   the nodes above is taken off.
-- Its hit shape is the node on it named `hit_box_`, `hit_sphere_` or `hit_cylinder_`, as large as that node's mesh.
+- Its hit shape is the node on it named `hit_box_`, `hit_sphere_` or `hit_cylinder_`, as large as that node's mesh. The
+  mesh has to be of that form still, within a hundredth of its size.
 - Its surface, mass and joint are not in the file, so they are left as `Bone::new` has them.
 
 `GltfClipImport::read` returns the clips of a file, of a model or of nothing but its bones:
@@ -33,14 +34,17 @@ Any tool may have written the file. [xrf-gltf](../xrf-gltf/README.md) knows the 
 
 A file is refused whole, with the node or the clip that is at fault:
 
-- a part that is no list of triangles, or lacks normals or texture coordinates;
+- a part that is no list of triangles, lacks normals or texture coordinates, or has over 65,536 vertices;
+- a part whose material is not named `<texture>\<shader>`, or that has none;
 - a number of a mesh or a node that is not finite, or a node scaled to nothing or placed too far away for a number to
   tell;
 - a node that is in the scene twice;
 - a model bound in another pose than its bones stand in, or a vertex that more than four of them move;
+- a second skeleton, as of another model that was open in the same scene;
 - two bones of one name, whatever its case, or one that is sheared or mirrored;
 - a part that is on no bone, in a model that has some;
-- a hit shape that is on no bone, even in a rigid model, or a second one on a bone;
+- a hit shape that is on no bone, even in a rigid model, is the second one of a bone, has no mesh, is sheared, or is no
+  box, sphere or cylinder as its name tells;
 - arrays of over eight million elements in all, counted once for each node that shows them;
 - a scene that draws nothing;
 - a clip without a name, or two of one name, whatever its case;
@@ -49,6 +53,10 @@ A file is refused whole, with the node or the clip that is at fault:
 - a clip that moves a bone under an uneven or mirroring scale, which would shear it.
 
 A key that is no rotation or not finite is found when its clip first plays, and only that clip is lost.
+
+`GltfModelImport::list_errors` and `GltfClipImport::list_errors` go on after a fault, and return the first one of each
+part, hit shape and clip, those keys too. A fault of the scene or of the bones, such as a second skeleton, is returned
+alone.
 
 ```rust
 use xrf_error::XrfError;

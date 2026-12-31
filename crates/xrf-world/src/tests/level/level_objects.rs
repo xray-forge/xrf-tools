@@ -1406,6 +1406,26 @@ fn reads_no_refused_model_again_once_its_grace_is_over() {
 }
 
 #[test]
+fn lists_a_visual_that_does_not_read_once_however_often_it_is_asked_for() {
+  let mut streamed: Streamed = Streamed::open(false);
+  let missing: WorldObjectModel = WorldObjectModel {
+    visual: Arc::from("missing"),
+    ..crate_model()
+  };
+
+  streamed.objects.preload_models(&[
+    missing.clone(),
+    WorldObjectModel {
+      pose: Some(Arc::from("idle_0")),
+      ..missing
+    },
+  ]);
+  streamed.stream_until(|streamed| streamed.objects.is_done());
+
+  assert_eq!(streamed.objects.list_failures().len(), 1);
+}
+
+#[test]
 fn keeps_models_read_ahead_while_unshown() {
   let mut streamed: Streamed = Streamed::open(false);
 

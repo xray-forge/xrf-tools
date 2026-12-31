@@ -269,6 +269,11 @@ impl LevelReport {
     log::warn!("Spawned visual '{name}' is not drawn: {error}");
   }
 
+  /// Logs that an authored model is refused, and a box is drawn for it.
+  pub(crate) fn refused_visual(name: &str, error: &impl Display) {
+    log::warn!("Authored model '{name}' is refused, so a box is drawn in its place: {error}");
+  }
+
   /// Logs that a visual's rest cycle is empty, so it stands in bind pose.
   pub(crate) fn empty_rest_motion(name: &str, motion: &str) {
     log::debug!("Spawned visual '{name}' has an empty '{motion}' cycle, so it stands in its bind pose");

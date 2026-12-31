@@ -89,7 +89,7 @@ impl RemapCheck<'_> {
   fn find_fault(&self, entry: &DefinitionEntry, path: &str) -> Option<(ModelRule, String)> {
     let to: &str = ModelDefinitions::get_text(entry, &format!("{path}.to"))?;
 
-    match ModelMaterial::find_texture(to) {
+    match GltfMaterialName::find_texture(to) {
       None => Some((
         ModelRule::UnknownMaterial,
         format!("{to} is not named <texture>\\<shader>"),

@@ -1,6 +1,7 @@
 use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
 use xrf_model_definition::HitShapeKind;
+use xrf_model_gltf_import::GltfMaterialName;
 use xrf_report::Finding;
 use xrf_vfs::XraySearch;
 
@@ -15,13 +16,12 @@ use crate::verify::model_rule::ModelRule;
 pub(crate) struct MaterialCheck;
 
 impl MaterialCheck {
-  /// Reports parts whose material names no texture of `search`, and pictures inside the file or beside it.
+  /// Reports textures of materials that `search` does not have, and pictures inside the file or beside it.
   ///
   /// # Errors
   ///
   /// Returns an error when a picture passes the end of the file's buffer.
   pub(crate) fn check(model: &CheckedModel<'_>, search: &XraySearch, findings: &mut Vec<Finding>) -> XrfResult {
-    let mut unknown: BTreeSet<String> = BTreeSet::new();
     let mut missing: BTreeSet<String> = BTreeSet::new();
 
     for node in model.get_document().nodes() {
@@ -29,32 +29,16 @@ impl MaterialCheck {
         continue;
       }
 
-      for part in node.mesh().iter().flat_map(|it| it.primitives()) {
-        let material = part.material();
-
-        match material.name().map(|name| (name, ModelMaterial::find_texture(name))) {
-          None => {
-            unknown.insert(format!("none on {}", CheckedModel::get_name(&node)));
-          }
-          // The check of the hit shapes reports a shape under another name.
-          Some((name, None)) if name.starts_with(HitShapeKind::MATERIAL) => {}
-          Some((name, None)) => {
-            unknown.insert(String::from(name));
-          }
-          Some((_, Some(texture))) => {
-            if ModelMaterial::locate_texture(search, texture).is_none() {
-              missing.insert(String::from(texture));
-            }
-          }
-        }
-      }
-    }
-
-    if !unknown.is_empty() {
-      findings.push(ModelRule::UnknownMaterial.report(format!(
-        "it has materials that are not named <texture>\\<shader>: {}",
-        NameList(&Vec::from_iter(unknown))
-      )));
+      // A material that names no texture is refused by the game itself.
+      missing.extend(
+        node
+          .mesh()
+          .iter()
+          .flat_map(|it| it.primitives())
+          .filter_map(|it| it.material().name().and_then(GltfMaterialName::find_texture))
+          .filter(|it| ModelMaterial::locate_texture(search, it).is_none())
+          .map(String::from),
+      );
     }
 
     if !missing.is_empty() {

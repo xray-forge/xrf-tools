@@ -1,5 +1,7 @@
 //! Visuals of spawned objects, packed, posed and dressed, with their session cache and reader.
 
+pub(crate) mod authored_model;
+pub(crate) mod placeholder_visual;
 mod spawn_visual;
 pub(crate) mod spawn_visual_key;
 mod spawn_visual_reader;

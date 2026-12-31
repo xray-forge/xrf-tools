@@ -245,18 +245,7 @@ impl VisualPacker {
       )));
     }
 
-    let is_whole: bool = mesh.normals.len() == count
-      && mesh.uvs.len() == count
-      && mesh
-        .tangents
-        .as_ref()
-        .is_none_or(|it| it.tangents.len() == count && it.binormals.len() == count)
-      && mesh
-        .skin
-        .as_ref()
-        .is_none_or(|it| it.bones.len() == count && it.weights.len() == count);
-
-    match is_whole {
+    match mesh.is_whole() {
       true => Ok(()),
       false => Err(VisualSkip::malformed(
         "Its attributes disagree on the number of vertices",

@@ -156,8 +156,7 @@ fn refuses_a_model_for_a_clip_that_only_one_with_bones_plays() -> XrfResult {
 
   let reader: SpawnVisualReader = open(&rigid);
 
-  assert!(reader.is_drawable(NAME));
-  assert!(reader.get(NAME)?.rest.is_none());
+  assert!(reader.get(NAME)?.refusal.is_none());
 
   let boned: FixtureTree = FixtureTree::new("authored_visual_boned_clip");
   let model: GltfRiggedFixture = GltfRiggedFixture {
@@ -169,8 +168,7 @@ fn refuses_a_model_for_a_clip_that_only_one_with_bones_plays() -> XrfResult {
 
   let reader: SpawnVisualReader = open(&boned);
 
-  assert!(!reader.is_drawable(NAME));
-  assert!(reader.get(NAME).is_err());
+  assert!(reader.get(NAME)?.refusal.is_some());
   assert!(reader.read_skeleton(NAME).is_err());
 
   Ok(())
@@ -185,7 +183,7 @@ fn draws_an_authored_model_before_the_one_of_x_ray() -> XrfResult {
   // Not one that reads, so the authored file has to come first.
   xrf_fs::write(ogf, b"no model")?;
 
-  assert!(open(&tree).get(NAME).is_ok());
+  assert!(open(&tree).get(NAME)?.refusal.is_none());
 
   Ok(())
 }
@@ -206,13 +204,13 @@ fn finds_a_model_beside_the_level_before_an_authored_one_of_the_shared_meshes() 
 
   xrf_fs::write(beside.join("plank.glb"), content.bytes)?;
 
-  assert!(open(&tree).beside(Some(level)).get(NAME).is_ok());
+  assert!(open(&tree).beside(Some(level)).get(NAME)?.refusal.is_none());
 
   Ok(())
 }
 
 #[test]
-fn refuses_an_authored_model_with_the_reason() -> XrfResult {
+fn draws_a_box_for_a_refused_model_and_tells_the_reason() -> XrfResult {
   let tree: FixtureTree = FixtureTree::new("authored_visual_refused");
 
   write(
@@ -225,35 +223,36 @@ fn refuses_an_authored_model_with_the_reason() -> XrfResult {
   )?;
 
   let reader: SpawnVisualReader = open(&tree);
-  let error: String = reader.get(NAME).err().expect("lines").to_string();
+  let visual: Arc<SpawnVisual> = reader.get(NAME)?;
+  let error: String = visual.refusal.as_ref().expect("lines").to_string();
 
   assert!(
     error.contains(NAME) && error.contains("no list of triangles"),
     "{error}"
   );
-  assert!(!reader.is_drawable(NAME));
+  assert!(reader.is_drawable(NAME));
+  assert!(reader.read_skeleton(NAME).is_err());
+  assert!(visual.rest.is_none());
 
-  Ok(())
-}
+  // It collides as large as it is drawn.
+  let box_bounds: Aabb = Aabb {
+    min: Vector3d::new(-0.25, 0.0, -0.25),
+    max: Vector3d::new(0.25, 0.5, 0.25),
+  };
+  let part: &VisualSubmesh = &visual.package.description.submeshes[0];
 
-#[test]
-fn calls_a_model_that_does_not_pack_undrawable() -> XrfResult {
-  let tree: FixtureTree = FixtureTree::new("authored_visual_unpacked");
-
-  write(
-    &tree,
-    GltfPartFixture {
-      indices: [0, 1, 9],
-      ..GltfPartFixture::default()
-    },
-    GltfFormat::Binary,
-  )?;
-
-  let reader: SpawnVisualReader = open(&tree);
-  let error: String = reader.get(NAME).err().expect("a vertex too many").to_string();
-
-  assert!(error.contains("vertex 9"), "{error}");
-  assert!(!reader.is_drawable(NAME));
+  assert_eq!(reader.read_bounds(NAME)?, box_bounds);
+  assert_eq!(
+    visual
+      .package
+      .description
+      .computed_bounds
+      .as_ref()
+      .map(|it| it.bounding_box),
+    Some(box_bounds)
+  );
+  assert_eq!(part.texture_name.as_deref(), Some("ed\\ed_not_existing_texture"));
+  assert_eq!(part.shader_name.as_deref(), Some("models\\model"));
 
   Ok(())
 }

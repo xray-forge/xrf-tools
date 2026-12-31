@@ -315,7 +315,15 @@ impl WorldLevelSource for SceneRenderSource {
                 || reader.get(&model.visual),
                 |pose| reader.get_posed(&model.visual, pose),
               )
-              .map(|visual| Some(self.pose_visual(name, &visual)))
+              .map(|visual| {
+                // A refused model is among the failures too, though a placeholder is drawn for it.
+                failures.extend(visual.refusal.as_ref().map(|error| RenderLoadFailure {
+                  name: name.clone(),
+                  reason: error.to_string(),
+                }));
+
+                Some(self.pose_visual(name, &visual))
+              })
               .map_err(|error| error.to_string()),
             None => Err(format!("No scene object or spawn point stands as model '{name}'"))
               .inspect_err(|reason| SceneReport::undrawn_object(name, reason)),

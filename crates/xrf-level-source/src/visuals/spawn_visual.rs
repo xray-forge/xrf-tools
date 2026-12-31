@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_error::XrfError;
 use xrf_material::XraySurfaceDescriptor;
 use xrf_visual::{VisualPackage, VisualRestPose};
 
@@ -14,4 +15,6 @@ pub struct SpawnVisual {
   pub surfaces: Vec<XraySurfaceDescriptor>,
   /// Resolved textures of the surfaces: each base with its bump pair and detail.
   pub textures: Vec<LevelTextureReference>,
+  /// Why an authored model is refused, for which a placeholder box is drawn; `None` for a visual drawn as it is.
+  pub refusal: Option<XrfError>,
 }

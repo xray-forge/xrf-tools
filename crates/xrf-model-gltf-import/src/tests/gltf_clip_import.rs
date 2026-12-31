@@ -416,3 +416,42 @@ fn refuses_keys_that_are_no_rotation_when_the_clip_plays() -> XrfResult {
 
   Ok(())
 }
+
+#[test]
+fn lists_the_faults_of_every_clip() -> XrfResult {
+  let clip = |name: Option<&'static str>, times: Vec<f32>, values: Vec<[f32; 4]>| GltfClipFixture {
+    name,
+    tracks: vec![GltfTrackFixture {
+      path: Property::Rotation,
+      times,
+      values,
+      ..GltfTrackFixture::default()
+    }],
+  };
+  let list = |clips: Vec<GltfClipFixture>| -> XrfResult<Vec<String>> {
+    let model: GltfRiggedFixture = GltfRiggedFixture {
+      clips,
+      ..GltfRiggedFixture::default()
+    };
+
+    Ok(
+      GltfClipImport::list_errors(create_file(|builder| model.push_into(builder))?)?
+        .iter()
+        .map(ToString::to_string)
+        .collect(),
+    )
+  };
+  let refused: Vec<String> = list(vec![
+    clip(None, vec![0.0], vec![REST]),
+    clip(Some("open"), vec![0.0], vec![REST]),
+    clip(Some("shut"), vec![1.0, 0.0], vec![REST; 2]),
+    clip(Some("lock"), vec![0.0], vec![[0.0; 4]]),
+  ])?;
+
+  assert_eq!(refused.len(), 3, "{refused:?}");
+  assert!(refused[0].contains("A clip has no name") && refused[1].contains("'shut'"));
+  assert!(refused[2].contains("Clip 'lock' does not play"), "{refused:?}");
+  assert_eq!(list(vec![clip(Some("open"), vec![0.0], vec![REST])])?, [""; 0]);
+
+  Ok(())
+}

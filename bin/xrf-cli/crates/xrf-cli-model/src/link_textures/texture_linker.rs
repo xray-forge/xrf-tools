@@ -7,6 +7,7 @@ use xrf_extension::XrayExtension;
 use xrf_fs::{StagedBatch, resolve_file_link};
 use xrf_gltf::{GltfFile, GltfImageLinks, format_uri};
 use xrf_image::{PngFile, RgbaImage};
+use xrf_model_gltf_import::GltfMaterialName;
 use xrf_vfs::{XrayAsset, XraySearch};
 
 use crate::link_textures::file_link::FileLink;
@@ -96,12 +97,12 @@ impl TextureLinker<'_> {
       return Err(String::from("is the colour of no material"));
     };
     let texture: &str =
-      ModelMaterial::find_texture(name).ok_or_else(|| format!("is of {name}, whose name has no texture"))?;
+      GltfMaterialName::find_texture(name).ok_or_else(|| format!("is of {name}, whose name has no texture"))?;
 
     if let Some(other) = picture
       .materials
       .iter()
-      .find(|it| ModelMaterial::find_texture(it) != Some(texture))
+      .find(|it| GltfMaterialName::find_texture(it) != Some(texture))
     {
       return Err(format!("is of {name} and {other}, which name different textures"));
     }

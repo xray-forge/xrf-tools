@@ -91,7 +91,7 @@ fn finds_materials_that_name_no_texture() -> XrfResult {
 
   assert_eq!(
     list_rules(&verify_model("material", rename("Material.001"))?),
-    ["model.unknown-material"]
+    ["model.refused"]
   );
   assert_eq!(
     list_rules(&verify_model("texture", rename("wpn\\other\\models.model"))?),
@@ -109,16 +109,16 @@ fn finds_hit_shapes_that_an_edit_broke() -> XrfResult {
   };
   let stretched: Vec<Found> = verify_model("stretched", change("scale", json!([1.0, 2.0, 1.0])))?;
 
-  assert_eq!(list_rules(&stretched), ["model.broken-shape"]);
+  assert_eq!(list_rules(&stretched), ["model.refused"]);
   assert!(stretched[0].message.contains("no sphere any more"), "{stretched:?}");
   assert_eq!(verify_model("grown", change("scale", json!([2.0, 2.0, 2.0])))?, []);
   assert_eq!(
     list_rules(&verify_model("unknown", change("name", json!("hit_ball")))?),
-    ["model.broken-shape"]
+    ["model.refused"]
   );
   assert_eq!(
     list_rules(&verify_model("renamed", change("name", json!("Sphere")))?),
-    ["model.broken-shape"]
+    ["model.refused"]
   );
 
   Ok(())
@@ -150,7 +150,7 @@ fn accepts_a_bone_named_as_a_hit_shape() -> XrfResult {
     }
   })?;
 
-  assert!(!list_rules(&found).contains(&"model.broken-shape"), "{found:?}");
+  assert!(found.iter().all(|it| !it.message.contains("hit_marker")), "{found:?}");
 
   Ok(())
 }
@@ -163,7 +163,11 @@ fn finds_a_bone_that_was_renamed_and_a_second_skeleton() -> XrfResult {
   let doubled: Vec<Found> = verify_model("skeletons", |document| {
     let place: usize = document["nodes"].as_array().map_or(0, Vec::len);
 
-    document["nodes"][place - 1]["children"] = json!([place]);
+    // Another model that was open in the same scene.
+    document["scenes"][0]["nodes"]
+      .as_array_mut()
+      .expect("Expect a scene")
+      .push(json!(place));
     document["nodes"]
       .as_array_mut()
       .expect("Expect nodes")
@@ -176,7 +180,8 @@ fn finds_a_bone_that_was_renamed_and_a_second_skeleton() -> XrfResult {
 
   assert_eq!(list_rules(&renamed), ["model.missing-bone"]);
   assert!(renamed[0].message.contains("bip01_bone_01"), "{renamed:?}");
-  assert_eq!(list_rules(&doubled), ["model.several-skeletons"]);
+  assert_eq!(list_rules(&doubled), ["model.refused"]);
+  assert!(doubled[0].message.contains("2 skeletons"), "{doubled:?}");
 
   Ok(())
 }

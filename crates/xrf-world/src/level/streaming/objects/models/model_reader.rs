@@ -1,5 +1,5 @@
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use xrf_collections::VecDeque;
 use xrf_renderer_contract::{RenderLoadFailure, StaticModel};
@@ -34,7 +34,7 @@ pub(crate) struct ModelReader {
   answered: u32,
   /// Taken models not yet handed out, in read order.
   landed: VecDeque<ModelLoad>,
-  /// Unreadable visuals.
+  /// Visuals that are unreadable, or drawn as a placeholder, each once.
   failures: Arc<Mutex<Vec<RenderLoadFailure>>>,
   /// Handle of the batches, released on drop.
   _handle: LoadHandle,
@@ -79,7 +79,7 @@ impl ModelReader {
     self.count += 1;
   }
 
-  /// Lists unreadable visuals so far.
+  /// Lists the visuals so far that are unreadable, or drawn as a placeholder.
   pub(crate) fn list_failures(&self) -> Vec<RenderLoadFailure> {
     self.failures.lock().unwrap_or_else(PoisonError::into_inner).clone()
   }
@@ -113,6 +113,17 @@ impl ModelReader {
     self.submit();
 
     taken
+  }
+
+  /// Adds those of `failures` that are not in `known`. One drawn as a placeholder is read again each time it comes back.
+  fn add_failures(known: &Mutex<Vec<RenderLoadFailure>>, failures: impl IntoIterator<Item = RenderLoadFailure>) {
+    let mut known: MutexGuard<'_, Vec<RenderLoadFailure>> = known.lock().unwrap_or_else(PoisonError::into_inner);
+
+    for failure in failures {
+      if !known.contains(&failure) {
+        known.push(failure);
+      }
+    }
   }
 
   /// Submits the requested visuals in batches.
@@ -151,10 +162,7 @@ impl ModelReader {
 
           let answer: ModelBatch = match read {
             Ok(mut models) => {
-              failures
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .extend(std::mem::take(&mut models.failures));
+              Self::add_failures(&failures, std::mem::take(&mut models.failures));
 
               let loads: Vec<ModelLoad> = models
                 .models
@@ -179,13 +187,13 @@ impl ModelReader {
               let asked: u32 = names.len() as u32;
 
               log::warn!("Spawned models cannot be drawn: {error}");
-              failures
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .extend(names.into_iter().map(|name| RenderLoadFailure {
+              Self::add_failures(
+                &failures,
+                names.into_iter().map(|name| RenderLoadFailure {
                   name,
                   reason: error.to_string(),
-                }));
+                }),
+              );
 
               ModelBatch {
                 asked,
