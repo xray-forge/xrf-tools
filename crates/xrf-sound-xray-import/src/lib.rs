@@ -2,8 +2,8 @@
 
 pub(crate) mod imported_sound;
 pub(crate) mod imported_sound_definitions;
-pub(crate) mod sound_rule_builder;
-pub(crate) mod sound_settings_check;
+pub(crate) mod imported_sound_file;
+pub(crate) mod rules;
 pub(crate) mod xray_sound_import;
 
 #[cfg(any(test, feature = "fixtures"))]
@@ -14,4 +14,5 @@ mod tests;
 
 pub use crate::imported_sound::ImportedSound;
 pub use crate::imported_sound_definitions::ImportedSoundDefinitions;
+pub use crate::imported_sound_file::ImportedSoundFile;
 pub use crate::xray_sound_import::XraySoundImport;

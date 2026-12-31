@@ -4,7 +4,7 @@ use xrf_sound_definition::{
   SoundDirectory, SoundRule, SoundRuleScope, SoundSettings, SoundSettingsOverride, SoundSettingsTable,
 };
 
-use crate::sound_settings_check::SoundSettingsCheck;
+use crate::rules::sound_settings_check::SoundSettingsCheck;
 
 #[test]
 fn a_changed_setting_is_told_with_the_rule_that_sets_it() -> XrfResult {

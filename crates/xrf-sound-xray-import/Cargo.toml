@@ -15,8 +15,10 @@ xray-thm = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-definition = { workspace = true }
 xrf-error = { workspace = true }
+xrf-ltx = { workspace = true }
 xrf-sound = { workspace = true, optional = true }
 xrf-sound-definition = { workspace = true }
+xrf-text = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]

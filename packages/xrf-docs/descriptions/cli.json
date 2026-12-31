@@ -2871,6 +2871,10 @@
               "line": "xrf-cli sound import-xray ./gamedata --dest ./tree"
             },
             {
+              "about": "Write rules for the sounds of a tree into it, and copy nothing",
+              "line": "xrf-cli sound import-xray ./gamedata --dest ./gamedata --definitions-only"
+            },
+            {
               "about": "Import the sources of the SDK, and list what the settings do not hold",
               "line": "xrf-cli sound import-xray ./rawdata/sounds --dest ./tree --report ./sounds.json"
             }
@@ -2899,6 +2903,15 @@
               "id": "force",
               "display": "-f, --force",
               "help": "Replace sounds that are already at the destination, and every .ltx file under definitions/sounds/ there, those written by hand too",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "definitions-only",
+              "display": "--definitions-only",
+              "help": "Write the rules without the sounds, for a tree whose sounds stay where they are",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,

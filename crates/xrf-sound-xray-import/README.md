@@ -22,23 +22,34 @@ writes the rules that give them back to every sound. It does not access the disk
 ## The rules
 
 ```ltx
-[sound_rule.weapons.pm]
-directory = weapons\pm
-max_distance = 20
+[sound_rule.voices]
+directory = voices
+max_distance = 40
 
-[sound_rule.weapons.pm.reload]
-files = weapons\pm\reload, weapons\pm\reload_empty
-volume = 0.5
+[sound_rule.voices.fight]
+files = voices\*\fight\*
+max_distance = 150
+
+[sound_rule.voices.bandit.fight.whisper]
+files = voices\bandit\fight\whisper_*, voices\bandit\fight\sigh
+max_distance = 10
 ```
 
 - A directory gets the settings that most of its sounds have, those below it included. Its rule sets only what the
   directory around it does not.
-- A sound that differs is named. The sounds of one directory with the same settings share a rule.
+- What differs in a directory gets rules for the directories below it, or masks across them, whichever is shorter to
+  read. A mask is chosen when speakers or weapons have directories with the same names in them.
+- Names that begin alike share a mask, `whisper_*`. It ends after a separator or before a number, and fits
+  no name whose sounds mostly differ. A sound that still does has a rule of its own.
+- A later rule is for some of the sounds of an earlier one and has a longer mask, so it wins.
+- Settings that five rules of a file share become a `sound_preset`, which those rules then name.
 - Each directory right under `sounds` has a file, `definitions\sounds\weapons.ltx`. Sounds in none of them are in
   `sounds.ltx`.
-- A rule has the name of its directory or its first sound. A number follows a name that is taken.
+- A rule has the name of its directory or its first mask, without the `*`, and a preset that of its first rule. A number
+  follows a name that is taken.
 - **The files are exact.** They are read again and every sound is looked up, and one with other settings than X-Ray's is
   an error that names the rule.
+- The text is in the LTX formatter's layout.
 
 The `fixtures` feature exports `SoundFixture`, a sound with X-Ray's parameters in either form.
 

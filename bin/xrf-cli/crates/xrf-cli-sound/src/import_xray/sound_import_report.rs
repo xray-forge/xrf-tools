@@ -10,9 +10,11 @@ use crate::import_xray::sound_import_finding::SoundImportFinding;
 pub(crate) struct SoundImportReport {
   /// Sounds found in the input.
   pub(crate) checked: usize,
-  /// Sounds written.
+  /// Sounds that the rules are made for, which are written too unless only the definitions are.
   pub(crate) imported: usize,
-  /// Rules that give the written sounds their settings.
+  /// Presets that the rules share.
+  pub(crate) presets: usize,
+  /// Rules that give the imported sounds their settings.
   pub(crate) rules: usize,
   /// Definition files written.
   pub(crate) definitions: Vec<String>,
@@ -20,18 +22,18 @@ pub(crate) struct SoundImportReport {
   pub(crate) removed: Vec<String>,
   /// Sounds that were at the destination and are not written now. They stay, and the rules are not made for them.
   pub(crate) leftovers: Vec<String>,
-  /// Written sounds without settings of their own, which have the defaults.
+  /// Imported sounds without settings of their own, which have the defaults.
   pub(crate) defaults: Vec<String>,
-  /// Written sounds by their type for the AI, which is not kept.
+  /// Imported sounds by their type for the AI, which is not kept.
   pub(crate) game_types: BTreeMap<String, Vec<String>>,
-  /// Quality that the SDK encodes each written sound with, which is not kept.
+  /// Quality that the SDK encodes each imported sound with, which is not kept.
   pub(crate) qualities: BTreeMap<String, f32>,
   /// Sounds that were not imported, and directories that could not be read.
   pub(crate) findings: Vec<SoundImportFinding>,
 }
 
 impl SoundImportReport {
-  /// Adds a written sound with what its settings do not hold.
+  /// Adds an imported sound with what its settings do not hold.
   pub(crate) fn push(&mut self, name: String, sound: ImportedSound) {
     self.imported += 1;
 

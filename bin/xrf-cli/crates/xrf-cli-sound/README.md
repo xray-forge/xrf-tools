@@ -13,6 +13,9 @@ The `sound` commands of `xrf-cli`, for sounds whose settings are in definition f
 - every `.ogg` and `.wav` under `sounds/`, byte for byte, with its path in lower case;
 - the rules of their settings under `definitions/sounds/`, a file for each directory right under `sounds`.
 
+With `--definitions-only` it writes the rules alone, for sounds that stay where they are. The destination may then be the
+tree itself. `xrf-game import-xray-definitions` writes the same rules for the `.ogg` files of a tree among the game's other definitions.
+
 A game's `.ogg` has its settings in its comment, which stays in the copy. A `.wav` of the SDK has them in the `.thm`
 beside it, which is not copied.
 

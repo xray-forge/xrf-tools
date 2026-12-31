@@ -30,6 +30,10 @@ impl GenericCommand for ImportXrayCommand {
         line: "xrf-cli sound import-xray ./gamedata --dest ./tree",
       },
       CommandExample {
+        about: "Write rules for the sounds of a tree into it, and copy nothing",
+        line: "xrf-cli sound import-xray ./gamedata --dest ./gamedata --definitions-only",
+      },
+      CommandExample {
         about: "Import the sources of the SDK, and list what the settings do not hold",
         line: "xrf-cli sound import-xray ./rawdata/sounds --dest ./tree --report ./sounds.json",
       },
@@ -59,6 +63,12 @@ impl GenericCommand for ImportXrayCommand {
           .short('f')
           .long("force")
           .action(ArgAction::SetTrue),
+      )
+      .arg(
+        Arg::new("definitions-only")
+          .help("Write the rules without the sounds, for a tree whose sounds stay where they are")
+          .long("definitions-only")
+          .action(ArgAction::SetTrue),
       );
 
     JobsArgument::declare(command)
@@ -66,10 +76,12 @@ impl GenericCommand for ImportXrayCommand {
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let destination: &PathBuf = matches.get_one::<PathBuf>("dest").expect("the destination is required");
+    let is_definitions_only: bool = matches.get_flag("definitions-only");
     let output: OutputOptions = context.get_output().clone();
     let report: SoundImportReport = SoundTreeImport {
       destination,
       is_forced: matches.get_flag("force"),
+      is_definitions_only,
     }
     .import(InputArgument::of(matches))?;
 
@@ -90,11 +102,13 @@ impl GenericCommand for ImportXrayCommand {
 
     xrf_output::info!(
       output,
-      "Imported {} of {} sound(s) into {}, with {} rule(s) in {} file(s)",
+      "Imported {}{} of {} sound(s) into {}, with {} rule(s) and {} preset(s) in {} file(s)",
+      if is_definitions_only { "the settings of " } else { "" },
       report.imported,
       report.checked,
       format_path(destination),
       report.rules,
+      report.presets,
       report.definitions.len()
     );
 

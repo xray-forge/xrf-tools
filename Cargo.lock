@@ -12122,8 +12122,10 @@ dependencies = [
  "xrf-collections",
  "xrf-definition",
  "xrf-error",
+ "xrf-ltx",
  "xrf-sound",
  "xrf-sound-definition",
+ "xrf-text",
  "xrf-vfs",
 ]
 

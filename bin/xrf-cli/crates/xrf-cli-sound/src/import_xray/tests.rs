@@ -68,6 +68,7 @@ fn copies_every_sound_and_writes_its_settings_as_rules() -> XrfResult {
     Some(json!({
       "checked": 3,
       "imported": 3,
+      "presets": 0,
       "rules": 2,
       "definitions": ["definitions/sounds/ambient.ltx", "definitions/sounds/weapons.ltx"],
       "removed": [],
@@ -87,7 +88,7 @@ fn copies_every_sound_and_writes_its_settings_as_rules() -> XrfResult {
   assert!(!written.join("sounds/weapons/shot.thm").exists());
   assert_eq!(
     xrf_fs::read_to_string(written.join("definitions/sounds/ambient.ltx"))?,
-    "[sound_rule.ambient]\ndirectory = ambient\nmax_distance = 20\nis_occluded = false\n"
+    "[sound_rule.ambient]\r\ndirectory = ambient\r\nmax_distance = 20\r\nis_occluded = false\r\n"
   );
 
   Ok(())
@@ -144,6 +145,62 @@ fn rules_already_at_the_destination_are_in_the_way_and_replaced_when_forced() ->
   assert!(verdict.is_ok());
   assert_eq!(report.unwrap()["removed"], json!(["definitions/sounds/mods/quiet.ltx"]));
   assert!(!rules.exists());
+
+  Ok(())
+}
+
+#[test]
+fn writes_the_rules_alone_into_the_tree_that_has_the_sounds() -> XrfResult {
+  let shot: Vec<u8> = SoundFixture::heard_up_to(50.0).render_ogg()?;
+  let (tree, _) = create_tree("definitions-only", &[("sounds/weapons/Shot.ogg", &shot)])?;
+  let (verdict, report) = import(&tree, &tree, &["--definitions-only"]);
+  let report: Value = report.unwrap();
+
+  assert!(verdict.is_ok());
+  assert_eq!(report["definitions"], json!(["definitions/sounds/weapons.ltx"]));
+  assert_eq!(report["leftovers"], json!([]));
+  assert!(tree.join("definitions/sounds/weapons.ltx").is_file());
+  assert_eq!(xrf_fs::read_dir(tree.join("sounds/weapons"))?.count(), 1);
+
+  // The rules are in the way of the next import, and the sounds are not.
+  assert!(import(&tree, &tree, &["--definitions-only"]).0.is_err());
+  assert!(import(&tree, &tree, &["--definitions-only", "--force"]).0.is_ok());
+  assert_eq!(xrf_fs::read(tree.join("sounds/weapons/Shot.ogg"))?, shot);
+
+  Ok(())
+}
+
+#[test]
+fn names_the_sounds_that_rules_written_alone_are_not_made_for() -> XrfResult {
+  let shot: Vec<u8> = SoundFixture::heard_up_to(50.0).render_ogg()?;
+  let (tree, written) = create_tree(
+    "definitions-only-leftovers",
+    &[
+      ("sounds/weapons/shot.ogg", &shot),
+      ("sounds/weapons/broken.ogg", b"broken"),
+    ],
+  )?;
+
+  xrf_fs::create_dir_all(written.join("sounds/weapons"))?;
+  xrf_fs::write(written.join("sounds/weapons/other.ogg"), &shot)?;
+
+  let list_leftovers =
+    |destination: &Path| import(&tree, destination, &["--definitions-only"]).1.unwrap()["leftovers"].clone();
+
+  assert_eq!(list_leftovers(&written), json!(["sounds/weapons/other.ogg"]));
+  assert_eq!(list_leftovers(&tree), json!(["sounds/weapons/broken.ogg"]));
+
+  Ok(())
+}
+
+#[test]
+fn a_copy_whose_name_has_other_capitals_than_latin_ones_is_of_the_import() -> XrfResult {
+  let shot: Vec<u8> = SoundFixture::heard_up_to(50.0).render_ogg()?;
+  let (tree, written) = create_tree("capitals", &[("sounds/Озвучка/Привет.ogg", &shot)])?;
+  let (verdict, report) = import(&tree, &written, &[]);
+
+  assert!(verdict.is_ok());
+  assert_eq!(report.unwrap()["leftovers"], json!([]));
 
   Ok(())
 }

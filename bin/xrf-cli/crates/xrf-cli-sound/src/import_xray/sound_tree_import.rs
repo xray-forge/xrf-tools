@@ -7,7 +7,7 @@ use xrf_extension::XrayExtension;
 use xrf_fs::{StagedBatch, WrittenFiles, format_path};
 use xrf_job::parallel::prelude::*;
 use xrf_sound_definition::{SoundDefinitions, SoundSettings};
-use xrf_sound_xray_import::{ImportedSound, ImportedSoundDefinitions};
+use xrf_sound_xray_import::{ImportedSound, ImportedSoundDefinitions, ImportedSoundFile};
 
 use crate::import_xray::sound_import_finding::SoundImportFinding;
 use crate::import_xray::sound_import_report::SoundImportReport;
@@ -19,17 +19,20 @@ pub(crate) struct SoundTreeImport<'a> {
   pub(crate) destination: &'a Path,
   /// Whether sounds already at the destination are replaced, and every definition file for sounds there.
   pub(crate) is_forced: bool,
+  /// Whether only the rules are written, for sounds that stay where they are.
+  pub(crate) is_definitions_only: bool,
 }
 
 impl SoundTreeImport<'_> {
-  /// Copies every sound of `input`, a game data tree or its `sounds` directory, and writes the rules. A sound that does
-  /// not read becomes a finding, and is not copied. Nothing is written when none reads.
+  /// Writes the rules for every sound of `input`, a game data tree or its `sounds` directory, and copies the sounds
+  /// unless only the rules are asked for. A sound that does not read becomes a finding, and has no copy and no rule
+  /// made for it. Nothing is written when none reads.
   ///
   /// # Errors
   ///
-  /// Returns an error, with no file replaced, when there are no sounds, the rules do not give each sound its settings, a
-  /// copy cannot be written, or a file is in the way of an import that is not forced. An error while the copies are put
-  /// in place or old rules are removed leaves the files done before it.
+  /// Returns an error, with no file replaced, when there are no sounds, the rules do not give each sound its settings,
+  /// a copy cannot be written, or a file is in the way of an import that is not forced. An error while the copies are
+  /// put in place or old rules are removed leaves the files done before it.
   pub(crate) fn import(&self, input: &Path) -> XrfResult<SoundImportReport> {
     let SourceSounds { sounds, findings } = SourceSounds::find(input)?;
 
@@ -41,12 +44,13 @@ impl SoundTreeImport<'_> {
     }
 
     let places: Vec<String> = sounds.iter().map(SourceSound::format_place).collect();
+    let copies: &[String] = if self.is_definitions_only { &[] } else { &places };
     // Any rule already there would count beside the new ones, so all of them are in the way.
     let old_definitions: Vec<String> =
       self.list_files(&Self::format_place(SoundDefinitions::DIRECTORY), &[XrayExtension::Ltx])?;
 
     WrittenFiles::new(self.destination)
-      .with_files(old_definitions.iter().chain(&places).map(String::as_str))
+      .with_files(old_definitions.iter().chain(copies).map(String::as_str))
       .ensure_free(self.is_forced)?;
 
     let batch: StagedBatch = StagedBatch::default();
@@ -56,7 +60,7 @@ impl SoundTreeImport<'_> {
       .map(|(sound, place)| self.import_sound(sound, place, &batch))
       .collect::<XrfResult<_>>()?;
     let mut settings: BTreeMap<String, SoundSettings> = BTreeMap::new();
-    let mut written: HashSet<String> = HashSet::default();
+    let mut imported_places: HashSet<String> = HashSet::default();
     let mut report: SoundImportReport = SoundImportReport {
       checked: sounds.len(),
       findings,
@@ -66,7 +70,7 @@ impl SoundTreeImport<'_> {
     for ((sound, place), outcome) in sounds.into_iter().zip(places).zip(outcomes) {
       match outcome {
         Ok(imported) => {
-          written.insert(place);
+          imported_places.insert(place);
           settings.insert(sound.name.clone(), imported.settings);
           report.push(sound.name, imported);
         }
@@ -80,23 +84,24 @@ impl SoundTreeImport<'_> {
 
     let definitions: ImportedSoundDefinitions = ImportedSoundDefinitions::create(&settings)?;
 
-    report.rules = definitions.rules;
-
-    for (path, text) in &definitions.files {
+    for (path, ImportedSoundFile { text, presets, rules }) in &definitions.files {
       let place: String = Self::format_place(path);
 
       batch.stage_creating_directories(&self.destination.join(&place), text.as_bytes())?;
       report.definitions.push(place);
+      report.presets += presets;
+      report.rules += rules;
     }
 
     batch.publish()?;
     report.removed = self.remove_stale(&old_definitions, &report.definitions)?;
-    report.leftovers = self.find_leftovers(&written)?;
+    report.leftovers = self.find_leftovers(&imported_places)?;
 
     Ok(report)
   }
 
-  /// Copies one sound to its `place` in the batch, or tells why it has no settings to import.
+  /// Reads the settings of one sound, and copies it to its `place` in the batch unless only the rules are written. A
+  /// sound that does not read is a finding.
   ///
   /// # Errors
   ///
@@ -112,7 +117,9 @@ impl SoundTreeImport<'_> {
 
     match imported {
       Ok((bytes, imported)) => {
-        batch.stage_creating_directories(&self.destination.join(place), &bytes)?;
+        if !self.is_definitions_only {
+          batch.stage_creating_directories(&self.destination.join(place), &bytes)?;
+        }
 
         Ok(Ok(imported))
       }
@@ -120,8 +127,8 @@ impl SoundTreeImport<'_> {
     }
   }
 
-  /// Lists the files with one of `extensions` below `directory` of the destination, by their places. A missing directory
-  /// has none.
+  /// Lists the files with one of `extensions` below `directory` of the destination, by their places. A missing
+  /// directory has none.
   ///
   /// # Errors
   ///
@@ -139,16 +146,17 @@ impl SoundTreeImport<'_> {
       .collect()
   }
 
-  /// Finds the sounds at the destination that are not among the `written` ones, by their places. The new rules are not
+  /// Finds the sounds at the destination that are not among the `imported` ones, by their places. The new rules are not
   /// made for them.
   ///
   /// # Errors
   ///
   /// Returns an error when a directory cannot be listed.
-  fn find_leftovers(&self, written: &HashSet<String>) -> XrfResult<Vec<String>> {
+  fn find_leftovers(&self, imported: &HashSet<String>) -> XrfResult<Vec<String>> {
     let mut files: Vec<String> = self.list_files("sounds", &[XrayExtension::Ogg, XrayExtension::Wav])?;
 
-    files.retain(|it| !written.contains(&it.to_lowercase()));
+    // A sound's name is in lower case as the game folds it, by ASCII alone.
+    files.retain(|it| !imported.contains(&it.to_ascii_lowercase()));
 
     Ok(files)
   }

@@ -1,18 +1,19 @@
 use xrf_collections::BTreeMap;
 use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
 use xrf_error::{XrfError, XrfResult};
-use xrf_sound_definition::{SoundDefinitionWriter, SoundDefinitions, SoundRule, SoundSettings};
+use xrf_ltx::Ltx;
+use xrf_sound_definition::{SoundDefinitionWriter, SoundDefinitions, SoundSettings};
 
-use crate::sound_rule_builder::SoundRuleBuilder;
-use crate::sound_settings_check::SoundSettingsCheck;
+use crate::imported_sound_file::ImportedSoundFile;
+use crate::rules::sound_rule_builder::SoundRuleBuilder;
+use crate::rules::sound_rule_group::SoundRuleGroup;
+use crate::rules::sound_settings_check::SoundSettingsCheck;
 
 /// Definition files that give each sound of a tree its settings.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct ImportedSoundDefinitions {
-  /// Texts of the files by their paths under the root of the tree.
-  pub files: BTreeMap<String, String>,
-  /// Number of rules in all files.
-  pub rules: usize,
+  /// Files by their paths under the root of the tree.
+  pub files: BTreeMap<String, ImportedSoundFile>,
 }
 
 impl ImportedSoundDefinitions {
@@ -26,45 +27,60 @@ impl ImportedSoundDefinitions {
   ///
   /// Returns an error when the files do not read, or give a sound other settings than its own.
   pub fn create(sounds: &BTreeMap<String, SoundSettings>) -> XrfResult<Self> {
-    let mut rules: BTreeMap<String, Vec<SoundRule>> = BTreeMap::new();
+    let mut groups: BTreeMap<String, SoundRuleGroup> = BTreeMap::new();
 
-    for (top, own) in SoundRuleBuilder::build(sounds)? {
+    for (directory, SoundRuleGroup { presets, rules }) in SoundRuleBuilder::build(sounds)? {
       // A directory may have the name of the file for the sounds in none.
-      rules.entry(Self::name_file(&top)).or_default().extend(own);
+      let group: &mut SoundRuleGroup = groups.entry(Self::name_file(&directory)).or_default();
+
+      group.presets.extend(presets);
+      group.rules.extend(rules);
     }
 
-    let files: BTreeMap<String, String> = rules
-      .iter()
-      .map(|(path, rules)| (path.clone(), SoundDefinitionWriter::write(&BTreeMap::new(), rules)))
-      .collect();
+    let definitions: Self = Self {
+      files: groups
+        .into_iter()
+        .map(|(path, SoundRuleGroup { presets, rules })| {
+          let file: ImportedSoundFile = ImportedSoundFile {
+            text: Ltx::format_from_str(&SoundDefinitionWriter::write(&presets, &rules))?,
+            presets: presets.len(),
+            rules: rules.len(),
+          };
 
-    SoundSettingsCheck::check(sounds, &Self::read(&files)?.table)?;
+          Ok((path, file))
+        })
+        .collect::<XrfResult<_>>()?,
+    };
 
-    Ok(Self {
-      files,
-      rules: rules.values().map(Vec::len).sum(),
-    })
+    SoundSettingsCheck::check(sounds, &definitions.read()?.table)?;
+
+    Ok(definitions)
   }
 
-  /// Returns the path of the file for `top`, a directory right under `sounds` or empty.
-  fn name_file(top: &str) -> String {
-    let name: &str = if top.is_empty() { Self::ROOT_NAME } else { top };
+  /// Returns the path of the file for `directory`, one right under `sounds` or empty.
+  fn name_file(directory: &str) -> String {
+    let name: &str = if directory.is_empty() {
+      Self::ROOT_NAME
+    } else {
+      directory
+    };
 
     format!("{}\\{name}.ltx", SoundDefinitions::DIRECTORY)
   }
 
-  /// Reads `files` as a game does.
+  /// Reads the files as a game does.
   ///
   /// # Errors
   ///
   /// Returns an error with the first problem in them.
-  fn read(files: &BTreeMap<String, String>) -> XrfResult<SoundDefinitions> {
+  fn read(&self) -> XrfResult<SoundDefinitions> {
     let layer: DefinitionLayer = DefinitionLayer {
-      files: files
+      files: self
+        .files
         .iter()
-        .map(|(path, text)| DefinitionSource {
+        .map(|(path, file)| DefinitionSource {
           path: path.clone(),
-          bytes: text.clone().into_bytes(),
+          bytes: file.text.clone().into_bytes(),
         })
         .collect(),
     };
