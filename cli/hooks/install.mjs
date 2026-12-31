@@ -1,4 +1,5 @@
 import * as cp from "node:child_process";
+import * as fs from "node:fs";
 import * as path from "node:path";
 import * as process from "node:process";
 
@@ -39,6 +40,18 @@ async function loadHusky() {
   }
 }
 
+/**
+ * Makes every generated hook executable, since git skips one that is not and husky sets the mode only of files it
+ * creates, not of those it overwrites.
+ *
+ * @param {string} directory - directory husky generates the hooks in
+ */
+function makeExecutable(directory) {
+  for (const name of fs.readdirSync(directory)) {
+    fs.chmodSync(path.join(directory, name), 0o755);
+  }
+}
+
 const repositoryRoot = resolveRepositoryRoot();
 
 // Sources unpacked outside a checkout have no hooks to install, and their install must still succeed.
@@ -57,5 +70,7 @@ if (repositoryRoot) {
   // Only reported: a failed hook installation must not block CI or a first checkout.
   if (failure) {
     console.error(`xrf-tools: commit hooks are not installed (${failure}).`);
+  } else {
+    makeExecutable(path.join(hooks, "_"));
   }
 }

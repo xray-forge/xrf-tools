@@ -22,6 +22,9 @@ Cargo.lock
 .DS_Store
 node_modules
 
+# Git hooks husky generates. Git LFS writes its own there where husky has not run, with no `.gitignore` beside them.
+cli/.husky/_/
+
 # Logs
 logs
 *.log
