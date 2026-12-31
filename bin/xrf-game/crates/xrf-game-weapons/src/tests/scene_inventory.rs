@@ -86,4 +86,8 @@ impl HolderInventory for SceneInventory {
 
     Some(item)
   }
+
+  fn use_up(&mut self, objects: &mut ObjectRegistry, item: ObjectId) {
+    objects.release(item);
+  }
 }

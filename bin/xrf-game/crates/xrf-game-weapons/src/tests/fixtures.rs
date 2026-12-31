@@ -3,7 +3,6 @@ use xrf_game_config::{ConfigFile, ConfigIssues, Severity};
 use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
 use xrf_game_contract::fixtures::sound_fixtures::sound_names;
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
-use xrf_game_objects::EntityName;
 
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::definition::ammo_definition::AmmoDefinition;
@@ -15,7 +14,7 @@ use crate::hud::hands_motion::HandsMotion;
 use crate::hud::hands_motions::HandsMotions;
 
 /// Sounds that [`DEFINITIONS`] names.
-const SOUNDS: [&str; 12] = [
+const SOUNDS: [&str; 13] = [
   "generic_draw",
   "ak74_shot",
   "ak74_suppressed",
@@ -28,6 +27,7 @@ const SOUNDS: [&str; 12] = [
   "spas12_open",
   "spas12_add",
   "spas12_close",
+  "f1_pin",
 ];
 
 pub(crate) const RIFLE: &str = "wpn_ak74";
@@ -42,6 +42,10 @@ pub(crate) const GRENADE: &str = "vog";
 pub(crate) const GROZA: &str = "wpn_groza";
 /// Attachment that gives the rifle a second attack, which launches [`GRENADE`].
 pub(crate) const UNDERBARREL: &str = "underbarrel";
+/// Grenade that is thrown, farther the longer it is held.
+pub(crate) const F1: &str = "grenade_f1";
+/// Bolt that is thrown without end, by the trigger alone.
+pub(crate) const BOLT: &str = "bolt";
 pub(crate) const RIFLE_HUD: &str = "wpn_ak74_hud";
 /// Attachment that suppresses the shots.
 pub(crate) const SUPPRESSOR: &str = "suppressor";
@@ -352,6 +356,33 @@ can_be_unlimited = false
 [ammo.ammo_vog]
 projectile = vog
 
+[weapon.grenade_f1]
+hud = grenade_f1_hud
+throw.speed = 25
+throw.charge.start_speed = 10
+throw.charge.full_speed = 30
+throw.charge.time = 1
+sounds.throw_start = f1_pin
+
+[weapon.bolt]
+hud = bolt_hud
+throw.speed = 20
+throw.is_unlimited = true
+
+[weapon_hud.grenade_f1_hud]
+; Without a motion to idle or holster, so a throw that is taken back must end its own.
+visual = dynamics\\weapons\\wpn_grenades\\wpn_f1_hud
+motions.draw.motion = hand_draw
+motions.throw_start.motion = hand_pull
+motions.throw_hold.motion = hand_idle_doun
+motions.throw.motion = hand_throw
+
+[weapon_hud.bolt_hud]
+visual = dynamics\\devices\\dev_bolt\\dev_bolt_hud
+motions.idle.motion = hand_idle
+motions.draw.motion = hand_draw
+motions.holster.motion = hand_hide
+
 ";
 
 pub(crate) fn hands() -> HandsMotions {
@@ -366,6 +397,14 @@ pub(crate) fn hands() -> HandsMotions {
     (String::from("hand_open"), motion(0.5, true)),
     (String::from("hand_add"), motion(0.3, true)),
     (String::from("hand_close"), motion(0.4, true)),
+    (String::from("hand_pull"), motion(0.3, true)),
+    (
+      String::from("hand_throw"),
+      HandsMotion {
+        marks: vec![(String::from("throw"), 0.2)],
+        ..motion(0.6, true)
+      },
+    ),
   ])
 }
 
@@ -416,7 +455,7 @@ pub(crate) fn read_definitions(definitions: &str) -> (WeaponDefinitions, Vec<Str
     &refer_to_all(&definitions.replace("[weapon.underbarrel", "[")),
     &refer_to_all(definitions),
     &refer_to_all(definitions),
-    |entity| *entity == EntityName::new(GRENADE),
+    |entity| [GRENADE, F1, BOLT].contains(&entity.as_str()),
   );
 
   let failures: Vec<String> = loader
@@ -439,6 +478,8 @@ fn list_entities() -> String {
     GROZA,
     ROUND,
     GRENADE,
+    F1,
+    BOLT,
   ]
   .map(|entity| format!("[entity.{entity}]\n"))
   .concat()

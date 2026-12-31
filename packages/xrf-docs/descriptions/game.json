@@ -3481,7 +3481,7 @@
       },
       {
         "name": "weapon",
-        "about": "shows the player's drawn firearm: its state and motion, its loaded and carried rounds, its ammo and its fire mode",
+        "about": "shows the player's drawn weapon: its state and motion, its rounds, ammo and fire mode, or how it is thrown",
         "availability": "development",
         "usage": "",
         "input": {
@@ -3494,7 +3494,7 @@
       },
       {
         "name": "weapon aim",
-        "about": "raises the sights, as its key does, until `weapon lower`",
+        "about": "raises the sights, or readies a grenade and holds the throw back, as its key does, until `weapon lower`",
         "availability": "development",
         "usage": "",
         "input": {
@@ -3520,7 +3520,7 @@
       },
       {
         "name": "weapon fire",
-        "about": "holds the trigger of the drawn firearm, as its key does, until `weapon release`",
+        "about": "holds the trigger of the drawn weapon, or throws a grenade, as its key does, until `weapon release`",
         "availability": "development",
         "usage": "",
         "input": {
@@ -3533,7 +3533,7 @@
       },
       {
         "name": "weapon lower",
-        "about": "lowers the sights, as releasing the aim key does",
+        "about": "lowers the sights, or throws a grenade held back, as releasing the aim key does",
         "availability": "development",
         "usage": "",
         "input": {
@@ -18606,11 +18606,11 @@
             ""
           ],
           "container": "single",
-          "about": "Firearm: its loading, firing, wear, first-person look and sounds. What fits it is the item's to say, in its slots.",
+          "about": "Weapon held in the hands: how it attacks, its first-person look and sounds. What fits it is the item's to say, in its slots. One that takes `ammo` fires it, and needs `magazine_size`, `fire`, `dispersion`, `recoil`, `misfire` and `wear`. One with a `throw` is thrown itself, and has none of those.",
           "fields": [
             {
               "name": "ammo",
-              "about": "Entities of the ammo the weapon takes, at least one. A new weapon is loaded with the first.",
+              "about": "Entities of the ammo the weapon fires. A new weapon is loaded with the first.",
               "shape": "list",
               "value": {
                 "schema": {
@@ -18637,16 +18637,16 @@
                 "words": []
               },
               "default": null,
-              "required": true
+              "required": false
             },
             {
               "name": "fire",
               "about": "Fire rate and fire modes.",
               "shape": "part",
               "part": "fire",
-              "optional": false,
+              "optional": true,
               "default": null,
-              "required": true
+              "required": false
             },
             {
               "name": "reload",
@@ -18676,22 +18676,31 @@
               "required": false
             },
             {
+              "name": "throw",
+              "about": "Throw of the weapon itself, as of a grenade.",
+              "shape": "part",
+              "part": "throw",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
               "name": "dispersion",
               "about": "Dispersion of the shots.",
               "shape": "part",
               "part": "dispersion",
-              "optional": false,
+              "optional": true,
               "default": null,
-              "required": true
+              "required": false
             },
             {
               "name": "recoil",
               "about": "View recoil from the hip.",
               "shape": "part",
               "part": "recoil",
-              "optional": false,
+              "optional": true,
               "default": null,
-              "required": true
+              "required": false
             },
             {
               "name": "aim_recoil",
@@ -18707,18 +18716,18 @@
               "about": "Jamming as the weapon wears.",
               "shape": "part",
               "part": "misfire",
-              "optional": false,
+              "optional": true,
               "default": null,
-              "required": true
+              "required": false
             },
             {
               "name": "wear",
               "about": "Condition lost by the shots.",
               "shape": "part",
               "part": "wear",
-              "optional": false,
+              "optional": true,
               "default": null,
-              "required": true
+              "required": false
             },
             {
               "name": "hud",
@@ -19163,6 +19172,117 @@
               },
               "default": "false",
               "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "throw"
+          ],
+          "container": "single",
+          "about": "Throw of a weapon from the hand, as of a grenade. The weapon itself flies, so its entity is a projectile too.",
+          "fields": [
+            {
+              "name": "speed",
+              "about": "Speed of a throw by the trigger, which leaves as soon as the weapon is ready.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 1000.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres a second",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "charge",
+              "about": "Throw that is held back by the aim control and flies farther the longer it is held. Without one, the weapon is thrown by the trigger alone.",
+              "shape": "part",
+              "part": "throw.charge",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "is_unlimited",
+              "about": "Whether the holder still has the weapon after the throw, so that it never runs out.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "throw.charge"
+          ],
+          "container": "single",
+          "about": "Throw that gains speed while it is held back.",
+          "fields": [
+            {
+              "name": "start_speed",
+              "about": "Speed of a throw let go at once.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 1000.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres a second",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "full_speed",
+              "about": "Speed of a throw held for the whole `time`, above `start_speed`.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 1000.0,
+                  "type": "number"
+                },
+                "unit": "metres a second",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "time",
+              "about": "Time from the moment the weapon is ready until the throw has its full speed.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
             }
           ],
           "variants": null
@@ -20234,6 +20354,21 @@
               "required": false
             },
             {
+              "name": "throw_start",
+              "about": "Readying the weapon for a throw, as by pulling the pin of a grenade.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "player",
               "about": "Sounds that differ in the player's own hands.",
               "shape": "part",
@@ -21051,6 +21186,33 @@
               "optional": true,
               "default": null,
               "required": false
+            },
+            {
+              "name": "throw_start",
+              "about": "Readying a weapon for its throw. Without this motion it is ready at once.",
+              "shape": "part",
+              "part": "motions.draw",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "throw_hold",
+              "about": "Holding a throw back.",
+              "shape": "part",
+              "part": "motions.draw",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "throw",
+              "about": "Throwing the weapon, which leaves the hand at the first mark after the start of the motion, else at its end. Without this motion it leaves at once.",
+              "shape": "part",
+              "part": "motions.draw",
+              "optional": true,
+              "default": null,
+              "required": false
             }
           ],
           "variants": null
@@ -21072,7 +21234,10 @@
             "motions.open",
             "motions.add_cartridge",
             "motions.close",
-            "motions.switch_attack"
+            "motions.switch_attack",
+            "motions.throw_start",
+            "motions.throw_hold",
+            "motions.throw"
           ],
           "container": "single",
           "about": "Motion the hands and the weapon play together.",

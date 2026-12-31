@@ -9,7 +9,7 @@ use crate::read::game_read::GameRead;
 use crate::read::weapon::game_weapon_attribute_reading::GameWeaponAttributeReading;
 use crate::read::weapon::game_weapon_report::GameWeaponReport;
 
-/// Read of `weapon`: the player's drawn firearm with its attributes and recoil; `None` with no firearm drawn.
+/// Read of `weapon`: the player's drawn weapon with its attributes and recoil; `None` with none drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameWeaponRead;
 
@@ -49,7 +49,12 @@ impl GameRead for GameWeaponRead {
     Some(GameWeaponReport {
       launch,
       is_suppressed: Weapons::is_suppressed(configs, config, objects, &fitted),
-      attributes: GameWeaponAttributeReading::list(&modifiers, config, hand.hand.is_aiming),
+      throw: config.throw,
+      attributes: if config.throw.is_some() {
+        Vec::new()
+      } else {
+        GameWeaponAttributeReading::list(&modifiers, config, hand.hand.is_aiming)
+      },
       recoil: holder
         .recoil
         .filter(|recoil| recoil.weapon == hand.hand.item)
@@ -67,7 +72,7 @@ impl GameRead for GameWeaponRead {
   fn describe(report: Option<GameWeaponReport>) -> ConsoleAnswer {
     match report {
       Some(report) => ConsoleAnswer::succeed(report.describe()),
-      None => ConsoleAnswer::fail("The player has no firearm drawn: take one with 'inventory wield <slot>'"),
+      None => ConsoleAnswer::fail("The player has no weapon drawn: take one with 'inventory wield <slot>'"),
     }
   }
 }

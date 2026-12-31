@@ -250,10 +250,10 @@ impl WeaponImport<'_> {
     if let (Some(hud), Some(name)) = (config.find(hud), &name) {
       let hud: &str = hud.get_name();
       let used: &mut WeaponHudUse = huds.entry(String::from(hud)).or_insert_with(|| WeaponHudUse {
-        class: self.class,
+        class: Some(self.class),
         looks: BTreeSet::new(),
       });
-      let first: FirearmClass = used.class;
+      let first: Option<FirearmClass> = used.class;
 
       used.looks.insert(own);
 
@@ -263,7 +263,9 @@ impl WeaponImport<'_> {
           .extend([WeaponHudLook::WithLauncher, WeaponHudLook::Launcher]);
       }
 
-      if (first == FirearmClass::DoubleBarrel) != (self.class == FirearmClass::DoubleBarrel) {
+      if let Some(first) = first
+        && (first == FirearmClass::DoubleBarrel) != (self.class == FirearmClass::DoubleBarrel)
+      {
         self.note(
           "hud",
           format!(
@@ -280,17 +282,23 @@ impl WeaponImport<'_> {
       );
     }
 
-    // In `CHudItem::GetBaseHudFov` a share of 0 means the default, and the modifier is added to either.
-    let share: f32 = self
-      .section
+    self
+      .weapon
+      .write("hud_field_of_view", Self::get_hud_field_of_view(self.section));
+
+    name
+  }
+
+  /// Returns the first-person field of view of the weapon of `section`, in degrees. In `CHudItem::GetBaseHudFov` a
+  /// share of 0 means the default, and the modifier is added to either.
+  pub(crate) fn get_hud_field_of_view(section: ConfigSection<'_>) -> f32 {
+    let share: f32 = section
       .get_f32("hud_fov")
       .filter(|share| *share != 0.0)
       .unwrap_or(Self::LENS_SHARE)
-      + self.section.get_f32("hud_fov_addition_modifier").unwrap_or(0.0);
+      + section.get_f32("hud_fov_addition_modifier").unwrap_or(0.0);
 
-    self.weapon.write("hud_field_of_view", share * Self::LENS_DEGREES);
-
-    name
+    share * Self::LENS_DEGREES
   }
 
   /// Writes the dispersion of the shots and its growth by what the holder does.

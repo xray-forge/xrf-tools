@@ -317,7 +317,7 @@ fn reads_every_field_of_a_firearm_and_a_round_an_import_writes() {
   );
   assert_eq!(shotgun.sounds.player.reload_jammed, sound("reload_misfire_actor"));
   // Every value differs from its default, so a misspelled field of the import shows as a warning above.
-  assert_eq!(shotgun.recoil.relax_speed, 5.0);
+  assert_eq!(shotgun.recoil.as_ref().map(|recoil| recoil.relax_speed), Some(5.0));
   assert_eq!(shotgun.aim_recoil.step_horizontal, Some(1.0));
   assert_eq!(
     definitions

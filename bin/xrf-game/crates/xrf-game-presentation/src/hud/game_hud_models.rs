@@ -7,7 +7,7 @@ use xrf_game_state::{
   GameWeaponModelRead,
 };
 
-/// Subscriptions to the player's models the HUD shows: the drawn firearm, the condition and the inventory.
+/// Subscriptions to the player's models the HUD shows: the drawn weapon, the condition and the inventory.
 ///
 /// They last as long as the game plays. The inventory window reads the inventory model too.
 #[derive(Debug)]
@@ -27,7 +27,7 @@ impl GameHudModels {
     }
   }
 
-  /// Returns the latest model of the drawn firearm, or `None` until the loop takes the subscription.
+  /// Returns the latest model of the drawn weapon, or `None` until the loop takes the subscription.
   pub(crate) fn get_weapon(&self) -> Option<Arc<LoopModel<Option<GameWeaponModel>>>> {
     self.weapon.get_latest()
   }

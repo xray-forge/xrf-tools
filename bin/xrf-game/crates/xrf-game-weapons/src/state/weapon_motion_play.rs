@@ -19,6 +19,7 @@ pub struct WeaponMotionPlay {
   /// State that the motion's end and marks report to (`m_startedMotionState`).
   #[state(required)]
   pub state: WeaponState,
-  /// Time of the reload mark, before the motion's end. `None` once passed, or without a mark.
+  /// Time of the mark at which a reload loads or a throw lets go, before the motion's end. `None` once passed, or
+  /// without a mark.
   pub mark: Option<u64>,
 }

@@ -19,6 +19,12 @@ impl Weapons<'_> {
       return;
     };
 
+    if let Some(throw) = &config.throw {
+      self.act_on_throw(hand, command, throw, context);
+
+      return;
+    }
+
     match command {
       WeaponCommand::Fire { is_down } if hand.is_pending => {
         if is_down {
@@ -28,6 +34,10 @@ impl Weapons<'_> {
       WeaponCommand::Fire { is_down: true } => self.press_trigger(hand, config, context),
       WeaponCommand::Fire { is_down: false } => hand.is_working = false,
       WeaponCommand::Aim { is_down } => self.aim(hand, is_down, config, context),
+      WeaponCommand::ReleaseAll => {
+        hand.is_working = false;
+        self.aim(hand, false, config, context);
+      }
       WeaponCommand::Zoom { is_in } if hand.is_aiming => {
         if let Some((item, sight)) = self.find_hand_sight(hand, config, context) {
           let steps_out: u8 = hand.zoom.get_steps_out(item);

@@ -29,4 +29,6 @@ pub(crate) mod weapon_reload;
 pub(crate) mod weapon_sight;
 pub(crate) mod weapon_sight_zoom;
 pub(crate) mod weapon_sounds;
+pub(crate) mod weapon_throw;
+pub(crate) mod weapon_throw_charge;
 pub(crate) mod weapon_wear;

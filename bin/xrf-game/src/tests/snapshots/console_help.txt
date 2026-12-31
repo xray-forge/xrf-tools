@@ -102,11 +102,11 @@ tools [on|off] - switches tools mode, in which the menu bar and the panels take 
 travel <level> - moves the game to another level of its game graph, and holds it while the level loads. The actor arrives where X-Ray's jump_to_level puts it: at the level's vertex nearest to it along the graph
 view - lists its commands: debug
   view debug [view|off] - lists the debug views, with the meaning of their colours. With a view, shows it instead of the normal picture; off returns to the normal picture
-weapon - shows the player's drawn firearm: its state and motion, its loaded and carried rounds, its ammo and its fire mode
-  weapon aim - raises the sights, as its key does, until `weapon lower`
+weapon - shows the player's drawn weapon: its state and motion, its rounds, ammo and fire mode, or how it is thrown
+  weapon aim - raises the sights, or readies a grenade and holds the throw back, as its key does, until `weapon lower`
   weapon ammo - reloads the drawn firearm with the next ammo type it takes, as its key does
-  weapon fire - holds the trigger of the drawn firearm, as its key does, until `weapon release`
-  weapon lower - lowers the sights, as releasing the aim key does
+  weapon fire - holds the trigger of the drawn weapon, or throws a grenade, as its key does, until `weapon release`
+  weapon lower - lowers the sights, or throws a grenade held back, as releasing the aim key does
   weapon mode_next - selects the next fire mode, as its key does
   weapon mode_prev - selects the previous fire mode, as its key does
   weapon release - releases the trigger, as releasing its key does
@@ -502,11 +502,11 @@ view debug [view|off] - lists the debug views, with the meaning of their colours
 view: off, albedo, albedo_range, gloss, normals, normal_maps, parallax, height_maps, sampled_mip, material, gbuffer_flags, depth, hemi, sun, detail_sun, detail_hemi, detail_light, light, specular, cascades, lights_per_cluster, ambient_occlusion, indirect_light, reflections, reflection_ends, luminance, overdraw, quad_overdraw, motion_vectors
 
 > help weapon
-weapon - shows the player's drawn firearm: its state and motion, its loaded and carried rounds, its ammo and its fire mode
-  weapon aim - raises the sights, as its key does, until `weapon lower`
+weapon - shows the player's drawn weapon: its state and motion, its rounds, ammo and fire mode, or how it is thrown
+  weapon aim - raises the sights, or readies a grenade and holds the throw back, as its key does, until `weapon lower`
   weapon ammo - reloads the drawn firearm with the next ammo type it takes, as its key does
-  weapon fire - holds the trigger of the drawn firearm, as its key does, until `weapon release`
-  weapon lower - lowers the sights, as releasing the aim key does
+  weapon fire - holds the trigger of the drawn weapon, or throws a grenade, as its key does, until `weapon release`
+  weapon lower - lowers the sights, or throws a grenade held back, as releasing the aim key does
   weapon mode_next - selects the next fire mode, as its key does
   weapon mode_prev - selects the previous fire mode, as its key does
   weapon release - releases the trigger, as releasing its key does
@@ -516,16 +516,16 @@ weapon - shows the player's drawn firearm: its state and motion, its loaded and 
   weapon zoom_out - zooms the sight aimed through out by a step, as its key does
 
 > help weapon aim
-weapon aim - raises the sights, as its key does, until `weapon lower`
+weapon aim - raises the sights, or readies a grenade and holds the throw back, as its key does, until `weapon lower`
 
 > help weapon ammo
 weapon ammo - reloads the drawn firearm with the next ammo type it takes, as its key does
 
 > help weapon fire
-weapon fire - holds the trigger of the drawn firearm, as its key does, until `weapon release`
+weapon fire - holds the trigger of the drawn weapon, or throws a grenade, as its key does, until `weapon release`
 
 > help weapon lower
-weapon lower - lowers the sights, as releasing the aim key does
+weapon lower - lowers the sights, or throws a grenade held back, as releasing the aim key does
 
 > help weapon mode_next
 weapon mode_next - selects the next fire mode, as its key does

@@ -42,6 +42,8 @@ pub struct WeaponSounds {
   pub close_empty: Option<DefinitionReference<SoundDefinitionKind>>,
   /// Switching to this attack of the weapon from its other one.
   pub switch_attack: Option<DefinitionReference<SoundDefinitionKind>>,
+  /// Readying the weapon for a throw, as by pulling the pin of a grenade.
+  pub throw_start: Option<DefinitionReference<SoundDefinitionKind>>,
   /// Sounds that differ in the player's own hands.
   pub player: WeaponPlayerSounds,
 }
@@ -102,6 +104,7 @@ impl WeaponSounds {
       close,
       close_empty,
       switch_attack,
+      throw_start,
       player,
     } = self;
 
@@ -123,6 +126,7 @@ impl WeaponSounds {
       close,
       close_empty,
       switch_attack,
+      throw_start,
     ]
     .into_iter()
     .flatten()
@@ -157,6 +161,7 @@ impl WeaponSounds {
       WeaponEventKind::AddCartridge => vec![&self.add_cartridge],
       WeaponEventKind::Close { is_empty: true } => vec![&self.close_empty, &self.close],
       WeaponEventKind::Close { is_empty: false } => vec![&self.close],
+      WeaponEventKind::ThrowStart => vec![&self.throw_start],
     }
   }
 }

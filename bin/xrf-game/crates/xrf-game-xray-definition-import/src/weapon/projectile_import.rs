@@ -89,7 +89,7 @@ impl ProjectileImport {
 
       // The section is not opened, because the import of items notes what is unread in it.
       let section: ConfigSection<'_> = ConfigSection::new(config, name, section);
-      let Some(fuse) = section.get_f32(Self::FUSE_KEY).filter(|fuse| *fuse > 0.0) else {
+      let Some(fuse) = Self::find_fuse(section) else {
         notes.push(DefinitionImportNote::of_key(
           name,
           Self::FUSE_KEY,
@@ -127,6 +127,12 @@ impl ProjectileImport {
     }
 
     text
+  }
+
+  /// Returns the milliseconds that a projectile of `section`, thrown by hand, flies and lies; `None` for one that is
+  /// not thrown.
+  pub(crate) fn find_fuse(section: ConfigSection<'_>) -> Option<f32> {
+    section.get_f32(Self::FUSE_KEY).filter(|fuse| *fuse > 0.0)
   }
 
   /// Reads the flight of the launched projectile of `lines`, which the first thing it hits ends, and adds its sound to

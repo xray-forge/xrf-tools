@@ -411,9 +411,17 @@ impl GameDefinitions {
       }
     }
 
-    for entity in weapons.get_weapons().keys() {
-      if !items.get(entity).is_some_and(|item| item.r#type.has_weapon_state()) {
-        warn(entity, "names a weapon and is no item that fires, so nobody fires it");
+    for (entity, weapon) in weapons.get_weapons() {
+      let is_thrown: bool = weapon.definition.throw.is_some();
+
+      if !items
+        .get(entity)
+        .is_some_and(|item| is_thrown || item.r#type.has_weapon_state())
+      {
+        warn(
+          entity,
+          "names a weapon and is no item that is fired or thrown, so nobody uses it",
+        );
       }
     }
 

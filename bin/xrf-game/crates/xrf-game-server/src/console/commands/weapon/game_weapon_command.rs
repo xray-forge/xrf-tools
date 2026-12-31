@@ -6,13 +6,13 @@ use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::read::weapon::game_weapon_read::GameWeaponRead;
 
-/// `weapon`: shows the player's drawn firearm.
+/// `weapon`: shows the player's drawn weapon.
 pub(crate) struct GameWeaponCommand;
 
 impl CommandDeclaration for GameWeaponCommand {
   const NAME: &'static str = GameWeaponCommands::WEAPON;
   const ABOUT: &'static str =
-    "shows the player's drawn firearm: its state and motion, its loaded and carried rounds, its ammo and its fire mode";
+    "shows the player's drawn weapon: its state and motion, its rounds, ammo and fire mode, or how it is thrown";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

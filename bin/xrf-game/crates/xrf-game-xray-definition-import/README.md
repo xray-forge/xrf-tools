@@ -115,6 +115,17 @@ Not imported, and not noted: `scope_texture`, the picture that X-Ray lays over t
 Noted: a missing key, for which no attachment is written, an addon that is not an item, left out, and a gun that draws
 the items of one kind at different places of its picture, as only the first one's place is written.
 
+## Grenades and bolts
+
+A grenade or a bolt that flies (`destroy_time` above 0) gets a `[weapon.<section>]` in `weapons/throwables.ltx` beside
+its projectile, and a `[weapon_hud.<name>]` of its `hud`:
+
+- `force_const` is the `throw.speed`, and `force_min`, `force_max` and `force_grow_speed` make its `charge`, whose
+  `time` is what the speed takes to grow;
+- a bolt `is_unlimited`, and `snd_checkout` is `sounds.throw_start`;
+- one without a hud section or a `force_const` is noted and stays an item that nobody throws, and a speed that does not
+  grow is noted and gives no `charge`.
+
 ## Outfits and helmets
 
 Every section of class `E_STLK` or `E_HLMET` gives an `[armor.<section>]` in `equipment/armor.ltx`:

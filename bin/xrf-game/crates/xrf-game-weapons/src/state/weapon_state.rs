@@ -1,6 +1,6 @@
 use xrf_game_serialization::StateSerialize;
 
-/// State of a drawn firearm, as in X-Ray's `CHudItem` and `CWeapon`. A hidden firearm is no longer drawn.
+/// State of a drawn weapon, as in X-Ray's `CHudItem`, `CWeapon` and `CMissile`. A hidden weapon is no longer drawn.
 ///
 /// A motion may end as another state than the weapon's current one. The fire mode switch plays in idle and ends as
 /// `SwitchMode`.
@@ -31,6 +31,15 @@ pub enum WeaponState {
   /// Switching to the weapon's second attack, or back to its own (`eSwitch`). It plays in idle too.
   #[state(tag = 8)]
   SwitchAttack,
+  /// Readying the weapon for a throw, as by pulling the pin of a grenade (`eThrowStart`).
+  #[state(tag = 9)]
+  ThrowStart,
+  /// Holding back a throw, which gains speed (`eReady`).
+  #[state(tag = 10)]
+  ThrowHold,
+  /// Throwing the weapon, which leaves the hand at the mark of the motion (`eThrow`).
+  #[state(tag = 11)]
+  Throw,
 }
 
 impl WeaponState {
@@ -46,6 +55,9 @@ impl WeaponState {
       Self::AimStart => "aim_start",
       Self::AimEnd => "aim_end",
       Self::SwitchAttack => "switch_attack",
+      Self::ThrowStart => "throw_start",
+      Self::ThrowHold => "throw_hold",
+      Self::Throw => "throw",
     }
   }
 }

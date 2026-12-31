@@ -3,7 +3,7 @@ use xrf_game_inventory::InventoryMut;
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_weapons::HolderInventory;
 
-/// Firearms' access to the inventories of their holders.
+/// Weapons' access to the inventories of their holders.
 pub(crate) struct GameHolderInventory<'a> {
   pub(crate) inventory: InventoryMut<'a>,
 }
@@ -39,5 +39,9 @@ impl HolderInventory for GameHolderInventory<'_> {
 
   fn give(&mut self, objects: &mut ObjectRegistry, holder: ObjectId, entity: &EntityName) -> Option<ObjectId> {
     self.inventory.give(objects, holder, entity).ok()
+  }
+
+  fn use_up(&mut self, objects: &mut ObjectRegistry, item: ObjectId) {
+    self.inventory.use_up(objects, item);
   }
 }

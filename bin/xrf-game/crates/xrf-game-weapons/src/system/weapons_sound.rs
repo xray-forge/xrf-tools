@@ -54,7 +54,8 @@ impl Weapons<'_> {
       | WeaponEventKind::SwitchAttack
       | WeaponEventKind::Open
       | WeaponEventKind::AddCartridge
-      | WeaponEventKind::Close { .. } => SoundKind::WeaponReload,
+      | WeaponEventKind::Close { .. }
+      | WeaponEventKind::ThrowStart => SoundKind::WeaponReload,
     }
   }
 }

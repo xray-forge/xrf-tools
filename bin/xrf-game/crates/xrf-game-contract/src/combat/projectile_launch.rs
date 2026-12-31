@@ -2,13 +2,13 @@ use xrf_game_objects::{EntityName, ObjectId};
 
 use crate::combat::shot_aim::ShotAim;
 
-/// Projectile leaving a launcher, which the game makes an object of the level.
+/// Projectile leaving a launcher or a hand, which the game makes an object of the level.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProjectileLaunch {
-  /// Creature holding the launcher, to whom the projectile's explosion is credited.
+  /// Creature that launches or throws it, to whom the projectile's explosion is credited.
   pub shooter: ObjectId,
-  /// Launcher it leaves.
-  pub weapon: ObjectId,
+  /// Launcher it leaves; `None` for one thrown by hand, which also has the speed of who throws it.
+  pub weapon: Option<ObjectId>,
   /// Entity of the projectile.
   pub projectile: EntityName,
   pub aim: ShotAim,

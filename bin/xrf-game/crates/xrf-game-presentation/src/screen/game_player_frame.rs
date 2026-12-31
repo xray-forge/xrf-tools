@@ -7,7 +7,7 @@ use crate::hud::game_hud_visibility::GameHudVisibility;
 /// Input of the player's screens for one overlay build, beside their subscribed models.
 #[derive(Clone, Copy)]
 pub(crate) struct GamePlayerFrame<'a> {
-  /// Firearm in hand in the loop's latest frame.
+  /// Weapon in hand in the loop's latest frame.
   pub(crate) hand: Option<&'a GameHandFrame>,
   /// Whether the main menu is open, which hides the player's screens.
   pub(crate) is_menu: bool,

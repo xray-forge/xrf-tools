@@ -18,7 +18,7 @@ use crate::console::commands::weapon::game_weapon_zoom_out_command::GameWeaponZo
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// Console commands for the player's drawn firearm and a creature's attack. Actions go through the loop, so they are
+/// Console commands for the player's drawn weapon and a creature's attack. Actions go through the loop, so they are
 /// recorded, and refused during replays.
 pub(crate) struct GameWeaponCommands;
 

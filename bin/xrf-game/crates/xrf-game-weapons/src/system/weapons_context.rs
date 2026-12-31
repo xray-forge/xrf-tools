@@ -10,7 +10,7 @@ use crate::hooks::weapon_hooks::WeaponHooks;
 use crate::inventory::holder_inventory::HolderInventory;
 use crate::state::weapon_stores::WeaponStores;
 
-/// Data that a step of the firearms reads and writes, with the events, sounds, shots and launches it produces.
+/// Data that a step of the weapons reads and writes, with the events, sounds, shots and launches it produces.
 pub struct WeaponsContext<'a> {
   pub configs: &'a WeaponConfigs,
   /// Attributes of the game, among them those of firearms.

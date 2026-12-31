@@ -21,7 +21,7 @@ pub enum GameBindingPress {
   Inventory,
   /// Use of the quick slot's item, numbered from 1, on key down.
   QuickUse(u8),
-  /// Command to the firearm in hand: the trigger and the sights on key down and up, the rest on key down.
+  /// Command to the weapon in hand: the trigger and the sights on key down and up, the rest on key down.
   Weapon(WeaponCommand),
   /// Screenshot on key down.
   Screenshot,

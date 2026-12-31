@@ -12,4 +12,5 @@ mod scene_inventory;
 mod shots;
 mod sights;
 mod sounds;
+mod throws;
 mod weapons;

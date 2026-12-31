@@ -6,13 +6,13 @@ use crate::console::commands::weapon::game_weapon_commands::GameWeaponCommands;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// `weapon lower`: lowers the drawn firearm's sights, as releasing its aim key does.
+/// `weapon lower`: lowers the drawn weapon's sights or throws it, as releasing its aim key does.
 pub(crate) struct GameWeaponLowerCommand;
 
 impl CommandDeclaration for GameWeaponLowerCommand {
   const NAME: &'static str = "lower";
   const GROUP: Option<&'static str> = Some(GameWeaponCommands::WEAPON);
-  const ABOUT: &'static str = "lowers the sights, as releasing the aim key does";
+  const ABOUT: &'static str = "lowers the sights, or throws a grenade held back, as releasing the aim key does";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;
@@ -20,6 +20,6 @@ impl CommandDeclaration for GameWeaponLowerCommand {
 
 impl ConsoleDeclaration<GameServerFamily> for GameWeaponLowerCommand {
   fn run(line: &mut GameServerLine<'_>, _: CommandNoArguments) -> ConsoleReply {
-    GameWeaponCommands::send(line, WeaponCommand::Aim { is_down: false }, "The sights are lowered")
+    GameWeaponCommands::send(line, WeaponCommand::Aim { is_down: false }, "The aim is released")
   }
 }

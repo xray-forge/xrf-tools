@@ -61,7 +61,7 @@ impl GameState {
     Ok(())
   }
 
-  /// Creates the projectiles that weapons launched this `tick`. They fly from it on.
+  /// Creates the projectiles that weapons launched, or creatures threw, this `tick`. They fly from it on.
   ///
   /// # Errors
   ///
@@ -89,8 +89,20 @@ impl GameState {
         direction: ObjectPlace::get_facing(forward),
         ..standing
       };
-      let projectile: Projectile =
-        Projectile::new(launch.shooter, forward * launch.speed, tick).with_weapon(launch.weapon);
+      // The hand that throws moves with its creature.
+      let carried: Vec3 = match launch.weapon {
+        Some(_) => Vec3::ZERO,
+        None => self
+          .world
+          .stores
+          .movers
+          .get(launch.shooter)
+          .map_or(Vec3::ZERO, Mover::get_velocity),
+      };
+      let projectile: Projectile = Projectile {
+        weapon: launch.weapon,
+        ..Projectile::new(launch.shooter, forward * launch.speed + carried, tick)
+      };
 
       if self.create_projectile(&launch.projectile, place, projectile).is_none() {
         log::warn!("No id is left for {} launched by {}", launch.projectile, launch.shooter);

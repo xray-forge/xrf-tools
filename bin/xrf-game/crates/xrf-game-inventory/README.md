@@ -238,7 +238,8 @@ items.bread = { item = bread, chance = 0.5 }
 - **Moving** (`move_to`): to the pack, or to any slot that takes the item and has a place left. In a full slot of one
   place it swaps with the item there, which goes to the pack, so an outfit put on over another leaves on the belt what
   it has room for. A full slot of several places refuses. Taking an item never swaps.
-- **The hand** (`activate`) holds a slot, and the item placed there first. It empties once the slot does.
+- **The hand** (`activate`) holds a slot, and the item placed there first. It empties once the slot does. When the last
+  item of the slot is used up (`use_up`), as a grenade is, the slot put away last comes back.
 - **Equipping** (`equip`) takes an item in hand from wherever its owner has it. One in the pack goes to a slot first, a
   full one of one place by a swap. Creatures equip through their `CreatureRequests`; `is_auto_wield` is not needed.
 - The rest of dropping and drawing follows X-Ray's rules.

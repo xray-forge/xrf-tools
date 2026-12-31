@@ -40,6 +40,13 @@ pub struct WeaponHudMotionsDefinition {
   /// Switching to the attack that the hud is for, from the weapon's other one. Without this motion it is switched at
   /// once.
   pub switch_attack: Option<HudMotionDefinition>,
+  /// Readying a weapon for its throw. Without this motion it is ready at once.
+  pub throw_start: Option<HudMotionDefinition>,
+  /// Holding a throw back.
+  pub throw_hold: Option<HudMotionDefinition>,
+  /// Throwing the weapon, which leaves the hand at the first mark after the start of the motion, else at its end.
+  /// Without this motion it leaves at once.
+  pub throw: Option<HudMotionDefinition>,
 }
 
 impl WeaponHudMotionsDefinition {
@@ -62,6 +69,9 @@ impl WeaponHudMotionsDefinition {
       (WeaponAction::AddCartridge, &self.add_cartridge),
       (WeaponAction::Close, &self.close),
       (WeaponAction::SwitchAttack, &self.switch_attack),
+      (WeaponAction::ThrowStart, &self.throw_start),
+      (WeaponAction::ThrowHold, &self.throw_hold),
+      (WeaponAction::Throw, &self.throw),
     ]
     .into_iter()
     .filter_map(|(action, motion)| motion.as_ref().map(|motion| WeaponHudMotion { action, motion }))

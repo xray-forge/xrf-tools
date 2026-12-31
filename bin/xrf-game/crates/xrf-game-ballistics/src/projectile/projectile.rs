@@ -46,14 +46,6 @@ impl Projectile {
     }
   }
 
-  /// Makes it one that `weapon` launched.
-  pub fn with_weapon(self, weapon: ObjectId) -> Self {
-    Self {
-      weapon: Some(weapon),
-      ..self
-    }
-  }
-
   /// Returns the time until its fuse ends it, or `None` when only a contact does.
   pub fn find_fuse_left(&self, definition: &ProjectileDefinition, time: &LoopTime) -> Option<Duration> {
     Some(self.find_left(definition.fuse.time?, time))

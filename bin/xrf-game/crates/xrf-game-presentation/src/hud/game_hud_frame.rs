@@ -3,7 +3,7 @@ use xrf_game_state::{GameConditionModel, GameHandFrame, GameQuickModel, GameWeap
 use crate::hud::game_hud_part::GameHudPart;
 use crate::hud::game_hud_visibility::GameHudVisibility;
 
-/// Input of the HUD: the drawn firearm with its rounds, the player's condition and the quick slots in use.
+/// Input of the HUD: the drawn weapon with its rounds, the player's condition and the quick slots in use.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct GameHudFrame<'a> {
   pub(crate) hand: Option<&'a GameHandFrame>,

@@ -76,7 +76,7 @@ fn a_fitted_launcher_fires_and_wears_by_itself_and_leaves_the_weapon_as_it_was()
   let launches = scene.take_launches();
 
   assert_eq!(launches.len(), 1);
-  assert_eq!((launches[0].weapon, launches[0].speed), (rifle, 77.0));
+  assert_eq!((launches[0].weapon, launches[0].speed), (Some(rifle), 77.0));
   assert_eq!(scene.take_shots(), []);
   assert_eq!((scene.get_rounds(rifle), scene.get_rounds(launcher)), (30, 0));
   assert_eq!(get_condition(&scene, rifle), 1.0);

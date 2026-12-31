@@ -385,7 +385,7 @@ fn shows_the_drawn_firearm_and_sends_its_verbs_suggesting_the_one_a_typo_nears()
 
   assert_eq!(
     wait_line(&mut played.ask("weapon")),
-    ConsoleAnswer::fail("The player has no firearm drawn: take one with 'inventory wield <slot>'")
+    ConsoleAnswer::fail("The player has no weapon drawn: take one with 'inventory wield <slot>'")
   );
   assert_eq!(
     played.run("weapon cock"),

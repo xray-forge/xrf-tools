@@ -6,13 +6,14 @@ use crate::console::commands::weapon::game_weapon_commands::GameWeaponCommands;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// `weapon fire`: pulls the drawn firearm's trigger, as its held fire key does, until `weapon release`.
+/// `weapon fire`: pulls the drawn weapon's trigger, as its held fire key does, until `weapon release`.
 pub(crate) struct GameWeaponFireCommand;
 
 impl CommandDeclaration for GameWeaponFireCommand {
   const NAME: &'static str = "fire";
   const GROUP: Option<&'static str> = Some(GameWeaponCommands::WEAPON);
-  const ABOUT: &'static str = "holds the trigger of the drawn firearm, as its key does, until `weapon release`";
+  const ABOUT: &'static str =
+    "holds the trigger of the drawn weapon, or throws a grenade, as its key does, until `weapon release`";
 
   type Availability = Development;
   type Arguments = CommandNoArguments;

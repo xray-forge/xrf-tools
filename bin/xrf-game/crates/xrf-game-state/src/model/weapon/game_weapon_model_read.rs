@@ -7,9 +7,9 @@ use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
-/// Subscribed read of the player's drawn firearm; `None` without one.
+/// Subscribed read of the player's drawn weapon; `None` without one.
 ///
-/// Keyed by the magazine, ammo and holding tables, the firearm's row and the places of the player's items. The firearm
+/// Keyed by the magazine, ammo and holding tables, the weapon's row and the places of the player's items. The firearm
 /// in hand and its attack are read directly, since the holder's row changes with every aim and dispersion change.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct GameWeaponModelRead;
@@ -69,8 +69,13 @@ impl LoopModelRead<GameState> for GameWeaponModelRead {
       .get_magazine(hand.get_magazine())
       .copied()
       .unwrap_or(ObjectWeapon::NEW);
-    let ammo: Option<EntityName> = config.and_then(|config| config.get_loaded_ammo(row.ammo_type).cloned());
-    let fire_mode: Option<i8> = config.map(|config| {
+    let is_thrown: bool = config.is_some_and(|config| config.throw.is_some());
+    let ammo: Option<EntityName> = if is_thrown {
+      Some(hand.entity.clone())
+    } else {
+      config.and_then(|config| config.get_loaded_ammo(row.ammo_type).cloned())
+    };
+    let fire_mode: Option<i8> = config.filter(|_| !is_thrown).map(|config| {
       let mode: u8 = state
         .world
         .stores
@@ -94,7 +99,16 @@ impl LoopModelRead<GameState> for GameWeaponModelRead {
           .map(|(item, _)| item)
           .collect();
 
-        Weapons::count_carried(objects, &items, entity)
+        if is_thrown {
+          let count: usize = items
+            .iter()
+            .filter(|item| objects.get_entity(**item) == Some(entity))
+            .count();
+
+          u32::try_from(count).unwrap_or(u32::MAX)
+        } else {
+          Weapons::count_carried(objects, &items, entity)
+        }
       }),
       ammo,
       fire_mode,

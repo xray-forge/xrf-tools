@@ -252,7 +252,7 @@ object in another one exists for the whole game. The game reads each of these ki
 | `new_game`                                                   | A way to start a [new game](#a-new-game)                           | [xrf-game-state](crates/xrf-game-state/README.md)           |
 | `level`                                                      | A level of the world, and its links to others                      | [xrf-game-state](crates/xrf-game-state/README.md)           |
 | `entity`, `placement`, `patrol`                              | What an object is; an object placed in a level; a path in one      | [xrf-game-state](crates/xrf-game-state/README.md)           |
-| `weapon`, `weapon_hud`, `ammo`                               | A firearm, its view in the player's hands, and its rounds          | [xrf-game-weapons](crates/xrf-game-weapons/README.md)       |
+| `weapon`, `weapon_hud`, `ammo`                               | A weapon that fires or is thrown, its view in hand, and its rounds | [xrf-game-weapons](crates/xrf-game-weapons/README.md)       |
 | `explosion`                                                  | The blast and fragments of what explodes, such as a grenade        | [xrf-game-ballistics](crates/xrf-game-ballistics/README.md) |
 | `projectile`                                                 | The flight of what is thrown or launched, and what ends it         | [xrf-game-ballistics](crates/xrf-game-ballistics/README.md) |
 
@@ -298,7 +298,7 @@ missing.
 | F                         | Take the item you look at within 2 m, or search an open box or a dead creature.                          |
 | G                         | Drop the item in hand 0.5 m ahead. Never drops quest items or what its slot keeps, such as the knife.    |
 | 1 to 6                    | Take the item of a slot in hand or put it away, by the `input_action` definitions `wpn_1` to `wpn_6`.    |
-| Left / right mouse button | Fire / aim down the sights.                                                                              |
+| Left / right mouse button | Fire / aim down the sights. With a grenade or bolt: throw at once / hold back for a farther throw.       |
 | R, Y                      | Reload; reload with the next ammo type.                                                                  |
 | 0, 9                      | Next / previous fire mode.                                                                               |
 | F1 to F4                  | Use quick slots 1 to 4.                                                                                  |
@@ -332,9 +332,9 @@ The HUD shows on the actor's own view, never over the menu or a loading screen:
 - **Bottom left:** health (marked while bleeding), stamina, satiety and radiation bars, with active effects, their
   stacks and seconds left above them.
 - **Bottom centre:** the quick slots, each with its number, entity and how many you carry.
-- **With a firearm drawn:** the crosshair from `[hud_cursor]`, widened by current dispersion and hidden while aiming.
+- **With a weapon drawn:** the crosshair from `[hud_cursor]`, widened by current dispersion and hidden while aiming.
   Bottom right shows loaded and carried rounds, the fire mode (`A` for automatic, else shots per pull) and the ammo's
-  entity.
+  entity, or how many grenades are left. A bar under the others fills as a throw is held back.
 
 Console `weapon` prints the drawn weapon's state, recoil included, between two ticks. Its verbs (`weapon fire`,
 `weapon reload`) act like the matching keys.
@@ -738,7 +738,7 @@ Two threads do the work:
 - **The game loop** steps the game state 100 times a second ([xrf-game-loop](crates/xrf-game-loop/README.md)). Only a
   `GameCommand` sent through `GameLoop::send` changes the game: a creature's `Control`, which the player's keys and
   windows send for the player alone (`GameSimulation::send_player`), or a `World` change such as a pose, game time or a
-  level. Each tick publishes a frame (camera, poses, input, the firearm in hand) and events (sounds, shots, A-Life
+  level. Each tick publishes a frame (camera, poses, input, the weapon in hand) and events (sounds, shots, A-Life
   switches, changes of effects). The HUD and the player's windows subscribe to models that the loop rebuilds only when
   their content changes (`GameLoop::subscribe`).
 - **The main thread** reads those frames, draws, plays sound and handles input through a stack of layers, topmost first:
@@ -814,7 +814,7 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 - [xrf-game-collision](crates/xrf-game-collision/README.md): props and creatures as physics obstacles.
 - [xrf-game-animation](crates/xrf-game-animation/README.md): the motion each creature plays.
 - [xrf-game-body](crates/xrf-game-body/README.md): creature hit boxes posed for hit tests, and ragdolls.
-- [xrf-game-weapons](crates/xrf-game-weapons/README.md): the player's firearms.
+- [xrf-game-weapons](crates/xrf-game-weapons/README.md): weapons in hand: firearms, launchers, grenades and bolts.
 - [xrf-game-ballistics](crates/xrf-game-ballistics/README.md): bullets and projectiles in flight, and explosions.
 - [xrf-game-health](crates/xrf-game-health/README.md): damage, armour, wounds and death.
 - [xrf-game-effects](crates/xrf-game-effects/README.md): timed effects from items such as food and medkits.

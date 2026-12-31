@@ -16,35 +16,42 @@ use crate::definition::weapon_recoil_definition::WeaponRecoilDefinition;
 use crate::definition::weapon_reload::WeaponReload;
 use crate::definition::weapon_sight::WeaponSight;
 use crate::definition::weapon_sounds::WeaponSounds;
+use crate::definition::weapon_throw::WeaponThrow;
 use crate::definition::weapon_wear::WeaponWear;
 
-/// Firearm: its loading, firing, wear, first-person look and sounds. What fits it is the item's to say, in its slots.
+/// Weapon held in the hands: how it attacks, its first-person look and sounds. What fits it is the item's to say, in
+/// its slots.
+///
+/// One that takes `ammo` fires it, and needs `magazine_size`, `fire`, `dispersion`, `recoil`, `misfire` and `wear`. One
+/// with a `throw` is thrown itself, and has none of those.
 #[derive(Clone, Debug, Definition, PartialEq)]
 #[definition(kind = WeaponDefinitionKind)]
 pub struct WeaponDefinition {
-  /// Entities of the ammo the weapon takes, at least one. A new weapon is loaded with the first.
+  /// Entities of the ammo the weapon fires. A new weapon is loaded with the first.
   pub ammo: Vec<DefinitionReference<EntityKind>>,
   /// Rounds in a full magazine.
   #[field(min = 1)]
-  pub magazine_size: u16,
+  pub magazine_size: Option<u16>,
   /// Fire rate and fire modes.
-  pub fire: WeaponFire,
+  pub fire: Option<WeaponFire>,
   /// Reloading.
   pub reload: WeaponReload,
   /// Flight and hit values of the bullets. Only a weapon whose rounds all launch projectiles needs none.
   pub bullet: Option<WeaponBullet>,
   /// Launch of projectiles, for a weapon with rounds that name one.
   pub launch: Option<WeaponLaunch>,
+  /// Throw of the weapon itself, as of a grenade.
+  pub throw: Option<WeaponThrow>,
   /// Dispersion of the shots.
-  pub dispersion: WeaponDispersionDefinition,
+  pub dispersion: Option<WeaponDispersionDefinition>,
   /// View recoil from the hip.
-  pub recoil: WeaponRecoilDefinition,
+  pub recoil: Option<WeaponRecoilDefinition>,
   /// View recoil values that differ while aiming.
   pub aim_recoil: WeaponAimRecoilDefinition,
   /// Jamming as the weapon wears.
-  pub misfire: WeaponMisfire,
+  pub misfire: Option<WeaponMisfire>,
   /// Condition lost by the shots.
-  pub wear: WeaponWear,
+  pub wear: Option<WeaponWear>,
   /// First-person look in the player's hands. Only a second attack needs none, and then has that of the weapon it is
   /// an attack of.
   pub hud: Option<DefinitionReference<WeaponHudKind>>,

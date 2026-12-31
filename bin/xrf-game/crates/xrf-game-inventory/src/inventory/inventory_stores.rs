@@ -6,7 +6,8 @@ use crate::item::item_entry::ItemEntry;
 use crate::quick::quick_slots::QuickSlots;
 use crate::slot::slot_id::SlotId;
 
-/// Inventories of every owner as rows of the world: the place of each held item, the slot in hand and the quick slots.
+/// Inventories of every owner as rows of the world: the place of each held item, the slots in hand and the quick
+/// slots.
 ///
 /// The registry's parent relation says who holds an item. Rows last until their object is released, so an owner comes
 /// back online with everything where it was. An item of an owner without a row is not placed yet: it was given while
@@ -17,6 +18,8 @@ pub struct InventoryStores {
   pub places: Store<ItemEntry, Persistent>,
   /// Slot in hand of each owner. An owner with empty hands has no row.
   pub active: Store<SlotId, Persistent>,
+  /// Slot that each owner last put away, for another or for an empty hand.
+  pub previous: Store<SlotId, Persistent>,
   /// Quick slots of each owner that names an item in one.
   pub quick: Store<QuickSlots, Persistent>,
   /// Number of placements made, which orders the items of one place.
@@ -29,6 +32,7 @@ impl InventoryStores {
     let Self {
       places,
       active,
+      previous,
       quick,
       // The placement count belongs to no object.
       placements: _,
@@ -36,6 +40,7 @@ impl InventoryStores {
 
     places.forget(lifecycle);
     active.forget(lifecycle);
+    previous.forget(lifecycle);
     quick.forget(lifecycle);
   }
 }

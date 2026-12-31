@@ -1,12 +1,12 @@
 # xrf-game-weapons
 
-Firearms: their definitions, how they fire, reload and jam, and what the hands and the ear are given of it. They behave
-as in X-Ray, but no type or field names a sort of firearm: a rifle, a pump shotgun and a double barrel differ by their
-fire modes, their reload and their motions alone.
+Weapons held in the hands: their definitions, how they fire, reload and jam or are thrown, and what the hands and the
+ear are given of it. They behave as in X-Ray, but no type or field names a sort of weapon: a rifle, a pump shotgun, a
+double barrel and a grenade differ by what their definitions give alone.
 
 ## Definitions
 
-A firearm is a `[weapon.<name>]` and a round an `[ammo.<name>]`, and an entity refers to either beside its item. A
+A weapon is a `[weapon.<name>]` and a round an `[ammo.<name>]`, and an entity refers to either beside its item. A
 weapon names its ammo by entity and the `[weapon_hud.<name>]` that draws it in the player's hands, and several weapons
 may share one. [xrf-definition](../../../../crates/xrf-definition/README.md) has the syntax:
 
@@ -115,7 +115,8 @@ armor_piercing = 0.65
 - A reload that puts in one round alone, as into one of two barrels, plays `motions.reload_one` where the hud has it,
   and then the sound `reload_one`.
 - An `ammo` field left out does not change the shot.
-- A weapon without ammo or a fire mode fails to load, as do an unknown ammo, hud or sound.
+- A weapon with ammo fails to load without `magazine_size`, a fire mode, `dispersion`, `recoil`, `misfire` or `wear`,
+  and one without ammo unless it is [thrown](#throwing). So do an unknown ammo, hud or sound.
 
 ## Launchers
 
@@ -189,6 +190,43 @@ fitted_secondary.sounds.reload = weapons.ak74.launcher_reload
 - A second attack needs no `hud` unless it is built in and looks different. One with a `secondary` of its own fails to
   load.
 
+## Throwing
+
+A grenade and a bolt are weapons that leave the hand themselves. One has a `throw` in place of ammo and all that a shot
+needs, and its entity is also a [projectile](../xrf-game-ballistics/README.md#projectiles):
+
+```ini
+[entity.grenade_f1]
+item = grenade_f1
+weapon = grenade_f1
+projectile = grenade_f1
+explosion = grenade_f1
+
+[weapon.grenade_f1]
+hud = grenade_f1_hud
+sounds.throw_start = weapons.generic_checkout
+
+[weapon.grenade_f1.throw]
+speed = 25
+
+[weapon.grenade_f1.throw.charge]
+start_speed = 10
+full_speed = 30
+time = 1
+```
+
+- The trigger readies the weapon and throws it at `speed`. Held back by the aim control, it leaves on release, at a
+  speed that grows from `start_speed` to `full_speed` over `time`. Without a `charge` only the trigger throws.
+- The motions are `throw_start`, `throw_hold` and `throw`. The weapon leaves at the first mark after the start of
+  `throw`, else at its end, and at once without the motion.
+- It leaves the holder's eye along the aim, with the holder's own speed added, and its fuse starts there.
+- The thrown item is used up, and the inventory puts the next one in the hand. With `is_unlimited` the holder keeps it,
+  as a bolt.
+- A readied weapon goes back when the holder switches to another, is knocked down or has its controls taken away, as by
+  a menu (`WeaponCommand::ReleaseAll`). A holder that dies drops it live.
+- A weapon with a `throw` fails to load with `ammo`, a `bullet`, a `launch`, a `secondary` or a part that only a shot
+  needs, without a projectile, or as a second attack.
+
 ## Attachments
 
 An item changes the weapon it is fitted in by two things, and neither names a sort of weapon or a slot:
@@ -259,11 +297,11 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 
 ## The system
 
-`Weapons::step` runs the firearm of every `WeaponHolder`, the player and others alike.
+`Weapons::step` runs the weapon of every `WeaponHolder`, the player and others alike.
 
 - **Inventory:** the caller passes a `HolderInventory`, so the crate depends on no inventory crate. The rounds of a box
   stay in the registry's ammo row, which the weapons empty and refill themselves.
-- **Hand:** the drawn weapon follows the item in the holder's hand. A firearm that leaves the hand hides first, and then
+- **Hand:** the drawn weapon follows the item in the holder's hand. A weapon that leaves the hand hides first, and then
   the new one shows. Each `WeaponState` ends with its HUD motion, on the system's own microsecond clock and never on
   presentation's.
 - **Commands** (`WeaponCommand`) apply per holder in the order given. A command the weapon cannot follow at that moment
@@ -298,7 +336,7 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 
 ## Not modelled
 
-Knives and grenades; what a scope changes of the view; sound delays and exclusive stops. Bullets and hits belong to
+Knives; what a scope changes of the view; sound delays and exclusive stops. Bullets and hits belong to
 [xrf-game-ballistics](../xrf-game-ballistics/README.md) and [xrf-game-health](../xrf-game-health/README.md).
 
 ## Checks

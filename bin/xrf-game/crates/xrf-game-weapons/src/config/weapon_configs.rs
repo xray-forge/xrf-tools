@@ -19,7 +19,7 @@ use crate::definition::weapon_hud_kind::WeaponHudKind;
 use crate::hud::hands_motions::HandsMotions;
 use crate::hud::weapon_hud_config::WeaponHudConfig;
 
-/// Firearms, huds, rounds, attachments and player accuracy of a game, read once at a new game. Huds are found by name,
+/// Weapons, huds, rounds, attachments and player accuracy of a game, read once at a new game. Huds are found by name,
 /// the others by entity.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct WeaponConfigs {
@@ -33,7 +33,7 @@ pub struct WeaponConfigs {
 }
 
 impl WeaponConfigs {
-  /// Creates every firearm and hud of `definitions`, and reads the player's accuracy from its section `actor` of
+  /// Creates every weapon and hud of `definitions`, and reads the player's accuracy from its section `actor` of
   /// `system` (`CActor::Load`).
   ///
   /// The hands in `hands` time the hud motions. A missing key keeps its default and adds an issue, as does a motion the
@@ -68,7 +68,7 @@ impl WeaponConfigs {
       .collect();
 
     log::info!(
-      "Weapons: {} firearms and {} huds over {} hands motions",
+      "Weapons: {} weapons and {} huds over {} hands motions",
       weapons.len(),
       huds.len(),
       hands.len()
@@ -157,7 +157,7 @@ impl WeaponConfigs {
     &self.accuracy
   }
 
-  /// Returns the own attack of the firearm of `entity`, or `None` for an entity that is no supported firearm.
+  /// Returns the own attack of the weapon of `entity`, or `None` for an entity that is none.
   pub fn get(&self, entity: &EntityName) -> Option<&WeaponConfig> {
     self.weapons.get(entity).map(|attacks| &attacks.primary)
   }
@@ -189,7 +189,7 @@ impl WeaponConfigs {
       .get_loaded_ammo(ammo_type)
   }
 
-  /// Returns whether the firearm of `entity` has a second attack built in.
+  /// Returns whether the weapon of `entity` has a second attack built in.
   pub fn has_built_in_secondary(&self, entity: &EntityName) -> bool {
     self
       .weapons
@@ -207,7 +207,7 @@ impl WeaponConfigs {
     self.get_hud(config.hud.as_deref()?)
   }
 
-  /// Returns the hud of each attack that the firearm of `entity` may have, whatever is fitted in it. One that several
+  /// Returns the hud of each attack that the weapon of `entity` may have, whatever is fitted in it. One that several
   /// have is repeated.
   pub fn list_huds(&self, entity: &EntityName) -> impl Iterator<Item = &WeaponHudConfig> {
     self
@@ -219,7 +219,7 @@ impl WeaponConfigs {
       .filter_map(|config| self.find_hud(config))
   }
 
-  /// Returns the name of every sound the firearms may play. A sound named several times is repeated.
+  /// Returns the name of every sound the weapons may play. A sound named several times is repeated.
   pub fn list_sounds(&self) -> impl Iterator<Item = &str> {
     self
       .weapons

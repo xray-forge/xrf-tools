@@ -1,4 +1,4 @@
-/// Action of a firearm, for sounds, presentation and script callbacks.
+/// Action of a weapon, for sounds, presentation and script callbacks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WeaponEventKind {
   /// Weapon drawn (`sndShow`), or put away for `Hide` (`sndHide`).
@@ -35,4 +35,6 @@ pub enum WeaponEventKind {
   Close {
     is_empty: bool,
   },
+  /// Weapon readied for a throw, as a grenade whose pin is pulled (`sndCheckout`).
+  ThrowStart,
 }

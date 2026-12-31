@@ -120,6 +120,36 @@ fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() 
 }
 
 #[test]
+fn shows_how_many_are_left_to_throw_and_how_far_a_throw_is_charged() {
+  let config: GameCrosshairConfig = GameCrosshairConfig::default();
+  let weapon: GameWeaponModel = GameWeaponModel {
+    rounds: 0,
+    magazine_size: 0,
+    carried: 3,
+    ammo: Some(EntityName::new("grenade_f1")),
+    ..fixture_states::loaded_rifle(None)
+  };
+  let mut hand: GameHandFrame = fixture_states::drawn_rifle();
+  let hud: UiHud = GameHud::create(of_weapon(&hand, &weapon), &config, 1.0).expect("a HUD");
+
+  assert_eq!(hud.readout, ["3", "grenade_f1"]);
+  assert!(hud.bars.is_empty());
+
+  hand.throw_charge = Some(0.25);
+
+  let hud: UiHud = GameHud::create(of_weapon(&hand, &weapon), &config, 1.0).expect("a HUD");
+
+  assert_eq!(
+    hud
+      .bars
+      .iter()
+      .map(|bar| (bar.name.as_str(), bar.share))
+      .collect::<Vec<(&str, f32)>>(),
+    [("throw", 0.25)]
+  );
+}
+
+#[test]
 fn hides_the_crosshair_down_the_sights_and_shows_nothing_with_no_firearm_drawn() {
   let config: GameCrosshairConfig = GameCrosshairConfig::default();
   let mut aimed: GameHandFrame = fixture_states::drawn_rifle();

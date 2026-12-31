@@ -51,15 +51,15 @@ impl WeaponBallistics {
   pub const DEFAULT_CROSSHAIR_INERTION: f32 = 5.91;
 
   /// Creates the ballistics of a weapon from its bullet and dispersion definitions. One without bullets has zeros for
-  /// them.
-  pub fn of_definition(bullet: Option<&WeaponBullet>, dispersion: &WeaponDispersionDefinition) -> Self {
-    let ballistics: Self = Self {
+  /// them, and one without a dispersion adds none to its holder's.
+  pub fn of_definition(bullet: Option<&WeaponBullet>, dispersion: Option<&WeaponDispersionDefinition>) -> Self {
+    let ballistics: Self = dispersion.map_or_else(Self::default, |dispersion| Self {
       dispersion_base: dispersion.base.to_radians(),
       dispersion_condition_factor: dispersion.worn_factor,
       crosshair_inertion: dispersion.crosshair_time,
       holder_factors: dispersion.holder.clone(),
       ..Self::default()
-    };
+    });
 
     match bullet {
       Some(bullet) => Self {

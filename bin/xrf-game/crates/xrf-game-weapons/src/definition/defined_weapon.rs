@@ -2,7 +2,7 @@ use xrf_game_objects::EntityName;
 
 use crate::definition::weapon_definition::WeaponDefinition;
 
-/// Firearm definition with its ammo resolved.
+/// Weapon definition with its ammo resolved.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DefinedWeapon {
   pub definition: WeaponDefinition,

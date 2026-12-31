@@ -52,7 +52,11 @@ impl GamePlayerLayer {
           restores: frame.restores,
           held: frame.state.held,
           is_trigger_held: frame.state.hand.as_ref().is_some_and(|hand| hand.hand.is_working),
-          is_sights_held: frame.state.hand.as_ref().is_some_and(|hand| hand.hand.is_aiming),
+          is_sights_held: frame
+            .state
+            .hand
+            .as_ref()
+            .is_some_and(|hand| hand.hand.is_aiming || hand.hand.throw.is_some_and(|throw| throw.is_held)),
         }),
       sensitivity: context.settings.get().input.sensitivity,
       now: Instant::now(),

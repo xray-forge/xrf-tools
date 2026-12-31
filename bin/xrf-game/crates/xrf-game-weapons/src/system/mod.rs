@@ -12,4 +12,5 @@ pub(crate) mod weapons_motion;
 pub(crate) mod weapons_recoil;
 pub(crate) mod weapons_reload;
 pub(crate) mod weapons_sound;
+pub(crate) mod weapons_throw;
 pub(crate) mod weapons_transfer;

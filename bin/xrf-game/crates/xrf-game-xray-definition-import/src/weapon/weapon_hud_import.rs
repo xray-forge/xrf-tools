@@ -18,8 +18,8 @@ pub(crate) struct WeaponHudImport<'a> {
   /// Name of the section.
   name: &'a str,
   section: ConfigSection<'a>,
-  /// Class of the firearm it draws.
-  class: FirearmClass,
+  /// Class of the firearm it draws; `None` for a weapon that is thrown.
+  class: Option<FirearmClass>,
   look: WeaponHudLook,
   models: &'a HudModelMotions,
   hud: DefinitionWriter,
@@ -114,6 +114,19 @@ impl<'a> WeaponHudImport<'a> {
       ("shot", "anm_shots_g"),
       ("reload", "anm_reload_g"),
       ("switch_attack", "anm_switch_g"),
+    ],
+  )];
+
+  /// The same of a weapon that is thrown (`CMissile`).
+  const THROWN_MOTIONS: [(&'static str, &'static [(&'static str, &'static str)]); 1] = [(
+    "motions",
+    &[
+      ("draw", "anm_show"),
+      ("holster", "anm_hide"),
+      ("idle", "anm_idle"),
+      ("throw_start", "anm_throw_begin"),
+      ("throw_hold", "anm_throw_idle"),
+      ("throw", "anm_throw"),
     ],
   )];
 
@@ -282,8 +295,8 @@ impl<'a> WeaponHudImport<'a> {
       ("item.orientation", "item_orientation", true),
       ("rest_offset.position", "base_hud_offset_pos", false),
       ("rest_offset.rotation", "base_hud_offset_rot", false),
-      ("aim_offset.position", aim_position, true),
-      ("aim_offset.rotation", aim_rotation, true),
+      ("aim_offset.position", aim_position, self.look != WeaponHudLook::Thrown),
+      ("aim_offset.rotation", aim_rotation, self.look != WeaponHudLook::Thrown),
     ] {
       let widescreen: String = format!("{key}_16x9");
       let plain: Option<&str> = self.section.get(key);
@@ -310,10 +323,11 @@ impl<'a> WeaponHudImport<'a> {
   /// Writes each motion the game plays. A double barrel names one for every count of rounds, so those that are the same
   /// as with both barrels loaded are left out.
   fn write_motions(&mut self) {
-    let is_double_barrel: bool = self.class == FirearmClass::DoubleBarrel;
+    let is_double_barrel: bool = self.class == Some(FirearmClass::DoubleBarrel);
     let parts: &[(&str, &[(&str, &str)])] = match self.look {
       WeaponHudLook::WithLauncher => &Self::WITH_LAUNCHER_MOTIONS,
       WeaponHudLook::Launcher => &Self::LAUNCHER_MOTIONS,
+      WeaponHudLook::Thrown => &Self::THROWN_MOTIONS,
       WeaponHudLook::Bare if is_double_barrel => &Self::BARREL_MOTIONS,
       WeaponHudLook::Bare => &Self::MOTIONS,
     };

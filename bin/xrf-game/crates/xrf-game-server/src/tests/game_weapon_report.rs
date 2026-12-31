@@ -5,7 +5,8 @@ use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameHandFrame, GameWeaponModel};
 use xrf_game_weapons::{
-  ActiveSight, WeaponAction, WeaponAttack, WeaponLaunch, WeaponMotionPlay, WeaponSight, WeaponSightZoom, WeaponState,
+  ActiveSight, WeaponAction, WeaponAttack, WeaponHandThrow, WeaponLaunch, WeaponMotionPlay, WeaponSight,
+  WeaponSightZoom, WeaponState, WeaponThrow, WeaponThrowCharge,
 };
 
 use crate::read::inspect::game_inspect_modifier::GameInspectModifier;
@@ -54,6 +55,7 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
         is_drop_compensated: true,
       },
     )),
+    throw: None,
     is_suppressed: true,
     sight_entity: Some(EntityName::new("scope")),
     attributes: vec![
@@ -111,6 +113,7 @@ fn says_the_second_attack_that_the_firearm_is_in() {
       weapon: fixture_states::loaded_rifle(None),
       recoil: (0.0, 0.0),
       launch: None,
+      throw: None,
       is_suppressed: false,
       sight_entity: None,
       attributes: Vec::new(),
@@ -140,6 +143,7 @@ fn says_no_motion_or_ammo_and_leaves_out_a_fire_mode_that_no_definition_tells() 
     },
     recoil: (0.0, 0.0),
     launch: None,
+    throw: None,
     is_suppressed: false,
     sight_entity: None,
     attributes: Vec::new(),
@@ -155,4 +159,49 @@ fn says_no_motion_or_ammo_and_leaves_out_a_fire_mode_that_no_definition_tells() 
       "dispersion 0.00 degrees"
     ]
   );
+}
+
+#[test]
+fn says_how_a_thrown_weapon_is_thrown_and_the_throw_it_is_in() {
+  let mut hand: GameHandFrame = fixture_states::drawn_rifle();
+  let describe = |hand: &GameHandFrame| -> Vec<String> {
+    GameWeaponReport {
+      hand: hand.clone(),
+      weapon: fixture_states::loaded_rifle(None),
+      recoil: (0.0, 0.0),
+      launch: None,
+      throw: Some(WeaponThrow {
+        speed: 25.0,
+        charge: Some(WeaponThrowCharge {
+          start_speed: 10.0,
+          full_speed: 30.0,
+          time: 1.0,
+        }),
+        is_unlimited: false,
+      }),
+      is_suppressed: false,
+      sight_entity: None,
+      attributes: Vec::new(),
+    }
+    .describe()
+  };
+
+  assert_eq!(
+    describe(&hand)[2..4],
+    ["carried 90", "throws at 25 m/s, held back at 10 to 30 m/s in 1 s"]
+  );
+
+  hand.hand.throw = Some(WeaponHandThrow {
+    speed: 17.5,
+    is_held: true,
+    has_left: false,
+  });
+  assert_eq!(describe(&hand)[3], "readied to leave at 17.5 m/s, held back");
+
+  hand.hand.throw = Some(WeaponHandThrow {
+    speed: 17.5,
+    is_held: false,
+    has_left: true,
+  });
+  assert_eq!(describe(&hand)[3], "thrown at 17.5 m/s");
 }

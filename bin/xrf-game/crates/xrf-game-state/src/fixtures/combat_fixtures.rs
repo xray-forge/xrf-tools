@@ -208,6 +208,13 @@ pub(crate) fn read_weapon_configs(definitions: &str) -> WeaponConfigs {
     (String::from("hand_idle"), motion(2.0, false)),
     (String::from("hand_shoot"), motion(0.1, true)),
     (String::from("hand_reload"), motion(1.0, true)),
+    (
+      String::from("hand_throw"),
+      HandsMotion {
+        marks: vec![(String::from("throw"), 0.2)],
+        ..motion(0.5, true)
+      },
+    ),
   ]);
 
   WeaponConfigs::read(

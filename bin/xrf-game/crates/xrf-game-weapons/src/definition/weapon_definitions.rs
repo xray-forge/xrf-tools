@@ -12,8 +12,9 @@ use crate::definition::weapon_definition::WeaponDefinition;
 use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
 use crate::definition::weapon_hud_definition::WeaponHudDefinition;
 use crate::definition::weapon_sight::WeaponSight;
+use crate::definition::weapon_throw::WeaponThrow;
 
-/// Firearms, rounds, attachments and huds of a game. Huds and second attacks are found by name, the others by entity.
+/// Weapons, rounds, attachments and huds of a game. Huds and second attacks are found by name, the others by entity.
 #[derive(Clone, Debug, Default)]
 pub struct WeaponDefinitions {
   weapons: BTreeMap<EntityName, DefinedWeapon>,
@@ -30,9 +31,11 @@ impl WeaponDefinitions {
   ///
   /// `is_projectile` returns whether an entity flies when it is launched.
   ///
-  /// Reports a failure for each weapon that takes no ammo or an entity without rounds, lacks what one of its rounds
-  /// needs to leave, has no fire mode, or closes after one round though it is filled at once, for each round whose
-  /// projectile does not fly, for each weapon of an entity without a hud, and for each second attack that has another.
+  /// Reports a failure for each weapon that neither takes ammo nor is thrown, or does both. One that takes ammo fails
+  /// without what a shot needs, or with an entity without rounds, no fire mode, or an end of its reload that does not
+  /// apply. One that is thrown fails where its entity does not fly. A failure is reported too for each round whose
+  /// projectile does not fly, for each weapon of an entity without a hud, and for each second attack that has another
+  /// or is thrown.
   pub fn read(
     loader: &mut DefinitionLoader,
     weapon_references: &EntityReferences<WeaponDefinitionKind>,
@@ -46,8 +49,25 @@ impl WeaponDefinitions {
     let ammo: BTreeMap<EntityName, AmmoDefinition> = ammo_references.key_by_entity(&named_ammo);
 
     for (name, weapon) in &weapons {
+      if let Some(throw) = &weapon.throw {
+        Self::check_throw(loader, name, weapon, throw);
+
+        continue;
+      }
+
       if weapon.ammo.is_empty() {
-        loader.push_failure::<WeaponDefinition>(name, "ammo", "is missing, so it has nothing to fire");
+        loader.push_failure::<WeaponDefinition>(
+          name,
+          "ammo",
+          "is missing, so it has nothing to fire, and it has no `throw`",
+        );
+      } else {
+        for field in Self::list_shot_fields(weapon)
+          .into_iter()
+          .filter_map(|(field, is_given)| (!is_given).then_some(field))
+        {
+          loader.push_failure::<WeaponDefinition>(name, field, "is missing, and the weapon takes ammo");
+        }
       }
 
       for reference in &weapon.ammo {
@@ -60,7 +80,7 @@ impl WeaponDefinitions {
 
       Self::check_delivery(loader, name, weapon, &ammo);
 
-      if weapon.fire.modes.is_empty() {
+      if weapon.fire.as_ref().is_some_and(|fire| fire.modes.is_empty()) {
         loader.push_failure::<WeaponDefinition>(
           name,
           "fire.modes",
@@ -115,6 +135,12 @@ impl WeaponDefinitions {
       }
     }
 
+    for (entity, name) in weapon_references.iter() {
+      if weapons.get(name).is_some_and(|weapon| weapon.throw.is_some()) && !is_projectile(entity) {
+        loader.push_failure::<WeaponDefinition>(name, "throw", format!("is of '{entity}', an entity that never flies"));
+      }
+    }
+
     weapon_references.check_used_beside(loader, &weapons, &secondaries);
     ammo_references.check_used(loader, &named_ammo);
     attachment_references.check_used(loader, &attachments);
@@ -148,8 +174,49 @@ impl WeaponDefinitions {
     }
   }
 
+  /// Lists the fields that a weapon needs to fire ammo, with whether `weapon` gives each.
+  fn list_shot_fields(weapon: &WeaponDefinition) -> [(&'static str, bool); 6] {
+    [
+      ("magazine_size", weapon.magazine_size.is_some()),
+      ("fire", weapon.fire.is_some()),
+      ("dispersion", weapon.dispersion.is_some()),
+      ("recoil", weapon.recoil.is_some()),
+      ("misfire", weapon.misfire.is_some()),
+      ("wear", weapon.wear.is_some()),
+    ]
+  }
+
+  /// Reports a failure for each field that the `weapon` named `name` gives and that does nothing for one thrown by
+  /// `throw`, and for a throw that gains no speed as it is held.
+  fn check_throw(loader: &mut DefinitionLoader, name: &str, weapon: &WeaponDefinition, throw: &WeaponThrow) {
+    let others: [(&str, bool); 4] = [
+      ("ammo", !weapon.ammo.is_empty()),
+      ("bullet", weapon.bullet.is_some()),
+      ("launch", weapon.launch.is_some()),
+      ("secondary", weapon.secondary.is_some()),
+    ];
+
+    for field in Self::list_shot_fields(weapon)
+      .into_iter()
+      .chain(others)
+      .filter_map(|(field, is_given)| is_given.then_some(field))
+    {
+      loader.push_failure::<WeaponDefinition>(name, field, "is for a weapon that takes ammo, and this one is thrown");
+    }
+
+    if let Some(charge) = throw.charge
+      && charge.full_speed <= charge.start_speed
+    {
+      loader.push_failure::<WeaponDefinition>(
+        name,
+        "throw.charge.full_speed",
+        format!("is not above the start speed, {}", charge.start_speed),
+      );
+    }
+  }
+
   /// Returns the names of the second attacks of `weapons` and `attachments`. Reports a failure for each that has a
-  /// second attack of its own.
+  /// second attack of its own, or is thrown.
   fn check_secondaries<'a>(
     loader: &mut DefinitionLoader,
     weapons: &'a BTreeMap<String, WeaponDefinition>,
@@ -170,6 +237,10 @@ impl WeaponDefinitions {
           "secondary",
           "is on a weapon that is a second attack itself, so nobody would reach it",
         );
+      }
+
+      if weapons.get(*name).is_some_and(|weapon| weapon.throw.is_some()) {
+        loader.push_failure::<WeaponDefinition>(name, "throw", "is of a second attack, which stays on its weapon");
       }
     }
 
@@ -226,7 +297,7 @@ impl WeaponDefinitions {
     }
   }
 
-  /// Returns the firearm of `entity`, or `None` for an entity that is no supported firearm.
+  /// Returns the weapon of `entity`, or `None` for an entity that is none.
   pub fn get(&self, entity: &EntityName) -> Option<&DefinedWeapon> {
     self.weapons.get(entity)
   }
@@ -236,7 +307,7 @@ impl WeaponDefinitions {
     self.secondaries.get(reference.get_name())
   }
 
-  /// Returns every firearm by entity.
+  /// Returns every weapon by entity.
   pub const fn get_weapons(&self) -> &BTreeMap<EntityName, DefinedWeapon> {
     &self.weapons
   }

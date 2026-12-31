@@ -17,15 +17,25 @@ impl Weapons<'_> {
   /// Matches the drawn weapon to the item in the holder's hand.
   ///
   /// A weapon no longer in hand hides first, as X-Ray's `CInventory::Activate` waits for the old item. A weapon the
-  /// holder no longer holds itself, as one put into its bag, is removed at once. Then the firearm in hand is shown, in
-  /// the attack it was last in.
+  /// holder no longer holds itself, as one put into its bag, is removed at once. One that is being thrown is let go
+  /// first. Then the weapon in hand is shown, in the attack it was last in.
   pub(crate) fn sync_hand(&mut self, context: &mut HolderContext<'_>) {
     let target: Option<ObjectId> = context
       .inventory
       .get_active_item(context.objects, context.holder)
-      .filter(|item| self.is_firearm(context.objects, *item));
+      .filter(|item| self.is_weapon(context.objects, *item));
 
-    if let Some(mut hand) = self.hand.take() {
+    if let Some(mut hand) = self.hand.take()
+      && !self.drop_readied(&mut hand, context)
+    {
+      let is_held: bool = context.objects.get_parent(hand.item) == Some(context.holder);
+
+      if hand.has_thrown() || (hand.state == WeaponState::Throw && is_held) {
+        self.hand = Some(hand);
+
+        return;
+      }
+
       if Some(hand.item) == target {
         self.sync_attack(&mut hand, context);
         self.hand = Some(hand);
@@ -33,7 +43,7 @@ impl Weapons<'_> {
         return;
       }
 
-      if context.objects.get_parent(hand.item) == Some(context.holder) {
+      if is_held {
         if hand.state != WeaponState::Hiding {
           self.switch_state(&mut hand, WeaponState::Hiding, context);
         }
@@ -78,7 +88,13 @@ impl Weapons<'_> {
       WeaponState::Showing | WeaponState::Hiding | WeaponState::Reload | WeaponState::Idle => {
         hand.shot_timer = (hand.shot_timer - delta).max(0.0);
       }
-      WeaponState::SwitchMode | WeaponState::SwitchAttack | WeaponState::AimStart | WeaponState::AimEnd => {}
+      WeaponState::ThrowHold => self.charge_throw(&mut hand, delta, context),
+      WeaponState::SwitchMode
+      | WeaponState::SwitchAttack
+      | WeaponState::AimStart
+      | WeaponState::AimEnd
+      | WeaponState::ThrowStart
+      | WeaponState::Throw => {}
     }
 
     self.hand = Some(hand);
@@ -94,28 +110,35 @@ impl Weapons<'_> {
     self.hand = Some(hand);
   }
 
-  /// Returns whether `item` is a supported firearm with a registry row.
-  fn is_firearm(&self, objects: &ObjectRegistry, item: ObjectId) -> bool {
-    objects.get_weapons().get(item).is_some()
-      && objects
-        .get_records()
-        .get(item)
-        .is_some_and(|record| self.get_configs().get(&record.entity).is_some())
+  /// Returns whether `item` is a weapon, with a magazine in the registry unless it is thrown.
+  fn is_weapon(&self, objects: &ObjectRegistry, item: ObjectId) -> bool {
+    objects
+      .get_entity(item)
+      .and_then(|entity| self.get_configs().get(entity))
+      .is_some_and(|config| config.throw.is_some() || objects.get_weapons().get(item).is_some())
   }
 
-  /// Handles the reload mark and the end of the current motion, and returns whether the weapon stays drawn. The mark
-  /// reloads once. The end goes to the state the motion was played as.
+  /// Handles the mark and the end of the current motion, and returns whether the weapon stays drawn. The mark reloads
+  /// or throws once. The end goes to the state the motion was played as. Hiding and the stages of a throw end at once
+  /// without a motion.
   fn update_motion(&mut self, hand: &mut WeaponHand, context: &mut HolderContext<'_>) -> bool {
     let now: u64 = self.now;
     let Some(motion) = hand.motion.as_mut() else {
-      return true;
+      return match hand.state {
+        state @ (WeaponState::Hiding | WeaponState::ThrowStart | WeaponState::Throw) => {
+          self.on_motion_end(hand, state, context)
+        }
+        _ => true,
+      };
     };
 
     if motion.mark.is_some_and(|mark| now >= mark) {
       motion.mark = None;
 
-      if motion.state == WeaponState::Reload {
-        self.on_reload_mark(hand, context);
+      match motion.state {
+        WeaponState::Reload => self.on_reload_mark(hand, context),
+        WeaponState::Throw => self.release_throw(hand, context),
+        _ => {}
       }
     }
 
@@ -172,6 +195,14 @@ impl Weapons<'_> {
         self.turn_fire_mode(hand, config);
         self.switch_state(hand, WeaponState::Idle, context);
       }
+      WeaponState::ThrowStart => self.on_throw_ready(hand, context),
+      WeaponState::ThrowHold => self.enter_throw(hand, config, context),
+      // The hand is empty then, and draws what it holds next: the same weapon, the next one of its slot or none.
+      WeaponState::Throw => {
+        self.release_throw(hand, context);
+
+        return false;
+      }
     }
 
     true
@@ -205,12 +236,14 @@ impl Weapons<'_> {
         self.recoil = None;
         self.lower_sights(hand, config, context);
         hand.is_working = false;
+        Self::take_back_throw(hand);
         self.emit(hand, WeaponEventKind::Hide, context);
         self.play_hide(hand, config, context);
         hand.is_pending = true;
       }
       WeaponState::Hiding | WeaponState::SwitchMode | WeaponState::SwitchAttack => {}
       WeaponState::AimStart | WeaponState::AimEnd => self.play_aim_edge(hand, config, context),
+      WeaponState::ThrowStart | WeaponState::ThrowHold | WeaponState::Throw => self.enter_throw(hand, config, context),
     }
   }
 

@@ -347,7 +347,7 @@ impl PlacementDefinitions {
     if let Some(rounds) = *rounds
       && let Some(most) = item
         .and_then(|item| item.box_size)
-        .or_else(|| weapon.map(|weapon| weapon.definition.magazine_size))
+        .or_else(|| weapon.and_then(|weapon| weapon.definition.magazine_size))
       && rounds > most
     {
       loader.push_failure::<PlacementDefinition>(

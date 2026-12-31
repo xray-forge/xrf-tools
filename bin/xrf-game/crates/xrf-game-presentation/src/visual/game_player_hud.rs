@@ -27,7 +27,7 @@ use crate::visual::game_hud_offset::GameHudOffset;
 use crate::visual::game_item_look::GameItemLook;
 use crate::visual::game_muzzle::GameMuzzle;
 
-/// First-person hands and their firearm, as X-Ray's `player_hud` draws them.
+/// First-person hands and their weapon, as X-Ray's `player_hud` draws them.
 ///
 /// The hands stand before the eye at the weapon's HUD placement, moved while aiming (`CWeapon::UpdateHudAdditional`).
 /// The weapon hangs from an anchor bone of the hands and shows only what is fitted to it
@@ -263,7 +263,7 @@ impl GamePlayerHud {
     }
   }
 
-  /// Returns the firearm `frame` draws with its config and HUD, or `None` without a weapon or hands.
+  /// Returns the weapon `frame` draws with its config and HUD, or `None` without a weapon or hands.
   pub(crate) fn find_drawn<'a>(
     &'a self,
     frame: &'a GameFrame,
@@ -276,7 +276,7 @@ impl GamePlayerHud {
     Some((hand, config, self.weapons.find_hud(config)?))
   }
 
-  /// Returns the vertical field of view of the first-person lens in degrees, while `frame` draws a firearm.
+  /// Returns the vertical field of view of the first-person lens in degrees, while `frame` draws a weapon.
   pub(crate) fn get_field_of_view(&self, frame: &GameFrame) -> Option<f32> {
     self.find_drawn(frame).map(|(_, config, _)| config.hud_field_of_view)
   }

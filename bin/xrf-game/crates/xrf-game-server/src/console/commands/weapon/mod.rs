@@ -1,4 +1,4 @@
-//! Console commands for firearms: the `weapon` group and `attack`.
+//! Console commands for weapons: the `weapon` group and `attack`.
 
 pub(crate) mod game_attack_command;
 pub(crate) mod game_weapon_aim_command;

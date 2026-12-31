@@ -28,7 +28,7 @@ fn refuses_a_mode_of_no_shots_and_a_burst_of_one() {
 fn refuses_a_weapon_with_no_ammo_and_ammo_that_is_undeclared_or_no_ammo() {
   assert_eq!(
     change("ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap\n", ""),
-    ["weapons.ltx:1: failure: [weapon.wpn_ak74] ammo: is missing, so it has nothing to fire"]
+    ["weapons.ltx:1: failure: [weapon.wpn_ak74] ammo: is missing, so it has nothing to fire, and it has no `throw`"]
   );
   assert_eq!(
     change("ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap", "ammo = ammo_5_45x39_fmg"),
@@ -126,5 +126,47 @@ fn refuses_a_weapon_of_an_entity_without_a_hud_and_a_second_attack_with_another(
       "[weapon.underbarrel] secondary: is on a weapon that is a second attack itself, so nobody would reach it"
     ),
     "{failures:?}"
+  );
+}
+
+#[test]
+fn refuses_a_weapon_that_fires_without_what_a_shot_needs() {
+  assert_eq!(
+    change("magazine_size = 30\n", ""),
+    ["weapons.ltx:1: failure: [weapon.wpn_ak74] magazine_size: is missing, and the weapon takes ammo"]
+  );
+  assert_eq!(
+    change("wear.first_shot = 0.001\n", ""),
+    ["weapons.ltx:1: failure: [weapon.wpn_ak74] wear: is missing, and the weapon takes ammo"]
+  );
+}
+
+#[test]
+fn refuses_a_throw_beside_a_magazine_one_that_gains_no_speed_and_one_of_what_never_flies() {
+  let list = |from: &str, to: &str| -> Vec<String> {
+    change(from, to)
+      .into_iter()
+      .map(|failure| String::from(failure.split_once("failure: ").expect("a failure").1))
+      .collect()
+  };
+
+  assert_eq!(
+    list("throw.speed = 25\n", "throw.speed = 25\nmagazine_size = 5\n"),
+    ["[weapon.grenade_f1] magazine_size: is for a weapon that takes ammo, and this one is thrown"]
+  );
+  assert_eq!(
+    list("throw.charge.full_speed = 30", "throw.charge.full_speed = 10"),
+    ["[weapon.grenade_f1] throw.charge.full_speed: is not above the start speed, 10"]
+  );
+  assert_eq!(
+    list("secondary = underbarrel\n", "secondary = grenade_f1\n"),
+    ["[weapon.grenade_f1] throw: is of a second attack, which stays on its weapon"]
+  );
+  assert_eq!(
+    list(
+      "[weapon.bolt]\n",
+      "[weapon.vog]\nhud = bolt_hud\nthrow.speed = 5\n\n[weapon.wpn_none]\n"
+    ),
+    ["[weapon.wpn_none] throw: is of 'wpn_none', an entity that never flies"]
   );
 }

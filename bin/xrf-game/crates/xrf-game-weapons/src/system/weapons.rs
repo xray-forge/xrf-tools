@@ -19,7 +19,8 @@ use crate::state::weapon_stores::WeaponStores;
 use crate::system::holder_context::HolderContext;
 use crate::system::weapons_context::WeaponsContext;
 
-/// Firearm rules for one holder in a step, as X-Ray's `CWeaponMagazined`, `CWeaponShotgun` and `CWeaponBM16`.
+/// Weapon rules for one holder in a step, as X-Ray's `CWeaponMagazined`, `CWeaponShotgun`, `CWeaponBM16` and
+/// `CMissile`.
 ///
 /// The weapon in the holder's hand shows, idles, fires, reloads, jams, switches fire modes, aims and hides. The hud
 /// motions time each state. [`Self::step`] lends each holder's row to this view in id order, and stamps the row only if

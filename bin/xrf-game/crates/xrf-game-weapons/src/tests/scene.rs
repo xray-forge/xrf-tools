@@ -25,7 +25,7 @@ use crate::state::weapon_stores::WeaponStores;
 use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons::Weapons;
 use crate::system::weapons_context::WeaponsContext;
-use crate::tests::fixtures::{AP, BUCK, FMJ, GROZA, LAUNCHER, PUMP, RIFLE, ROUND, SHOTGUN, configs};
+use crate::tests::fixtures::{AP, BOLT, BUCK, F1, FMJ, GROZA, LAUNCHER, PUMP, RIFLE, ROUND, SHOTGUN, configs};
 use crate::tests::scene_inventory::SceneInventory;
 
 pub(crate) struct Scene {
@@ -121,6 +121,14 @@ impl Scene {
         .expect("given");
     }
 
+    if [F1, BOLT].contains(&entity) {
+      let throwable: ObjectId = Self::create(&mut self.objects, entity);
+
+      self.objects.transfer(throwable, Some(owner), 0);
+
+      return throwable;
+    }
+
     assert!(
       [RIFLE, PUMP, SHOTGUN, LAUNCHER, GROZA].contains(&entity),
       "the scene gives no '{entity}'"
@@ -210,6 +218,13 @@ impl Scene {
         yaw: after.yaw - before.yaw,
       });
     }
+  }
+
+  /// Forgets what was released since the last call, as the game does at the end of a tick.
+  pub(crate) fn forget_released(&mut self) {
+    let lifecycle: ObjectLifecycle = self.objects.take_lifecycle();
+
+    self.stores.forget(&lifecycle, self.time.tick);
   }
 
   /// Settles what changed holder since the last call, as the game does at the end of a tick.

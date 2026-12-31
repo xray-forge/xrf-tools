@@ -61,7 +61,7 @@ impl<'a> Weapons<'a> {
     )
   }
 
-  /// Returns the values of the attack that the weapon in `hand` is in, or `None` for no supported firearm.
+  /// Returns the values of the attack that the weapon in `hand` is in, or `None` for no weapon.
   pub(crate) fn find_config(&self, hand: &WeaponHand, context: &HolderContext<'_>) -> Option<&'a WeaponConfig> {
     self.share_configs().find(&self.get_hand_key(hand, context))
   }

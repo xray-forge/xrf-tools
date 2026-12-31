@@ -14,7 +14,7 @@ pub enum GameControl {
   Input(MovementInput),
   /// Absolute heading presentation turned the view to; movement follows it but never turns the view.
   Face(MovementHeading),
-  /// Fires, aims, reloads or changes the mode of the firearm in hand.
+  /// Fires, aims, reloads or changes the mode of the weapon in hand, or throws it.
   Weapon(WeaponCommand),
   /// Takes, puts, moves, drops, uses or equips an item.
   Inventory(InventoryCommand),

@@ -21,8 +21,8 @@ use xrf_game_objects::{
 use xrf_game_script::{LogicTimers, LogicTrace, ScriptCallbacks};
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
 use xrf_game_weapons::{
-  ActiveSight, AmmoDefinition, WeaponConfig, WeaponConfigKey, WeaponConfigs, WeaponHand, WeaponHolder, WeaponState,
-  Weapons,
+  ActiveSight, AmmoDefinition, WeaponConfig, WeaponConfigKey, WeaponConfigs, WeaponHand, WeaponHandThrow, WeaponHolder,
+  WeaponState, WeaponThrowCharge, Weapons,
 };
 use xrf_game_world::GameWorld;
 use xrf_job::parallel::ThreadPool;
@@ -472,7 +472,7 @@ impl GameState {
     self.static_data.damage_types.get_names().find(reference.get_name())
   }
 
-  /// Returns the player's drawn firearm for a frame, with the weapons system's clock and the player's dispersion;
+  /// Returns the player's drawn weapon for a frame, with the weapons system's clock and the player's dispersion;
   /// `None` without one.
   pub fn get_hand_frame(&self) -> Option<GameHandFrame> {
     let holder: &WeaponHolder = self.world.stores.weapons.holders.get(self.world.player)?;
@@ -486,6 +486,7 @@ impl GameState {
       now: self.world.stores.weapons.now,
       dispersion: holder.dispersion.current,
       sight: self.find_sight(hand, &config),
+      throw_charge: self.find_throw_charge(hand, &config),
       config,
     })
   }
@@ -510,6 +511,14 @@ impl GameState {
     self
       .get_inventory()
       .find_appearance_loading(&self.world.objects, hand.item, loading)
+  }
+
+  /// Returns the charge, from 0 to 1, of the throw that `hand` holds back; `None` when it holds none.
+  fn find_throw_charge(&self, hand: &WeaponHand, key: &WeaponConfigKey) -> Option<f32> {
+    let throw: WeaponHandThrow = hand.throw.filter(|throw| throw.is_held)?;
+    let charge: WeaponThrowCharge = self.static_data.weapons.find(key)?.throw?.charge?;
+
+    Some(charge.get_share(throw.speed))
   }
 
   /// Returns the sight of the firearm in `hand`, in the attack of `key`; `None` for one that has none.

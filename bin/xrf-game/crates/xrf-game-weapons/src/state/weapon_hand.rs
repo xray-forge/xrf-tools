@@ -2,15 +2,17 @@ use xrf_game_objects::{EntityName, ObjectId, ObjectMagazine};
 use xrf_game_serialization::StateSerialize;
 
 use crate::state::weapon_attack::WeaponAttack;
+use crate::state::weapon_hand_throw::WeaponHandThrow;
 use crate::state::weapon_motion_play::WeaponMotionPlay;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
 use crate::state::weapon_state::WeaponState;
 use crate::state::weapon_zoom::WeaponZoom;
 
-/// Firearm a holder has drawn and its current action, as X-Ray's `CWeaponMagazined` and `CWeaponShotgun` keep it
-/// between frames.
+/// Weapon a holder has drawn and its current action, as X-Ray's `CWeaponMagazined`, `CWeaponShotgun` and `CMissile`
+/// keep it between frames.
 #[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct WeaponHand {
+  /// Weapon in hand. One that was thrown and is used up is no object any more.
   #[state(required)]
   pub item: ObjectId,
   /// Entity of the weapon, which names its config.
@@ -45,6 +47,8 @@ pub struct WeaponHand {
   pub was_empty: bool,
   /// Whether the pending mode switch goes forward (`m_nextFireMode`).
   pub is_next_mode: bool,
+  /// Throw that the weapon is in; `None` for one that is not being thrown.
+  pub throw: Option<WeaponHandThrow>,
 }
 
 impl WeaponHand {
@@ -69,7 +73,18 @@ impl WeaponHand {
       reload_stage: WeaponReloadStage::Open,
       was_empty: false,
       is_next_mode: false,
+      throw: None,
     }
+  }
+
+  /// Returns whether the weapon has left the hand, whose motion still plays to its end.
+  pub fn has_thrown(&self) -> bool {
+    self.throw.is_some_and(|throw| throw.has_left)
+  }
+
+  /// Returns whether the weapon is readied for a throw and still in the hand.
+  pub(crate) fn is_readied(&self) -> bool {
+    self.throw.is_some_and(|throw| !throw.has_left)
   }
 
   /// Returns the magazine that the attack fires from.

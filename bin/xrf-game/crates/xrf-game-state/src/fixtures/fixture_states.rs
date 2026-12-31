@@ -278,6 +278,7 @@ pub fn drawn_rifle() -> GameHandFrame {
     now: 0,
     dispersion: 0.0,
     sight: None,
+    throw_charge: None,
   }
 }
 

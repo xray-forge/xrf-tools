@@ -6,11 +6,11 @@ use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_recoil::WeaponRecoil;
 use crate::system::weapon_shooter::WeaponShooter;
 
-/// Creature that holds firearms: its drawn firearm, dispersion, view direction, recoil and movement. The player is one
+/// Creature that holds weapons: its drawn weapon, dispersion, view direction, recoil and movement. The player is one
 /// holder among others.
 #[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub struct WeaponHolder {
-  /// Drawn firearm. `None` for empty hands, for another item in hand, and between the hide of one weapon and the show
+  /// Drawn weapon. `None` for empty hands, for another item in hand, and between the hide of one weapon and the show
   /// of the next.
   pub hand: Option<WeaponHand>,
   /// Crosshair's eased dispersion and the holder's own share, in radians.

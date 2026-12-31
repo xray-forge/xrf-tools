@@ -146,6 +146,8 @@ damage_type = cut
   assert_eq!(
     import.notes.iter().map(ToString::to_string).collect::<Vec<String>>(),
     [
+      "[grenade_f1] hud: names no hud section, so nobody holds it",
+      "[grenade_smoke] hud: names no hud section, so nobody holds it",
       "[gas.tank] fragment_speed: is not above 0, so it throws no fragments",
       "[gas.tank] light_color: has no whole colour, or no range and time above 0 beside it, so its explosion gives no \
        light",

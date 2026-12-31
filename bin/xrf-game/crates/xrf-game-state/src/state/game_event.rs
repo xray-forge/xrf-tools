@@ -14,7 +14,7 @@ pub enum GameEvent {
   Search(HolderSearch),
   /// Step, jump or landing of a mover.
   Movement(MoverEvent),
-  /// Firearm event of a holder: drawn, fired, jammed, reloaded, mode switched.
+  /// Weapon event of a holder: drawn, fired, jammed, reloaded, mode switched, readied for a throw.
   Weapon(WeaponEvent),
   /// Round fired by a holder's firearm; ballistics simulates its bullets.
   Shot(Shot),

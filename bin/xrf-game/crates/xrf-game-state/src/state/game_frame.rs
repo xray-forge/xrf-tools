@@ -65,7 +65,7 @@ pub struct GameFrame {
   pub graph_level: Option<LevelId>,
   /// Player object, controlled by presentation's keys and windows.
   pub player: ObjectId,
-  /// Drawn firearm with its motion and dispersion; `None` with empty hands or another item in them.
+  /// Drawn weapon with its motion and dispersion; `None` with empty hands or another item in them.
   pub hand: Option<GameHandFrame>,
 }
 

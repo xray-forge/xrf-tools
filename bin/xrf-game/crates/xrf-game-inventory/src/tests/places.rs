@@ -663,6 +663,42 @@ fn a_slot_is_refilled_as_its_item_is_used_up() {
 }
 
 #[test]
+fn an_item_used_up_in_hand_is_followed_by_the_next_of_its_slot_then_by_what_was_held_before() {
+  let mut inventory: TestInventory = refilled();
+  let (mut registry, owner, items) = hold(&mut inventory, &[RIFLE, BOLT, BOLT]);
+
+  assert_eq!(inventory.get().get_active_item(&registry, owner), Some(items[0]));
+  inventory
+    .edit()
+    .activate(&registry, owner, &[slot(BOLT_SLOT)])
+    .expect("taken in hand");
+
+  let get_held =
+    |inventory: &TestInventory, registry: &ObjectRegistry| inventory.get().get_active_item(registry, owner);
+
+  assert_eq!(get_held(&inventory, &registry), Some(items[1]));
+  inventory.edit().use_up(&mut registry, items[1]);
+  assert_eq!(get_held(&inventory, &registry), Some(items[2]), "the next bolt");
+  inventory.edit().use_up(&mut registry, items[2]);
+  assert_eq!(get_held(&inventory, &registry), Some(items[0]), "the rifle held before");
+  assert_eq!(registry.get_children(owner), [items[0]]);
+}
+
+#[test]
+fn an_item_used_up_brings_back_what_was_put_away_last_though_the_hand_was_empty_between() {
+  let mut inventory: TestInventory = refilled();
+  let (mut registry, owner, items) = hold(&mut inventory, &[RIFLE, BOLT]);
+
+  for slots in [&[slot(BOLT_SLOT)][..], &[slot(PRIMARY_SLOT)], &[], &[slot(BOLT_SLOT)]] {
+    inventory.edit().activate(&registry, owner, slots).expect("activated");
+  }
+
+  assert_eq!(inventory.get().get_active_item(&registry, owner), Some(items[1]));
+  inventory.edit().use_up(&mut registry, items[1]);
+  assert_eq!(inventory.get().get_active_item(&registry, owner), Some(items[0]));
+}
+
+#[test]
 fn a_slot_is_not_refilled_as_its_item_is_moved_away_nor_when_its_owner_is_dead() {
   let mut inventory: TestInventory = refilled();
   let (mut registry, owner, items) = hold_by(stalker, &mut inventory, &[BOLT, BOLT, BOLT]);

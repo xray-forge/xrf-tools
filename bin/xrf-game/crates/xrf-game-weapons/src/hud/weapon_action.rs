@@ -48,6 +48,15 @@ pub enum WeaponAction {
   /// Switching to the attack that the hud is for.
   #[state(tag = 15)]
   SwitchAttack,
+  /// Readying the weapon for a throw.
+  #[state(tag = 16)]
+  ThrowStart,
+  /// Holding the throw back.
+  #[state(tag = 17)]
+  ThrowHold,
+  /// Throwing the weapon.
+  #[state(tag = 18)]
+  Throw,
 }
 
 impl WeaponAction {
@@ -70,6 +79,9 @@ impl WeaponAction {
       Self::AddCartridge => "add_cartridge",
       Self::Close => "close",
       Self::SwitchAttack => "switch_attack",
+      Self::ThrowStart => "throw_start",
+      Self::ThrowHold => "throw_hold",
+      Self::Throw => "throw",
     }
   }
 }

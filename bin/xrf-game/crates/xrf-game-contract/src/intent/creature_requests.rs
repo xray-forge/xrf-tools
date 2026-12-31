@@ -12,7 +12,7 @@ pub struct CreatureRequests {
   /// Presses of the use key, each acting on what the creature looks at after the press before it. The count stops at
   /// 255, and further presses are lost.
   pub use_presses: u8,
-  /// Commands to the firearm in hand, in the order given.
+  /// Commands to the weapon in hand, in the order given.
   pub weapon: Vec<WeaponCommand>,
   /// Item it holds to take in hand, moved to a slot first when it is in none.
   pub equip: Option<ObjectId>,

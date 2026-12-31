@@ -613,6 +613,24 @@ impl<'a> InventoryMut<'a> {
     registry.release(item);
   }
 
+  /// Releases `item` as [`Self::release_item`] does, once its owner used it up in hand. An owner whose hand is empty
+  /// then takes in it what it held before, as after its last grenade.
+  pub fn use_up(&mut self, registry: &mut ObjectRegistry, item: ObjectId) {
+    let read: Inventory<'_> = self.get();
+    let owner: Option<ObjectId> = registry
+      .get_parent(item)
+      .filter(|owner| registry.is_alive(*owner) && read.get_active_item(registry, *owner) == Some(item));
+
+    self.release_item(registry, item);
+
+    if let Some(owner) = owner
+      && let Some(former) = self.stores.previous.get(owner).copied()
+      && self.get().get_slot_item(registry, owner, former).is_some()
+    {
+      self.take_in_hand(owner, former);
+    }
+  }
+
   /// Takes in hand the item of the next of `slots` that holds one it can take in hand (`is_drawn`), after the slot in
   /// hand. The item of one of them is put away when no other does (`CInventory::ActiveWeapon`), and any item in hand
   /// when `slots` is empty. Returns the slot in hand afterwards.
@@ -646,7 +664,9 @@ impl<'a> InventoryMut<'a> {
     match next {
       Some(next) => self.set_active(owner, next),
       None if slots.is_empty() || held.is_some() => {
-        self.stores.active.remove(owner);
+        if let Some(former) = self.stores.active.remove(owner) {
+          self.stores.previous.insert(owner, former, self.tick);
+        }
       }
       None => return Err(InventoryRefusal::CannotActivate),
     }
@@ -899,7 +919,11 @@ impl<'a> InventoryMut<'a> {
   }
 
   fn set_active(&mut self, owner: ObjectId, slot: SlotId) {
-    self.stores.active.insert(owner, slot, self.tick);
+    if let Some(former) = self.stores.active.insert(owner, slot, self.tick)
+      && former != slot
+    {
+      self.stores.previous.insert(owner, former, self.tick);
+    }
   }
 
   /// Takes the item of `slot` into an empty hand, where the slot allows it.

@@ -35,7 +35,7 @@ impl Weapons<'_> {
   /// `rounds` loaded, which ends as `state` (`CHudItem::PlayHUDMotion`).
   ///
   /// Actions the hud has no motion for leave the last motion running, as in X-Ray. A reload keeps the first mark that
-  /// fills the magazine.
+  /// fills the magazine, and a throw the first at which it lets go.
   pub(crate) fn play(
     &mut self,
     hand: &mut WeaponHand,
@@ -65,8 +65,8 @@ impl Weapons<'_> {
         motion.duration.map(|duration| now + u64::from(duration) * 1000),
         motion
           .duration
-          .and(Self::find_reload_mark(motion, config))
-          .filter(|_| state == WeaponState::Reload)
+          .and(Self::find_mark(motion, config))
+          .filter(|_| matches!(state, WeaponState::Reload | WeaponState::Throw))
           .map(|mark| now + u64::from(mark) * 1000),
       ),
       None => (Some(now + u64::from(HudMotion::MISSING_DURATION) * 1000), None),
@@ -236,11 +236,11 @@ impl Weapons<'_> {
     objects.get_magazine(hand.get_magazine()).map_or(0, |row| row.ammo_type)
   }
 
-  /// Returns the millisecond at which a reload motion fills the magazine.
+  /// Returns the millisecond at which a reload motion fills the magazine, or a throw lets go.
   ///
   /// It is the first mark that opens after the start of the motion, named by the weapon's `motion_mark_reload` where
   /// it gives one. The mark of a model that shows its rounds never counts.
-  fn find_reload_mark(motion: &HudMotion, config: &WeaponConfig) -> Option<u32> {
+  fn find_mark(motion: &HudMotion, config: &WeaponConfig) -> Option<u32> {
     motion
       .marks
       .iter()

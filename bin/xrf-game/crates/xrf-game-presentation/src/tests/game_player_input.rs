@@ -197,12 +197,8 @@ fn release_at(at: Duration) -> GamePlayerAct {
   }))
 }
 
-fn released_trigger() -> GamePlayerAct {
-  GamePlayerAct::Control(GameControl::Weapon(WeaponCommand::Fire { is_down: false }))
-}
-
-fn released_sights() -> GamePlayerAct {
-  GamePlayerAct::Control(GameControl::Weapon(WeaponCommand::Aim { is_down: false }))
+fn released_weapon() -> GamePlayerAct {
+  GamePlayerAct::Control(GameControl::Weapon(WeaponCommand::ReleaseAll))
 }
 
 #[test]
@@ -534,7 +530,7 @@ fn a_hold_lets_go_of_the_trigger_until_it_is_pressed_again() {
       [weapon(WeaponCommand::Fire { is_down: true })]
     );
     player.is_held = true;
-    assert_eq!(player.update(), [weapon(WeaponCommand::Fire { is_down: false })]);
+    assert_eq!(player.update(), [released_weapon()]);
     assert!(player.update().is_empty(), "once");
 
     if is_let_go_held {
@@ -566,10 +562,7 @@ fn a_release_under_a_hold_no_frame_saw_lets_go_of_the_trigger() {
 
   player.take(trigger(true));
   player.is_held = true;
-  assert_eq!(
-    player.take(trigger(false)).1,
-    [weapon(WeaponCommand::Fire { is_down: false })]
-  );
+  assert_eq!(player.take(trigger(false)).1, [released_weapon()]);
   player.is_held = false;
   assert!(player.update().is_empty());
 }
@@ -638,15 +631,14 @@ fn the_players_keys_ask_the_loop_and_the_inventory_key_its_window_while_it_runs(
 fn a_focus_lost_lets_go_of_the_sights_once_and_under_a_hold_sends_nothing_more() {
   let mut player: Player = Player::new();
   let lost = PlatformEventKind::Focused { is_focused: false };
-  let lowered = || weapon(WeaponCommand::Aim { is_down: false });
 
   player.take(sights(true));
-  assert_eq!(player.take(lost.clone()).1, [lowered()]);
+  assert_eq!(player.take(lost.clone()).1, [released_weapon()]);
   assert!(player.take(lost.clone()).1.is_empty(), "once");
 
   player.take(sights(true));
   player.is_held = true;
-  assert_eq!(player.update(), [lowered()]);
+  assert_eq!(player.update(), [released_weapon()]);
   assert!(player.take(lost).1.is_empty(), "let go as the hold began");
   player.is_held = false;
   assert!(player.update().is_empty());
@@ -699,7 +691,7 @@ fn a_hold_under_a_flight_drops_the_players_keys_and_flies_on() {
   player.fly();
   assert!(player.update().is_empty(), "the flight takes the movement keys alone");
   player.is_held = true;
-  assert_eq!(player.update(), [weapon(WeaponCommand::Fire { is_down: false })]);
+  assert_eq!(player.update(), [released_weapon()]);
 
   assert!(player.take(trigger(true)).1.is_empty());
   assert!(player.take(key("F", true)).1.is_empty());
@@ -739,10 +731,7 @@ fn lets_go_once_of_what_a_load_put_in_place_holds() {
     ..GamePlayerTaken::default()
   });
 
-  assert_eq!(
-    player.update(),
-    [release_at(Duration::ZERO), released_trigger(), released_sights()]
-  );
+  assert_eq!(player.update(), [release_at(Duration::ZERO), released_weapon()]);
   assert!(player.update().is_empty(), "once");
 }
 
@@ -791,7 +780,7 @@ fn lets_go_a_trigger_and_sights_a_replay_left_held_as_it_ends() {
   assert!(player.update().is_empty(), "the replay's own");
 
   player.is_replaying = false;
-  assert_eq!(player.update(), [released_trigger(), released_sights()]);
+  assert_eq!(player.update(), [released_weapon()]);
   assert!(player.update().is_empty(), "once");
 }
 
@@ -808,5 +797,5 @@ fn lets_go_a_trigger_pressed_before_the_loaded_frame_is_seen() {
   });
   player.restore(GamePlayerTaken::default());
 
-  assert_eq!(player.update(), [released_trigger()]);
+  assert_eq!(player.update(), [released_weapon()]);
 }

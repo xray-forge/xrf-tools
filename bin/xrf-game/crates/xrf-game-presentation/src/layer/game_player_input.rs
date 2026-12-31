@@ -292,10 +292,15 @@ impl GamePlayerInput {
     }
   }
 
-  /// Sends the release of the trigger and of the sights, when held.
+  /// Sends the release of everything held of the weapon, when the trigger or the sights are. A throw that is held back
+  /// is not let go by it.
   fn release_weapon(&mut self, acts: &mut Vec<GamePlayerAct>) {
-    self.release_trigger(acts);
-    self.release_sights(acts);
+    let is_trigger_held: bool = mem::take(&mut self.is_trigger_held);
+    let is_sights_held: bool = mem::take(&mut self.is_sights_held);
+
+    if is_trigger_held || is_sights_held {
+      acts.push(GamePlayerAct::Control(GameControl::Weapon(WeaponCommand::ReleaseAll)));
+    }
   }
 
   /// Sends the release of the trigger, when held.

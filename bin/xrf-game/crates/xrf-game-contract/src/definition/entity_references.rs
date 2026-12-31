@@ -29,6 +29,14 @@ impl<K: DefinitionKind> EntityReferences<K> {
       .collect()
   }
 
+  /// Returns every entity that refers to a definition, with the definition's name.
+  pub fn iter(&self) -> impl Iterator<Item = (&EntityName, &str)> {
+    self
+      .entities
+      .iter()
+      .map(|(entity, reference)| (entity, reference.get_name()))
+  }
+
   /// Returns the names of the definitions that entities refer to.
   pub fn list_names(&self) -> BTreeSet<&str> {
     self.entities.values().map(DefinitionReference::get_name).collect()

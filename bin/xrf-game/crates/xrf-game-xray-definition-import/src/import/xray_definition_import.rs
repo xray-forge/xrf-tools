@@ -51,6 +51,7 @@ use crate::weapon::weapon_attachment_import::WeaponAttachmentImport;
 use crate::weapon::weapon_hud_import::WeaponHudImport;
 use crate::weapon::weapon_import::WeaponImport;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
+use crate::weapon::weapon_throw_import::WeaponThrowImport;
 
 /// Definition files and level graphs made from a tree's X-Ray configs, sounds and spawn, with notes on the parts
 /// left out and the game's own issues.
@@ -112,14 +113,25 @@ impl XrayDefinitionImport {
     let armor: DefinitionText = ArmorImport::read_all(&reader, &items, &mut references, &mut notes);
     let projectiles: LaunchedProjectiles = LaunchedProjectiles::read(&reader, &items, &mut notes);
     let ammo: DefinitionText = AmmoImport::read_all(&items, &projectiles, &mut references);
-    let (hud_uses, firearms, launchers) =
+    let (mut hud_uses, firearms, launchers) =
       WeaponImport::read_all(&reader, &items, &mounts, &projectiles, &mut references, &mut notes);
+    let throwables: DefinitionText =
+      WeaponThrowImport::read_all(&reader, &items, &mut hud_uses, &mut references, &mut notes);
     let huds: DefinitionText = WeaponHudImport::read_all(&reader, &hud_uses, &files.hud_motions, &mut notes);
 
     let attachments: DefinitionText =
       WeaponAttachmentImport::read_all(&items, &mounts, &launchers, &mut references, &mut notes);
 
-    texts.extend([slots.write(), mounts.write(), armor, ammo, firearms, attachments, huds]);
+    texts.extend([
+      slots.write(),
+      mounts.write(),
+      armor,
+      ammo,
+      firearms,
+      throwables,
+      attachments,
+      huds,
+    ]);
 
     let visuals: CreatureVisualImport<'_> = CreatureVisualImport::read(&reader, &files.visuals, &mut notes);
 
