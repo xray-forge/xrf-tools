@@ -30,7 +30,8 @@ pub struct ImportedModel {
   pub missing_banks: Vec<String>,
   pub vertices: usize,
   pub triangles: usize,
-  /// Vertices of the source whose texture coordinates were not numbers, and are now zero.
+  /// Vertices of the source whose texture coordinates were not numbers and are now zero, or that had no normal and take
+  /// that of their triangles.
   pub repaired_vertices: usize,
   /// Hit shapes of its bones.
   pub shapes: usize,

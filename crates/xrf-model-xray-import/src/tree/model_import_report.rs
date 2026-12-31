@@ -54,7 +54,8 @@ pub struct ModelImportReport {
   pub missing_textures: BTreeSet<String>,
   /// Motion banks that models play and no searched root holds, by reference in lower case.
   pub missing_banks: BTreeSet<String>,
-  /// Models with texture coordinates that were not numbers, which are now zero, and the vertices that had them.
+  /// Models with vertices whose texture coordinates were not numbers and are now zero, or that had no normal and take
+  /// that of their triangles, and how many of them.
   pub repaired: BTreeMap<String, usize>,
   /// Models and motion banks that were not imported, and directories that could not be read.
   pub findings: Vec<ModelImportFinding>,
@@ -111,7 +112,10 @@ impl ModelImportReport {
   /// [`Self::findings`] are not among them.
   pub fn list_warnings(&self) -> Vec<String> {
     let repaired = self.repaired.iter().map(|(model, vertices)| {
-      format!("{model}: texture coordinates of {vertices} vertices were not numbers and are now zero")
+      format!(
+        "{model}: {vertices} vertices had texture coordinates that are not numbers, now zero, or no normal, now that \
+         of their triangles or straight up"
+      )
     });
     let shapes = self.skipped_shapes.iter().map(|(model, bones)| {
       format!(

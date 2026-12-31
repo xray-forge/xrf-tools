@@ -153,7 +153,8 @@ An import that succeeds may still have left something out or changed it:
 
 - `missing_textures` lists the textures the search does not hold. Their materials keep the name and show no image.
 - `missing_banks` lists the motion banks a model names and the search does not hold.
-- `repaired_vertices` counts the vertices whose texture coordinates were not numbers, and are now zero.
+- `repaired_vertices` counts the vertices whose texture coordinates were not numbers, and are now zero, and those that
+  had no normal, and take that of the triangles around them, or up when these have no area.
 - `skipped_shapes` names the bones whose hit shape was left out, because its kind is unknown or its numbers describe no
   shape.
 - `skipped_joints` names the bones whose mass and joint were left out, because the kind is unknown or a limit is not a
@@ -166,7 +167,8 @@ An import that succeeds may still have left something out or changed it:
 A model, with the motions it holds, or a bank is imported whole or not at all. An error names the reason:
 
 - A part cannot be decoded, names no texture or shader, or has more than 65,535 vertices.
-- A position is not a number, a normal has no length, or bone weights do not sum to one.
+- A position is not a number, bone weights do not sum to one, or a weight is below zero by more than rounding to two
+  decimals explains. A smaller negative weight becomes zero, and the others are scaled to sum to one.
 - A bone has no bind pose, names a parent the model does not have, or shares its name with another.
 - A motion shares its name with another, or a key of it is no rotation.
 - The motions move no bone, or one twice.

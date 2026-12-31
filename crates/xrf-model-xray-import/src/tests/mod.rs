@@ -6,6 +6,7 @@ mod definitions;
 mod document;
 mod hit_shape;
 mod joint_reader;
+mod model_geometry;
 mod model_place;
 mod model_reader;
 mod model_shapes;

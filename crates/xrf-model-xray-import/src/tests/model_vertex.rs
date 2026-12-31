@@ -18,8 +18,24 @@ fn takes_weights_a_rounding_away_from_one_and_makes_them_sum_to_it() -> XrfResul
 }
 
 #[test]
+fn takes_a_last_weight_below_zero_when_the_others_are_rounded_to_two_decimals() -> XrfResult {
+  let vertex: ModelVertex = link([0.5, 0.34, 0.17, -0.01])?;
+
+  assert_eq!(vertex.joints, [1, 2, 3, 0]);
+  assert_eq!(vertex.weights[3], 0.0);
+  assert!((vertex.weights.iter().sum::<f32>() - 1.0).abs() <= f32::EPSILON);
+
+  Ok(())
+}
+
+#[test]
 fn refuses_weights_that_are_not_shares_of_one() {
-  for weights in [[1.5, -0.5, 0.0, 0.0], [0.5, 0.0, 0.0, 0.0], [f32::NAN, 1.0, 0.0, 0.0]] {
+  for weights in [
+    [1.5, -0.5, 0.0, 0.0],
+    [0.5, 0.35, 0.17, -0.02],
+    [0.5, 0.0, 0.0, 0.0],
+    [f32::NAN, 1.0, 0.0, 0.0],
+  ] {
     let error: Option<XrfError> = link(weights).err();
 
     assert!(

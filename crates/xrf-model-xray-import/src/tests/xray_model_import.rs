@@ -208,20 +208,42 @@ fn zeroes_texture_coordinates_that_are_not_numbers_and_counts_them() -> XrfResul
 }
 
 #[test]
+fn takes_the_side_a_triangle_is_drawn_from_for_a_missing_normal_and_counts_it() -> XrfResult {
+  let model: ImportedModel = import(
+    "normal",
+    &[PartFixture {
+      normal: Vector3d::ZERO,
+      ..PartFixture::new("wpn\\gun", "models\\model")
+    }],
+  )?;
+  let (document, buffer) = read(&model.content.bytes);
+  let normals: Vec<f32> = read_floats(
+    &document,
+    buffer,
+    &document["meshes"][0]["primitives"][0]["attributes"]["NORMAL"],
+  );
+
+  assert_eq!(normals, [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0]);
+  assert_eq!(model.repaired_vertices, 6);
+
+  Ok(())
+}
+
+#[test]
 fn refuses_a_part_it_cannot_take_whole() -> XrfResult {
   let error: String = get_error(import(
-    "normal",
+    "weights",
     &[
       PartFixture::new("wpn\\gun", "models\\model"),
       PartFixture {
-        normal: Vector3d::ZERO,
+        links: links(&[(1, 1.5), (2, -0.5)]),
         ..PartFixture::new("wpn\\gun", "models\\model")
       },
     ],
   ));
 
   assert!(
-    error.contains("Part 1") && error.contains("normal without a direction"),
+    error.contains("Part 1") && error.contains("not shares of one"),
     "{error}"
   );
 
