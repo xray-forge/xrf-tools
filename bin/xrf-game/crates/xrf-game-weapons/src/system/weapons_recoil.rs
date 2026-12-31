@@ -1,7 +1,6 @@
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::attribute::weapon_attribute::WeaponAttribute;
-use crate::attribute::weapon_modifiers::WeaponModifiers;
 use crate::config::camera_recoil::CameraRecoil;
 use crate::config::weapon_config::WeaponConfig;
 use crate::definition::ammo_definition::AmmoDefinition;
@@ -26,10 +25,14 @@ impl Weapons<'_> {
     ammo: &AmmoDefinition,
     context: &mut HolderContext<'_>,
   ) {
-    let modifiers: WeaponModifiers<'_> = context.get_modifiers(hand.item);
+    let [dispersion, dispersion_increment]: [f32; 2] = context.get_modifiers(hand.item).get_current(
+      [WeaponAttribute::Recoil, WeaponAttribute::RecoilIncrement],
+      config,
+      hand.is_aiming,
+    );
     let camera: CameraRecoil = CameraRecoil {
-      dispersion: modifiers.get_current(WeaponAttribute::Recoil, config, hand.is_aiming),
-      dispersion_increment: modifiers.get_current(WeaponAttribute::RecoilIncrement, config, hand.is_aiming),
+      dispersion,
+      dispersion_increment,
       ..*config.get_recoil(hand.is_aiming)
     };
     let mode: u8 = self.get_item_or_new(hand.item, config).fire_mode;

@@ -122,7 +122,7 @@ impl GameState {
   /// reports.
   pub fn get_load(&self, owner: ObjectId) -> StaminaLoad {
     self.read_attributes(owner, |values| {
-      Self::find_load(self.get_inventory(), &self.world.objects, owner, values)
+      Self::find_load(self.get_inventory(), &self.world.objects, owner, &values)
     })
   }
 
@@ -134,7 +134,7 @@ impl GameState {
     inventory: Inventory<'_>,
     objects: &ObjectRegistry,
     owner: ObjectId,
-    values: AttributeValues<'_>,
+    values: &AttributeValues<'_>,
   ) -> StaminaLoad {
     let losses = inventory
       .list_worn(objects, owner)

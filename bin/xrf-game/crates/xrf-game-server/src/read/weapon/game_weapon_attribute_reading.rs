@@ -34,11 +34,12 @@ impl GameWeaponAttributeReading {
             value
           }
         };
+        let [current]: [f32; 1] = modifiers.get_current([attribute], config, is_aiming);
 
         Self {
           name: attribute.get_name(),
           base: show(attribute.get_base(config, is_aiming)),
-          current: show(modifiers.get_current(attribute, config, is_aiming)),
+          current: show(current),
           modifiers: modifiers
             .list_sourced(attribute)
             .iter()

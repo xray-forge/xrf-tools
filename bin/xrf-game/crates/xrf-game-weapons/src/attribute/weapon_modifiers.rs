@@ -27,20 +27,31 @@ pub struct WeaponModifiers<'a> {
 }
 
 impl WeaponModifiers<'_> {
-  /// Returns `attribute` of the weapon of `config` as it is now, with the recoil of aiming where `is_aiming`. Angles
-  /// are in radians.
-  pub fn get_current(&self, attribute: WeaponAttribute, config: &WeaponConfig, is_aiming: bool) -> f32 {
-    let base: f32 = attribute.get_base(config, is_aiming);
-    let Some(id) = self.find_id(attribute) else {
-      return base;
-    };
-    let mut sum: AttributeAggregate = self.read(|values| values.get_modifiers(id));
+  /// Returns each of `attributes` of the weapon of `config` as it is now, with the recoil of aiming where `is_aiming`.
+  /// Angles are in radians.
+  ///
+  /// Every call lists what is worn anew, so ask for all that is needed at once.
+  pub fn get_current<const COUNT: usize>(
+    &self,
+    attributes: [WeaponAttribute; COUNT],
+    config: &WeaponConfig,
+    is_aiming: bool,
+  ) -> [f32; COUNT] {
+    self.read(|values| {
+      attributes.map(|attribute| {
+        let base: f32 = attribute.get_base(config, is_aiming);
+        let Some(id) = self.find_id(attribute) else {
+          return base;
+        };
+        let mut sum: AttributeAggregate = values.get_modifiers(id);
 
-    if attribute.is_angle() {
-      sum.add = sum.add.to_radians();
-    }
+        if attribute.is_angle() {
+          sum.add = sum.add.to_radians();
+        }
 
-    attribute.get_range().clamp(sum.apply(base))
+        attribute.get_range().clamp(sum.apply(base))
+      })
+    })
   }
 
   /// Lists the modifiers that items have on `attribute`, those fitted in the weapon first. Added angles are in degrees.

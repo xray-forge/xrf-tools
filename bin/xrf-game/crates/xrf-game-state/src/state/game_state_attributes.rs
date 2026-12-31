@@ -25,7 +25,11 @@ impl GameState {
   /// creature.
   pub fn find_attribute_base(&self, creature: ObjectId, attribute: AttributeId) -> Option<f32> {
     match self.static_data.attributes.get(attribute)?.base {
-      AttributeBase::Stored { .. } => self.read_attributes(creature, |values| values.get_base(attribute)),
+      // What the creature wears changes no base, so it is not asked.
+      AttributeBase::Stored { .. } => {
+        AttributeValues::new(&self.static_data.attributes, self.world.stores.attributes.get(creature))
+          .get_base(attribute)
+      }
       AttributeBase::Owned => None,
       AttributeBase::Configured => match attribute {
         AttributeId::CARRY_WEIGHT => self

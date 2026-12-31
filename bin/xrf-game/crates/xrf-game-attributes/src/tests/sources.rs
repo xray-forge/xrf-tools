@@ -43,9 +43,19 @@ fn adds_the_sum_of_each_source_then_the_effects_and_applies_every_factor_last() 
   let objects: ObjectRegistry = ObjectRegistry::default();
   let (wearer, other): (ObjectId, ObjectId) = (ObjectId::of_index(1), ObjectId::of_index(2));
   let add = |magnitude: f32| carry(ModifierOperation::Add, magnitude);
+  let heal = |magnitude: f32| AttributeModifier {
+    attribute: AttributeId::HEALTH_RESTORE,
+    ..add(magnitude)
+  };
   let outfit: Gear = Gear(
     wearer,
-    vec![add(0.2), carry(ModifierOperation::Multiply, 0.5), add(2.7)],
+    vec![
+      add(0.2),
+      heal(0.25),
+      carry(ModifierOperation::Multiply, 0.5),
+      heal(0.5),
+      add(2.7),
+    ],
   );
   let belt: Gear = Gear(wearer, vec![add(3.1)]);
   let list: [&dyn AttributeSource; 2] = [&outfit, &belt];
@@ -73,9 +83,14 @@ fn adds_the_sum_of_each_source_then_the_effects_and_applies_every_factor_last() 
     "without the effect, which the row keeps in a sum"
   );
   assert_eq!(
-    worn.get_current(AttributeId::HEALTH_RESTORE, 0.1),
+    worn.get_current(AttributeId::HEALTH_RESTORE, 0.125),
+    0.875,
+    "of another attribute, whose modifiers lie among the first one's"
+  );
+  assert_eq!(
+    worn.get_current(AttributeId::POWER_RESTORE, 0.1),
     0.1,
-    "of another attribute"
+    "of one that nothing modifies"
   );
   assert_eq!(
     sources

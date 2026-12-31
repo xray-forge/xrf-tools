@@ -49,7 +49,7 @@ impl Vitals {
     for exertion in exertions {
       let restore: f32 = Self::get_restore(
         config,
-        sources.read(objects, exertion.creature, attributes.get(exertion.creature)),
+        &sources.read(objects, exertion.creature, attributes.get(exertion.creature)),
       );
 
       stamina.update_if_changed(exertion.creature, tick, |row: &mut Stamina| {
@@ -76,7 +76,7 @@ impl Vitals {
 
   /// Returns the stamina that satiety restores in a game second, with the modifiers of the rate
   /// (`m_fV_SatietyPower * m_fSatiety`).
-  fn get_restore(config: &StaminaConfig, values: AttributeValues<'_>) -> f32 {
+  fn get_restore(config: &StaminaConfig, values: &AttributeValues<'_>) -> f32 {
     values.get_current(AttributeId::POWER_RESTORE, config.satiety_restore) * values.get_value(AttributeId::SATIETY)
   }
 

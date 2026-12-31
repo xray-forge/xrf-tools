@@ -76,7 +76,7 @@ impl<'a> Health<'a> {
 
     for hit in hits {
       let values: AttributeValues<'_> = sources.read(objects, hit.target, attributes.get(hit.target));
-      let Some(harm) = Health::new(configs, overrides, stores).take(hit, objects, modify, equipment, values) else {
+      let Some(harm) = Health::new(configs, overrides, stores).take(hit, objects, modify, equipment, &values) else {
         continue;
       };
 
@@ -312,11 +312,12 @@ impl<'a> Health<'a> {
     let limping: &mut Store<(), Online> = &mut stores.limping;
 
     for (id, _) in objects.get_online().iter() {
-      let health: Option<(f32, CreatureLimp)> = objects
-        .get_creatures()
-        .get(id)
-        .zip(Self::find_condition(configs, id, objects).and_then(|condition| condition.limp))
-        .map(|(creature, limp)| (creature.health, limp));
+      // By the creature first, as most objects online are items, and a definition takes far longer to find.
+      let health: Option<(f32, CreatureLimp)> = objects.get_creatures().get(id).and_then(|creature| {
+        Self::find_condition(configs, id, objects)?
+          .limp
+          .map(|limp| (creature.health, limp))
+      });
       let conditions: [Option<(f32, CreatureLimp)>; 2] = [health, find_stamina(id)];
       let mut conditions = conditions.iter().flatten();
 

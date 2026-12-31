@@ -17,13 +17,16 @@ use crate::source::sourced_modifier::SourcedModifier;
 /// effects' in the row last. All factors apply after the last addition.
 ///
 /// A creature without a row has every stored attribute at its default.
-#[derive(Clone, Copy)]
+///
+/// The sources are summed once, as the values are made, so read all that is needed of a creature from the same ones.
 pub struct AttributeValues<'a> {
   registry: &'a AttributeRegistry,
   row: Option<&'a CreatureAttributes>,
   sources: &'a [&'a dyn AttributeSource],
   /// Creature that the sources are asked about; `None` where there are none.
   creature: Option<(&'a ObjectRegistry, ObjectId)>,
+  /// Sum of each source on each attribute it modifies, source by source in their order.
+  standing: Vec<AttributeAggregate>,
 }
 
 impl<'a> AttributeValues<'a> {
@@ -34,6 +37,7 @@ impl<'a> AttributeValues<'a> {
       row,
       sources: &[],
       creature: None,
+      standing: Vec::new(),
     }
   }
 
@@ -47,6 +51,7 @@ impl<'a> AttributeValues<'a> {
     Self {
       sources,
       creature: Some((objects, creature)),
+      standing: Self::sum_sources(sources, objects, creature),
       ..self
     }
   }
@@ -137,10 +142,8 @@ impl<'a> AttributeValues<'a> {
     total.add = base;
 
     for summed in std::iter::once(attribute).chain(others.iter().copied()) {
-      if let Some((objects, creature)) = self.creature {
-        for source in self.sources {
-          total.join(&source.sum_modifiers(objects, creature, summed));
-        }
+      for standing in self.standing.iter().filter(|standing| standing.attribute == summed) {
+        total.join(standing);
       }
 
       if let Some(timed) = self.row.and_then(|row| row.get_aggregate(summed)) {
@@ -149,6 +152,37 @@ impl<'a> AttributeValues<'a> {
     }
 
     total
+  }
+
+  /// Returns the sum of each of `sources` on each attribute of `creature` that it modifies, source by source.
+  fn sum_sources(
+    sources: &[&dyn AttributeSource],
+    objects: &ObjectRegistry,
+    creature: ObjectId,
+  ) -> Vec<AttributeAggregate> {
+    let mut standing: Vec<AttributeAggregate> = Vec::new();
+
+    for source in sources {
+      let first: usize = standing.len();
+
+      source.visit_modifiers(objects, creature, &mut |sourced| {
+        let SourcedModifier { modifier, .. } = &sourced;
+
+        if let Some(sum) = standing[first..]
+          .iter_mut()
+          .find(|sum| sum.attribute == modifier.attribute)
+        {
+          sum.add_modifier(modifier, 1);
+        } else {
+          let mut sum: AttributeAggregate = AttributeAggregate::new(modifier.attribute);
+
+          sum.add_modifier(modifier, 1);
+          standing.push(sum);
+        }
+      });
+    }
+
+    standing
   }
 }
 

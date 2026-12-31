@@ -27,8 +27,8 @@ The crate holds data only, with no system: effects write modifiers, and the syst
 - **`AttributeModifierDefinition`** is a modifier as a definition file writes it, in an effect or in an item's gear.
   `AttributeRegistry::resolve_modifier` finds its attribute, and refuses an owned one, which nothing reads modifiers of.
 - **`AttributeSource`** lists the standing modifiers on what wears items, a creature or a weapon. They are never
-  stored: a source works them out from the world's rows at each read, so nothing is put on or taken off as those change,
-  and a save has nothing to keep in step.
+  stored: a source works them out from the world's rows whenever a system asks for a creature's values, so nothing is
+  put on or taken off as those change, and a save has nothing to keep in step.
 - **`CreatureAttributes`** is a creature's row: stored bases that differ from their defaults, and the aggregates, both
   sorted by attribute so the row saves the same whatever order it was written in.
 - **`AttributeSources`** is the registry with the game's sources, which the systems take to read a creature's values.

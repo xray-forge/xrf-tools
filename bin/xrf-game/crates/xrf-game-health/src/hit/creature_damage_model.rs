@@ -59,7 +59,7 @@ impl CreatureDamageModel<'_> {
     rule: &DamageRule,
     hit: &Hit,
     objects: &ObjectRegistry,
-    values: AttributeValues<'_>,
+    values: &AttributeValues<'_>,
     modify: impl FnOnce(f32) -> f32,
   ) -> CreatureHarm {
     let health: &CreatureHealthDefinition = &self.creature.health;
@@ -148,7 +148,7 @@ impl CreatureDamageModel<'_> {
 
   /// Lists the modifiers of worn items on `attributes`, in the order they are summed.
   fn list_item_modifiers(
-    values: AttributeValues<'_>,
+    values: &AttributeValues<'_>,
     attributes: &[AttributeId],
     objects: &ObjectRegistry,
   ) -> Vec<HitItemModifier> {

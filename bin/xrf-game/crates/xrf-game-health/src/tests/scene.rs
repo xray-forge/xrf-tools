@@ -127,7 +127,7 @@ impl Scene {
       rule,
       hit,
       &self.objects,
-      AttributeValues::new(&self.registry, self.attributes.get(hit.target)),
+      &AttributeValues::new(&self.registry, self.attributes.get(hit.target)),
       |power| self.hooks.after_hit_calcs.get()(&self.objects, hit, power),
     )
   }
@@ -138,7 +138,7 @@ impl Scene {
         hit,
         &self.objects,
         &self.equipment,
-        AttributeValues::new(&self.registry, self.attributes.get(hit.target)),
+        &AttributeValues::new(&self.registry, self.attributes.get(hit.target)),
       )
       .expect("a creature")
   }

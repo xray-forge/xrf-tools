@@ -1,5 +1,5 @@
-//! Times a tick of the whole game with a crowd walking, packed together, launched into the air and knocked down, on a
-//! generated map as large as several shipped levels.
+//! Times a tick of the whole game with a crowd walking, wearing and carrying items, packed together, launched into the
+//! air and knocked down, on a generated map as large as several shipped levels.
 //!
 //! Each system's time is printed beside the tick. The creatures have no motions, since a tick poses only those shot at
 //! or down. Ticks run back to back rather than at the game's rate: on an otherwise idle machine a tick waited for costs
@@ -10,6 +10,7 @@
   reason = "what each system took is told beside the tick, where Criterion writes its own notes"
 )]
 
+mod crowd_gear;
 mod crowd_level;
 mod crowd_person;
 mod crowd_save;
@@ -132,6 +133,15 @@ fn bench_crowds(criterion: &mut Criterion) {
     assert!(packed.count_moving() > usize::from(count) / 4, "many push on");
     bench_ticks(criterion, &format!("packed/{count}"), &mut packed, None);
   }
+
+  let mut carrying: CrowdScene = CrowdScene::carrying(&level, CROWDS[0]);
+
+  assert_eq!(
+    carrying.count_geared(),
+    usize::from(CROWDS[0]),
+    "everybody wears the gear"
+  );
+  bench_ticks(criterion, &format!("carrying/{}", CROWDS[0]), &mut carrying, None);
 
   let mut throng: CrowdScene = CrowdScene::packed(&level, CROWDS[0]);
   let standing: CrowdSave = throng.save();

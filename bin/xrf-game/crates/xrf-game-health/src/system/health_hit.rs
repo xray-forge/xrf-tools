@@ -82,7 +82,7 @@ impl<'a> Health<'a> {
     objects: &ObjectRegistry,
     modify: &HealthHitModifier,
     equipment: &dyn CreatureEquipment,
-    values: AttributeValues<'_>,
+    values: &AttributeValues<'_>,
   ) -> Option<CreatureHarm> {
     let rule: &DamageRule = self.get_configs().get_rules().get(hit.damage_type)?;
 
@@ -102,7 +102,7 @@ impl<'a> Health<'a> {
     hit: &Hit,
     objects: &ObjectRegistry,
     equipment: &dyn CreatureEquipment,
-    values: AttributeValues<'_>,
+    values: &AttributeValues<'_>,
   ) -> Option<CreatureHarm> {
     self.take(
       hit,

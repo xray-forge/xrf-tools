@@ -231,7 +231,7 @@ impl GameState {
 
       if let Some(mut row) = stamina.get_mut(id, time.tick) {
         let values: AttributeValues<'_> = sources.read(&*objects, id, attributes.get(id));
-        let load: StaminaLoad = Self::find_load(inventory, &*objects, id, values);
+        let load: StaminaLoad = Self::find_load(inventory, &*objects, id, &values);
 
         if *row.get_load() != load {
           row.set_load(load, &self.static_data.stamina);

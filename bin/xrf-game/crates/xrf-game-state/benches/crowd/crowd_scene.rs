@@ -17,6 +17,7 @@ use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 use xrf_testing::SyntheticNoise;
 
+use crate::crowd_gear::CrowdGear;
 use crate::crowd_level::CrowdLevel;
 use crate::crowd_person::CrowdPerson;
 use crate::crowd_save::CrowdSave;
@@ -47,15 +48,12 @@ impl CrowdScene {
 
   /// Creates `count` creatures in groups of ten, each group on its own patrol over a few hundred metres of `level`.
   pub(crate) fn walking(level: &CrowdLevel, count: u16) -> Self {
-    let routes: Vec<CrowdRoute> = (0..u32::from(count).div_ceil(10))
-      .map(|route| CrowdRoute {
-        column: Self::pick(route, 1, 256, CrowdLevel::SIDE - 256),
-        row: Self::pick(route, 2, 256, CrowdLevel::SIDE - 256),
-        reach: 200,
-      })
-      .collect();
+    Self::new(level, count, &Self::spread_routes(count), false)
+  }
 
-    Self::new(level, count, &routes)
+  /// Creates the crowd of [`Self::walking`] with health, each creature wearing gear and carrying a pack.
+  pub(crate) fn carrying(level: &CrowdLevel, count: u16) -> Self {
+    Self::new(level, count, &Self::spread_routes(count), true)
   }
 
   /// Creates `count` creatures in eight throngs, each patrolling within one yard of `level`, so all block each other.
@@ -68,10 +66,10 @@ impl CrowdScene {
       })
       .collect();
 
-    Self::new(level, count, &routes)
+    Self::new(level, count, &routes, false)
   }
 
-  fn new(level: &CrowdLevel, count: u16, routes: &[CrowdRoute]) -> Self {
+  fn new(level: &CrowdLevel, count: u16, routes: &[CrowdRoute], is_geared: bool) -> Self {
     let mut state: GameState = patrol_state();
 
     state.level.physics = PhysicsWorld::with_level(&level.physics).expect("a world");
@@ -86,6 +84,11 @@ impl CrowdScene {
       Arc::new(create_test_pool(Self::WORKERS)),
     );
     Self::set_configs(static_data_mut(&mut state));
+
+    if is_geared {
+      CrowdGear::set_configs(static_data_mut(&mut state));
+    }
+
     state.level.contents.patrols = Arc::new(Self::create_patrols(routes));
 
     let creatures: Vec<ObjectId> = (0..count)
@@ -110,6 +113,10 @@ impl CrowdScene {
 
     scene.step(Vec::new());
     scene.step(follow);
+
+    if is_geared {
+      scene.step(scene.list_creatures().map(CrowdGear::give).collect());
+    }
 
     for _ in 0..Self::SETTLE_TICKS {
       scene.step(Vec::new());
@@ -157,6 +164,17 @@ impl CrowdScene {
     self
       .list_creatures()
       .filter(|id| movers.get(*id).is_some_and(|mover| mover.get_velocity().length() > 0.3))
+      .count()
+  }
+
+  /// Returns the number of living creatures that wear all of their gear.
+  pub(crate) fn count_geared(&self) -> usize {
+    let state: &GameState = self.stepper.get_state();
+    let objects = &state.world.objects;
+
+    self
+      .list_creatures()
+      .filter(|id| objects.is_alive(*id) && state.get_inventory().list_worn(objects, *id).len() == CrowdGear::WORN)
       .count()
   }
 
@@ -223,6 +241,17 @@ impl CrowdScene {
       switch_distance: 10_000.0,
       ..AlifeSettings::default()
     };
+  }
+
+  /// Returns routes for `count` creatures, one a group of ten, each over a few hundred metres of the level.
+  fn spread_routes(count: u16) -> Vec<CrowdRoute> {
+    (0..u32::from(count).div_ceil(10))
+      .map(|route| CrowdRoute {
+        column: Self::pick(route, 1, 256, CrowdLevel::SIDE - 256),
+        row: Self::pick(route, 2, 256, CrowdLevel::SIDE - 256),
+        reach: 200,
+      })
+      .collect()
   }
 
   /// Creates a patrol for each of `routes`.

@@ -74,7 +74,7 @@ impl GameState {
         hit,
         &self.world.objects,
         &GameCreatureEquipment::new(&self.static_data, &self.world.stores.inventory),
-        values,
+        &values,
       )
     })
   }

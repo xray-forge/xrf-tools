@@ -4,7 +4,6 @@ use xrf_game_contract::{ProjectileLaunch, Shot};
 use xrf_game_objects::{EntityName, ObjectItem, ObjectWeapon};
 
 use crate::attribute::weapon_attribute::WeaponAttribute;
-use crate::attribute::weapon_modifiers::WeaponModifiers;
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
@@ -190,14 +189,16 @@ impl Weapons<'_> {
     context: &mut HolderContext<'_>,
   ) {
     let ballistics: &WeaponBallistics = &config.ballistics;
-    let modifiers: WeaponModifiers<'_> = context.get_modifiers(hand.item);
-    let [dispersion, speed, power, impulse]: [f32; 4] = [
-      WeaponAttribute::Dispersion,
-      WeaponAttribute::BulletSpeed,
-      WeaponAttribute::HitPower,
-      WeaponAttribute::Impulse,
-    ]
-    .map(|attribute| modifiers.get_current(attribute, config, hand.is_aiming));
+    let [dispersion, speed, power, impulse]: [f32; 4] = context.get_modifiers(hand.item).get_current(
+      [
+        WeaponAttribute::Dispersion,
+        WeaponAttribute::BulletSpeed,
+        WeaponAttribute::HitPower,
+        WeaponAttribute::Impulse,
+      ],
+      config,
+      hand.is_aiming,
+    );
 
     context.shots.push(Shot {
       weapon: hand.item,

@@ -10,7 +10,7 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::ItemType;
 use xrf_game_graph::GraphVertexId;
 use xrf_game_health::{HealthConfigs, RankImmunity};
-use xrf_game_inventory::{ItemDefinition, ItemDefinitions, SlotId};
+use xrf_game_inventory::{InventoryConfig, ItemDefinition, ItemDefinitions, SlotId};
 use xrf_game_objects::{
   EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual, ObjectWeapon, TeleportCause,
 };
@@ -169,6 +169,16 @@ pub fn set_health(configs: &mut GameStaticData, definitions: &GameDefinitions) {
     RankImmunity::default(),
     Arc::clone(&definitions.armors),
   );
+}
+
+/// Gives `configs` the items, slots, creature inventories and loadouts of `definitions`.
+pub fn set_inventory(configs: &mut GameStaticData, definitions: &GameDefinitions) {
+  configs.inventory = InventoryConfig {
+    slots: Arc::clone(&definitions.slots),
+    creatures: Arc::clone(&definitions.creatures.inventories),
+    loadouts: Arc::clone(&definitions.creatures.loadouts),
+  };
+  configs.items = Arc::clone(&definitions.items);
 }
 
 /// Creates the armed test game: the rifle's configs and items, the fixture's skeletons and the stalker's health.
