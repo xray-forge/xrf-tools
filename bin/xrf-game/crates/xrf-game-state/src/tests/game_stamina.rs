@@ -3,6 +3,7 @@
 use xrf_game_contract::MovementAction;
 use xrf_game_loop::LoopState;
 use xrf_game_movement::{MovementEvent, MoverEvent, WalkPace};
+use xrf_game_objects::ObjectCreature;
 use xrf_game_vitals::StaminaConfig;
 
 use crate::fixtures::fixture_states::{player_id, press, static_data_mut, walking_state};
@@ -23,23 +24,35 @@ struct Walked {
   stamina: f32,
 }
 
+/// Creates the game of [`walking_state`] with a living player of `stamina`.
+fn walking_with(config: StaminaConfig, stamina: f32) -> GameState {
+  let mut game: GameState = walking_state();
+
+  static_data_mut(&mut game).stamina = config;
+  game
+    .world
+    .objects
+    .set_creature(player_id(), ObjectCreature { health: 1.0 });
+  game
+    .world
+    .stores
+    .stamina
+    .get_mut(player_id(), 0)
+    .expect("the player's stamina")
+    .set_value(stamina, &config);
+
+  game
+}
+
 /// Uses a time factor of 1.
 fn walk(config: StaminaConfig, stamina: f32, actions: &[MovementAction]) -> Walked {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
-    let mut game: GameState = walking_state();
+    let mut game: GameState = walking_with(config, stamina);
 
-    static_data_mut(&mut game).stamina = config;
     game.progress.time = GameTime::new(GameClock {
       factor: 1.0,
       ..GameClock::default()
     });
-    game
-      .world
-      .stores
-      .stamina
-      .get_mut(player_id(), 0)
-      .expect("the player's stamina")
-      .set_value(stamina, &config);
 
     game
   });
@@ -124,24 +137,10 @@ fn a_limp_begun_stops_a_run_between_the_thresholds() {
     walk_power: 0.0,
     ..StaminaConfig::default()
   };
-  let tired = || -> GameState {
-    let mut game: GameState = walking_state();
-
-    static_data_mut(&mut game).stamina = config;
-    game
-      .world
-      .stores
-      .stamina
-      .get_mut(player_id(), 0)
-      .expect("the player's stamina")
-      .set_value(0.25, &config);
-
-    game
-  };
 
   for is_limping in [false, true] {
     let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
-      let mut game: GameState = tired();
+      let mut game: GameState = walking_with(config, 0.25);
 
       if is_limping {
         game.world.stores.health.limping.insert(player_id(), (), 0);

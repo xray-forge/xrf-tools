@@ -315,12 +315,13 @@ impl<'a> Health<'a> {
     let limping: &mut Store<(), Online> = &mut stores.limping;
 
     for (id, _) in objects.get_online().iter() {
-      // By the creature first, as most objects online are items, and a definition takes far longer to find.
-      let health: Option<(f32, CreatureLimp)> = objects.get_creatures().get(id).and_then(|creature| {
-        Self::find_condition(configs, id, objects)?
-          .limp
-          .map(|limp| (creature.health, limp))
-      });
+      // Most objects online are items, which never limp.
+      let Some(creature) = objects.get_creatures().get(id) else {
+        continue;
+      };
+      let health: Option<(f32, CreatureLimp)> = Self::find_condition(configs, id, objects)
+        .and_then(|condition| condition.limp)
+        .map(|limp| (creature.health, limp));
       let conditions: [Option<(f32, CreatureLimp)>; 2] = [health, find_stamina(id)];
       let mut conditions = conditions.iter().flatten();
 
