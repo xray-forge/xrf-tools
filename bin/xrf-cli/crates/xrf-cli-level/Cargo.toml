@@ -1,0 +1,33 @@
+[package]
+name = "xrf-cli-level"
+version = "0.1.0"
+publish = false
+description = "XRF command line: the level commands, drawing maps of levels from above"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+serde = { workspace = true }
+xrf-cli-core = { workspace = true }
+xrf-directories = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-job = { workspace = true }
+xrf-level-map-renderer = { workspace = true }
+xrf-level-source = { workspace = true }
+xrf-output = { workspace = true }
+xrf-renderer-contract = { workspace = true }
+xrf-renderer-host = { workspace = true }
+xrf-renderer-offscreen = { workspace = true }
+xrf-streaming = { workspace = true }
+xrf-units = { workspace = true }
+xrf-vfs = { workspace = true }
+xrf-world = { workspace = true }
+
+[dev-dependencies]
+xrf-testing = { workspace = true }
+
+[lints]
+workspace = true

@@ -53,6 +53,7 @@ export const CLI_AREA: IArea = {
           collapsed: true,
           items: [
             { text: "Inspect a level", link: "/cli/guides/inspect-level" },
+            { text: "Draw a map of a level", link: "/cli/guides/level-maps" },
             { text: "Decompile a level", link: "/cli/guides/decompile-level" },
             { text: "Build and compile a level", link: "/cli/guides/build-level" },
             { text: "Level compilers", link: "/cli/guides/level-compilers" },

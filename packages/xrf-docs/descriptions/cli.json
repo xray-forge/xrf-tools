@@ -2454,6 +2454,316 @@
       ]
     },
     {
+      "slug": "level",
+      "label": "Level",
+      "about": "Draw maps of levels",
+      "category": "Levels",
+      "commands": [
+        {
+          "name": "render-map",
+          "fullName": "xrf-cli level render-map",
+          "about": "Draw a map of a level from above, as a PNG that is transparent where the level has nothing",
+          "usage": "xrf-cli level render-map [OPTIONS] --level <level> --dest <dest> <path>...",
+          "examples": [
+            {
+              "about": "Draw a level at the size of the game's own maps",
+              "line": "xrf-cli level render-map ./gamedata --source directory --level zaton --dest ./maps"
+            },
+            {
+              "about": "Draw a part of it at twice the size, with the objects that stand there",
+              "line": "xrf-cli level render-map ./gamedata --source directory --level zaton --dest ./maps --size 4096 --rect -100,-100,200,200 --show props"
+            }
+          ],
+          "requiredChoices": [],
+          "arguments": [
+            {
+              "id": "path",
+              "display": "<path>...",
+              "help": "Gamedata directory or installation that has the level. Repeat to layer roots",
+              "isPositional": true,
+              "isRequired": true,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "level",
+              "display": "-l, --level <level>",
+              "help": "Name of the level, as its directory in levels",
+              "isPositional": false,
+              "isRequired": true,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "dest",
+              "display": "-d, --dest <dest>",
+              "help": "Directory to write the map to, under the name of the level's own map, such as map_zaton.png",
+              "isPositional": false,
+              "isRequired": true,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "area",
+              "display": "--area <area>",
+              "help": "Part of the level to draw. By default the area of its own map, or everything when it has none",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": [
+                {
+                  "name": "level-map",
+                  "help": "The area of the game's own map, 'bound_rect' in the level's level.ltx"
+                },
+                {
+                  "name": "level-geometry",
+                  "help": "Everything the level has, up to its farthest hill"
+                }
+              ]
+            },
+            {
+              "id": "rect",
+              "display": "--rect <MIN_X,MIN_Z,MAX_X,MAX_Z>",
+              "help": "Corners of the area in metres, in place of --area",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "bottom",
+              "display": "--bottom <bottom>",
+              "help": "Lowest height to draw, in metres. By default the level's lowest point",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "top",
+              "display": "--top <top>",
+              "help": "Highest height to draw, in metres: a lower one opens the floors beneath it. By default the level's highest point",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "size",
+              "display": "--size <size>",
+              "help": "Pixels of the map's longer side, up to 16384; the other follows the area's shape",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": "2048",
+              "values": []
+            },
+            {
+              "id": "supersampling",
+              "display": "--supersampling <supersampling>",
+              "help": "Times each side is drawn larger and then reduced, for smoother edges. By default 2 up to 4096 pixels, else 1. 4 needs a map of at most 1920 pixels",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": [
+                {
+                  "name": "1",
+                  "help": null
+                },
+                {
+                  "name": "2",
+                  "help": null
+                },
+                {
+                  "name": "4",
+                  "help": null
+                }
+              ]
+            },
+            {
+              "id": "settle-frames",
+              "display": "--settle-frames <settle-frames>",
+              "help": "Frames drawn at each tile before the one that is kept, for effects that build up over frames",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": "16",
+              "values": []
+            },
+            {
+              "id": "weather",
+              "display": "--weather <weather>",
+              "help": "Weather cycle that lights the map. By default 'map', or the level's own where the game has none",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "time",
+              "display": "--time <HH:MM>",
+              "help": "Time of day, as hours and minutes",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": "12:00",
+              "values": []
+            },
+            {
+              "id": "console",
+              "display": "--console <COMMAND>...",
+              "help": "Console command of the game that changes the light or the colours, such as 'r__exposure 1.75', over those the game ships. Repeatable. Takes r__exposure, r__gamma, r__saturation, r__color_grading, r2_tonemap, r2_tonemap_amount, r2_tonemap_middlegray, r2_tonemap_lowlum, r2_sun_lumscale, r2_sun_lumscale_hemi and r2_sun_lumscale_amb",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "show",
+              "display": "--show <show>...",
+              "help": "Thing to draw that a map leaves out. Repeatable",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": [
+                {
+                  "name": "props",
+                  "help": "Spawned objects such as doors, crates and cars"
+                },
+                {
+                  "name": "items",
+                  "help": "Items that lie on the level"
+                },
+                {
+                  "name": "weapons",
+                  "help": "Weapons that lie on the level"
+                },
+                {
+                  "name": "lamps",
+                  "help": "Models of the level's lamps"
+                },
+                {
+                  "name": "grass",
+                  "help": "Grass, which the engine's own maps never have"
+                }
+              ]
+            },
+            {
+              "id": "hide",
+              "display": "--hide <hide>...",
+              "help": "Thing to leave out that a map draws. Repeatable",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": [
+                {
+                  "name": "water",
+                  "help": "Water, to see the ground beneath it"
+                },
+                {
+                  "name": "shadows",
+                  "help": "Shadows of the sun and the lamps"
+                },
+                {
+                  "name": "lights",
+                  "help": "Light of lamps and campfires, which leaves that of the weather"
+                },
+                {
+                  "name": "wallmarks",
+                  "help": "Marks laid over surfaces, such as road signs"
+                }
+              ]
+            },
+            {
+              "id": "dry-run",
+              "display": "--dry-run",
+              "help": "Print the size and the file of the map without drawing it",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Overwrite an existing map",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "source",
+              "display": "--source <source>",
+              "help": "How to read the path",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": "containing-installation",
+              "values": [
+                {
+                  "name": "auto",
+                  "help": "An installation if the path declares one, or else a directory"
+                },
+                {
+                  "name": "directory",
+                  "help": "A directory, even if the path declares an installation"
+                },
+                {
+                  "name": "volumes",
+                  "help": "Every archive volume beneath the path"
+                },
+                {
+                  "name": "installation",
+                  "help": "An installation, which the path must declare"
+                },
+                {
+                  "name": "containing-installation",
+                  "help": "The nearest installation at or above the path"
+                }
+              ]
+            },
+            {
+              "id": "dltx",
+              "display": "--dltx",
+              "help": "Resolve configs with DLTX, the extended engine's patch dialect, which applies mod_<base>_*.ltx files",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "engine",
+              "display": "--engine <ENGINE>",
+              "help": "Engine to read the configs as",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": "auto",
+              "values": [
+                {
+                  "name": "auto",
+                  "help": "The engine detected from the tree"
+                },
+                {
+                  "name": "vanilla",
+                  "help": "The stock Call of Pripyat engine"
+                },
+                {
+                  "name": "extended",
+                  "help": "The extended engine and its trees"
+                }
+              ]
+            },
+            {
+              "id": "jobs",
+              "display": "-j, --jobs <JOBS>",
+              "help": "Number of parallel workers: 'auto', a count, or a share of the machine such as '50%'",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": "auto",
+              "values": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "slug": "ltx",
       "label": "LTX",
       "about": "List, search, inspect, format and check LTX configs",

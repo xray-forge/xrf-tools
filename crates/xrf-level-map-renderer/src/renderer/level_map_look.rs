@@ -1,4 +1,7 @@
-use xrf_renderer_contract::RenderViewOptions;
+use xrf_level_source::LevelConsoleDefaults;
+use xrf_renderer_contract::{
+  RenderExposureSettings, RenderImageCorrections, RenderLightScales, RenderViewFeatures, RenderViewOptions,
+};
 use xrf_world::WorldToggles;
 
 /// Choices of what a level map shows and of the weather that lights it. The default is the engine's own map at noon.
@@ -8,8 +11,13 @@ pub struct LevelMapLook {
   pub weather: Option<String>,
   /// Time of day, in seconds since midnight.
   pub time: f32,
+  /// Light, exposure and corrections, over those the game ships. Bloom is ignored, since a map has none, and so is the
+  /// speed of the adaptation, since a map holds one exposure.
+  pub console: LevelConsoleDefaults,
   pub is_watered: bool,
   pub is_shadowed: bool,
+  /// Whether lamps, campfires and the level's other local lights shine.
+  pub is_lit: bool,
   pub is_wallmarked: bool,
   /// Whether each group of the level's spawned objects is drawn.
   pub is_spawned_props: bool,
@@ -22,15 +30,61 @@ impl LevelMapLook {
   /// Noon, in seconds since midnight.
   pub const NOON: f32 = 12.0 * 60.0 * 60.0;
 
-  /// Returns the view's options: the renderer's defaults, whatever its user has set, less what the map leaves out.
-  pub(crate) fn to_view_options(&self) -> RenderViewOptions {
+  /// Returns the view's options: the renderer's defaults, whatever its user has set, lit and exposed as the look says
+  /// and else as the game's `shipped` console does, less what the map leaves out.
+  pub(crate) fn to_view_options(&self, shipped: LevelConsoleDefaults) -> RenderViewOptions {
     let mut options: RenderViewOptions = RenderViewOptions::default();
+
+    Self::apply_console(&mut options.features, &self.console.clone().over(shipped));
 
     options.show.is_wallmarked = self.is_wallmarked;
     options.features.water.is_enabled = self.is_watered;
     options.features.shadows.is_enabled = self.is_shadowed;
+    options.features.lights.is_enabled = self.is_lit;
 
     options
+  }
+
+  /// Sets what `console` sets of the light, the exposure and the corrections. Its bloom and the
+  /// speed of its adaptation are left out, since a map has neither.
+  fn apply_console(features: &mut RenderViewFeatures, console: &LevelConsoleDefaults) {
+    let RenderExposureSettings {
+      is_enabled,
+      amount,
+      middle_gray,
+      low_luminance,
+      ..
+    } = features.exposure;
+
+    features.exposure = RenderExposureSettings {
+      is_enabled: console.is_tonemapped.unwrap_or(is_enabled),
+      amount: console.tonemap_amount.unwrap_or(amount),
+      middle_gray: console.tonemap_middle_gray.unwrap_or(middle_gray),
+      low_luminance: console.tonemap_low_luminance.unwrap_or(low_luminance),
+      ..features.exposure
+    };
+
+    let RenderLightScales { sun, hemi, ambient } = features.light_scales;
+
+    features.light_scales = RenderLightScales {
+      sun: console.sun_scale.unwrap_or(sun),
+      hemi: console.hemi_scale.unwrap_or(hemi),
+      ambient: console.ambient_scale.unwrap_or(ambient),
+    };
+
+    let RenderImageCorrections {
+      exposure,
+      gamma,
+      saturation,
+      grading,
+    } = features.corrections;
+
+    features.corrections = RenderImageCorrections {
+      exposure: console.image_exposure.unwrap_or(exposure),
+      gamma: console.image_gamma.unwrap_or(gamma),
+      saturation: console.image_saturation.unwrap_or(saturation),
+      grading: console.color_grading.unwrap_or(grading),
+    };
   }
 
   /// Returns what plays in the world: no rain, lightning, wind or ambient effects, and the spawned objects the map
@@ -55,8 +109,10 @@ impl Default for LevelMapLook {
     Self {
       weather: None,
       time: Self::NOON,
+      console: LevelConsoleDefaults::default(),
       is_watered: true,
       is_shadowed: true,
+      is_lit: true,
       is_wallmarked: true,
       is_spawned_props: false,
       is_spawned_items: false,

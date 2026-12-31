@@ -1,15 +1,20 @@
 //! Shared test builders: levels, searches, catalogs and spawned objects.
 
-use xray_level::{LevelFile, LevelHeaderChunk, LevelShaderEntry, LevelShadersChunk};
+use std::sync::Arc;
+
+use xray_level::{LevelFile, LevelHeaderChunk, LevelShaderEntry, LevelShadersChunk, LevelVisualsChunk};
 use xray_spawn::{
   AlifeObject, AlifeObjectAbstract, AlifeObjectDynamicVisual, AlifeObjectInherited, AlifeObjectItem,
   AlifeObjectItemArtefact, ClsId, GameVertexId, SpawnId, SpawnPacketHeader,
 };
-use xrf_engine_target::XrayEngine;
+use xrf_engine_target::{XrayEngine, XrayEngineResolution};
 use xrf_environment::{EnvironmentCatalog, WeatherGraphs};
+use xrf_ltx::LtxStandardDialect;
 use xrf_material_xray_import::fixtures::FixtureTree;
 use xrf_math::Vector3d;
-use xrf_vfs::{XrayLookupScope, XrayMountId, XraySearch, XrayVfs};
+use xrf_vfs::{XrayLookupScope, XrayMountId, XrayRoots, XraySearch, XrayVfs};
+
+use crate::level::{LevelSource, SelectedLevel};
 
 /// Creates a level whose shader table holds exactly `entries`.
 pub fn new_level(entries: &[&str]) -> LevelFile {
@@ -25,6 +30,22 @@ pub fn new_level(entries: &[&str]) -> LevelFile {
     shaders: Some(LevelShadersChunk {
       entries: entries.iter().map(|raw| LevelShaderEntry::parse(raw)).collect(),
     }),
+  }
+}
+
+/// Creates the open level `levels\fixture` of `roots`, without geometry, read as the vanilla engine does.
+pub fn new_selected_level(roots: XrayRoots) -> SelectedLevel {
+  SelectedLevel {
+    source: LevelSource::Asset {
+      logical_path: String::from("levels\\fixture"),
+    },
+    roots,
+    dialect: Arc::new(LtxStandardDialect),
+    engine: XrayEngineResolution::named(XrayEngine::Vanilla),
+    level: new_level(&[]),
+    visuals: LevelVisualsChunk { visuals: Vec::new() },
+    outlines: Vec::new(),
+    derived_data: None,
   }
 }
 

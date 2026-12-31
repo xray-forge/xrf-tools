@@ -1,10 +1,13 @@
 use std::sync::Arc;
 
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_level_presentation::LevelRenderSource;
-use xrf_level_source::{LevelEnvironment, LevelEnvironmentPart, SelectedLevel};
+use xrf_level_source::{LevelConsoleDefaults, LevelEnvironmentPart, SelectedLevel};
 use xrf_session::SessionSnapshot;
 use xrf_vfs::XrayVfsHost;
+use xrf_visual::SectorOutline;
+
+use crate::level::{LevelMapVolume, LevelMapWeather};
 
 /// Open level that maps are drawn of.
 #[derive(Clone)]
@@ -23,13 +26,47 @@ impl LevelMapSource {
     &self.level
   }
 
-  /// Reads the weathers of the level's game.
+  /// Returns the box around every sector of the level.
   ///
   /// # Errors
   ///
-  /// Returns an error when the game's configs cannot be read.
-  pub(crate) fn read_environment(&self) -> XrfResult<Arc<LevelEnvironment>> {
-    LevelEnvironmentPart::get(&self.level, &self.vfs.search(&self.level.roots)?)
+  /// Returns an error when the level has no geometry.
+  pub fn get_volume(&self) -> XrfResult<LevelMapVolume> {
+    SectorOutline::merge_bounds(&self.level.outlines)
+      .as_ref()
+      .map(LevelMapVolume::from)
+      .ok_or_else(|| {
+        XrfError::invalid(format!(
+          "Level '{}' has no geometry to map",
+          self.level.source.get_label()
+        ))
+      })
+  }
+
+  /// Returns the name of the weather cycle `asked` for, or by default the engine's map weather, else the cycle the
+  /// level starts in.
+  ///
+  /// Returns `None` when nothing is asked for and the game has no such cycle that can play.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the game's weathers cannot be read, or it has no cycle of the name asked for that can play.
+  pub fn choose_weather(&self, asked: Option<&str>) -> XrfResult<Option<String>> {
+    LevelMapWeather::choose(
+      &*LevelEnvironmentPart::get(&self.level, &self.vfs.search(&self.level.roots)?)?,
+      asked,
+    )
+  }
+
+  /// Reads the lighting and exposure that the level's game ships in its console defaults.
+  ///
+  /// The settings of the installation's user are left out, so a map is the same on every machine.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the defaults exist but cannot be read.
+  pub(crate) fn read_console_defaults(&self) -> XrfResult<LevelConsoleDefaults> {
+    LevelConsoleDefaults::read_shipped(&self.vfs.search(&self.level.roots)?)
   }
 
   /// Creates what the world shows of the level: silent, and without what only an editor's view draws.

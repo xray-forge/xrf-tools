@@ -23,14 +23,14 @@ xrf-renderer-host = { workspace = true }
 xrf-session = { workspace = true }
 xrf-texture = { workspace = true }
 xrf-vfs = { workspace = true }
+xrf-visual = { workspace = true }
 xrf-world = { workspace = true }
 
 [dev-dependencies]
 xrf-level-source = { workspace = true, features = ["fixtures"] }
+xrf-math = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
-xray-level = { workspace = true }
-xrf-ltx = { workspace = true }
 xrf-renderer-offscreen = { workspace = true }
 xrf-streaming = { workspace = true }
 xrf-testing = { workspace = true }

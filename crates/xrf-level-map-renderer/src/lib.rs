@@ -7,7 +7,7 @@ mod request;
 #[cfg(test)]
 mod tests;
 
-pub use crate::level::{LevelMapSource, LevelMapTree};
+pub use crate::level::{LevelMapSource, LevelMapTree, LevelMapVolume};
 pub use crate::picture::{LevelMapDdsSettings, LevelMapFormat, LevelMapPicture, LevelMapTiles};
 pub use crate::renderer::{LevelMapDrawing, LevelMapLook, LevelMapRenderer};
 pub use crate::request::{

@@ -50,19 +50,27 @@ impl LevelMapPart {
 
   /// Reads the level map; `None` when the config is missing, places no map or is unreadable, which is logged.
   pub(crate) fn read(source: &LevelSource, search: &XraySearch) -> Option<LevelMapDescription> {
-    let bytes: Vec<u8> = source
-      .read_optional_file(search, Self::FILE)
+    Self::read_checked(source, search)
       .inspect_err(|error| LevelReport::unreadable_map(source, error))
       .ok()
-      .flatten()?;
+      .flatten()
+  }
+
+  /// Reads the map of a level that need not be open; `None` when its config is missing or places none.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the config exists but cannot be read, or places a map that is not one.
+  pub fn read_checked(source: &LevelSource, search: &XraySearch) -> XrfResult<Option<LevelMapDescription>> {
+    let Some(bytes) = source.read_optional_file(search, Self::FILE)? else {
+      return Ok(None);
+    };
 
     XrayEncoding::WINDOWS_1251
       .decode(&bytes)
       .map_err(XrfError::from)
       .and_then(|text| Self::parse(&text))
-      .inspect_err(|error| LevelReport::unreadable_map(source, &source.create_read_error(Self::FILE, error)))
-      .ok()
-      .flatten()
+      .map_err(|error| source.create_read_error(Self::FILE, &error))
   }
 
   /// Parses the map a level config places; `None` without `[level_map]`.

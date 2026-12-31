@@ -7,4 +7,5 @@ mod level_map_renderer;
 mod level_map_renderer_sink;
 mod level_map_request;
 mod level_map_tiles;
+mod level_map_volume;
 mod level_map_weather;

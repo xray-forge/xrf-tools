@@ -5,6 +5,7 @@ use xrf_cli_dds::DdsGroup;
 use xrf_cli_dialog::DialogGroup;
 use xrf_cli_externs::ExternsGroup;
 use xrf_cli_icon::IconGroup;
+use xrf_cli_level::LevelGroup;
 use xrf_cli_ltx::LtxGroup;
 use xrf_cli_model::ModelGroup;
 use xrf_cli_sound::SoundGroup;
@@ -12,7 +13,7 @@ use xrf_cli_sprite::SpriteGroup;
 use xrf_cli_translation::TranslationGroup;
 use xrf_cli_xray_gamedata::GamedataGroup;
 use xrf_cli_xray_gamemtl::GameMtlGroup;
-use xrf_cli_xray_level::LevelGroup;
+use xrf_cli_xray_level::LevelGroup as XrayLevelGroup;
 use xrf_cli_xray_object::ObjectGroup;
 use xrf_cli_xray_ogf::OgfGroup;
 use xrf_cli_xray_omf::OmfGroup;
@@ -36,6 +37,7 @@ impl CommandRegistry {
       DocsGroup::declare(),
       ExternsGroup::declare(),
       IconGroup::declare(),
+      LevelGroup::declare(),
       LtxGroup::declare(),
       ModelGroup::declare(),
       SoundGroup::declare(),
@@ -43,7 +45,7 @@ impl CommandRegistry {
       TranslationGroup::declare(),
       GamedataGroup::declare(),
       GameMtlGroup::declare(),
-      LevelGroup::declare(),
+      XrayLevelGroup::declare(),
       ObjectGroup::declare(),
       OgfGroup::declare(),
       OmfGroup::declare(),

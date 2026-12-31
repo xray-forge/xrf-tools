@@ -1,13 +1,10 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use xray_level::LevelVisualsChunk;
-use xrf_engine_target::{XrayEngine, XrayEngineResolution};
 use xrf_environment::{LevelWeather, WeatherGraphs};
 use xrf_job::{ExecutionRequest, JobHandle};
-use xrf_level_source::fixtures::{new_catalog, new_level};
-use xrf_level_source::{LevelEnvironment, LevelEnvironmentPart, LevelMapArea, LevelSource, SelectedLevel};
-use xrf_ltx::LtxStandardDialect;
+use xrf_level_source::fixtures::{new_catalog, new_selected_level};
+use xrf_level_source::{LevelEnvironment, LevelEnvironmentPart, LevelMapArea, SelectedLevel};
 use xrf_renderer_contract::RenderViewportId;
 use xrf_renderer_host::RendererLibraries;
 use xrf_renderer_offscreen::OffscreenRenderer;
@@ -22,19 +19,10 @@ use crate::request::LevelMapRequest;
 
 /// Creates a level without geometry, of a game without weathers.
 fn new_source(root: PathBuf) -> LevelMapSource {
-  let selected: SelectedLevel = SelectedLevel {
-    source: LevelSource::Asset {
-      logical_path: String::from("levels\\fixture"),
-    },
-    roots: XrayRoots::one(root, XrayMountMode::Directory),
-    dialect: Arc::new(LtxStandardDialect),
-    engine: XrayEngineResolution::named(XrayEngine::Vanilla),
-    level: new_level(&[]),
-    visuals: LevelVisualsChunk { visuals: Vec::new() },
-    outlines: Vec::new(),
-    derived_data: None,
-  };
-  let mut snapshot: SessionSnapshot<SelectedLevel> = SessionSnapshot::new(SessionId::generate(), selected);
+  let mut snapshot: SessionSnapshot<SelectedLevel> = SessionSnapshot::new(
+    SessionId::generate(),
+    new_selected_level(XrayRoots::one(root, XrayMountMode::Directory)),
+  );
 
   snapshot.parts = SessionParts::new().with::<LevelEnvironmentPart>(
     Ok(Arc::new(LevelEnvironment {

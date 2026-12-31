@@ -7,12 +7,14 @@ from its request, draws it through [xrf-renderer](../xrf-renderer/README.md), an
 
 Without a view of the level:
 
-1. `LevelMapTree::open` opens a level from a game's trees as a `LevelMapSource`.
+1. `LevelMapTree::open` opens a level from a game's trees as a `LevelMapSource`. Its `get_volume` gives the level's
+   own box, for the heights and for a level whose `level.ltx` places no map.
 2. `LevelMapRenderer::attach` takes the queue and the world of a running renderer, such as the one of
    [xrf-renderer-offscreen](../xrf-renderer-offscreen/README.md), and `with_look` a `LevelMapLook`: the weather, the
-   hour and what is shown.
+   hour, what is shown, and console commands of light and colour.
 3. `LevelMapRenderer::render` draws the map a `LevelMapRequest` describes and removes its level from the GPU. It returns
-   a `LevelMapDrawing`: the picture, the weather that lit it and the parts of the level that could not be drawn.
+   a `LevelMapDrawing`: the picture, the weather that lit it and the parts of the level that could not be drawn. The
+   light and the exposure are the look's, else those of the game's shipped console defaults, never those of a user.
 
 With a viewport that shows the level already, as the editor's does:
 
@@ -28,8 +30,8 @@ backdrop and encodes it as a `LevelMapFormat`: PNG, TGA or DDS.
 
 ## Limits
 
-- The area is in engine space, as `bound_rect` of `level.ltx` is. The box of a level is in the renderer's space, where
-  `z` is negated.
+- The area is in engine space, as `bound_rect` of `level.ltx` is. The bounds of an open level are in the renderer's
+  space, where `z` is negated; `LevelMapVolume` converts them.
 - A host with its own viewport sets the weather, water, shadows and spawned objects there before the capture.
 - `LEVEL_MAP_WEATHER_CYCLE` names the weather of the engine's own maps, which not every game has.
 - A supersampled tile must fit a texture of 8192 pixels, which every GPU draws.

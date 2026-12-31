@@ -3,7 +3,7 @@ use std::ops::RangeInclusive;
 use std::path::PathBuf;
 
 use serde::Serialize;
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_math::EPS;
 use xrf_text::XrayEncoding;
 use xrf_vfs::{FsgameFile, XrayRoots, XraySearch};
@@ -65,12 +65,12 @@ impl LevelConsoleDefaults {
     Ok(Self::parse(&text).over(shipped))
   }
 
-  /// Reads the shipped console defaults; empty when the game ships none.
+  /// Reads the shipped console defaults, without what the installation's user set; empty when the game ships none.
   ///
   /// # Errors
   ///
   /// Returns an error when the file exists but cannot be read.
-  pub(crate) fn read_shipped(search: &XraySearch) -> XrfResult<Self> {
+  pub fn read_shipped(search: &XraySearch) -> XrfResult<Self> {
     let Some(asset) = search.find(Self::SHIPPED)? else {
       return Ok(Self::default());
     };
@@ -80,6 +80,24 @@ impl LevelConsoleDefaults {
       is_shipped: true,
       ..Self::parse(&XrayEncoding::WINDOWS_1251.decode(&bytes)?)
     })
+  }
+
+  /// Parses one drawing command, such as `r2_sun_lumscale 2.0`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when it is none of the commands of these settings, its value is out of the command's range, or the
+  /// text holds more than the command.
+  pub fn parse_command(text: &str) -> XrfResult<Self> {
+    let settings: Self = Self::parse(text);
+
+    if settings == Self::default() || text.contains(['\n', '\r', ';']) {
+      return Err(XrfError::invalid(format!(
+        "'{text}' is not one lighting, exposure or colour command with a value in its range"
+      )));
+    }
+
+    Ok(settings)
   }
 
   /// Parses a console file's drawing commands, such as `r2_sun_lumscale 2.0`. Invalid or out-of-range commands stay
@@ -181,7 +199,8 @@ impl LevelConsoleDefaults {
   }
 
   /// Returns these settings with those left unset taken from `base`.
-  pub(crate) fn over(self, base: Self) -> Self {
+  #[must_use]
+  pub fn over(self, base: Self) -> Self {
     Self {
       is_shipped: self.is_shipped || base.is_shipped,
       is_tonemapped: self.is_tonemapped.or(base.is_tonemapped),

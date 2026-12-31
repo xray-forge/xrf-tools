@@ -94,6 +94,7 @@ xrf-cli-dds = { path = "bin/xrf-cli/crates/xrf-cli-dds" }
 xrf-cli-dialog = { path = "bin/xrf-cli/crates/xrf-cli-dialog" }
 xrf-cli-externs = { path = "bin/xrf-cli/crates/xrf-cli-externs" }
 xrf-cli-icon = { path = "bin/xrf-cli/crates/xrf-cli-icon" }
+xrf-cli-level = { path = "bin/xrf-cli/crates/xrf-cli-level" }
 xrf-cli-ltx = { path = "bin/xrf-cli/crates/xrf-cli-ltx" }
 xrf-cli-model = { path = "bin/xrf-cli/crates/xrf-cli-model" }
 xrf-cli-sound = { path = "bin/xrf-cli/crates/xrf-cli-sound" }

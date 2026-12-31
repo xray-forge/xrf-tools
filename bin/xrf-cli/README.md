@@ -1,9 +1,9 @@
 # xrf-cli
 
 The XRF command line: one binary over the workspace crates, with commands grouped by domain: `archive`, `crash`, `dds`,
-`dialog`, `externs`, `icon`, `ltx`, `sound`, `sprite`, `translation`, and those that work only on X-Ray's own files,
-`xray-gamedata`, `xray-gamemtl`, `xray-level`, `xray-object`, `xray-ogf`, `xray-omf`, `xray-particle`, `xray-spawn` and
-`xray-thm`.
+`dialog`, `externs`, `icon`, `level`, `ltx`, `sound`, `sprite`, `translation`, and those that work only on X-Ray's own
+files, `xray-gamedata`, `xray-gamemtl`, `xray-level`, `xray-object`, `xray-ogf`, `xray-omf`, `xray-particle`,
+`xray-spawn` and `xray-thm`.
 
 A command parses its arguments, calls a crate, prints the outcome and deposits a typed result for `--json` or
 `--report`. The binary holds no format or asset rule. Commands build on `xrf-cli-core`, and each domain is
@@ -14,7 +14,7 @@ which the documentation site makes its CLI reference, and `cargo make generate-d
 
 ## GPU
 
-`icon` draws with the renderer and needs a GPU, but no display.
+`icon` and `level` draw with the renderer and need a GPU, but no display.
 
 `xray-level compile` and `xray-gamedata compile` trace light, detail and AI map rays with GPU ray queries when the
 machine supports them, and on the CPU otherwise. They use D3D12 when DXC's `dxcompiler.dll` is in the `bin/` directory

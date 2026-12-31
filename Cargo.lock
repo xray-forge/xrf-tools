@@ -8956,6 +8956,7 @@ dependencies = [
  "xrf-cli-dialog",
  "xrf-cli-externs",
  "xrf-cli-icon",
+ "xrf-cli-level",
  "xrf-cli-ltx",
  "xrf-cli-model",
  "xrf-cli-sound",
@@ -9129,6 +9130,30 @@ dependencies = [
  "xrf-testing",
  "xrf-units",
  "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-cli-level"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "xrf-cli-core",
+ "xrf-directories",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-job",
+ "xrf-level-map-renderer",
+ "xrf-level-source",
+ "xrf-output",
+ "xrf-renderer-contract",
+ "xrf-renderer-host",
+ "xrf-renderer-offscreen",
+ "xrf-streaming",
+ "xrf-testing",
+ "xrf-units",
+ "xrf-vfs",
+ "xrf-world",
 ]
 
 [[package]]
@@ -11486,7 +11511,6 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "specta",
- "xray-level",
  "xrf-dds",
  "xrf-engine-target",
  "xrf-environment",
@@ -11496,7 +11520,7 @@ dependencies = [
  "xrf-job",
  "xrf-level-presentation",
  "xrf-level-source",
- "xrf-ltx",
+ "xrf-math",
  "xrf-renderer",
  "xrf-renderer-contract",
  "xrf-renderer-host",
@@ -11506,6 +11530,7 @@ dependencies = [
  "xrf-testing",
  "xrf-texture",
  "xrf-vfs",
+ "xrf-visual",
  "xrf-world",
 ]
 

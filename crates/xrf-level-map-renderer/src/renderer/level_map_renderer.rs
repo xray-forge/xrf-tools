@@ -8,11 +8,11 @@ use xrf_image::RgbaImage;
 use xrf_job::JobHandle;
 use xrf_level_presentation::LevelRenderSource;
 use xrf_renderer::{CaptureEvent, RenderCommand, RenderQueue};
-use xrf_renderer_contract::{RenderMapCapture, RenderViewportId};
+use xrf_renderer_contract::{RenderMapCapture, RenderViewOptions, RenderViewportId};
 use xrf_renderer_host::OffscreenWindowHost;
 use xrf_world::{World, WorldLevelFindings, WorldLevelSource, WorldWeatherPlay, WorldWeatherTransition};
 
-use crate::level::{LevelMapSource, LevelMapWeather};
+use crate::level::LevelMapSource;
 use crate::picture::LevelMapTiles;
 use crate::renderer::{LevelMapDrawing, LevelMapLook, LevelMapRendererSink};
 use crate::request::LevelMapRequest;
@@ -69,8 +69,9 @@ impl LevelMapRenderer {
   ///
   /// # Errors
   ///
-  /// Returns an error when the request describes no map, the game has no such weather or its weathers cannot be read, or
-  /// the renderer runs another capture, sequence or recording, and an internal error when it cannot draw.
+  /// Returns an error when the request describes no map, the game has no such weather, its weathers or console defaults
+  /// cannot be read, or the renderer runs another capture, sequence or recording, and an internal error when it cannot
+  /// draw.
   pub fn render(
     &mut self,
     job: &JobHandle,
@@ -78,11 +79,12 @@ impl LevelMapRenderer {
     request: LevelMapRequest,
   ) -> XrfResult<Option<LevelMapDrawing>> {
     let capture: RenderMapCapture = request.to_capture()?;
-    let weather: Option<String> = LevelMapWeather::choose(&*source.read_environment()?, self.look.weather.as_deref())?;
+    let weather: Option<String> = source.choose_weather(self.look.weather.as_deref())?;
+    let options: RenderViewOptions = self.look.to_view_options(source.read_console_defaults()?);
     let shown: LevelRenderSource = source.create_render_source();
     let scene: Option<String> = shown.get_scene_key();
 
-    self.show(shown, weather.as_deref());
+    self.show(shown, options, weather.as_deref());
 
     let map: XrfResult<Option<RgbaImage>> = self.draw(job, &capture, weather.is_some());
     let findings: WorldLevelFindings = self.release(scene.as_deref());
@@ -91,10 +93,10 @@ impl LevelMapRenderer {
   }
 
   /// Shows the level under the look's `weather`, with its clock held at the look's time.
-  fn show(&self, source: LevelRenderSource, weather: Option<&str>) {
+  fn show(&self, source: LevelRenderSource, options: RenderViewOptions, weather: Option<&str>) {
     self.queue.send(RenderCommand::Options {
       id: self.viewport,
-      options: Box::new(self.look.to_view_options()),
+      options: Box::new(options),
     });
     self.sink.forget_weather();
 

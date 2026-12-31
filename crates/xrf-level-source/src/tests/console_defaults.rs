@@ -48,6 +48,28 @@ fn leaves_to_the_engine_a_value_past_its_commands_range() {
   );
 }
 
+#[test]
+fn reads_one_command_and_refuses_any_other_text() {
+  assert_eq!(
+    LevelConsoleDefaults::parse_command("r__exposure 1.75").expect("the command reads"),
+    LevelConsoleDefaults {
+      image_exposure: Some(1.75),
+      ..LevelConsoleDefaults::default()
+    }
+  );
+
+  for command in [
+    "r__exposure",
+    "r__exposure 9",
+    "r__brightness 1",
+    "",
+    "r__exposure 1.75; r__gamma 9",
+    "r__exposure 1.75\nr__gamma 9",
+  ] {
+    assert!(LevelConsoleDefaults::parse_command(command).is_err(), "{command}");
+  }
+}
+
 // A vanilla installation that has been run has a `user.ltx` and no shipped defaults.
 #[test]
 fn says_nothing_shipped_for_a_user_console_alone() {

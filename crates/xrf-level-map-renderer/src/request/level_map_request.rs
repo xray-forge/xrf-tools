@@ -58,23 +58,7 @@ impl LevelMapRequest {
       )));
     }
 
-    if self.long_side == 0 || self.long_side > RENDER_MAP_MOST_PIXELS {
-      return Err(XrfError::invalid(format!(
-        "A level map's longer side is 1 to {RENDER_MAP_MOST_PIXELS} pixels, not {}",
-        self.long_side
-      )));
-    }
-
-    let supersamplings: Vec<u32> = self.list_supersamplings();
-    let supersampling: u32 = self.get_supersampling();
-
-    if !supersamplings.contains(&supersampling) {
-      return Err(XrfError::invalid(format!(
-        "A level map of {} pixels is supersampled one of {supersamplings:?} times, not {supersampling}",
-        self.long_side
-      )));
-    }
-
+    let supersampling: u32 = Self::resolve_supersampling(self.long_side, self.supersampling)?;
     let side = |ground: f64| -> u32 { ((f64::from(self.long_side) * ground / longest).round() as u32).max(1) };
     let (width, height): (u32, u32) = (side(ground_width), side(ground_height));
 
@@ -85,6 +69,31 @@ impl LevelMapRequest {
       tiles: width.div_ceil(RENDER_MAP_TILE) * height.div_ceil(RENDER_MAP_TILE),
       supersampling,
     })
+  }
+
+  /// Returns the supersampling factor of a map with `long_side`: the one `asked` for, or the default of the size. It needs
+  /// no level, so a host can refuse a size before it opens one.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the size or the factor is past its limit.
+  pub fn resolve_supersampling(long_side: u32, asked: Option<u32>) -> XrfResult<u32> {
+    if long_side == 0 || long_side > RENDER_MAP_MOST_PIXELS {
+      return Err(XrfError::invalid(format!(
+        "A level map's longer side is 1 to {RENDER_MAP_MOST_PIXELS} pixels, not {long_side}"
+      )));
+    }
+
+    let drawable: Vec<u32> = Self::list_drawable(long_side);
+    let supersampling: u32 = asked.unwrap_or(Self::get_default_supersampling(long_side));
+
+    if !drawable.contains(&supersampling) {
+      return Err(XrfError::invalid(format!(
+        "A level map of {long_side} pixels is supersampled one of {drawable:?} times, not {supersampling}"
+      )));
+    }
+
+    Ok(supersampling)
   }
 
   /// Returns the renderer's request for the map.
@@ -119,21 +128,25 @@ impl LevelMapRequest {
   pub fn get_supersampling(&self) -> u32 {
     self
       .supersampling
-      .unwrap_or(if self.long_side > Self::MOST_SUPERSAMPLED { 1 } else { 2 })
+      .unwrap_or(Self::get_default_supersampling(self.long_side))
   }
 
   /// Lists the supersampling factors that every GPU can draw at the request's size, lowest first.
   ///
   /// They depend on the size alone, so a request without an area or heights has them too.
   pub fn list_supersamplings(&self) -> Vec<u32> {
-    LEVEL_MAP_SUPERSAMPLINGS
-      .into_iter()
-      .filter(|factor| self.is_drawable(*factor))
-      .collect()
+    Self::list_drawable(self.long_side)
   }
 
-  /// Returns whether every GPU can draw the largest tile, with its margin, `factor` times over.
-  fn is_drawable(&self, factor: u32) -> bool {
-    (self.long_side.min(RENDER_MAP_TILE) + 2 * RENDER_MAP_TILE_MARGIN) * factor <= Self::MOST_DRAWN
+  fn get_default_supersampling(long_side: u32) -> u32 {
+    if long_side > Self::MOST_SUPERSAMPLED { 1 } else { 2 }
+  }
+
+  /// Lists the factors by which every GPU can draw the largest tile of `long_side` with its margin.
+  fn list_drawable(long_side: u32) -> Vec<u32> {
+    LEVEL_MAP_SUPERSAMPLINGS
+      .into_iter()
+      .filter(|factor| (long_side.min(RENDER_MAP_TILE) + 2 * RENDER_MAP_TILE_MARGIN) * factor <= Self::MOST_DRAWN)
+      .collect()
   }
 }
