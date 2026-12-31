@@ -17,7 +17,7 @@ fn replaces_a_file_already_there_only_when_forced() {
     ConfigFile::parse("system.ltx", "[bread]\nclass = S_FOOD\nuse_sound = eat\n").expect("the config");
   let import: XrayDefinitionImport =
     XrayDefinitionImport::read(&system, &XrayConfigFiles::default(), None).expect("imported");
-  let read = || std::fs::read_to_string(root.join("items/consumables.ltx")).expect("the file");
+  let read = || xrf_fs::read_to_string(root.join("items/consumables.ltx")).expect("the file");
 
   assert!(import.check_directory(&root, false).is_err());
   assert!(import.check_directory(&root, true).is_ok());
@@ -27,7 +27,7 @@ fn replaces_a_file_already_there_only_when_forced() {
   import.write(&root, true).expect("replaced");
 
   assert_eq!(read(), import.files[0].text);
-  assert_eq!(std::fs::read_to_string(root.join("notes.txt")).expect("kept"), "kept");
+  assert_eq!(xrf_fs::read_to_string(root.join("notes.txt")).expect("kept"), "kept");
 }
 
 #[test]

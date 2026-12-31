@@ -36,7 +36,7 @@ impl GameCachePanel {
     let usage: Option<&AppCacheUsage> = measurement.get_usage();
     let mut properties: Vec<DevtoolsProperty> = vec![
       Self::create_property("State", "on"),
-      Self::create_property("Folder", cache.get_root().display().to_string()),
+      Self::create_property("Directory", cache.get_root().display().to_string()),
     ];
 
     match (usage, measurement.get_failure()) {

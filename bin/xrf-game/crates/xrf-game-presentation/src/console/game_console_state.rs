@@ -132,7 +132,7 @@ impl GameConsoleState<'_> {
       ));
     }
 
-    let sdl: String = GameKeyNames::to_sdl(key).unwrap_or_else(|| String::from(key));
+    let sdl: String = GameKeyNames::find_sdl_name(key).unwrap_or_else(|| String::from(key));
 
     self.set_variable(&path, &sdl)
   }

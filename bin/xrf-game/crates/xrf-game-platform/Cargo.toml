@@ -15,7 +15,8 @@ tier = "presentation"
 
 [dependencies]
 log = { workspace = true }
-sdl3 = { workspace = true }
+# Moves in step with the SDL release `cli/sdks/fetch.mjs` pins, which `sdl3-sys` names in its version.
+sdl3 = { version = "0.23.0", features = ["raw-window-handle"] }
 xrf-collections = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }

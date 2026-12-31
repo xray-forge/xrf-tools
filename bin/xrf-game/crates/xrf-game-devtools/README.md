@@ -77,7 +77,7 @@ requests with `take_asked` and applies them as console lines.
 | `DevtoolsAboutPanel`         | What the running instance is, as titled rows, and a button that copies them all.            |
 | `DevtoolsAlifePanel`         | A-Life state, nearest online objects and squads, the last update and events.                |
 | `DevtoolsAudioPanel`         | Audio settings, level sound, voices, music track, ambient channels, mixer and acoustics.    |
-| `DevtoolsCachePanel`         | Whether caching is on, the folder and its size, and what each store read, wrote and holds.  |
+| `DevtoolsCachePanel`         | Whether caching is on, its directory and size, and what each store read, wrote and holds.   |
 | `DevtoolsCreaturesPanel`     | `paths` or `falls`: a summary and the creatures nearest the player.                         |
 | `DevtoolsGraphicsPanel`      | Frame times, ticks, main thread, GPU passes, sizes, counts, memory, render graph, settings. |
 | `DevtoolsInspectorPanel`     | The picked object's details, a creature's health and effects, a weapon's attacks.           |

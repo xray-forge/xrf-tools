@@ -4,7 +4,7 @@ pub(crate) struct GameKeyNames;
 
 impl GameKeyNames {
   /// Returns the SDL name of X-Ray key `name`, or `None` for other names such as mouse or pad buttons.
-  pub(crate) fn to_sdl(name: &str) -> Option<String> {
+  pub(crate) fn find_sdl_name(name: &str) -> Option<String> {
     let key: &str = name.trim().strip_prefix('k')?;
 
     if let Some(renamed) = Self::rename(key) {

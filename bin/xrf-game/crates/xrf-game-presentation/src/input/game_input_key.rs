@@ -25,7 +25,7 @@ impl GameInputKey {
 
     button.map(Self::Mouse).or_else(|| {
       PlatformScancode::from_name(name)
-        .or_else(|| GameKeyNames::to_sdl(name).and_then(|sdl| PlatformScancode::from_name(&sdl)))
+        .or_else(|| GameKeyNames::find_sdl_name(name).and_then(|sdl| PlatformScancode::from_name(&sdl)))
         .map(Self::Key)
     })
   }

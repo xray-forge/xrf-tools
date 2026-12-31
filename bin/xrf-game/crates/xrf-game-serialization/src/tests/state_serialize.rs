@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use xrf_collections::BTreeMap;
 use xrf_math::glam::Vec3;
 
 use crate::digest::digest_writer::DigestWriter;
@@ -300,8 +301,8 @@ struct Afflicted {
 struct Afflictions {
   rows: Vec<Afflicted>,
   bare: Vec<EffectRef>,
-  by_creature: xrf_collections::BTreeMap<u32, Afflicted>,
-  by_effect: xrf_collections::BTreeMap<EffectRef, f32>,
+  by_creature: BTreeMap<u32, Afflicted>,
+  by_effect: BTreeMap<EffectRef, f32>,
   after: u32,
 }
 

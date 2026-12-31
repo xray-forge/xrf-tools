@@ -57,7 +57,7 @@ fn tells_what_each_store_gave_the_run_and_then_what_it_holds() {
 
   assert_eq!(find_property(&panel, "State"), Some("on"));
   assert_eq!(
-    find_property(&panel, "Folder"),
+    find_property(&panel, "Directory"),
     Some(root.display().to_string().as_str())
   );
   assert_eq!(find_property(&panel, "On disk"), Some("measuring"));

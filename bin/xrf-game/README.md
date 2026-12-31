@@ -474,7 +474,7 @@ The menu bar runs console lines:
 | `items`     | Every item by category with its picture, a filter, and a button that gives up to 100 to the player.                      |
 | `paths`     | Creatures sent somewhere: their progress, who sends each, and who is in its way. Click a row to inspect it.              |
 | `falls`     | Creatures knocked down, dead or worn by hits: the state of each and how near it is to staggering.                        |
-| `cache`     | Whether caching is on, the folder, its size and last prune, and what each store read, derived, wrote and holds.          |
+| `cache`     | Whether caching is on, the directory, its size and last prune, and what each store read, derived, wrote and holds.       |
 | `about`     | The running instance: build, machine, launch, game, changed settings, cache, files, environment. Copy all copies it.     |
 
 In tools mode, a left click on the view selects the object under the cursor in the inspector.

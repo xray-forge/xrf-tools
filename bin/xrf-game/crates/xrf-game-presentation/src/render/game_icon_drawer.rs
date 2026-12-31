@@ -66,7 +66,7 @@ impl GameIconDrawer {
       shaders,
     }
     .read(self.store.as_deref())
-    .map(Self::to_image)
+    .map(Self::create_image)
   }
 
   /// Draws the icon of `model` over `cells` now.
@@ -82,7 +82,7 @@ impl GameIconDrawer {
       .render(model, settings, cells)
   }
 
-  fn to_image(icon: RgbaImage) -> OverlayImage {
+  fn create_image(icon: RgbaImage) -> OverlayImage {
     let (width, height): (u32, u32) = icon.dimensions();
 
     OverlayImage {

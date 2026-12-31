@@ -50,7 +50,7 @@ fn tells_what_the_run_is_before_it_plays_leaving_out_what_is_not_known() {
       "Process: 4242"
     ]
   );
-  assert_eq!(list_rows(&report, "Cache"), ["Folder: none"]);
+  assert_eq!(list_rows(&report, "Cache"), ["Directory: none"]);
   assert_eq!(list_rows(&report, "Paths"), ["Log: none written"]);
   assert_eq!(list_rows(&report, "Environment"), ["Variables: none set"]);
   assert!(report.to_string().starts_with("Build\n  Version: 0.1.0 (local)\n"));
@@ -122,13 +122,13 @@ fn tells_whether_loads_use_the_caches_and_where_those_are() {
   context.note_caching(false);
   assert_eq!(
     list_rows(&context.create_report(), "Cache"),
-    ["State: off", "Folder: cache"]
+    ["State: off", "Directory: cache"]
   );
 
   context.note_caching(true);
   assert_eq!(
     list_rows(&context.create_report(), "Cache"),
-    ["State: on", "Folder: cache"]
+    ["State: on", "Directory: cache"]
   );
 }
 

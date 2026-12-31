@@ -9,6 +9,7 @@ use xrf_game_inventory::ItemUses;
 use xrf_game_state::GameDefinitions;
 use xrf_ltx::Ltx;
 use xrf_ltx_schema::{LtxSchemaReader, LtxSchemaReading, LtxSchemaSet, LtxSchemaWriter};
+use xrf_math::glam::Vec3;
 
 use crate::description::game_definition_schema_describer::GameDefinitionSchemaDescriber;
 use crate::description::game_definition_schema_files::GameDefinitionSchemaFiles;
@@ -43,7 +44,7 @@ struct TreeTrunk {
   age: u8,
   /// Where it leans.
   #[field(default = "0, 1, 0")]
-  lean: xrf_math::glam::Vec3,
+  lean: Vec3,
 }
 
 /// A branch.

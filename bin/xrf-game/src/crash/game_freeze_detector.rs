@@ -67,7 +67,7 @@ impl GameFreezeDetector {
     };
 
     if longest < Self::LIMIT {
-      let seconds: u32 = Self::to_seconds(*looks);
+      let seconds: u32 = Self::count_seconds(*looks);
 
       self.frozen = None;
 
@@ -103,7 +103,7 @@ impl GameFreezeDetector {
       .map(|(pulse, looks)| GameFrozenThread {
         name: String::from(pulse.name),
         id: pulse.thread.0,
-        seconds: Self::to_seconds(*looks),
+        seconds: Self::count_seconds(*looks),
       })
       .collect();
 
@@ -112,7 +112,7 @@ impl GameFreezeDetector {
     GameFreeze { threads, end: None }
   }
 
-  fn to_seconds(looks: u32) -> u32 {
+  fn count_seconds(looks: u32) -> u32 {
     (Self::PERIOD * looks).as_secs() as u32
   }
 }

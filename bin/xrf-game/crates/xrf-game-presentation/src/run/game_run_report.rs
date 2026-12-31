@@ -138,7 +138,7 @@ impl GameRunReport {
         is_caching.map(|is_caching| String::from(if is_caching { "on" } else { "off" })),
       )
       .with(
-        "Folder",
+        "Directory",
         Self::format_path(paths.cache.as_ref()).unwrap_or_else(|| String::from("none")),
       )
   }

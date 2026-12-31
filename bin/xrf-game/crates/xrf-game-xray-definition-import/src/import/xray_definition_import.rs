@@ -1,4 +1,3 @@
-use std::fs::{self, DirEntry};
 use std::path::{Path, PathBuf};
 
 use xray_spawn::AlifeClass;
@@ -6,7 +5,7 @@ use xrf_collections::BTreeSet;
 use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_fs::{StagedFile, WrittenFiles};
+use xrf_fs::{DirEntry, StagedFile, WrittenFiles};
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_graph::LevelGraph;
@@ -356,7 +355,7 @@ impl XrayDefinitionImport {
         continue;
       }
 
-      for entry in fs::read_dir(files)? {
+      for entry in xrf_fs::read_dir(files)? {
         let entry: DirEntry = entry?;
         let name: PathBuf = PathBuf::from(entry.file_name());
         let path: String = format!("{kind}/{}", name.display());

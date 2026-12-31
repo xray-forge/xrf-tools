@@ -5,6 +5,7 @@ use xrf_game_definition::{Definition, DefinitionChoice, DefinitionPart};
 use xrf_game_wire::{
   GameFieldDescription, GameFieldShape, GameScriptDescription, GameScriptFunctionDescription, GameValueDescription,
 };
+use xrf_math::glam::Vec3;
 
 use crate::description::game_field_describer::GameFieldDescriber;
 use crate::description::game_script_describer::GameScriptDescriber;
@@ -29,7 +30,7 @@ struct Parameters {
   count: u32,
   /// Some points.
   #[field(min = -1)]
-  point: Option<xrf_math::glam::Vec3>,
+  point: Option<Vec3>,
   /// Some falls.
   falls: Vec<Fall>,
 }

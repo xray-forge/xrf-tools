@@ -26,7 +26,6 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 xray-animation-envelope = { workspace = true }
 xray-anm = { workspace = true }
-xray-chunk = { workspace = true }
 xrf-audio = { workspace = true }
 xrf-build-info = { workspace = true }
 xrf-cache = { workspace = true }
@@ -37,7 +36,6 @@ xrf-env-flags = { workspace = true }
 xrf-environment = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
-xrf-game-alife = { workspace = true }
 xrf-game-animation = { workspace = true }
 xrf-game-ballistics = { workspace = true }
 xrf-game-command = { workspace = true }
@@ -46,7 +44,6 @@ xrf-game-console = { workspace = true }
 xrf-game-contract = { workspace = true }
 xrf-game-definition = { workspace = true }
 xrf-game-graph = { workspace = true }
-xrf-game-hooks = { workspace = true }
 xrf-game-inventory = { workspace = true }
 xrf-game-loop = { workspace = true }
 xrf-game-movement = { workspace = true }

@@ -7,6 +7,7 @@ use xrf_error::XrfResult;
 use xrf_game_definition::{Definition, DefinitionKind, DefinitionKinds, DefinitionLoader};
 use xrf_game_state::GameDefinitions;
 use xrf_game_wire::{GameDefinitionKindDescription, GameDefinitionPartDescription, GameFieldShape};
+use xrf_math::glam::Vec3;
 use xrf_text::LineEndings;
 
 use crate::description::game_definition_describer::GameDefinitionDescriber;
@@ -36,7 +37,7 @@ struct EffectChange {
   attribute: String,
   /// Where it is felt.
   #[field(min = -1, max = 1)]
-  place: Option<xrf_math::glam::Vec3>,
+  place: Option<Vec3>,
 }
 
 #[test]

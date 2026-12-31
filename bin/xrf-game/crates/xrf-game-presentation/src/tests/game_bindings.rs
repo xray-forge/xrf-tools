@@ -315,13 +315,13 @@ fn tells_of_a_declared_action_with_the_name_of_the_games_own() {
 
 #[test]
 fn reads_x_rays_key_names_as_sdls() {
-  assert_eq!(GameKeyNames::to_sdl("kW").as_deref(), Some("W"));
-  assert_eq!(GameKeyNames::to_sdl("kLSHIFT").as_deref(), Some("Left Shift"));
-  assert_eq!(GameKeyNames::to_sdl("kNUMPAD7").as_deref(), Some("Keypad 7"));
-  assert_eq!(GameKeyNames::to_sdl("kF11").as_deref(), Some("F11"));
-  assert_eq!(GameKeyNames::to_sdl("kGRAVE").as_deref(), Some("Grave"));
-  assert_eq!(GameKeyNames::to_sdl("mouse1"), None);
-  assert_eq!(GameKeyNames::to_sdl("kSOMETHING"), None);
+  assert_eq!(GameKeyNames::find_sdl_name("kW").as_deref(), Some("W"));
+  assert_eq!(GameKeyNames::find_sdl_name("kLSHIFT").as_deref(), Some("Left Shift"));
+  assert_eq!(GameKeyNames::find_sdl_name("kNUMPAD7").as_deref(), Some("Keypad 7"));
+  assert_eq!(GameKeyNames::find_sdl_name("kF11").as_deref(), Some("F11"));
+  assert_eq!(GameKeyNames::find_sdl_name("kGRAVE").as_deref(), Some("Grave"));
+  assert_eq!(GameKeyNames::find_sdl_name("mouse1"), None);
+  assert_eq!(GameKeyNames::find_sdl_name("kSOMETHING"), None);
 }
 
 #[test]
