@@ -82,7 +82,7 @@ xrf-testing = { workspace = true }
 [features]
 # Test games, their builders and the shared test helpers for a dependent crate's tests. Nothing in a normal build turns
 # this on.
-fixtures = ["dep:xray-level", "dep:xrf-ltx", "xrf-game-body/fixtures", "xrf-game-collision/fixtures", "xrf-game-sound/fixtures", "xrf-navigation-mesh/fixtures"]
+fixtures = ["dep:xray-level", "dep:xrf-ltx", "xrf-game-body/fixtures", "xrf-game-collision/fixtures", "xrf-game-contract/fixtures", "xrf-game-sound/fixtures", "xrf-navigation-mesh/fixtures"]
 
 # A tick of the whole game with a crowd walking, packed, launched and thrown.
 [[bench]]
