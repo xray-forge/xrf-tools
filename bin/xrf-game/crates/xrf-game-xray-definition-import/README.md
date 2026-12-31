@@ -137,9 +137,10 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
   (`anm_shot_l`, a double barrel's `_1`) in `last_round_motions`.
 - `[ammo.<section>]` in `weapons/ammo.ltx`: the effect of each ammo section's round on a shot, whose bullets deal
   `bullet` damage.
-- `[blast.<section>]` in `weapons/blasts.ltx`: the blast of each entity with a `blast_r` above 0, unlike a smoke
-  grenade. One without a `hit_type_blast` that X-Ray knows is noted and does not explode. A rocket is no entity, as no
-  level holds one, so its blast is not imported.
+- `[explosion.<section>]` in `weapons/explosions.ltx`: the explosion of each entity with a blast (`blast_r` above 0) or
+  fragments (`frags` above 0), unlike a smoke grenade. A part without a hit type that X-Ray knows is noted and left out,
+  as are fragments without a speed or range. They pierce at 1, as X-Ray's code gives them. A rocket is no entity, as no
+  level holds one, so its explosion is not imported.
 
 Noted:
 
@@ -198,8 +199,8 @@ every place, such as a smart terrain, a cover or a ladder:
   for squads, which switch with their members;
 - `alife.schedule` for stalkers, monsters, smart terrains and squads, which are updated offline;
 
-- `item`, `weapon`, `ammo`, `armor`, `blast`, `creature`, `inventory` and `loadout`, each naming the definition that the
-  section gave.
+- `item`, `weapon`, `ammo`, `armor`, `explosion`, `creature`, `inventory` and `loadout`, each naming the definition that
+  the section gave.
 
 Every section with a known class gets one, even an empty one, since only an entity can be placed or made. The keys of
 these sections that nothing reads are not noted.

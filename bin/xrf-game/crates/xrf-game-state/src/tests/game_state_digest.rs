@@ -6,7 +6,7 @@ use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_alife::{Alife, AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
 use xrf_game_attributes::{AttributeId, AttributeRegistry, CreatureAttributes};
-use xrf_game_ballistics::{Ballistics, BallisticsContext, Blast};
+use xrf_game_ballistics::{Ballistics, BallisticsContext, Explosion};
 use xrf_game_behaviour::{AttackOrder, CreatureMemory, Sense, Stagger, Stimulus};
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_contract::{ItemType, MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
@@ -131,7 +131,7 @@ const PINNED_FIELDS: &str = "
   world.stores.inventory d22eedd7
   world.stores.weapons 40ee8da5
   world.stores.bullets e754364a
-  world.stores.blasts e754364a
+  world.stores.explosions e754364a
   world.stores.health 01c0ed0b
   world.stores.attributes b0509a3e
   world.stores.effects e754364a
@@ -311,7 +311,7 @@ fn moves_with_each_part_of_the_state() {
             inventory: _,
             weapons: _,
             bullets: _,
-            blasts: _,
+            explosions: _,
             health: _,
             attributes: _,
             effects: _,
@@ -647,10 +647,10 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       .expect("the player's view")
       .kick(0.1, 0.0);
   });
-  moves(&["world.stores.blasts"], |game| {
+  moves(&["world.stores.explosions"], |game| {
     let owner: ObjectId = game.world.player;
 
-    game.world.stores.blasts.push(Blast {
+    game.world.stores.explosions.push(Explosion {
       entity: EntityName::new("grenade_f1"),
       position: Vec3::X,
       owner,

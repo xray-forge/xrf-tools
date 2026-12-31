@@ -1,5 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_game_loop::LoopTime;
+use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 
@@ -63,11 +64,13 @@ impl Ballistics<'_> {
     let flying: Vec<Bullet> = std::mem::take(bullets);
 
     for mut bullet in flying {
+      // Fragments have no weapon of their own, and one object's streams are numbered.
+      let object: ObjectId = bullet.source.get_weapon().unwrap_or(bullet.owner);
       let mut flight: FlightContext<'_> = FlightContext {
         physics,
         targets,
         player,
-        random: random.next(Self::IMPACT_DOMAIN, bullet.weapon, time.tick),
+        random: random.next(Self::IMPACT_DOMAIN, object, time.tick),
         hits: &mut *hits,
       };
 

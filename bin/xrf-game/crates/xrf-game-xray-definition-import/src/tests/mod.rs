@@ -1,10 +1,10 @@
 mod armor;
-mod blasts;
 mod consumables;
 mod creatures;
 mod damage_types;
 mod difficulties;
 mod entities;
+mod explosions;
 mod facts;
 mod fixtures;
 mod items;

@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
-use xrf_game_ballistics::{BulletHit, BulletTarget};
+use xrf_game_ballistics::{BulletHit, BulletSource, BulletTarget};
 use xrf_game_collision::CreatureShape;
 use xrf_game_contract::{DamageTypeId, DamageTypeKind, Hit, MovementHeading, ViewState};
 use xrf_game_definition::DefinitionReference;
@@ -305,9 +305,9 @@ impl GameState {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Attack(error)),
       },
-      GameWorldCommand::Blast(command) => match self.blast(command) {
+      GameWorldCommand::Explode(command) => match self.explode(command) {
         Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Blast(error)),
+        Err(error) => LoopOutcome::Refused(GameError::Explosion(error)),
       },
       GameWorldCommand::Launch(command) => match self.launch(command) {
         Ok(()) => LoopOutcome::Taken,
@@ -403,12 +403,19 @@ impl GameState {
   /// the bone named by the creature's skeleton; `None` for a level face and a round without a type.
   pub(crate) fn find_creature_hit(&self, hit: &BulletHit) -> Option<Hit> {
     let target: BulletTarget = hit.target?;
-    let ammo: Cow<'_, AmmoDefinition> = self.static_data.weapons.get_ammo(&hit.ammo);
+    let ammo: Cow<'_, AmmoDefinition>;
+    let damage_type: &DefinitionReference<DamageTypeKind> = match &hit.source {
+      BulletSource::Round { ammo: entity, .. } => {
+        ammo = self.static_data.weapons.get_ammo(entity);
+        ammo.damage_type.as_ref()?
+      }
+      BulletSource::Fragment { entity } => &self.static_data.explosions.get(entity)?.fragments.as_ref()?.damage_type,
+    };
 
     Some(Hit {
       target: target.object,
       owner: hit.owner,
-      weapon: Some(hit.weapon),
+      weapon: hit.source.get_weapon(),
       bone: self
         .world
         .stores
@@ -416,7 +423,7 @@ impl GameState {
         .get(target.object)
         .and_then(|body| body.model.get_bone_name(usize::from(target.bone)))
         .map(String::from),
-      damage_type: self.find_damage_type(ammo.damage_type.as_ref()?)?,
+      damage_type: self.find_damage_type(damage_type)?,
       power: hit.power,
       armor_piercing: hit.armor_piercing,
       direction: hit.direction,

@@ -8,10 +8,10 @@ use xrf_game_script::StateMachineError;
 
 use crate::difficulty::difficulty_error::DifficultyError;
 use crate::state::game_attack_error::GameAttackError;
-use crate::state::game_blast_error::GameBlastError;
 use crate::state::game_control_error::GameControlError;
 use crate::state::game_effect_error::GameEffectError;
 use crate::state::game_emit_event_error::GameEmitEventError;
+use crate::state::game_explosion_error::GameExplosionError;
 use crate::state::game_launch_error::GameLaunchError;
 use crate::state::game_spawn_error::GameSpawnError;
 use crate::state::level::game_level_error::GameLevelError;
@@ -29,7 +29,7 @@ pub enum GameError {
   Spawn(GameSpawnError),
   Attack(GameAttackError),
   Launch(GameLaunchError),
-  Blast(GameBlastError),
+  Explosion(GameExplosionError),
   Effect(GameEffectError),
   Difficulty(DifficultyError),
   Fact(FactError),
@@ -44,7 +44,7 @@ impl fmt::Display for GameError {
       Self::Movement(error) => error.fmt(formatter),
       Self::Attack(error) => error.fmt(formatter),
       Self::Launch(error) => error.fmt(formatter),
-      Self::Blast(error) => error.fmt(formatter),
+      Self::Explosion(error) => error.fmt(formatter),
       Self::Time(error) => error.fmt(formatter),
       Self::Patrol(error) => error.fmt(formatter),
       Self::Inventory(refusal) => refusal.fmt(formatter),

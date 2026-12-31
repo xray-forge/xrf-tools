@@ -167,8 +167,8 @@ impl GameSimulation {
           });
 
           log::debug!(
-            "Bullet of weapon {} at tick {}: {:?} on material {}{target} at {:.2} with power {:.3}",
-            hit.weapon,
+            "Bullet of {} at tick {}: {:?} on material {}{target} at {:.2} with power {:.3}",
+            hit.source,
             told.tick,
             hit.outcome,
             hit.material,

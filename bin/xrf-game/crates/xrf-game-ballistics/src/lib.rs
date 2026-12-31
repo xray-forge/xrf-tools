@@ -1,7 +1,7 @@
 #![doc = include_str!("../README.md")]
 
-pub(crate) mod blast;
 pub(crate) mod config;
+pub(crate) mod explosion;
 pub(crate) mod flight;
 pub(crate) mod hit;
 pub(crate) mod system;
@@ -10,18 +10,21 @@ pub(crate) mod target;
 #[cfg(test)]
 mod tests;
 
-pub use crate::blast::blast::Blast;
-pub use crate::blast::blast_context::BlastContext;
-pub use crate::blast::blast_definition::BlastDefinition;
-pub use crate::blast::blast_definitions::BlastDefinitions;
-pub use crate::blast::blast_kind::BlastKind;
-pub use crate::blast::blast_target::BlastTarget;
-pub use crate::blast::blasts::Blasts;
 pub use crate::config::ballistics_config::BallisticsConfig;
 pub use crate::config::bullet_material::BulletMaterial;
 pub use crate::config::bullet_materials::BulletMaterials;
+pub use crate::explosion::blast_target::BlastTarget;
+pub use crate::explosion::explosion::Explosion;
+pub use crate::explosion::explosion_blast::ExplosionBlast;
+pub use crate::explosion::explosion_context::ExplosionContext;
+pub use crate::explosion::explosion_definition::ExplosionDefinition;
+pub use crate::explosion::explosion_definitions::ExplosionDefinitions;
+pub use crate::explosion::explosion_fragments::ExplosionFragments;
+pub use crate::explosion::explosion_kind::ExplosionKind;
+pub use crate::explosion::explosions::Explosions;
 pub use crate::flight::bullet::Bullet;
 pub use crate::flight::bullet_density::BulletDensity;
+pub use crate::flight::bullet_source::BulletSource;
 pub use crate::flight::bullet_trajectory::BulletTrajectory;
 pub use crate::hit::bullet_hit::BulletHit;
 pub use crate::hit::bullet_hit_outcome::BulletHitOutcome;

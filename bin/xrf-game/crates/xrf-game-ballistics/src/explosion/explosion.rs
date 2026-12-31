@@ -4,8 +4,8 @@ use xrf_math::glam::Vec3;
 
 /// Explosion about to go off (`CExplosive::GenExplodeEvent`).
 #[derive(Clone, Debug, PartialEq, StateSerialize)]
-pub struct Blast {
-  /// Entity of the exploding object, which has its [`BlastDefinition`](crate::BlastDefinition).
+pub struct Explosion {
+  /// Entity of the exploding object, which has its [`ExplosionDefinition`](crate::ExplosionDefinition).
   #[state(required)]
   pub entity: EntityName,
   /// Engine space.

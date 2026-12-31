@@ -1324,44 +1324,6 @@
         "answer": null
       },
       {
-        "name": "blast",
-        "about": "sets off the explosion of an entity at a place, as if the player caused it. It hurts and throws every creature in reach",
-        "availability": "development",
-        "usage": "<entity> <x> <y> <z>",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "entity": {
-              "description": "Entity that explodes, such as grenade_f1",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            },
-            "x": {
-              "description": "X of the place, in metres in engine space",
-              "type": "number"
-            },
-            "y": {
-              "description": "Y of the place, upwards, in metres in engine space",
-              "type": "number"
-            },
-            "z": {
-              "description": "Z of the place, in metres in engine space",
-              "type": "number"
-            }
-          },
-          "required": [
-            "entity",
-            "x",
-            "y",
-            "z"
-          ],
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
         "name": "camera free",
         "about": "switches between a free camera, which leaves the actor in place, and the actor's view",
         "availability": "development",
@@ -1732,6 +1694,44 @@
         "input": {
           "additionalProperties": false,
           "properties": {},
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "explode",
+        "about": "sets off the explosion of an entity at a place, as if the player caused it. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets",
+        "availability": "development",
+        "usage": "<entity> <x> <y> <z>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "entity": {
+              "description": "Entity that explodes, such as grenade_f1",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "x": {
+              "description": "X of the place, in metres in engine space",
+              "type": "number"
+            },
+            "y": {
+              "description": "Y of the place, upwards, in metres in engine space",
+              "type": "number"
+            },
+            "z": {
+              "description": "Z of the place, in metres in engine space",
+              "type": "number"
+            }
+          },
+          "required": [
+            "entity",
+            "x",
+            "y",
+            "z"
+          ],
           "type": "object"
         },
         "exposure": null,
@@ -9256,99 +9256,6 @@
       ]
     },
     {
-      "name": "blast",
-      "parts": [
-        {
-          "paths": [
-            ""
-          ],
-          "container": "single",
-          "about": "Blast wave of what explodes, such as a grenade or a gas tank (`CExplosive::Load`).",
-          "fields": [
-            {
-              "name": "radius",
-              "about": "Distance it reaches.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "exclusiveMinimum": 0.0,
-                  "type": "number"
-                },
-                "unit": "metres",
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": true
-            },
-            {
-              "name": "power",
-              "about": "Power of its hits at the centre before the target's protection; 1 is a creature's full health.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": true
-            },
-            {
-              "name": "impulse",
-              "about": "Impulse of its push at the centre.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": "newton-seconds",
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "up_throw",
-              "about": "Upward length added to the unit direction away from the blast, by which it throws bodies up.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "0.0",
-              "required": false
-            },
-            {
-              "name": "damage_type",
-              "about": "Damage type of its hits.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": "damage_type",
-                "words": []
-              },
-              "default": null,
-              "required": true
-            }
-          ],
-          "variants": null
-        }
-      ]
-    },
-    {
       "name": "body_zone",
       "parts": [
         {
@@ -12140,15 +12047,15 @@
               "required": false
             },
             {
-              "name": "blast",
-              "about": "Blast it explodes with; without it, it does not explode.",
+              "name": "explosion",
+              "about": "How it explodes; without it, it does not.",
               "shape": "value",
               "value": {
                 "schema": {
                   "type": "string"
                 },
                 "unit": null,
-                "reference": "blast",
+                "reference": "explosion",
                 "words": []
               },
               "default": null,
@@ -12422,6 +12329,248 @@
               },
               "default": null,
               "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
+      "name": "explosion",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Explosion of a grenade, a gas tank and the like (`CExplosive::Load`). It has at least one of its parts.",
+          "fields": [
+            {
+              "name": "blast",
+              "about": "Blast wave, which hits every body in reach at once; without it, none.",
+              "shape": "part",
+              "part": "blast",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "fragments",
+              "about": "Fragments, which fly as bullets; without them, none.",
+              "shape": "part",
+              "part": "fragments",
+              "optional": true,
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "blast"
+          ],
+          "container": "single",
+          "about": "Blast wave of an explosion.",
+          "fields": [
+            {
+              "name": "radius",
+              "about": "Distance it reaches.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "power",
+              "about": "Power of its hits at the centre before the target's protection; 1 is a creature's full health.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "impulse",
+              "about": "Impulse of its push at the centre.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "newton-seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": "0.0",
+              "required": false
+            },
+            {
+              "name": "up_throw",
+              "about": "Upward length added to the unit direction away from the blast, by which it throws bodies up.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "0.0",
+              "required": false
+            },
+            {
+              "name": "damage_type",
+              "about": "Damage type of its hits.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "damage_type",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "fragments"
+          ],
+          "container": "single",
+          "about": "Fragments of an explosion, which fly off in every direction as bullets do.",
+          "fields": [
+            {
+              "name": "count",
+              "about": "Fragments thrown.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "speed",
+              "about": "Speed at which each leaves.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres a second",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "range",
+              "about": "Distance each flies at most.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "power",
+              "about": "Power of a hit at the full speed before the target's protection; 1 is a creature's full health.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "impulse",
+              "about": "Impulse of a hit at the full speed.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "newton-seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": "0.0",
+              "required": false
+            },
+            {
+              "name": "armor_piercing",
+              "about": "Piercing strength against armour and material resistance.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "0.0",
+              "required": false
+            },
+            {
+              "name": "damage_type",
+              "about": "Damage type of their hits.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "damage_type",
+                "words": []
+              },
+              "default": null,
+              "required": true
             }
           ],
           "variants": null

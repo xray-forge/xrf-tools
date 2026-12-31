@@ -81,9 +81,8 @@ impl Ballistics<'_> {
     };
 
     context.hits.push(BulletHit {
-      weapon: bullet.weapon,
+      source: bullet.source.clone(),
       owner: bullet.owner,
-      ammo: bullet.ammo.clone(),
       target,
       point: position,
       direction,

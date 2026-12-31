@@ -37,7 +37,7 @@ The kinds have two families, split by effect rather than sender.
   key and firearm commands to its `CreatureRequests`, and an `InventoryCommand` to its inventory. A command that names
   no object, or needs an intent the creature lacks, fails with `GameError::Control` and changes nothing.
 - `GameWorldCommand` changes the world directly: the player's pose and noclip, game time, a patrol, a level, a spawn, an
-  attack order, a throw or a blast, a given item, a difficulty, a fact.
+  attack order, a throw or an explosion, a given item, a difficulty, a fact.
 
 A recording line holds either family. Every type in a line rejects unknown fields, so a line in another format is
 refused with its line number.
@@ -68,8 +68,9 @@ modifiers of `burn` change it too ([xrf-game-health](../xrf-game-health/README.m
 type itself are never taken from the other. A type cannot derive from one that derives from another, so a value is found
 in two looks.
 
-What deals damage names its type: the round of a bullet, a monster's strike, a blast, and the body of a creature for its
-own hard landings. The state makes the hits of bullets and landings, looking up the round or the body at the hit.
+What deals damage names its type: the round of a bullet, the blast and the fragments of an explosion, a monster's
+strike, and the body of a creature for its own hard landings. The state makes the hits of bullets, fragments and
+landings, looking up the round, the explosion or the body at the hit.
 
 ## Input actions
 
@@ -131,7 +132,7 @@ update, perceive, publish. Systems pass results to each other only through the t
   the bones of fallen creatures, in one allocation while a body lies. Bullets, blasts and the frame read these bones.
 - **Hits** (`hit/`) adapt the creature crates to bullet targets and worn armour.
 - **Knockback** runs after health in resolve. It launches or knocks down creatures the hits left alive, and drops the
-  dead. A queued blast goes off at the next resolve.
+  dead. A queued explosion goes off at the next resolve.
 - **Staggers** step after knockback. A fallen or staggering creature does not move, shoot or use.
 - **Memories** (`GameStores::memories`) belong to `xrf-game-behaviour`. Perceive passes it the tick's hits, sounds and
   deaths, after the script update and the world's rules, before publish clears the channels.

@@ -1,7 +1,7 @@
 use xrf_collections::OrderedMap;
 use xrf_error::XrfResult;
 use xrf_game_attributes::{AttributeSource, AttributeSources};
-use xrf_game_ballistics::{Ballistics, BallisticsContext, BlastContext, Blasts};
+use xrf_game_ballistics::{Ballistics, BallisticsContext, BlastTarget, ExplosionContext, Explosions};
 use xrf_game_behaviour::{StaggerContext, Staggers};
 use xrf_game_contract::Hit;
 use xrf_game_health::{Health, HealthContext, HealthOverrides};
@@ -35,6 +35,24 @@ impl GameState {
 
     match system {
       ResolveSystem::Ballistics => {
+        let blast_targets: Vec<BlastTarget> = self.find_blast_targets();
+
+        // Before the bullets fly, so that fragments leave at once.
+        Explosions::step(
+          time,
+          &mut ExplosionContext {
+            definitions: &self.static_data.explosions,
+            damage_types: self.static_data.damage_types.get_names(),
+            materials: &self.static_data.bullet_materials,
+            explosions: &mut self.world.stores.explosions,
+            random: &mut self.world.random,
+            physics: &self.level.physics,
+            targets: &blast_targets,
+            hits: self.channels.blast_hits.write(&phase),
+            bullets: &mut self.world.stores.bullets,
+          },
+        )?;
+
         Ballistics::step(
           time,
           BallisticsContext {
@@ -59,16 +77,6 @@ impl GameState {
             hits: self.channels.bullet_hits.write(&phase),
           },
         )?;
-
-        Blasts::step(BlastContext {
-          definitions: &self.static_data.blasts,
-          damage_types: self.static_data.damage_types.get_names(),
-          materials: &self.static_data.bullet_materials,
-          physics: &self.level.physics,
-          targets: &self.find_blast_targets(),
-          blasts: &mut self.world.stores.blasts,
-          hits: self.channels.blast_hits.write(&phase),
-        })?;
       }
       ResolveSystem::Effects => self.step_effects(&phase, time),
       ResolveSystem::Uses => self.step_uses(&phase, time),

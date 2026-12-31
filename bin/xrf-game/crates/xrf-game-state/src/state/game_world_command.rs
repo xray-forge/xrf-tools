@@ -6,10 +6,10 @@ use xrf_game_objects::EntityName;
 use crate::difficulty::difficulty_command::DifficultyCommand;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_attribute_command::GameAttributeCommand;
-use crate::state::game_blast_command::GameBlastCommand;
 use crate::state::game_effect_command::GameEffectCommand;
 use crate::state::game_emit_event_command::GameEmitEventCommand;
 use crate::state::game_enter_state_command::GameEnterStateCommand;
+use crate::state::game_explode_command::GameExplodeCommand;
 use crate::state::game_knockdown_command::GameKnockdownCommand;
 use crate::state::game_launch_command::GameLaunchCommand;
 use crate::state::game_loadout_command::GameLoadoutCommand;
@@ -43,8 +43,8 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   Knockdown(GameKnockdownCommand),
   /// Staggers a creature, by raw id, as hits that wore it down do.
   Stagger(u64),
-  /// Sets off a blast at a position.
-  Blast(GameBlastCommand),
+  /// Sets off an explosion at a position.
+  Explode(GameExplodeCommand),
   /// Creates a new item of `entity` held by `owner`, as a script's `alife():create` with a parent.
   Give { owner: u64, entity: EntityName },
   /// Gives a creature a loadout, in place of what it holds or beside it.
@@ -77,7 +77,7 @@ impl<L> GameWorldCommand<L> {
       Self::Launch(command) => GameWorldCommand::Launch(*command),
       Self::Knockdown(command) => GameWorldCommand::Knockdown(*command),
       Self::Stagger(creature) => GameWorldCommand::Stagger(*creature),
-      Self::Blast(command) => GameWorldCommand::Blast(command.clone()),
+      Self::Explode(command) => GameWorldCommand::Explode(command.clone()),
       Self::Give { owner, entity } => GameWorldCommand::Give {
         owner: *owner,
         entity: entity.clone(),
@@ -112,7 +112,7 @@ impl<L> GameWorldCommand<L> {
       Self::Launch(command) => GameWorldCommand::Launch(command),
       Self::Knockdown(command) => GameWorldCommand::Knockdown(command),
       Self::Stagger(creature) => GameWorldCommand::Stagger(creature),
-      Self::Blast(command) => GameWorldCommand::Blast(command),
+      Self::Explode(command) => GameWorldCommand::Explode(command),
       Self::Give { owner, entity } => GameWorldCommand::Give { owner, entity },
       Self::GiveLoadout(command) => GameWorldCommand::GiveLoadout(command),
       Self::ChangeEffects(command) => GameWorldCommand::ChangeEffects(command),

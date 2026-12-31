@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use xrf_game_ballistics::{BulletHit, BulletHitOutcome, BulletTarget};
+use xrf_game_ballistics::{BulletHit, BulletHitOutcome, BulletSource, BulletTarget};
 use xrf_game_contract::{DamageTypes, Hit};
 use xrf_game_movement::MovementCrash;
 use xrf_game_objects::{EntityName, ObjectId};
@@ -23,35 +23,61 @@ fn name_of(game: &GameState, hit: Option<Hit>) -> Option<String> {
 }
 
 #[test]
-fn a_bullet_hits_with_the_type_of_its_round_and_one_without_a_type_hits_nobody() {
-  let game: GameState = armed_state();
-  let bullet = |ammo: &str, target: Option<BulletTarget>| -> Option<String> {
-    name_of(
-      &game,
-      game.find_creature_hit(&BulletHit {
-        weapon: ObjectId::of_index(5),
-        owner: player_id(),
-        ammo: EntityName::new(ammo),
-        target,
-        point: Vec3::ZERO,
-        direction: Vec3::Z,
-        normal: Vec3::NEG_Z,
-        material: 0,
-        power: 0.5,
-        impulse: 1.0,
-        armor_piercing: 0.0,
-        outcome: BulletHitOutcome::Stuck,
-      }),
-    )
-  };
+fn a_bullet_hits_with_the_type_of_its_round_or_explosion_and_one_without_a_type_hits_nobody() {
+  let mut game: GameState = armed_state();
+  let definitions: GameDefinitions = read_definitions(
+    "[damage_type.shard]\norder = 1\narmor = none\npush.rule = none\n[entity.bomb]\nexplosion = bomb\n\
+     [explosion.bomb.fragments]\ncount = 1\nspeed = 1\nrange = 1\npower = 1\ndamage_type = shard\n",
+  );
+
+  static_data_mut(&mut game).explosions = Arc::clone(&definitions.explosions);
+
   let body: Option<BulletTarget> = Some(BulletTarget {
     object: player_id(),
     bone: 0,
   });
+  let hit = |game: &GameState, source: BulletSource, target: Option<BulletTarget>| -> Option<String> {
+    let hit: Option<Hit> = game.find_creature_hit(&BulletHit {
+      source,
+      owner: player_id(),
+      target,
+      point: Vec3::ZERO,
+      direction: Vec3::Z,
+      normal: Vec3::NEG_Z,
+      material: 0,
+      power: 0.5,
+      impulse: 1.0,
+      armor_piercing: 0.0,
+      outcome: BulletHitOutcome::Stuck,
+    });
+
+    name_of(game, hit)
+  };
+  let bullet = |ammo: &str, target: Option<BulletTarget>| -> Option<String> {
+    let source: BulletSource = BulletSource::Round {
+      weapon: ObjectId::of_index(5),
+      ammo: EntityName::new(ammo),
+    };
+
+    hit(&game, source, target)
+  };
+  let fragment = |game: &GameState, entity: &str| -> Option<String> {
+    let source: BulletSource = BulletSource::Fragment {
+      entity: EntityName::new(entity),
+    };
+
+    hit(game, source, body)
+  };
 
   assert_eq!(bullet("ammo_5.45x39_fmj", body).as_deref(), Some("bullet"));
   assert_eq!(bullet("ammo_5.45x39_fmj", None), None, "a level face");
   assert_eq!(bullet("pebble", body), None, "no round is defined of it");
+  assert_eq!(fragment(&game, "bomb"), None, "the game has no such type");
+  assert_eq!(fragment(&game, "pebble"), None, "it does not explode");
+
+  static_data_mut(&mut game).damage_types = Arc::clone(&definitions.damage_types);
+
+  assert_eq!(fragment(&game, "bomb").as_deref(), Some("shard"));
 }
 
 #[test]

@@ -1,7 +1,8 @@
 # xrf-game-ballistics
 
-Flies bullets in the game loop as X-Ray's single-player bullet manager does, and sets off blasts as its explosives do.
-`Ballistics::step` flies the bullets and `Blasts::step` sets off the blasts. A replay plays both the same.
+Flies bullets in the game loop as X-Ray's single-player bullet manager does, and sets off explosions as its explosives
+do. `Explosions::step` sets off the explosions, then `Ballistics::step` flies the bullets, fragments among them. A
+replay plays both the same.
 
 ## Shots
 
@@ -37,7 +38,7 @@ the speed lost.
 ## Bodies
 
 The caller passes the bodies a bullet can hit as `BulletTargets` (`()` for none). The shooter's own body is ignored for
-the first 3 m of flight (`parent_ignore_distance`).
+the first 3 m of a round's flight (`parent_ignore_distance`). A fragment ignores nobody.
 
 The caller also passes the living player, because X-Ray lets another creature's bullet miss the actor. The chance to hit
 falls linearly from 1 at the muzzle to the weapon's `hit_probability_gd_novice` after `[bullet_manager]`
@@ -46,25 +47,37 @@ player's shapes. A bullet that misses flies on as if the player were not there.
 
 Each shot's dispersion and each bullet's impacts in a tick draw from their own random stream of the game.
 
-## Blasts
+## Explosions
 
-A `Blast` is the wave of an exploding entity at a place (`CExplosive`). A `blast` definition
+An `Explosion` is an entity going off at a place (`CExplosive`). An `explosion` definition
 ([xrf-game-definition](../xrf-game-definition/README.md)) describes it, and each entity that explodes names one:
-grenades, barrels, gas tanks. `BlastDefinitions` holds them by entity.
+grenades, barrels, gas tanks. `ExplosionDefinitions` holds them by entity.
 
 ```ltx
 [entity.grenade_f1]
-blast = grenade_f1
+explosion = grenade_f1
 
-[blast.grenade_f1]
+[explosion.grenade_f1.blast]
 radius = 6
 power = 3
 impulse = 150
 up_throw = 1.2
 damage_type = explosion
+
+[explosion.grenade_f1.fragments]
+count = 12
+speed = 50
+range = 20
+power = 0.3
+impulse = 100
+armor_piercing = 1
+damage_type = bullet
 ```
 
-`damage_type` is required, and a type that the game does not declare fails the load.
+An explosion has a blast, fragments or both, and one with neither fails the load. Each part requires a `damage_type`,
+which the game must declare.
+
+### Blast
 
 - A blast reaches every `BlastTarget` within its radius at once. Its power and impulse are three times weaker at the
   radius than at the centre.
@@ -76,7 +89,15 @@ damage_type = explosion
   which moves only the actor among the living, a grenade would knock down only those it kills. The power is as
   configured.
 
-Fragments, light, particles and sound are not built.
+### Fragments
+
+- Each fragment is a `Bullet` whose `BulletSource` is the entity that exploded, so it slows, falls, ricochets, sticks
+  and pierces as a round does, and is saved in flight. It flies from the tick of the explosion.
+- Every direction is as likely, drawn from the explosion's own random stream. X-Ray's draw favours the z axis.
+- It hits whoever set off the explosion too, and the player without fail. X-Ray's fragments pass through the thrower for
+  their first 3 m.
+
+Light, particles and sound are not built.
 
 ## Checks
 

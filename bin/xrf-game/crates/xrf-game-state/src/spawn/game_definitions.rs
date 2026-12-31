@@ -4,7 +4,7 @@ use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_definition::DefinitionNames;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_attributes::AttributeRegistry;
-use xrf_game_ballistics::{BlastDefinition, BlastDefinitions};
+use xrf_game_ballistics::{ExplosionDefinition, ExplosionDefinitions};
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::CreatureBodyDefinition;
 use xrf_game_config::{ConfigFile, SectionNames};
@@ -72,7 +72,7 @@ pub struct GameDefinitions {
   /// Shared between every started game and the screens that list items.
   pub items: Arc<ItemDefinitions>,
   pub weapons: Arc<WeaponDefinitions>,
-  pub blasts: Arc<BlastDefinitions>,
+  pub explosions: Arc<ExplosionDefinitions>,
   /// Zones of a body, by which armour, hits and staggers name its bones.
   pub body_zones: Arc<BodyZones>,
   pub armors: Arc<ArmorDefinitions>,
@@ -135,8 +135,8 @@ impl GameDefinitions {
       items = items.with_ammo_classes(entity, weapon.ammo_classes.clone());
     }
 
-    let blasts: BlastDefinitions =
-      BlastDefinitions::read(loader, &entities.list_references(|entity| entity.blast.as_ref()));
+    let explosions: ExplosionDefinitions =
+      ExplosionDefinitions::read(loader, &entities.list_references(|entity| entity.explosion.as_ref()));
     let visuals: BTreeMap<String, CreatureVisualDefinition> = loader.read();
     let body_zones: BodyZones = BodyZones::read(loader);
     let armors: ArmorDefinitions = ArmorDefinitions::read(
@@ -186,7 +186,7 @@ impl GameDefinitions {
       input_actions,
       items: Arc::new(items),
       weapons: Arc::new(weapons),
-      blasts: Arc::new(blasts),
+      explosions: Arc::new(explosions),
       body_zones: Arc::new(body_zones),
       armors: Arc::new(armors),
       loot_counts: Arc::new(loot_counts),
@@ -335,7 +335,7 @@ impl GameDefinitions {
       .with::<AmmoDefinition>()
       .with::<WeaponAttachmentDefinition>()
       .with::<WeaponHudDefinition>()
-      .with::<BlastDefinition>()
+      .with::<ExplosionDefinition>()
       .with::<BodyZoneDefinition>()
       .with::<ArmorDefinition>()
       .with::<DamageTypeDefinition>()

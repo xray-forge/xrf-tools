@@ -2,7 +2,7 @@ use xrf_collections::OrderedMap;
 use xrf_game_alife::AlifeState;
 use xrf_game_animation::AnimationStores;
 use xrf_game_attributes::CreatureAttributes;
-use xrf_game_ballistics::{Blast, Bullet};
+use xrf_game_ballistics::{Bullet, Explosion};
 use xrf_game_behaviour::{AttackOrder, CreatureMemory, Stagger};
 use xrf_game_body::CreatureBodies;
 use xrf_game_contract::{CreatureIntent, CreatureRequests, ViewState};
@@ -43,8 +43,8 @@ pub struct GameStores {
   pub weapons: WeaponStores,
   /// Bullets in flight in the played level, in the order they were fired.
   pub bullets: Vec<Bullet>,
-  /// Queued blasts in the order they were set off, each due at the next ballistics step.
-  pub blasts: Vec<Blast>,
+  /// Queued explosions in the order they were set off, each due at the next ballistics step.
+  pub explosions: Vec<Explosion>,
   pub health: HealthStores,
   /// Stored attribute values of each creature, and the modifiers its effects add.
   pub attributes: Store<CreatureAttributes, Online>,
@@ -186,7 +186,7 @@ impl GameStores {
   pub(crate) fn enter_level(&mut self) {
     let Self {
       bullets,
-      blasts,
+      explosions,
       corpses,
       alife,
       // Rows of online objects: only the player's remain, and it keeps them. `GameState::enter_level` resets its body
@@ -220,7 +220,7 @@ impl GameStores {
 
     // They belong to the old level, and xrf-engine also forgets its corpses on loading another.
     bullets.clear();
-    blasts.clear();
+    explosions.clear();
     corpses.clear();
     alife.enter_level();
   }
@@ -240,7 +240,7 @@ impl GameStores {
       weapons,
       // They still land after their shooter is gone, as in `CBulletManager`.
       bullets: _,
-      blasts: _,
+      explosions: _,
       health,
       attributes,
       // `GameState::apply_deferred` has the effects system forget them, because it tells each removal.

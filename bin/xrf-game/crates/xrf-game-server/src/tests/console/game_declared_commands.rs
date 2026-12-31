@@ -60,7 +60,7 @@ use crate::console::commands::inventory::game_inventory_wield_command::{
 };
 use crate::console::commands::log::game_log_level::GameLogLevel;
 use crate::console::commands::log::game_log_level_command::{GameLogLevelArguments, GameLogLevelCommand};
-use crate::console::commands::movement::game_blast_command::{GameBlastArguments, GameBlastCommand};
+use crate::console::commands::movement::game_explode_command::{GameExplodeArguments, GameExplodeCommand};
 use crate::console::commands::movement::game_knockdown_command::{GameKnockdownArguments, GameKnockdownCommand};
 use crate::console::commands::movement::game_launch_command::{GameLaunchArguments, GameLaunchCommand};
 use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
@@ -366,7 +366,7 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
   });
   read_back::<GameDamageTableCommand>(&GameDamageTableArguments::default());
   read_back::<GameStaggerCommand>(&GameStaggerArguments { creature: 12 });
-  read_back::<GameBlastCommand>(&GameBlastArguments {
+  read_back::<GameExplodeCommand>(&GameExplodeArguments {
     entity: String::from("grenade_f1"),
     x: -3.5,
     y: 0.25,

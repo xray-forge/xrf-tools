@@ -35,11 +35,11 @@ pub(crate) struct GameChannels {
   pub(crate) shots: TickChannel<Shot, ActPhase>,
   /// Sounds of firearms.
   pub(crate) cues: TickChannel<SoundCue, ActPhase>,
-  /// Bullet hits on a level face or a body's bone.
+  /// Hits of bullets and fragments on a level face or a body's bone.
   pub(crate) bullet_hits: TickChannel<BulletHit, ResolvePhase>,
-  /// Hits of blasts on the bodies they reach.
+  /// Hits of explosions' blasts on the bodies they reach.
   pub(crate) blast_hits: TickChannel<Hit, ResolvePhase>,
-  /// All hits on creatures this tick: crashes, creatures' strikes, bullets and blasts.
+  /// All hits on creatures this tick: crashes, creatures' strikes, bullets, fragments and blasts.
   pub(crate) hits: TickChannel<Hit, ResolvePhase>,
   /// Items creatures used.
   pub(crate) item_uses: TickChannel<ItemUse, ResolvePhase>,

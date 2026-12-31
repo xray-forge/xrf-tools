@@ -1,30 +1,30 @@
-use xrf_game_ballistics::{Blast, BlastTarget};
+use xrf_game_ballistics::{BlastTarget, Explosion};
 use xrf_game_collision::CreatureShape;
 use xrf_game_objects::ObjectRegistry;
 use xrf_physics::PhysicsWorld;
 
-use crate::state::game_blast_command::GameBlastCommand;
-use crate::state::game_blast_error::GameBlastError;
+use crate::state::game_explode_command::GameExplodeCommand;
+use crate::state::game_explosion_error::GameExplosionError;
 use crate::state::game_state::GameState;
 
 impl GameState {
-  /// Queues the blast of `command` for the next tick.
+  /// Queues the explosion of `command` for the next tick.
   ///
   /// # Errors
   ///
   /// Returns an error for an entity that does not explode and for a position outside the physics world's frame.
-  pub(crate) fn blast(&mut self, command: GameBlastCommand) -> Result<(), GameBlastError> {
-    let GameBlastCommand { entity, position } = command;
+  pub(crate) fn explode(&mut self, command: GameExplodeCommand) -> Result<(), GameExplosionError> {
+    let GameExplodeCommand { entity, position } = command;
 
-    if self.static_data.blasts.get(&entity).is_none() {
-      return Err(GameBlastError::NoBlast { entity });
+    if self.static_data.explosions.get(&entity).is_none() {
+      return Err(GameExplosionError::NoExplosion { entity });
     }
 
     if !PhysicsWorld::is_in_frame(position) {
-      return Err(GameBlastError::OutsidePhysics { position });
+      return Err(GameExplosionError::OutsidePhysics { position });
     }
 
-    self.world.stores.blasts.push(Blast {
+    self.world.stores.explosions.push(Explosion {
       entity,
       position,
       owner: self.world.player,
@@ -33,14 +33,14 @@ impl GameState {
     Ok(())
   }
 
-  /// Returns the bodies a blast may reach, in id order; empty when no blast is queued.
+  /// Returns the bodies a blast wave may reach, in id order; empty when no explosion is queued.
   ///
   /// These are the living online creatures in the standing shape of their entity, and everyone lying, the dead
   /// included, no higher than their width.
   pub(crate) fn find_blast_targets(&self) -> Vec<BlastTarget> {
     let objects: &ObjectRegistry = &self.world.objects;
 
-    if self.world.stores.blasts.is_empty() {
+    if self.world.stores.explosions.is_empty() {
       return Vec::new();
     }
 

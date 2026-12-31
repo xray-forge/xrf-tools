@@ -1,6 +1,6 @@
-//! Console commands for creature movement: `noclip`, `launch`, `knockdown`, `stagger` and `blast`.
+//! Console commands for creature movement: `noclip`, `launch`, `knockdown`, `stagger` and `explode`.
 
-pub(crate) mod game_blast_command;
+pub(crate) mod game_explode_command;
 pub(crate) mod game_knockdown_command;
 pub(crate) mod game_launch_command;
 pub(crate) mod game_movement_commands;

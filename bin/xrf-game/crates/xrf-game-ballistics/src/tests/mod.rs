@@ -1,5 +1,5 @@
-mod blast;
 mod bodies;
+mod explosions;
 mod fixtures;
 mod flight;
 mod hit_chance;

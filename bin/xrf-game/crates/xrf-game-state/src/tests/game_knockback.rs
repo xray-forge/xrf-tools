@@ -1,5 +1,6 @@
 //! Monsters shove and leap at the player, and blasts throw everyone in reach.
 
+use xrf_game_ballistics::BulletSource;
 use xrf_game_behaviour::{AttackJump, AttackOrder};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_graph::LevelId;
@@ -16,10 +17,10 @@ use crate::fixtures::fixture_states::{
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_attack_command::GameAttackCommand;
-use crate::state::game_blast_command::GameBlastCommand;
-use crate::state::game_blast_error::GameBlastError;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
+use crate::state::game_explode_command::GameExplodeCommand;
+use crate::state::game_explosion_error::GameExplosionError;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 use crate::state::game_world_command::GameWorldCommand;
@@ -37,7 +38,8 @@ const CREATURES: &str = "\
 [creature.dog]\ntype = monster\nbody = dog\nattack = dog\n[creature_body.dog]\nheight = 0.8\nradius = 0.3\nmass = 40\n\
 [creature_attack.dog.jump]\ndelay = 5\nspeed_factor = 1.5\nmin_distance = 2\nmax_distance = 7\nmax_angle = 0.6\n\
 max_height = 2\nstrike_distance = 1.7\nhit.damage_type = cut\nhit.power = 0.1\nhit.impulse = 100\nhit.direction = 0, 0, 1\n\
-[entity.gas]\nblast = gas\n[blast.gas]\nradius = 6\npower = 1\nimpulse = 1500\nup_throw = 1\ndamage_type = explosion\n";
+[entity.gas]\nexplosion = gas\n[explosion.gas.blast]\nradius = 6\npower = 1\nimpulse = 1500\nup_throw = 1\ndamage_type = explosion\n\
+[entity.nails]\nexplosion = nails\n[explosion.nails.fragments]\ncount = 300\nspeed = 100\nrange = 10\npower = 0.001\ndamage_type = bullet\n";
 
 /// The monster stands `distance` in front of the player and faces it.
 fn monster_state(entity: &str, distance: f32) -> (GameState, ObjectId) {
@@ -57,7 +59,7 @@ fn monster_state(entity: &str, distance: f32) -> (GameState, ObjectId) {
   data.damage_types = definitions.damage_types;
   data.creature_shapes = definitions.creatures.shapes;
   data.monster_attacks = definitions.creatures.attacks;
-  data.blasts = definitions.blasts;
+  data.explosions = definitions.explosions;
 
   let level: Option<LevelId> = state.world.objects.get_level(walker_id());
   let monster: ObjectId = state
@@ -88,8 +90,8 @@ fn attack(attacker: ObjectId) -> GameCommand {
   }))
 }
 
-fn blast(position: Vec3) -> GameBlastCommand {
-  GameBlastCommand {
+fn blast(position: Vec3) -> GameExplodeCommand {
+  GameExplodeCommand {
     entity: EntityName::new("gas"),
     position,
   }
@@ -211,7 +213,7 @@ fn a_blast_throws_a_body_that_lies_dead_again() {
 
   let lay: Vec3 = feet(&stepper, player_id());
 
-  stepper.step([world_command(GameWorldCommand::Blast(blast(lay + Vec3::Z * 1.5)))]);
+  stepper.step([world_command(GameWorldCommand::Explode(blast(lay + Vec3::Z * 1.5)))]);
   stepper.step([]);
   assert_eq!(is_falling(&stepper), Some(true));
 
@@ -290,7 +292,7 @@ fn a_blast_throws_the_player_and_the_creatures_it_reaches_away_from_it() {
   let far: Vec3 = feet(&stepper, walker_id());
 
   stepper.step([]);
-  stepper.step([world_command(GameWorldCommand::Blast(blast(PLAYER + Vec3::Z * 2.0)))]);
+  stepper.step([world_command(GameWorldCommand::Explode(blast(PLAYER + Vec3::Z * 2.0)))]);
   stepper.step([]);
   assert_eq!(mode(&stepper, boar), Some(MovementMode::Falling));
 
@@ -308,17 +310,17 @@ fn refuses_to_explode_what_does_not_and_where_no_body_can_be() {
   let entity: EntityName = EntityName::new("stalker");
 
   assert_eq!(
-    state.blast(GameBlastCommand {
+    state.explode(GameExplodeCommand {
       entity: entity.clone(),
       position: PLAYER,
     }),
-    Err(GameBlastError::NoBlast { entity })
+    Err(GameExplosionError::NoExplosion { entity })
   );
   assert!(matches!(
-    state.blast(blast(Vec3::X * 1e9)),
-    Err(GameBlastError::OutsidePhysics { .. })
+    state.explode(blast(Vec3::X * 1e9)),
+    Err(GameExplosionError::OutsidePhysics { .. })
   ));
-  assert!(state.world.stores.blasts.is_empty());
+  assert!(state.world.stores.explosions.is_empty());
 }
 
 #[test]
@@ -327,10 +329,46 @@ fn a_blast_beside_a_leaping_dog_throws_it_and_the_player() {
 
   stepper.step([]);
   stepper.run([attack(dog)], 10);
-  stepper.step([world_command(GameWorldCommand::Blast(blast(PLAYER + Vec3::Z * 2.0)))]);
+  stepper.step([world_command(GameWorldCommand::Explode(blast(PLAYER + Vec3::Z * 2.0)))]);
   stepper.step([]);
 
   assert_eq!(mode(&stepper, dog), Some(MovementMode::Falling));
   stepper.run([], 90);
   assert!(feet(&stepper, player_id()).z < PLAYER.z - 0.5);
+}
+
+#[test]
+fn fragments_fly_from_the_tick_of_the_explosion_and_hit_whoever_set_it_off() {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| embodied_state("boar", 20.0).0);
+  let nails: EntityName = EntityName::new("nails");
+  let source: BulletSource = BulletSource::Fragment { entity: nails.clone() };
+  let mut struck: usize = 0;
+
+  stepper.step([]);
+
+  let explode: GameCommand = world_command(GameWorldCommand::Explode(GameExplodeCommand {
+    entity: nails,
+    position: PLAYER + Vec3::new(0.0, 1.0, 2.0),
+  }));
+
+  for commands in std::iter::once(vec![explode]).chain((0..20).map(|_| Vec::new())) {
+    for event in stepper.step(commands) {
+      let GameEvent::Bullet(hit) = event else {
+        continue;
+      };
+
+      assert_eq!((&hit.source, hit.owner), (&source, player_id()));
+      struck += usize::from(hit.target.is_some_and(|target| target.object == player_id()));
+    }
+
+    if struck == 0 {
+      assert!(
+        !stepper.get_state().world.stores.bullets.is_empty(),
+        "they are in flight"
+      );
+    }
+  }
+
+  assert!(struck > 0);
+  assert!(stepper.get_state().world.stores.bullets.is_empty(), "all are spent");
 }

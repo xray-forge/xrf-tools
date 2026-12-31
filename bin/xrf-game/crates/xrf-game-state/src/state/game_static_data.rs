@@ -8,7 +8,7 @@ use xrf_engine_target::XrayEngine;
 use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::AnimationConfig;
 use xrf_game_attributes::AttributeRegistry;
-use xrf_game_ballistics::{BallisticsConfig, BlastDefinitions, BulletMaterials};
+use xrf_game_ballistics::{BallisticsConfig, BulletMaterials, ExplosionDefinitions};
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::{CreatureShape, CreatureShapes};
 use xrf_game_config::ConfigSource;
@@ -74,8 +74,8 @@ pub struct GameStaticData {
   pub(crate) ballistics: BallisticsConfig,
   /// Materials of the level as bullets meet them.
   pub(crate) bullet_materials: BulletMaterials,
-  /// Blast of each entity that explodes.
-  pub(crate) blasts: Arc<BlastDefinitions>,
+  /// Explosion of each entity that has one.
+  pub(crate) explosions: Arc<ExplosionDefinitions>,
   /// Body attacks of creatures, by entity.
   pub(crate) monster_attacks: Arc<BTreeMap<EntityName, Arc<CreatureAttackDefinition>>>,
   /// Stagger settings of creatures, by entity.

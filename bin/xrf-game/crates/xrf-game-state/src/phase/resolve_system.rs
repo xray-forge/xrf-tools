@@ -1,7 +1,7 @@
 /// System of the resolve phase, in step order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ResolveSystem {
-  /// Bullets in flight, including those fired this tick, and the blasts set off.
+  /// The explosions set off, then bullets in flight, including rounds fired and fragments thrown this tick.
   Ballistics,
   /// Effects, taken off when they end, changed as requested and summed into attribute modifiers before anything reads
   /// them.

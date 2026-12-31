@@ -1,6 +1,6 @@
 use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
 
-use crate::console::commands::movement::game_blast_command::GameBlastCommand;
+use crate::console::commands::movement::game_explode_command::GameExplodeCommand;
 use crate::console::commands::movement::game_knockdown_command::GameKnockdownCommand;
 use crate::console::commands::movement::game_launch_command::GameLaunchCommand;
 use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
@@ -17,6 +17,6 @@ impl GameMovementCommands {
     registry.register(ConsoleCommand::of::<GameLaunchCommand>());
     registry.register(ConsoleCommand::of::<GameKnockdownCommand>());
     registry.register(ConsoleCommand::of::<GameStaggerCommand>());
-    registry.register(ConsoleCommand::of::<GameBlastCommand>());
+    registry.register(ConsoleCommand::of::<GameExplodeCommand>());
   }
 }

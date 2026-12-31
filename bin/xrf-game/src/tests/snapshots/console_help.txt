@@ -7,7 +7,6 @@ attack <creature> [target|off] - makes a creature aim from its eye at the target
 attributes - lists its commands: set
   attributes set <attribute> <value> [creature] - sets the stored value of a creature's attribute, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
 bind <action> [key|none] [second] - binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the action
-blast <entity> <x> <y> <z> - sets off the explosion of an entity at a place, as if the player caused it. It hurts and throws every creature in reach
 camera - lists its commands: free, goto, pose
   camera free [on|off] - switches between a free camera, which leaves the actor in place, and the actor's view
   camera goto <object> - places the free camera a few metres from an object of the actor's level, looking at it. An object held by another is viewed at its holder. The actor does not move
@@ -23,6 +22,7 @@ effects - lists its commands: apply, clear, events, remove, status
   effects events [count] [creature] - lists the effects put on creatures, replaced, run out and removed, newest first, each with its tick, creature and cause: 50 by default and at most 200, of the last 1000 kept
   effects remove <effect> [creature] - takes an effect off a creature with all its stacks, whatever put it on. An effect that is not on changes nothing
   effects status - counts the effects on creatures now, and the creatures under each
+explode <entity> <x> <y> <z> - sets off the explosion of an entity at a place, as if the player caused it. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets
 export_configs <file> - writes every value the game read from the tree's configs and definitions to a text file, one on each line, sorted. Compare the files of two builds to see what a change to a reader affects
 facts - lists its commands: list, set, test
   facts list [text] - lists the world's facts that this game has set, or, with a text, every fact whose name contains it: at most 50, by name
@@ -147,9 +147,6 @@ attributes set <attribute> <value> [creature] - sets the stored value of a creat
 bind <action> [key|none] [second] - binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the action
 action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, pause, wpn_fire, wpn_zoom, wpn_zoom_inc, wpn_zoom_dec, wpn_reload, wpn_next, wpn_firemode_next, wpn_firemode_prev, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
 
-> help blast
-blast <entity> <x> <y> <z> - sets off the explosion of an entity at a place, as if the player caused it. It hurts and throws every creature in reach
-
 > help camera
 camera - lists its commands: free, goto, pose
   camera free [on|off] - switches between a free camera, which leaves the actor in place, and the actor's view
@@ -208,6 +205,9 @@ effects remove <effect> [creature] - takes an effect off a creature with all its
 
 > help effects status
 effects status - counts the effects on creatures now, and the creatures under each
+
+> help explode
+explode <entity> <x> <y> <z> - sets off the explosion of an entity at a place, as if the player caused it. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets
 
 > help export_configs
 export_configs <file> - writes every value the game read from the tree's configs and definitions to a text file, one on each line, sorted. Compare the files of two builds to see what a change to a reader affects

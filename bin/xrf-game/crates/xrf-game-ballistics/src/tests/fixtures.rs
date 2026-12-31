@@ -234,6 +234,12 @@ impl Scene {
     self
   }
 
+  /// Adds `bullets` to those in flight.
+  pub(crate) fn add_bullets(&mut self, bullets: Vec<Bullet>) -> &mut Self {
+    self.bullets.extend(bullets);
+    self
+  }
+
   /// Runs `steps` steps.
   pub(crate) fn run(&mut self, steps: u32) -> &mut Self {
     for _ in 0..steps {

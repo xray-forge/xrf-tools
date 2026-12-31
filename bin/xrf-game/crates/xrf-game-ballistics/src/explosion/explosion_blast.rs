@@ -2,12 +2,9 @@ use serde::Serialize;
 use xrf_game_contract::DamageTypeKind;
 use xrf_game_definition::{Definition, DefinitionReference};
 
-use crate::blast::blast_kind::BlastKind;
-
-/// Blast wave of what explodes, such as a grenade or a gas tank (`CExplosive::Load`).
+/// Blast wave of an explosion.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
-#[definition(kind = BlastKind)]
-pub struct BlastDefinition {
+pub struct ExplosionBlast {
   /// Distance it reaches.
   #[field(above = 0, unit = "metres")]
   pub radius: f32,

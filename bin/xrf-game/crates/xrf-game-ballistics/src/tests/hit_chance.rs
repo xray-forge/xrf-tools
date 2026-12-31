@@ -1,12 +1,13 @@
 //! Checks whom a bullet may miss by its weapon's chance, and from what distance.
 
 use xrf_game_contract::Shot;
-use xrf_game_objects::{EntityName, ObjectId};
+use xrf_game_objects::ObjectId;
 use xrf_game_serialization::{StateEncoder, StateKeys, StateReadMode, StateReadNote, StateReader, StateSerialize};
 use xrf_math::glam::Vec3;
 
 use crate::config::ballistics_config::BallisticsConfig;
 use crate::flight::bullet::Bullet;
+use crate::flight::bullet_source::BulletSource;
 use crate::tests::fixtures::{Level, PLANK, STONE, Scene, SphereBody, shot};
 
 const SHOOTER: u32 = 1;
@@ -149,11 +150,9 @@ fn a_save_keeps_a_bullets_chance_and_one_without_it_hits_for_certain() {
   #[derive(StateSerialize)]
   struct Older {
     #[state(required)]
-    weapon: ObjectId,
+    source: BulletSource,
     #[state(required)]
     owner: ObjectId,
-    #[state(required)]
-    ammo: EntityName,
   }
 
   let encode = |write: &dyn Fn(&mut StateEncoder<'_>)| -> Vec<u8> {
@@ -176,9 +175,8 @@ fn a_save_keeps_a_bullets_chance_and_one_without_it_hits_for_certain() {
   assert_eq!(decode(&saved, StateReadMode::Strict).0, bullet);
 
   let older: Older = Older {
-    weapon: bullet.weapon,
+    source: bullet.source,
     owner: bullet.owner,
-    ammo: bullet.ammo,
   };
   let saved: Vec<u8> = encode(&|encoder| older.write(encoder));
   let (read, notes): (Bullet, Vec<StateReadNote>) = decode(&saved, StateReadMode::Tolerant);

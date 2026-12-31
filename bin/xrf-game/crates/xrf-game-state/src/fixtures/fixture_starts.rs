@@ -68,7 +68,7 @@ pub const OPENED_FIELDS: &str = "
   world.stores.inventory d22eedd7
   world.stores.weapons 1dbcf648
   world.stores.bullets e754364a
-  world.stores.blasts e754364a
+  world.stores.explosions e754364a
   world.stores.health 01c0ed0b
   world.stores.attributes e754364a
   world.stores.effects e754364a

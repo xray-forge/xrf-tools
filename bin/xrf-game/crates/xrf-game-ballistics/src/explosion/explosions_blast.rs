@@ -3,19 +3,14 @@ use xrf_game_contract::{DamageTypeId, Hit};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
-use crate::blast::blast::Blast;
-use crate::blast::blast_context::BlastContext;
-use crate::blast::blast_definition::BlastDefinition;
-use crate::blast::blast_target::BlastTarget;
 use crate::config::bullet_materials::BulletMaterials;
+use crate::explosion::blast_target::BlastTarget;
+use crate::explosion::explosion::Explosion;
+use crate::explosion::explosion_blast::ExplosionBlast;
+use crate::explosion::explosion_context::ExplosionContext;
+use crate::explosion::explosions::Explosions;
 
-/// Blast waves as `CExplosive` makes them: every body in reach is hit at once and thrown away and up.
-///
-/// A hit weakens with distance and with the level's faces between. Bodies shelter nothing behind them.
-#[derive(Clone, Copy, Debug)]
-pub struct Blasts;
-
-impl Blasts {
+impl Explosions {
   /// Factor by which a blast is weaker at its radius than at its centre (`exp_dist_extinction_factor`).
   const EDGE_FALLOFF: f32 = 3.0;
 
@@ -25,75 +20,48 @@ impl Blasts {
   /// him. Doubled, a grenade also knocks down some it leaves alive.
   const IMPULSE_SCALE: f32 = 2.0;
 
-  /// Height in metres over its place at which a blast goes off, clear of the ground (`CExplosive::ExplodeParams`).
-  const LIFT: f32 = 0.1;
-
   /// Least share of a blast that still hits.
   const LEAST_SHARE: f32 = 0.01;
 
-  /// Sets off every blast of the context in order and writes a hit for each body reached.
+  /// Writes the hits of the `blast` of `explosion` from `source` on every body in reach, thrown away and up, and
+  /// returns how many it reached.
   ///
-  /// # Errors
-  ///
-  /// Returns an error when a blast is out of the physics world's range.
-  pub fn step(
-    BlastContext {
-      definitions,
-      damage_types,
-      materials,
-      blasts,
-      physics,
-      targets,
-      hits,
-    }: BlastContext<'_>,
-  ) -> XrfResult<()> {
-    for Blast {
-      entity,
-      position,
-      owner,
-    } in blasts.drain(..)
-    {
-      let Some(blast) = definitions.get(&entity) else {
-        log::warn!("Nothing of the entity {entity} explodes, so its blast at {position} is dropped");
+  /// A hit weakens with distance and with the level's faces between. Bodies shelter nothing behind them.
+  pub(crate) fn blast(
+    blast: &ExplosionBlast,
+    explosion: &Explosion,
+    source: Vec3,
+    context: &mut ExplosionContext<'_>,
+  ) -> XrfResult<usize> {
+    // A load refuses a blast of an undeclared type.
+    let Some(damage_type): Option<DamageTypeId> = context.damage_types.find(blast.damage_type.get_name()) else {
+      return Ok(0);
+    };
+    let before: usize = context.hits.len();
 
+    for target in context.targets {
+      let share: f32 = Self::find_share(context.physics, context.materials, blast, source, target)?;
+
+      if share < Self::LEAST_SHARE {
         continue;
-      };
-      // A load refuses a blast of an undeclared type.
-      let Some(damage_type): Option<DamageTypeId> = damage_types.find(blast.damage_type.get_name()) else {
-        continue;
-      };
-      let source: Vec3 = position + Vec3::Y * Self::LIFT;
-      let reached: usize = hits.len();
-
-      for target in targets {
-        let share: f32 = Self::find_share(physics, materials, blast, source, target)?;
-
-        if share < Self::LEAST_SHARE {
-          continue;
-        }
-
-        let away: Vec3 = (target.get_center() - source).normalize_or(Vec3::Y);
-
-        hits.push(Hit {
-          target: target.object,
-          owner,
-          weapon: None,
-          bone: None,
-          damage_type,
-          power: blast.power * share,
-          armor_piercing: 0.0,
-          direction: (away + Vec3::Y * blast.up_throw).normalize_or(Vec3::Y),
-          impulse: blast.impulse * Self::IMPULSE_SCALE * share,
-        });
       }
 
-      log::debug!(
-        "{entity} exploded at {position}, reaching {} bodies",
-        hits.len() - reached
-      );
+      let away: Vec3 = (target.get_center() - source).normalize_or(Vec3::Y);
+
+      context.hits.push(Hit {
+        target: target.object,
+        owner: explosion.owner,
+        weapon: None,
+        bone: None,
+        damage_type,
+        power: blast.power * share,
+        armor_piercing: 0.0,
+        direction: (away + Vec3::Y * blast.up_throw).normalize_or(Vec3::Y),
+        impulse: blast.impulse * Self::IMPULSE_SCALE * share,
+      });
     }
 
-    Ok(())
+    Ok(context.hits.len() - before)
   }
 
   /// Returns the share of the blast at `source` that reaches `target`, a little over 1 at most and 0 out of reach.
@@ -102,7 +70,7 @@ impl Blasts {
   fn find_share(
     physics: &PhysicsWorld,
     materials: &BulletMaterials,
-    blast: &BlastDefinition,
+    blast: &ExplosionBlast,
     source: Vec3,
     target: &BlastTarget,
   ) -> XrfResult<f32> {

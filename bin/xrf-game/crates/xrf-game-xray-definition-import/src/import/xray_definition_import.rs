@@ -18,8 +18,8 @@ use crate::armor::armor_import::ArmorImport;
 use crate::body::body_zone_import::BodyZoneImport;
 use crate::creature::creature_import::CreatureImport;
 use crate::creature::creature_sections::CreatureSections;
-use crate::damage::blast_import::BlastImport;
 use crate::damage::damage_type_import::DamageTypeImport;
+use crate::damage::explosion_import::ExplosionImport;
 use crate::difficulty::difficulty_import::DifficultyImport;
 use crate::entity::entity_import::EntityImport;
 use crate::entity::entity_sections::EntitySections;
@@ -125,7 +125,12 @@ impl XrayDefinitionImport {
 
     let entities: EntitySections<'_> = EntitySections::read(&reader, &mut notes);
 
-    texts.push(BlastImport::read_all(&reader, &entities, &mut references, &mut notes));
+    texts.push(ExplosionImport::read_all(
+      &reader,
+      &entities,
+      &mut references,
+      &mut notes,
+    ));
     texts.extend(EntityImport::read_all(&entities, &references));
     texts.push(InfoPortionImport::read_all(&files.partners, &mut notes));
     texts.push(DamageTypeImport::read_all());

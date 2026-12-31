@@ -93,7 +93,7 @@ crate never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xr
 - `ViewState` is the extra turn that recoil gives a creature's view beyond its controller's heading. It is game state,
   so a kick changes aim without presentation. Presentation only interpolates it between ticks.
 - `Hit::damage_type` says what weakens the hit and what it does. What deals the hit names the type in its definition: a
-  round, a monster's strike, a blast, a creature's body for its hard landings.
+  round, a monster's strike, an explosion, a creature's body for its hard landings.
 - `DamageTypes` holds the names of the damage types that a tree defines, each at its `DamageTypeId`. The game state
   reads them once. An id holds only within one game, so saves and digests use the name.
 

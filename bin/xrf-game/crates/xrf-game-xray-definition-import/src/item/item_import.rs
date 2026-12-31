@@ -9,7 +9,7 @@ use xrf_weapon::WeaponAddonKind;
 
 use crate::consumable::consumable_effect::ConsumableEffect;
 use crate::consumable::consumable_import::ConsumableImport;
-use crate::damage::blast_import::BlastImport;
+use crate::damage::explosion_import::ExplosionImport;
 use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_reader::ConfigReader;
 use crate::import::config_section::ConfigSection;
@@ -98,7 +98,7 @@ impl<'a> ItemImport<'a> {
       let r#type: ItemType = ItemTypeImport::read(class);
       let section: ConfigSection<'_> = *section;
 
-      section.skip(&BlastImport::KEYS);
+      section.skip(&ExplosionImport::KEYS);
 
       if r#type == ItemType::Artefact {
         section.skip(&Self::LIGHT_KEYS);

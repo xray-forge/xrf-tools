@@ -8,9 +8,9 @@ use xrf_math::glam::Vec3;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 
-/// Arguments of `blast`.
+/// Arguments of `explode`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub(crate) struct GameBlastArguments {
+pub(crate) struct GameExplodeArguments {
   /// Entity that explodes, such as grenade_f1
   pub(crate) entity: String,
   /// X of the place, in metres in engine space
@@ -21,27 +21,27 @@ pub(crate) struct GameBlastArguments {
   pub(crate) z: f32,
 }
 
-/// `blast <entity> <x> <y> <z>`: sets off the blast of a grenade, barrel or gas tank. Goes through the loop, so it is
-/// recorded, and refused during replays.
-pub(crate) struct GameBlastCommand;
+/// `explode <entity> <x> <y> <z>`: sets off the explosion of a grenade, barrel or gas tank. Goes through the loop, so
+/// it is recorded, and refused during replays.
+pub(crate) struct GameExplodeCommand;
 
-impl CommandDeclaration for GameBlastCommand {
-  const NAME: &'static str = "blast";
-  const ABOUT: &'static str = "sets off the explosion of an entity at a place, as if the player caused it. It hurts \
-    and throws every creature in reach";
+impl CommandDeclaration for GameExplodeCommand {
+  const NAME: &'static str = "explode";
+  const ABOUT: &'static str = "sets off the explosion of an entity at a place, as if the player caused it. Its \
+    blast hurts and throws the creatures in reach, and its fragments fly as bullets";
 
   type Availability = Development;
-  type Arguments = GameBlastArguments;
+  type Arguments = GameExplodeArguments;
 }
 
-impl ConsoleDeclaration<GameServerFamily> for GameBlastCommand {
-  fn run(line: &mut GameServerLine<'_>, arguments: GameBlastArguments) -> ConsoleReply {
-    let GameBlastArguments { entity, x, y, z } = arguments;
+impl ConsoleDeclaration<GameServerFamily> for GameExplodeCommand {
+  fn run(line: &mut GameServerLine<'_>, arguments: GameExplodeArguments) -> ConsoleReply {
+    let GameExplodeArguments { entity, x, y, z } = arguments;
     let position: Vec3 = Vec3::new(x, y, z);
     let reply: String = format!("{entity} explodes at {position}");
 
     line.send(
-      GameCommandKind::World(GameWorldCommand::Blast(xrf_game_state::GameBlastCommand {
+      GameCommandKind::World(GameWorldCommand::Explode(xrf_game_state::GameExplodeCommand {
         entity: EntityName::new(&entity),
         position,
       })),

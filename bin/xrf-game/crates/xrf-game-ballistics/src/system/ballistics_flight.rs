@@ -20,9 +20,6 @@ impl Ballistics<'_> {
   /// Most trajectory restarts in one step before a bullet is removed.
   const MAX_RESTARTS: u32 = 32;
 
-  /// Metres a bullet flies before it can hit its shooter (`parent_ignore_distance`).
-  const OWNER_IGNORE_DISTANCE: f32 = 3.0;
-
   /// Flies `bullet` for `delta` seconds, one straight line at a time, and returns whether it still flies
   /// (`process_bullet`).
   ///
@@ -141,16 +138,13 @@ impl Ballistics<'_> {
   /// Returns the level faces and bone shapes a line from `start` along `line` crosses, nearest first and a face before
   /// a shape at the same distance (`CObjectSpace::RayQuery`).
   ///
-  /// The shooter's body is left out until the bullet has flown [`Self::OWNER_IGNORE_DISTANCE`], as in `test_callback`.
-  /// X-Ray also checks there whether the bullet ricocheted, but clears that flag before every query, so distance alone
-  /// decides.
+  /// The body that the bullet ignores is left out.
   fn find_contacts(
     bullet: &Bullet,
     start: Vec3,
     line: Vec3,
     context: &FlightContext<'_>,
   ) -> XrfResult<Vec<BulletContact>> {
-    let skipped: Option<ObjectId> = (bullet.distance < Self::OWNER_IGNORE_DISTANCE).then_some(bullet.owner);
     let faces = context
       .physics
       .cast_level_ray(start, line)?
@@ -162,7 +156,7 @@ impl Ballistics<'_> {
       });
     let bodies = context
       .targets
-      .cast_ray(start, line, skipped)
+      .cast_ray(start, line, bullet.find_ignored_body())
       .into_iter()
       .map(|hit: BodyRayHit| BulletContact {
         distance: hit.distance,
