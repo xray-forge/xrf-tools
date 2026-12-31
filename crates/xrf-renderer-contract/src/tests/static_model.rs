@@ -53,19 +53,12 @@ fn row(triangles: u16, detail_levels: Vec<VisualDrawRange>) -> (VisualGeometry, 
   )
 }
 
-fn visual() -> VisualPackage {
-  let (geometries, meshes): (Vec<VisualGeometry>, Vec<VisualMesh>) = [
-    row(1, vec![VisualDrawRange { start: 0, count: 3 }]),
-    row(
-      200,
-      vec![
-        VisualDrawRange { start: 0, count: 600 },
-        VisualDrawRange { start: 210, count: 390 },
-      ],
-    ),
-  ]
-  .into_iter()
-  .unzip();
+/// Creates a visual of one triangle, then of `second`.
+fn visual_with(second: (VisualGeometry, VisualMesh)) -> VisualPackage {
+  let (geometries, meshes): (Vec<VisualGeometry>, Vec<VisualMesh>) =
+    [row(1, vec![VisualDrawRange { start: 0, count: 3 }]), second]
+      .into_iter()
+      .unzip();
 
   VisualPackage {
     description: VisualDescription {
@@ -94,6 +87,16 @@ fn visual() -> VisualPackage {
     },
     meshes: meshes.into_iter().map(|it| Some(Arc::new(it))).collect(),
   }
+}
+
+fn visual() -> VisualPackage {
+  visual_with(row(
+    200,
+    vec![
+      VisualDrawRange { start: 0, count: 600 },
+      VisualDrawRange { start: 210, count: 390 },
+    ],
+  ))
 }
 
 fn cluster(first_index: u32, first: u32, end: u32) -> StaticMeshCluster {
@@ -134,6 +137,20 @@ fn cuts_only_the_level_drawn_into_clusters() {
     &coarsest.parts[1].clusters,
     &[cluster(3, 70, 198), cluster(3 + 128 * 3, 198, 200)],
   );
+}
+
+#[test]
+fn draws_a_part_of_more_vertices_than_16_bits_count_after_another() {
+  const TRIANGLES: u16 = 22_000;
+
+  let count: u32 = u32::from(TRIANGLES) * 3;
+  let package: VisualPackage = visual_with(row(TRIANGLES, vec![VisualDrawRange { start: 0, count }]));
+  let model: StaticModel = StaticModel::pack_at(&package, &[], 0, 0.0);
+  let drawn: u32 = model.parts[1].clusters.iter().map(|it| it.triangles).sum();
+
+  assert_eq!(model.parts[1].indices, 3..3 + count);
+  assert_eq!(model.indices, (0..3 + count).collect::<Vec<u32>>());
+  assert_eq!(drawn, u32::from(TRIANGLES));
 }
 
 #[test]
