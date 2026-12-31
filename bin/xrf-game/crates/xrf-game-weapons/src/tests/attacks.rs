@@ -206,6 +206,44 @@ fn taking_the_launcher_off_puts_the_weapon_back_to_its_own_attack_and_unloads_it
 }
 
 #[test]
+fn a_launcher_in_an_attachment_of_the_weapon_fires_and_is_unloaded_once_that_one_is_off() {
+  let mut scene: Scene = Scene::new();
+  let (rifle, launcher) = drawn_with_launcher(&mut scene);
+  let adapter: ObjectId = scene.fit(rifle, "adapter");
+
+  scene.objects.transfer(launcher, Some(adapter), 0);
+  scene.settle_transfers();
+  assert_eq!(scene.get_rounds(launcher), 1, "it is still in the weapon");
+
+  switch(&mut scene);
+  assert_eq!(scene.get_hand().attack, WeaponAttack::Fitted(launcher));
+
+  pull(&mut scene);
+  assert_eq!(scene.take_launches().len(), 1);
+
+  scene.load(launcher, 1, 0);
+  scene.objects.transfer(adapter, Some(scene.player), 0);
+  scene.settle_transfers();
+  scene.run(0.1);
+
+  assert_eq!(scene.get_hand().attack, WeaponAttack::Primary);
+  assert_eq!((scene.get_rounds(launcher), scene.list_boxes(ROUND)), (0, vec![1]));
+}
+
+#[test]
+fn a_launcher_put_loose_in_an_attachment_of_the_weapon_is_unloaded() {
+  let mut scene: Scene = Scene::new();
+  let (rifle, launcher) = drawn_with_launcher(&mut scene);
+  let bag: ObjectId = scene.fit(rifle, "bag");
+
+  scene.inventory.loose.push(launcher);
+  scene.objects.transfer(launcher, Some(bag), 0);
+  scene.settle_transfers();
+
+  assert_eq!((scene.get_rounds(launcher), scene.list_boxes(ROUND)), (0, vec![1]));
+}
+
+#[test]
 fn taking_the_launcher_off_while_it_is_loaded_or_fires_loses_no_round() {
   for (rounds, command) in [
     (0, WeaponCommand::Reload),

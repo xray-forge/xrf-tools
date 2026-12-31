@@ -51,9 +51,14 @@ impl Weapons<'_> {
     let Some(ammo): Option<&EntityName> = configs.find_attachment_ammo(&transfer.entity, row.ammo_type) else {
       return;
     };
-    let is_fitted: bool = objects
-      .get_parent(attachment)
-      .is_some_and(|parent| objects.get_weapons().get(parent).is_some());
+    // It may be fitted in another attachment of the weapon. What lies loose in either is not fitted.
+    let is_fitted: bool = std::iter::successors(objects.get_parent(attachment), |parent| objects.get_parent(*parent))
+      .any(|parent| {
+        objects
+          .get_entity(parent)
+          .is_some_and(|entity| configs.get(entity).is_some())
+          && inventory.list_fitted(objects, parent).contains(&attachment)
+      });
 
     if is_fitted {
       return;

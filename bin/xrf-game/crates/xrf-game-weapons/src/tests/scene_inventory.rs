@@ -12,6 +12,8 @@ use crate::inventory::holder_inventory::HolderInventory;
 pub(crate) struct SceneInventory {
   hands: HashMap<ObjectId, ObjectId>,
   box_sizes: HashMap<EntityName, u16>,
+  /// Items that lie loose in what they are in. Any other in a weapon is fitted.
+  pub(crate) loose: Vec<ObjectId>,
   /// Modifiers of what each weapon and each holder wears.
   pub(crate) worn: HashMap<ObjectId, Vec<SourcedModifier>>,
   pub(crate) tick: u64,
@@ -50,7 +52,17 @@ impl HolderInventory for SceneInventory {
   }
 
   fn list_fitted(&self, objects: &ObjectRegistry, weapon: ObjectId) -> Vec<ObjectId> {
-    objects.get_children(weapon).to_vec()
+    let mut fitted: Vec<ObjectId> = objects.get_children(weapon).to_vec();
+    let mut next: usize = 0;
+
+    while let Some(item) = fitted.get(next).copied() {
+      fitted.extend(objects.get_children(item));
+      next += 1;
+    }
+
+    fitted.retain(|item| !self.loose.contains(item));
+
+    fitted
   }
 
   fn get_box_size(&self, entity: &EntityName) -> Option<u16> {

@@ -114,7 +114,7 @@ impl<'a> Weapons<'a> {
       attack: WeaponAttack::Fitted(attachment),
       ..
     }) = hand.strike
-      && context.objects.get_parent(attachment) != Some(hand.item)
+      && !Self::is_fitted(attachment, hand, context)
     {
       self.take_back_strike(hand, context);
     }
@@ -123,7 +123,7 @@ impl<'a> Weapons<'a> {
     let is_kept: bool = match hand.attack {
       WeaponAttack::Primary => true,
       WeaponAttack::BuiltIn => is_last && self.get_configs().has_built_in_secondary(&hand.entity),
-      WeaponAttack::Fitted(attachment) => is_last && context.objects.get_parent(attachment) == Some(hand.item),
+      WeaponAttack::Fitted(attachment) => is_last && Self::is_fitted(attachment, hand, context),
     };
 
     if is_kept {
@@ -144,6 +144,14 @@ impl<'a> Weapons<'a> {
       self.lower_sights(hand, config, context);
       self.switch_state(hand, WeaponState::Idle, context);
     }
+  }
+
+  /// Returns whether `attachment` is fitted in the weapon in `hand`, or in something that is.
+  fn is_fitted(attachment: ObjectId, hand: &WeaponHand, context: &HolderContext<'_>) -> bool {
+    context
+      .inventory
+      .list_fitted(context.objects, hand.item)
+      .contains(&attachment)
   }
 
   /// Plays the idle motion of an idle weapon again where its hud, which changes with what is fitted, has not the one it
