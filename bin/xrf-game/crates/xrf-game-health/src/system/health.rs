@@ -16,6 +16,7 @@ use crate::hit::hit_target_state::HitTargetState;
 use crate::hit::last_hit::LastHit;
 use crate::hooks::health_hooks::HealthHitModifier;
 use crate::state::health_stores::HealthStores;
+use crate::system::condition_change::ConditionChange;
 use crate::system::health_context::HealthContext;
 use crate::wound::creature_wounds::CreatureWounds;
 
@@ -107,15 +108,10 @@ impl<'a> Health<'a> {
 
     let opened: Vec<f32> = Self::open_wounds(&harms, &mut stores.wounds, objects, random, time.tick);
 
-    Self::bleed(
-      configs,
-      &stores.wounds,
-      sources,
-      &*attributes,
-      &mut losses,
-      objects,
-      game_step,
-    );
+    let condition_changes: Vec<ConditionChange> =
+      Self::list_condition_changes(configs, &stores.wounds, sources, &*attributes, objects, game_step);
+
+    Self::add_losses(&condition_changes, &mut losses, objects);
 
     for (id, loss) in losses {
       let (Some(creature), Some(defined)) = (
@@ -155,7 +151,14 @@ impl<'a> Health<'a> {
       time.tick,
     );
     // Radiation changes last, because X-Ray's `UpdateRadiation` harms by the radiation held when the tick began.
-    Self::change_attributes(configs, sources, attributes, &harms, objects, game_step, time.tick);
+    Self::change_attributes(
+      sources.get_registry(),
+      attributes,
+      &condition_changes,
+      &harms,
+      objects,
+      time.tick,
+    );
     damages.extend(
       harms
         .into_iter()

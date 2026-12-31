@@ -127,6 +127,20 @@ fn irradiates_neither_the_dead_nor_one_that_holds_all_it_can() {
 }
 
 #[test]
+fn irradiates_no_creature_that_a_hit_of_the_tick_kills() {
+  let mut scene: Scene = Scene::new();
+  let stalker: ObjectId = scene.add_stalker(50);
+
+  scene.set_time_factor(TIME_FACTOR);
+  scene.wear_modifier(stalker, AttributeId::RADIATION_GAIN, 0.5);
+  scene.set_health(stalker, 0.01);
+  scene.step(&[bullet(stalker, None, 1.0, 0.0)]);
+
+  assert!(scene.get_health(stalker) <= 0.0, "killed");
+  assert!(!scene.has_attributes(stalker), "nothing to write");
+}
+
+#[test]
 fn takes_a_protection_off_a_hit_of_a_type_that_takes_health() {
   let mut scene: Scene = Scene::new();
   let stalker: ObjectId = scene.add_stalker(50);
