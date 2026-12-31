@@ -29,10 +29,12 @@ impl WeaponAttachmentImport {
     (WeaponAttribute::RecoilIncrement, "cam_dispersion_inc_k", 1.0),
   ];
 
-  /// Writes what each silencer and scope of `items` that `mounts` has does, and adds each to `references`.
+  /// Writes what each silencer, scope and launcher of `items` that `mounts` has does, and adds each to `references`.
+  /// A launcher's second attack is one of `launchers`, by its name.
   pub(crate) fn read_all(
     items: &ObjectSections<'_>,
     mounts: &WeaponMountImport,
+    launchers: &BTreeSet<String>,
     references: &mut ImportedReferences,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> DefinitionText {
@@ -41,7 +43,13 @@ impl WeaponAttachmentImport {
     let silencers: BTreeSet<&str> = mounts.list_items_of(WeaponAddonKind::Silencer);
     let scopes: BTreeSet<&str> = mounts.list_items_of(WeaponAddonKind::Scope);
 
-    for name in &silencers | &scopes {
+    let launching: BTreeSet<&str> = mounts
+      .list_items_of(WeaponAddonKind::GrenadeLauncher)
+      .into_iter()
+      .filter(|name| launchers.contains(*name))
+      .collect();
+
+    for name in &(&silencers | &scopes) | &launching {
       let is_suppressing: bool = silencers.contains(name);
       let mut attachment: DefinitionWriter = DefinitionWriter::new::<WeaponAttachmentDefinition>();
 
@@ -57,7 +65,12 @@ impl WeaponAttachmentImport {
           .write(&mut attachment, notes)
         });
 
-      if !is_suppressing && !has_sight {
+      if launching.contains(name) {
+        attachment.start_part("");
+        attachment.write("secondary", name);
+      }
+
+      if !is_suppressing && !has_sight && !launching.contains(name) {
         continue;
       }
 

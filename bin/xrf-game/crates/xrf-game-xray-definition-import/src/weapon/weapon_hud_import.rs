@@ -10,14 +10,17 @@ use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::weapon::firearm_class::FirearmClass;
 use crate::weapon::hud_model_motions::HudModelMotions;
+use crate::weapon::weapon_hud_look::WeaponHudLook;
+use crate::weapon::weapon_hud_use::WeaponHudUse;
 
-/// Import of one hud section, read as `hud_item_measures::load` and `player_hud_motion_container::load` do.
+/// Import of one look of a hud section, read as `hud_item_measures::load` and `player_hud_motion_container::load` do.
 pub(crate) struct WeaponHudImport<'a> {
   /// Name of the section.
   name: &'a str,
   section: ConfigSection<'a>,
   /// Class of the firearm it draws.
   class: FirearmClass,
+  look: WeaponHudLook,
   models: &'a HudModelMotions,
   hud: DefinitionWriter,
   notes: &'a mut Vec<DefinitionImportNote>,
@@ -71,6 +74,49 @@ impl<'a> WeaponHudImport<'a> {
     ),
   ];
 
+  /// The same of a gun with a launcher under its barrel (`CWeaponMagazinedWGrenade`).
+  const WITH_LAUNCHER_MOTIONS: [(&'static str, &'static [(&'static str, &'static str)]); 2] = [
+    (
+      "motions",
+      &[
+        ("draw", "anm_show_w_gl"),
+        ("holster", "anm_hide_w_gl"),
+        ("idle", "anm_idle_w_gl"),
+        ("aim", "anm_idle_w_gl_aim"),
+        ("aim_start", "anm_idle_aim_start"),
+        ("aim_end", "anm_idle_aim_end"),
+        ("shot", "anm_shots_w_gl"),
+        ("reload", "anm_reload_w_gl"),
+        ("reload_jammed", "anm_reload_misfire_w_gl"),
+        ("switch_mode", "anm_switch_mode"),
+        ("switch_attack", "anm_switch"),
+      ],
+    ),
+    (
+      "empty_motions",
+      &[
+        ("aim_start", "anm_idle_aim_start_empty"),
+        ("aim_end", "anm_idle_aim_end_empty"),
+        ("reload", "anm_reload_empty_w_gl"),
+        ("switch_mode", "anm_switch_mode_empty"),
+      ],
+    ),
+  ];
+
+  /// The same of the launcher.
+  const LAUNCHER_MOTIONS: [(&'static str, &'static [(&'static str, &'static str)]); 1] = [(
+    "motions",
+    &[
+      ("draw", "anm_show_g"),
+      ("holster", "anm_hide_g"),
+      ("idle", "anm_idle_g"),
+      ("aim", "anm_idle_g_aim"),
+      ("shot", "anm_shots_g"),
+      ("reload", "anm_reload_g"),
+      ("switch_attack", "anm_switch_g"),
+    ],
+  )];
+
   /// The same of a double barrel, whose keys end in the rounds loaded.
   const BARREL_MOTIONS: [(&'static str, &'static [(&'static str, &'static str)]); 3] = [
     (
@@ -116,11 +162,11 @@ impl<'a> WeaponHudImport<'a> {
     ),
   ];
 
-  /// Reads the sections named in `huds`, each with the class of its firearm, in the config's order. `models` has the
-  /// motions of the models they name.
+  /// Reads the looks of the sections named in `huds`, in the config's order. `models` has the motions of the
+  /// models they name.
   pub(crate) fn read_all(
     config: &ConfigReader<'_>,
-    huds: &BTreeMap<String, FirearmClass>,
+    huds: &BTreeMap<String, WeaponHudUse>,
     models: &HudModelMotions,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> DefinitionText {
@@ -128,7 +174,7 @@ impl<'a> WeaponHudImport<'a> {
     let mut names: BTreeSet<String> = BTreeSet::new();
 
     for (name, _) in config.get_system() {
-      let Some(class) = huds.get(name) else {
+      let Some(used) = huds.get(name) else {
         continue;
       };
       let Some(section) = config.find(name) else {
@@ -137,23 +183,28 @@ impl<'a> WeaponHudImport<'a> {
 
       let definition_name: String = SectionNames::get_name(name).into_owned();
 
-      if names.insert(definition_name.clone()) {
-        let hud: WrittenDefinition = WeaponHudImport {
-          name,
-          section,
-          class: *class,
-          models,
-          hud: DefinitionWriter::new::<WeaponHudDefinition>(),
-          notes,
-        }
-        .read();
+      for look in &used.looks {
+        let written_name: String = look.get_name(&definition_name);
 
-        text.push(&definition_name, &hud);
-      } else {
-        notes.push(DefinitionImportNote::of_section(
-          name,
-          "takes the name of a hud written before it, so it is left out",
-        ));
+        if names.insert(written_name.clone()) {
+          let hud: WrittenDefinition = WeaponHudImport {
+            name,
+            section,
+            class: used.class,
+            look: *look,
+            models,
+            hud: DefinitionWriter::new::<WeaponHudDefinition>(),
+            notes,
+          }
+          .read();
+
+          text.push(&written_name, &hud);
+        } else {
+          notes.push(DefinitionImportNote::of_section(
+            name,
+            "takes the name of a hud written before it, so it is left out",
+          ));
+        }
       }
     }
 
@@ -184,8 +235,15 @@ impl<'a> WeaponHudImport<'a> {
     );
     self.write_placement();
 
-    if let Some(bone) = self.section.get("fire_bone") {
-      let offset: ConfigVector = self.read_required("fire_point", "fire_point");
+    // A launcher without a point of its own fires from the gun's.
+    let (bone_key, point_key) = if self.look == WeaponHudLook::Launcher && self.section.contains_key("fire_bone2") {
+      ("fire_bone2", "fire_point2")
+    } else {
+      ("fire_bone", "fire_point")
+    };
+
+    if let Some(bone) = self.section.get(bone_key) {
+      let offset: ConfigVector = self.read_required(point_key, point_key);
 
       self.hud.start_part("fire_point");
       self
@@ -211,6 +269,12 @@ impl<'a> WeaponHudImport<'a> {
   fn write_placement(&mut self) {
     self.hud.start_part("placement");
 
+    let (aim_position, aim_rotation) = if self.look == WeaponHudLook::Launcher {
+      ("gl_hud_offset_pos", "gl_hud_offset_rot")
+    } else {
+      ("aim_hud_offset_pos", "aim_hud_offset_rot")
+    };
+
     for (field, key, is_required) in [
       ("hands.position", "hands_position", true),
       ("hands.orientation", "hands_orientation", true),
@@ -218,8 +282,8 @@ impl<'a> WeaponHudImport<'a> {
       ("item.orientation", "item_orientation", true),
       ("rest_offset.position", "base_hud_offset_pos", false),
       ("rest_offset.rotation", "base_hud_offset_rot", false),
-      ("aim_offset.position", "aim_hud_offset_pos", true),
-      ("aim_offset.rotation", "aim_hud_offset_rot", true),
+      ("aim_offset.position", aim_position, true),
+      ("aim_offset.rotation", aim_rotation, true),
     ] {
       let widescreen: String = format!("{key}_16x9");
       let plain: Option<&str> = self.section.get(key);
@@ -247,10 +311,11 @@ impl<'a> WeaponHudImport<'a> {
   /// as with both barrels loaded are left out.
   fn write_motions(&mut self) {
     let is_double_barrel: bool = self.class == FirearmClass::DoubleBarrel;
-    let parts: &[(&str, &[(&str, &str)])] = if is_double_barrel {
-      &Self::BARREL_MOTIONS
-    } else {
-      &Self::MOTIONS
+    let parts: &[(&str, &[(&str, &str)])] = match self.look {
+      WeaponHudLook::WithLauncher => &Self::WITH_LAUNCHER_MOTIONS,
+      WeaponHudLook::Launcher => &Self::LAUNCHER_MOTIONS,
+      WeaponHudLook::Bare if is_double_barrel => &Self::BARREL_MOTIONS,
+      WeaponHudLook::Bare => &Self::MOTIONS,
     };
     let mut full: BTreeMap<&str, &str> = BTreeMap::new();
 

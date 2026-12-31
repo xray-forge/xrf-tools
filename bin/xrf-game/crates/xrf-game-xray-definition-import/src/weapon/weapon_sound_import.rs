@@ -16,11 +16,24 @@ pub(crate) struct WeaponSoundImport<'a> {
   pub(crate) is_suppressible: bool,
   /// Whether X-Ray plays its reloads by `snd_reload` and `snd_reload_1` alone (`CWeaponBM16::PlayReloadSound`).
   pub(crate) is_double_barrel: bool,
+  /// Whether the firearm has a grenade launcher or takes one, which it is switched to and back.
+  pub(crate) has_launcher: bool,
 }
 
 impl WeaponSoundImport<'_> {
   /// Key of the sound of a suppressed shot, as X-Ray spells it.
   pub(crate) const SUPPRESSED_SHOT: &'static str = "snd_silncer_shot";
+
+  /// Key of the sound of switching to a launcher or back.
+  const SWITCH_ATTACK: &'static str = "snd_switch";
+
+  /// The same as [`Self::EVENTS`] of a launcher under the barrel.
+  const LAUNCHER_EVENTS: [(&'static str, &'static str); 4] = [
+    ("shot", "snd_shoot_grenade"),
+    ("empty_click", "snd_empty"),
+    ("reload", "snd_reload_grenade"),
+    ("switch_attack", Self::SWITCH_ATTACK),
+  ];
 
   /// Keys of the reloads that a double barrel never plays.
   const UNPLAYED_BY_BARRELS: [&'static str; 5] = [
@@ -32,7 +45,7 @@ impl WeaponSoundImport<'_> {
   ];
 
   /// Field of each event and the key it is read from.
-  const EVENTS: [(&'static str, &'static str); 26] = [
+  const EVENTS: [(&'static str, &'static str); 27] = [
     ("draw", "snd_draw"),
     ("holster", "snd_holster"),
     ("shot", "snd_shoot"),
@@ -45,6 +58,7 @@ impl WeaponSoundImport<'_> {
     ("reload_jammed", "snd_reload_misfire"),
     ("reload_one", "snd_reload_1"),
     ("switch_mode", "snd_switch_mode"),
+    ("switch_attack", Self::SWITCH_ATTACK),
     ("open", "snd_open_weapon"),
     ("add_cartridge", "snd_add_cartridge"),
     ("close", "snd_close_weapon"),
@@ -69,16 +83,13 @@ impl WeaponSoundImport<'_> {
     sounds: &mut SoundDefinitionImport,
     notes: &mut Vec<DefinitionImportNote>,
   ) {
-    let lines: SoundLineImport<'_> = SoundLineImport {
-      name: self.name,
-      section: self.section,
-      config: self.config,
-    };
+    let lines: SoundLineImport<'_> = self.get_lines();
 
     weapon.start_part("sounds");
 
     for (event, key) in Self::EVENTS {
       if (key == Self::SUPPRESSED_SHOT && !self.is_suppressible)
+        || (key == Self::SWITCH_ATTACK && !self.has_launcher)
         || (self.is_double_barrel && Self::UNPLAYED_BY_BARRELS.contains(&key))
       {
         continue;
@@ -87,6 +98,29 @@ impl WeaponSoundImport<'_> {
       if let Some(sound) = lines.add(key, sounds, notes) {
         weapon.write(event, sound);
       }
+    }
+  }
+
+  /// Returns the sound of each event of the firearm's launcher, by its field, without the silent ones, and adds each to
+  /// `sounds`.
+  pub(crate) fn list_launcher(
+    &self,
+    sounds: &mut SoundDefinitionImport,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) -> Vec<(&'static str, String)> {
+    let lines: SoundLineImport<'_> = self.get_lines();
+
+    Self::LAUNCHER_EVENTS
+      .iter()
+      .filter_map(|(event, key)| Some((*event, lines.add(key, sounds, notes)?)))
+      .collect()
+  }
+
+  fn get_lines(&self) -> SoundLineImport<'_> {
+    SoundLineImport {
+      name: self.name,
+      section: self.section,
+      config: self.config,
     }
   }
 }

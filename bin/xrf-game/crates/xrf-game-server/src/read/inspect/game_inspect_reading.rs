@@ -96,6 +96,8 @@ pub struct GameInspectReading<'a> {
   pub(crate) magazine_rounds: Option<u16>,
   /// Loaded ammo type, an index into the firearm's `ammo_class`; null for other objects.
   pub(crate) ammo_type: Option<u8>,
+  /// Rounds for the second attack built into a firearm; null for other objects, and until it was first loaded.
+  pub(crate) secondary_magazine_rounds: Option<u16>,
   /// Flight of a projectile; null for an object that flies nowhere.
   pub(crate) projectile: Option<&'a GameInspectProjectile>,
   /// Fall of a loose item; null for an object at rest or held.
@@ -153,6 +155,7 @@ impl<'a> GameInspectReading<'a> {
       rounds: object.ammo.map(|ammo| ammo.rounds),
       magazine_rounds: object.weapon.map(|weapon| weapon.rounds),
       ammo_type: object.weapon.map(|weapon| weapon.ammo_type),
+      secondary_magazine_rounds: object.secondary_weapon.map(|weapon| weapon.rounds),
       projectile: object.projectile.as_ref(),
       rigid_body: object.rigid_body.as_ref(),
       item_place: object.place.clone(),

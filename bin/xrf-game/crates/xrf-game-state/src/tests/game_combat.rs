@@ -11,13 +11,16 @@ use xrf_game_contract::{Hit, ItemType, MovementAction, Shot, ShotAim, SoundKind,
 use xrf_game_health::CreatureDeath;
 use xrf_game_inventory::{InventoryCommand, ItemDefinition, ItemDefinitions, ItemGear};
 use xrf_game_loop::LoopModelRead;
-use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
+use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRegistry};
+use xrf_game_serialization::StateReadNote;
 use xrf_game_sound::{MaterialSoundSet, MaterialSoundTable};
-use xrf_game_weapons::{WeaponAttribute, WeaponEventKind};
+use xrf_game_weapons::{WeaponAttack, WeaponAttribute, WeaponConfigKey, WeaponEventKind, Weapons};
 use xrf_math::glam::Vec3;
 
 use crate::difficulty::difficulty_command::DifficultyCommand;
-use crate::fixtures::combat_fixtures::{add_shooter, add_shooter_at, arm, armed_state, armed_walking_state, attack};
+use crate::fixtures::combat_fixtures::{
+  RIFLE_DEFINITIONS, add_shooter, add_shooter_at, arm, armed_state, armed_walking_state, attack, read_weapon_configs,
+};
 use crate::fixtures::definition_fixtures::DAMAGE_TYPES;
 use crate::fixtures::difficulty_fixtures::{DIFFICULTIES, with_difficulties};
 use crate::fixtures::fixture_states::{
@@ -27,11 +30,14 @@ use crate::fixtures::fixture_states::{
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::model::weapon::game_weapon_model_read::GameWeaponModelRead;
+use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_control_command::GameControlCommand;
 use crate::state::game_event::GameEvent;
+use crate::state::game_hand_frame::GameHandFrame;
+use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
@@ -709,4 +715,180 @@ fn what_a_rifle_or_its_holder_wears_changes_a_shot_and_only_what_is_fitted_suppr
   assert_eq!((worn.power, fitted.power), (0.3, 0.3), "half of the rifle's 0.6");
   assert!(!is_worn_suppressed);
   assert!(is_fitted_suppressed);
+}
+
+/// Attachment that gives the rifle a second attack, with a round that launches a projectile.
+const LAUNCHER_DEFINITIONS: &str = "
+[entity.launcher]
+weapon_attachment = launcher
+
+[weapon_attachment.launcher]
+secondary = launcher
+
+[weapon.launcher]
+ammo = ammo_5_45x39_ap
+magazine_size = 1
+fire.rate = 60
+fire.modes = single
+bullet.speed = 80
+bullet.distance = 600
+bullet.hit_power = 0.1
+bullet.impulse = 1
+dispersion.base = 0
+recoil.relax_speed = 0
+recoil.dispersion = 0
+recoil.max_vertical = 0
+recoil.max_horizontal = 0
+recoil.step_horizontal = 0
+misfire.start_condition = 1
+misfire.end_probability = 0
+wear.first_shot = 0
+reload.is_automatic = true
+";
+
+/// Creates the armed game whose player holds the rifle, of 30 rounds, a launcher that nothing was ever loaded in, and
+/// five rounds for it. Returns the rifle and the launcher.
+fn launching_state() -> (GameState, [ObjectId; 2]) {
+  let mut game: GameState = armed_state();
+  let configs = static_data_mut(&mut game);
+  let rounds: ItemDefinition = ItemDefinition {
+    box_size: Some(5),
+    ..ItemDefinition::new(ItemType::Ammo)
+  };
+
+  configs.weapons = Arc::new(read_weapon_configs(&format!(
+    "{RIFLE_DEFINITIONS}{LAUNCHER_DEFINITIONS}"
+  )));
+  configs.items = Arc::new(ItemDefinitions::new(
+    [
+      (
+        EntityName::new("wpn_ak74"),
+        ItemDefinition {
+          slots: BTreeMap::from([(String::from("outfit"), 1)]).into(),
+          ..create_item(ItemType::Firearm, PRIMARY_SLOT)
+        },
+      ),
+      (EntityName::new("launcher"), create_item(ItemType::Attachment, "outfit")),
+      (EntityName::new("ammo_5.45x39_ap"), rounds),
+    ],
+    &configs.attributes,
+  ));
+  arm(&mut game, (player_id(), 30));
+
+  let rifle: ObjectId = game
+    .get_inventory()
+    .get_active_item(&game.world.objects, player_id())
+    .expect("the rifle in hand");
+  let (mut inventory, objects) = edit_inventory(&mut game);
+  let launcher: ObjectId = inventory
+    .give(objects, player_id(), &EntityName::new("launcher"))
+    .expect("given");
+
+  inventory
+    .give(objects, player_id(), &EntityName::new("ammo_5.45x39_ap"))
+    .expect("given");
+
+  (game, [rifle, launcher])
+}
+
+#[test]
+fn the_player_switches_to_a_fitted_launcher_and_a_save_keeps_the_attack_and_both_magazines() {
+  let (mut stepper, [rifle, launcher]): (SyncTestStepper, [ObjectId; 2]) = SyncTestStepper::new_with(launching_state);
+  let read = |stepper: &SyncTestStepper| -> (u16, u16, u32) {
+    let model: GameWeaponModel = GameWeaponModelRead.build(stepper.get_state()).expect("a rifle in hand");
+
+    (model.rounds, model.magazine_size, model.carried)
+  };
+
+  stepper.step([player_control(GameControl::Inventory(InventoryCommand::Put {
+    holder: rifle.get_raw(),
+    item: launcher.get_raw(),
+  }))]);
+  stepper.run([], 60);
+  assert_eq!(read(&stepper), (30, 30, 0));
+
+  let key = GameWeaponModelRead.find_key(stepper.get_state());
+
+  stepper.run([player_control(GameControl::Weapon(WeaponCommand::SwitchAttack))], 60);
+  assert_ne!(GameWeaponModelRead.find_key(stepper.get_state()), key);
+  assert_eq!(read(&stepper), (0, 1, 5));
+
+  let hand: GameHandFrame = stepper.get_state().get_hand_frame().expect("a rifle in hand");
+
+  assert_eq!(hand.hand.attack, WeaponAttack::Fitted(launcher));
+  assert_eq!(
+    hand.config,
+    WeaponConfigKey {
+      weapon: EntityName::new("wpn_ak74"),
+      attachment: Some(EntityName::new("launcher")),
+      is_secondary: true,
+    }
+  );
+
+  let pull = |stepper: &mut SyncTestStepper| -> usize {
+    stepper
+      .run(
+        [true, false].map(|is_down| player_control(GameControl::Weapon(WeaponCommand::Fire { is_down }))),
+        200,
+      )
+      .iter()
+      .filter(|event| matches!(event, GameEvent::Shot(_)))
+      .count()
+  };
+
+  assert_eq!((pull(&mut stepper), read(&stepper)), (0, (1, 1, 4)), "a pull loads it");
+  assert_eq!(
+    (pull(&mut stepper), read(&stepper)),
+    (1, (1, 1, 3)),
+    "it loads the next round by itself"
+  );
+
+  let state: &GameState = stepper.get_state();
+  let digest: GameStateDigest = GameStateDigest::of(0, state);
+  let body: Vec<u8> = state
+    .take_saved()
+    .encode(&state.static_data.get_state_keys())
+    .expect("a save");
+  let mut loaded: GameState = launching_state().0;
+  let (saved, notes): (GameSaved, Vec<StateReadNote>) = loaded.read_saved(&body).expect("a body");
+
+  assert!(notes.is_empty(), "{notes:?}");
+  loaded.load_saved(saved).expect("loaded");
+  assert_eq!(GameStateDigest::of(0, &loaded), digest);
+}
+
+#[test]
+fn a_launcher_taken_off_is_unloaded_into_the_players_ammo() {
+  let (mut stepper, [rifle, launcher]): (SyncTestStepper, [ObjectId; 2]) = SyncTestStepper::new_with(launching_state);
+  let round: EntityName = EntityName::new("ammo_5.45x39_ap");
+  let count = |stepper: &SyncTestStepper| -> (u16, u32) {
+    let state: &GameState = stepper.get_state();
+    let objects: &ObjectRegistry = &state.world.objects;
+    let items: Vec<ObjectId> = state
+      .get_inventory()
+      .list_ready(objects, state.world.player)
+      .into_iter()
+      .map(|(item, _)| item)
+      .collect();
+
+    (
+      objects.get_weapons().get(launcher).map_or(0, |row| row.rounds),
+      Weapons::count_carried(objects, &items, &round),
+    )
+  };
+
+  stepper.step([player_control(GameControl::Inventory(InventoryCommand::Put {
+    holder: rifle.get_raw(),
+    item: launcher.get_raw(),
+  }))]);
+  stepper.run([], 60);
+  stepper.run([player_control(GameControl::Weapon(WeaponCommand::SwitchAttack))], 60);
+  stepper.run([player_control(GameControl::Weapon(WeaponCommand::Reload))], 200);
+  assert_eq!(count(&stepper), (1, 4));
+
+  stepper.step([player_control(GameControl::Inventory(InventoryCommand::Move {
+    item: launcher.get_raw(),
+    slot: None,
+  }))]);
+  assert_eq!(count(&stepper), (0, 5), "in the tick that takes it off");
 }

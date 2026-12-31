@@ -1,5 +1,5 @@
 use xray_spawn::AlifeClass;
-use xrf_collections::BTreeMap;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_weapons::WeaponDefinition;
@@ -16,6 +16,9 @@ use crate::import::object_sections::ObjectSections;
 use crate::sound::sound_definition_import::SoundDefinitionImport;
 use crate::weapon::firearm_class::FirearmClass;
 use crate::weapon::launched_projectiles::LaunchedProjectiles;
+use crate::weapon::weapon_hud_look::WeaponHudLook;
+use crate::weapon::weapon_hud_use::WeaponHudUse;
+use crate::weapon::weapon_launcher_import::WeaponLauncherImport;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
 use crate::weapon::weapon_sight_import::WeaponSightImport;
 use crate::weapon::weapon_sound_import::WeaponSoundImport;
@@ -23,16 +26,16 @@ use crate::weapon::weapon_sound_import::WeaponSoundImport;
 /// Import of one firearm section, read as `CWeapon::Load`, `CShootingObject::Load` and the firearm classes do.
 pub(crate) struct WeaponImport<'a> {
   /// Name of the section.
-  name: &'a str,
-  section: ConfigSection<'a>,
-  class: FirearmClass,
+  pub(crate) name: &'a str,
+  pub(crate) section: ConfigSection<'a>,
+  pub(crate) class: FirearmClass,
   /// Whether a silencer is built in or may be fitted.
-  silencer: Option<WeaponAddonStatus>,
+  pub(crate) silencer: Option<WeaponAddonStatus>,
   /// Whether a scope is built in or may be fitted.
-  scope: Option<WeaponAddonStatus>,
-  weapon: DefinitionWriter,
-  sounds: &'a mut SoundDefinitionImport,
-  notes: &'a mut Vec<DefinitionImportNote>,
+  pub(crate) scope: Option<WeaponAddonStatus>,
+  pub(crate) weapon: DefinitionWriter,
+  pub(crate) sounds: &'a mut SoundDefinitionImport,
+  pub(crate) notes: &'a mut Vec<DefinitionImportNote>,
 }
 
 impl WeaponImport<'_> {
@@ -58,8 +61,9 @@ impl WeaponImport<'_> {
   /// Vertical first-person field of view at a share of one, in degrees.
   const LENS_DEGREES: f32 = 83.0;
 
-  /// Reads every firearm of `items`, whose attachments are in `mounts` and whose rounds launch `projectiles`, returning
-  /// their hud sections, each with the class of its firearm, and the file, and adds each to `references`.
+  /// Reads every firearm of `items`, whose attachments are in `mounts` and whose rounds launch `projectiles`, with the
+  /// launchers under their barrels. Returns what they need of each hud section, the file and the names of the
+  /// launchers, and adds each firearm to `references`.
   pub(crate) fn read_all(
     config: &ConfigReader<'_>,
     items: &ObjectSections<'_>,
@@ -67,9 +71,10 @@ impl WeaponImport<'_> {
     projectiles: &LaunchedProjectiles,
     references: &mut ImportedReferences,
     notes: &mut Vec<DefinitionImportNote>,
-  ) -> (BTreeMap<String, FirearmClass>, DefinitionText) {
+  ) -> (BTreeMap<String, WeaponHudUse>, DefinitionText, BTreeSet<String>) {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
-    let mut huds: BTreeMap<String, FirearmClass> = BTreeMap::new();
+    let mut huds: BTreeMap<String, WeaponHudUse> = BTreeMap::new();
+    let mut launchers: WeaponLauncherImport<'_> = WeaponLauncherImport::new(config, items, mounts, projectiles);
 
     for ObjectSection {
       name,
@@ -100,31 +105,42 @@ impl WeaponImport<'_> {
         sounds: &mut references.sounds,
         notes,
       }
-      .read(config, items, projectiles, &mut huds);
+      .read(definition_name, &mut launchers, &mut huds);
 
       references.add(definition_name, "weapon", definition_name);
       text.push(definition_name, &weapon);
     }
 
-    (huds, text)
+    let launchers: BTreeMap<String, WrittenDefinition> = launchers.take();
+
+    for (name, launcher) in &launchers {
+      text.push(name, launcher);
+    }
+
+    (huds, text, launchers.into_keys().collect())
   }
 
-  /// Reads the firearm and adds its hud section to `huds`.
+  /// Reads the firearm of the definition name `name`, and adds its launcher to `launchers` and its hud section to
+  /// `huds`.
   fn read(
     mut self,
-    config: &ConfigReader<'_>,
-    items: &ObjectSections<'_>,
-    projectiles: &LaunchedProjectiles,
-    huds: &mut BTreeMap<String, FirearmClass>,
+    name: &str,
+    launchers: &mut WeaponLauncherImport<'_>,
+    huds: &mut BTreeMap<String, WeaponHudUse>,
   ) -> WrittenDefinition {
+    let config: &ConfigReader<'_> = launchers.config;
+    let projectiles: &LaunchedProjectiles = launchers.projectiles;
+    let launcher: Option<WeaponAddonStatus> = launchers.find_status(name, self.section);
+
     self
       .weapon
       .write("is_suppressed", self.silencer == Some(WeaponAddonStatus::Permanent));
-    let rounds: Vec<&str> = self.write_ammo(items);
+    let rounds: Vec<&str> = self.write_ammo(launchers.items, "ammo_class");
     let launching: usize = rounds.iter().filter(|round| projectiles.find(round).is_some()).count();
 
     self.write_magazine_size();
-    self.write_hud(config, huds);
+    let hud: Option<String> = self.write_hud(config, launcher, huds);
+
     self.weapon.start_part("fire");
     self.write_fire();
     self.write_reload();
@@ -144,22 +160,7 @@ impl WeaponImport<'_> {
         .write("is_drop_compensated", self.class == FirearmClass::GrenadeLauncher);
     }
 
-    self.weapon.start_part("dispersion");
-    self.write_required("base", "fire_dispersion_base", 0.0);
-    self.write_optional("worn_factor", "fire_dispersion_condition_factor", 0.0);
-    self.write_optional("crosshair_time", "crosshair_inertion", 5.91);
-
-    for (field, key) in [
-      ("holder.base", "PDM_disp_base"),
-      ("holder.velocity", "PDM_disp_vel_factor"),
-      ("holder.acceleration", "PDM_disp_accel_factor"),
-      ("holder.crouch", "PDM_disp_crouch"),
-      ("holder.crouch_still", "PDM_disp_crouch_no_acc"),
-      ("holder.buckshot", "PDM_disp_buckshot"),
-    ] {
-      self.write_optional(field, key, 1.0);
-    }
-
+    self.write_dispersion();
     self.weapon.start_part("recoil");
     self.write_recoil();
     self.weapon.start_part("misfire");
@@ -209,20 +210,58 @@ impl WeaponImport<'_> {
       config,
       is_suppressible,
       is_double_barrel: self.class == FirearmClass::DoubleBarrel,
+      has_launcher: launcher.is_some(),
     }
     .write(&mut self.weapon, self.sounds, self.notes);
+
+    if let Some(status) = launcher {
+      let huds: Option<(String, String)> = hud.map(|hud| {
+        (
+          WeaponHudLook::WithLauncher.get_name(&hud),
+          WeaponHudLook::Launcher.get_name(&hud),
+        )
+      });
+
+      launchers.write(&mut self, name, status, huds);
+    }
 
     self.weapon.finish()
   }
 
-  /// Writes the hud and the first-person field of view.
-  fn write_hud(&mut self, config: &ConfigReader<'_>, huds: &mut BTreeMap<String, FirearmClass>) {
+  /// Writes the hud and the first-person field of view of a gun whose launcher is `launcher`, and returns the
+  /// definition name of its hud section.
+  fn write_hud(
+    &mut self,
+    config: &ConfigReader<'_>,
+    launcher: Option<WeaponAddonStatus>,
+    huds: &mut BTreeMap<String, WeaponHudUse>,
+  ) -> Option<String> {
+    let own: WeaponHudLook = if launcher == Some(WeaponAddonStatus::Permanent) {
+      WeaponHudLook::WithLauncher
+    } else {
+      WeaponHudLook::Bare
+    };
     let hud: &str = self.section.get("hud").unwrap_or_default();
 
-    if let Some(hud) = config.find(hud) {
-      let hud: &str = hud.get_name();
+    let name: Option<String> = config
+      .find(hud)
+      .map(|hud| SectionNames::get_name(hud.get_name()).into_owned());
 
-      let first: FirearmClass = *huds.entry(String::from(hud)).or_insert(self.class);
+    if let (Some(hud), Some(name)) = (config.find(hud), &name) {
+      let hud: &str = hud.get_name();
+      let used: &mut WeaponHudUse = huds.entry(String::from(hud)).or_insert_with(|| WeaponHudUse {
+        class: self.class,
+        looks: BTreeSet::new(),
+      });
+      let first: FirearmClass = used.class;
+
+      used.looks.insert(own);
+
+      if launcher.is_some() {
+        used
+          .looks
+          .extend([WeaponHudLook::WithLauncher, WeaponHudLook::Launcher]);
+      }
 
       if (first == FirearmClass::DoubleBarrel) != (self.class == FirearmClass::DoubleBarrel) {
         self.note(
@@ -233,7 +272,7 @@ impl WeaponImport<'_> {
         );
       }
 
-      self.weapon.write("hud", SectionNames::get_name(hud));
+      self.weapon.write("hud", own.get_name(name));
     } else {
       self.note(
         "hud",
@@ -250,6 +289,27 @@ impl WeaponImport<'_> {
       + self.section.get_f32("hud_fov_addition_modifier").unwrap_or(0.0);
 
     self.weapon.write("hud_field_of_view", share * Self::LENS_DEGREES);
+
+    name
+  }
+
+  /// Writes the dispersion of the shots and its growth by what the holder does.
+  pub(crate) fn write_dispersion(&mut self) {
+    self.weapon.start_part("dispersion");
+    self.write_required("base", "fire_dispersion_base", 0.0);
+    self.write_optional("worn_factor", "fire_dispersion_condition_factor", 0.0);
+    self.write_optional("crosshair_time", "crosshair_inertion", 5.91);
+
+    for (field, key) in [
+      ("holder.base", "PDM_disp_base"),
+      ("holder.velocity", "PDM_disp_vel_factor"),
+      ("holder.acceleration", "PDM_disp_accel_factor"),
+      ("holder.crouch", "PDM_disp_crouch"),
+      ("holder.crouch_still", "PDM_disp_crouch_no_acc"),
+      ("holder.buckshot", "PDM_disp_buckshot"),
+    ] {
+      self.write_optional(field, key, 1.0);
+    }
   }
 
   /// Writes the aiming fields.
@@ -307,31 +367,20 @@ impl WeaponImport<'_> {
     }
   }
 
-  /// Writes the ammo the weapon takes, leaving out undefined ammo with a note, and returns it.
-  fn write_ammo<'b>(&mut self, items: &'b ObjectSections<'_>) -> Vec<&'b str> {
+  /// Writes the ammo of `key`, leaving out undefined ammo with a note, and returns it.
+  pub(crate) fn write_ammo<'b>(&mut self, items: &'b ObjectSections<'_>, key: &str) -> Vec<&'b str> {
     let mut taken: Vec<&'b str> = Vec::new();
-    let sections = self
-      .section
-      .get("ammo_class")
-      .unwrap_or_default()
-      .split(',')
-      .map(str::trim);
+    let sections = self.section.get(key).unwrap_or_default().split(',').map(str::trim);
 
     for section in sections.filter(|section| !section.is_empty()) {
       match items.find(section) {
         Some(item) if item.alife_class == AlifeClass::CseAlifeItemAmmo => taken.push(&item.definition_name),
-        _ => self.note(
-          "ammo_class",
-          format!("'{section}' is no ammo section, so it is left out"),
-        ),
+        _ => self.note(key, format!("'{section}' is no ammo section, so it is left out")),
       }
     }
 
     if taken.is_empty() {
-      self.note(
-        "ammo_class",
-        "names no ammo, so the game refuses it until its `ammo` is written",
-      );
+      self.note(key, "names no ammo, so the game refuses it until its `ammo` is written");
     } else {
       self.weapon.write("ammo", taken.join(", "));
     }
@@ -349,8 +398,8 @@ impl WeaponImport<'_> {
     self.weapon.write("magazine_size", size.clamp(1.0, f32::from(u16::MAX)));
   }
 
-  /// Writes the rates and modes of fire.
-  fn write_fire(&mut self) {
+  /// Writes the rate of fire and returns it.
+  pub(crate) fn write_rate(&mut self) -> f32 {
     let rate: f32 = self
       .section
       .get_f32("rpm")
@@ -365,6 +414,13 @@ impl WeaponImport<'_> {
       });
 
     self.weapon.write("rate", rate);
+
+    rate
+  }
+
+  /// Writes the rates and modes of fire.
+  fn write_fire(&mut self) {
+    let rate: f32 = self.write_rate();
 
     if let Some(burst_rate) = self
       .section
@@ -477,7 +533,7 @@ impl WeaponImport<'_> {
   }
 
   /// Writes the recoil from the hip, then the values that differ when aiming.
-  fn write_recoil(&mut self) {
+  pub(crate) fn write_recoil(&mut self) {
     self.write_magnitude("relax_speed", "cam_relax_speed");
     self.write_required("dispersion", "cam_dispersion", 0.0);
     self.write_optional("dispersion_increment", "cam_dispersion_inc", 0.0);
@@ -538,7 +594,7 @@ impl WeaponImport<'_> {
     self.weapon.write(field, self.section.get_f32(key).unwrap_or(default));
   }
 
-  fn note(&mut self, key: &str, message: impl Into<String>) {
+  pub(crate) fn note(&mut self, key: &str, message: impl Into<String>) {
     self.notes.push(DefinitionImportNote::of_key(self.name, key, message));
   }
 }

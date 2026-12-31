@@ -10,7 +10,8 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 pub(crate) struct WeaponGear<'a> {
   /// Modifiers of worn items. A firearm wears what is fitted in it.
   pub(crate) worn: &'a dyn AttributeSource,
-  pub(crate) weapon: ObjectId,
+  /// Item whose attachments count; `None` for an attack that nothing is fitted to.
+  pub(crate) fitted_item: Option<ObjectId>,
 }
 
 impl WeaponGear<'_> {
@@ -24,7 +25,10 @@ impl WeaponGear<'_> {
 
 impl AttributeSource for WeaponGear<'_> {
   fn visit_modifiers(&self, objects: &ObjectRegistry, holder: ObjectId, visit: &mut dyn FnMut(SourcedModifier)) {
-    self.worn.visit_modifiers(objects, self.weapon, visit);
+    if let Some(item) = self.fitted_item {
+      self.worn.visit_modifiers(objects, item, visit);
+    }
+
     self.worn.visit_modifiers(objects, holder, &mut |sourced| {
       if !Self::is_in_firearm(objects, holder, sourced.source) {
         visit(sourced);

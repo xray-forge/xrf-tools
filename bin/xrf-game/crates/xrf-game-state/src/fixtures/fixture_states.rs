@@ -48,7 +48,7 @@ use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_game_sound::{MaterialSoundsConfig, SoundRangeCache};
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_volumes::VolumeIndex;
-use xrf_game_weapons::WeaponHand;
+use xrf_game_weapons::{WeaponConfigKey, WeaponHand};
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_job::parallel::ThreadPool;
 use xrf_math::Vector3d;
@@ -273,6 +273,7 @@ pub fn holds_player(objects: &ObjectRegistry, level: LevelId) -> bool {
 pub fn drawn_rifle() -> GameHandFrame {
   GameHandFrame {
     hand: WeaponHand::new(ObjectId::of_index(7), EntityName::new("wpn_ak74")),
+    config: WeaponConfigKey::new(EntityName::new("wpn_ak74")),
     appearance: None,
     now: 0,
     dispersion: 0.0,

@@ -22,18 +22,22 @@ impl GameRead for GameWeaponRead {
     let holder: &WeaponHolder = state.world.stores.weapons.holders.get(state.world.player)?;
 
     let configs: &WeaponConfigs = &state.static_data.weapons;
-    let config: &WeaponConfig = configs.get(&hand.hand.entity)?;
+    let config: &WeaponConfig = configs.find(&hand.config)?;
     let objects: &ObjectRegistry = &state.world.objects;
     let inventory: Inventory<'_> = state.get_inventory();
     let modifiers: WeaponModifiers<'_> = WeaponModifiers {
       registry: &state.static_data.attributes,
       objects,
       worn: &inventory,
-      weapon: hand.hand.item,
+      fitted_item: hand.hand.get_fitted_item(),
       holder: state.world.player,
       holder_row: state.world.stores.attributes.get(state.world.player),
     };
-    let fitted: Vec<ObjectId> = inventory.list_fitted(objects, hand.hand.item);
+    let fitted: Vec<ObjectId> = hand
+      .hand
+      .get_fitted_item()
+      .map(|item| inventory.list_fitted(objects, item))
+      .unwrap_or_default();
 
     let weapon: GameWeaponModel = GameWeaponModelRead.build(state)?;
     let launch: Option<(EntityName, WeaponLaunch)> = weapon.ammo.as_ref().and_then(|ammo| {

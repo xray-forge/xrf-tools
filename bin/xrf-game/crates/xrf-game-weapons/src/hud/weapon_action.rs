@@ -45,6 +45,9 @@ pub enum WeaponAction {
   /// Closing a weapon that loads one round at a time.
   #[state(tag = 14)]
   Close,
+  /// Switching to the attack that the hud is for.
+  #[state(tag = 15)]
+  SwitchAttack,
 }
 
 impl WeaponAction {
@@ -66,6 +69,7 @@ impl WeaponAction {
       Self::Open => "open",
       Self::AddCartridge => "add_cartridge",
       Self::Close => "close",
+      Self::SwitchAttack => "switch_attack",
     }
   }
 }

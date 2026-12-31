@@ -208,6 +208,7 @@ fn every_event_gives_its_sound_kind_and_handling_a_weapon_is_never_a_shot() {
       SoundKind::WeaponReload,
     ),
     (WeaponEventKind::SwitchMode, SoundKind::WeaponReload),
+    (WeaponEventKind::SwitchAttack, SoundKind::WeaponReload),
     (WeaponEventKind::Open, SoundKind::WeaponReload),
     (WeaponEventKind::AddCartridge, SoundKind::WeaponReload),
     (WeaponEventKind::Close { is_empty: false }, SoundKind::WeaponReload),

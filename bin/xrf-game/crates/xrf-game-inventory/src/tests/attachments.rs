@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
 use xrf_game_objects::{
-  EntityName, ObjectCreature, ObjectId, ObjectLifecycle, ObjectRegistry, ObjectVisual, ObjectWeapon,
+  EntityName, ObjectCreature, ObjectId, ObjectLifecycle, ObjectMagazine, ObjectRegistry, ObjectVisual, ObjectWeapon,
 };
 
 use crate::inventory::inventory_command::InventoryCommand;
@@ -42,6 +42,7 @@ fn armed(socket: Option<&str>) -> TestInventory {
       socket: socket.map(String::from),
       shown_nodes: vec![String::from("scope")],
       hidden_nodes: vec![String::from("iron_sights")],
+      loaded_nodes: Vec::new(),
       picture_x: 0.0,
       picture_y: 0.0,
     }];
@@ -142,6 +143,7 @@ fn a_scope_with_a_socket_hangs_there_as_its_own_model_with_what_hangs_on_it() {
       socket: Some(String::from("socket_light")),
       shown_nodes: Vec::new(),
       hidden_nodes: Vec::new(),
+      loaded_nodes: Vec::new(),
       picture_x: 0.0,
       picture_y: 0.0,
     }];
@@ -275,13 +277,14 @@ fn a_launcher_shows_its_rocket_only_with_a_round_loaded() {
   });
 
   let find = |registry: &ObjectRegistry, is_loading: bool| -> Vec<Arc<str>> {
-    let appearance: Option<Arc<ItemAppearance>> = if is_loading {
-      inventory.get().find_appearance_loaded(registry, gun, true)
-    } else {
-      inventory.get().find_appearance(registry, gun)
+    let magazine: ObjectMagazine = ObjectMagazine {
+      item: gun,
+      is_secondary: false,
     };
 
-    appearance
+    inventory
+      .get()
+      .find_appearance_loading(registry, gun, is_loading.then_some(magazine))
       .expect("a launcher that looks different")
       .hidden_nodes
       .clone()
@@ -318,4 +321,61 @@ fn a_loaded_gun_that_shows_no_round_keeps_the_one_look_of_its_kind() {
     .expect("a gun with mounts");
 
   assert!(Arc::ptr_eq(&empty, &loaded), "made once, whatever is loaded");
+}
+
+#[test]
+fn a_grenade_shows_only_in_a_launcher_that_is_loaded_or_being_loaded() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: TestInventory = armed(None);
+  let [gun, launcher] = [RIFLE, SCOPE].map(|entity| item(&mut registry, entity));
+
+  inventory.edit_item(RIFLE, |rifle| {
+    rifle.hidden_nodes = Vec::new();
+    rifle.secondary_loaded_nodes = vec![String::from("built_in")];
+    rifle.mounts[0].loaded_nodes = vec![String::from("grenade")];
+  });
+
+  let find = |inventory: &TestInventory, registry: &ObjectRegistry, loading: Option<ObjectMagazine>| -> Vec<Arc<str>> {
+    inventory
+      .get()
+      .find_appearance_loading(registry, gun, loading)
+      .expect("a gun that looks different")
+      .hidden_nodes
+      .clone()
+  };
+  let own: ObjectMagazine = ObjectMagazine {
+    item: gun,
+    is_secondary: false,
+  };
+  let built_in: ObjectMagazine = ObjectMagazine {
+    item: gun,
+    is_secondary: true,
+  };
+  let fitted: ObjectMagazine = ObjectMagazine {
+    item: launcher,
+    is_secondary: false,
+  };
+  let loaded: ObjectWeapon = ObjectWeapon {
+    rounds: 1,
+    ammo_type: 0,
+  };
+
+  registry.set_magazine(own, loaded);
+  assert_eq!(
+    find(&inventory, &registry, None),
+    list(&["built_in", "scope", "grenade"]),
+    "nothing is fitted, and the gun's own rounds are no grenade"
+  );
+
+  registry.set_magazine(built_in, loaded);
+  assert_eq!(find(&inventory, &registry, None), list(&["scope", "grenade"]));
+
+  assert!(registry.transfer(launcher, Some(gun), 0));
+  registry.bring_online(gun, 0);
+  inventory.edit().place_online(&registry, registry.get_lifecycle());
+  assert_eq!(find(&inventory, &registry, None), list(&["iron_sights", "grenade"]));
+  assert_eq!(find(&inventory, &registry, Some(fitted)), list(&["iron_sights"]));
+
+  registry.set_magazine(fitted, loaded);
+  assert_eq!(find(&inventory, &registry, None), list(&["iron_sights"]));
 }

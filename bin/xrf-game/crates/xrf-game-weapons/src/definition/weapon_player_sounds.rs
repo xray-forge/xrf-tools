@@ -61,6 +61,7 @@ impl WeaponPlayerSounds {
       WeaponEventKind::Reload { is_empty: true, .. } => vec![&self.reload_empty, &self.reload],
       WeaponEventKind::Reload { .. } => vec![&self.reload],
       WeaponEventKind::SwitchMode
+      | WeaponEventKind::SwitchAttack
       | WeaponEventKind::Open
       | WeaponEventKind::AddCartridge
       | WeaponEventKind::Close { .. } => Vec::new(),

@@ -57,6 +57,8 @@ pub struct GameInspectObject {
   pub(crate) ammo: Option<ObjectAmmo>,
   /// Magazine of a firearm; `None` for other objects.
   pub(crate) weapon: Option<ObjectWeapon>,
+  /// Magazine of the second attack built into a firearm; `None` until it was first loaded.
+  pub(crate) secondary_weapon: Option<ObjectWeapon>,
   /// Flight of a projectile; `None` for an object that flies nowhere.
   pub(crate) projectile: Option<GameInspectProjectile>,
   /// Fall of a loose item; `None` for an object at rest or held.
@@ -221,6 +223,13 @@ impl GameInspectObject {
     if let Some(weapon) = &self.weapon {
       lines.push(format!(
         "{} rounds loaded of ammo type {}",
+        weapon.rounds, weapon.ammo_type
+      ));
+    }
+
+    if let Some(weapon) = &self.secondary_weapon {
+      lines.push(format!(
+        "{} rounds loaded for its second attack, of ammo type {}",
         weapon.rounds, weapon.ammo_type
       ));
     }

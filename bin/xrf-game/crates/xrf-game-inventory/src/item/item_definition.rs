@@ -3,6 +3,7 @@ use std::sync::Arc;
 use serde::Serialize;
 use xrf_game_contract::{ItemKind, ItemType};
 use xrf_game_definition::{Definition, DefinitionReference, DefinitionReferenceMap};
+use xrf_game_objects::ObjectId;
 
 use crate::item::item_category::ItemCategory;
 use crate::item::item_container::ItemContainer;
@@ -37,6 +38,9 @@ pub struct ItemDefinition {
   /// Nodes of the model that are shown only with a round loaded, with all below them, as the rocket in a launcher's
   /// tube.
   pub loaded_nodes: Vec<String>,
+  /// Nodes of the model that are shown only with a round loaded for the second attack built into a weapon, with all
+  /// below them.
+  pub secondary_loaded_nodes: Vec<String>,
   /// Weight of the item. An ammo box is weighed full.
   #[field(min = 0, unit = "kilograms")]
   pub weight: f32,
@@ -89,6 +93,7 @@ impl ItemDefinition {
       visual: None,
       hidden_nodes: Vec::new(),
       loaded_nodes: Vec::new(),
+      secondary_loaded_nodes: Vec::new(),
       weight: 0.0,
       cost: 0,
       equip_types: Vec::new(),
@@ -107,26 +112,57 @@ impl ItemDefinition {
     }
   }
 
+  /// Returns whether a model of the item may look different, by what is fitted to it or loaded in it.
+  pub(crate) fn has_changing_look(&self) -> bool {
+    !(self.hidden_nodes.is_empty()
+      && self.loaded_nodes.is_empty()
+      && self.secondary_loaded_nodes.is_empty()
+      && self.mounts.is_empty())
+  }
+
   /// Returns whether the item can hold others, in its slots or loose.
   pub fn is_holder(&self) -> bool {
     self.container.is_some() || !self.slots.is_empty()
   }
 
-  /// Returns the nodes of the model that are not shown, where `is_filled` returns whether the slot of a mount holds
-  /// anything, and `is_loaded` says whether a round is.
-  pub fn list_hidden_nodes(&self, is_loaded: bool, is_filled: impl Fn(&ItemMount) -> bool) -> Vec<Arc<str>> {
-    self
-      .hidden_nodes
-      .iter()
-      .chain(self.loaded_nodes.iter().filter(|_| !is_loaded))
-      .chain(self.mounts.iter().flat_map(|mount| {
-        if is_filled(mount) {
-          &mount.hidden_nodes
-        } else {
-          &mount.shown_nodes
-        }
-      }))
-      .map(|node| Arc::from(node.as_str()))
-      .collect()
+  /// Returns the nodes of the model that are not shown with nothing fitted, and with every magazine of the item loaded
+  /// where `is_loaded`.
+  pub fn list_unfitted_hidden_nodes(&self, is_loaded: bool) -> Vec<Arc<str>> {
+    self.list_hidden_nodes(|_| None, |_, _| is_loaded)
+  }
+
+  /// Returns the nodes of the model that are not shown. `find_fitted` returns what the slot of a mount holds, and
+  /// `is_loaded` whether a magazine has a round: that of a fitted item, or of the item itself for `None`, where its
+  /// second one is asked for with `true`.
+  pub(crate) fn list_hidden_nodes(
+    &self,
+    find_fitted: impl Fn(&ItemMount) -> Option<ObjectId>,
+    is_loaded: impl Fn(Option<ObjectId>, bool) -> bool,
+  ) -> Vec<Arc<str>> {
+    let mut hidden: Vec<&String> = self.hidden_nodes.iter().collect();
+
+    if !is_loaded(None, false) {
+      hidden.extend(&self.loaded_nodes);
+    }
+
+    if !is_loaded(None, true) {
+      hidden.extend(&self.secondary_loaded_nodes);
+    }
+
+    for mount in &self.mounts {
+      let fitted: Option<ObjectId> = find_fitted(mount);
+
+      hidden.extend(if fitted.is_some() {
+        &mount.hidden_nodes
+      } else {
+        &mount.shown_nodes
+      });
+
+      if !fitted.is_some_and(|fitted| is_loaded(Some(fitted), false)) {
+        hidden.extend(&mount.loaded_nodes);
+      }
+    }
+
+    hidden.into_iter().map(|node| Arc::from(node.as_str())).collect()
   }
 }

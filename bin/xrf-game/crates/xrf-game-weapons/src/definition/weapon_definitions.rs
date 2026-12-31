@@ -1,4 +1,4 @@
-use xrf_collections::BTreeMap;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_contract::EntityReferences;
 use xrf_game_definition::{DefinitionLoader, DefinitionReference, DefinitionType};
 use xrf_game_objects::EntityName;
@@ -13,10 +13,12 @@ use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
 use crate::definition::weapon_hud_definition::WeaponHudDefinition;
 use crate::definition::weapon_sight::WeaponSight;
 
-/// Firearms, rounds, attachments and huds of a game. Huds are found by name, the others by entity.
+/// Firearms, rounds, attachments and huds of a game. Huds and second attacks are found by name, the others by entity.
 #[derive(Clone, Debug, Default)]
 pub struct WeaponDefinitions {
   weapons: BTreeMap<EntityName, DefinedWeapon>,
+  /// Weapons that others, or attachments, have as their second attack.
+  secondaries: BTreeMap<String, DefinedWeapon>,
   ammo: BTreeMap<EntityName, AmmoDefinition>,
   attachments: BTreeMap<EntityName, WeaponAttachmentDefinition>,
   huds: BTreeMap<String, WeaponHudDefinition>,
@@ -29,8 +31,8 @@ impl WeaponDefinitions {
   /// `is_projectile` returns whether an entity flies when it is launched.
   ///
   /// Reports a failure for each weapon that takes no ammo or an entity without rounds, lacks what one of its rounds
-  /// needs to leave, has no fire mode, or closes after one round though it is filled at once, and for each round whose
-  /// projectile does not fly.
+  /// needs to leave, has no fire mode, or closes after one round though it is filled at once, for each round whose
+  /// projectile does not fly, for each weapon of an entity without a hud, and for each second attack that has another.
   pub fn read(
     loader: &mut DefinitionLoader,
     weapon_references: &EntityReferences<WeaponDefinitionKind>,
@@ -105,10 +107,19 @@ impl WeaponDefinitions {
       Self::check_sight::<WeaponAttachmentDefinition>(loader, name, attachment.sight.as_ref());
     }
 
-    weapon_references.check_used(loader, &weapons);
+    let secondaries: BTreeSet<&str> = Self::check_secondaries(loader, &weapons, &attachments);
+
+    for name in weapon_references.list_names() {
+      if weapons.get(name).is_some_and(|weapon| weapon.hud.is_none()) {
+        loader.push_failure::<WeaponDefinition>(name, "hud", "is missing, and an entity is this weapon");
+      }
+    }
+
+    weapon_references.check_used_beside(loader, &weapons, &secondaries);
     ammo_references.check_used(loader, &named_ammo);
     attachment_references.check_used(loader, &attachments);
 
+    let secondaries: BTreeSet<String> = secondaries.into_iter().map(String::from).collect();
     let weapons: BTreeMap<String, DefinedWeapon> = weapons
       .into_iter()
       .map(|(name, definition)| {
@@ -127,10 +138,42 @@ impl WeaponDefinitions {
 
     Self {
       weapons: weapon_references.key_by_entity(&weapons),
+      secondaries: weapons
+        .into_iter()
+        .filter(|(name, _)| secondaries.contains(name))
+        .collect(),
       ammo,
       attachments: attachment_references.key_by_entity(&attachments),
       huds: loader.read::<WeaponHudDefinition>(),
     }
+  }
+
+  /// Returns the names of the second attacks of `weapons` and `attachments`. Reports a failure for each that has a
+  /// second attack of its own.
+  fn check_secondaries<'a>(
+    loader: &mut DefinitionLoader,
+    weapons: &'a BTreeMap<String, WeaponDefinition>,
+    attachments: &'a BTreeMap<String, WeaponAttachmentDefinition>,
+  ) -> BTreeSet<&'a str> {
+    let secondaries: BTreeSet<&str> = weapons
+      .values()
+      .map(|weapon| &weapon.secondary)
+      .chain(attachments.values().map(|attachment| &attachment.secondary))
+      .flatten()
+      .map(DefinitionReference::get_name)
+      .collect();
+
+    for name in &secondaries {
+      if weapons.get(*name).is_some_and(|weapon| weapon.secondary.is_some()) {
+        loader.push_failure::<WeaponDefinition>(
+          name,
+          "secondary",
+          "is on a weapon that is a second attack itself, so nobody would reach it",
+        );
+      }
+    }
+
+    secondaries
   }
 
   /// Reports a failure where the `weapon` named `name` has no `bullet` for a round of `ammo` that fires bullets, or no
@@ -186,6 +229,11 @@ impl WeaponDefinitions {
   /// Returns the firearm of `entity`, or `None` for an entity that is no supported firearm.
   pub fn get(&self, entity: &EntityName) -> Option<&DefinedWeapon> {
     self.weapons.get(entity)
+  }
+
+  /// Returns the second attack that `reference` names.
+  pub fn get_secondary(&self, reference: &DefinitionReference<WeaponDefinitionKind>) -> Option<&DefinedWeapon> {
+    self.secondaries.get(reference.get_name())
   }
 
   /// Returns every firearm by entity.

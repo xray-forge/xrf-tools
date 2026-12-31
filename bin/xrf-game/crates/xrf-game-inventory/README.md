@@ -203,7 +203,8 @@ mounts.1 = { slot = scope_mount, shown_nodes = [wpn_scope], hidden_nodes = [iron
 - A `socket` that the model lacks leaves the attachment's model undrawn, with a warning in the log.
 - **`hidden_nodes`** of the item itself are never shown. An attachment may have mounts of its own.
 - **`loaded_nodes`** of a weapon are shown only with a round loaded, as the rocket in a launcher's tube is, and in the
-  hands of who is loading it.
+  hands of who is loading it. `secondary_loaded_nodes` are the same of the second attack built into a weapon, and
+  `loaded_nodes` of a mount of the launcher fitted there.
 - **`Inventory::find_appearance`** makes the look of what is in the slots and loaded, whenever it is read:
   `ItemAppearance` is the hidden nodes and the attached models. Nothing of it is kept.
 - **`picture_x`** and `picture_y` place the attachment's picture on the item's, in inventory cells.

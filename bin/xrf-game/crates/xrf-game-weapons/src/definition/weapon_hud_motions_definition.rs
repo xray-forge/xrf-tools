@@ -37,6 +37,9 @@ pub struct WeaponHudMotionsDefinition {
   pub add_cartridge: Option<HudMotionDefinition>,
   /// Closing a weapon that loads one round at a time.
   pub close: Option<HudMotionDefinition>,
+  /// Switching to the attack that the hud is for, from the weapon's other one. Without this motion it is switched at
+  /// once.
+  pub switch_attack: Option<HudMotionDefinition>,
 }
 
 impl WeaponHudMotionsDefinition {
@@ -58,6 +61,7 @@ impl WeaponHudMotionsDefinition {
       (WeaponAction::Open, &self.open),
       (WeaponAction::AddCartridge, &self.add_cartridge),
       (WeaponAction::Close, &self.close),
+      (WeaponAction::SwitchAttack, &self.switch_attack),
     ]
     .into_iter()
     .filter_map(|(action, motion)| motion.as_ref().map(|motion| WeaponHudMotion { action, motion }))

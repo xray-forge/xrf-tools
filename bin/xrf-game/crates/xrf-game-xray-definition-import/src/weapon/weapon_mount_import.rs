@@ -30,6 +30,9 @@ impl WeaponMountImport {
   /// Start of the names of X-Ray's attachments, which an equip type goes without.
   const PREFIX: &'static str = "wpn_addon_";
 
+  /// Node of the grenade in a launcher under the barrel (`CWeaponMagazinedWGrenade::UpdateGrenadeVisibility`).
+  const GRENADE_NODE: &'static str = "grenade";
+
   /// Order of the first slot, past those of creatures, and the step to the next.
   const FIRST_ORDER: usize = 200;
   const ORDER_STEP: usize = 10;
@@ -189,6 +192,18 @@ impl WeaponMountImport {
       .collect()
   }
 
+  /// Returns the definition names of the attachments of `kind` that the gun `name` takes, each once.
+  pub(crate) fn list_items_on(&self, name: &str, kind: WeaponAddonKind) -> Vec<String> {
+    self
+      .guns
+      .get(name)
+      .into_iter()
+      .flat_map(|addons| &addons.slots)
+      .filter(|slot| slot.kind == kind)
+      .flat_map(Self::list_items)
+      .collect()
+  }
+
   /// Returns whether the item `name` is an attachment of `kind`.
   pub(crate) fn is_attachment(&self, name: &str, kind: WeaponAddonKind) -> bool {
     self
@@ -236,6 +251,10 @@ impl WeaponMountImport {
       hidden.extend(list(false, false));
 
       if slot.status == WeaponAddonStatus::Permanent {
+        if slot.kind == WeaponAddonKind::GrenadeLauncher {
+          item.write("secondary_loaded_nodes", Self::GRENADE_NODE);
+        }
+
         continue;
       }
 
@@ -256,6 +275,10 @@ impl WeaponMountImport {
         if !nodes.is_empty() {
           item.write(&format!("{part}.{field}"), nodes.join(", "));
         }
+      }
+
+      if slot.kind == WeaponAddonKind::GrenadeLauncher {
+        item.write(&format!("{part}.loaded_nodes"), Self::GRENADE_NODE);
       }
 
       if let Some(addon) = slot.addons.first() {

@@ -267,7 +267,9 @@ reload.early_end = 0.1
     .collect();
 
   assert!(
-    failures.contains(&String::from("[weapon.wpn_broken] hud: is missing")),
+    failures.contains(&String::from(
+      "[weapon.wpn_broken] hud: is missing, and an entity is this weapon"
+    )),
     "what the game refuses is told of the written files: {failures:#?}"
   );
 }

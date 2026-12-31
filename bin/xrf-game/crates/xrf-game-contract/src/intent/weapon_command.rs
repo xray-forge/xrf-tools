@@ -25,4 +25,7 @@ pub enum WeaponCommand {
   /// Zoom by a step in or out of the sight aimed through (`kWPN_ZOOM_INC`, `kWPN_ZOOM_DEC`).
   #[state(tag = 5)]
   Zoom { is_in: bool },
+  /// Switch to the weapon's second attack, or back to its own (`kWPN_FUNC`).
+  #[state(tag = 6)]
+  SwitchAttack,
 }

@@ -1,7 +1,6 @@
 use xrf_game_objects::ObjectWeapon;
 
 use crate::config::weapon_config::WeaponConfig;
-use crate::config::weapon_configs::WeaponConfigs;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
 use crate::state::weapon_state::WeaponState;
@@ -13,9 +12,13 @@ impl Weapons<'_> {
   /// cartridges opens if it has room and a cartridge to load.
   pub(crate) fn reload(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     if config.is_reload_by_round {
-      let rounds: u16 = Self::get_rounds(context.objects, hand.item);
+      let rounds: u16 = Self::get_rounds(context.objects, hand);
 
       if rounds >= config.magazine_size || !self.has_cartridges(hand, config, context, 1) {
+        if hand.state != WeaponState::Idle {
+          self.switch_state(hand, WeaponState::Idle, context);
+        }
+
         return;
       }
 
@@ -38,7 +41,7 @@ impl Weapons<'_> {
     context: &mut HolderContext<'_>,
   ) {
     let count: usize = config.ammo_classes.len();
-    let loaded: usize = usize::from(Self::get_ammo_type(context.objects, hand.item));
+    let loaded: usize = usize::from(Self::get_ammo_type(context.objects, hand));
     let Some(next) = (1..count)
       .map(|offset| (loaded + offset) % count)
       .filter_map(|index| u8::try_from(index).ok())
@@ -56,11 +59,11 @@ impl Weapons<'_> {
   /// A reload needs a jam over loaded rounds, a box of the type to load, or an unlimited holder. An empty magazine
   /// takes the first type the holder carries.
   fn try_reload(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
-    let row: ObjectWeapon = Self::get_row(context, hand.item);
+    let row: ObjectWeapon = Self::get_row(context, hand);
     let ammo_type: u8 = hand.next_ammo_type.unwrap_or(row.ammo_type);
-    let is_misfired: bool = self.is_misfired(hand.item);
+    let is_misfired: bool = self.is_misfired(hand);
     let can_load: bool =
-      Self::find_box(context, config, ammo_type).is_some() || self.is_unlimited(context, config, hand.item);
+      Self::find_box(context, config, ammo_type).is_some() || self.is_unlimited(context, config, hand);
 
     if (is_misfired && row.rounds > 0) || can_load {
       hand.is_pending = true;
@@ -91,20 +94,15 @@ impl Weapons<'_> {
   /// Handles the reload mark (`OnMotionMark`): clears the jam for a jam's motion, else fills the magazine once.
   pub(crate) fn on_reload_mark(&mut self, hand: &mut WeaponHand, context: &mut HolderContext<'_>) {
     if hand.is_clearing_jam {
-      if let Some(mut item) = self.items.get_mut(hand.item, self.tick) {
-        item.is_misfired = false;
-      }
-
+      self.clear_misfire(hand);
       hand.is_clearing_jam = false;
       hand.needs_reload = false;
 
       return;
     }
 
-    let configs: &WeaponConfigs = self.share_configs();
-
     if hand.needs_reload
-      && let Some(config) = configs.get(&hand.entity)
+      && let Some(config) = self.find_config(hand, context)
     {
       self.reload_magazine(hand, config, context);
     }
@@ -125,31 +123,25 @@ impl Weapons<'_> {
   ) {
     hand.needs_reload = false;
 
-    if let Some(mut item) = self.items.get_mut(hand.item, self.tick)
-      && item.is_misfired
-    {
-      item.is_misfired = false;
+    if self.clear_misfire(hand) && hand.is_clearing_jam {
+      hand.is_clearing_jam = false;
 
-      if hand.is_clearing_jam {
-        hand.is_clearing_jam = false;
-
-        return;
-      }
+      return;
     }
 
-    let mut row: ObjectWeapon = Self::get_row(context, hand.item);
+    let mut row: ObjectWeapon = Self::get_row(context, hand);
     let loaded: u8 = row.ammo_type;
     let mut ammo_type: u8 = hand.next_ammo_type.take().unwrap_or(row.ammo_type);
 
-    if self.is_unlimited(context, config, hand.item) {
+    if self.is_unlimited(context, config, hand) {
       if row.rounds > 0
         && let Some(entity) = config.get_loaded_ammo(loaded)
       {
         self.unload(context, entity, row.rounds, true);
       }
 
-      context.objects.set_weapon(
-        hand.item,
+      context.objects.set_magazine(
+        hand.get_magazine(),
         ObjectWeapon {
           rounds: config.magazine_size,
           ammo_type,
@@ -191,7 +183,7 @@ impl Weapons<'_> {
       row.rounds += taken;
     }
 
-    context.objects.set_weapon(hand.item, row);
+    context.objects.set_magazine(hand.get_magazine(), row);
   }
 
   /// Clears a jam and loads one round, and returns whether it went in (`CWeaponShotgun::AddCartridge(1)`). An unlimited
@@ -204,13 +196,11 @@ impl Weapons<'_> {
     config: &WeaponConfig,
     context: &mut HolderContext<'_>,
   ) -> bool {
-    if let Some(mut item) = self.items.get_mut(hand.item, self.tick) {
-      item.is_misfired = false;
-    }
+    self.clear_misfire(hand);
 
     if let Some(next) = hand.next_ammo_type.take() {
-      let is_unlimited: bool = self.is_unlimited(context, config, hand.item);
-      let mut row: ObjectWeapon = Self::get_row(context, hand.item);
+      let is_unlimited: bool = self.is_unlimited(context, config, hand);
+      let mut row: ObjectWeapon = Self::get_row(context, hand);
 
       if row.rounds > 0
         && next != row.ammo_type
@@ -221,20 +211,20 @@ impl Weapons<'_> {
       }
 
       row.ammo_type = next;
-      context.objects.set_weapon(hand.item, row);
+      context.objects.set_magazine(hand.get_magazine(), row);
     }
 
     if !self.has_cartridges(hand, config, context, 1) {
       return false;
     }
 
-    let mut row: ObjectWeapon = Self::get_row(context, hand.item);
+    let mut row: ObjectWeapon = Self::get_row(context, hand);
 
     if row.rounds >= config.magazine_size {
       return false;
     }
 
-    let taken: u16 = if self.is_unlimited(context, config, hand.item) {
+    let taken: u16 = if self.is_unlimited(context, config, hand) {
       1
     } else {
       let Some(taken) = Self::take_rounds(context, config, row.ammo_type, 1) else {
@@ -245,7 +235,7 @@ impl Weapons<'_> {
     };
 
     row.rounds += taken;
-    context.objects.set_weapon(hand.item, row);
+    context.objects.set_magazine(hand.get_magazine(), row);
 
     true
   }
@@ -262,11 +252,11 @@ impl Weapons<'_> {
     context: &mut HolderContext<'_>,
     count: u32,
   ) -> bool {
-    if self.is_unlimited(context, config, hand.item) {
+    if self.is_unlimited(context, config, hand) {
       return true;
     }
 
-    let mut row: ObjectWeapon = Self::get_row(context, hand.item);
+    let mut row: ObjectWeapon = Self::get_row(context, hand);
     let mut carried: u32 = Self::count_rounds(context, config, row.ammo_type);
 
     if carried >= count || row.rounds > 0 {
@@ -286,7 +276,7 @@ impl Weapons<'_> {
 
       if carried >= count {
         row.ammo_type = ammo_type;
-        context.objects.set_weapon(hand.item, row);
+        context.objects.set_magazine(hand.get_magazine(), row);
 
         return true;
       }

@@ -1,4 +1,6 @@
 use serde::Serialize;
+use xrf_game_contract::SoundDefinitionKind;
+use xrf_game_definition::DefinitionReference;
 use xrf_game_objects::EntityName;
 
 use crate::config::camera_recoil::CameraRecoil;
@@ -11,12 +13,14 @@ use crate::definition::weapon_misfire::WeaponMisfire;
 use crate::definition::weapon_muzzle::WeaponMuzzle;
 use crate::definition::weapon_sight::WeaponSight;
 use crate::definition::weapon_sounds::WeaponSounds;
+use crate::event::weapon_event_kind::WeaponEventKind;
 
-/// Runtime values of a firearm, made from its definition. Angles are in radians and fire rates in seconds a shot.
+/// Runtime values of one attack of a firearm, made from its definition. Angles are in radians and fire rates in
+/// seconds a shot.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct WeaponConfig {
-  /// Name of the hud that draws the weapon.
-  pub hud: String,
+  /// Name of the hud that draws the weapon; `None` for a second attack until it is a weapon's.
+  pub hud: Option<String>,
   /// Seconds between shots, normally and at the burst rate.
   pub shot_time: f32,
   pub mode_shot_time: f32,
@@ -36,6 +40,8 @@ pub struct WeaponConfig {
   /// first cartridge.
   pub is_reload_by_round: bool,
   pub is_empty_close: bool,
+  /// Whether the weapon reloads by itself once it is empty.
+  pub is_reload_automatic: bool,
   /// Whether the weapon aims down the sights.
   pub is_aim_enabled: bool,
   /// Seconds the hands take to cover about 0.9 of the way to the sights or back.
@@ -50,6 +56,8 @@ pub struct WeaponConfig {
   /// Whether the model shows the rounds left. Its `lmg_reload` mark then shows them and loads nothing.
   pub has_bullet_bones: bool,
   pub sounds: WeaponSounds,
+  /// Sounds of the weapon that an attachment's second attack is on, each instead of its own.
+  pub fitted_sounds: Option<WeaponSounds>,
   /// Effects at the muzzle of a shot, and of a suppressed one.
   pub muzzle: WeaponMuzzle,
   pub suppressed_muzzle: WeaponMuzzle,
@@ -71,7 +79,7 @@ impl WeaponConfig {
     let recoil: CameraRecoil = CameraRecoil::of_definition(&definition.recoil);
 
     Self {
-      hud: String::from(definition.hud.get_name()),
+      hud: definition.hud.as_ref().map(|hud| String::from(hud.get_name())),
       shot_time,
       mode_shot_time: definition.fire.burst_rate.map_or(shot_time, |rate| 60.0 / rate),
       is_cycle_down: definition.fire.is_burst_rate_first,
@@ -89,6 +97,7 @@ impl WeaponConfig {
       condition_queue_shot_dec: definition.wear.next_shot.unwrap_or(definition.wear.first_shot),
       is_reload_by_round: definition.reload.is_by_round,
       is_empty_close: definition.reload.is_empty_close,
+      is_reload_automatic: definition.reload.is_automatic,
       is_aim_enabled: definition.aim.is_enabled,
       aim_hands_time: definition.aim.hands_time,
       sight: definition.sight,
@@ -96,6 +105,7 @@ impl WeaponConfig {
       reload_mark: definition.reload.mark.clone(),
       has_bullet_bones: definition.reload.has_round_bones,
       sounds: definition.sounds.clone(),
+      fitted_sounds: None,
       muzzle: definition.muzzle.clone(),
       suppressed_muzzle: definition.suppressed_muzzle.clone(),
       is_suppressed: definition.is_suppressed,
@@ -104,6 +114,42 @@ impl WeaponConfig {
       aim_recoil: recoil.with_aim(&definition.aim_recoil),
       recoil,
     }
+  }
+
+  /// Returns this second attack as `weapon` has it: held and aimed as the weapon is, and by a sight of the weapon's
+  /// where it has none. It looks as `hud` says, else as its own does, else as the weapon.
+  #[must_use]
+  pub fn held_as(self, weapon: &Self, hud: Option<String>) -> Self {
+    Self {
+      hud: hud.or(self.hud).or_else(|| weapon.hud.clone()),
+      is_aim_enabled: weapon.is_aim_enabled,
+      aim_hands_time: weapon.aim_hands_time,
+      hud_field_of_view: weapon.hud_field_of_view,
+      sight: self.sight.or(weapon.sight),
+      ..self
+    }
+  }
+
+  /// Returns the sound that `event` plays, or `None` where it is silent. The player's own sounds come first where
+  /// `is_player` is set.
+  pub(crate) fn find_sound(
+    &self,
+    event: WeaponEventKind,
+    is_player: bool,
+  ) -> Option<&DefinitionReference<SoundDefinitionKind>> {
+    self
+      .list_sound_sets()
+      .find_map(|sounds| sounds.find_played(event, is_player))
+  }
+
+  /// Returns every sound it may play.
+  pub(crate) fn list_sounds(&self) -> impl Iterator<Item = &DefinitionReference<SoundDefinitionKind>> {
+    self.list_sound_sets().flat_map(WeaponSounds::list)
+  }
+
+  /// Returns its sounds, those that replace others first.
+  fn list_sound_sets(&self) -> impl Iterator<Item = &WeaponSounds> {
+    self.fitted_sounds.iter().chain([&self.sounds])
   }
 
   /// Returns the view recoil from the hip, or while aiming.

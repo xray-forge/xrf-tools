@@ -106,3 +106,25 @@ fn refuses_a_weapon_that_lacks_what_its_rounds_need_to_leave_and_a_projectile_th
     )]
   );
 }
+
+#[test]
+fn refuses_a_weapon_of_an_entity_without_a_hud_and_a_second_attack_with_another() {
+  assert_eq!(
+    change(
+      "hud = wpn_ak74_hud\nhud_field_of_view = 50\n",
+      "hud_field_of_view = 50\n"
+    )
+    .len(),
+    1
+  );
+
+  let failures: Vec<String> = change("[weapon.underbarrel]\n", "[weapon.underbarrel]\nsecondary = wpn_ak74\n");
+
+  assert_eq!(failures.len(), 1, "{failures:?}");
+  assert!(
+    failures[0].ends_with(
+      "[weapon.underbarrel] secondary: is on a weapon that is a second attack itself, so nobody would reach it"
+    ),
+    "{failures:?}"
+  );
+}

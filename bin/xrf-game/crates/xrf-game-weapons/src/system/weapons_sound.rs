@@ -2,6 +2,7 @@ use xrf_game_contract::{SoundCue, SoundKind, SoundReference};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_math::glam::Vec3;
 
+use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::event::weapon_event::WeaponEvent;
 use crate::event::weapon_event_kind::WeaponEventKind;
@@ -22,10 +23,12 @@ impl Weapons<'_> {
     cues: &mut Vec<SoundCue>,
   ) {
     for event in events {
-      let Some(sound) = configs
-        .get(&event.entity)
-        .and_then(|config| config.sounds.find_played(event.kind, event.owner == player))
-      else {
+      // The hands draw the weapon and put it away, whichever attack it is in.
+      let config: Option<&WeaponConfig> = match event.kind {
+        WeaponEventKind::Show | WeaponEventKind::Hide => configs.get(&event.config.weapon),
+        _ => configs.find(&event.config),
+      };
+      let Some(sound) = config.and_then(|config| config.find_sound(event.kind, event.owner == player)) else {
         continue;
       };
 
@@ -48,6 +51,7 @@ impl Weapons<'_> {
       WeaponEventKind::EmptyClick { .. } => SoundKind::WeaponEmptyClick,
       WeaponEventKind::Reload { .. }
       | WeaponEventKind::SwitchMode
+      | WeaponEventKind::SwitchAttack
       | WeaponEventKind::Open
       | WeaponEventKind::AddCartridge
       | WeaponEventKind::Close { .. } => SoundKind::WeaponReload,

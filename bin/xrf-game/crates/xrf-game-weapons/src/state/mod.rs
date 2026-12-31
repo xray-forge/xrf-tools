@@ -1,4 +1,5 @@
 pub(crate) mod active_sight;
+pub(crate) mod weapon_attack;
 pub(crate) mod weapon_dispersion;
 pub(crate) mod weapon_hand;
 pub(crate) mod weapon_holder;

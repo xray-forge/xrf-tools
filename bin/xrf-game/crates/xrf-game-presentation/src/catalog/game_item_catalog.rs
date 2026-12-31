@@ -104,7 +104,7 @@ impl GameItemCatalog {
         Some(GameCatalogItem {
           entity: entity.clone(),
           render: Self::read_render(ltx, &item, find_shape),
-          hidden_nodes: definition.list_hidden_nodes(true, |_| false),
+          hidden_nodes: definition.list_unfitted_hidden_nodes(true),
           item,
           r#type: definition.r#type,
           name: definition

@@ -1,6 +1,7 @@
-use xrf_game_objects::{EntityName, ObjectId};
+use xrf_game_objects::{EntityName, ObjectId, ObjectMagazine};
 use xrf_game_serialization::StateSerialize;
 
+use crate::state::weapon_attack::WeaponAttack;
 use crate::state::weapon_motion_play::WeaponMotionPlay;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
 use crate::state::weapon_state::WeaponState;
@@ -15,6 +16,8 @@ pub struct WeaponHand {
   /// Entity of the weapon, which names its config.
   #[state(required)]
   pub entity: EntityName,
+  /// Attack that the trigger fires.
+  pub attack: WeaponAttack,
   #[state(required)]
   pub state: WeaponState,
   pub motion: Option<WeaponMotionPlay>,
@@ -50,6 +53,7 @@ impl WeaponHand {
     Self {
       item,
       entity,
+      attack: WeaponAttack::Primary,
       state: WeaponState::Showing,
       motion: None,
       is_pending: false,
@@ -66,5 +70,27 @@ impl WeaponHand {
       was_empty: false,
       is_next_mode: false,
     }
+  }
+
+  /// Returns the magazine that the attack fires from.
+  pub fn get_magazine(&self) -> ObjectMagazine {
+    ObjectMagazine {
+      item: self.get_source(),
+      is_secondary: self.attack == WeaponAttack::BuiltIn,
+    }
+  }
+
+  /// Returns the item whose condition and magazine the attack has: the weapon, or the attachment with that attack.
+  pub fn get_source(&self) -> ObjectId {
+    match self.attack {
+      WeaponAttack::Primary | WeaponAttack::BuiltIn => self.item,
+      WeaponAttack::Fitted(attachment) => attachment,
+    }
+  }
+
+  /// Returns the item whose attachments act on the attack, as a scope or a silencer does; `None` for a built in one,
+  /// which nothing is fitted to.
+  pub fn get_fitted_item(&self) -> Option<ObjectId> {
+    (self.attack != WeaponAttack::BuiltIn).then(|| self.get_source())
   }
 }

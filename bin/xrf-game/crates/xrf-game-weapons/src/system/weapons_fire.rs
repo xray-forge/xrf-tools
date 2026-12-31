@@ -11,6 +11,7 @@ use crate::definition::ammo_definition::AmmoDefinition;
 use crate::definition::weapon_launch::WeaponLaunch;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hooks::weapon_hooks::WeaponMisfireModifier;
+use crate::state::weapon_attack::WeaponAttack;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_state::WeaponState;
 use crate::system::holder_context::HolderContext;
@@ -28,13 +29,12 @@ impl Weapons<'_> {
     misfire: &WeaponMisfireModifier,
     context: &mut HolderContext<'_>,
   ) {
-    let configs: &WeaponConfigs = self.share_configs();
-    let Some(config) = configs.get(&hand.entity) else {
+    let Some(config) = self.find_config(hand, context) else {
       return;
     };
-    let queue: i8 = config.get_queue_size(self.get_item_or_new(hand.item, config).fire_mode);
+    let queue: i8 = self.get_queue_size(hand, config);
 
-    while Self::get_rounds(context.objects, hand.item) > 0
+    while Self::get_rounds(context.objects, hand) > 0
       && hand.shot_timer < 0.0
       && (hand.is_working || hand.is_single_shot)
       && (queue < 0 || i64::from(hand.shots) < i64::from(queue))
@@ -51,7 +51,7 @@ impl Weapons<'_> {
     }
 
     if hand.shot_timer < 0.0 {
-      if Self::get_rounds(context.objects, hand.item) == 0 {
+      if Self::get_rounds(context.objects, hand) == 0 {
         self.on_magazine_empty(hand, context);
       }
 
@@ -61,11 +61,11 @@ impl Weapons<'_> {
     }
   }
 
-  /// Stops the pull and tells the recoil (`StopShooting`, `FireEnd`). The weapon idles at once unless the motion of its
-  /// shot plays out first.
+  /// Stops the pull and tells the recoil (`StopShooting`, `FireEnd`). The weapon leaves the shots at once unless the
+  /// motion of the last one plays out first.
   fn stop_shooting(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     if hand.motion.is_none() || !self.is_full_shot_motion(config) {
-      self.switch_state(hand, WeaponState::Idle, context);
+      self.end_shots(hand, config, context);
     }
 
     hand.is_working = false;
@@ -75,11 +75,21 @@ impl Weapons<'_> {
     }
   }
 
+  /// Idles the weapon after its shots, or reloads an empty one that does so by itself
+  /// (`CWeaponMagazinedWGrenade::OnAnimationEnd`).
+  pub(crate) fn end_shots(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
+    if config.is_reload_automatic && Self::get_rounds(context.objects, hand) == 0 {
+      self.reload(hand, config, context);
+    } else {
+      self.switch_state(hand, WeaponState::Idle, context);
+    }
+  }
+
   /// Fires one round and returns whether it jammed the weapon (`CheckForMisfire`, `OnShot`, `FireTrace`).
   ///
-  /// The misfire is drawn against the chance from the `misfire` hook. The shot spends the round, wears the weapon by
-  /// its own wear times the round's `impair`, and emits its sound, motion, recoil and bullets, or its projectile. A
-  /// jammed shot leaves too.
+  /// The misfire is drawn against the chance from the `misfire` hook, for the weapon's own attack alone. The shot
+  /// spends the round, wears the weapon, or the attachment that fired it, by the attack's wear times the round's, and
+  /// emits its sound, motion, recoil and bullets, or its projectile. A jammed shot leaves too.
   fn fire_round(
     &mut self,
     hand: &mut WeaponHand,
@@ -90,31 +100,24 @@ impl Weapons<'_> {
     let condition: f32 = context
       .objects
       .get_items()
-      .get(hand.item)
+      .get(hand.get_source())
       .map_or(ObjectItem::NEW_CONDITION, |item| item.condition);
     let chance: f32 = misfire(context.objects, hand.item, config.misfire.get_probability(condition)).clamp(0.0, 1.0);
-    let is_misfired: bool = self
-      .next_stream(Self::MISFIRE_DOMAIN, hand.item, context.random)
-      .next_f32()
-      < chance;
+    let is_misfired: bool = hand.attack == WeaponAttack::Primary
+      && self
+        .next_stream(Self::MISFIRE_DOMAIN, hand.item, context.random)
+        .next_f32()
+        < chance;
 
     if is_misfired {
       self.get_item_or_new(hand.item, config).is_misfired = true;
       hand.is_working = false;
     }
 
-    let rounds: u16 = context
-      .objects
-      .get_weapons()
-      .get(hand.item)
-      .map_or(0, |weapon| weapon.rounds.saturating_sub(1));
+    let rounds: u16 = Self::get_rounds(context.objects, hand).saturating_sub(1);
 
-    let is_suppressed: bool = Self::is_suppressed(
-      self.get_configs(),
-      config,
-      context.objects,
-      &context.inventory.list_fitted(context.objects, hand.item),
-    );
+    let is_suppressed: bool =
+      Self::is_suppressed(self.get_configs(), config, context.objects, &context.list_acting(hand));
 
     self.emit(
       hand,
@@ -128,7 +131,7 @@ impl Weapons<'_> {
     );
     self.play_shot(hand, config, context);
 
-    let Some(mut row): Option<ObjectWeapon> = context.objects.get_weapons().get(hand.item).copied() else {
+    let Some(mut row): Option<ObjectWeapon> = context.objects.get_magazine(hand.get_magazine()).copied() else {
       return is_misfired;
     };
     let configs: &WeaponConfigs = self.share_configs();
@@ -145,8 +148,10 @@ impl Weapons<'_> {
     let worn: f32 = (condition - config.get_wear(hand.shots) * ammo.wear_factor).clamp(0.0, 1.0);
 
     row.rounds = row.rounds.saturating_sub(1);
-    context.objects.set_weapon(hand.item, row);
-    context.objects.set_item(hand.item, ObjectItem { condition: worn });
+    context.objects.set_magazine(hand.get_magazine(), row);
+    context
+      .objects
+      .set_item(hand.get_source(), ObjectItem { condition: worn });
 
     // A jammed shot still leaves: `FireTrace` runs before the jam stops the weapon.
     match (&ammo.projectile, &config.launch) {
@@ -189,7 +194,7 @@ impl Weapons<'_> {
     context: &mut HolderContext<'_>,
   ) {
     let ballistics: &WeaponBallistics = &config.ballistics;
-    let [dispersion, speed, power, impulse]: [f32; 4] = context.get_modifiers(hand.item).get_current(
+    let [dispersion, speed, power, impulse]: [f32; 4] = context.get_modifiers(hand).get_current(
       [
         WeaponAttribute::Dispersion,
         WeaponAttribute::BulletSpeed,

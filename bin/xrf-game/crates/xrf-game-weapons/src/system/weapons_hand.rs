@@ -3,7 +3,6 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::RowMut;
 
 use crate::config::weapon_config::WeaponConfig;
-use crate::config::weapon_configs::WeaponConfigs;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hooks::weapon_hooks::WeaponMisfireModifier;
 use crate::hud::weapon_action::WeaponAction;
@@ -18,7 +17,8 @@ impl Weapons<'_> {
   /// Matches the drawn weapon to the item in the holder's hand.
   ///
   /// A weapon no longer in hand hides first, as X-Ray's `CInventory::Activate` waits for the old item. A weapon the
-  /// holder no longer holds itself, as one put into its bag, is removed at once. Then the firearm in hand is shown.
+  /// holder no longer holds itself, as one put into its bag, is removed at once. Then the firearm in hand is shown, in
+  /// the attack it was last in.
   pub(crate) fn sync_hand(&mut self, context: &mut HolderContext<'_>) {
     let target: Option<ObjectId> = context
       .inventory
@@ -27,6 +27,7 @@ impl Weapons<'_> {
 
     if let Some(mut hand) = self.hand.take() {
       if Some(hand.item) == target {
+        self.sync_attack(&mut hand, context);
         self.hand = Some(hand);
 
         return;
@@ -52,6 +53,7 @@ impl Weapons<'_> {
     {
       let mut hand: WeaponHand = WeaponHand::new(item, entity);
 
+      self.restore_attack(&mut hand, context);
       self.switch_state(&mut hand, WeaponState::Showing, context);
       self.hand = Some(hand);
     }
@@ -76,7 +78,7 @@ impl Weapons<'_> {
       WeaponState::Showing | WeaponState::Hiding | WeaponState::Reload | WeaponState::Idle => {
         hand.shot_timer = (hand.shot_timer - delta).max(0.0);
       }
-      WeaponState::SwitchMode | WeaponState::AimStart | WeaponState::AimEnd => {}
+      WeaponState::SwitchMode | WeaponState::SwitchAttack | WeaponState::AimStart | WeaponState::AimEnd => {}
     }
 
     self.hand = Some(hand);
@@ -134,8 +136,7 @@ impl Weapons<'_> {
 
   /// Moves the weapon on from a motion that ended as `state`, and returns whether it stays drawn (`OnAnimationEnd`).
   fn on_motion_end(&mut self, hand: &mut WeaponHand, state: WeaponState, context: &mut HolderContext<'_>) -> bool {
-    let configs: &WeaponConfigs = self.share_configs();
-    let Some(config) = configs.get(&hand.entity) else {
+    let Some(config) = self.find_config(hand, context) else {
       return false;
     };
 
@@ -158,13 +159,13 @@ impl Weapons<'_> {
 
         return false;
       }
-      WeaponState::Showing | WeaponState::AimStart | WeaponState::AimEnd => {
+      WeaponState::Showing | WeaponState::SwitchAttack | WeaponState::AimStart | WeaponState::AimEnd => {
         self.switch_state(hand, WeaponState::Idle, context);
       }
       WeaponState::Idle => self.enter_idle(hand, config, context),
       WeaponState::Fire => {
-        if !hand.is_working || Self::get_rounds(context.objects, hand.item) == 0 {
-          self.switch_state(hand, WeaponState::Idle, context);
+        if !hand.is_working || Self::get_rounds(context.objects, hand) == 0 {
+          self.end_shots(hand, config, context);
         }
       }
       WeaponState::SwitchMode => {
@@ -179,8 +180,7 @@ impl Weapons<'_> {
   /// Enters `state` and starts its motion and sounds (`OnStateSwitch`). A weapon that loads single cartridges enters
   /// its reload stage.
   pub(crate) fn switch_state(&mut self, hand: &mut WeaponHand, state: WeaponState, context: &mut HolderContext<'_>) {
-    let configs: &WeaponConfigs = self.share_configs();
-    let Some(config) = configs.get(&hand.entity) else {
+    let Some(config) = self.find_config(hand, context) else {
       return;
     };
     let previous: WeaponState = hand.state;
@@ -209,7 +209,7 @@ impl Weapons<'_> {
         self.play_hide(hand, config, context);
         hand.is_pending = true;
       }
-      WeaponState::Hiding | WeaponState::SwitchMode => {}
+      WeaponState::Hiding | WeaponState::SwitchMode | WeaponState::SwitchAttack => {}
       WeaponState::AimStart | WeaponState::AimEnd => self.play_aim_edge(hand, config, context),
     }
   }
@@ -224,8 +224,8 @@ impl Weapons<'_> {
   /// Enters a reload: releases the trigger, marks the magazine for filling, and plays the sound and motion
   /// (`switch2_Reload`).
   fn enter_reload(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
-    let rounds: u16 = Self::get_rounds(context.objects, hand.item);
-    let is_misfired: bool = self.is_misfired(hand.item);
+    let rounds: u16 = Self::get_rounds(context.objects, hand);
+    let is_misfired: bool = self.is_misfired(hand);
     let is_single: bool = self.is_single_reload(hand, config, context);
 
     hand.is_working = false;
@@ -248,7 +248,7 @@ impl Weapons<'_> {
   fn enter_round_reload(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     hand.is_working = false;
 
-    let rounds: u16 = Self::get_rounds(context.objects, hand.item);
+    let rounds: u16 = Self::get_rounds(context.objects, hand);
 
     if rounds >= config.magazine_size || !self.has_cartridges(hand, config, context, 1) {
       self.close_action(hand, config, context);
@@ -279,7 +279,7 @@ impl Weapons<'_> {
     let rounds: u16 = if hand.was_empty {
       0
     } else {
-      Self::get_rounds(context.objects, hand.item)
+      Self::get_rounds(context.objects, hand)
     };
 
     hand.is_pending = false;

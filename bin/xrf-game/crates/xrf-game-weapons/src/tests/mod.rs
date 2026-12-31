@@ -1,4 +1,5 @@
 mod attachments;
+mod attacks;
 mod config;
 mod definitions;
 mod fixtures;

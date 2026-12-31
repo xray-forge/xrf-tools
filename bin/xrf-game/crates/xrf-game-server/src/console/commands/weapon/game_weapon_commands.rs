@@ -12,6 +12,7 @@ use crate::console::commands::weapon::game_weapon_mode_next_command::GameWeaponM
 use crate::console::commands::weapon::game_weapon_mode_prev_command::GameWeaponModePrevCommand;
 use crate::console::commands::weapon::game_weapon_release_command::GameWeaponReleaseCommand;
 use crate::console::commands::weapon::game_weapon_reload_command::GameWeaponReloadCommand;
+use crate::console::commands::weapon::game_weapon_switch_command::GameWeaponSwitchCommand;
 use crate::console::commands::weapon::game_weapon_zoom_in_command::GameWeaponZoomInCommand;
 use crate::console::commands::weapon::game_weapon_zoom_out_command::GameWeaponZoomOutCommand;
 use crate::console::game_server_family::GameServerFamily;
@@ -36,6 +37,7 @@ impl GameWeaponCommands {
     registry.register(ConsoleCommand::of::<GameWeaponZoomOutCommand>());
     registry.register(ConsoleCommand::of::<GameWeaponReloadCommand>());
     registry.register(ConsoleCommand::of::<GameWeaponAmmoCommand>());
+    registry.register(ConsoleCommand::of::<GameWeaponSwitchCommand>());
     registry.register(ConsoleCommand::of::<GameWeaponModeNextCommand>());
     registry.register(ConsoleCommand::of::<GameWeaponModePrevCommand>());
     registry.register(ConsoleCommand::of::<GameAttackCommand>());

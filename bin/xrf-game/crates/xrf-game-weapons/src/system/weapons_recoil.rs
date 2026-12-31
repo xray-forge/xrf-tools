@@ -25,7 +25,7 @@ impl Weapons<'_> {
     ammo: &AmmoDefinition,
     context: &mut HolderContext<'_>,
   ) {
-    let [dispersion, dispersion_increment]: [f32; 2] = context.get_modifiers(hand.item).get_current(
+    let [dispersion, dispersion_increment]: [f32; 2] = context.get_modifiers(hand).get_current(
       [WeaponAttribute::Recoil, WeaponAttribute::RecoilIncrement],
       config,
       hand.is_aiming,
@@ -35,8 +35,7 @@ impl Weapons<'_> {
       dispersion_increment,
       ..*config.get_recoil(hand.is_aiming)
     };
-    let mode: u8 = self.get_item_or_new(hand.item, config).fire_mode;
-    let is_single_shot: bool = config.get_queue_size(mode) == 1;
+    let is_single_shot: bool = self.get_queue_size(hand, config) == 1;
     let mut stream: RandomStream = self.next_stream(Self::RECOIL_DOMAIN, hand.item, context.random);
     let recoil: &mut WeaponRecoil = match &mut self.recoil {
       Some(recoil) if recoil.weapon == hand.item => {

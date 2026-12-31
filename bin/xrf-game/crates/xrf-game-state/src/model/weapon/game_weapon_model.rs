@@ -4,7 +4,7 @@ use xrf_game_objects::EntityName;
 /// (`GameHandFrame`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameWeaponModel {
-  /// Rounds in the magazine, and its capacity.
+  /// Rounds in the magazine of the attack that the firearm is in, and its capacity.
   pub rounds: u16,
   pub magazine_size: u16,
   /// Entity of the loaded ammo, which a reload takes; `None` for a weapon without ammo.

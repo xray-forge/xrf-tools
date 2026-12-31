@@ -1,7 +1,8 @@
 use serde::Serialize;
-use xrf_game_definition::Definition;
+use xrf_game_definition::{Definition, DefinitionReference};
 
 use crate::definition::weapon_attachment_kind::WeaponAttachmentKind;
+use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
 use crate::definition::weapon_sight::WeaponSight;
 
 /// What an item does to the weapon it is fitted in, beside the numbers that its gear modifies.
@@ -13,4 +14,7 @@ pub struct WeaponAttachmentDefinition {
   pub is_suppressing: bool,
   /// Sight of a scope, which the weapon is aimed through instead of its own.
   pub sight: Option<WeaponSight>,
+  /// Second attack that it gives the weapon, as a grenade launcher does, instead of one built into the weapon. Its
+  /// magazine is the item's own, and is unloaded when the item is taken off.
+  pub secondary: Option<DefinitionReference<WeaponDefinitionKind>>,
 }

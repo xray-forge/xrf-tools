@@ -24,8 +24,8 @@ impl Default for GameControls {
   ///
   /// - Movement: W, S, A, D for `forward`, `back`, `lstrafe`, `rstrafe`; Space `jump`; Left Ctrl `crouch`; Left Shift
   ///   `accel`; X `sprint_toggle`; Q, E for `llookout`, `rlookout`.
-  /// - Weapons: left and right mouse buttons for `wpn_fire` and `wpn_zoom`; R `wpn_reload`; Y `wpn_next`; 0 and 9 for
-  ///   `wpn_firemode_next` and `wpn_firemode_prev`; 1 to 6 for `wpn_1` to `wpn_6`.
+  /// - Weapons: left and right mouse buttons for `wpn_fire` and `wpn_zoom`; R `wpn_reload`; Y `wpn_next`; V
+  ///   `wpn_func`; 0 and 9 for `wpn_firemode_next` and `wpn_firemode_prev`; 1 to 6 for `wpn_1` to `wpn_6`.
   /// - Items: F `use`; G `drop`; I `inventory`; F1 to F4 for `quick_use_1` to `quick_use_4`.
   /// - Game: F12 `screenshot`; F5 and F9 for `quick_save` and `quick_load`; Pause `pause`.
   fn default() -> Self {
@@ -55,6 +55,7 @@ impl Default for GameControls {
         mouse("wpn_zoom", PlatformMouseButton::Right),
         key("wpn_reload", PlatformScancode::R),
         key("wpn_next", PlatformScancode::Y),
+        key("wpn_func", PlatformScancode::V),
         key("wpn_firemode_next", PlatformScancode::DIGIT_0),
         key("wpn_firemode_prev", PlatformScancode::DIGIT_9),
         key("wpn_1", PlatformScancode::DIGIT_1),

@@ -7,6 +7,10 @@ pub struct WeaponReload {
   /// once.
   #[field(default = false)]
   pub is_by_round: bool,
+  /// Whether the weapon reloads by itself after the shot that empties it, and when the trigger is pulled with nothing
+  /// loaded.
+  #[field(default = false)]
+  pub is_automatic: bool,
   /// Whether a weapon that loads one round at a time closes after its first round when it was opened empty.
   #[field(default = false)]
   pub is_empty_close: bool,

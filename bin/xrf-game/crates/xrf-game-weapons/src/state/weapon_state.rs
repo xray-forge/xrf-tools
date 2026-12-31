@@ -28,6 +28,9 @@ pub enum WeaponState {
   AimStart,
   #[state(tag = 7)]
   AimEnd,
+  /// Switching to the weapon's second attack, or back to its own (`eSwitch`). It plays in idle too.
+  #[state(tag = 8)]
+  SwitchAttack,
 }
 
 impl WeaponState {
@@ -42,6 +45,7 @@ impl WeaponState {
       Self::SwitchMode => "switch_mode",
       Self::AimStart => "aim_start",
       Self::AimEnd => "aim_end",
+      Self::SwitchAttack => "switch_attack",
     }
   }
 }

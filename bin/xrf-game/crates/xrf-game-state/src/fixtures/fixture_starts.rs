@@ -31,7 +31,7 @@ pub const START: Vec3 = Vec3::new(3.0, 0.0, 4.0);
 /// It changes with what a new game reads from its configs and world, how the state is built from it, and the digested
 /// data. Older recordings then differ at their first digest: record the replays kept as checks again, then set the new
 /// digest here.
-pub const OPENED: &str = "69a08ad017d47223";
+pub const OPENED: &str = "69c8a76c28f25ac7";
 
 /// Value of each field in the opened game, which shows what moved when [`OPENED`] changes.
 pub const OPENED_FIELDS: &str = "
@@ -41,6 +41,7 @@ pub const OPENED_FIELDS: &str = "
   world.objects.ammo e754364a
   world.objects.items e754364a
   world.objects.weapons e754364a
+  world.objects.secondary_weapons e754364a
   world.objects.boxes e754364a
   world.objects.schedules e754364a
   world.objects.groups e754364a

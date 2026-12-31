@@ -29,16 +29,35 @@ impl<K: DefinitionKind> EntityReferences<K> {
       .collect()
   }
 
+  /// Returns the names of the definitions that entities refer to.
+  pub fn list_names(&self) -> BTreeSet<&str> {
+    self.entities.values().map(DefinitionReference::get_name).collect()
+  }
+
   /// Warns of each of `definitions` that no entity refers to, as nothing in the game is then made with it. After a
   /// failure it says nothing, since the entity may be what was refused.
   pub fn check_used<T: DefinitionType>(&self, loader: &mut DefinitionLoader, definitions: &BTreeMap<String, T>) {
+    self.check_used_beside(loader, definitions, &BTreeSet::new());
+  }
+
+  /// Warns as [`Self::check_used`] does, but not of the definitions named in `others`, which other definitions use.
+  pub fn check_used_beside<T: DefinitionType>(
+    &self,
+    loader: &mut DefinitionLoader,
+    definitions: &BTreeMap<String, T>,
+    others: &BTreeSet<&str>,
+  ) {
     if loader.has_failures() {
       return;
     }
 
-    let used: BTreeSet<&str> = self.entities.values().map(DefinitionReference::get_name).collect();
+    let used: BTreeSet<&str> = self.list_names();
 
-    for name in definitions.keys().filter(|name| !used.contains(name.as_str())) {
+    for name in definitions
+      .keys()
+      .map(String::as_str)
+      .filter(|name| !used.contains(name) && !others.contains(name))
+    {
       loader.push_warning::<T>(name, "is named by no entity, so nothing in the game is made with it");
     }
   }

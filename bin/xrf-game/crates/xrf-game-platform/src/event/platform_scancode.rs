@@ -90,6 +90,9 @@ impl PlatformScancode {
   /// Y, the next ammo type by default.
   pub const Y: Self = Self(28);
 
+  /// Attack switch.
+  pub const V: Self = Self(25);
+
   /// Digits of the main block: by default 1 to 6 take a slot in hand, 0 and 9 change the fire mode.
   pub const DIGIT_1: Self = Self(30);
   pub const DIGIT_2: Self = Self(31);

@@ -633,30 +633,45 @@ ammo_mag_size = 15
   let entities: EntitySections<'_> = EntitySections::read(&reader, &mut Vec::new());
   let [rifle, knife] = ["rifle", "knife"].map(|name| entities.find(name).expect("an entity"));
 
+  let write_loaded =
+    |entity: &EntitySection<'_>, update_condition: u8, rounds: u16, ammo_type: u8, addons: u8, elapsed_grenades: u8| {
+      let mut placement: DefinitionWriter = DefinitionWriter::new::<PlacementDefinition>();
+      let mut notes: Vec<DefinitionImportNote> = Vec::new();
+      let weapon: AlifeObjectInherited = AlifeObjectInherited::CseAlifeItemWeapon(Box::new(AlifeObjectItemWeapon {
+        base: item("weapons\\ak74.ogf", 0.5),
+        ammo_current: 90,
+        ammo_elapsed: 3,
+        weapon_state: 0,
+        addon_flags: 0,
+        ammo_type: 0,
+        elapsed_grenades,
+        update_condition,
+        update_weapon_flags: 0,
+        update_ammo_elapsed: rounds,
+        update_addon_flags: addons,
+        update_ammo_type: ammo_type,
+        update_weapon_state: 0,
+        update_zoom: 0,
+      }));
+
+      PlacedItemImport::write(&mut placement, "rifle", &weapon, entity, &mounts, &mut notes);
+
+      (write(placement), notes.len())
+    };
   let write_weapon = |entity: &EntitySection<'_>, update_condition: u8, rounds: u16, ammo_type: u8, addons: u8| {
-    let mut placement: DefinitionWriter = DefinitionWriter::new::<PlacementDefinition>();
-    let mut notes: Vec<DefinitionImportNote> = Vec::new();
-    let weapon: AlifeObjectInherited = AlifeObjectInherited::CseAlifeItemWeapon(Box::new(AlifeObjectItemWeapon {
-      base: item("weapons\\ak74.ogf", 0.5),
-      ammo_current: 90,
-      ammo_elapsed: 3,
-      weapon_state: 0,
-      addon_flags: 0,
-      ammo_type: 0,
-      elapsed_grenades: 0,
-      update_condition,
-      update_weapon_flags: 0,
-      update_ammo_elapsed: rounds,
-      update_addon_flags: addons,
-      update_ammo_type: ammo_type,
-      update_weapon_state: 0,
-      update_zoom: 0,
-    }));
-
-    PlacedItemImport::write(&mut placement, "rifle", &weapon, entity, &mounts, &mut notes);
-
-    (write(placement), notes.len())
+    write_loaded(entity, update_condition, rounds, ammo_type, addons, 0)
   };
+
+  assert_eq!(
+    write_loaded(rifle, u8::MAX, 30, 0, 2, 1).1,
+    1,
+    "a grenade in the launcher"
+  );
+  assert_eq!(
+    write_loaded(rifle, u8::MAX, 30, 0, 2, 0b0100_0000).1,
+    0,
+    "a type of none"
+  );
 
   assert_eq!(
     write_weapon(rifle, 0, 30, 1, 2),

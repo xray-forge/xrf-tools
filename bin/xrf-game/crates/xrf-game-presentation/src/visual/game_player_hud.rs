@@ -2,13 +2,14 @@ use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use xrf_collections::BTreeSet;
 use xrf_game_loop::{LoopModel, LoopSubscription};
 use xrf_game_movement::MovementMode;
-use xrf_game_objects::{EntityName, ObjectId};
+use xrf_game_objects::ObjectId;
 use xrf_game_state::{GameEquipmentModel, GameFrame, GameHandFrame};
 use xrf_game_weapons::{
-  HudMotion, WeaponConfig, WeaponConfigs, WeaponFirePoint, WeaponHand, WeaponHudConfig, WeaponHudOffset,
-  WeaponHudPlacement, WeaponHudTransform, WeaponMuzzle,
+  HudMotion, WeaponConfig, WeaponConfigKey, WeaponConfigs, WeaponFirePoint, WeaponHand, WeaponHudConfig,
+  WeaponHudOffset, WeaponHudPlacement, WeaponHudTransform, WeaponMuzzle,
 };
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_math::{Affine3d, Vector3d};
@@ -101,15 +102,18 @@ impl GamePlayerHud {
     models.push(Self::get_model(Arc::clone(hands)));
 
     for item in &equipment.items {
-      let Some(hud) = self
+      // Each attack has a hud of its own, mostly of one model.
+      let visuals: BTreeSet<&str> = self
         .weapons
-        .get(&item.entity)
-        .and_then(|config| self.weapons.get_hud(&config.hud))
-      else {
-        continue;
-      };
+        .list_huds(&item.entity)
+        .map(|hud| hud.visual.as_str())
+        .collect();
 
-      models.push(Self::get_item_model(hud));
+      if visuals.is_empty() {
+        continue;
+      }
+
+      models.extend(visuals.into_iter().map(|visual| Self::get_model(Arc::from(visual))));
       models.extend(
         item
           .appearance
@@ -138,12 +142,12 @@ impl GamePlayerHud {
     }
   }
 
-  /// Adds the muzzle effects of a shot by the weapon `key` of `entity`, suppressed where `is_suppressed`, fired at the
-  /// loop's time `at` (`OnShot`, `FireTrace`).
+  /// Adds the muzzle effects of a shot by the weapon `key` in its attack `config`, suppressed where `is_suppressed`,
+  /// fired at the loop's time `at` (`OnShot`, `FireTrace`).
   ///
   /// The flame follows the muzzle and the smoke stays where it started. The flash's colour and range vary by their
   /// spreads. A weapon whose HUD has no fire point only pushes the grass.
-  pub(crate) fn shoot(&self, entity: &EntityName, key: u64, is_suppressed: bool, at: Duration) {
+  pub(crate) fn shoot(&self, config: &WeaponConfigKey, key: u64, is_suppressed: bool, at: Duration) {
     self
       .muzzle
       .lock()
@@ -151,14 +155,10 @@ impl GamePlayerHud {
       .grass_shots
       .push(key);
 
-    let Some(config) = self.weapons.get(entity) else {
+    let Some(config) = self.weapons.find(config) else {
       return;
     };
-    let Some(fire_point) = self
-      .weapons
-      .get_hud(&config.hud)
-      .and_then(|hud| hud.fire_point.as_ref())
-    else {
+    let Some(fire_point) = self.weapons.find_hud(config).and_then(|hud| hud.fire_point.as_ref()) else {
       return;
     };
     let effects: &WeaponMuzzle = config.get_muzzle(is_suppressed);
@@ -270,10 +270,10 @@ impl GamePlayerHud {
   ) -> Option<(&'a WeaponHand, &'a WeaponConfig, &'a WeaponHudConfig)> {
     self.hands.visual.as_ref()?;
 
-    let hand: &WeaponHand = &frame.hand.as_ref()?.hand;
-    let config: &WeaponConfig = self.weapons.get(&hand.entity)?;
+    let GameHandFrame { hand, config, .. } = frame.hand.as_ref()?;
+    let config: &WeaponConfig = self.weapons.find(config)?;
 
-    Some((hand, config, self.weapons.get_hud(&config.hud)?))
+    Some((hand, config, self.weapons.find_hud(config)?))
   }
 
   /// Returns the vertical field of view of the first-person lens in degrees, while `frame` draws a firearm.

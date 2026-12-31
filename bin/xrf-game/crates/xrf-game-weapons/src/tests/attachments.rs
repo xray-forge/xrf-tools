@@ -9,7 +9,7 @@ use crate::attribute::weapon_attribute::WeaponAttribute;
 use crate::definition::weapon_player_sounds::WeaponPlayerSounds;
 use crate::definition::weapon_sounds::WeaponSounds;
 use crate::event::weapon_event_kind::WeaponEventKind;
-use crate::tests::fixtures::{PUMP, RIFLE, SUPPRESSOR};
+use crate::tests::fixtures::{GROZA, PUMP, RIFLE, SUPPRESSOR, UNDERBARREL};
 use crate::tests::scene::Scene;
 
 fn drawn_rifle() -> (Scene, ObjectId) {
@@ -104,6 +104,47 @@ fn what_is_fitted_modifies_each_attribute_of_the_shot_until_it_is_removed() {
   scene.inventory.worn.clear();
 
   assert_eq!(fire_once(&mut scene).power, bare.power);
+}
+
+#[test]
+fn what_is_fitted_to_the_weapon_leaves_its_second_attack_alone() {
+  for (entity, attachment) in [(RIFLE, Some(UNDERBARREL)), (GROZA, None)] {
+    let mut scene: Scene = Scene::new();
+    let rifle: ObjectId = scene.give(entity);
+
+    if let Some(attachment) = attachment {
+      scene.fit(rifle, attachment);
+    }
+
+    scene.activate(scene.player, rifle);
+    scene.run(5.0);
+
+    let own: f32 = scene.get_player().dispersion.current;
+
+    scene.command(WeaponCommand::SwitchAttack);
+    scene.run(5.0);
+
+    let second: f32 = scene.get_player().dispersion.current;
+    let suppressor: ObjectId = scene.fit(rifle, SUPPRESSOR);
+
+    wear(
+      &mut scene,
+      rifle,
+      suppressor,
+      WeaponAttribute::Dispersion,
+      ModifierOperation::Multiply,
+      2.0,
+    );
+    scene.run(5.0);
+    assert!(
+      (scene.get_player().dispersion.current - second).abs() < 1e-4,
+      "{entity}"
+    );
+
+    scene.command(WeaponCommand::SwitchAttack);
+    scene.run(5.0);
+    assert!(scene.get_player().dispersion.current > own + 1e-3, "{entity}");
+  }
 }
 
 #[test]

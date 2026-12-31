@@ -491,7 +491,7 @@ impl GameRunning {
             && let WeaponEventKind::Shot { is_suppressed, .. } = event.kind =>
         {
           self.player_hud.shoot(
-            &event.entity,
+            &event.config,
             event.weapon.get_raw(),
             is_suppressed,
             simulation.get_loop().get_snapshots().get_time_of(told.tick),

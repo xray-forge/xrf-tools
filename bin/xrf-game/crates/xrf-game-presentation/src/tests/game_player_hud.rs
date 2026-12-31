@@ -11,7 +11,9 @@ use xrf_game_state::fixtures::combat_fixtures::RIFLE_DEFINITIONS;
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::fixtures::weapon_definition_fixtures::read_weapon_definitions;
 use xrf_game_state::{GameEquipmentModel, GameEquippedItemModel, GameFrame, GameHandFrame};
-use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponAction, WeaponConfigs, WeaponMotionPlay, WeaponState};
+use xrf_game_weapons::{
+  HandsMotion, HandsMotions, WeaponAction, WeaponConfigKey, WeaponConfigs, WeaponMotionPlay, WeaponState,
+};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::EngineSpace;
 use xrf_world::{
@@ -66,7 +68,12 @@ fn create_player_hud(hud: &str) -> GamePlayerHud {
     marks: Vec::new(),
   };
   let system: ConfigFile = ConfigFile::parse("system.ltx", "[wpn_ak74]\n").expect("parsed");
-  let rifle: String = RIFLE_DEFINITIONS.replace("hud = wpn_ak74_hud\n", RIFLE);
+  let mut rifle: String = RIFLE_DEFINITIONS.replace("hud = wpn_ak74_hud\n", RIFLE);
+
+  if hud.contains("[weapon.launcher]") {
+    rifle = rifle.replace("hud = wpn_ak74_hud\n", "hud = wpn_ak74_hud\nsecondary = launcher\n");
+  }
+
   let weapons: WeaponConfigs = WeaponConfigs::read(
     &system,
     &read_weapon_definitions(&system, &format!("{rifle}{hud}")),
@@ -274,6 +281,59 @@ fn keeps_the_models_of_the_hands_and_of_every_weapon_in_a_slot_loaded() {
   );
 }
 
+#[test]
+fn draws_the_weapon_by_the_hud_of_the_attack_it_is_in() {
+  let hud: GamePlayerHud = create_player_hud(&format!(
+    "{HUD}
+[weapon_hud.launcher_hud]
+visual = weapons\\wpn_ak74_launcher
+motions.idle.motion = hand_idle
+
+[weapon.launcher]
+ammo = ammo_5_45x39_fmj
+magazine_size = 1
+hud = launcher_hud
+fire.rate = 60
+fire.modes = single
+bullet.speed = 1
+bullet.distance = 1
+bullet.hit_power = 0
+bullet.impulse = 0
+dispersion.base = 0
+recoil.relax_speed = 0
+recoil.dispersion = 0
+recoil.max_vertical = 0
+recoil.max_horizontal = 0
+recoil.step_horizontal = 0
+misfire.start_condition = 1
+misfire.end_probability = 0
+wear.first_shot = 0
+"
+  ));
+  let mut frame: GameFrame = drawn(0, false);
+  let find = |frame: &GameFrame| -> String { hud.find_drawn(frame).expect("drawn").2.visual.clone() };
+
+  assert_eq!(find(&frame), "weapons\\wpn_ak74_hud");
+
+  frame.hand.as_mut().expect("a gun in hand").config.is_secondary = true;
+
+  assert_eq!(find(&frame), "weapons\\wpn_ak74_launcher");
+  assert_eq!(hud.get_field_of_view(&frame), Some(41.5), "held as the weapon is");
+
+  let mut models: Vec<WorldObjectModel> = Vec::new();
+
+  hud.append_equipment_models(
+    &GameEquipmentModel {
+      items: vec![GameEquippedItemModel {
+        entity: EntityName::new("wpn_ak74"),
+        appearance: None,
+      }],
+    },
+    &mut models,
+  );
+  assert_eq!(models.len(), 3, "the hands and the models of both attacks: {models:?}");
+}
+
 // The first frame moves nothing, and two fifths of `aim.hands_time` completes the move.
 #[test]
 fn eases_the_hands_toward_the_sights_while_aiming() {
@@ -360,7 +420,7 @@ fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
   hud.append_lights(&frame, start, &mut lights);
   assert!(lights.is_empty(), "no flash before a shot");
 
-  hud.shoot(&EntityName::new("wpn_ak74"), 7, false, start);
+  hud.shoot(&WeaponConfigKey::new(EntityName::new("wpn_ak74")), 7, false, start);
   hud.take_effects(&mut effects);
   hud.take_effects(&mut effects);
 
@@ -408,7 +468,12 @@ fn a_suppressed_shot_has_the_muzzle_effects_of_its_own() {
   let mut effects: Vec<WorldHostEffect> = Vec::new();
   let mut lights: Vec<WorldHostLight> = Vec::new();
 
-  hud.shoot(&EntityName::new("wpn_ak74"), 7, true, Duration::ZERO);
+  hud.shoot(
+    &WeaponConfigKey::new(EntityName::new("wpn_ak74")),
+    7,
+    true,
+    Duration::ZERO,
+  );
   hud.take_effects(&mut effects);
   hud.append_lights(&drawn(0, false), Duration::ZERO, &mut lights);
 
@@ -425,8 +490,18 @@ fn pushes_the_grass_ahead_of_the_eye_once_a_shot() {
   let frame: GameFrame = drawn(0, false);
   let mut shots: Vec<WorldHostGrassShot> = Vec::new();
 
-  hud.shoot(&EntityName::new("wpn_ak74"), 7, false, Duration::ZERO);
-  hud.shoot(&EntityName::new("wpn_unknown"), 9, false, Duration::ZERO);
+  hud.shoot(
+    &WeaponConfigKey::new(EntityName::new("wpn_ak74")),
+    7,
+    false,
+    Duration::ZERO,
+  );
+  hud.shoot(
+    &WeaponConfigKey::new(EntityName::new("wpn_unknown")),
+    9,
+    false,
+    Duration::ZERO,
+  );
   hud.take_grass_shots(&frame, &mut shots);
   hud.take_grass_shots(&frame, &mut shots);
 
@@ -449,7 +524,12 @@ fn forgets_the_shots_no_level_took() {
   let mut shots: Vec<WorldHostGrassShot> = Vec::new();
   let mut lights: Vec<WorldHostLight> = Vec::new();
 
-  hud.shoot(&EntityName::new("wpn_ak74"), 7, false, Duration::ZERO);
+  hud.shoot(
+    &WeaponConfigKey::new(EntityName::new("wpn_ak74")),
+    7,
+    false,
+    Duration::ZERO,
+  );
   hud.forget_shots();
   hud.take_effects(&mut effects);
   hud.take_grass_shots(&frame, &mut shots);

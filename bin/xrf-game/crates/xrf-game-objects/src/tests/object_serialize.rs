@@ -17,6 +17,7 @@ use crate::record::object_box::ObjectBox;
 use crate::record::object_character::ObjectCharacter;
 use crate::record::object_creature::ObjectCreature;
 use crate::record::object_item::ObjectItem;
+use crate::record::object_magazine::ObjectMagazine;
 use crate::record::object_place::ObjectPlace;
 use crate::record::object_record::ObjectRecord;
 use crate::record::object_schedule::ObjectSchedule;
@@ -84,6 +85,16 @@ fn registry() -> ObjectRegistry {
     ObjectWeapon {
       rounds: 12,
       ammo_type: 1,
+    },
+  ));
+  assert!(registry.set_magazine(
+    ObjectMagazine {
+      item: id(2),
+      is_secondary: true,
+    },
+    ObjectWeapon {
+      rounds: 1,
+      ammo_type: 0,
     },
   ));
   assert!(registry.set_box(
@@ -157,7 +168,7 @@ fn writes_a_registry_as_the_save_bytes_its_digest_pins() {
 
   hasher.write_bytes(&encode(&registry()));
 
-  assert_eq!(hasher.get_hash(), 0x352c_7be9_8e2d_b2cf);
+  assert_eq!(hasher.get_hash(), 0xa594_95c6_14d1_28fd);
 }
 
 #[test]

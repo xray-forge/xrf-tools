@@ -8,18 +8,21 @@ use xrf_game_contract::{DamageTypeId, DamageTypeKind, Hit, MovementHeading, View
 use xrf_game_definition::DefinitionReference;
 use xrf_game_effects::{Effects, EffectsContext};
 use xrf_game_graph::{GraphVertex, GraphVertexId, LevelId, WorldGraph};
-use xrf_game_inventory::{Inventory, InventoryMut, ItemAppearance};
+use xrf_game_inventory::{InventoryMut, ItemAppearance};
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{
   CharacterBody, Knockdowns, Movement, MovementCamera, MovementCrash, MovementError, MovementEvent, MovementMode,
   Mover, WalkState,
 };
 use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
-use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
+use xrf_game_objects::{
+  ObjectId, ObjectLifecycle, ObjectMagazine, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause,
+};
 use xrf_game_script::{LogicTimers, LogicTrace, ScriptCallbacks};
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
 use xrf_game_weapons::{
-  ActiveSight, AmmoDefinition, WeaponConfig, WeaponConfigs, WeaponHand, WeaponHolder, WeaponState, Weapons,
+  ActiveSight, AmmoDefinition, WeaponConfig, WeaponConfigKey, WeaponConfigs, WeaponHand, WeaponHolder, WeaponState,
+  Weapons,
 };
 use xrf_game_world::GameWorld;
 use xrf_job::parallel::ThreadPool;
@@ -40,6 +43,7 @@ use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_hand_frame::GameHandFrame;
+use crate::state::game_holder_inventory::GameHolderInventory;
 use crate::state::game_pose::GamePose;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_rules::GameRules;
@@ -474,34 +478,49 @@ impl GameState {
     let holder: &WeaponHolder = self.world.stores.weapons.holders.get(self.world.player)?;
     let hand: &WeaponHand = holder.hand.as_ref()?;
 
+    let config: WeaponConfigKey = self.get_hand_config_key(hand);
+
     Some(GameHandFrame {
       hand: hand.clone(),
       appearance: self.find_hand_appearance(hand),
       now: self.world.stores.weapons.now,
       dispersion: holder.dispersion.current,
-      sight: self.find_sight(hand),
+      sight: self.find_sight(hand, &config),
+      config,
     })
+  }
+
+  /// Names the values of the attack that the firearm in `hand` is in.
+  pub(crate) fn get_hand_config_key(&self, hand: &WeaponHand) -> WeaponConfigKey {
+    let objects: &ObjectRegistry = &self.world.objects;
+
+    Weapons::get_config_key(
+      &self.static_data.weapons,
+      hand,
+      objects,
+      &self.get_inventory().list_fitted(objects, hand.item),
+    )
   }
 
   /// Returns what the model of the firearm in `hand` shows. While a reload loads it, the round is in the holder's
   /// hands, so the model shows it.
   fn find_hand_appearance(&self, hand: &WeaponHand) -> Option<Arc<ItemAppearance>> {
-    let inventory: Inventory<'_> = self.get_inventory();
-    let objects: &ObjectRegistry = &self.world.objects;
+    let loading: Option<ObjectMagazine> = (hand.state == WeaponState::Reload).then(|| hand.get_magazine());
 
-    if hand.state == WeaponState::Reload {
-      inventory.find_appearance_loaded(objects, hand.item, true)
-    } else {
-      inventory.find_appearance(objects, hand.item)
-    }
+    self
+      .get_inventory()
+      .find_appearance_loading(&self.world.objects, hand.item, loading)
   }
 
-  /// Returns the sight of the firearm in `hand`; `None` for one that has none.
-  fn find_sight(&self, hand: &WeaponHand) -> Option<ActiveSight> {
+  /// Returns the sight of the firearm in `hand`, in the attack of `key`; `None` for one that has none.
+  fn find_sight(&self, hand: &WeaponHand, key: &WeaponConfigKey) -> Option<ActiveSight> {
     let configs: &WeaponConfigs = &self.static_data.weapons;
-    let config: &WeaponConfig = configs.get(&hand.entity)?;
+    let config: &WeaponConfig = configs.find(key)?;
     let objects: &ObjectRegistry = &self.world.objects;
-    let fitted: Vec<ObjectId> = self.get_inventory().list_fitted(objects, hand.item);
+    let fitted: Vec<ObjectId> = hand
+      .get_fitted_item()
+      .map(|item| self.get_inventory().list_fitted(objects, item))
+      .unwrap_or_default();
     let (item, sight) = Weapons::find_sight(configs, config, objects, &fitted)?;
 
     Some(ActiveSight {
@@ -716,6 +735,15 @@ impl LoopState for GameState {
 
     inventory.settle_released(objects, &lifecycle);
     inventory.place_online(objects, &lifecycle);
+    // What comes off a weapon has its place in the inventory by now, and its rounds go to a place beside it.
+    Weapons::settle_transfers(
+      &static_data.weapons,
+      &mut stores.weapons.items,
+      objects,
+      &mut GameHolderInventory { inventory },
+      &lifecycle,
+      time.get_tick(),
+    );
     script_callbacks.forget(&lifecycle);
     transfers.extend_from_slice(lifecycle.get_transfers());
     life_changes.extend_from_slice(lifecycle.get_life_changes());

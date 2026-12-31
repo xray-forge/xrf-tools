@@ -42,6 +42,8 @@ pub(crate) enum GameAction {
   Reload,
   /// Reload with the next ammo type, X-Ray's `kWPN_NEXT`.
   NextAmmoType,
+  /// Switching to the weapon's second attack and back, X-Ray's `kWPN_FUNC`.
+  SwitchAttack,
   /// Next and previous fire mode, X-Ray's `kWPN_FIREMODE_NEXT` and `kWPN_FIREMODE_PREV`.
   NextFireMode,
   PreviousFireMode,
@@ -56,7 +58,7 @@ pub(crate) enum GameAction {
 
 impl GameAction {
   /// Every bound action.
-  pub(crate) const ALL: [Self; 30] = [
+  pub(crate) const ALL: [Self; 31] = [
     Self::Forward,
     Self::Back,
     Self::StrafeLeft,
@@ -80,6 +82,7 @@ impl GameAction {
     Self::ZoomOut,
     Self::Reload,
     Self::NextAmmoType,
+    Self::SwitchAttack,
     Self::NextFireMode,
     Self::PreviousFireMode,
     Self::Inventory,
@@ -115,6 +118,7 @@ impl GameAction {
       Self::ZoomOut => "wpn_zoom_dec",
       Self::Reload => "wpn_reload",
       Self::NextAmmoType => "wpn_next",
+      Self::SwitchAttack => "wpn_func",
       Self::NextFireMode => "wpn_firemode_next",
       Self::PreviousFireMode => "wpn_firemode_prev",
       Self::Inventory => "inventory",
@@ -151,6 +155,7 @@ impl GameAction {
       Self::ZoomOut => "zooms the sight out",
       Self::Reload => "reloads the weapon in hand",
       Self::NextAmmoType => "reloads with the next ammo type carried",
+      Self::SwitchAttack => "switches to the weapon's second attack, as a grenade launcher, and back",
       Self::NextFireMode => "turns the fire mode forward",
       Self::PreviousFireMode => "turns the fire mode back",
       Self::Inventory => "opens or closes the inventory window",
@@ -213,6 +218,7 @@ impl GameAction {
       Self::ZoomOut => weapon(WeaponCommand::Zoom { is_in: false }),
       Self::Reload => weapon(WeaponCommand::Reload),
       Self::NextAmmoType => weapon(WeaponCommand::NextAmmoType),
+      Self::SwitchAttack => weapon(WeaponCommand::SwitchAttack),
       Self::NextFireMode => weapon(WeaponCommand::FireMode { is_next: true }),
       Self::PreviousFireMode => weapon(WeaponCommand::FireMode { is_next: false }),
       Self::Inventory => Some(GameBindingPress::Inventory),

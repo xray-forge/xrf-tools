@@ -3597,6 +3597,19 @@
         "answer": null
       },
       {
+        "name": "weapon switch",
+        "about": "switches the drawn firearm to its second attack, as a grenade launcher, and back",
+        "availability": "development",
+        "usage": "",
+        "input": {
+          "additionalProperties": false,
+          "properties": {},
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "weapon zoom_in",
         "about": "zooms the sight aimed through in by a step, as its key does",
         "availability": "development",
@@ -13670,6 +13683,21 @@
               "required": false
             },
             {
+              "name": "secondary_loaded_nodes",
+              "about": "Nodes of the model that are shown only with a round loaded for the second attack built into a weapon, with all below them.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "weight",
               "about": "Weight of the item. An ammo box is weighed full.",
               "shape": "value",
@@ -13928,6 +13956,21 @@
             {
               "name": "hidden_nodes",
               "about": "Nodes of the model, with all below them, that are shown only while the slot is empty, as iron sights that a scope replaces.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "loaded_nodes",
+              "about": "Nodes of the model, with all below them, that are shown only while the fitted item is a weapon with a round loaded, as the grenade in a launcher under the barrel.",
               "shape": "list",
               "value": {
                 "schema": {
@@ -18679,7 +18722,7 @@
             },
             {
               "name": "hud",
-              "about": "First-person look in the player's hands.",
+              "about": "First-person look in the player's hands. Only a second attack needs none, and then has that of the weapon it is an attack of.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -18690,7 +18733,7 @@
                 "words": []
               },
               "default": null,
-              "required": true
+              "required": false
             },
             {
               "name": "hud_field_of_view",
@@ -18765,6 +18808,30 @@
               "about": "Sounds of the weapon.",
               "shape": "part",
               "part": "sounds",
+              "optional": false,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "secondary",
+              "about": "Second attack built into the weapon, which the player switches to, as a grenade launcher under its barrel. It loads, fires and sounds by its own definition, is held and aimed as the weapon is, never jams, and stays in the last of its fire modes.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "weapon",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "fitted_secondary",
+              "about": "Look and sounds of the weapon while an attachment gives it a second attack.",
+              "shape": "part",
+              "part": "fitted_secondary",
               "optional": false,
               "default": null,
               "required": false
@@ -18876,6 +18943,21 @@
             {
               "name": "is_by_round",
               "about": "Whether the weapon opens, loads one round at a time and closes, as one with a tube does. Any other is filled at once.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "is_automatic",
+              "about": "Whether the weapon reloads by itself after the shot that empties it, and when the trigger is pulled with nothing loaded.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -19890,7 +19972,8 @@
         },
         {
           "paths": [
-            "sounds"
+            "sounds",
+            "fitted_secondary.sounds"
           ],
           "container": "single",
           "about": "Sounds of a weapon, each a sound definition. An event without one is silent.",
@@ -20136,6 +20219,21 @@
               "required": false
             },
             {
+              "name": "switch_attack",
+              "about": "Switching to this attack of the weapon from its other one.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "player",
               "about": "Sounds that differ in the player's own hands.",
               "shape": "part",
@@ -20321,6 +20419,55 @@
             }
           ],
           "variants": null
+        },
+        {
+          "paths": [
+            "fitted_secondary"
+          ],
+          "container": "single",
+          "about": "Look and sounds of a weapon while an attachment in it has a second attack. The hands hold and load an attachment otherwise on each weapon, so they are the weapon's to say.",
+          "fields": [
+            {
+              "name": "hud",
+              "about": "First-person look during the weapon's own attack. Defaults to `hud` of the weapon.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "weapon_hud",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "secondary_hud",
+              "about": "First-person look during the second attack. Defaults to `hud` of the weapon.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "weapon_hud",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "sounds",
+              "about": "Sounds of the second attack, each instead of the attachment's own.",
+              "shape": "part",
+              "part": "sounds",
+              "optional": false,
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
         }
       ]
     },
@@ -20355,6 +20502,21 @@
               "shape": "part",
               "part": "sight",
               "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "secondary",
+              "about": "Second attack that it gives the weapon, as a grenade launcher does, instead of one built into the weapon. Its magazine is the item's own, and is unloaded when the item is taken off.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "weapon",
+                "words": []
+              },
               "default": null,
               "required": false
             }
@@ -20880,6 +21042,15 @@
               "optional": true,
               "default": null,
               "required": false
+            },
+            {
+              "name": "switch_attack",
+              "about": "Switching to the attack that the hud is for, from the weapon's other one. Without this motion it is switched at once.",
+              "shape": "part",
+              "part": "motions.draw",
+              "optional": true,
+              "default": null,
+              "required": false
             }
           ],
           "variants": null
@@ -20900,7 +21071,8 @@
             "motions.switch_mode",
             "motions.open",
             "motions.add_cartridge",
-            "motions.close"
+            "motions.close",
+            "motions.switch_attack"
           ],
           "container": "single",
           "about": "Motion the hands and the weapon play together.",

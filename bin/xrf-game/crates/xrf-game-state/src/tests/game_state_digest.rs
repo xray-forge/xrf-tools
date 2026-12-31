@@ -21,9 +21,9 @@ use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{CharacterBody, MovementCamera};
 use xrf_game_navigation::{GiveWay, MoveGoal, MoveStatus, PathFollower, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{
-  EntityName, ObjectAmmo, ObjectBox, ObjectCharacter, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord,
-  ObjectRegistry, ObjectSchedule, ObjectScheduleKind, ObjectTrader, ObjectTransfer, ObjectVisual, PlacementKey,
-  TeleportCause,
+  EntityName, ObjectAmmo, ObjectBox, ObjectCharacter, ObjectCreature, ObjectId, ObjectMagazine, ObjectPlace,
+  ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, ObjectTrader, ObjectTransfer, ObjectVisual,
+  ObjectWeapon, PlacementKey, TeleportCause,
 };
 use xrf_game_script::{
   CallbackKind, CallbackSet, LogicEvent, NamedStore, ScriptBinder, ScriptFunction, ScriptModule, ScriptValue,
@@ -95,7 +95,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "23aea6bdb16647b0";
+const PINNED: &str = "870647e2e68cabe6";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
@@ -105,6 +105,7 @@ const PINNED_FIELDS: &str = "
   world.objects.ammo e754364a
   world.objects.items e754364a
   world.objects.weapons e754364a
+  world.objects.secondary_weapons e754364a
   world.objects.boxes e754364a
   world.objects.schedules e754364a
   world.objects.groups e754364a
@@ -628,6 +629,14 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   });
   moves(&["world.stores.requests"], |game| {
     game.apply(player_control(GameControl::Weapon(WeaponCommand::Reload)));
+  });
+  moves(&["world.objects.secondary_weapons"], |game| {
+    let magazine: ObjectMagazine = ObjectMagazine {
+      item: game.world.player,
+      is_secondary: true,
+    };
+
+    game.world.objects.set_magazine(magazine, ObjectWeapon::NEW);
   });
   moves(&["world.stores.weapons"], |game| {
     let tick: u64 = game.progress.time.get_tick();

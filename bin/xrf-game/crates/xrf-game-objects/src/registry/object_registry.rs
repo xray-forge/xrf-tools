@@ -18,6 +18,7 @@ use crate::record::object_character::ObjectCharacter;
 use crate::record::object_creature::ObjectCreature;
 use crate::record::object_group::ObjectGroup;
 use crate::record::object_item::ObjectItem;
+use crate::record::object_magazine::ObjectMagazine;
 use crate::record::object_member::ObjectMember;
 use crate::record::object_online::ObjectOnline;
 use crate::record::object_place::ObjectPlace;
@@ -55,6 +56,8 @@ pub struct ObjectRegistry {
   ammo: IdMap<ObjectAmmo>,
   items: IdMap<ObjectItem>,
   weapons: IdMap<ObjectWeapon>,
+  /// Magazine of the second attack built into a weapon, with rows only for those once loaded.
+  secondary_weapons: IdMap<ObjectWeapon>,
   boxes: IdMap<ObjectBox>,
   schedules: IdMap<ObjectSchedule>,
   groups: IdMap<ObjectGroup>,
@@ -276,6 +279,39 @@ impl ObjectRegistry {
     }
 
     self.weapons.insert(id, weapon);
+
+    true
+  }
+
+  /// Returns the table of the second attacks built into weapons.
+  pub fn get_secondary_weapons(&self) -> &IdMap<ObjectWeapon> {
+    &self.secondary_weapons
+  }
+
+  /// Returns what is in `magazine`, or `None` for one that nothing was ever loaded in.
+  pub fn get_magazine(&self, magazine: ObjectMagazine) -> Option<&ObjectWeapon> {
+    let ObjectMagazine { item, is_secondary } = magazine;
+
+    if is_secondary {
+      self.secondary_weapons.get(item)
+    } else {
+      self.weapons.get(item)
+    }
+  }
+
+  /// Sets what is in `magazine`; `false` when its item does not exist.
+  pub fn set_magazine(&mut self, magazine: ObjectMagazine, row: ObjectWeapon) -> bool {
+    let ObjectMagazine { item, is_secondary } = magazine;
+
+    if !is_secondary {
+      return self.set_weapon(item, row);
+    }
+
+    if !self.records.contains(item) {
+      return false;
+    }
+
+    self.secondary_weapons.insert(item, row);
 
     true
   }
@@ -1030,6 +1066,7 @@ impl ObjectRegistry {
       ammo,
       items,
       weapons,
+      secondary_weapons,
       boxes,
       schedules,
       groups,
@@ -1067,6 +1104,7 @@ impl ObjectRegistry {
     ammo.remove(id);
     items.remove(id);
     weapons.remove(id);
+    secondary_weapons.remove(id);
     boxes.remove(id);
     traders.remove(id);
     visuals.remove(id);

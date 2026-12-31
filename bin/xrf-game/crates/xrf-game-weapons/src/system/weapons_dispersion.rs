@@ -34,18 +34,17 @@ impl Weapons<'_> {
     let Some(hand) = self.hand.as_ref() else {
       return;
     };
-    let Some(config) = configs.get(&hand.entity) else {
+    let Some(config) = self.find_config(hand, context) else {
       return;
     };
     let condition: f32 = context
       .objects
       .get_items()
-      .get(hand.item)
+      .get(hand.get_source())
       .map_or(ObjectItem::NEW_CONDITION, |item| item.condition);
     let ammo: AmmoDefinition = context
       .objects
-      .get_weapons()
-      .get(hand.item)
+      .get_magazine(hand.get_magazine())
       .and_then(|row| config.get_loaded_ammo(row.ammo_type))
       .map(|entity| configs.get_ammo(entity).into_owned())
       .unwrap_or_default();
@@ -59,7 +58,7 @@ impl Weapons<'_> {
     );
     let [base]: [f32; 1] =
       context
-        .get_modifiers(hand.item)
+        .get_modifiers(hand)
         .get_current([WeaponAttribute::Dispersion], config, hand.is_aiming);
     let target: f32 = Self::get_weapon_dispersion(base, &config.ballistics, &ammo, condition) + holder;
     let now: u64 = self.now;

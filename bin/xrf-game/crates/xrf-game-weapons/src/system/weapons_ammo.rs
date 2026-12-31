@@ -1,25 +1,26 @@
 use xrf_game_objects::{EntityName, ObjectAmmo, ObjectId, ObjectRegistry, ObjectWeapon};
 
 use crate::config::weapon_config::WeaponConfig;
+use crate::inventory::holder_inventory::HolderInventory;
+use crate::state::weapon_hand::WeaponHand;
 use crate::system::holder_context::HolderContext;
 use crate::system::weapons::Weapons;
 
 impl Weapons<'_> {
-  /// Returns the magazine row of `weapon`, or an empty row for an object without one.
-  pub(crate) fn get_row(context: &HolderContext<'_>, weapon: ObjectId) -> ObjectWeapon {
+  /// Returns what is in the magazine of the weapon in `hand`, or an empty row for one that nothing was loaded in.
+  pub(crate) fn get_row(context: &HolderContext<'_>, hand: &WeaponHand) -> ObjectWeapon {
     context
       .objects
-      .get_weapons()
-      .get(weapon)
+      .get_magazine(hand.get_magazine())
       .copied()
       .unwrap_or(ObjectWeapon::NEW)
   }
 
-  /// Returns whether `weapon` loads without a box, as X-Ray's `CWeapon::unlimited_ammo`.
+  /// Returns whether the weapon in `hand` loads without a box, as X-Ray's `CWeapon::unlimited_ammo`.
   ///
   /// The holder must be alive with unlimited ammo in its trader row (`CAI_Stalker::unlimited_ammo`), and the loaded
   /// round must allow it (`can_be_unlimited`).
-  pub(crate) fn is_unlimited(&self, context: &HolderContext<'_>, config: &WeaponConfig, weapon: ObjectId) -> bool {
+  pub(crate) fn is_unlimited(&self, context: &HolderContext<'_>, config: &WeaponConfig, hand: &WeaponHand) -> bool {
     let is_holder_unlimited: bool = context
       .objects
       .get_traders()
@@ -29,7 +30,7 @@ impl Weapons<'_> {
 
     is_holder_unlimited
       && config
-        .get_loaded_ammo(Self::get_row(context, weapon).ammo_type)
+        .get_loaded_ammo(Self::get_row(context, hand).ammo_type)
         .is_some_and(|entity| self.share_configs().get_ammo(entity).can_be_unlimited)
   }
 
@@ -89,39 +90,63 @@ impl Weapons<'_> {
   /// Puts `rounds` of `entity` into the first box with room, then into new boxes in the holder's hands
   /// (`UnloadMagazine`, `SpawnAmmo`). An unlimited holder gets no new boxes.
   pub(crate) fn unload(&self, context: &mut HolderContext<'_>, entity: &EntityName, rounds: u16, is_unlimited: bool) {
-    let size: u16 = context.inventory.get_box_size(entity).unwrap_or(0);
+    let left: u16 = Self::fill_box(context.objects, context.inventory, context.holder, entity, rounds);
 
-    if size == 0 {
-      return;
+    if !is_unlimited {
+      Self::give_boxes(context.objects, context.inventory, context.holder, entity, left);
     }
+  }
 
+  /// Puts `rounds` of `entity` into the first box with room that `holder` has ready, and returns those left over.
+  pub(crate) fn fill_box(
+    objects: &mut ObjectRegistry,
+    inventory: &dyn HolderInventory,
+    holder: ObjectId,
+    entity: &EntityName,
+    rounds: u16,
+  ) -> u16 {
+    let size: u16 = inventory.get_box_size(entity).unwrap_or(0);
+    let Some((ammo, held)) = inventory
+      .list_ready(objects, holder)
+      .into_iter()
+      .filter(|item| Self::is_box_of(objects, *item, entity))
+      .filter_map(|ammo| Some((ammo, objects.get_ammo().get(ammo)?.rounds)))
+      .find(|(_, held)| *held < size)
+    else {
+      return rounds;
+    };
+    let added: u16 = rounds.min(size - held);
+
+    objects.set_ammo(ammo, ObjectAmmo { rounds: held + added });
+
+    rounds - added
+  }
+
+  /// Puts `rounds` of `entity` into new boxes in the hands of `holder`, and returns those that no box could be made
+  /// for.
+  pub(crate) fn give_boxes(
+    objects: &mut ObjectRegistry,
+    inventory: &mut dyn HolderInventory,
+    holder: ObjectId,
+    entity: &EntityName,
+    rounds: u16,
+  ) -> u16 {
+    let size: u16 = inventory.get_box_size(entity).unwrap_or(0);
     let mut left: u16 = rounds;
 
-    if let Some((ammo, held)) = context
-      .inventory
-      .list_ready(context.objects, context.holder)
-      .into_iter()
-      .filter(|item| Self::is_box_of(context.objects, *item, entity))
-      .filter_map(|ammo| Some((ammo, context.objects.get_ammo().get(ammo)?.rounds)))
-      .find(|(_, held)| *held < size)
-    {
-      let added: u16 = left.min(size - held);
-
-      context.objects.set_ammo(ammo, ObjectAmmo { rounds: held + added });
-      left -= added;
-    }
-
-    while left > 0 && !is_unlimited {
-      let Some(ammo) = context.inventory.give(context.objects, context.holder, entity) else {
+    while left > 0 && size > 0 {
+      let Some(ammo) = inventory.give(objects, holder, entity) else {
         log::warn!("Weapon unload could not make a box of '{entity}'");
 
-        return;
+        break;
       };
       let added: u16 = left.min(size);
 
-      context.objects.set_ammo(ammo, ObjectAmmo { rounds: added });
+      objects.set_ammo(ammo, ObjectAmmo { rounds: added });
       left -= added;
     }
+
+    left
   }
 
   /// Returns whether `item` is a box of ammo `entity` with rounds left.

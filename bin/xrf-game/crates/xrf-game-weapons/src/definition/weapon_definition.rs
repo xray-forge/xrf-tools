@@ -7,6 +7,7 @@ use crate::definition::weapon_bullet::WeaponBullet;
 use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
 use crate::definition::weapon_dispersion_definition::WeaponDispersionDefinition;
 use crate::definition::weapon_fire::WeaponFire;
+use crate::definition::weapon_fitted_secondary::WeaponFittedSecondary;
 use crate::definition::weapon_hud_kind::WeaponHudKind;
 use crate::definition::weapon_launch::WeaponLaunch;
 use crate::definition::weapon_misfire::WeaponMisfire;
@@ -44,8 +45,9 @@ pub struct WeaponDefinition {
   pub misfire: WeaponMisfire,
   /// Condition lost by the shots.
   pub wear: WeaponWear,
-  /// First-person look in the player's hands.
-  pub hud: DefinitionReference<WeaponHudKind>,
+  /// First-person look in the player's hands. Only a second attack needs none, and then has that of the weapon it is
+  /// an attack of.
+  pub hud: Option<DefinitionReference<WeaponHudKind>>,
   /// Vertical field of view of the hands and the weapon.
   #[field(default = 37.35, above = 0, below = 180, unit = "degrees")]
   pub hud_field_of_view: f32,
@@ -62,4 +64,10 @@ pub struct WeaponDefinition {
   pub is_suppressed: bool,
   /// Sounds of the weapon.
   pub sounds: WeaponSounds,
+  /// Second attack built into the weapon, which the player switches to, as a grenade launcher under its barrel. It
+  /// loads, fires and sounds by its own definition, is held and aimed as the weapon is, never jams, and stays in the
+  /// last of its fire modes.
+  pub secondary: Option<DefinitionReference<WeaponDefinitionKind>>,
+  /// Look and sounds of the weapon while an attachment gives it a second attack.
+  pub fitted_secondary: WeaponFittedSecondary,
 }

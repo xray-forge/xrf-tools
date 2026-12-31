@@ -9,6 +9,7 @@ use crate::config::weapon_configs::WeaponConfigs;
 use crate::definition::weapon_attachment_definition::WeaponAttachmentDefinition;
 use crate::definition::weapon_sight::WeaponSight;
 use crate::hooks::weapon_hooks::WeaponMisfireModifier;
+use crate::state::weapon_attack::WeaponAttack;
 use crate::state::weapon_dispersion::WeaponDispersion;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_holder::WeaponHolder;
@@ -31,7 +32,7 @@ pub struct Weapons<'a> {
   pub(crate) now: u64,
   pub(crate) tick: u64,
   pub(crate) hand: Option<WeaponHand>,
-  /// Fire mode and jam of each online firearm, kept once it was drawn.
+  /// Fire mode, jam and attack of each online firearm, kept once it was drawn.
   pub(crate) items: &'a mut Store<WeaponItem, Online>,
   /// Dispersion of the holder, which the crosshair shows and each shot uses.
   pub(crate) dispersion: WeaponDispersion,
@@ -137,7 +138,8 @@ impl<'a> Weapons<'a> {
     self.configs
   }
 
-  /// Returns the fire mode and jam of `weapon`. A new row starts unjammed in the last mode of its config.
+  /// Returns the fire mode, jam and attack of `weapon`, whose own attack is `config`. A new row starts unjammed in the
+  /// last mode.
   pub(crate) fn get_item_or_new(&mut self, weapon: ObjectId, config: &WeaponConfig) -> RowMut<'_, WeaponItem> {
     if !self.items.contains(weapon) {
       self.items.insert(
@@ -145,6 +147,7 @@ impl<'a> Weapons<'a> {
         WeaponItem {
           fire_mode: config.get_start_fire_mode(),
           is_misfired: false,
+          is_secondary: false,
         },
         self.tick,
       );
@@ -192,16 +195,11 @@ impl<'a> Weapons<'a> {
     config: &'c WeaponConfig,
     context: &HolderContext<'_>,
   ) -> Option<(Option<ObjectId>, &'c WeaponSight)> {
-    Self::find_sight(
-      self.configs,
-      config,
-      context.objects,
-      &context.inventory.list_fitted(context.objects, hand.item),
-    )
+    Self::find_sight(self.configs, config, context.objects, &context.list_acting(hand))
   }
 
   /// Lists what each of the `fitted` items does to its weapon, without those that do nothing.
-  fn list_attachments<'c>(
+  pub(crate) fn list_attachments<'c>(
     configs: &'c WeaponConfigs,
     objects: &ObjectRegistry,
     fitted: &[ObjectId],
@@ -213,9 +211,32 @@ impl<'a> Weapons<'a> {
     })
   }
 
-  /// Returns whether `weapon` is jammed.
-  pub(crate) fn is_misfired(&self, weapon: ObjectId) -> bool {
-    self.items.get(weapon).is_some_and(|item| item.is_misfired)
+  /// Returns whether the weapon in `hand` is jammed. Its second attack never is.
+  pub(crate) fn is_misfired(&self, hand: &WeaponHand) -> bool {
+    hand.attack == WeaponAttack::Primary && self.items.get(hand.item).is_some_and(|item| item.is_misfired)
+  }
+
+  /// Clears a jam of the weapon in `hand` and returns whether there was one.
+  pub(crate) fn clear_misfire(&mut self, hand: &WeaponHand) -> bool {
+    let is_misfired: bool = self.is_misfired(hand);
+
+    if is_misfired && let Some(mut item) = self.items.get_mut(hand.item, self.tick) {
+      item.is_misfired = false;
+    }
+
+    is_misfired
+  }
+
+  /// Returns the shots that a pull fires in the mode of the weapon in `hand`, -1 for automatic. A second attack stays
+  /// in the mode it starts in.
+  pub(crate) fn get_queue_size(&mut self, hand: &WeaponHand, config: &WeaponConfig) -> i8 {
+    let mode: u8 = if hand.attack == WeaponAttack::Primary {
+      self.get_item_or_new(hand.item, config).fire_mode
+    } else {
+      config.get_start_fire_mode()
+    };
+
+    config.get_queue_size(mode)
   }
 
   /// Returns the next random stream of `weapon` in `domain` this tick. Draws of one weapon never shift another's.

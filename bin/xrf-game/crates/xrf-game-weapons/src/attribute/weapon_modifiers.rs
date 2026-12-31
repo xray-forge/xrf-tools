@@ -20,7 +20,9 @@ pub struct WeaponModifiers<'a> {
   pub objects: &'a ObjectRegistry,
   /// Modifiers that worn items give. A weapon wears what is fitted in it.
   pub worn: &'a dyn AttributeSource,
-  pub weapon: ObjectId,
+  /// Item whose attachments act on the attack in use, as
+  /// [`WeaponHand::get_fitted_item`](crate::WeaponHand::get_fitted_item) returns it.
+  pub fitted_item: Option<ObjectId>,
   pub holder: ObjectId,
   /// Attribute row of the holder, which sums its timed effects.
   pub holder_row: Option<&'a CreatureAttributes>,
@@ -71,7 +73,7 @@ impl WeaponModifiers<'_> {
   fn read<R>(&self, read: impl FnOnce(AttributeValues<'_>) -> R) -> R {
     let gear: WeaponGear<'_> = WeaponGear {
       worn: self.worn,
-      weapon: self.weapon,
+      fitted_item: self.fitted_item,
     };
 
     read(AttributeSources::new(self.registry, &[&gear]).read(self.objects, self.holder, self.holder_row))
@@ -87,7 +89,7 @@ impl Debug for WeaponModifiers<'_> {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     formatter
       .debug_struct("WeaponModifiers")
-      .field("weapon", &self.weapon)
+      .field("fitted_item", &self.fitted_item)
       .field("holder", &self.holder)
       .finish_non_exhaustive()
   }

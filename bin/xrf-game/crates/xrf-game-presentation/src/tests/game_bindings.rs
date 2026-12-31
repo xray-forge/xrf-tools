@@ -203,6 +203,10 @@ fn reads_the_trigger_and_sights_both_ways_and_other_weapon_keys_on_their_press()
     weapon(WeaponCommand::NextAmmoType)
   );
   assert_eq!(
+    bindings.read(&key(25, true, false)),
+    weapon(WeaponCommand::SwitchAttack)
+  );
+  assert_eq!(
     bindings.read(&key(39, true, false)),
     weapon(WeaponCommand::FireMode { is_next: true })
   );

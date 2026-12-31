@@ -1,6 +1,6 @@
 use xrf_game_objects::EntityName;
 use xrf_game_state::{GameHandFrame, GameWeaponModel};
-use xrf_game_weapons::{ActiveSight, WeaponLaunch, WeaponMotionPlay, WeaponSight};
+use xrf_game_weapons::{ActiveSight, WeaponAttack, WeaponLaunch, WeaponMotionPlay, WeaponSight};
 
 use crate::read::weapon::game_weapon_attribute_reading::GameWeaponAttributeReading;
 
@@ -36,6 +36,7 @@ impl GameWeaponReport {
   pub(crate) fn describe(&self) -> Vec<String> {
     let GameHandFrame {
       hand,
+      config,
       appearance,
       now,
       dispersion,
@@ -63,9 +64,15 @@ impl GameWeaponReport {
 
     let mut lines: Vec<String> = [
       format!(
-        "{} (item {}) {}{}{}",
+        "{} (item {}{}) {}{}{}",
         hand.entity,
         hand.item.get_raw(),
+        match (hand.attack, &config.attachment) {
+          (WeaponAttack::Primary, _) => String::new(),
+          (WeaponAttack::BuiltIn, _) | (_, None) => String::from(", second attack"),
+          (WeaponAttack::Fitted(item), Some(attachment)) =>
+            format!(", second attack of {attachment}, item {}", item.get_raw()),
+        },
         hand.state.get_name(),
         if hand.is_aiming { ", aimed" } else { "" },
         if self.is_suppressed { ", suppressed" } else { "" }

@@ -99,6 +99,16 @@ sights or the scope built in:
 - `scope_zoom_factor`, an angle of view in X-Ray's units, becomes the magnification that it gives X-Ray's default view;
 - `scope_dynamic_zoom` becomes a `zoom` down to the least that X-Ray takes, in its three steps.
 
+A launcher that fits under a barrel (`grenade_launcher_status` of 2) gets a `[weapon_attachment.<section>]` whose
+`secondary` is a `[weapon.<section>]` of its own:
+
+- X-Ray keeps what it fires with on the gun, so the rounds (`grenade_class`), the flame, the rate, the recoil and the
+  sounds are those of the first gun that takes it, and the speed its own `grenade_vel`; a gun that differs is noted;
+- a gun whose launcher sounds differ writes them in `fitted_secondary.sounds`, and every gun that takes one names its
+  two huds in `fitted_secondary`;
+- one that is built in (1) is a `[weapon.<gun>_launcher]` that the gun names as its `secondary`;
+- the node `grenade` of the model shows only while the launcher is loaded.
+
 Not imported, and not noted: `scope_texture`, the picture that X-Ray lays over the whole view, `scope_nightvision` and
 `scope_alive_detector`.
 
@@ -141,6 +151,9 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
   weapon whose `.ogf` has no such motion gets `item_motion = idle`, which X-Ray plays then. Those of an empty weapon
   (`_empty`, a double barrel's `_0`) go in `empty_motions`, and those of the last round (`anm_shot_l`, a double
   barrel's `_1`) in `last_round_motions`. Noted: a model whose motions do not all read, which gets no `idle`.
+  - X-Ray keeps three looks of a gun with a launcher in one section, by the ending of the key. The import writes a hud
+    for each: `<section>`, `<section>_with_launcher` (`_w_gl`) and `<section>_launcher` (`_g`, with the
+    `gl_hud_offset_*` and the second fire point). A gun that always has its launcher gets no bare one.
 - `[ammo.<section>]` in `weapons/ammo.ltx`: the effect of each ammo section's round on a shot, whose bullets deal
   `bullet` damage. A round with a `fake_grenade_name`, or one that a launcher with a `rocket_class` takes, launches that
   projectile instead.

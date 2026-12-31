@@ -26,6 +26,8 @@ pub enum WeaponEventKind {
   },
   /// Fire mode switched (`sndSwitchMode`).
   SwitchMode,
+  /// Second attack taken up, or the weapon's own again (`sndSwitch`).
+  SwitchAttack,
   /// Weapon that loads one round at a time opened, cartridge added or action closed (`sndOpen`, `sndAddCartridge`,
   /// `sndClose`).
   Open,

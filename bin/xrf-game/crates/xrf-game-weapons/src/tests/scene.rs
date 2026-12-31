@@ -6,7 +6,10 @@ use xrf_game_attributes::{AttributeRegistry, CreatureAttributes};
 use xrf_game_contract::{ProjectileLaunch, Shot, SoundCue, SoundKind, SoundReference, ViewState, WeaponCommand};
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{EntityName, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
+use xrf_game_objects::{
+  EntityName, ObjectCreature, ObjectId, ObjectItem, ObjectLifecycle, ObjectRecord, ObjectRegistry, ObjectSwitching,
+  ObjectWeapon,
+};
 use xrf_game_world::{Online, RandomStreams, Store};
 
 use crate::attribute::weapon_attribute::WeaponAttribute;
@@ -22,7 +25,7 @@ use crate::state::weapon_stores::WeaponStores;
 use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons::Weapons;
 use crate::system::weapons_context::WeaponsContext;
-use crate::tests::fixtures::{AP, BUCK, FMJ, LAUNCHER, PUMP, RIFLE, SHOTGUN, configs};
+use crate::tests::fixtures::{AP, BUCK, FMJ, GROZA, LAUNCHER, PUMP, RIFLE, ROUND, SHOTGUN, configs};
 use crate::tests::scene_inventory::SceneInventory;
 
 pub(crate) struct Scene {
@@ -62,6 +65,7 @@ impl Scene {
 
     // The actor must be online so that the items it is given come online with it.
     objects.bring_online(player, 0);
+    objects.set_creature(player, ObjectCreature { health: 1.0 });
     stores.holders.insert(player, WeaponHolder::default(), 0);
     views.insert(player, ViewState::default(), 0);
 
@@ -76,6 +80,7 @@ impl Scene {
         (EntityName::new(FMJ), 30),
         (EntityName::new(AP), 30),
         (EntityName::new(BUCK), 10),
+        (EntityName::new(ROUND), 5),
       ])),
       random: RandomStreams::new(7),
       hooks: WeaponHooks::default(),
@@ -117,7 +122,7 @@ impl Scene {
     }
 
     assert!(
-      [RIFLE, PUMP, SHOTGUN, LAUNCHER].contains(&entity),
+      [RIFLE, PUMP, SHOTGUN, LAUNCHER, GROZA].contains(&entity),
       "the scene gives no '{entity}'"
     );
 
@@ -205,6 +210,20 @@ impl Scene {
         yaw: after.yaw - before.yaw,
       });
     }
+  }
+
+  /// Settles what changed holder since the last call, as the game does at the end of a tick.
+  pub(crate) fn settle_transfers(&mut self) {
+    let lifecycle: ObjectLifecycle = self.objects.take_lifecycle();
+
+    Weapons::settle_transfers(
+      &self.configs,
+      &mut self.stores.items,
+      &mut self.objects,
+      &mut self.inventory,
+      &lifecycle,
+      self.time.tick,
+    );
   }
 
   pub(crate) fn get_holder(&self, holder: ObjectId) -> &WeaponHolder {

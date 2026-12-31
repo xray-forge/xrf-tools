@@ -55,10 +55,10 @@ impl ItemDefinitions {
         .collect(),
       bare_appearances: items
         .iter()
-        .filter(|(_, item)| !item.hidden_nodes.is_empty() || !item.loaded_nodes.is_empty() || !item.mounts.is_empty())
+        .filter(|(_, item)| item.has_changing_look())
         .map(|(entity, item)| {
           let appearance: ItemAppearance = ItemAppearance {
-            hidden_nodes: item.list_hidden_nodes(false, |_| false),
+            hidden_nodes: item.list_unfitted_hidden_nodes(false),
             attachments: Vec::new(),
           };
 

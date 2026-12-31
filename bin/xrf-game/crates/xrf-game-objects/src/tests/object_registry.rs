@@ -12,6 +12,7 @@ use crate::record::object_box::ObjectBox;
 use crate::record::object_character::ObjectCharacter;
 use crate::record::object_creature::ObjectCreature;
 use crate::record::object_item::ObjectItem;
+use crate::record::object_magazine::ObjectMagazine;
 use crate::record::object_place::ObjectPlace;
 use crate::record::object_record::ObjectRecord;
 use crate::record::object_schedule::ObjectSchedule;
@@ -520,6 +521,10 @@ fn creates_objects_past_every_id_handed_out() {
 #[test]
 fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on() {
   let mut registry: ObjectRegistry = registry_of(4);
+  let secondary: ObjectMagazine = ObjectMagazine {
+    item: id(1),
+    is_secondary: true,
+  };
 
   registry.set_parent(id(1), Some(id(0)));
   registry.set_creature(id(1), ObjectCreature { health: 1.0 });
@@ -531,6 +536,7 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
       ammo_type: 1,
     },
   );
+  registry.set_magazine(secondary, ObjectWeapon::NEW);
   registry.set_box(id(0), ObjectBox::default());
   registry.join_group(id(3), id(0));
   registry.bring_online(id(3), 0);
@@ -546,6 +552,8 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
   assert!(registry.get_creatures().is_empty());
   assert!(registry.get_items().is_empty());
   assert!(registry.get_weapons().is_empty());
+  assert_eq!(registry.get_magazine(secondary), None);
+  assert!(!registry.set_magazine(secondary, ObjectWeapon::NEW), "its item is gone");
   assert!(registry.get_boxes().is_empty());
   assert!(registry.get_group_members(id(3)).is_empty());
   assert!(registry.get_members().is_empty());

@@ -17,6 +17,7 @@ use crate::record::object_character::ObjectCharacter;
 use crate::record::object_creature::ObjectCreature;
 use crate::record::object_group::ObjectGroup;
 use crate::record::object_item::ObjectItem;
+use crate::record::object_magazine::ObjectMagazine;
 use crate::record::object_member::ObjectMember;
 use crate::record::object_online::ObjectOnline;
 use crate::record::object_place::ObjectPlace;
@@ -293,6 +294,18 @@ fn moves_with_each_table_of_the_registry() {
       DigestChange::new("weapons", |registry| {
         registry.set_weapon(
           ObjectId::of_index(1),
+          ObjectWeapon {
+            rounds: 0,
+            ammo_type: 0,
+          },
+        );
+      }),
+      DigestChange::new("secondary_weapons", |registry| {
+        registry.set_magazine(
+          ObjectMagazine {
+            item: ObjectId::of_index(1),
+            is_secondary: true,
+          },
           ObjectWeapon {
             rounds: 0,
             ammo_type: 0,

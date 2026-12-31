@@ -5,7 +5,7 @@ use xrf_game_objects::{EntityName, ObjectId};
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameHandFrame, GameWeaponModel};
 use xrf_game_weapons::{
-  ActiveSight, WeaponAction, WeaponLaunch, WeaponMotionPlay, WeaponSight, WeaponSightZoom, WeaponState,
+  ActiveSight, WeaponAction, WeaponAttack, WeaponLaunch, WeaponMotionPlay, WeaponSight, WeaponSightZoom, WeaponState,
 };
 
 use crate::read::inspect::game_inspect_modifier::GameInspectModifier;
@@ -99,6 +99,34 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
       "weapon_impulse 100.000",
       "recoil 0.50 degrees up, -0.25 aside"
     ]
+  );
+}
+
+#[test]
+fn says_the_second_attack_that_the_firearm_is_in() {
+  let mut hand: GameHandFrame = fixture_states::drawn_rifle();
+  let describe = |hand: &GameHandFrame| -> String {
+    GameWeaponReport {
+      hand: hand.clone(),
+      weapon: fixture_states::loaded_rifle(None),
+      recoil: (0.0, 0.0),
+      launch: None,
+      is_suppressed: false,
+      sight_entity: None,
+      attributes: Vec::new(),
+    }
+    .describe()
+    .swap_remove(0)
+  };
+
+  hand.hand.attack = WeaponAttack::BuiltIn;
+  assert_eq!(describe(&hand), "wpn_ak74 (item 7, second attack) showing");
+
+  hand.hand.attack = WeaponAttack::Fitted(ObjectId::of_index(8));
+  hand.config.attachment = Some(EntityName::new("launcher"));
+  assert_eq!(
+    describe(&hand),
+    "wpn_ak74 (item 7, second attack of launcher, item 8) showing"
   );
 }
 

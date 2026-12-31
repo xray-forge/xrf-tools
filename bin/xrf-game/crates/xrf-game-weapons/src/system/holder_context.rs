@@ -6,6 +6,7 @@ use xrf_game_world::{RandomStreams, RowMut};
 use crate::attribute::weapon_modifiers::WeaponModifiers;
 use crate::event::weapon_event::WeaponEvent;
 use crate::inventory::holder_inventory::HolderInventory;
+use crate::state::weapon_hand::WeaponHand;
 use crate::system::weapon_shooter::WeaponShooter;
 
 /// Data that a step of one holder reads and writes besides the holder's own state.
@@ -26,13 +27,21 @@ pub(crate) struct HolderContext<'a> {
 }
 
 impl HolderContext<'_> {
-  /// Returns what modifies `weapon` in the holder's hands now.
-  pub(crate) fn get_modifiers(&self, weapon: ObjectId) -> WeaponModifiers<'_> {
+  /// Lists the attachments that act on the attack of the weapon in `hand`.
+  pub(crate) fn list_acting(&self, hand: &WeaponHand) -> Vec<ObjectId> {
+    hand
+      .get_fitted_item()
+      .map(|item| self.inventory.list_fitted(self.objects, item))
+      .unwrap_or_default()
+  }
+
+  /// Returns what modifies the attack of the weapon in `hand` now.
+  pub(crate) fn get_modifiers(&self, hand: &WeaponHand) -> WeaponModifiers<'_> {
     WeaponModifiers {
       registry: self.attributes,
       objects: self.objects,
       worn: self.inventory,
-      weapon,
+      fitted_item: hand.get_fitted_item(),
       holder: self.holder,
       holder_row: self.attribute_row,
     }

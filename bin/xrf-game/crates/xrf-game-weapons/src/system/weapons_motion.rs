@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::ObjectRegistry;
 
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
@@ -26,7 +26,7 @@ impl Weapons<'_> {
     config: &WeaponConfig,
     context: &mut HolderContext<'_>,
   ) {
-    let rounds: u16 = Self::get_rounds(context.objects, hand.item);
+    let rounds: u16 = Self::get_rounds(context.objects, hand);
 
     self.play(hand, &[action], rounds, state, config, context);
   }
@@ -46,7 +46,7 @@ impl Weapons<'_> {
     context: &mut HolderContext<'_>,
   ) {
     let configs: &WeaponConfigs = self.share_configs();
-    let Some(hud) = configs.get_hud(&config.hud) else {
+    let Some(hud) = configs.find_hud(config) else {
       return;
     };
     let Some((action, rounds)) = hud.motions.find(actions, rounds) else {
@@ -91,19 +91,17 @@ impl Weapons<'_> {
     action: WeaponAction,
     objects: &ObjectRegistry,
   ) -> bool {
-    self.get_configs().get_hud(&config.hud).is_some_and(|hud| {
-      hud
-        .motions
-        .find(&[action], Self::get_rounds(objects, hand.item))
-        .is_some()
-    })
+    self
+      .get_configs()
+      .find_hud(config)
+      .is_some_and(|hud| hud.motions.find(&[action], Self::get_rounds(objects, hand)).is_some())
   }
 
   /// Returns whether the motion of a shot plays out before the weapon idles (`rpm_anim_fix`).
   pub(crate) fn is_full_shot_motion(&self, config: &WeaponConfig) -> bool {
     self
       .get_configs()
-      .get_hud(&config.hud)
+      .find_hud(config)
       .is_none_or(|hud: &WeaponHudConfig| hud.is_full_shot_motion)
   }
 
@@ -153,7 +151,7 @@ impl Weapons<'_> {
 
   /// Plays the motion of a shot before its round leaves, which it counts as loaded (`PlayAnimShoot`).
   pub(crate) fn play_shot(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
-    let rounds: u16 = Self::get_rounds(context.objects, hand.item);
+    let rounds: u16 = Self::get_rounds(context.objects, hand);
     let actions: &[WeaponAction] = if hand.is_aiming {
       &[WeaponAction::ShotAimed, WeaponAction::Shot]
     } else {
@@ -173,8 +171,8 @@ impl Weapons<'_> {
     config: &WeaponConfig,
     context: &mut HolderContext<'_>,
   ) -> bool {
-    let ammo_type: u8 = Self::get_ammo_type(context.objects, hand.item);
-    let rounds: u16 = Self::get_rounds(context.objects, hand.item);
+    let ammo_type: u8 = Self::get_ammo_type(context.objects, hand);
+    let rounds: u16 = Self::get_rounds(context.objects, hand);
 
     self.has_motion(hand, config, WeaponAction::ReloadOne, context.objects)
       && hand.next_ammo_type.is_none_or(|next| next == ammo_type)
@@ -191,9 +189,9 @@ impl Weapons<'_> {
     config: &WeaponConfig,
     context: &mut HolderContext<'_>,
   ) {
-    let rounds: u16 = Self::get_rounds(context.objects, hand.item);
+    let rounds: u16 = Self::get_rounds(context.objects, hand);
     let action: WeaponAction = if rounds != 0
-      && self.is_misfired(hand.item)
+      && self.is_misfired(hand)
       && self.has_motion(hand, config, WeaponAction::ReloadJammed, context.objects)
     {
       hand.is_clearing_jam = true;
@@ -223,19 +221,19 @@ impl Weapons<'_> {
     context.events.push(WeaponEvent {
       weapon: hand.item,
       owner: context.holder,
-      entity: hand.entity.clone(),
+      config: self.get_hand_key(hand, context),
       kind,
     });
   }
 
-  /// Returns the rounds in the magazine of `weapon`.
-  pub(crate) fn get_rounds(objects: &ObjectRegistry, weapon: ObjectId) -> u16 {
-    objects.get_weapons().get(weapon).map_or(0, |row| row.rounds)
+  /// Returns the rounds in the magazine of the weapon in `hand`.
+  pub(crate) fn get_rounds(objects: &ObjectRegistry, hand: &WeaponHand) -> u16 {
+    objects.get_magazine(hand.get_magazine()).map_or(0, |row| row.rounds)
   }
 
-  /// Returns the loaded ammo type of `weapon`.
-  pub(crate) fn get_ammo_type(objects: &ObjectRegistry, weapon: ObjectId) -> u8 {
-    objects.get_weapons().get(weapon).map_or(0, |row| row.ammo_type)
+  /// Returns the loaded ammo type of the weapon in `hand`.
+  pub(crate) fn get_ammo_type(objects: &ObjectRegistry, hand: &WeaponHand) -> u8 {
+    objects.get_magazine(hand.get_magazine()).map_or(0, |row| row.ammo_type)
   }
 
   /// Returns the millisecond at which a reload motion fills the magazine.

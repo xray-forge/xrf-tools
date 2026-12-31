@@ -38,6 +38,10 @@ pub(crate) const PUMP: &str = "wpn_spas12";
 pub(crate) const LAUNCHER: &str = "wpn_rg6";
 pub(crate) const ROUND: &str = "ammo_vog";
 pub(crate) const GRENADE: &str = "vog";
+/// Rifle with a second attack built in, which launches [`GRENADE`].
+pub(crate) const GROZA: &str = "wpn_groza";
+/// Attachment that gives the rifle a second attack, which launches [`GRENADE`].
+pub(crate) const UNDERBARREL: &str = "underbarrel";
 pub(crate) const RIFLE_HUD: &str = "wpn_ak74_hud";
 /// Attachment that suppresses the shots.
 pub(crate) const SUPPRESSOR: &str = "suppressor";
@@ -119,6 +123,10 @@ sounds.empty_click = generic_empty
 sounds.reload = ak74_reload
 sounds.reload_empty = ak74_reload_empty
 sounds.player.first_shot = ak74_first
+sounds.switch_attack = generic_draw
+fitted_secondary.hud = wpn_ak74_hud_fitted
+fitted_secondary.secondary_hud = wpn_ak74_hud_secondary
+fitted_secondary.sounds.reload = ak74_reload_empty
 
 [weapon.wpn_toz34]
 ammo = ammo_12x70_buck
@@ -187,6 +195,70 @@ misfire.end_probability = 0.1
 wear.first_shot = 0.002
 hud = wpn_spas12_hud
 
+[weapon.wpn_groza]
+ammo = ammo_5_45x39_fmj
+magazine_size = 20
+fire.rate = 600
+fire.modes = automatic
+bullet.speed = 900
+bullet.distance = 600
+bullet.hit_power = 0.6
+bullet.impulse = 120
+dispersion.base = 0.5
+recoil.relax_speed = 10
+recoil.dispersion = 0.5
+recoil.max_vertical = 2
+recoil.max_horizontal = 50
+recoil.step_horizontal = 1
+misfire.start_condition = 0.7
+misfire.end_probability = 0.2
+wear.first_shot = 0.001
+hud = wpn_ak74_hud
+hud_field_of_view = 50
+aim.hands_time = 0.3
+sight.magnification = 1.2
+secondary = underbarrel_built_in
+
+[weapon.underbarrel]
+ammo = ammo_vog
+magazine_size = 1
+fire.rate = 60
+fire.modes = single
+launch.speed = 77
+launch.is_drop_compensated = true
+reload.is_automatic = true
+dispersion.base = 1
+recoil.relax_speed = 0
+recoil.dispersion = 0
+recoil.max_vertical = 0
+recoil.max_horizontal = 0
+recoil.step_horizontal = 0
+misfire.start_condition = 1
+misfire.end_probability = 1
+wear.first_shot = 0.01
+sounds.shot = ak74_shot
+sounds.reload = ak74_reload
+
+[weapon.underbarrel_built_in]
+ammo = ammo_vog
+magazine_size = 1
+fire.rate = 60
+fire.modes = single
+launch.speed = 76
+dispersion.base = 1
+recoil.relax_speed = 0
+recoil.dispersion = 0
+recoil.max_vertical = 0
+recoil.max_horizontal = 0
+recoil.step_horizontal = 0
+misfire.start_condition = 1
+misfire.end_probability = 0
+wear.first_shot = 0
+sight.magnification = 2
+
+[weapon_attachment.underbarrel]
+secondary = underbarrel
+
 [weapon_attachment.suppressor]
 is_suppressing = true
 
@@ -213,6 +285,23 @@ motions.reload.early_end = 0.1
 motions.shot.motion = hand_shoot
 motions.draw.motion = hand_draw
 motions.holster.motion = hand_hide
+
+[weapon_hud.wpn_ak74_hud_fitted]
+visual = dynamics\\weapons\\wpn_ak74\\wpn_ak74_hud
+motions.idle.motion = hand_idle_doun
+motions.draw.motion = hand_draw
+motions.holster.motion = hand_hide
+motions.reload.motion = hand_reload
+motions.shot.motion = hand_shoot
+
+[weapon_hud.wpn_ak74_hud_secondary]
+visual = dynamics\\weapons\\wpn_ak74\\wpn_ak74_hud
+motions.idle.motion = hand_idle
+motions.draw.motion = hand_draw
+motions.holster.motion = hand_hide
+motions.reload.motion = hand_reload2
+motions.shot.motion = hand_shoot
+motions.switch_attack.motion = hand_close
 
 [weapon_hud.wpn_toz34_hud]
 visual = dynamics\\weapons\\wpn_bm16\\wpn_bm16_hud
@@ -290,8 +379,13 @@ pub(crate) fn motion(length: f32, is_stopped_at_end: bool) -> HandsMotion {
 }
 
 pub(crate) fn configs() -> WeaponConfigs {
+  configs_of(DEFINITIONS)
+}
+
+/// Creates the configs of `definitions`, [`DEFINITIONS`] or a variant of them.
+pub(crate) fn configs_of(definitions: &str) -> WeaponConfigs {
   let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
-  let (definitions, issues) = read_definitions(DEFINITIONS);
+  let (definitions, issues) = read_definitions(definitions);
 
   assert!(issues.is_empty(), "{issues:?}");
 
@@ -318,7 +412,8 @@ pub(crate) fn read_definitions(definitions: &str) -> (WeaponDefinitions, Vec<Str
   .with_others(sound_names(&SOUNDS));
   let weapons: WeaponDefinitions = WeaponDefinitions::read(
     &mut loader,
-    &refer_to_all(definitions),
+    // No entity is a second attack.
+    &refer_to_all(&definitions.replace("[weapon.underbarrel", "[")),
     &refer_to_all(definitions),
     &refer_to_all(definitions),
     |entity| *entity == EntityName::new(GRENADE),
@@ -341,6 +436,7 @@ fn list_entities() -> String {
     "ammo_5_45x39_fmj",
     "ammo_5_45x39_ap",
     "ammo_12x70_buck",
+    GROZA,
     ROUND,
     GRENADE,
   ]

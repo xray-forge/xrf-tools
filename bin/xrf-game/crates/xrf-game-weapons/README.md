@@ -145,6 +145,50 @@ projectile = wpn_fake_missile
   projectile never flies.
 - An item's [`loaded_nodes`](../xrf-game-inventory/README.md#attachments) show a rocket in the tube.
 
+## Second attacks
+
+A weapon may have a second attack that the player switches to and back, as a grenade launcher under its barrel. It is a
+`[weapon.<name>]` of its own, with its own rounds, fire, reload and sounds, and either the weapon has it built in or an
+attachment brings it:
+
+```ini
+[weapon.wpn_groza]
+secondary = wpn_groza_launcher
+
+[weapon_attachment.grenade_launcher]
+secondary = grenade_launcher
+
+[weapon.grenade_launcher]
+ammo = ammo_vog-25
+magazine_size = 1
+reload.is_automatic = true
+launch.speed = 77
+
+[weapon.wpn_ak74]
+fitted_secondary.hud = wpn_ak74_hud_with_launcher
+fitted_secondary.secondary_hud = wpn_ak74_hud_launcher
+fitted_secondary.sounds.reload = weapons.ak74.launcher_reload
+```
+
+- A weapon has one second attack at a time. That of the first attachment to have one comes before a built-in one.
+- The magazine of a fitted one is the attachment's own row in the registry. That of a built-in one is a row of the
+  weapon beside its own (`ObjectMagazine`).
+- An attachment that comes off a weapon is unloaded, whether it is moved, dropped or replaced: its rounds go to the
+  boxes of who has it, else of who had it (`Weapons::settle_transfers`), and stay in it only where neither lives.
+- A weapon is drawn again in the attack it was last in, and in its own once it has changed hands.
+- The weapon that has it is held and aimed the same in both attacks: `aim` and `hud_field_of_view` of a second attack
+  are not used. It is aimed by its own `sight`, else by the weapon's own, never through a fitted scope.
+- It wears by its own `wear`: the attachment that brings it, or the weapon it is built into. It never jams, and a jam of
+  the weapon waits until the player is back at the weapon's own attack. It stays in the last of its fire modes.
+- What is fitted to the weapon does not act on it: a silencer on the barrel suppresses no grenade.
+- `fitted_secondary` says how the hands hold and load the weapon with an attachment that has a second attack, since
+  that differs by weapon. What it leaves out is the weapon's own `hud`, and the attachment's own sound.
+- `motions.switch_attack` of the hud and `sounds.switch_attack` belong to the attack that is switched **to**. Without
+  the motion it is switched at once.
+- `reload.is_automatic` reloads an empty weapon after its shot, and at a pull of the trigger.
+- A second attack needs no `hud` unless it is built in and looks different. One with a `secondary` of its own fails to
+  load.
+
 ## Attachments
 
 An item changes the weapon it is fitted in by two things, and neither names a sort of weapon or a slot:
@@ -180,7 +224,7 @@ weapon_attachment = suppressor
   attribute with the items that change it.
 - **Anything else** an attachment does is a field of its `[weapon_attachment.<name>]`. `is_suppressing` gives the shots
   the weapon's suppressed sounds and muzzle effects, and creatures hear that sound as far as it carries. `sight` is
-  that of a scope.
+  that of a scope, and `secondary` is a [second attack](#second-attacks).
 
 ## Sights
 
@@ -202,7 +246,8 @@ sight.zoom.steps = 3
 ## Configs
 
 `WeaponConfigs` is made once a game from these definitions, and from the dispersion in `[actor]` of the tree's configs.
-It holds angles in radians and rates in seconds a shot.
+It holds angles in radians and rates in seconds a shot. A `WeaponConfigKey` names one attack of a weapon with what is
+fitted in it, and `WeaponConfigs::find` returns its values, made beforehand for each attachment with a second attack.
 
 HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 
@@ -223,6 +268,9 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
   presentation's.
 - **Commands** (`WeaponCommand`) apply per holder in the order given. A command the weapon cannot follow at that moment
   is ignored, as X-Ray ignores a key, and so is one for a creature that is no holder.
+- **Attack:** the hand keeps which `WeaponAttack` the trigger fires. Only an idle weapon is switched, which lowers it
+  from the sights, and it is drawn again in the attack it was last in. Taking off the attachment of the attack in use
+  puts the weapon back to its own.
 - **Firing** runs at the configured rate, or at the burst rate within a burst. A shot wears the weapon by the round's
   `wear_factor` and may misfire by its condition. A jammed weapon clicks until a reload clears it.
 - **Shots:** each round leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) from the holder's eye.
@@ -250,9 +298,8 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
 
 ## Not modelled
 
-Knives, grenades and the second attack of an under-barrel launcher; what a scope changes of the view; sound delays and
-exclusive stops. Bullets and hits belong to [xrf-game-ballistics](../xrf-game-ballistics/README.md) and
-[xrf-game-health](../xrf-game-health/README.md).
+Knives and grenades; what a scope changes of the view; sound delays and exclusive stops. Bullets and hits belong to
+[xrf-game-ballistics](../xrf-game-ballistics/README.md) and [xrf-game-health](../xrf-game-health/README.md).
 
 ## Checks
 

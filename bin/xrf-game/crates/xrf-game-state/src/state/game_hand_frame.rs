@@ -1,13 +1,15 @@
 use std::sync::Arc;
 
 use xrf_game_inventory::ItemAppearance;
-use xrf_game_weapons::{ActiveSight, WeaponHand};
+use xrf_game_weapons::{ActiveSight, WeaponConfigKey, WeaponHand};
 
 /// Player's drawn firearm in a frame: its state and motion for the first-person hands, and its dispersion for the
 /// crosshair. The rounds are in the subscribed `GameWeaponModel`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameHandFrame {
   pub hand: WeaponHand,
+  /// Attack that the firearm is in, which names its hud and its muzzle's effects.
+  pub config: WeaponConfigKey,
   /// What the firearm's model shows by what is fitted to it, in the first person too; `None` for one that always looks
   /// the same.
   pub appearance: Option<Arc<ItemAppearance>>,

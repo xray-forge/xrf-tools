@@ -1,9 +1,9 @@
 use xrf_game_contract::WeaponCommand;
 
 use crate::config::weapon_config::WeaponConfig;
-use crate::config::weapon_configs::WeaponConfigs;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hud::weapon_action::WeaponAction;
+use crate::state::weapon_attack::WeaponAttack;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
 use crate::state::weapon_state::WeaponState;
@@ -15,8 +15,7 @@ impl Weapons<'_> {
   /// Applies `command`, as X-Ray's `CWeapon::Action` and its subclasses. A busy weapon ignores the trigger, reload and
   /// fire mode, but the trigger still stops a reload by single cartridges.
   pub(crate) fn act_on(&mut self, hand: &mut WeaponHand, command: WeaponCommand, context: &mut HolderContext<'_>) {
-    let configs: &WeaponConfigs = self.share_configs();
-    let Some(config) = configs.get(&hand.entity) else {
+    let Some(config) = self.find_config(hand, context) else {
       return;
     };
 
@@ -44,8 +43,8 @@ impl Weapons<'_> {
         }
       }
       WeaponCommand::Reload if !hand.is_pending => {
-        let rounds: u16 = Self::get_rounds(context.objects, hand.item);
-        let is_misfired: bool = self.is_misfired(hand.item);
+        let rounds: u16 = Self::get_rounds(context.objects, hand);
+        let is_misfired: bool = self.is_misfired(hand);
 
         if rounds < config.magazine_size || is_misfired {
           self.reload(hand, config, context);
@@ -56,21 +55,21 @@ impl Weapons<'_> {
         self.switch_fire_mode(hand, config, context);
       }
       WeaponCommand::NextAmmoType if !hand.is_pending => self.switch_ammo_type(hand, config, context),
+      WeaponCommand::SwitchAttack if !hand.is_pending => self.switch_attack(hand, config, context),
       WeaponCommand::Reload
       | WeaponCommand::FireMode { .. }
       | WeaponCommand::NextAmmoType
+      | WeaponCommand::SwitchAttack
       | WeaponCommand::Zoom { .. } => {}
     }
   }
 
   /// Applies a trigger press to a free weapon (`CWeapon::Action`, `CWeaponMagazined::FireStart`).
   ///
-  /// A jammed weapon clicks, and an empty one clicks while idle. A loaded one fires unless it is being drawn, put away
-  /// or reloaded.
+  /// A jammed weapon clicks, and an empty one clicks while idle, or reloads where it does by itself. A loaded one
+  /// fires unless it is being drawn, put away or reloaded.
   fn press_trigger(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
-    let is_misfired: bool = self.get_item_or_new(hand.item, config).is_misfired;
-
-    if is_misfired {
+    if self.is_misfired(hand) {
       self.emit(hand, WeaponEventKind::EmptyClick { is_misfired: true }, context);
 
       if hand.motion.is_none() || !self.is_full_shot_motion(config) {
@@ -80,7 +79,11 @@ impl Weapons<'_> {
       return;
     }
 
-    if Self::get_rounds(context.objects, hand.item) == 0 {
+    if Self::get_rounds(context.objects, hand) == 0 {
+      if config.is_reload_automatic && hand.state == WeaponState::Idle {
+        self.reload(hand, config, context);
+      }
+
       if hand.state != WeaponState::Reload {
         self.on_magazine_empty(hand, context);
       }
@@ -104,7 +107,7 @@ impl Weapons<'_> {
   /// Emits the click of an empty weapon while it is idle (`OnMagazineEmpty`).
   pub(crate) fn on_magazine_empty(&mut self, hand: &WeaponHand, context: &mut HolderContext<'_>) {
     if hand.state == WeaponState::Idle {
-      let is_misfired: bool = self.is_misfired(hand.item);
+      let is_misfired: bool = self.is_misfired(hand);
 
       self.emit(hand, WeaponEventKind::EmptyClick { is_misfired }, context);
     }
@@ -151,10 +154,10 @@ impl Weapons<'_> {
     }
   }
 
-  /// Switches the fire mode of an idle weapon with several modes, at the end of the switch motion or at once without
-  /// one (`PlayAnimFireModeSwitch`).
+  /// Switches the fire mode of an idle weapon with several modes in its own attack, at the end of the switch motion or
+  /// at once without one (`PlayAnimFireModeSwitch`).
   fn switch_fire_mode(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
-    if config.fire_modes.len() <= 1 || hand.state != WeaponState::Idle {
+    if config.fire_modes.len() <= 1 || hand.state != WeaponState::Idle || hand.attack != WeaponAttack::Primary {
       return;
     }
 

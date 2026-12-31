@@ -3,6 +3,7 @@ use xrf_collections::BTreeMap;
 
 use crate::hud::hud_motion::HudMotion;
 use crate::hud::weapon_action::WeaponAction;
+use crate::state::weapon_motion_play::WeaponMotionPlay;
 
 /// Motion variants of a hud by action, resolved against the hands. A play draws one of them.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -43,6 +44,14 @@ impl HudMotions {
       .get_motions(rounds)
       .and_then(|motions| motions.get(&action))
       .map_or(&[], Vec::as_slice)
+  }
+
+  /// Returns whether the hud still has what `play` plays, which was picked from this hud or another one.
+  pub(crate) fn has_play(&self, play: &WeaponMotionPlay) -> bool {
+    self
+      .get_motions(play.rounds)
+      .and_then(|motions| motions.get(&play.action))
+      .is_some_and(|variants| variants.is_empty() || usize::from(play.variant) < variants.len())
   }
 
   fn get_motions(&self, rounds: Option<u16>) -> Option<&BTreeMap<WeaponAction, Vec<HudMotion>>> {

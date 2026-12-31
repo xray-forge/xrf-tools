@@ -5,6 +5,7 @@ pub(crate) mod object_character;
 pub(crate) mod object_creature;
 pub(crate) mod object_group;
 pub(crate) mod object_item;
+pub(crate) mod object_magazine;
 pub(crate) mod object_member;
 pub(crate) mod object_online;
 pub(crate) mod object_place;

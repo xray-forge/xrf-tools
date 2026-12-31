@@ -1,6 +1,9 @@
 //! Launchers, the rounds they take and the projectiles those launch.
 
+use std::sync::Arc;
+
 use xrf_game_config::ConfigFile;
+use xrf_ltx::{Ltx, LtxResolution};
 
 use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
@@ -241,5 +244,203 @@ fn a_launcher_has_a_launch_in_place_of_bullets_and_a_rocket_launcher_a_rocket_in
     }),
     "{:?}",
     import.notes
+  );
+}
+
+/// A gun that takes a launcher, another with other sounds that takes it too, and one with a launcher built in.
+const UNDERBARREL: &str = "\
+[wpn_ak74]
+class = WP_AK74
+hud = wpn_ak74_hud
+ammo_class = ammo_5.45x39_fmj
+ammo_mag_size = 30
+fire_modes = 1, -1
+rpm = 600
+hit_power = 0.5
+grenade_class = ammo_vog-25
+grenade_flame_particles = weapons\\grenade_flame
+grenade_launcher_status = 2
+grenade_launcher_name = wpn_addon_grenade_launcher
+grenade_launcher_x = 1
+grenade_launcher_y = 2
+snd_shoot_grenade = weapons\\gp30_shoot
+snd_reload_grenade = weapons\\ak74_grenade
+snd_switch = weapons\\ak74_switch
+
+[wpn_abakan]:wpn_ak74
+snd_reload_grenade = weapons\\abakan_grenade
+
+[wpn_groza]:wpn_ak74
+hud = wpn_groza_hud
+grenade_vel = 76
+grenade_launcher_status = 1
+
+[wpn_ak74_hud]
+item_visual = weapons\\ak74_hud
+fire_bone = body
+fire_point = 0, 1, 0
+fire_bone2 = barrel
+fire_point2 = 0, 0, 1
+aim_hud_offset_pos = 1, 0, 0
+aim_hud_offset_rot = 0, 0, 0
+gl_hud_offset_pos = 2, 0, 0
+gl_hud_offset_rot = 0, 0, 0
+anm_idle = idle
+anm_idle_w_gl = idle_fitted
+anm_idle_g = idle_launcher
+anm_idle_g_aim = aim_launcher
+anm_shots_g = shot_launcher
+anm_reload_empty_w_gl = reload_empty_fitted
+anm_switch = switch_off
+anm_switch_g = switch_on
+
+[wpn_groza_hud]:wpn_ak74_hud
+
+[wpn_addon_grenade_launcher]
+class = WP_GLAUN
+grenade_vel = 77
+
+[ammo_5.45x39_fmj]
+class = AMMO_S
+box_size = 30
+
+[ammo_vog-25]
+class = AMMO_S
+box_size = 1
+fake_grenade_name = wpn_fake_missile
+
+[wpn_fake_missile]
+class = G_FAKE
+";
+
+#[test]
+fn a_launcher_under_the_barrel_is_a_weapon_that_a_gun_has_built_in_or_an_attachment_brings() {
+  let import: XrayDefinitionImport = XrayDefinitionImport::read(
+    &ConfigFile::of_resolution(
+      "system.ltx",
+      Arc::new(LtxResolution::new_plain(
+        Ltx::read_from_str(UNDERBARREL)
+          .and_then(Ltx::into_inherited)
+          .expect("the config"),
+      )),
+    ),
+    &XrayConfigFiles::default(),
+    None,
+  )
+  .expect("imported");
+  let list_left_out = |config: &str| -> Vec<String> {
+    let resolution: LtxResolution = LtxResolution::new_plain(
+      Ltx::read_from_str(config)
+        .and_then(Ltx::into_inherited)
+        .expect("the config"),
+    );
+
+    XrayDefinitionImport::read(
+      &ConfigFile::of_resolution("system.ltx", Arc::new(resolution)),
+      &XrayConfigFiles::default(),
+      None,
+    )
+    .expect("imported")
+    .notes
+    .iter()
+    .filter(|note| note.message.contains("first gun that takes it"))
+    .map(|note| note.section.clone())
+    .collect()
+  };
+
+  assert_eq!(list_left_out(UNDERBARREL), [""; 0], "guns that fire it alike");
+  assert_eq!(
+    list_left_out(&UNDERBARREL.replace("[wpn_abakan]:wpn_ak74\n", "[wpn_abakan]:wpn_ak74\nrpm = 500\n")),
+    ["wpn_abakan"]
+  );
+
+  let firearms: String = text(&import, "weapons/firearms.ltx");
+  let huds: String = text(&import, "weapons/huds.ltx");
+  let read = |text: &str, start: &str| -> String {
+    text
+      .split("\n[weapon")
+      .filter(|part| part.contains(&format!(".{start}]")) || part.contains(&format!(".{start}.")))
+      .collect::<Vec<&str>>()
+      .join("\n")
+  };
+  let contain = |text: &str, lines: &[&str]| {
+    for line in lines {
+      assert!(text.contains(line), "{line}: {text}");
+    }
+  };
+
+  contain(
+    &read(&firearms, "wpn_ak74"),
+    &[
+      "hud = wpn_ak74_hud\n",
+      "hud = wpn_ak74_hud_with_launcher",
+      "secondary_hud = wpn_ak74_hud_launcher",
+      "switch_attack = weapons.ak74_switch",
+    ],
+  );
+  assert!(
+    !read(&firearms, "wpn_ak74").contains("ak74_grenade"),
+    "the launcher's own"
+  );
+  contain(
+    &read(&firearms, "wpn_abakan"),
+    &["sounds.reload = weapons.abakan_grenade"],
+  );
+  contain(
+    &read(&firearms, "wpn_groza"),
+    &["hud = wpn_groza_hud_with_launcher", "secondary = wpn_groza_launcher"],
+  );
+  contain(
+    &read(&firearms, "wpn_groza_launcher"),
+    &["hud = wpn_groza_hud_launcher", "speed = 76"],
+  );
+  contain(
+    &read(&firearms, "wpn_addon_grenade_launcher"),
+    &[
+      "ammo = ammo_vog-25",
+      "magazine_size = 1",
+      "modes = single",
+      "rate = 600",
+      "is_automatic = true",
+      "speed = 77",
+      "is_drop_compensated = true",
+      "flame = weapons\\grenade_flame",
+      "shot = weapons.gp30_shoot",
+      "reload = weapons.ak74_grenade",
+      "switch_attack = weapons.ak74_switch",
+    ],
+  );
+  contain(
+    &text(&import, "weapons/attachments.ltx"),
+    &["[weapon_attachment.wpn_addon_grenade_launcher]\nsecondary = wpn_addon_grenade_launcher"],
+  );
+
+  contain(
+    &read(&huds, "wpn_ak74_hud"),
+    &["bone = body", "idle.motion = idle\n", "aim_offset.position = 1, 0, 0"],
+  );
+  contain(
+    &read(&huds, "wpn_ak74_hud_with_launcher"),
+    &[
+      "bone = body",
+      "idle.motion = idle_fitted",
+      "reload.motion = reload_empty_fitted",
+      "switch_attack.motion = switch_off",
+    ],
+  );
+  contain(
+    &read(&huds, "wpn_ak74_hud_launcher"),
+    &[
+      "bone = barrel",
+      "aim_offset.position = 2, 0, 0",
+      "idle.motion = idle_launcher",
+      "aim.motion = aim_launcher",
+      "shot.motion = shot_launcher",
+      "switch_attack.motion = switch_on",
+    ],
+  );
+  assert!(
+    !huds.contains("[weapon_hud.wpn_groza_hud]"),
+    "nothing is drawn without its launcher"
   );
 }

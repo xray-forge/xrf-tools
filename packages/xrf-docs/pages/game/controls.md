@@ -78,6 +78,7 @@ restores its original key.
 | `wpn_fire`, `wpn_zoom`                   | Fires, or aims, while held                              |
 | `wpn_zoom_inc`, `wpn_zoom_dec`           | Zooms in or out of the scope, as the wheel does         |
 | `wpn_reload`, `wpn_next`                 | Reloads, with the same or the next type of ammo         |
+| `wpn_func`                               | Switches to the grenade launcher, or back               |
 | `wpn_firemode_next`, `wpn_firemode_prev` | Switches to the next or previous fire mode              |
 | `quick_save`, `quick_load`               | Saves as the next quick save, or loads the newest save  |
 | `screenshot`                             | Takes a screenshot                                      |

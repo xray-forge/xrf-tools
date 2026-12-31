@@ -111,6 +111,7 @@ weapon - shows the player's drawn firearm: its state and motion, its loaded and 
   weapon mode_prev - selects the previous fire mode, as its key does
   weapon release - releases the trigger, as releasing its key does
   weapon reload - reloads the drawn firearm, as its key does
+  weapon switch - switches the drawn firearm to its second attack, as a grenade launcher, and back
   weapon zoom_in - zooms the sight aimed through in by a step, as its key does
   weapon zoom_out - zooms the sight aimed through out by a step, as its key does
 weather - shows the current weather: its cycle, time, keyframes and effect
@@ -146,7 +147,7 @@ attributes set <attribute> <value> [creature] - sets the stored value of a creat
 
 > help bind
 bind <action> [key|none] [second] - binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the action
-action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, pause, wpn_fire, wpn_zoom, wpn_zoom_inc, wpn_zoom_dec, wpn_reload, wpn_next, wpn_firemode_next, wpn_firemode_prev, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
+action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, pause, wpn_fire, wpn_zoom, wpn_zoom_inc, wpn_zoom_dec, wpn_reload, wpn_next, wpn_func, wpn_firemode_next, wpn_firemode_prev, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
 
 > help camera
 camera - lists its commands: free, goto, pose
@@ -510,6 +511,7 @@ weapon - shows the player's drawn firearm: its state and motion, its loaded and 
   weapon mode_prev - selects the previous fire mode, as its key does
   weapon release - releases the trigger, as releasing its key does
   weapon reload - reloads the drawn firearm, as its key does
+  weapon switch - switches the drawn firearm to its second attack, as a grenade launcher, and back
   weapon zoom_in - zooms the sight aimed through in by a step, as its key does
   weapon zoom_out - zooms the sight aimed through out by a step, as its key does
 
@@ -536,6 +538,9 @@ weapon release - releases the trigger, as releasing its key does
 
 > help weapon reload
 weapon reload - reloads the drawn firearm, as its key does
+
+> help weapon switch
+weapon switch - switches the drawn firearm to its second attack, as a grenade launcher, and back
 
 > help weapon zoom_in
 weapon zoom_in - zooms the sight aimed through in by a step, as its key does
@@ -569,7 +574,7 @@ audio. is a group of 6 variables; `settings list audio.` lists them
 cache. is a group of 1 variables; `settings list cache.` lists them
 
 > help input
-input. is a group of 62 variables; `settings list input.` lists them
+input. is a group of 64 variables; `settings list input.` lists them
 
 > help interface
 interface. is a group of 4 variables; `settings list interface.` lists them

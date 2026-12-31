@@ -13,6 +13,9 @@ use crate::weapon::weapon_mount_import::WeaponMountImport;
 pub(crate) struct PlacedItemImport;
 
 impl PlacedItemImport {
+  /// Bits of `elapsed_grenades` that count them. The others are their type (`pack_to_byte`).
+  const GRENADES_MASK: u8 = 0b0011_1111;
+
   /// Writes to `placement`, of the header `header`, how the item that `inherited` tells of differs from a new one of
   /// `entity`. Anything else than an item writes nothing.
   pub(crate) fn write(
@@ -73,6 +76,14 @@ impl PlacedItemImport {
 
     if !fitted.is_empty() {
       placement.write("item.fitted", fitted.join(", "));
+    }
+
+    if weapon.elapsed_grenades & Self::GRENADES_MASK != 0 {
+      notes.push(DefinitionImportNote::of_key(
+        header,
+        "item.fitted",
+        "has a grenade loaded in the spawn, and here the launcher starts empty",
+      ));
     }
 
     if weapon.update_ammo_type != 0 {

@@ -112,6 +112,7 @@ impl GameInspectRead {
       trader: objects.get_traders().get(id).cloned(),
       ammo: objects.get_ammo().get(id).copied(),
       weapon: objects.get_weapons().get(id).copied(),
+      secondary_weapon: objects.get_secondary_weapons().get(id).copied(),
       projectile: state
         .find_projectile(id, stepper.get_time())
         .map(|projectile| GameInspectProjectile::of(&projectile, objects)),

@@ -18,6 +18,9 @@ pub struct ItemMount {
   /// Nodes of the model, with all below them, that are shown only while the slot is empty, as iron sights that a scope
   /// replaces.
   pub hidden_nodes: Vec<String>,
+  /// Nodes of the model, with all below them, that are shown only while the fitted item is a weapon with a round
+  /// loaded, as the grenade in a launcher under the barrel.
+  pub loaded_nodes: Vec<String>,
   /// Left edge of the fitted item's picture, measured right from the left edge of the item's.
   #[field(default = 0.0, unit = "inventory cells")]
   pub picture_x: f32,

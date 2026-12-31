@@ -14,6 +14,7 @@ pub(crate) mod weapon_definition_kind;
 pub(crate) mod weapon_definitions;
 pub(crate) mod weapon_dispersion_definition;
 pub(crate) mod weapon_fire;
+pub(crate) mod weapon_fitted_secondary;
 pub(crate) mod weapon_hud_definition;
 pub(crate) mod weapon_hud_kind;
 pub(crate) mod weapon_hud_motion;
