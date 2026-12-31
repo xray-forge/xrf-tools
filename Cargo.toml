@@ -237,6 +237,7 @@ xrf-renderer-contract = { path = "crates/xrf-renderer-contract" }
 xrf-renderer-core = { path = "crates/xrf-renderer-core" }
 xrf-renderer-derive = { path = "crates/xrf-renderer-derive" }
 xrf-renderer-host = { path = "crates/xrf-renderer-host" }
+xrf-renderer-offscreen = { path = "crates/xrf-renderer-offscreen" }
 xrf-report = { path = "crates/xrf-report" }
 xrf-session = { path = "crates/xrf-session" }
 xrf-setting-schema = { path = "crates/xrf-setting-schema" }

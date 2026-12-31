@@ -24,8 +24,8 @@ An icon's settings come from three sources, each overriding the next:
 
 A flag left out never counts, even when its help shows a default.
 
-`xrf-icon-renderer` draws the icons, `xrf-item` reads the items, and `xrf-sprite` builds the sheet. This crate owns the
-arguments, the written files and the reports.
+`xrf-icon-renderer` draws the icons through a renderer with no window (`xrf-renderer-offscreen`), `xrf-item` reads the
+items, and `xrf-sprite` builds the sheet. This crate owns the arguments, the written files and the reports.
 
 ## Checks
 

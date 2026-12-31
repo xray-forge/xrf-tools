@@ -9122,6 +9122,7 @@ dependencies = [
  "xrf-output",
  "xrf-renderer-contract",
  "xrf-renderer-host",
+ "xrf-renderer-offscreen",
  "xrf-setting-schema",
  "xrf-sprite",
  "xrf-streaming",
@@ -11352,6 +11353,7 @@ dependencies = [
  "xrf-renderer",
  "xrf-renderer-contract",
  "xrf-renderer-host",
+ "xrf-renderer-offscreen",
  "xrf-setting-schema",
  "xrf-streaming",
  "xrf-testing",
@@ -12082,6 +12084,19 @@ dependencies = [
  "xrf-renderer-contract",
  "xrf-testing",
  "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-renderer-offscreen"
+version = "0.1.0"
+dependencies = [
+ "xrf-error",
+ "xrf-renderer",
+ "xrf-renderer-contract",
+ "xrf-renderer-host",
+ "xrf-streaming",
+ "xrf-vfs",
+ "xrf-world",
 ]
 
 [[package]]

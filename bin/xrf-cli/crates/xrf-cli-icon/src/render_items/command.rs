@@ -7,7 +7,7 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedBatch, WrittenFiles, create_dir_all, format_path};
-use xrf_icon_renderer::{IconPicture, IconQuality, IconRenderConfig, ItemTree, OffscreenRenderer};
+use xrf_icon_renderer::{IconPicture, IconQuality, IconRenderConfig, ItemTree};
 use xrf_image::RgbaImage;
 use xrf_item::Item;
 use xrf_job::JobScope;
@@ -125,7 +125,7 @@ impl GenericCommand for RenderItemsCommand {
 
     xrf_output::info!(output, "Drawing the icons of {} items", renders.len());
 
-    let mut renderer: OffscreenRenderer = IconRendering::start(&tree.files)?;
+    let mut rendering: IconRendering = IconRendering::start(&tree.files)?;
     let icons: StagedBatch = StagedBatch::default();
     let working: JobScope = CliJob::for_output(&output).enter("Drawing icons", Some(renders.len() as u64));
     let mut rendered: Vec<String> = Vec::new();
@@ -138,7 +138,7 @@ impl GenericCommand for RenderItemsCommand {
     for ((item, render), name) in renders.into_iter().zip(names) {
       let before: Option<(PathBuf, RgbaImage)> = last.take();
       let (drawn, staged): (XrfResult<RgbaImage>, XrfResult) = join(
-        || renderer.get_icons().render_item(item, &render, quality, &tree.files),
+        || rendering.get_icons().render_item(item, &render, quality, &tree.files),
         || before.map_or(Ok(()), |(path, icon)| Self::stage(&icons, &path, &icon)),
       );
 

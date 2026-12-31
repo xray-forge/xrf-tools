@@ -7,9 +7,7 @@ use xrf_cli_core::arguments::{InputArgument, XrayRootsArguments};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::XrfError;
 use xrf_fs::{StagedFile, WrittenFiles, format_path};
-use xrf_icon_renderer::{
-  IconModel, IconPicture, IconQuality, IconRenderConfig, IconSettings, IconView, OffscreenRenderer,
-};
+use xrf_icon_renderer::{IconModel, IconPicture, IconQuality, IconRenderConfig, IconSettings, IconView};
 use xrf_image::RgbaImage;
 use xrf_item::ItemCells;
 use xrf_output::OutputOptions;
@@ -138,8 +136,8 @@ impl GenericCommand for RenderCommand {
     })?;
     let settings: IconSettings =
       config.to_settings(IconPictureArguments::get_quality(matches, IconQuality::DEFAULT_DENSITY));
-    let mut renderer: OffscreenRenderer = IconRendering::start(&files)?;
-    let icon: RgbaImage = renderer.get_icons().render(&model, &settings, cells)?;
+    let mut rendering: IconRendering = IconRendering::start(&files)?;
+    let icon: RgbaImage = rendering.get_icons().render(&model, &settings, cells)?;
 
     StagedFile::write_creating_directories(destination, &IconPicture::encode(&icon, destination)?)?;
     context.set_result(|| IconRenderReport::new(source, destination, icon.dimensions()))?;

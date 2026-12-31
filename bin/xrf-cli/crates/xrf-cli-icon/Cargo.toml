@@ -25,6 +25,7 @@ xrf-model-gltf-import = { workspace = true }
 xrf-output = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
+xrf-renderer-offscreen = { workspace = true }
 xrf-setting-schema = { workspace = true }
 xrf-sprite = { workspace = true }
 xrf-streaming = { workspace = true }

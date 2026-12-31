@@ -6,7 +6,7 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, WrittenFiles, format_path};
-use xrf_icon_renderer::{IconQuality, ItemRenders, ItemTree, OffscreenRenderer};
+use xrf_icon_renderer::{IconQuality, ItemRenders, ItemTree};
 use xrf_item::{Item, ItemIconSheet, VANILLA_ICON_CELL_SIZE};
 use xrf_output::OutputOptions;
 use xrf_sprite::{
@@ -176,14 +176,14 @@ impl GenericCommand for RenderSheetCommand {
       slots.len()
     );
 
-    let mut renderer: OffscreenRenderer = IconRendering::start(&tree.files)?;
+    let mut rendering: IconRendering = IconRendering::start(&tree.files)?;
     let composer: EquipmentSheetComposer = EquipmentSheetComposer {
       pictures: ItemIconPictures::new(tree.files.get_search().clone(), layout),
       density,
       job: CliJob::for_output(&output),
     };
     let sheet: EquipmentSheet = composer.compose(&slots, &|item| renders.find_model(item), &mut |item| {
-      renders.draw(item, renderer.get_icons())
+      renders.draw(item, rendering.get_icons())
     })?;
     let failed: usize = Self::print_notices(&sheet, &output);
 

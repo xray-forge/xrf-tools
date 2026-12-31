@@ -1,0 +1,18 @@
+[package]
+name = "xrf-renderer-offscreen"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+xrf-error = { workspace = true }
+xrf-renderer = { workspace = true }
+xrf-renderer-contract = { workspace = true }
+xrf-renderer-host = { workspace = true }
+xrf-streaming = { workspace = true }
+xrf-vfs = { workspace = true }
+xrf-world = { workspace = true }
+
+[lints]
+workspace = true

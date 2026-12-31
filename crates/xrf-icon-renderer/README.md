@@ -3,28 +3,27 @@
 Draws inventory icons from item models on a transparent background. The editor preview, the command line and the game
 all draw through it, so the same settings give the same picture in each.
 
-| Type                | Role                                                                                |
-| ------------------- | ----------------------------------------------------------------------------------- |
-| `SceneModel`        | A model read with its surfaces, motions and references, and its bounds              |
-| `IconModel`         | The part of a model an icon shows: the item's model, or a weapon without its addons |
-| `ModelScene`        | One model at the origin under open sky, as a world the renderer draws               |
-| `IconView`          | Rotation, lens and margin, with the starting view for each item category            |
-| `IconPreset`        | A starting look: `neutral`, `warm` or `dark_metal`                                  |
-| `IconRenderConfig`  | How the configs draw an item: view, look, model and hidden bones                    |
-| `ModelShape`        | Model extent along each axis, which picks the view                                  |
-| `ModelRest`         | Whether a model stands upright or lies on its back, judged by its shape             |
-| `IconQuality`       | Pixels per cell, texture LOD and texture filtering                                  |
-| `IconSettings`      | A view, a look and a quality: one capture request                                   |
-| `IconPicture`       | Receives a captured picture and encodes it as `.dds` or `.png`                      |
-| `IconFingerprint`   | A hash of every input of an icon, which names a cached icon on disk                 |
-| `IconRenderer`      | Draws icons one at a time in a hidden viewport of a running renderer                |
-| `OffscreenRenderer` | A windowless renderer for a host that runs none                                     |
-| `ModelFiles`        | The file tree models are read from                                                  |
-| `ItemTree`          | A model tree with the items its configs declare                                     |
-| `ItemRenders`       | Which items are drawn and how, from the configs or a caller; draws them one by one  |
-| `ItemIconSettings`  | An item with its configured render and its category default                         |
-| `ItemRenderEdit`    | Writes item render settings into the configs through a save's `LtxTreeEditor`       |
-| `ItemRenderChange`  | One item's new render, with the render its configs held when read                   |
+| Type               | Role                                                                                |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| `SceneModel`       | A model read with its surfaces, motions and references, and its bounds              |
+| `IconModel`        | The part of a model an icon shows: the item's model, or a weapon without its addons |
+| `ModelScene`       | One model at the origin under open sky, as a world the renderer draws               |
+| `IconView`         | Rotation, lens and margin, with the starting view for each item category            |
+| `IconPreset`       | A starting look: `neutral`, `warm` or `dark_metal`                                  |
+| `IconRenderConfig` | How the configs draw an item: view, look, model and hidden bones                    |
+| `ModelShape`       | Model extent along each axis, which picks the view                                  |
+| `ModelRest`        | Whether a model stands upright or lies on its back, judged by its shape             |
+| `IconQuality`      | Pixels per cell, texture LOD and texture filtering                                  |
+| `IconSettings`     | A view, a look and a quality: one capture request                                   |
+| `IconPicture`      | Receives a captured picture and encodes it as `.dds` or `.png`                      |
+| `IconFingerprint`  | A hash of every input of an icon, which names a cached icon on disk                 |
+| `IconRenderer`     | Draws icons one at a time in a hidden viewport of a running renderer                |
+| `ModelFiles`       | The file tree models are read from                                                  |
+| `ItemTree`         | A model tree with the items its configs declare                                     |
+| `ItemRenders`      | Which items are drawn and how, from the configs or a caller; draws them one by one  |
+| `ItemIconSettings` | An item with its configured render and its category default                         |
+| `ItemRenderEdit`   | Writes item render settings into the configs through a save's `LtxTreeEditor`       |
+| `ItemRenderChange` | One item's new render, with the render its configs held when read                   |
 
 ## Drawing an icon
 
@@ -37,7 +36,8 @@ Choose the entry point by the renderer the host already runs:
 - A host showing the model in a viewport captures it there and reads the result with `IconPicture`.
 - A host running a renderer for something else, as the game does, passes it to `IconRenderer::attach`. Icons draw in a
   viewport of their own while the other viewports keep drawing.
-- A host with no renderer starts `OffscreenRenderer`. It needs a GPU but no display.
+- A host with no renderer starts the `OffscreenRenderer` of [xrf-renderer-offscreen](../xrf-renderer-offscreen/README.md)
+  and attaches an `IconRenderer` to it.
 
 The first icon waits for the pipelines to compile: seconds on a machine with a warm driver cache, tens of seconds on one
 without. A renderer captures one picture at a time, so hosts drawing icons from several places share one lock through
