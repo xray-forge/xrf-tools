@@ -18,9 +18,11 @@ xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-gltf = { workspace = true }
+xrf-hash = { workspace = true }
 xrf-image = { workspace = true }
 xrf-job = { workspace = true }
 xrf-ltx-schema = { workspace = true }
+xrf-math = { workspace = true }
 xrf-model-definition = { workspace = true }
 xrf-model-gltf-import = { workspace = true }
 xrf-model-xray-import = { workspace = true }

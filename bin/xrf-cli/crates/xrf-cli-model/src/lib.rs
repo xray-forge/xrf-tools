@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod import_xray;
+pub(crate) mod info;
 pub(crate) mod link_textures;
 pub(crate) mod model_file;
 mod model_group;

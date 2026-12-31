@@ -19,3 +19,4 @@ pub use crate::gltf_model_import::GltfModelImport;
 pub use crate::gltf_model_source::GltfModelSource;
 pub use crate::image::ModelImageReference;
 pub use crate::mesh::{GltfMaterialName, ModelPart};
+pub use crate::placed_node::PlacedNode;

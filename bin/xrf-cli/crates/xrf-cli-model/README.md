@@ -5,6 +5,7 @@ The `model` commands of `xrf-cli`, for glTF models.
 | Command         | Purpose                                                                           |
 | --------------- | --------------------------------------------------------------------------------- |
 | `import-xray`   | Turns X-Ray models and motion banks into glTF files with definitions and textures |
+| `info`          | Prints what is in a glTF model, as text that Git can compare                      |
 | `verify`        | Checks glTF models for what an export breaks, and against their definitions       |
 | `link-textures` | Replaces the copies of textures that an export put into a model by references     |
 
@@ -24,9 +25,47 @@ Blender's defaults add a cube to the model, move the keys of clips off their fra
 `verify` does not see a frame rate that was set after the import. The clips then come out shorter, at 24/30 of their
 length with Blender's default rate, and pass. Take the old file back and start again.
 
+## See what changed in Git
+
+A `.glb` is binary, so Git only says that it changed. `info` prints its parts, materials, bones, hit shapes and clips
+as text, and Git can compare that instead. Name the files in `.gitattributes`:
+
+```gitattributes
+*.glb diff=glb
+```
+
+Then set the command once in each clone, since Git takes no commands from a repository:
+
+```sh
+git config diff.glb.textconv "xrf-cli model info"
+```
+
+`git diff`, `git show` and `git log -p` then show the lines that changed, here a clip whose hand moves further:
+
+```diff
+-  wpn_ak74_ak74_reload1: 4.367 s, 21 nodes, turning 714 degrees and moving 2.92 m
++  wpn_ak74_ak74_reload1: 4.367 s, 21 nodes, turning 714 degrees and moving 2.97 m
+```
+
+- Places and lengths are in the file's own space, in metres. A bone, or a node such as a muzzle, stands against the bone
+  it is on, and a part or a hit shape in the scene. A clip's degrees and metres are the sum over its nodes, from key to
+  key.
+- Things are listed by name, as Blender reorders them. The first export from Blender still changes the program's name,
+  the numbers of vertices, the length of a clip that is one pose, and here and there a last digit.
+- Numbers are rounded, to the millimetre for a place, and only what is printed is compared. A smaller edit does not show,
+  nor does one of normals, of the weights of a skin, of scale keys, or of a material beyond its name and the picture of
+  its base colour. Git then names the file and shows no lines.
+- Files in Git LFS take `diff=glb` in place of `diff=lfs`, and are compared by what is in them.
+- A file that does not read, such as one exported with Draco compression, stops `git diff` with an error.
+  `git diff --no-textconv` goes past it.
+- A `.gltf` is text already. Git cannot run the command on it, as it hands over a copy without the `.bin`.
+- The websites of Git hosts do not run the command.
+
+`--json` prints the same unrounded, and the number of keys of each clip.
+
 ## Search further roots
 
-Every command looks in the tree of its input first, then in each `--root` in the order given. A root may be an
+The other commands look in the tree of their input first, then in each `--root` in the order given. A root may be an
 installation with archives. One that is not there, or has an archive that does not open, is an error, and nothing is
 written.
 

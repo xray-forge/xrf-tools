@@ -4,12 +4,12 @@ use xrf_gltf::{Node, Scene};
 use xrf_math::glam::{DAffine3, DMat3, DVec3};
 
 /// Node of a glTF scene and where it stands in it.
-pub(crate) struct PlacedNode<'a> {
-  pub(crate) node: Node<'a>,
+pub struct PlacedNode<'a> {
+  pub node: Node<'a>,
   /// Place of its parent in the list of the scene's nodes, or `None` for a node at the top.
-  pub(crate) parent: Option<usize>,
+  pub parent: Option<usize>,
   /// Transform from the node's own space to the scene's.
-  pub(crate) place: DAffine3,
+  pub place: DAffine3,
 }
 
 impl<'a> PlacedNode<'a> {
@@ -18,7 +18,7 @@ impl<'a> PlacedNode<'a> {
   /// # Errors
   ///
   /// Returns an error for a node that is in the scene twice.
-  pub(crate) fn list_scene(scene: &Scene<'a>) -> XrfResult<Vec<Self>> {
+  pub fn list_scene(scene: &Scene<'a>) -> XrfResult<Vec<Self>> {
     let mut waiting: Vec<Self> = scene
       .nodes()
       .map(|it| Self::new(it, None, &DAffine3::IDENTITY))
@@ -69,7 +69,7 @@ impl<'a> PlacedNode<'a> {
   }
 
   /// Returns the name as messages show it.
-  pub(crate) fn get_name(&self) -> &'a str {
+  pub fn get_name(&self) -> &'a str {
     self.node.name().unwrap_or("a node without a name")
   }
 

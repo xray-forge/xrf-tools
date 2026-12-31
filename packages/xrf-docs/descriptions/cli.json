@@ -2662,7 +2662,7 @@
     {
       "slug": "model",
       "label": "Model",
-      "about": "Turn X-Ray models and motions into glTF files, and check glTF models after an edit",
+      "about": "Turn X-Ray models and motions into glTF files, and print and check glTF models",
       "category": "Models, textures, icons and sounds",
       "commands": [
         {
@@ -2747,6 +2747,30 @@
               "isPositional": false,
               "isRequired": false,
               "defaultValue": "auto",
+              "values": []
+            }
+          ]
+        },
+        {
+          "name": "info",
+          "fullName": "xrf-cli model info",
+          "about": "Print the contents of a glTF model, as text that Git can compare",
+          "usage": "xrf-cli model info [OPTIONS] <path>",
+          "examples": [
+            {
+              "about": "Print the parts, materials, bones, hit shapes and clips of a model",
+              "line": "xrf-cli model info ./models/models/dynamics/weapons/wpn_ak74/wpn_ak74.glb"
+            }
+          ],
+          "requiredChoices": [],
+          "arguments": [
+            {
+              "id": "path",
+              "display": "<path>",
+              "help": "Path to a glTF file (.glb or .gltf)",
+              "isPositional": true,
+              "isRequired": true,
+              "defaultValue": null,
               "values": []
             }
           ]

@@ -78,6 +78,8 @@ A file is refused whole, with the node or the clip that is at fault:
 
 A key that is no rotation or not finite is found when its clip first plays, and only that clip is lost.
 
+`PlacedNode::list_scene` returns the nodes of a scene and where they stand in it, also for a file that would be refused.
+
 `GltfModelImport::list_errors` and `GltfClipImport::list_errors` go on after a fault, and return the first one of each
 part, hit shape and clip, those keys too. A fault of the scene or of the bones, such as a second skeleton, is returned
 alone.
