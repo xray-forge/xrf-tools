@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_game_contract::fixtures::sound_fixtures::sound;
 use xrf_game_definition::DefinitionValue;
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRegistry};
 
@@ -72,7 +73,7 @@ fn a_use_takes_one_and_releases_an_item_spent() {
     .expect("used");
 
   assert_eq!(first.entity, EntityName::new(BREAD));
-  assert_eq!(first.sound.as_deref(), Some("interface\\inv_food"));
+  assert_eq!(first.sound, sound("inv_food"));
   assert!(!first.is_spent);
   assert_eq!(inventory.get().get_uses_left(&registry, bread), 1);
   assert_eq!(registry.get_parent(bread), Some(owner), "half a bread is still held");

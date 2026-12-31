@@ -1,6 +1,7 @@
 use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_config::{ConfigFile, ConfigIssues, Severity};
 use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
+use xrf_game_contract::fixtures::sound_fixtures::sound_names;
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 
 use crate::config::weapon_configs::WeaponConfigs;
@@ -11,6 +12,22 @@ use crate::definition::weapon_definitions::WeaponDefinitions;
 use crate::definition::weapon_hud_definition::WeaponHudDefinition;
 use crate::hud::hands_motion::HandsMotion;
 use crate::hud::hands_motions::HandsMotions;
+
+/// Sounds that [`DEFINITIONS`] names.
+const SOUNDS: [&str; 12] = [
+  "generic_draw",
+  "ak74_shot",
+  "ak74_suppressed",
+  "generic_empty",
+  "ak74_reload",
+  "ak74_reload_empty",
+  "ak74_first",
+  "bm16_reload",
+  "bm16_reload_one",
+  "spas12_open",
+  "spas12_add",
+  "spas12_close",
+];
 
 pub(crate) const RIFLE: &str = "wpn_ak74";
 pub(crate) const SHOTGUN: &str = "wpn_toz34";
@@ -86,16 +103,13 @@ muzzle.light.range = 3
 muzzle.light.color_spread = 0.05
 muzzle.light.range_spread = 0.5
 muzzle.light.time = 0.2
-sounds.draw.1.files = weapons\\generic_draw
-sounds.shot.1.files = weapons\\ak74_shot, weapons\\ak74_shot1
-sounds.shot.2.files = weapons\\ak74_tail
-sounds.shot.2.volume = 0.5
-sounds.suppressed_shot.1.files = weapons\\ak74_suppressed
-sounds.empty_click.1.files = weapons\\generic_empty
-sounds.reload.1.files = weapons\\ak74_reload
-sounds.reload_empty.1.files = weapons\\ak74_reload_empty
-sounds.player.first_shot.1.files = weapons\\ak74_first
-sounds.player.first_shot.1.volume = 0.9
+sounds.draw = generic_draw
+sounds.shot = ak74_shot
+sounds.suppressed_shot = ak74_suppressed
+sounds.empty_click = generic_empty
+sounds.reload = ak74_reload
+sounds.reload_empty = ak74_reload_empty
+sounds.player.first_shot = ak74_first
 
 [weapon.wpn_toz34]
 ammo = ammo_12x70_buck
@@ -118,8 +132,8 @@ wear.first_shot = 0.002
 wear.next_shot = 0.004
 hud = wpn_toz34_hud
 aim.is_enabled = false
-sounds.reload.1.files = weapons\\bm16_reload
-sounds.reload_one.1.files = weapons\\bm16_reload_one
+sounds.reload = bm16_reload
+sounds.reload_one = bm16_reload_one
 
 [weapon.wpn_spas12]
 ammo = ammo_12x70_buck
@@ -142,9 +156,9 @@ misfire.end_probability = 0.1
 wear.first_shot = 0.002
 hud = wpn_spas12_hud
 aim.is_enabled = false
-sounds.open.1.files = weapons\\spas12_open
-sounds.add_cartridge.1.files = weapons\\spas12_add
-sounds.close.1.files = weapons\\spas12_close
+sounds.open = spas12_open
+sounds.add_cartridge = spas12_add
+sounds.close = spas12_close
 
 [weapon_attachment.suppressor]
 is_suppressing = true
@@ -270,7 +284,8 @@ pub(crate) fn read_definitions(definitions: &str) -> (WeaponDefinitions, Vec<Str
         bytes: format!("{definitions}\n{}", list_entities()).into_bytes(),
       }],
     }],
-  );
+  )
+  .with_others(sound_names(&SOUNDS));
   let weapons: WeaponDefinitions = WeaponDefinitions::read(
     &mut loader,
     &refer_to_all(definitions),

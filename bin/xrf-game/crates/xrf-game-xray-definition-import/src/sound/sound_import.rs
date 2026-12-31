@@ -15,6 +15,13 @@ impl SoundImport {
   /// Directory under a tree's `definitions` of the files for sounds.
   pub(crate) const DIRECTORY: &'static str = "sounds";
 
+  /// Returns whether the file at `path` is one for sounds, which the game reads apart from the others.
+  pub(crate) fn has_file(path: &str) -> bool {
+    path
+      .split_once('/')
+      .is_some_and(|(directory, _)| directory == Self::DIRECTORY)
+  }
+
   /// Returns the files that give each of `sounds` its settings. One that does not read is noted and has no rule made
   /// for it.
   ///

@@ -13,6 +13,7 @@ use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
+use crate::sound::sound_definition_import::SoundDefinitionImport;
 use crate::weapon::firearm_class::FirearmClass;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
 use crate::weapon::weapon_sight_import::WeaponSightImport;
@@ -29,6 +30,7 @@ pub(crate) struct WeaponImport<'a> {
   /// Whether a scope is built in or may be fitted.
   scope: Option<WeaponAddonStatus>,
   weapon: DefinitionWriter,
+  sounds: &'a mut SoundDefinitionImport,
   notes: &'a mut Vec<DefinitionImportNote>,
 }
 
@@ -83,6 +85,7 @@ impl WeaponImport<'_> {
         silencer: mounts.find_status(definition_name, WeaponAddonKind::Silencer),
         scope: mounts.find_status(definition_name, WeaponAddonKind::Scope),
         weapon: DefinitionWriter::new::<WeaponDefinition>(),
+        sounds: &mut references.sounds,
         notes,
       }
       .read(config, items, &mut huds);
@@ -172,7 +175,7 @@ impl WeaponImport<'_> {
       is_suppressible,
       is_double_barrel: self.class == FirearmClass::DoubleBarrel,
     }
-    .write(&mut self.weapon, self.notes);
+    .write(&mut self.weapon, self.sounds, self.notes);
 
     self.weapon.finish()
   }

@@ -1,6 +1,6 @@
 //! Loading of imported definitions as the game does it.
 
-use xrf_definition::{DefinitionLayer, DefinitionSource};
+use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
 use xrf_game_ballistics::{ExplosionBlast, ExplosionDefinition, ExplosionFragments};
 use xrf_game_behaviour::{
   AttackReach, CreatureAttackDefinition, CreatureHearing, CreaturePerceptionDefinition, CreatureStaggerDefinition,
@@ -8,6 +8,7 @@ use xrf_game_behaviour::{
 };
 use xrf_game_collision::CreatureShape;
 use xrf_game_config::ConfigFile;
+use xrf_game_contract::fixtures::sound_fixtures::sound;
 use xrf_game_definition::{DefinitionLoader, DefinitionReference, DefinitionValue};
 use xrf_game_health::{
   ArmorDefinition, BoneHitScale, CreatureCondition, CreatureHunger, CreatureLimp, DamageRule, DamageRules,
@@ -19,6 +20,7 @@ use xrf_game_objects::EntityName;
 use xrf_game_state::{GameCreatures, GameDefinitions};
 use xrf_game_weapons::WeaponDefinition;
 use xrf_math::glam::Vec3;
+use xrf_sound_definition::SoundDefinitions;
 
 use crate::damage::hit_type::HitType;
 use crate::import::xray_config_files::XrayConfigFiles;
@@ -63,10 +65,17 @@ boost_health_restore = 0.2
 ";
 
 fn read(files: Vec<DefinitionSource>, system: Option<&ConfigFile>) -> (GameDefinitions, Vec<String>) {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(GameDefinitions::list_kinds(), &[DefinitionLayer { files }]);
+  let (sounds, files): (Vec<DefinitionSource>, Vec<DefinitionSource>) =
+    files.into_iter().partition(|file| file.path.starts_with("sounds/"));
+  let mut issues: DefinitionIssues = DefinitionIssues::default();
+  let sounds: SoundDefinitions = SoundDefinitions::read(&[DefinitionLayer { files: sounds }], &mut issues);
+  let mut loader: DefinitionLoader = DefinitionLoader::new(GameDefinitions::list_kinds(), &[DefinitionLayer { files }])
+    .with_others(sounds.get_names().clone());
   let definitions: GameDefinitions = GameDefinitions::read(&mut loader, system);
 
-  (definitions, loader.finish().iter().map(ToString::to_string).collect())
+  issues.append(loader.finish());
+
+  (definitions, issues.iter().map(ToString::to_string).collect())
 }
 
 fn import(system: &str) -> (XrayDefinitionImport, GameDefinitions, Vec<String>) {
@@ -306,7 +315,7 @@ fn reads_every_field_of_a_firearm_and_a_round_an_import_writes() {
     "{:?} {issues:?}",
     import.notes
   );
-  assert_eq!(shotgun.sounds.player.reload_jammed[0].files, ["reload_misfire_actor"]);
+  assert_eq!(shotgun.sounds.player.reload_jammed, sound("reload_misfire_actor"));
   // Every value differs from its default, so a misspelled field of the import shows as a warning above.
   assert_eq!(shotgun.recoil.relax_speed, 5.0);
   assert_eq!(shotgun.aim_recoil.step_horizontal, Some(1.0));

@@ -962,7 +962,7 @@
         "options": [
           {
             "name": "force",
-            "help": "Replaces existing definition files, including any edits made to them, and every file for sounds",
+            "help": "Replaces existing definition files, including any edits made to them, and every file with rules for sounds",
             "value_name": null,
             "possible_values": [],
             "default": null,
@@ -14068,14 +14068,14 @@
             },
             {
               "name": "sound",
-              "about": "Sound of a use, under `sounds`.",
+              "about": "Sound of a use.",
               "shape": "value",
               "value": {
                 "schema": {
                   "type": "string"
                 },
                 "unit": null,
-                "reference": null,
+                "reference": "sound",
                 "words": []
               },
               "default": null,
@@ -17114,7 +17114,7 @@
           "fields": [
             {
               "name": "files",
-              "about": "Recordings: paths under 'sounds' without the extension. Each play takes one of them. A sound has these, 'layers' or both.",
+              "about": "Recordings: full paths, such as sounds\\weapons\\shot.ogg. Each play takes one of them. A sound has these, 'layers' or both.",
               "shape": "list",
               "value": {
                 "schema": {
@@ -17275,7 +17275,7 @@
           "fields": [
             {
               "name": "files",
-              "about": "Recordings: paths under 'sounds' without the extension. Each play takes one of them.",
+              "about": "Recordings: full paths, such as sounds\\weapons\\shot.ogg. Each play takes one of them.",
               "shape": "list",
               "value": {
                 "schema": {
@@ -19552,133 +19552,245 @@
             "sounds"
           ],
           "container": "single",
-          "about": "Sounds of a weapon. All layers of a list play at once. An event without layers is silent.",
+          "about": "Sounds of a weapon, each a sound definition. An event without one is silent.",
           "fields": [
             {
               "name": "draw",
               "about": "Drawing the weapon.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "holster",
               "about": "Putting the weapon away.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "shot",
               "about": "Shot.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "suppressed_shot",
               "about": "Suppressed shot. Defaults to the sound of any other shot.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "misfired_shot",
               "about": "Shot that jams the weapon. Defaults to `shot`.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "empty_click",
               "about": "Trigger pulled with nothing loaded.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "jammed_click",
               "about": "Trigger pulled while the weapon is jammed. Defaults to `empty_click`.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "reload",
               "about": "Reloading.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "reload_empty",
               "about": "Reloading with nothing loaded. Defaults to `reload`.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "reload_jammed",
               "about": "Clearing a jam. Defaults to `reload`.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "reload_one",
               "about": "Reloading when only one round goes in, as into one of two barrels. Defaults to `reload`.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "switch_mode",
               "about": "Switching the fire mode.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "open",
               "about": "Opening a weapon that loads one round at a time.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "add_cartridge",
               "about": "Loading one round of a weapon that loads one at a time.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "close",
               "about": "Closing a weapon that loads one round at a time.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "close_empty",
               "about": "Closing a weapon that was opened empty. Defaults to `close`.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
@@ -19696,73 +19808,6 @@
         },
         {
           "paths": [
-            "sounds.draw",
-            "sounds.holster",
-            "sounds.shot",
-            "sounds.suppressed_shot",
-            "sounds.misfired_shot",
-            "sounds.empty_click",
-            "sounds.jammed_click",
-            "sounds.reload",
-            "sounds.reload_empty",
-            "sounds.reload_jammed",
-            "sounds.reload_one",
-            "sounds.switch_mode",
-            "sounds.open",
-            "sounds.add_cartridge",
-            "sounds.close",
-            "sounds.close_empty",
-            "sounds.player.draw",
-            "sounds.player.holster",
-            "sounds.player.first_shot",
-            "sounds.player.shot",
-            "sounds.player.suppressed_shot",
-            "sounds.player.misfired_shot",
-            "sounds.player.empty_click",
-            "sounds.player.jammed_click",
-            "sounds.player.reload",
-            "sounds.player.reload_empty",
-            "sounds.player.reload_jammed"
-          ],
-          "container": "list",
-          "about": "Sound that plays together with the other layers of a weapon's event.",
-          "fields": [
-            {
-              "name": "files",
-              "about": "Sound files under `sounds`. One is drawn each time.",
-              "shape": "list",
-              "value": {
-                "schema": {
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "volume",
-              "about": "Factor on the volume of the files.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "minimum": 0.0,
-                  "type": "number"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": "1.0",
-              "required": false
-            }
-          ],
-          "variants": null
-        },
-        {
-          "paths": [
             "sounds.player"
           ],
           "container": "single",
@@ -19771,88 +19816,165 @@
             {
               "name": "draw",
               "about": "Drawing the weapon.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "holster",
               "about": "Putting the weapon away.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "first_shot",
               "about": "First shot of a trigger pull. Defaults to `shot`.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "shot",
               "about": "Shot.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "suppressed_shot",
               "about": "Suppressed shot.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "misfired_shot",
               "about": "Shot that jams the weapon. Defaults to the sound of any other shot.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "empty_click",
               "about": "Trigger pulled with nothing loaded.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "jammed_click",
               "about": "Trigger pulled while the weapon is jammed.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "reload",
               "about": "Reloading.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "reload_empty",
               "about": "Reloading with nothing loaded. Defaults to `reload`.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             },
             {
               "name": "reload_jammed",
               "about": "Clearing a jam. Defaults to `reload`.",
-              "shape": "records",
-              "part": "sounds.draw",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
               "default": null,
               "required": false
             }

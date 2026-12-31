@@ -6,6 +6,8 @@ use crate::names::definition_key::DefinitionKey;
 #[derive(Clone, Debug, Default)]
 pub struct DefinitionNames {
   pub(crate) kinds: BTreeMap<String, BTreeSet<String>>,
+  /// Whether a file did not parse, so that a name that seems missing may be in it.
+  pub(crate) is_partial: bool,
 }
 
 impl DefinitionNames {

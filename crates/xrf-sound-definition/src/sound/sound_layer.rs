@@ -5,7 +5,7 @@ use crate::settings::sound_settings::SoundSettings;
 pub struct SoundLayer {
   /// Name in the sound, `None` for the sound's own layer, whose files it lists itself.
   pub name: Option<String>,
-  /// Paths of the recordings under `sounds`, without the extension. Each play takes one of them.
+  /// Full paths of the recordings, such as `sounds\shot.ogg`. Each play takes one of them.
   pub files: Vec<String>,
   /// Distance in metres up to which the layer plays at full volume.
   pub min_distance: f32,

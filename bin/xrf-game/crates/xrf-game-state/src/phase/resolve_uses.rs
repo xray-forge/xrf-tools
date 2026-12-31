@@ -1,5 +1,5 @@
 use xrf_collections::OrderedMap;
-use xrf_game_contract::{SoundCue, SoundKind};
+use xrf_game_contract::{SoundCue, SoundKind, SoundReference};
 use xrf_game_effects::{EffectApplication, EffectId, EffectSource, Effects, EffectsContext};
 use xrf_game_inventory::{InventoryMut, InventoryRefusal, ItemUse};
 use xrf_game_loop::LoopTime;
@@ -96,7 +96,7 @@ impl GameState {
     if let Some(sound) = &used.sound {
       channels.use_cues.write(phase).push(SoundCue {
         kind: SoundKind::ItemUse,
-        reference: sound.clone(),
+        reference: SoundReference::Definition(String::from(sound.get_name())),
         object: user,
         position: objects
           .get_records()

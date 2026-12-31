@@ -19,7 +19,8 @@ fn read(layers: &[&str]) -> (Option<BTreeMap<String, SoundDefinition>>, Vec<Stri
     })
     .collect();
   let mut issues: DefinitionIssues = DefinitionIssues::default();
-  let definitions: Option<SoundDefinitions> = SoundDefinitions::read(&layers, &mut issues);
+  let definitions: SoundDefinitions = SoundDefinitions::read(&layers, &mut issues);
+  let definitions: Option<SoundDefinitions> = (issues.count_failures() == 0).then_some(definitions);
 
   (
     definitions.map(|it| it.sounds),
@@ -45,11 +46,11 @@ fn refuse(fields: &str) -> Vec<String> {
   issues
 }
 
-/// Creates a layer of `files` with the default settings.
+/// Creates a layer of `files`, each an Ogg under `sounds`, with the default settings.
 fn layer(name: Option<&str>, files: &[&str]) -> SoundLayer {
   SoundLayer::new(
     name.map(String::from),
-    files.iter().copied().map(String::from).collect(),
+    files.iter().map(|file| format!("sounds\\{file}.ogg")).collect(),
     &SoundSettings::default(),
   )
 }
@@ -67,13 +68,19 @@ fn sound(layers: Vec<SoundLayer>) -> SoundDefinition {
 fn a_sound_may_list_its_files_itself() {
   assert_eq!(
     read_shot(&[
-      "[sound.shot]\nfiles = Weapons/AK74\\shot_1, \"weapons\\ak74\\shot, 2\"\n\
+      "[sound.shot]\nfiles = Sounds/Weapons/AK74\\shot_1.ogg, \"sounds\\weapons\\ak74\\shot, 2.wav\"\n\
        pitch_variation = 0.03\nvolume_variation = 0.1\n"
     ]),
     SoundDefinition {
       pitch_variation: 0.03,
       volume_variation: 0.1,
-      ..sound(vec![layer(None, &["weapons\\ak74\\shot_1", "weapons\\ak74\\shot, 2"])])
+      ..sound(vec![SoundLayer {
+        files: vec![
+          String::from("sounds\\weapons\\ak74\\shot_1.ogg"),
+          String::from("sounds\\weapons\\ak74\\shot, 2.wav"),
+        ],
+        ..layer(None, &[])
+      }])
     }
   );
 }
@@ -82,8 +89,8 @@ fn a_sound_may_list_its_files_itself() {
 fn a_layer_takes_a_setting_from_itself_then_the_sound_then_the_preset() {
   let shot: SoundDefinition = read_shot(&[&format!(
     "{PRESET}[sound.shot]\npreset = gunshot\nmin_distance = 9\n\
-     layers.near.files = near\n\
-     layers.far = {{ files = [far_1, far_2], min_distance = 100, is_occluded = false }}\n"
+     layers.near.files = sounds\\near.ogg\n\
+     layers.far = {{ files = [sounds\\far_1.ogg, sounds\\far_2.ogg], min_distance = 100, is_occluded = false }}\n"
   )]);
   let near: SoundLayer = SoundLayer {
     min_distance: 9.0,
@@ -99,7 +106,7 @@ fn a_layer_takes_a_setting_from_itself_then_the_sound_then_the_preset() {
         near.clone(),
         SoundLayer {
           name: Some(String::from("far")),
-          files: vec![String::from("far_1"), String::from("far_2")],
+          files: layer(None, &["far_1", "far_2"]).files,
           min_distance: 100.0,
           is_occluded: false,
           ..near
@@ -112,7 +119,7 @@ fn a_layer_takes_a_setting_from_itself_then_the_sound_then_the_preset() {
 #[test]
 fn a_rule_gives_a_sound_nothing() {
   assert_eq!(
-    read_shot(&["[sound_rule.all]\nfiles = shot\nvolume = 0.5\n\n[sound.shot]\nfiles = shot\n"]),
+    read_shot(&["[sound_rule.all]\nfiles = shot\nvolume = 0.5\n\n[sound.shot]\nfiles = sounds\\shot.ogg\n"]),
     sound(vec![layer(None, &["shot"])])
   );
 }
@@ -120,8 +127,8 @@ fn a_rule_gives_a_sound_nothing() {
 #[test]
 fn a_later_layer_of_files_changes_one_layer_and_adds_another() {
   let shot: SoundDefinition = read_shot(&[
-    "[sound.shot]\nlayers.near.files = near\nlayers.far = { files = [far], volume = 0.5 }\n",
-    "![sound.shot]\nlayers.near.files = mine_1, mine_2\nlayers.echo.files = echo\n",
+    "[sound.shot]\nlayers.near.files = sounds\\near.ogg\nlayers.far = { files = [sounds\\far.ogg], volume = 0.5 }\n",
+    "![sound.shot]\nlayers.near.files = sounds\\mine_1.ogg, sounds\\mine_2.ogg\nlayers.echo.files = sounds\\echo.ogg\n",
   ]);
 
   assert_eq!(
@@ -141,8 +148,8 @@ fn a_later_layer_of_files_changes_one_layer_and_adds_another() {
 fn a_patch_adds_a_layer_to_a_sound_that_lists_its_files_itself() {
   assert_eq!(
     read_shot(&[
-      "[sound.shot]\nfiles = near\n",
-      "![sound.shot]\nlayers.echo.files = echo\n",
+      "[sound.shot]\nfiles = sounds\\near.ogg\n",
+      "![sound.shot]\nlayers.echo.files = sounds\\echo.ogg\n",
     ]),
     sound(vec![layer(None, &["near"]), layer(Some("echo"), &["echo"])])
   );
@@ -150,7 +157,8 @@ fn a_patch_adds_a_layer_to_a_sound_that_lists_its_files_itself() {
 
 #[test]
 fn a_patch_changes_a_field_of_a_layer_and_takes_layers_and_files_away() {
-  let base: &str = "[sound.shot]\nfiles = own\nlayers.near.files = near\nlayers.far.files = far\n";
+  let base: &str =
+    "[sound.shot]\nfiles = sounds\\own.ogg\nlayers.near.files = sounds\\near.ogg\nlayers.far.files = sounds\\far.ogg\n";
   let far: SoundLayer = SoundLayer {
     volume: 0.5,
     ..layer(Some("far"), &["far"])
@@ -174,7 +182,7 @@ fn a_sound_without_a_recording_is_refused_where_it_lost_the_last_one() {
   );
   assert_eq!(
     read(&[
-      "[sound.shot]\nlayers.near.files = near\n",
+      "[sound.shot]\nlayers.near.files = sounds\\near.ogg\n",
       "![sound.shot]\nvolume = 1\n!layers.near\n"
     ])
     .1,
@@ -188,15 +196,19 @@ fn what_is_malformed_is_reported_once() {
     ("files = []", "files"),
     ("files = \"\"", "files"),
     ("files = { path = near }", "files"),
-    ("files = weapons\\shot_*", "files"),
-    ("files = weapons\\shot_?", "files"),
+    ("files = sounds\\weapons\\shot_*.ogg", "files"),
+    ("files = sounds\\weapons\\shot_?.ogg", "files"),
+    ("files = weapons\\shot", "files"),
+    ("files = weapons\\shot.ogg", "files"),
+    ("files = sounds\\weapons\\shot", "files"),
+    ("files = sounds\\weapons\\shot.mp3", "files"),
     ("layers = near", "layers"),
-    ("layers.1.files = near", "layers.1"),
+    ("layers.1.files = sounds\\near.ogg", "layers.1"),
     ("layers.near.volume = 1", "layers.near.files"),
-    ("layers.near.files = shot_*", "layers.near.files"),
-    ("files = near\npitch_variation = 1", "pitch_variation"),
-    ("files = near\nvolume_variation = 1.1", "volume_variation"),
-    ("files = near\npreset = gunshto", "preset"),
+    ("layers.near.files = sounds\\shot_*.ogg", "layers.near.files"),
+    ("files = sounds\\near.ogg\npitch_variation = 1", "pitch_variation"),
+    ("files = sounds\\near.ogg\nvolume_variation = 1.1", "volume_variation"),
+    ("files = sounds\\near.ogg\npreset = gunshto", "preset"),
   ] {
     let issues: Vec<String> = refuse(fields);
 
@@ -210,14 +222,15 @@ fn what_is_malformed_is_reported_once() {
 
 #[test]
 fn every_wrong_layer_is_reported() {
-  let issues: Vec<String> = refuse("layers.near = { files = [near], volume = -1 }\nlayers.far.files = far_*");
+  let issues: Vec<String> =
+    refuse("layers.near = { files = [sounds\\near.ogg], volume = -1 }\nlayers.far.files = sounds\\far_*.ogg");
 
   assert_eq!(issues.len(), 2, "{issues:?}");
 }
 
 #[test]
 fn a_layer_has_no_distance_for_creatures() {
-  let (sounds, issues) = read(&["[sound.shot]\nlayers.near = { files = [near], noise_distance = 5 }\n"]);
+  let (sounds, issues) = read(&["[sound.shot]\nlayers.near = { files = [sounds\\near.ogg], noise_distance = 5 }\n"]);
 
   assert_eq!(sounds.unwrap()["shot"].noise_distance, 300.0);
   assert_eq!(issues.len(), 1);
@@ -271,7 +284,7 @@ fn what_is_written_reads_back_exactly() {
 
   assert_eq!(read(&[&text]), (Some(sounds), Vec::new()), "{text}");
   assert!(
-    text.contains("[sound.weapons.ak74.holster]\nfiles = holster\n\n"),
+    text.contains("[sound.weapons.ak74.holster]\nfiles = sounds\\holster.ogg\n\n"),
     "{text}"
   );
 }

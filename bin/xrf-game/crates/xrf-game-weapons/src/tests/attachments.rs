@@ -1,12 +1,12 @@
 use xrf_game_attributes::{
   AttributeAggregate, AttributeId, AttributeModifier, CreatureAttributes, ModifierOperation, SourcedModifier,
 };
+use xrf_game_contract::fixtures::sound_fixtures::sound;
 use xrf_game_contract::{Shot, ViewState, WeaponCommand};
 use xrf_game_objects::ObjectId;
 
 use crate::attribute::weapon_attribute::WeaponAttribute;
 use crate::definition::weapon_player_sounds::WeaponPlayerSounds;
-use crate::definition::weapon_sound_layer::WeaponSoundLayer;
 use crate::definition::weapon_sounds::WeaponSounds;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::tests::fixtures::{PUMP, RIFLE, SUPPRESSOR};
@@ -260,32 +260,26 @@ fn an_attachment_that_suppresses_changes_the_sound_and_the_event_of_a_shot() {
 
   fire_once(&mut scene);
   assert!(!scene.is_last_shot_suppressed());
-  assert_eq!(scene.take_sounds()[0], "weapons\\ak74_first");
+  assert_eq!(scene.take_sounds()[0], "ak74_first");
 
   let suppressor: ObjectId = scene.fit(rifle, SUPPRESSOR);
 
   fire_once(&mut scene);
   assert!(scene.is_last_shot_suppressed());
-  assert_eq!(scene.take_sounds(), ["weapons\\ak74_suppressed"]);
+  assert_eq!(scene.take_sounds(), ["ak74_suppressed"]);
 
   scene.objects.transfer(suppressor, None, 0);
   scene.fit(rifle, "wpn_addon_scope");
   fire_once(&mut scene);
   assert_eq!(
     scene.take_sounds()[0],
-    "weapons\\ak74_first",
+    "ak74_first",
     "another attachment suppresses nothing"
   );
 }
 
 #[test]
 fn a_suppressed_shot_without_a_sound_of_its_own_plays_as_any_other() {
-  let layers = |file: &str| {
-    vec![WeaponSoundLayer {
-      files: vec![String::from(file)],
-      volume: 1.0,
-    }]
-  };
   let shot = |is_suppressed: bool| WeaponEventKind::Shot {
     is_first: false,
     is_misfired: false,
@@ -293,14 +287,17 @@ fn a_suppressed_shot_without_a_sound_of_its_own_plays_as_any_other() {
     rounds: 1,
   };
   let play = |sounds: &WeaponSounds, is_suppressed: bool, is_player: bool| {
-    sounds.find_played(shot(is_suppressed), is_player)[0].files[0].clone()
+    sounds
+      .find_played(shot(is_suppressed), is_player)
+      .map(|sound| String::from(sound.get_name()))
+      .unwrap_or_default()
   };
   let mut sounds: WeaponSounds = WeaponSounds {
-    shot: layers("shot"),
-    suppressed_shot: layers("suppressed"),
+    shot: sound("shot"),
+    suppressed_shot: sound("suppressed"),
     player: WeaponPlayerSounds {
-      shot: layers("player shot"),
-      suppressed_shot: layers("player suppressed"),
+      shot: sound("player shot"),
+      suppressed_shot: sound("player suppressed"),
       ..WeaponPlayerSounds::default()
     },
     ..WeaponSounds::default()
@@ -309,12 +306,12 @@ fn a_suppressed_shot_without_a_sound_of_its_own_plays_as_any_other() {
   assert_eq!(play(&sounds, true, true), "player suppressed");
   assert_eq!(play(&sounds, true, false), "suppressed");
   assert_eq!(play(&sounds, false, true), "player shot");
-  sounds.player.suppressed_shot.clear();
+  sounds.player.suppressed_shot = None;
   assert_eq!(
     play(&sounds, true, true),
     "suppressed",
     "before the player's ordinary shot"
   );
-  sounds.suppressed_shot.clear();
+  sounds.suppressed_shot = None;
   assert_eq!(play(&sounds, true, true), "player shot");
 }

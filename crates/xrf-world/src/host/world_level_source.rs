@@ -234,7 +234,8 @@ pub trait WorldLevelSource: RenderLevelSource {
     Ok(WorldLevelSounds::default())
   }
 
-  /// Reads the sound `reference` names (relative to `sounds\`, no extension) for a host one-shot sound.
+  /// Reads the sound `reference` names for a host one-shot sound: a path under `sounds` without the extension, or
+  /// the full path of a file.
   ///
   /// It has no info when the file is missing or the source plays no sounds.
   fn read_sound(&self, reference: &str) -> WorldSound {

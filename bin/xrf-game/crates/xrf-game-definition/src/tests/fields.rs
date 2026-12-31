@@ -199,3 +199,36 @@ fn reports_a_bad_field_of_the_kept_part_at_its_line() {
     ["mod.ltx:2: failure: [climate.zone] presets.mild.rain: is -1, and takes a number from 0"]
   );
 }
+
+#[test]
+fn a_reference_to_what_is_read_apart_is_no_failure_and_one_to_nothing_names_the_closest() {
+  let read = |others: &str, bleeding: &str| {
+    let others: DefinitionNames =
+      DefinitionLoader::new(DefinitionKinds::default(), &[layer(&[(MOD, others)])]).collect_names();
+    let mut loader: DefinitionLoader = DefinitionLoader::new(
+      DefinitionKinds::default().with::<Climate>(),
+      &[layer(&[(BASE, &format!("[climate.zone.presets.mild]\n{bleeding}"))])],
+    )
+    .with_others(others);
+
+    loader.read::<Climate>();
+
+    (
+      loader.has_failures(),
+      loader.finish().iter().map(ToString::to_string).collect::<Vec<String>>(),
+    )
+  };
+  let field: &str = "rain = 0.5\nwinds = { north = 0.3, south = 0.4 }\neffect = bleeding\n";
+
+  assert_eq!(read("[effect.bleeding]\n", field), (false, Vec::new()));
+
+  let (has_failures, issues): (bool, Vec<String>) = read("[effect.bleedin]\n", field);
+
+  assert!(has_failures);
+  assert_eq!(issues.len(), 1, "{issues:?}");
+  assert!(issues[0].contains("nothing declares [effect.bleeding]; did you mean 'bleedin'?"));
+
+  let (_, issues): (bool, Vec<String>) = read("[effect.bleedin]\n[[broken\n", field);
+
+  assert_eq!(issues, [""; 0], "a file of the others that does not parse may hold it");
+}

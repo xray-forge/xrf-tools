@@ -39,7 +39,7 @@ impl SoundSchemas {
       Self::describe_optional(
         "files",
         Self::list_texts(),
-        "Recordings: paths under 'sounds' without the extension. Each play takes one of them. A sound has these, \
+        "Recordings: full paths, such as sounds\\weapons\\shot.ogg. Each play takes one of them. A sound has these, \
          'layers' or both.",
       ),
       Self::describe_optional(
@@ -79,7 +79,9 @@ impl SoundSchemas {
 
   fn describe_layer() -> LtxSchema {
     let files: LtxSchemaField = LtxSchemaField {
-      description: String::from("Recordings: paths under 'sounds' without the extension. Each play takes one of them."),
+      description: String::from(
+        "Recordings: full paths, such as sounds\\weapons\\shot.ogg. Each play takes one of them.",
+      ),
       ..LtxSchemaField::new(Self::list_texts(), LtxSchemaPresence::Required)
     };
     // Creatures hear a sound as a whole, so a layer has no distance for them.

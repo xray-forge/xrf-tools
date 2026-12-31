@@ -14,6 +14,7 @@ use crate::settings::sound_settings::SoundSettings;
 use crate::settings::sound_settings_override::SoundSettingsOverride;
 use crate::sound::sound_definition::SoundDefinition;
 use crate::sound::sound_layer::SoundLayer;
+use crate::sound_paths::SoundPaths;
 
 /// Reader of the fields of one definition, already checked against its schema.
 pub(crate) struct SoundDefinitionFields<'a> {
@@ -131,6 +132,12 @@ impl SoundDefinitionFields<'_> {
     if path.contains([Wildcard::ANY, Wildcard::ONE]) {
       return Err(XrfError::invalid(format!(
         "the path '{path}' has a * or a ?, but a sound lists each of its recordings"
+      )));
+    }
+
+    if !SoundPaths::is_file(path) {
+      return Err(XrfError::invalid(format!(
+        "'{path}' is no full path of a recording, such as sounds\\weapons\\shot.ogg"
       )));
     }
 

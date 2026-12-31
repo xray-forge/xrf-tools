@@ -11,7 +11,8 @@ pub struct GameImportXrayDefinitionsArguments {
   /// Directory for the definition files, such as the tree's `definitions`, which the game reads.
   #[arg(value_name = "DIRECTORY")]
   pub directory: PathBuf,
-  /// Replaces existing definition files, including any edits made to them, and every file for sounds.
+  /// Replaces existing definition files, including any edits made to them, and every file with rules for
+  /// sounds.
   #[arg(long)]
   pub force: bool,
   /// Spawn whose levels, objects and patrols are read, needed when the tree has several: the name of a file in

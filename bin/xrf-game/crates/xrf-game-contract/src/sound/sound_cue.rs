@@ -2,6 +2,7 @@ use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 
 use crate::sound::sound_kind::SoundKind;
+use crate::sound::sound_reference::SoundReference;
 
 /// Sound that the game makes an object play, which nearby creatures hear in the same tick and presentation plays.
 ///
@@ -10,8 +11,7 @@ use crate::sound::sound_kind::SoundKind;
 #[derive(Clone, Debug, PartialEq)]
 pub struct SoundCue {
   pub kind: SoundKind,
-  /// Path of the sound relative to `sounds\`, without extension.
-  pub reference: String,
+  pub reference: SoundReference,
   /// Object that makes the sound.
   pub object: ObjectId,
   /// Position in engine space.

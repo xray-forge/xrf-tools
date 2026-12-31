@@ -14,3 +14,4 @@ pub(crate) mod entity_references;
 pub(crate) mod item_kind;
 pub(crate) mod item_type;
 pub(crate) mod item_types;
+pub(crate) mod sound_definition_kind;

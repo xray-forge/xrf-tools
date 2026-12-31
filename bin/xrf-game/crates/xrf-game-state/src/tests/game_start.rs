@@ -11,6 +11,8 @@ use xrf_error::XrfResult;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::ItemType;
+use xrf_game_contract::SoundReference;
+use xrf_game_contract::fixtures::sound_fixtures::sound;
 use xrf_game_graph::GraphLevel;
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemUsage, ItemUses, LoadoutChoice, LoadoutItem};
 use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
@@ -199,15 +201,15 @@ fn opens_with_how_far_each_sound_its_configs_name_carries_read() {
     usage: Some(ItemUsage {
       uses: ItemUses::Limited(1),
       is_removed_when_spent: true,
-      sound: Some(String::from("eat")),
+      sound: sound("eat"),
       effects: Vec::new(),
     }),
     ..ItemDefinition::new(ItemType::Consumable)
   };
   let system: &str = "[wpn_ak74]\n";
   let rifle: String = RIFLE_DEFINITIONS.replace(
-    "sounds.shot.1.files = weapons\\ak74_shot",
-    "sounds.shot.1.files = shot\nsounds.empty_click.1.files = missing",
+    "sounds.shot = ak74_shot",
+    "sounds.shot = shot\nsounds.empty_click = missing",
   );
   let mut state: GameState = start(
     system,
@@ -225,10 +227,12 @@ fn opens_with_how_far_each_sound_its_configs_name_carries_read() {
     Arc::clone(&sounds),
   );
 
+  let named = |name: &str| SoundReference::Definition(String::from(name));
+
   assert_eq!(sounds.count_reads(), 3);
-  assert_eq!(state.caches.sound_ranges_mut().find_or_read("shot"), Ok(90.0));
-  assert_eq!(state.caches.sound_ranges_mut().find_or_read("eat"), Ok(10.0));
-  assert!(state.caches.sound_ranges_mut().find_or_read("missing").is_err());
+  assert_eq!(state.caches.sound_ranges_mut().find_or_read(&named("shot")), Ok(90.0));
+  assert_eq!(state.caches.sound_ranges_mut().find_or_read(&named("eat")), Ok(10.0));
+  assert!(state.caches.sound_ranges_mut().find_or_read(&named("missing")).is_err());
   assert_eq!(sounds.count_reads(), 3, "nothing read again once needed");
 }
 

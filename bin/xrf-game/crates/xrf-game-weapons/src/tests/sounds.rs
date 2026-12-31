@@ -1,8 +1,8 @@
+use xrf_game_contract::fixtures::sound_fixtures::sound;
 use xrf_game_contract::{SoundKind, WeaponCommand};
 use xrf_game_objects::ObjectId;
 
 use crate::definition::weapon_player_sounds::WeaponPlayerSounds;
-use crate::definition::weapon_sound_layer::WeaponSoundLayer;
 use crate::definition::weapon_sounds::WeaponSounds;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::system::weapons::Weapons;
@@ -16,13 +16,13 @@ fn drawn_rifle(rounds: u16) -> Scene {
   scene.load(rifle, rounds, 0);
   scene.activate(scene.player, rifle);
   scene.run(0.6);
-  assert_eq!(scene.take_sounds(), ["weapons\\generic_draw"]);
+  assert_eq!(scene.take_sounds(), ["generic_draw"]);
 
   scene
 }
 
 #[test]
-fn the_first_shot_plays_its_own_line_and_later_ones_every_layer_of_the_shot() {
+fn the_first_shot_plays_its_own_sound_and_later_ones_the_sound_of_a_shot() {
   let mut scene: Scene = drawn_rifle(30);
 
   scene.command(WeaponCommand::Fire { is_down: true });
@@ -30,30 +30,22 @@ fn the_first_shot_plays_its_own_line_and_later_ones_every_layer_of_the_shot() {
   scene.command(WeaponCommand::Fire { is_down: false });
   scene.run(0.01);
 
-  let sounds: Vec<String> = scene.take_sounds();
-
-  assert_eq!(sounds.len(), 3, "{sounds:?}");
-  assert_eq!(sounds[0], "weapons\\ak74_first");
-  assert!(
-    ["weapons\\ak74_shot", "weapons\\ak74_shot1"].contains(&sounds[1].as_str()),
-    "one variant of the first layer: {sounds:?}"
-  );
-  assert_eq!(sounds[2], "weapons\\ak74_tail");
+  assert_eq!(scene.take_sounds(), ["ak74_first", "ak74_shot"]);
 }
 
 #[test]
-fn an_empty_magazine_reloads_with_its_empty_line_and_clicks_on_the_trigger() {
+fn an_empty_magazine_reloads_with_its_empty_sound_and_clicks_on_the_trigger() {
   let mut scene: Scene = drawn_rifle(0);
 
   scene.command(WeaponCommand::Fire { is_down: true });
   scene.command(WeaponCommand::Fire { is_down: false });
   scene.run(0.01);
-  assert_eq!(scene.take_sounds(), ["weapons\\generic_empty"]);
+  assert_eq!(scene.take_sounds(), ["generic_empty"]);
 
   scene.give(FMJ);
   scene.command(WeaponCommand::Reload);
   scene.run(0.01);
-  assert_eq!(scene.take_sounds(), ["weapons\\ak74_reload_empty"]);
+  assert_eq!(scene.take_sounds(), ["ak74_reload_empty"]);
 }
 
 #[test]
@@ -70,30 +62,22 @@ fn a_pump_sounds_each_stage_of_its_reload() {
   assert_eq!(
     scene.take_sounds(),
     [
-      "weapons\\spas12_open",
-      "weapons\\spas12_add",
-      "weapons\\spas12_add",
-      "weapons\\spas12_add",
-      "weapons\\spas12_add",
-      "weapons\\spas12_close",
+      "spas12_open",
+      "spas12_add",
+      "spas12_add",
+      "spas12_add",
+      "spas12_add",
+      "spas12_close",
     ],
-    "no draw line, so the draw is silent"
+    "no draw sound, so the draw is silent"
   );
-}
-
-fn layers(file: &str) -> Vec<WeaponSoundLayer> {
-  vec![WeaponSoundLayer {
-    files: vec![String::from(file)],
-    volume: 1.0,
-  }]
 }
 
 fn played(sounds: &WeaponSounds, event: WeaponEventKind, is_player: bool) -> String {
   sounds
     .find_played(event, is_player)
-    .iter()
-    .flat_map(|layer| layer.files.clone())
-    .collect()
+    .map(|sound| String::from(sound.get_name()))
+    .unwrap_or_default()
 }
 
 #[test]
@@ -105,12 +89,12 @@ fn a_shot_falls_back_through_the_players_own_sounds_and_then_everyones() {
     rounds: 0,
   };
   let mut sounds: WeaponSounds = WeaponSounds {
-    shot: layers("shot"),
-    misfired_shot: layers("misfired"),
+    shot: sound("shot"),
+    misfired_shot: sound("misfired"),
     player: WeaponPlayerSounds {
-      first_shot: layers("player first"),
-      shot: layers("player shot"),
-      misfired_shot: layers("player misfired"),
+      first_shot: sound("player first"),
+      shot: sound("player shot"),
+      misfired_shot: sound("player misfired"),
       ..WeaponPlayerSounds::default()
     },
     ..WeaponSounds::default()
@@ -123,25 +107,25 @@ fn a_shot_falls_back_through_the_players_own_sounds_and_then_everyones() {
     "misfired",
     "another holder plays none of the player's own"
   );
-  sounds.player.misfired_shot.clear();
+  sounds.player.misfired_shot = None;
   assert_eq!(play(&sounds, true), "player first");
-  sounds.player.first_shot.clear();
+  sounds.player.first_shot = None;
   assert_eq!(play(&sounds, true), "player shot");
-  sounds.player.shot.clear();
+  sounds.player.shot = None;
   assert_eq!(play(&sounds, true), "misfired");
-  sounds.misfired_shot.clear();
+  sounds.misfired_shot = None;
   assert_eq!(play(&sounds, true), "shot");
-  sounds.shot.clear();
+  sounds.shot = None;
   assert_eq!(play(&sounds, true), "");
 }
 
 #[test]
 fn a_reload_plays_the_first_sound_there_is_for_a_jam_one_round_and_an_empty_weapon() {
   let mut sounds: WeaponSounds = WeaponSounds {
-    reload: layers("both"),
-    reload_one: layers("one"),
-    reload_empty: layers("empty"),
-    reload_jammed: layers("jammed"),
+    reload: sound("both"),
+    reload_one: sound("one"),
+    reload_empty: sound("empty"),
+    reload_jammed: sound("jammed"),
     ..WeaponSounds::default()
   };
   let reload = |sounds: &WeaponSounds, is_empty: bool, is_misfired: bool, is_single: bool| {
@@ -159,7 +143,7 @@ fn a_reload_plays_the_first_sound_there_is_for_a_jam_one_round_and_an_empty_weap
   assert_eq!(reload(&sounds, true, false, true), "one");
   assert_eq!(reload(&sounds, false, true, true), "jammed");
 
-  sounds.player.reload = layers("player");
+  sounds.player.reload = sound("player");
   assert_eq!(reload(&sounds, true, false, false), "player");
   assert_eq!(
     reload(&sounds, false, false, true),
@@ -167,7 +151,7 @@ fn a_reload_plays_the_first_sound_there_is_for_a_jam_one_round_and_an_empty_weap
     "the player's is of a whole reload"
   );
 
-  sounds.reload_one.clear();
+  sounds.reload_one = None;
   assert_eq!(reload(&sounds, false, false, true), "both");
 }
 

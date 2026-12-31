@@ -2,23 +2,44 @@ use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_vfs::{XrayAsset, XrayInputAnswer, XrayLogicalPath, XraySearch};
 
-/// Paths that a sound may be at, one for each format it can have.
+/// Paths that a sound may be at: that of the one file its full path names, or one for each format of a name of X-Ray's.
 ///
 /// In one root a WAV comes before an Ogg, which may be what was encoded from it. A mod's file comes before the game's in
 /// any format.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SoundPaths([XrayLogicalPath; 2]);
+pub struct SoundPaths(Vec<XrayLogicalPath>);
 
 impl SoundPaths {
-  /// Creates the paths of `sound`, its path under `sounds` without the extension.
+  const DIRECTORY: &'static str = "sounds";
+  const FORMATS: [XrayExtension; 2] = [XrayExtension::Wav, XrayExtension::Ogg];
+
+  /// Creates the paths of `sound`: the full path of a file ([`Self::is_file`]), or a path under `sounds` without the
+  /// extension, as X-Ray names a sound.
   ///
   /// # Errors
   ///
   /// Returns an error when `sound` is no path.
   pub fn new(sound: &str) -> XrfResult<Self> {
-    let create = |extension: XrayExtension| XrayLogicalPath::new(&format!("sounds\\{sound}.{extension}"));
+    if Self::is_file(sound) {
+      return Ok(Self(vec![XrayLogicalPath::new(sound)?]));
+    }
 
-    Ok(Self([create(XrayExtension::Wav)?, create(XrayExtension::Ogg)?]))
+    Self::FORMATS
+      .iter()
+      .map(|extension| XrayLogicalPath::new(&format!("{}\\{sound}.{extension}", Self::DIRECTORY)))
+      .collect::<XrfResult<Vec<XrayLogicalPath>>>()
+      .map(Self)
+  }
+
+  /// Returns whether `sound` is the full path of a file, such as `sounds\shot.ogg`: it starts at `sounds` and ends with
+  /// the extension of a sound.
+  pub fn is_file(sound: &str) -> bool {
+    XrayLogicalPath::normalize(sound).is_ok_and(|path| {
+      XrayLogicalPath::is_component_prefix(&path, Self::DIRECTORY)
+        && Self::FORMATS
+          .iter()
+          .any(|extension| path.ends_with(&format!(".{extension}")))
+    })
   }
 
   /// Finds the file that plays as the sound, or `None` for a sound that the tree of `search` lacks.
@@ -27,10 +48,11 @@ impl SoundPaths {
   }
 
   /// Returns what `search` answers for each path. While the answers stay the same, so does the file that plays.
-  pub fn answer(&self, search: &XraySearch) -> [XrayInputAnswer; 2] {
+  pub fn answer(&self, search: &XraySearch) -> Vec<XrayInputAnswer> {
     self
       .0
-      .each_ref()
+      .iter()
       .map(|path| search.answer_file(path.as_str()).unwrap_or_default())
+      .collect()
   }
 }

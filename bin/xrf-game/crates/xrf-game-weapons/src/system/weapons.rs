@@ -47,9 +47,6 @@ impl<'a> Weapons<'a> {
   /// Random domain of the draws that pick a variant of a hud motion.
   pub(crate) const MOTION_DOMAIN: u64 = RandomAddress::domain("weapons.motion");
 
-  /// Random domain of the draws that pick a file of a sound layer.
-  pub(crate) const SOUND_DOMAIN: u64 = RandomAddress::domain("weapons.sound");
-
   /// Random domain of the draws that decide a misfire.
   pub(crate) const MISFIRE_DOMAIN: u64 = RandomAddress::domain("weapons.misfire");
 
@@ -126,7 +123,7 @@ impl<'a> Weapons<'a> {
       });
     }
 
-    Self::choose_sounds(configs, &events[first..], player, objects, random, time.tick, cues);
+    Self::choose_sounds(configs, &events[first..], player, objects, cues);
   }
 
   /// Returns the configs with the lifetime of the step, so a caller may hold one while it changes the hand.

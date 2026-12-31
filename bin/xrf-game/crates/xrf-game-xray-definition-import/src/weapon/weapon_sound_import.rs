@@ -3,6 +3,8 @@ use xrf_game_definition::DefinitionWriter;
 use crate::import::config_reader::ConfigReader;
 use crate::import::config_section::ConfigSection;
 use crate::import::definition_import_note::DefinitionImportNote;
+use crate::sound::played_sound_layer::PlayedSoundLayer;
+use crate::sound::sound_definition_import::SoundDefinitionImport;
 
 /// Import of a firearm section's sound lines, read as `HUD_SOUND_COLLECTION_LAYERED::LoadSound` does.
 ///
@@ -62,9 +64,14 @@ impl WeaponSoundImport<'_> {
     ("player.reload_jammed", "snd_reload_misfire_actor"),
   ];
 
-  /// Writes the firearm's `sounds`, leaving out events without any. The sound of a suppressed shot counts only where a
-  /// silencer fits (`CWeaponMagazined::Load`).
-  pub(crate) fn write(&self, weapon: &mut DefinitionWriter, notes: &mut Vec<DefinitionImportNote>) {
+  /// Writes the firearm's `sounds` and adds each to `sounds`, leaving out events without any. The sound of a
+  /// suppressed shot counts only where a silencer fits (`CWeaponMagazined::Load`).
+  pub(crate) fn write(
+    &self,
+    weapon: &mut DefinitionWriter,
+    sounds: &mut SoundDefinitionImport,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) {
     weapon.start_part("sounds");
 
     for (event, key) in Self::EVENTS {
@@ -74,8 +81,9 @@ impl WeaponSoundImport<'_> {
         continue;
       }
 
-      for (index, layer) in self.read_layers(key).into_iter().enumerate() {
-        let field: String = format!("{event}.{}", index + 1);
+      let mut layers: Vec<PlayedSoundLayer<'_>> = Vec::new();
+
+      for layer in self.read_layers(key) {
         let volume: f32 = layer.first().map_or(1.0, |(_, volume)| *volume);
 
         if layer.iter().any(|(_, other)| *other != volume) {
@@ -86,10 +94,14 @@ impl WeaponSoundImport<'_> {
           ));
         }
 
-        let files: Vec<&str> = layer.into_iter().map(|(file, _)| file).collect();
+        layers.push(PlayedSoundLayer {
+          files: layer.into_iter().map(|(file, _)| file).collect(),
+          volume,
+        });
+      }
 
-        weapon.write(&format!("{field}.files"), files.join(", "));
-        weapon.write(&format!("{field}.volume"), volume);
+      if let Some(sound) = sounds.add(self.name, key, &layers, notes) {
+        weapon.write(event, sound);
       }
     }
   }

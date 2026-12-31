@@ -30,7 +30,7 @@ impl LevelSoundFileCache {
     let definitions: Option<SoundDefinitions> = layer
       .inspect_err(|error| LevelPresentationReport::unreadable_sound_definitions(source, error))
       .ok()
-      .and_then(|layer| SoundDefinitions::read(&[layer], &mut issues));
+      .map(|layer| SoundDefinitions::read(&[layer], &mut issues));
 
     LevelPresentationReport::sound_definition_issues(&issues);
 
@@ -46,7 +46,7 @@ impl LevelSoundFileCache {
 
   /// Returns what is kept of the sound `reference` names, whatever its files answered then.
   pub(crate) fn get(&self, reference: &str) -> Option<LevelSoundFileEntry> {
-    self.lock().get(reference).copied()
+    self.lock().get(reference).cloned()
   }
 
   pub(crate) fn insert(&self, reference: &str, entry: LevelSoundFileEntry) {

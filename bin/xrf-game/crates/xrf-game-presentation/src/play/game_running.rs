@@ -459,7 +459,9 @@ impl GameRunning {
       match told.event {
         GameEvent::Sound(cue) => {
           if is_present && let Some(one_shots) = &mut self.one_shots {
-            one_shots.play(self.sound_cues.hear(&cue, listener));
+            for one_shot in self.sound_cues.hear(&cue, listener) {
+              one_shots.play(one_shot);
+            }
           }
         }
         GameEvent::Weapon(event)

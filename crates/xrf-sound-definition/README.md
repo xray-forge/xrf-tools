@@ -52,17 +52,18 @@ A sound is a definition, in the syntax of [xrf-definition](../xrf-definition/REA
 [sound.weapons.ak74.shot]
 noise_distance = 200
 pitch_variation = 0.03
-layers.near = { files = [weapons\ak74\shot_1, weapons\ak74\shot_2], min_distance = 5, volume = 2 }
-layers.far = { files = [weapons\ak74\shot_far], min_distance = 100, max_distance = 600 }
+layers.near = { files = [sounds\weapons\ak74\shot_1.ogg, sounds\weapons\ak74\shot_2.ogg], min_distance = 5, volume = 2 }
+layers.far = { files = [sounds\weapons\ak74\shot_far.ogg], min_distance = 100, max_distance = 600 }
 
 [sound.ambient.cave.drip]
-files = ambient\drip_1, ambient\drip_2
+files = sounds\ambient\drip_1.wav, sounds\ambient\drip_2.wav
 max_distance = 20
 ```
 
 - Its layers play together, and each play takes one of a layer's files. The `files` of a sound itself are one more
   layer, so a sound with a single one needs no name for it.
-- A file is a path under `sounds` without the extension, and stands for one recording: a `*` is refused.
+- A file is a full path, with the directory `sounds` and the extension, and stands for that file alone: a mod's
+  `shot.wav` does not replace `sounds\shot.ogg`. A `*` is refused.
 - Each setting of a layer comes from the first that sets it: the layer, the sound, the sound's `preset`, the defaults.
   A rule for the path of a recording gives the sound nothing.
 - Creatures hear a sound as a whole, so `noise_distance` is the sound's alone.
@@ -90,7 +91,7 @@ max_distance = 20
 noise_distance = 2
 ```
 
-- A sound is named by its path under `sounds`, without the extension. Case and the kind of slash do not matter.
+- A rule names a sound as X-Ray does, by its path under `sounds` without the extension. Case and the kind of slash do not matter.
 - A rule has one of two. `directory` is for every sound in it and below it. `files` lists sounds, where `*` stands for
   any characters but a `\`.
 - Each setting comes from the first that sets it:
@@ -110,8 +111,8 @@ noise_distance = 2
 ## Files
 
 `SoundDefinitions::read_layer` reads the files under `definitions\sounds` of a tree, and `SoundDefinitions::read` takes
-them as layers, one for the base game and one for each mod. Any failure refuses them all, and each is reported at its
-line. That directory holds no other kind of definition.
+them as layers, one for the base game and one for each mod. After any failure it declares nothing but the
+names, by which others are checked, and each is reported at its line. That directory holds no other kind of definition.
 
 The file beside a sound has its name, `sounds\weapons\ak74\ak74_shoot.ltx`. It holds settings or a `preset` with no
 header, and `SoundDefinitions::read_sidecar` reads it:
@@ -125,8 +126,8 @@ volume = 0.8
 no rule, the settings that the recording itself holds stand in, such as those of an X-Ray comment. One rule anywhere is
 enough for every other path to have the defaults instead.
 
-`SoundPaths` finds the file that plays as a sound: a WAV or an Ogg of its name. The WAV wins in one root, and a mod's
-file over the game's in any format.
+`SoundPaths` finds the file that plays as a sound. A full path is that file alone. A name of X-Ray's is a WAV or an Ogg
+of that name: the WAV wins in one root, and a mod's file over the game's in any format.
 
 `SoundDefinitionWriter` writes sounds, presets with rules, and the file beside a sound. Every number reads back exactly.
 

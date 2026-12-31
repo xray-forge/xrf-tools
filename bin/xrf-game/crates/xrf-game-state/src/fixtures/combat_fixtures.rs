@@ -121,7 +121,7 @@ misfire.start_condition = 0.5
 misfire.end_probability = 0
 wear.first_shot = 0
 hud = wpn_ak74_hud
-sounds.shot.1.files = weapons\\ak74_shot
+sounds.shot = ak74_shot
 
 [entity.suppressor]
 weapon_attachment = suppressor
@@ -151,7 +151,7 @@ motions.reload.motion = hand_reload
 
 /// Sound of the rifle's shots, which no creature hears until a test gives it a range.
 #[cfg(test)]
-pub(crate) const SHOT: &str = "weapons\\ak74_shot";
+pub(crate) const SHOT: &str = "ak74_shot";
 
 /// Ticks to run an attack: a draw, then six pulls.
 pub(crate) const ATTACK_TICKS: u64 = 60 + 6 * AttackOrder::PERIOD;

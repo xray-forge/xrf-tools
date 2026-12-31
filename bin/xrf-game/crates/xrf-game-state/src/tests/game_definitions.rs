@@ -1,17 +1,19 @@
 use xrf_collections::BTreeMap;
 use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_config::ConfigFile;
+use xrf_game_contract::fixtures::sound_fixtures::sound_names;
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_expression::Select;
 use xrf_game_simulation::{SquadDescription, SquadSize};
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
-use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions, read_level_contents};
+use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, SOUNDS, read_definitions, read_level_contents};
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::level::level_contents::LevelContents;
 
 fn read(files: Vec<DefinitionSource>, system: Option<&ConfigFile>) -> (GameDefinitions, Vec<String>) {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(GameDefinitions::list_kinds(), &[DefinitionLayer { files }]);
+  let mut loader: DefinitionLoader = DefinitionLoader::new(GameDefinitions::list_kinds(), &[DefinitionLayer { files }])
+    .with_others(sound_names(&SOUNDS));
   let definitions: GameDefinitions = GameDefinitions::read(&mut loader, system);
 
   (definitions, loader.finish().iter().map(ToString::to_string).collect())

@@ -270,12 +270,13 @@ impl ItemDefinitions {
     self.items.iter()
   }
 
-  /// Returns every sound the items' uses make. A sound named several times is repeated.
+  /// Returns the name of every sound the items' uses make. A sound named several times is repeated.
   pub fn list_sounds(&self) -> impl Iterator<Item = &str> {
     self
       .items
       .values()
-      .filter_map(|item| item.usage.as_ref()?.sound.as_deref())
+      .filter_map(|item| item.usage.as_ref()?.sound.as_ref())
+      .map(DefinitionReference::get_name)
   }
 
   pub fn len(&self) -> usize {

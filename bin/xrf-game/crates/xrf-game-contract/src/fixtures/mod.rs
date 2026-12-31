@@ -2,3 +2,4 @@
 
 pub mod damage_type_fixtures;
 pub mod reference_fixtures;
+pub mod sound_fixtures;

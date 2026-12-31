@@ -71,3 +71,38 @@ fn the_root_decides_before_the_format() -> XrfResult {
 fn a_name_that_is_no_path_has_none() {
   assert!(SoundPaths::new("..\\shot").is_err());
 }
+
+#[test]
+fn a_full_path_is_that_file_alone() -> XrfResult {
+  let search: XraySearch = mount(
+    "full",
+    [
+      &["sounds/weapons/shot.wav"],
+      &["sounds/weapons/shot.ogg", "weapons/shot.ogg"],
+    ],
+  )?;
+  let find = |sound: &str| -> XrfResult<Option<String>> {
+    Ok(
+      SoundPaths::new(sound)?
+        .find(&search)
+        .map(|asset| asset.get_logical_path().as_str().to_owned()),
+    )
+  };
+
+  assert_eq!(
+    find("Sounds/Weapons/Shot.ogg")?.as_deref(),
+    Some("sounds\\weapons\\shot.ogg")
+  );
+  assert_eq!(find("sounds\\weapons\\lost.ogg")?, None);
+
+  for name in [
+    "weapons\\shot.ogg",
+    "sounds\\weapons\\shot",
+    "soundscape\\shot.ogg",
+    "..\\sounds\\shot.ogg",
+  ] {
+    assert!(!SoundPaths::is_file(name), "{name}");
+  }
+
+  Ok(())
+}

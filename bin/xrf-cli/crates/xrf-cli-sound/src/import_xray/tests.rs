@@ -137,6 +137,10 @@ fn rules_already_at_the_destination_are_in_the_way_and_replaced_when_forced() ->
   xrf_fs::create_dir_all(rules.parent().unwrap())?;
   xrf_fs::write(&rules, "[sound_rule.quiet]\nfiles = weapons\\*\nvolume = 0.1\n")?;
 
+  let sounds: PathBuf = written.join("definitions/sounds/mods/shot.ltx");
+
+  xrf_fs::write(&sounds, "[sound.shot]\nfiles = sounds\\weapons\\shot.ogg\n")?;
+
   assert!(get_error(import(&tree, &written, &[]).0).contains("quiet.ltx"));
   assert!(!written.join("sounds").exists());
 
@@ -145,6 +149,60 @@ fn rules_already_at_the_destination_are_in_the_way_and_replaced_when_forced() ->
   assert!(verdict.is_ok());
   assert_eq!(report.unwrap()["removed"], json!(["definitions/sounds/mods/quiet.ltx"]));
   assert!(!rules.exists());
+  assert!(sounds.is_file(), "it gives no sound its settings by path");
+
+  Ok(())
+}
+
+#[test]
+fn a_file_of_sounds_where_the_rules_go_is_replaced_only_when_forced() -> XrfResult {
+  let (tree, written) = create_tree(
+    "sounds-in-the-way",
+    &[(
+      "sounds/weapons/shot.ogg",
+      &SoundFixture::heard_up_to(50.0).render_ogg()?,
+    )],
+  )?;
+  let sounds: PathBuf = written.join("definitions/sounds/weapons.ltx");
+
+  xrf_fs::create_dir_all(sounds.parent().unwrap())?;
+  xrf_fs::write(&sounds, "[sound.shot]\nfiles = sounds\\weapons\\shot.ogg\n")?;
+
+  assert!(get_error(import(&tree, &written, &[]).0).contains("weapons.ltx"));
+  assert!(xrf_fs::read_to_string(&sounds)?.starts_with("[sound.shot]"));
+  assert_eq!(
+    xrf_fs::read_dir(written.join("sounds/weapons"))?.count(),
+    0,
+    "nothing staged is left"
+  );
+
+  assert!(import(&tree, &written, &["--force"]).0.is_ok());
+  assert!(xrf_fs::read_to_string(&sounds)?.starts_with("[sound_rule.weapons]"));
+
+  Ok(())
+}
+
+#[test]
+fn nothing_is_written_beside_a_file_that_does_not_read() -> XrfResult {
+  let (tree, written) = create_tree(
+    "broken-definitions",
+    &[(
+      "sounds/weapons/shot.ogg",
+      &SoundFixture::heard_up_to(50.0).render_ogg()?,
+    )],
+  )?;
+  let broken: PathBuf = written.join("definitions/sounds/hand.ltx");
+
+  xrf_fs::create_dir_all(broken.parent().unwrap())?;
+  xrf_fs::write(&broken, "[[sound.shot\n")?;
+
+  assert!(get_error(import(&tree, &written, &["--force"]).0).contains("definitions/sounds/hand.ltx:1: failure: "));
+  assert!(broken.is_file());
+  assert_eq!(
+    xrf_fs::read_dir(written.join("sounds/weapons"))?.count(),
+    0,
+    "nothing staged is left"
+  );
 
   Ok(())
 }

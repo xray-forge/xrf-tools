@@ -1,4 +1,4 @@
-use xrf_game_contract::{SoundCue, SoundKind};
+use xrf_game_contract::{SoundCue, SoundKind, SoundReference};
 use xrf_game_serialization::StateHasher;
 use xrf_math::glam::Vec3;
 
@@ -8,13 +8,20 @@ use crate::{MaterialContactKind, MaterialSounds, MaterialSoundsConfig};
 
 const WALK: MaterialContactKind = MaterialContactKind::Step { power: 0.25 };
 
+fn get_path(cue: &SoundCue) -> &str {
+  match &cue.reference {
+    SoundReference::Path(path) => path,
+    SoundReference::Definition(name) => panic!("a material's sounds are recordings: {name}"),
+  }
+}
+
 #[test]
 fn plays_a_step_sound_of_the_ground_above_the_feet_at_the_step_power() {
   let cues: Vec<SoundCue> = step(&mut sounds(), 1, &[contact(WALK, Some(GRAVEL))]);
 
   assert_eq!(cues.len(), 1);
   assert_eq!(cues[0].kind, SoundKind::Step);
-  assert!(cues[0].reference.starts_with("gravel_"), "{}", cues[0].reference);
+  assert!(get_path(&cues[0]).starts_with("gravel_"), "{cues:?}");
   assert_eq!(cues[0].position, Vec3::new(1.0, 2.5, 3.0));
   assert_eq!(cues[0].volume, 0.25);
 }
@@ -23,11 +30,7 @@ fn plays_a_step_sound_of_the_ground_above_the_feet_at_the_step_power() {
 fn never_repeats_the_last_step_sound_on_the_same_ground() {
   let mut sounds: FixtureSounds = sounds();
   let picks: Vec<String> = (0..64)
-    .map(|tick| {
-      step(&mut sounds, tick, &[contact(WALK, Some(GRAVEL))])
-        .remove(0)
-        .reference
-    })
+    .map(|tick| String::from(get_path(&step(&mut sounds, tick, &[contact(WALK, Some(GRAVEL))])[0])))
     .collect();
 
   assert!(picks.windows(2).all(|pair| pair[0] != pair[1]), "{picks:?}");
@@ -45,7 +48,7 @@ fn repeats_a_lone_step_sound() {
   for tick in 0..3 {
     let cues: Vec<SoundCue> = step(&mut sounds, tick, &[contact(WALK, Some(METAL))]);
 
-    assert_eq!(cues[0].reference, "metal_1");
+    assert_eq!(get_path(&cues[0]), "metal_1");
   }
 }
 
@@ -90,7 +93,7 @@ fn sounds_a_hard_landing_as_a_sprinting_step_with_an_impact_by_its_speed() {
   assert_eq!(cues[0].kind, SoundKind::Step);
   assert_eq!(cues[0].volume, MaterialSounds::HARD_LANDING_POWER);
   assert_eq!(cues[1].kind, SoundKind::Collision);
-  assert!(cues[1].reference.starts_with("gravel_hit_"), "{}", cues[1].reference);
+  assert!(get_path(&cues[1]).starts_with("gravel_hit_"), "{cues:?}");
   assert_eq!(
     cues[1].volume,
     config.collide_min_volume + 8.0 * (config.collide_max_volume - config.collide_min_volume) / 14_980.0

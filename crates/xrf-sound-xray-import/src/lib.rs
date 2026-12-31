@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod existing_sound_files;
 pub(crate) mod imported_sound;
 pub(crate) mod imported_sound_definitions;
 pub(crate) mod imported_sound_file;
@@ -12,6 +13,7 @@ pub mod fixtures;
 #[cfg(test)]
 mod tests;
 
+pub use crate::existing_sound_files::ExistingSoundFiles;
 pub use crate::imported_sound::ImportedSound;
 pub use crate::imported_sound_definitions::ImportedSoundDefinitions;
 pub use crate::imported_sound_file::ImportedSoundFile;

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use xrf_collections::BTreeMap;
 use xrf_game_contract::fixtures::damage_type_fixtures::damage_type;
-use xrf_game_contract::{Hit, SoundCue, SoundKind};
+use xrf_game_contract::{Hit, SoundCue, SoundKind, SoundReference};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_sound::SoundRangeCache;
@@ -133,7 +133,7 @@ impl Scene {
   pub(crate) fn cue(maker: u32, kind: SoundKind, reference: &str, volume: f32) -> SoundCue {
     SoundCue {
       kind,
-      reference: String::from(reference),
+      reference: SoundReference::Definition(String::from(reference)),
       object: ObjectId::of_index(maker),
       position: Vec3::X * 2.0,
       volume,

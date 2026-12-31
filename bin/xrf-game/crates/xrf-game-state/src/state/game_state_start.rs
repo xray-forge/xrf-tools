@@ -90,10 +90,8 @@ impl GameState {
     .log(&weapon_issues);
 
     let sound_ranges: SoundRangeCache = Self::read_sound_ranges(
-      weapons
-        .list_sounds()
-        .chain(start.items.list_sounds())
-        .chain(sound_table.list_sounds()),
+      weapons.list_sounds().chain(start.items.list_sounds()),
+      sound_table.list_sounds(),
       sounds,
       pool,
     );
@@ -281,10 +279,11 @@ impl GameState {
     shells
   }
 
-  /// Creates the cache of sound ranges over `sounds`, with all `references` read at once on `pool`. Steps then read
-  /// only sounds no config or material names.
+  /// Creates the cache of sound ranges over `sounds`, with the definitions `names` and the recordings at `paths` read
+  /// at once on `pool`. Steps then read only sounds that a script names.
   fn read_sound_ranges<'a>(
-    references: impl Iterator<Item = &'a str> + Send,
+    names: impl Iterator<Item = &'a str> + Send,
+    paths: impl Iterator<Item = &'a str> + Send,
     sounds: Arc<dyn SoundRangeSource>,
     pool: &Arc<ThreadPool>,
   ) -> SoundRangeCache {
@@ -293,7 +292,7 @@ impl GameState {
 
     pool.install(|| {
       xrf_profiler::scope!("load sound ranges");
-      sound_ranges.prefetch(references);
+      sound_ranges.prefetch(names, paths);
     });
 
     log::info!(

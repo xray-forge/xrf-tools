@@ -59,7 +59,7 @@ fn refuses_a_weapon_without_a_fire_mode_and_a_close_after_one_round_of_what_is_f
 }
 
 #[test]
-fn refuses_a_hud_nothing_defines_and_a_layer_with_nothing_to_play() {
+fn refuses_a_hud_and_a_sound_that_nothing_defines() {
   assert_eq!(
     change("hud = wpn_ak74_hud", "hud = wpn_ak47_hud"),
     [
@@ -68,7 +68,10 @@ fn refuses_a_hud_nothing_defines_and_a_layer_with_nothing_to_play() {
     ]
   );
   assert_eq!(
-    change("sounds.shot.2.files = weapons\\ak74_tail\n", ""),
-    ["weapons.ltx:1: failure: [weapon.wpn_ak74] sounds.shot.2.files: is missing, so the layer has nothing to play"]
+    change("sounds.shot = ak74_shot", "sounds.shot = ak74_shoot"),
+    [
+      "weapons.ltx:43: failure: [weapon.wpn_ak74] sounds.shot: nothing declares [sound.ak74_shoot]; did you mean \
+       'ak74_shot'?"
+    ]
   );
 }

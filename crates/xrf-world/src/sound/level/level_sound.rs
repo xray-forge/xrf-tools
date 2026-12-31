@@ -449,6 +449,7 @@ impl LevelSound {
         SoundPlay {
           is_2d: one_shot.is_2d,
           volume: one_shot.volume,
+          frequency: one_shot.frequency,
           ..SoundPlay::new(&sound, one_shot.kind, one_shot.position, now)
         },
       );

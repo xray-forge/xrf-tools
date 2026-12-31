@@ -9,7 +9,7 @@ use xrf_level_source::{LevelSource, SelectedLevel};
 use xrf_ltx::LtxStandardDialect;
 use xrf_session::{SessionId, SessionPart, SessionSnapshot};
 use xrf_sound::fixtures::WaveFixture;
-use xrf_sound_definition::{SoundDefinitions, SoundPaths};
+use xrf_sound_definition::{SoundDefinitions, SoundPaths, SoundSettings};
 use xrf_sound_xray_import::fixtures::SoundFixture;
 use xrf_testing::GeneratedTree;
 use xrf_vfs::{
@@ -131,7 +131,7 @@ fn read_with_kept(answers: [XrayInputAnswer; 2], sidecar: XrayInputAnswer) -> Wo
   cache.insert(
     "ambient\\drip",
     LevelSoundFileEntry {
-      answers: Some(answers),
+      answers: Some(answers.to_vec()),
       sidecar: Some(sidecar),
       info: Some(KEPT),
     },
@@ -146,7 +146,9 @@ fn takes_what_was_kept_only_of_files_its_snapshot_answers_alike() {
   let search: XraySearch = XraySearch::new(Arc::new(XrayVfs::new()));
   let [wave, ogg]: [XrayInputAnswer; 2] = SoundPaths::new("ambient\\drip")
     .expect("a logical path")
-    .answer(&search);
+    .answer(&search)
+    .try_into()
+    .expect("a WAV and an Ogg");
   let sidecar: XrayInputAnswer = search
     .answer_file(&SoundDefinitions::format_sidecar_path("ambient\\drip"))
     .expect("a logical path");
@@ -331,4 +333,23 @@ fn an_open_level_lets_go_of_its_sounds_when_what_sets_them_changes() {
       "{path}"
     );
   }
+}
+
+#[test]
+fn a_full_path_plays_that_file_with_no_settings_of_the_tree() {
+  let tree: SoundTree = SoundTree::new(
+    "full_path",
+    &[
+      ("definitions/sounds/ambient.ltx", RULES),
+      ("sounds/ambient/drip.ltx", "max_distance = 7\n"),
+    ],
+  );
+  let cache: LevelSoundFileCache = tree.read_cache();
+
+  assert_eq!(tree.read_distance(&cache, "ambient\\drip"), Some(7.0));
+  assert_eq!(
+    tree.read_distance(&cache, "sounds\\ambient\\drip.ogg"),
+    Some(SoundSettings::default().max_distance)
+  );
+  assert_eq!(tree.read_distance(&cache, "sounds\\ambient\\drip.wav"), None);
 }

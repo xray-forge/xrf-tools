@@ -27,7 +27,10 @@ beside it, which is not copied.
 - An `.ogg` or a `.thm` that does not read is an error and its sound is left out, and so is the second of two files for
   one sound, such as `shot.ogg` and `shot.wav`. The others are written. A `.wav` itself is copied without a check.
 - **Rules already at the destination are in the way**, since they would count beside the new ones. `--force` removes every
-  `.ltx` under `definitions/sounds/` there, those written by hand too, and replaces the sounds.
+  `.ltx` with a rule or a preset under `definitions/sounds/` there, those written by hand too, and replaces the sounds. A
+  file of `sound` definitions alone stays, unless the rules go to its path.
+- What stays must read beside the new rules. Where it does not, as with a file that does not parse or a preset that would
+  go, nothing is written, and the error names each failure.
 - A sound at the destination that the import does not write stays, and a warning names it. The `.ltx` beside a sound
   stays too, and still overrules the rules.
 

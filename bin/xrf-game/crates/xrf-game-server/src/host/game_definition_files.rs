@@ -25,15 +25,20 @@ pub(crate) struct GameDefinitionFiles<T> {
 
 impl GameDefinitionFiles<GameDefinitions> {
   /// Reads the definitions of `files` for the sections of `system`, the tree's `system.ltx`; `None` when it does not
-  /// resolve.
+  /// resolve. They may name the `sounds` of the tree.
   ///
   /// # Errors
   ///
   /// Returns an error when a file cannot be read.
-  pub(crate) fn read(files: &GameFileSystem, system: Option<&ConfigFile>) -> XrfResult<Self> {
+  pub(crate) fn read(
+    files: &GameFileSystem,
+    system: Option<&ConfigFile>,
+    sounds: &SoundDefinitions,
+  ) -> XrfResult<Self> {
     let started: Instant = Instant::now();
     let mut loader: DefinitionLoader =
-      DefinitionLoader::new(GameDefinitions::list_kinds(), &[files.read_definitions()?]);
+      DefinitionLoader::new(GameDefinitions::list_kinds(), &[files.read_definitions()?])
+        .with_others(sounds.get_names().clone());
     let definitions: GameDefinitions = GameDefinitions::read(&mut loader, system);
 
     Ok(Self {
@@ -53,8 +58,7 @@ impl GameDefinitionFiles<SoundDefinitions> {
   pub(crate) fn read_sounds(files: &GameFileSystem) -> XrfResult<Self> {
     let started: Instant = Instant::now();
     let mut issues: DefinitionIssues = DefinitionIssues::default();
-    let definitions: SoundDefinitions =
-      SoundDefinitions::read(&[files.read_sound_definitions()?], &mut issues).unwrap_or_default();
+    let definitions: SoundDefinitions = SoundDefinitions::read(&[files.read_sound_definitions()?], &mut issues);
 
     Ok(Self {
       definitions,
@@ -93,12 +97,13 @@ impl GameDefinitionFiles<LevelContents> {
   pub(crate) fn read_level(files: &GameFileSystem, level: &str, game: &GameDefinitions) -> XrfResult<Self> {
     let started: Instant = Instant::now();
     let mut loader: DefinitionLoader =
-      DefinitionLoader::new(GameDefinitions::list_kinds(), &[files.read_level_definitions(level)?]);
+      DefinitionLoader::new(GameDefinitions::list_kinds(), &[files.read_level_definitions(level)?])
+        .with_others(game.get_names().clone());
     let definitions: LevelContents = LevelContents::read(&mut loader, level, game);
 
     Ok(Self {
       definitions,
-      issues: loader.finish_among(game.get_names()),
+      issues: loader.finish(),
       elapsed: started.elapsed(),
     })
   }

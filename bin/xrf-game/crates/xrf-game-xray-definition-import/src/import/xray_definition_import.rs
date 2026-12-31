@@ -13,6 +13,8 @@ use xrf_game_graph::LevelGraph;
 use xrf_game_state::{GameDefinitions, LevelContents};
 use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx_project::LtxProject;
+use xrf_sound_definition::SoundDefinitions;
+use xrf_sound_xray_import::ExistingSoundFiles;
 
 use crate::armor::armor_import::ArmorImport;
 use crate::body::body_zone_import::BodyZoneImport;
@@ -39,6 +41,7 @@ use crate::loot::loot_counts_import::LootCountsImport;
 use crate::patrol::patrol_import::PatrolImport;
 use crate::placement::placement_import::PlacementImport;
 use crate::slot::slot_import::SlotImport;
+use crate::sound::sound_definition_import::SoundDefinitionImport;
 use crate::sound::sound_import::SoundImport;
 use crate::visual::creature_visual_import::CreatureVisualImport;
 use crate::weapon::ammo_import::AmmoImport;
@@ -91,7 +94,8 @@ impl XrayDefinitionImport {
   pub(crate) fn read(config: &ConfigFile, files: &XrayConfigFiles, spawn: Option<&XraySpawn>) -> XrfResult<Self> {
     let reader: ConfigReader<'_> = ConfigReader::new(config.get_ltx());
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
-    let mut references: ImportedReferences = ImportedReferences::default();
+    let mut references: ImportedReferences =
+      ImportedReferences::new(SoundDefinitionImport::new(&files.sounds, &files.waves));
     let items: ObjectSections<'_> = ObjectSections::read(&reader, AlifeClass::is_inventory_item, &mut notes);
     let slots: SlotImport = SlotImport::read(&reader, &items, files.game, &mut notes);
     let mounts: WeaponMountImport = WeaponMountImport::read(&reader, &items, &mut notes);
@@ -193,14 +197,14 @@ impl XrayDefinitionImport {
       .map(DefinitionText::into_file)
       .collect::<XrfResult<_>>()?;
 
+    written.extend(references.sounds.write()?);
+    written.extend(SoundImport::read_all(&files.sounds, &mut notes)?);
+
     let (definitions, issues): (GameDefinitions, DefinitionIssues) = Self::load(&written, config);
 
     if !graphs.is_empty() && issues.count_failures() == 0 {
       Self::check_graph(&definitions, &graphs)?;
     }
-
-    // The game reads these apart from the others, and their import has read them back.
-    written.extend(SoundImport::read_all(&files.sounds, &mut notes)?);
 
     Ok(Self {
       files: written,
@@ -232,32 +236,36 @@ impl XrayDefinitionImport {
       .map_err(|error| XrfError::invalid(format!("the game would refuse the spawn's graph: {error}")))
   }
 
-  /// Loads `files` as the game does, those of each level alone, for the sections of `system`, and returns the
-  /// definitions with every issue found.
+  /// Loads `files` as the game does, those for sounds and those of each level apart, for the sections of `system`, and
+  /// returns the definitions with every issue found.
   ///
   /// The writer checks each value by its field alone. This also finds what only the system reading a kind refuses.
   fn load(files: &[DefinitionImportFile], system: &ConfigFile) -> (GameDefinitions, DefinitionIssues) {
-    let create_loader = |level: Option<&str>| {
-      let files: Vec<DefinitionSource> = files
+    let create_layer = |is_read: &dyn Fn(&str) -> bool| DefinitionLayer {
+      files: files
         .iter()
-        .filter(|file| LevelImport::find_level(&file.path) == level)
-        .map(|file| DefinitionSource {
-          path: file.path.clone(),
-          bytes: file.text.clone().into_bytes(),
-        })
-        .collect();
-
-      DefinitionLoader::new(GameDefinitions::list_kinds(), &[DefinitionLayer { files }])
+        .filter(|file| is_read(&file.path))
+        .map(DefinitionImportFile::to_source)
+        .collect(),
     };
-    let mut loader: DefinitionLoader = create_loader(None);
+    let mut issues: DefinitionIssues = DefinitionIssues::default();
+    let sounds: SoundDefinitions = SoundDefinitions::read(&[create_layer(&SoundImport::has_file)], &mut issues);
+    let create_loader = |level: Option<&str>| {
+      let layer: DefinitionLayer =
+        create_layer(&|path| !SoundImport::has_file(path) && LevelImport::find_level(path) == level);
+
+      DefinitionLoader::new(GameDefinitions::list_kinds(), &[layer])
+    };
+    let mut loader: DefinitionLoader = create_loader(None).with_others(sounds.get_names().clone());
     let definitions: GameDefinitions = GameDefinitions::read(&mut loader, Some(system));
-    let mut issues: DefinitionIssues = loader.finish();
+
+    issues.append(loader.finish());
 
     for level in definitions.levels.list_names() {
-      let mut loader: DefinitionLoader = create_loader(Some(level));
+      let mut loader: DefinitionLoader = create_loader(Some(level)).with_others(definitions.get_names().clone());
 
       LevelContents::read(&mut loader, level, &definitions);
-      issues.append(loader.finish_among(definitions.get_names()));
+      issues.append(loader.finish());
     }
 
     (definitions, issues)
@@ -291,6 +299,24 @@ impl XrayDefinitionImport {
     });
 
     Ok(others)
+  }
+
+  /// Reads the files for sounds under `directory`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an IO error when a directory or a file does not read.
+  fn read_existing_sounds(directory: &Path) -> XrfResult<ExistingSoundFiles> {
+    Self::list_files(directory, &[SoundImport::DIRECTORY])?
+      .into_iter()
+      .map(|path| {
+        Ok(DefinitionSource {
+          bytes: xrf_fs::read_file(&directory.join(&path), "Definitions of sounds were not read")?,
+          path,
+        })
+      })
+      .collect::<XrfResult<_>>()
+      .map(ExistingSoundFiles::new)
   }
 
   /// Lists the definition files and level graphs in `directories` below `directory`, and in those within them, by their
@@ -332,27 +358,37 @@ impl XrayDefinitionImport {
     Ok(found)
   }
 
-  /// Writes every file under `directory`, a tree's `definitions`, and returns the paths there of the old files for
-  /// sounds that it removed. The game would read those beside the new ones, so with sounds in the tree each counts as
-  /// one to replace.
+  /// Writes every file under `directory`, a tree's `definitions`, and returns the paths there of the old files with
+  /// settings of sounds that it removed. The game would read those beside the new ones, so with sounds in the
+  /// tree each counts as one to replace.
   ///
   /// # Errors
   ///
   /// Returns an already-exists error, with nothing written, when a file to replace exists and `is_forced` is not
-  /// set, or an IO error when a file cannot be written or removed.
+  /// set; an invalid error, with nothing written, when a file for sounds that stays does not read beside the new ones;
+  /// or an IO error when a file cannot be written or removed.
   pub fn write(&self, directory: &Path, is_forced: bool) -> XrfResult<Vec<String>> {
-    let old_sounds: Vec<String> = if self.has_sounds {
-      Self::list_files(directory, &[SoundImport::DIRECTORY])?
+    let existing: ExistingSoundFiles = if self.has_sounds {
+      Self::read_existing_sounds(directory)?
     } else {
-      Vec::new()
+      ExistingSoundFiles::default()
     };
-    let old_sounds: WrittenFiles = WrittenFiles::new(directory).with_files(old_sounds.iter().map(String::as_str));
+    let old_sounds: WrittenFiles = WrittenFiles::new(directory).with_files(existing.list_replaced());
 
     old_sounds
       .clone()
       .with_files(self.files.iter().map(|file| file.path.as_str()))
       .with_files(self.graphs.iter().map(|graph| graph.path.as_str()))
       .ensure_free(is_forced)?;
+
+    let sounds: Vec<DefinitionSource> = self
+      .files
+      .iter()
+      .filter(|file| SoundImport::has_file(&file.path))
+      .map(DefinitionImportFile::to_source)
+      .collect();
+
+    existing.check_beside(&sounds)?;
 
     for file in &self.files {
       StagedFile::write_creating_directories(&directory.join(&file.path), file.text.as_bytes())?;

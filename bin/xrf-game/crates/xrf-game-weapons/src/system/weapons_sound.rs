@@ -1,6 +1,5 @@
-use xrf_game_contract::{SoundCue, SoundKind};
+use xrf_game_contract::{SoundCue, SoundKind, SoundReference};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_game_world::RandomStreams;
 use xrf_math::glam::Vec3;
 
 use crate::config::weapon_configs::WeaponConfigs;
@@ -13,36 +12,30 @@ impl Weapons<'_> {
   /// uses the muzzle (`get_LastFP`).
   pub const SOUND_HEIGHT: f32 = 1.5;
 
-  /// Picks the sounds of `events`, one of each layer, from the position of the weapon's holder. The weapon and `tick`
-  /// address each draw. The weapons of `player` use the player's own sounds.
+  /// Adds the sound of each of `events` to `cues`, from the position of the weapon's holder. The weapons of `player`
+  /// use the player's own sounds.
   pub(crate) fn choose_sounds(
     configs: &WeaponConfigs,
     events: &[WeaponEvent],
     player: ObjectId,
     objects: &ObjectRegistry,
-    random: &mut RandomStreams,
-    tick: u64,
     cues: &mut Vec<SoundCue>,
   ) {
     for event in events {
-      let Some(config) = configs.get(&event.entity) else {
+      let Some(sound) = configs
+        .get(&event.entity)
+        .and_then(|config| config.sounds.find_played(event.kind, event.owner == player))
+      else {
         continue;
       };
-      let position: Vec3 = Self::get_holder_position(objects, event.owner) + Vec3::Y * Self::SOUND_HEIGHT;
 
-      for layer in config.sounds.find_played(event.kind, event.owner == player) {
-        let index: usize = Self::draw_below(random.next(Self::SOUND_DOMAIN, event.weapon, tick), layer.files.len());
-
-        if let Some(file) = layer.files.get(index) {
-          cues.push(SoundCue {
-            kind: Self::get_sound_kind(event.kind),
-            reference: file.clone(),
-            object: event.owner,
-            position,
-            volume: layer.volume,
-          });
-        }
-      }
+      cues.push(SoundCue {
+        kind: Self::get_sound_kind(event.kind),
+        reference: SoundReference::Definition(String::from(sound.get_name())),
+        object: event.owner,
+        position: Self::get_holder_position(objects, event.owner) + Vec3::Y * Self::SOUND_HEIGHT,
+        volume: 1.0,
+      });
     }
   }
 

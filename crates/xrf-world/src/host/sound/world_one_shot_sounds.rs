@@ -31,7 +31,7 @@ impl WorldOneShotSounds {
 
   /// Plays `one_shot` on the level's next sound frame; nothing plays for a missing file or a released level.
   pub fn play(&mut self, one_shot: WorldOneShotSound) {
-    let sound: WorldSound = match self.sounds.get(&one_shot.reference) {
+    let mut sound: WorldSound = match self.sounds.get(&one_shot.reference) {
       Some(sound) => sound.clone(),
       None => {
         let sound: WorldSound = self.source.read_sound(&one_shot.reference);
@@ -41,6 +41,14 @@ impl WorldOneShotSounds {
         sound
       }
     };
+
+    if let Some(settings) = one_shot.settings
+      && let Some(info) = &mut sound.info
+    {
+      info.min_distance = settings.min_distance;
+      info.max_distance = settings.max_distance;
+      info.base_volume = settings.base_volume;
+    }
 
     // Sending fails once the level is gone, when the sound has nowhere to play.
     let _ = self.queue.send(QueuedOneShotSound { one_shot, sound });

@@ -2,12 +2,13 @@ use std::path::{Path, PathBuf};
 
 use xrf_cli_core::host_walk::HostWalk;
 use xrf_collections::{BTreeMap, HashSet};
+use xrf_definition::DefinitionSource;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::{StagedBatch, WrittenFiles, format_path};
 use xrf_job::parallel::prelude::*;
 use xrf_sound_definition::{SoundDefinitions, SoundSettings};
-use xrf_sound_xray_import::{ImportedSound, ImportedSoundDefinitions, ImportedSoundFile};
+use xrf_sound_xray_import::{ExistingSoundFiles, ImportedSound, ImportedSoundDefinitions, ImportedSoundFile};
 
 use crate::import_xray::sound_import_finding::SoundImportFinding;
 use crate::import_xray::sound_import_report::SoundImportReport;
@@ -17,7 +18,7 @@ use crate::import_xray::source_sounds::SourceSounds;
 /// Imports the sounds of one X-Ray tree into a tree of ours, with rules for their settings.
 pub(crate) struct SoundTreeImport<'a> {
   pub(crate) destination: &'a Path,
-  /// Whether sounds already at the destination are replaced, and every definition file for sounds there.
+  /// Whether sounds already at the destination are replaced, and every definition file with rules for sounds there.
   pub(crate) is_forced: bool,
   /// Whether only the rules are written, for sounds that stay where they are.
   pub(crate) is_definitions_only: bool,
@@ -31,8 +32,9 @@ impl SoundTreeImport<'_> {
   /// # Errors
   ///
   /// Returns an error, with no file replaced, when there are no sounds, the rules do not give each sound its settings,
-  /// a copy cannot be written, or a file is in the way of an import that is not forced. An error while the copies are
-  /// put in place or old rules are removed leaves the files done before it.
+  /// a copy cannot be written, a file is in the way of an import that is not forced, or one that stays does not read
+  /// beside the rules. An error while the copies are put in place or old rules are removed leaves the files done before
+  /// it.
   pub(crate) fn import(&self, input: &Path) -> XrfResult<SoundImportReport> {
     let SourceSounds { sounds, findings } = SourceSounds::find(input)?;
 
@@ -45,12 +47,10 @@ impl SoundTreeImport<'_> {
 
     let places: Vec<String> = sounds.iter().map(SourceSound::format_place).collect();
     let copies: &[String] = if self.is_definitions_only { &[] } else { &places };
-    // Any rule already there would count beside the new ones, so all of them are in the way.
-    let old_definitions: Vec<String> =
-      self.list_files(&Self::format_place(SoundDefinitions::DIRECTORY), &[XrayExtension::Ltx])?;
+    let existing: ExistingSoundFiles = self.read_existing()?;
 
     WrittenFiles::new(self.destination)
-      .with_files(old_definitions.iter().chain(copies).map(String::as_str))
+      .with_files(existing.list_replaced().chain(copies.iter().map(String::as_str)))
       .ensure_free(self.is_forced)?;
 
     let batch: StagedBatch = StagedBatch::default();
@@ -84,17 +84,29 @@ impl SoundTreeImport<'_> {
 
     let definitions: ImportedSoundDefinitions = ImportedSoundDefinitions::create(&settings)?;
 
-    for (path, ImportedSoundFile { text, presets, rules }) in &definitions.files {
-      let place: String = Self::format_place(path);
+    let mut written: Vec<DefinitionSource> = Vec::new();
+
+    for (path, ImportedSoundFile { text, presets, rules }) in definitions.files {
+      let place: String = Self::format_place(&path);
 
       batch.stage_creating_directories(&self.destination.join(&place), text.as_bytes())?;
-      report.definitions.push(place);
+      report.definitions.push(place.clone());
       report.presets += presets;
       report.rules += rules;
+      written.push(DefinitionSource {
+        path: place,
+        bytes: text.into_bytes(),
+      });
     }
 
+    // A file of sounds alone may be where the rules go.
+    WrittenFiles::new(self.destination)
+      .with_files(report.definitions.iter().map(String::as_str))
+      .ensure_free(self.is_forced)?;
+    existing.check_beside(&written)?;
+
     batch.publish()?;
-    report.removed = self.remove_stale(&old_definitions, &report.definitions)?;
+    report.removed = self.remove_stale(existing.list_replaced(), &report.definitions)?;
     report.leftovers = self.find_leftovers(&imported_places)?;
 
     Ok(report)
@@ -125,6 +137,25 @@ impl SoundTreeImport<'_> {
       }
       Err(error) => Ok(Err(SoundImportFinding::new(&sound.file, error.to_string()))),
     }
+  }
+
+  /// Reads the definition files for sounds at the destination, by their places.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the directory cannot be listed or a file cannot be read.
+  fn read_existing(&self) -> XrfResult<ExistingSoundFiles> {
+    self
+      .list_files(&Self::format_place(SoundDefinitions::DIRECTORY), &[XrayExtension::Ltx])?
+      .into_iter()
+      .map(|path| {
+        Ok(DefinitionSource {
+          bytes: xrf_fs::read_file(&self.destination.join(&path), "Definitions of sounds were not read")?,
+          path,
+        })
+      })
+      .collect::<XrfResult<_>>()
+      .map(ExistingSoundFiles::new)
   }
 
   /// Lists the files with one of `extensions` below `directory` of the destination, by their places. A missing
@@ -166,12 +197,12 @@ impl SoundTreeImport<'_> {
   /// # Errors
   ///
   /// Returns an error when a directory cannot be listed or a file cannot be removed.
-  fn remove_stale(&self, places: &[String], written: &[String]) -> XrfResult<Vec<String>> {
+  fn remove_stale<'a>(&self, places: impl Iterator<Item = &'a str>, written: &[String]) -> XrfResult<Vec<String>> {
     let written: Vec<PathBuf> = written.iter().map(|it| self.destination.join(it)).collect();
 
     Ok(
       WrittenFiles::new(self.destination)
-        .with_files(places.iter().map(String::as_str))
+        .with_files(places)
         .remove_stale(&written)?
         .iter()
         .map(|it| self.format_below(it))

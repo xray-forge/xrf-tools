@@ -52,10 +52,9 @@ light.range = 5
 light.time = 0.2
 
 [weapon.wpn_ak74.sounds]
-draw.1.files = weapons\ak74\ak74_draw
-shot.1.files = weapons\ak74\ak74_shoot
-shot.2.files = weapons\_distance_shooting_mid\ak_distant
-empty_click.1 = { files = [weapons\ak_empty], volume = 0.7 }
+draw = weapons.ak74.draw
+shot = weapons.ak74.shot
+empty_click = weapons.ak_empty
 
 [weapon_hud.wpn_ak74_hud]
 visual = dynamics\weapons\wpn_ak74\wpn_ak74_hud.ogf
@@ -98,9 +97,9 @@ armor_piercing = 0.65
 - `sight` is what the weapon itself is aimed through, its open sights or a scope built in
   ([Sights](#sights)). Without one, aiming magnifies nothing.
 - `is_suppressed` says that a part built into the weapon suppresses every shot.
-- `sounds` has a field for each action of the weapon. Its layers, numbered from 1, play together, and each plays one of
-  its `files`. `sounds.player` holds the sounds that differ in the player's hands. Without a
-  `suppressed_shot`, a suppressed shot sounds as any other.
+- `sounds` names a `sound` definition for each action of the weapon
+  ([xrf-sound-definition](../../../../crates/xrf-sound-definition/README.md)). `sounds.player` holds the sounds that
+  differ in the player's hands. Without a `suppressed_shot`, a suppressed shot sounds as any other.
 - `placement` places the hands before the eye and the weapon on the hands, in metres and degrees. `rest_offset` and
   `aim_offset` move the hands, with rotations in radians.
 - `motions` has a field for each action. `motion` is the motion of the hands, and `item_motion` that of the weapon
@@ -109,7 +108,7 @@ armor_piercing = 0.65
 - A reload that puts in one round alone, as into one of two barrels, plays `motions.reload_one` where the hud has it,
   and then the sound `reload_one`.
 - An `ammo` field left out does not change the shot.
-- A weapon without ammo or a fire mode fails to load, as do an unknown ammo or hud and a sound layer without files.
+- A weapon without ammo or a fire mode fails to load, as do an unknown ammo, hud or sound.
 
 ## Attachments
 
@@ -206,10 +205,10 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
   - A living holder with unlimited ammo (every stalker) needs no box for a round that `can_be_unlimited`. The rounds it
     had loaded go to its boxes, without a new box.
   - A tube holds one ammo type, where X-Ray would stack several.
-- **Sounds** come out as `SoundCue`s from 1.5 m above the holder's feet, one file of every layer. The player's own
+- **Sounds** come out as `SoundCue`s from 1.5 m above the holder's feet, one for each event. The player's own
   sounds come first. The `SoundKind` of a cue is a draw, a holster, a shot, an empty click, or a reload for any other
   handling.
-- **Random draws** (motion variants, sounds, misfires, recoil) come from the game's keyed random streams.
+- **Random draws** (motion variants, misfires, recoil) come from the game's keyed random streams.
 - **Hooks:** the `weapon.misfire` modifier changes the misfire chance of a shot. Scripts receive each `WeaponEvent`
   after the step.
 

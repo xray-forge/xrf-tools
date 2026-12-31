@@ -100,8 +100,10 @@ crate never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xr
 ## Sound
 
 - `SoundCue` is a sound that an object makes. Creatures nearby hear it in the same tick, and presentation plays it. It
-  names its kind, the sound path relative to `sounds\`, the object making it, its position in engine space and its
-  volume relative to the sound's own. Any system can emit cues without depending on the sound system.
+  names its kind, its `SoundReference`, the object making it, its position in engine space and its volume relative to
+  the sound's own. Any system can emit cues without depending on the sound system.
+- `SoundReference` is the name of a `sound` definition (`SoundDefinitionKind`), as a weapon or an item has it, or the
+  path of a recording relative to `sounds\`, as X-Ray's materials and levels do.
 - `SoundKind` is the kind of a sound, as the X-Ray `ESoundTypes`: a step, a collision, a firearm draw, holster, shot,
   empty click or reload, or an item use. The maker sets it, and each reader interprets it. Presentation routes and
   scales the cue by it.

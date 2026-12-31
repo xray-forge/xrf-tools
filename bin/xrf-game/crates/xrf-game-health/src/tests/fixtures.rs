@@ -311,7 +311,7 @@ fn finish(loader: DefinitionLoader, rules: &DamageRules) -> DefinitionIssues {
     .map(|rule| format!("[damage_type.{}]\n", rule.name))
     .collect();
 
-  loader.finish_among(&load(&declared).collect_names())
+  loader.with_others(load(&declared).collect_names()).finish()
 }
 
 fn load(definitions: &str) -> DefinitionLoader {

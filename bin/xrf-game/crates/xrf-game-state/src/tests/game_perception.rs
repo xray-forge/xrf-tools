@@ -69,7 +69,7 @@ fn hear_shot(is_warm: bool) -> (SyncTestStepper, ObjectId, ObjectId) {
     let mut ranges: SoundRangeCache = SoundRangeCache::new(Arc::new(FixtureSoundRanges::new([(SHOT, SHOT_RANGE)])));
 
     if is_warm {
-      create_test_pool(1).install(|| ranges.prefetch([SHOT]));
+      create_test_pool(1).install(|| ranges.prefetch([SHOT], []));
     }
 
     arm(&mut game, (player_id(), 30));

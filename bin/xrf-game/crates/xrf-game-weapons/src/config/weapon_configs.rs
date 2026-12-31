@@ -3,6 +3,7 @@ use std::borrow::Cow;
 use serde::Serialize;
 use xrf_collections::{BTreeMap, HashMap};
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_definition::DefinitionReference;
 use xrf_game_objects::EntityName;
 
 use crate::config::shooter_accuracy::ShooterAccuracy;
@@ -97,15 +98,13 @@ impl WeaponConfigs {
     self.huds.get(name)
   }
 
-  /// Returns every sound the firearms may play. A sound named several times is repeated.
+  /// Returns the name of every sound the firearms may play. A sound named several times is repeated.
   pub fn list_sounds(&self) -> impl Iterator<Item = &str> {
     self
       .weapons
       .values()
-      .flat_map(|config| config.sounds.list_lines())
-      .flat_map(|line| line.layers)
-      .flat_map(|layer| &layer.files)
-      .map(String::as_str)
+      .flat_map(|config| config.sounds.list())
+      .map(DefinitionReference::get_name)
   }
 
   pub fn len(&self) -> usize {

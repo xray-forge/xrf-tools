@@ -1,4 +1,5 @@
 use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
+use xrf_game_contract::fixtures::sound_fixtures::sound_names;
 use xrf_game_definition::DefinitionLoader;
 
 use crate::spawn::game_definitions::GameDefinitions;
@@ -63,14 +64,17 @@ pub fn read_definitions(definitions: &str) -> GameDefinitions {
 
 /// Reads `definitions` as the files of `level` in the game of `game`, with the issues found.
 pub fn read_level_contents(definitions: &str, level: &str, game: &GameDefinitions) -> (LevelContents, Vec<String>) {
-  let mut loader: DefinitionLoader = create_loader(definitions);
+  let mut loader: DefinitionLoader = create_loader(definitions).with_others(game.get_names().clone());
   let contents: LevelContents = LevelContents::read(&mut loader, level, game);
-  let issues: DefinitionIssues = loader.finish_among(game.get_names());
+  let issues: DefinitionIssues = loader.finish();
 
   (contents, issues.iter().map(ToString::to_string).collect())
 }
 
-/// Creates the loader of one file that holds `definitions`.
+/// Sounds that the definitions of tests name.
+pub(crate) const SOUNDS: [&str; 5] = ["ak74_shot", "shot", "missing", "eat", "inv_medkit"];
+
+/// Creates the loader of one file that holds `definitions`, which may name [`SOUNDS`].
 pub(crate) fn create_loader(definitions: &str) -> DefinitionLoader {
   DefinitionLoader::new(
     GameDefinitions::list_kinds(),
@@ -81,4 +85,5 @@ pub(crate) fn create_loader(definitions: &str) -> DefinitionLoader {
       }],
     }],
   )
+  .with_others(sound_names(&SOUNDS))
 }

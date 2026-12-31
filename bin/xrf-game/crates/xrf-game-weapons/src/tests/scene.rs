@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_collections::{HashMap, OrderedMap};
 use xrf_game_attributes::{AttributeRegistry, CreatureAttributes};
-use xrf_game_contract::{Shot, SoundCue, SoundKind, ViewState, WeaponCommand};
+use xrf_game_contract::{Shot, SoundCue, SoundKind, SoundReference, ViewState, WeaponCommand};
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{EntityName, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
@@ -273,7 +273,14 @@ impl Scene {
   }
 
   pub(crate) fn take_sounds(&mut self) -> Vec<String> {
-    self.cues.drain(..).map(|cue| cue.reference).collect()
+    self
+      .cues
+      .drain(..)
+      .map(|cue| match cue.reference {
+        SoundReference::Definition(name) => name,
+        SoundReference::Path(path) => panic!("a weapon names definitions: {path}"),
+      })
+      .collect()
   }
 
   pub(crate) fn take_sound_kinds(&mut self) -> Vec<SoundKind> {

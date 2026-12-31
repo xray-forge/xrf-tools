@@ -188,10 +188,25 @@ light.time = 0.2
 light.range_spread = 0.5
 
 [weapon.wpn_ak74.sounds]
-shot.1.files = weapons\\shot, weapons\\shot_1
-shot.2 = { files = [weapons\\tail], volume = 0.4 }
-empty_click.1 = { files = [weapons\\empty, weapons\\empty_1], volume = 0.7 }
-player.first_shot.1.files = weapons\\first
+shot = weapons.shot
+empty_click = weapons.empty
+player.first_shot = weapons.first
+"
+  );
+  assert_eq!(
+    text(&import, "sounds/named/weapons.ltx"),
+    "\
+[sound.weapons.empty]
+files = sounds\\weapons\\empty.ogg, sounds\\weapons\\empty_1.ogg
+volume = 0.7
+noise_distance = 210
+
+[sound.weapons.first]
+files = sounds\\weapons\\first.ogg
+
+[sound.weapons.shot]
+files = sounds\\weapons\\shot.ogg, sounds\\weapons\\shot_1.ogg
+layers.tail = { files = [sounds\\weapons\\tail.ogg], volume = 0.4 }
 "
   );
   assert_eq!(
@@ -351,7 +366,7 @@ fn an_xray_class_becomes_the_modes_the_reload_and_the_motions_it_had_in_code() {
   }));
 
   assert!(
-    firearms.ends_with("[weapon.wpn_bm16.sounds]\nreload.1.files = both\nreload_one.1.files = one\n"),
+    firearms.ends_with("[weapon.wpn_bm16.sounds]\nreload = both\nreload_one = one\n"),
     "{firearms}"
   );
 
@@ -698,7 +713,7 @@ light_disabled = true
       .split(&format!("[weapon.{name}"))
       .skip(1)
       .flat_map(|part| part.split("\n\n").next().unwrap_or_default().lines())
-      .filter(|line| line.contains("suppress") || line.contains("weapons\\"))
+      .filter(|line| line.contains("suppress") || line.contains(" = weapons"))
       .collect()
   };
 
@@ -709,8 +724,8 @@ light_disabled = true
       "flame = weapons\\flame",
       ".suppressed_muzzle]",
       "smoke = weapons\\quiet_smoke",
-      "shot.1.files = weapons\\shot",
-      "suppressed_shot.1.files = weapons\\quiet",
+      "shot = weapons.shot",
+      "suppressed_shot = weapons.quiet",
     ]
   );
   assert_eq!(

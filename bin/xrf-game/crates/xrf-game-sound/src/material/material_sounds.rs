@@ -1,4 +1,4 @@
-use xrf_game_contract::{SoundCue, SoundKind};
+use xrf_game_contract::{SoundCue, SoundKind, SoundReference};
 use xrf_game_loop::LoopTime;
 use xrf_game_world::{Persistent, Store};
 use xrf_math::glam::Vec3;
@@ -89,9 +89,9 @@ impl MaterialSounds {
       MaterialContactKind::Landing { .. } => (Self::SOFT_LANDING_POWER, None),
     };
     let position: Vec3 = contact.feet + Vec3::Y * Self::SOUND_HEIGHT;
-    let cue = |kind: SoundKind, reference: &String, volume: f32| SoundCue {
+    let cue = |kind: SoundKind, path: &String, volume: f32| SoundCue {
       kind,
-      reference: reference.clone(),
+      reference: SoundReference::Path(path.clone()),
       object: contact.object,
       position,
       volume,

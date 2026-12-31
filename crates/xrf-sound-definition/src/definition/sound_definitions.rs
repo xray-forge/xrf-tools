@@ -27,7 +27,7 @@ pub struct SoundDefinitions {
   /// Settings of the sounds named by path.
   pub table: SoundSettingsTable,
   schemas: LtxSchemaSet,
-  /// Names that the file beside a sound may use.
+  /// Names of the definitions, those that are refused among them.
   names: DefinitionNames,
 }
 
@@ -55,9 +55,10 @@ impl SoundDefinitions {
     Ok(DefinitionLayer { files })
   }
 
-  /// Reads the files of `layers`, those under [`Self::DIRECTORY`], starting with the base game's. Every problem is added
-  /// to `issues`; `None` when one of them is a failure.
-  pub fn read(layers: &[DefinitionLayer], issues: &mut DefinitionIssues) -> Option<Self> {
+  /// Reads the files of `layers`, those under [`Self::DIRECTORY`], starting with the base game's. Every problem is
+  /// added to `issues`. With a failure among them it declares nothing and keeps the names, by which the definitions
+  /// that name sounds are checked.
+  pub fn read(layers: &[DefinitionLayer], issues: &mut DefinitionIssues) -> Self {
     let schemas: LtxSchemaSet = SoundSchemas::create();
     let mut found: DefinitionIssues = DefinitionIssues::default();
     let mut tree: DefinitionTree = DefinitionTree::read(layers, &DefinitionKindParts::from(&schemas), &mut found);
@@ -102,27 +103,45 @@ impl SoundDefinitions {
       }
     }
 
+    let names: DefinitionNames = tree.collect_names();
     let is_refused: bool = found.count_failures() > 0;
 
     found.sort();
     issues.append(found);
 
-    if is_refused {
-      return None;
+    // The check of the tree has found every preset that a rule names.
+    match SoundSettingsTable::new(presets, rules) {
+      Ok(table) if !is_refused => Self {
+        sounds,
+        table,
+        schemas,
+        names,
+      },
+      _ => Self {
+        names,
+        ..Self::default()
+      },
     }
+  }
 
-    Some(Self {
-      sounds,
-      // The check of the tree has found every preset that a rule names.
-      table: SoundSettingsTable::new(presets, rules).ok()?,
-      schemas,
-      names: tree.collect_names(),
-    })
+  /// Returns the names of the definitions, those that are refused among them.
+  pub fn get_names(&self) -> &DefinitionNames {
+    &self.names
   }
 
   /// Returns whether the files declare a rule.
   pub fn has_rules(&self) -> bool {
     self.table.count_rules() > 0
+  }
+
+  /// Returns whether `source`, one of the definition files, has a preset or a rule, which give the sounds named by path
+  /// their settings. One that does not parse has none.
+  pub fn has_settings(source: &DefinitionSource) -> bool {
+    DefinitionTree::find_kinds(source, &DefinitionKindParts::from(&SoundSchemas::create())).is_some_and(|kinds| {
+      [SoundSettings::PRESET_KIND, SoundRule::KIND]
+        .iter()
+        .any(|kind| kinds.contains(*kind))
+    })
   }
 
   /// Returns the path of the file beside `sound`, whether there is one or not.
@@ -146,22 +165,28 @@ impl SoundDefinitions {
     issues: &mut DefinitionIssues,
     read_own: impl FnOnce() -> XrfResult<SoundSettings>,
   ) -> XrfResult<SoundSettings> {
-    let beside: Option<SoundSettingsOverride> =
-      search
-        .find(&Self::format_sidecar_path(sound))?
-        .and_then(|asset| match Self::read_source(search, &asset) {
-          Ok(source) => self.read_sidecar(&source, issues),
-          Err(error) => {
-            let location: DefinitionLocation = DefinitionLocation {
-              file: Arc::from(asset.get_logical_path().as_str()),
-              line: 1,
-            };
+    let beside: Option<SoundSettingsOverride> = search
+      .find(&Self::format_sidecar_path(sound))?
+      .and_then(|asset| match Self::read_source(search, &asset) {
+        Ok(source) => self.read_sidecar(&source, issues),
+        Err(error) => {
+          let location: DefinitionLocation = DefinitionLocation {
+            file: Arc::from(asset.get_logical_path().as_str()),
+            line: 1,
+          };
 
-            issues.push(DefinitionIssue::of_file(location, format!("cannot be read: {error}")));
+          issues.push(DefinitionIssue::of_file(location, format!("cannot be read: {error}")));
 
-            None
-          }
-        });
+          None
+        }
+      })
+      // Files with a failure give no preset, though the file beside the sound may name one of theirs.
+      .filter(|beside| {
+        beside
+          .preset
+          .as_deref()
+          .is_none_or(|preset| self.table.has_preset(preset))
+      });
 
     // A preset is complete, so nothing of the recording's own is left to look at.
     if self.has_rules() || beside.as_ref().is_some_and(|it| it.preset.is_some()) {

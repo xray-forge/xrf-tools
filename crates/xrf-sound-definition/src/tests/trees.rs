@@ -34,7 +34,7 @@ fn mount(name: &str, files: &[(&str, &str)]) -> XraySearch {
 fn resolve(search: &XraySearch, sound: &str) -> (SoundSettings, Vec<String>) {
   let mut issues: DefinitionIssues = DefinitionIssues::default();
   let layer = SoundDefinitions::read_layer(search).expect("the files read");
-  let definitions: SoundDefinitions = SoundDefinitions::read(&[layer], &mut issues).expect("no failure");
+  let definitions: SoundDefinitions = SoundDefinitions::read(&[layer], &mut issues);
 
   assert!(issues.is_empty(), "{issues:?}");
 
@@ -93,7 +93,7 @@ fn a_recordings_own_settings_count_only_where_nothing_is_declared() {
 
 #[test]
 fn sounds_and_presets_leave_a_recording_its_own_settings() {
-  let sound: &str = "[sound.shot]\nfiles = shot\npreset = gunshot\n";
+  let sound: &str = "[sound.shot]\nfiles = sounds\\shot.ogg\npreset = gunshot\n";
   let search: XraySearch = mount(
     "no-rules",
     &[
@@ -160,9 +160,12 @@ fn a_recording_that_does_not_read_matters_only_where_nothing_is_declared() {
   let resolve = |search: &XraySearch| -> XrfResult<SoundSettings> {
     let mut issues: DefinitionIssues = DefinitionIssues::default();
 
-    SoundDefinitions::read(&[SoundDefinitions::read_layer(search)?], &mut issues)
-      .expect("no failure")
-      .resolve(search, "shot", &mut issues, || Err(XrfError::invalid("no comment")))
+    SoundDefinitions::read(&[SoundDefinitions::read_layer(search)?], &mut issues).resolve(
+      search,
+      "shot",
+      &mut issues,
+      || Err(XrfError::invalid("no comment")),
+    )
   };
 
   assert!(resolve(&mount("unread", &[("sounds/shot.ogg", "")])).is_err());
@@ -170,4 +173,33 @@ fn a_recording_that_does_not_read_matters_only_where_nothing_is_declared() {
     resolve(&mount("unread-declared", &[("definitions/sounds/rules.ltx", RULE)])).expect("the sound resolves"),
     SoundSettings::default()
   );
+}
+
+#[test]
+fn a_file_beside_a_sound_that_names_a_preset_of_refused_files_sets_nothing_and_is_not_blamed() {
+  for (name, refused) in [
+    ("refused-beside", "[sound_rule.a]\nvolume = 1\n"),
+    ("broken-beside", "[[sound_rule.a\n"),
+  ] {
+    let search: XraySearch = mount(
+      name,
+      &[
+        ("definitions/sounds/presets.ltx", PRESET),
+        ("definitions/sounds/refused.ltx", refused),
+        ("sounds/shot.ltx", "preset = gunshot\n"),
+      ],
+    );
+    let layer = SoundDefinitions::read_layer(&search).expect("the files read");
+    let definitions: SoundDefinitions = SoundDefinitions::read(&[layer], &mut DefinitionIssues::default());
+    let mut issues: DefinitionIssues = DefinitionIssues::default();
+
+    assert_eq!(
+      definitions
+        .resolve(&search, "shot", &mut issues, || Ok(OWN))
+        .expect("the recording's own settings count"),
+      OWN,
+      "{name}"
+    );
+    assert!(issues.is_empty(), "{name}: {issues:?}");
+  }
 }

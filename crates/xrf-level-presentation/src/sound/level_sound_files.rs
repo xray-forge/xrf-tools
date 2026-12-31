@@ -4,7 +4,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_sound::SoundHeader;
 use xrf_sound_definition::{SoundDefinitions, SoundPaths, SoundSettings};
 use xrf_sound_xray_import::XraySoundImport;
-use xrf_vfs::{XrayInputAnswer, XraySearch};
+use xrf_vfs::{XrayAsset, XrayInputAnswer, XraySearch};
 use xrf_world::{WorldSound, WorldSoundInfo};
 
 use crate::report::LevelPresentationReport;
@@ -31,10 +31,14 @@ impl<'a> LevelSoundFiles<'a> {
   /// revision.
   pub(crate) fn get(&self, reference: &str) -> WorldSound {
     let reference: &str = reference.trim();
-    let answers: Option<[XrayInputAnswer; 2]> = SoundPaths::new(reference).ok().map(|paths| paths.answer(self.search));
-    let sidecar: Option<XrayInputAnswer> = self
-      .search
-      .answer_file(&SoundDefinitions::format_sidecar_path(reference));
+    let answers: Option<Vec<XrayInputAnswer>> = SoundPaths::new(reference).ok().map(|paths| paths.answer(self.search));
+    let sidecar: Option<XrayInputAnswer> = if SoundPaths::is_file(reference) {
+      None
+    } else {
+      self
+        .search
+        .answer_file(&SoundDefinitions::format_sidecar_path(reference))
+    };
     let kept: Option<LevelSoundFileEntry> = self
       .cache
       .get(reference)
@@ -51,7 +55,7 @@ impl<'a> LevelSoundFiles<'a> {
           .flatten(),
       };
 
-      self.cache.insert(reference, entry);
+      self.cache.insert(reference, entry.clone());
 
       entry
     });
@@ -67,15 +71,7 @@ impl<'a> LevelSoundFiles<'a> {
     let header: SoundHeader = SoundHeader::read_from_bytes(&self.search.read_asset(&asset)?)?;
     let channels: SoundChannels = SoundChannels::from_count(usize::from(header.channels))
       .ok_or_else(|| XrfError::invalid(format!("Sound has {} channels, not one or two", header.channels)))?;
-    let mut issues: DefinitionIssues = DefinitionIssues::default();
-    let settings: XrfResult<SoundSettings> =
-      self.cache.definitions.resolve(self.search, reference, &mut issues, || {
-        XraySoundImport::read_settings(self.search, &asset)
-      });
-
-    LevelPresentationReport::sound_definition_issues(&issues);
-
-    let settings: SoundSettings = settings?;
+    let settings: SoundSettings = self.read_settings(reference, &asset)?;
 
     Ok(Some(WorldSoundInfo {
       length: header.get_duration(),
@@ -84,5 +80,23 @@ impl<'a> LevelSoundFiles<'a> {
       max_distance: settings.max_distance,
       base_volume: settings.volume,
     }))
+  }
+
+  /// Reads the settings of the sound `reference` names, which plays `asset`. One named by a full path has the defaults,
+  /// as the definition that names it sets them.
+  fn read_settings(&self, reference: &str, asset: &XrayAsset) -> XrfResult<SoundSettings> {
+    if SoundPaths::is_file(reference) {
+      return Ok(SoundSettings::default());
+    }
+
+    let mut issues: DefinitionIssues = DefinitionIssues::default();
+    let settings: XrfResult<SoundSettings> =
+      self.cache.definitions.resolve(self.search, reference, &mut issues, || {
+        XraySoundImport::read_settings(self.search, asset)
+      });
+
+    LevelPresentationReport::sound_definition_issues(&issues);
+
+    settings
   }
 }

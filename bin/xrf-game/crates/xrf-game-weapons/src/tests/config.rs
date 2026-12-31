@@ -1,3 +1,4 @@
+use xrf_game_contract::fixtures::sound_fixtures::sound;
 use xrf_game_definition::{DefinitionReference, DefinitionValue};
 use xrf_game_objects::EntityName;
 use xrf_math::glam::Vec3;
@@ -8,7 +9,6 @@ use crate::config::weapon_configs::WeaponConfigs;
 use crate::definition::ammo_definition::AmmoDefinition;
 use crate::definition::weapon_light::WeaponLight;
 use crate::definition::weapon_misfire::WeaponMisfire;
-use crate::definition::weapon_sound_layer::WeaponSoundLayer;
 use crate::hud::weapon_fire_point::WeaponFirePoint;
 use crate::hud::weapon_hud_offset::WeaponHudOffset;
 use crate::hud::weapon_hud_placement::WeaponHudPlacement;
@@ -51,22 +51,10 @@ fn a_rifle_reads_its_rates_modes_magazine_and_flash() {
   assert_eq!(rifle.ammo_classes, [EntityName::new(FMJ), EntityName::new(AP)]);
   assert_eq!(rifle.condition_queue_shot_dec, rifle.condition_shot_dec);
   assert!(rifle.is_aim_enabled);
-  assert_eq!(
-    rifle.sounds.shot,
-    [
-      WeaponSoundLayer {
-        files: vec![String::from("weapons\\ak74_shot"), String::from("weapons\\ak74_shot1")],
-        volume: 1.0,
-      },
-      WeaponSoundLayer {
-        files: vec![String::from("weapons\\ak74_tail")],
-        volume: 0.5,
-      },
-    ]
-  );
+  assert_eq!(rifle.sounds.shot, sound("ak74_shot"));
   assert_eq!(
     configs.list_sounds().count(),
-    14,
+    12,
     "every weapon's, the player's own included"
   );
   assert_eq!(

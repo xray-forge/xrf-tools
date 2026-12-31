@@ -132,8 +132,9 @@ One viewport is heard at a time, from its camera; every other scene plays on sil
   loaded builds no acoustics. A source that opens none is not heard.
 - `open_one_shot_sounds(viewport)` returns a `WorldOneShotSounds` for one-off host sounds in the viewport's scene, such
   as the player's footsteps. Open it once per level and play from the host's thread without the world. `play(cue)` takes
-  a `WorldOneShotSound` (reference for the source's `read_sound`, kind, position, 2D flag and volume), reads the sound
-  on first use, and queues it to start on the scene's next sound frame.
+  a `WorldOneShotSound` (reference for the source's `read_sound`, kind, position, 2D flag, volume, speed and the
+  settings that replace the recording's own), reads the sound on first use, and queues it to start on the scene's next
+  sound frame.
 - `has_sound` tells whether a viewport's scene plays sound, `report_sound` reports it, and `command_music` steers its
   music.
 

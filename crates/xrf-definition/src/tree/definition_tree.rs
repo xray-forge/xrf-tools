@@ -70,6 +70,13 @@ impl DefinitionTree {
     Self::merge(files, is_complete, issues)
   }
 
+  /// Returns the kinds of the definitions that `source` declares, changes or deletes, `None` when it does not parse.
+  pub fn find_kinds(source: &DefinitionSource, kind_parts: &DefinitionKindParts) -> Option<BTreeSet<String>> {
+    let file: DefinitionFile = DefinitionFile::parse(source, kind_parts).ok()?;
+
+    Some(file.parts.into_iter().map(|part| part.key.kind).collect())
+  }
+
   /// Parses `source`, which holds one definition with no header. Every issue is added to `issues`, `None` when the file
   /// does not parse.
   pub(crate) fn read_headerless(source: &DefinitionSource, issues: &mut DefinitionIssues) -> Option<DefinitionEntry> {
@@ -143,7 +150,10 @@ impl DefinitionTree {
       kinds.entry(kind.clone()).or_default().insert(name.clone());
     }
 
-    DefinitionNames { kinds }
+    DefinitionNames {
+      kinds,
+      is_partial: !self.is_complete,
+    }
   }
 
   /// Returns the definitions of `kind` by name.
@@ -174,7 +184,7 @@ impl DefinitionTree {
     others: &DefinitionNames,
     issues: &mut DefinitionIssues,
   ) {
-    if !self.is_complete {
+    if !self.is_complete || others.is_partial {
       return;
     }
 

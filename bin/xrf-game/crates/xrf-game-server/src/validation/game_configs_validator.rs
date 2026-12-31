@@ -58,8 +58,9 @@ impl GameConfigsValidator {
     let configs: GameConfigs = match files.open_configs() {
       Ok(configs) => configs,
       Err(error @ (XrfError::Syntax { .. } | XrfError::Invalid { .. } | XrfError::NotFound { .. })) => {
-        let definitions: GameDefinitionFiles<GameDefinitions> = GameDefinitionFiles::read(files, None)?;
         let sounds: GameDefinitionFiles<SoundDefinitions> = GameDefinitionFiles::read_sounds(files)?;
+        let definitions: GameDefinitionFiles<GameDefinitions> =
+          GameDefinitionFiles::read(files, None, &sounds.definitions)?;
         let models: GameDefinitionFiles<ModelDefinitions> = GameDefinitionFiles::read_models(files)?;
         let levels: GameDefinitionFiles<BTreeMap<String, LevelContents>> =
           GameDefinitionFiles::read_levels(files, &definitions.definitions)?;
@@ -75,9 +76,9 @@ impl GameConfigsValidator {
       Err(error) => return Err(error),
     };
     let resolved: CheckReport = Self::judge(Self::RESOLVE_CHECK, started.elapsed(), Vec::new())?;
-    let definitions: GameDefinitionFiles<GameDefinitions> =
-      GameDefinitionFiles::read(files, Some(configs.get_system()))?;
     let sounds: GameDefinitionFiles<SoundDefinitions> = GameDefinitionFiles::read_sounds(files)?;
+    let definitions: GameDefinitionFiles<GameDefinitions> =
+      GameDefinitionFiles::read(files, Some(configs.get_system()), &sounds.definitions)?;
     let models: GameDefinitionFiles<ModelDefinitions> = GameDefinitionFiles::read_models(files)?;
     let levels: GameDefinitionFiles<BTreeMap<String, LevelContents>> =
       GameDefinitionFiles::read_levels(files, &definitions.definitions)?;

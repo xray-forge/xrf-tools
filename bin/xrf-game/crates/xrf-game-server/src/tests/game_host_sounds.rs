@@ -42,9 +42,9 @@ fn open_host(name: &str, files: &[(&str, &str)]) -> XrfResult<Arc<GameHost>> {
 fn a_tree_without_rules_is_heard_by_the_comments_of_its_sounds() {
   let host: Arc<GameHost> = open_host("comments", &[]).expect("the tree opens");
 
-  assert_eq!(host.read_range("weapons\\shot").expect("the sound reads"), 90.0);
-  assert!(host.read_range("weapons\\broken").is_err());
-  assert!(host.read_range("weapons\\missing").is_err());
+  assert_eq!(host.read_path_range("weapons\\shot").expect("the sound reads"), 90.0);
+  assert!(host.read_path_range("weapons\\broken").is_err());
+  assert!(host.read_path_range("weapons\\missing").is_err());
 }
 
 #[test]
@@ -67,7 +67,10 @@ fn a_wave_is_heard_by_the_rules_or_by_the_defaults() {
   for (host, expected) in [(plain, SoundSettings::default().noise_distance), (ruled, 60.0)] {
     let host: Arc<GameHost> = host.expect("the tree opens");
 
-    assert_eq!(host.read_range("weapons\\shot").expect("the sound is found"), expected);
+    assert_eq!(
+      host.read_path_range("weapons\\shot").expect("the sound is found"),
+      expected
+    );
   }
 }
 
@@ -82,8 +85,8 @@ fn a_tree_with_rules_is_heard_by_them_and_a_sound_it_lacks_is_not() {
   )
   .expect("the tree opens");
 
-  assert_eq!(host.read_range(" weapons\\shot ").expect("the rule fits"), 60.0);
-  assert!(host.read_range("weapons\\missing").is_err());
+  assert_eq!(host.read_path_range(" weapons\\shot ").expect("the rule fits"), 60.0);
+  assert!(host.read_path_range("weapons\\missing").is_err());
 }
 
 #[test]
@@ -105,8 +108,57 @@ fn the_file_beside_a_sound_has_the_last_word() {
   for host in [without_rules, with_rules] {
     let host: Arc<GameHost> = host.expect("the tree opens");
 
-    assert_eq!(host.read_range("weapons\\shot").expect("the sound reads"), 30.0);
+    assert_eq!(host.read_path_range("weapons\\shot").expect("the sound reads"), 30.0);
   }
+}
+
+#[test]
+fn a_defined_sound_is_heard_by_its_definition_when_the_tree_has_one_of_its_recordings() {
+  let host: Arc<GameHost> = open_host(
+    "definitions",
+    &[(
+      "definitions/sounds/weapons.ltx",
+      "[sound_rule.weapons]\ndirectory = weapons\nnoise_distance = 60\n\n\
+       [sound.shot]\nfiles = sounds\\weapons\\missing.ogg\nnoise_distance = 40\nlayers.far.files = sounds\\weapons\\shot.ogg\n\n\
+       [sound.missing]\nfiles = sounds\\weapons\\missing.ogg\n",
+    )],
+  )
+  .expect("the tree opens");
+
+  assert_eq!(
+    host.read_definition_range("shot").expect("a layer has its recording"),
+    40.0
+  );
+  assert!(host.read_definition_range("missing").is_err());
+  assert!(
+    host.read_definition_range("weapons\\shot").is_err(),
+    "a path names no definition"
+  );
+}
+
+#[test]
+fn an_item_is_refused_for_a_sound_that_nothing_defines_and_not_for_one_that_is_refused_itself() {
+  let refusal: String = open_host(
+    "undefined",
+    &[
+      (
+        "definitions/items.ltx",
+        "[item.bread]\ntype = consumable\nweight = 1\ncost = 1\nusage.uses = 1\nusage.sound = eat\n\n\
+         [item.water]\ntype = consumable\nweight = 1\ncost = 1\nusage.uses = 1\nusage.sound = drink\n",
+      ),
+      ("definitions/sounds/items.ltx", "[sound.eat]\nnoise_distance = 5\n"),
+    ],
+  )
+  .err()
+  .expect("the files are refused")
+  .to_string();
+
+  assert!(refusal.contains("[sound.eat]: has no recording"), "{refusal}");
+  assert!(
+    refusal.contains("[item.water] usage.sound: nothing declares [sound.drink]"),
+    "{refusal}"
+  );
+  assert!(!refusal.contains("[item.bread]"), "{refusal}");
 }
 
 #[test]

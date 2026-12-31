@@ -36,7 +36,9 @@ impl HeaderlessDefinitionReader<'_> {
       found.append(refused);
 
       for reference in references {
-        if let Err(message) = self.names.ensure_declared(&reference.target) {
+        if !self.names.is_partial
+          && let Err(message) = self.names.ensure_declared(&reference.target)
+        {
           found.push(DefinitionIssue::of_field(
             &reference.location,
             &reference.key,

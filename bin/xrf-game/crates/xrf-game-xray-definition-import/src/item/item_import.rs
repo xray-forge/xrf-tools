@@ -133,7 +133,13 @@ impl<'a> ItemImport<'a> {
       .write(&mut item, notes);
 
       let effects: Vec<ConsumableEffect> = if r#type == ItemType::Consumable {
-        ConsumableImport { name, section, notes }.write(&mut item)
+        ConsumableImport {
+          name,
+          section,
+          sounds: &mut references.sounds,
+          notes,
+        }
+        .write(&mut item)
       } else {
         Vec::new()
       };

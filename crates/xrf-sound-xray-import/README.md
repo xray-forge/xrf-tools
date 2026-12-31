@@ -8,6 +8,8 @@ of the files, so it never writes to the disk.
 - `XraySoundImport::read_settings` gives what a sound of a tree holds itself, from the start of an Ogg. A WAV holds none,
   so it has the defaults.
 - `ImportedSoundDefinitions::create` writes the definition files of a whole tree.
+- `ExistingSoundFiles` tells which files of a tree an import replaces, those with a preset or a rule, and checks that the
+  others still read beside the new ones.
 
 | X-Ray                | Setting          |
 | -------------------- | ---------------- |

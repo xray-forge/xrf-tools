@@ -13,8 +13,8 @@ pub trait AudioAssetSource: Send + Sync + 'static {
     None
   }
 
-  /// Reads the sound's file. `reference` is relative to `sounds\`, without an extension. `None` means the file is
-  /// missing, and the sound is refused.
+  /// Reads the sound's file. `reference` is a path under `sounds` without the extension, as X-Ray names a sound,
+  /// or the full path of a file. `None` means the file is missing, and the sound is refused.
   ///
   /// # Errors
   ///

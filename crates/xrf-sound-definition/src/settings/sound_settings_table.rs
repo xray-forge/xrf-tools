@@ -83,6 +83,10 @@ impl SoundSettingsTable {
     self.presets.len()
   }
 
+  pub fn has_preset(&self, name: &str) -> bool {
+    self.presets.contains_key(name)
+  }
+
   pub fn count_rules(&self) -> usize {
     self.rules.len()
   }

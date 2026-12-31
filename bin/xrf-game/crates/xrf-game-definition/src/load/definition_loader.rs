@@ -25,6 +25,8 @@ pub struct DefinitionLoader {
   tree: DefinitionTree,
   issues: DefinitionIssues,
   references: Vec<DefinitionReferenceUse>,
+  /// Names of definitions that are read apart from these and that these may name.
+  others: DefinitionNames,
   kinds: DefinitionKinds,
   /// Kinds whose definitions are refused, so nothing more is said of them.
   refused: BTreeSet<String>,
@@ -44,9 +46,17 @@ impl DefinitionLoader {
       tree,
       issues,
       references: Vec::new(),
+      others: DefinitionNames::default(),
       kinds,
       refused: BTreeSet::new(),
     }
+  }
+
+  /// Lets the definitions name those of `others`, which are read apart from them.
+  #[must_use]
+  pub fn with_others(mut self, others: DefinitionNames) -> Self {
+    self.others = others;
+    self
   }
 
   /// Reads every definition of `T`'s kind, by name. One that does not read is left out and reported as an issue.
@@ -105,7 +115,7 @@ impl DefinitionLoader {
       .map(|(name, _)| name)
   }
 
-  /// Returns the names of every definition, including any that does not read.
+  /// Returns the names of every definition of these, including any that does not read.
   pub fn collect_names(&self) -> DefinitionNames {
     self.tree.collect_names()
   }
@@ -214,7 +224,7 @@ impl DefinitionLoader {
   /// Returns whether the definition that `reference` names is declared. One that is not is reported already, so a check
   /// of what a reference names passes it over.
   pub fn is_declared<K: DefinitionKind>(&self, reference: &DefinitionReference<K>) -> bool {
-    self.tree.is_declared(&DefinitionKey {
+    self.is_key_declared(&DefinitionKey {
       kind: String::from(K::NAME),
       name: String::from(reference.get_name()),
     })
@@ -227,20 +237,17 @@ impl DefinitionLoader {
       || self
         .references
         .iter()
-        .any(|reference| !self.tree.is_declared(&reference.target))
+        .any(|reference| !self.is_key_declared(&reference.target))
   }
 
   /// Runs the checks that need every kind read, and returns all issues sorted by file and line.
   ///
   /// A reference to an undeclared definition is a failure, and so is a definition with a name that its kind has built
   /// in. An unknown kind is a warning, and so is a name that ends in what is likely a misspelt part of a definition.
-  pub fn finish(self) -> DefinitionIssues {
-    self.finish_among(&DefinitionNames::default())
-  }
-
-  /// Finishes as [`Self::finish`] does for files that may name definitions of others, whose names are `others`.
-  pub fn finish_among(mut self, others: &DefinitionNames) -> DefinitionIssues {
-    self.tree.check_references(&self.references, others, &mut self.issues);
+  pub fn finish(mut self) -> DefinitionIssues {
+    self
+      .tree
+      .check_references(&self.references, &self.others, &mut self.issues);
 
     for kind in self.tree.list_kinds().filter(|kind| !self.kinds.contains(kind)) {
       let advice: String = EditDistance::find_closest(kind, self.kinds.list_names())
@@ -276,6 +283,10 @@ impl DefinitionLoader {
 
     self.issues.sort();
     self.issues
+  }
+
+  fn is_key_declared(&self, key: &DefinitionKey) -> bool {
+    self.tree.is_declared(key) || self.others.ensure_declared(key).is_ok()
   }
 
   /// Returns the key of `T`'s definition `name`.

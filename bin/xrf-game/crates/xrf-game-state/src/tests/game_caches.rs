@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
+use xrf_game_contract::SoundReference;
 use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectVisual};
 use xrf_game_sound::SoundRangeCache;
@@ -105,12 +106,13 @@ fn a_hit_is_weighed_by_the_immunities_of_the_visual_worn() {
 #[test]
 fn a_game_moving_to_another_level_reads_the_visuals_only_that_level_holds() {
   let mut game: GameState = travel_state();
+  let shot: SoundReference = SoundReference::Definition(String::from(SHOT));
   let sounds: Arc<FixtureSoundRanges> = Arc::new(FixtureSoundRanges::new([(SHOT, 60.0)]));
 
   game
     .caches
     .set_sound_ranges(SoundRangeCache::new(Arc::clone(&sounds) as _));
-  assert_eq!(game.caches.sound_ranges_mut().find_or_read(SHOT), Ok(60.0));
+  assert_eq!(game.caches.sound_ranges_mut().find_or_read(&shot), Ok(60.0));
 
   game.caches.enter_level(GameLevelVisuals {
     skeletons: Arc::new(FixtureSkeletons::default()),
@@ -149,6 +151,6 @@ fn a_game_moving_to_another_level_reads_the_visuals_only_that_level_holds() {
       .is_ok(),
     "the stalker's body model is read again through the level entered"
   );
-  assert_eq!(game.caches.sound_ranges_mut().find_or_read(SHOT), Ok(60.0));
+  assert_eq!(game.caches.sound_ranges_mut().find_or_read(&shot), Ok(60.0));
   assert_eq!(sounds.count_reads(), 1, "a sound reads alike on every level");
 }

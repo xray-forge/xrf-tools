@@ -27,7 +27,7 @@ impl WeaponDefinitions {
   /// `weapon_references`, `ammo_references` and `attachment_references`.
   ///
   /// Reports a failure for each weapon that takes no ammo or an entity without rounds, has no fire mode, or closes
-  /// after one round though it is filled at once, and for each sound layer without files.
+  /// after one round though it is filled at once.
   pub fn read(
     loader: &mut DefinitionLoader,
     weapon_references: &EntityReferences<WeaponDefinitionKind>,
@@ -49,18 +49,6 @@ impl WeaponDefinitions {
 
         if loader.is_declared(reference) && !ammo.contains_key(&entity) {
           loader.push_failure::<WeaponDefinition>(name, "ammo", format!("names '{entity}', an entity without rounds"));
-        }
-      }
-
-      for line in weapon.sounds.list_lines() {
-        for (index, layer) in line.layers.iter().enumerate() {
-          if layer.files.is_empty() {
-            loader.push_failure::<WeaponDefinition>(
-              name,
-              &format!("sounds.{}.{}.files", line.field, index + 1),
-              "is missing, so the layer has nothing to play",
-            );
-          }
         }
       }
 

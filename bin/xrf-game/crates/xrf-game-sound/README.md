@@ -26,13 +26,15 @@ list is silence.
 
 ## Sound ranges
 
-`SoundRangeCache` maps a sound reference to the distance at which creatures hear it, its `noise_distance`.
+`SoundRangeCache` maps a `SoundReference` to the distance at which creatures hear it, its `noise_distance`.
 
-- It reads through a `SoundRangeSource`, which the server implements by the settings that
-  [xrf-sound-definition](../../../../crates/xrf-sound-definition/README.md) finds in the tree.
+- It reads through a `SoundRangeSource`, which the server implements by
+  [xrf-sound-definition](../../../../crates/xrf-sound-definition/README.md): a sound definition has the distance itself,
+  and a path has that of the settings found for it in the tree.
 - A new game reads every sound its configs and materials name before the first step. Any other sound is read when it
   is first played. A step gets the same result either way.
-- A sound that does not read logs one warning, and no creature hears it.
+- A sound that does not read, or has no recording in the tree, logs one warning, and no creature hears it. A definition
+  that lacks only some of its recordings is heard, and one warning names them.
 - The cache is neither saved nor digested, and the game keeps it across level travel.
 
 The `fixtures` feature builds `FixtureSoundRanges`, a fixed set for a dependent crate's tests.

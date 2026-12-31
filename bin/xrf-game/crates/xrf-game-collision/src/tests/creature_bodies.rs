@@ -22,10 +22,11 @@ fn read(definitions: &str) -> (CreatureBodies, DefinitionIssues) {
         bytes: definitions.as_bytes().to_vec(),
       }],
     }],
-  );
+  )
+  .with_others(damage_type_names());
   let bodies: CreatureBodies = CreatureBodies::read(&mut loader);
 
-  (bodies, loader.finish_among(&damage_type_names()))
+  (bodies, loader.finish())
 }
 
 #[test]

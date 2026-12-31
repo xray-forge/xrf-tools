@@ -76,6 +76,7 @@ xrf-random = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
+xrf-sound-definition = { workspace = true }
 xrf-sprite = { workspace = true }
 xrf-streaming = { workspace = true }
 xrf-testing = { workspace = true, optional = true }

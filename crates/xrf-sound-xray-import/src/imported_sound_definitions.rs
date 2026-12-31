@@ -86,11 +86,13 @@ impl ImportedSoundDefinitions {
     };
     let mut issues: DefinitionIssues = DefinitionIssues::default();
 
-    SoundDefinitions::read(&[layer], &mut issues).ok_or_else(|| {
-      XrfError::invalid(format!(
-        "The rules of the sounds do not read: {}",
-        issues.iter().next().map(ToString::to_string).unwrap_or_default()
-      ))
-    })
+    let definitions: SoundDefinitions = SoundDefinitions::read(&[layer], &mut issues);
+
+    match issues.list_failures().next() {
+      Some(failure) => Err(XrfError::invalid(format!(
+        "The rules of the sounds do not read: {failure}"
+      ))),
+      None => Ok(definitions),
+    }
   }
 }

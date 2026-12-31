@@ -128,8 +128,9 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
   - `hit_power` lists a value for each difficulty, the hardest first, of which that one is written, with a note where
     they differ.
   - Down the sights (`zoom_cam_*`), only what differs from the hip is written.
-  - Its sounds (`snd_*`) become layers, a section it names giving each `snd_<n>_layer`; lines ending in `_actor` go
-    under `player`. A layer has one volume, so a layer whose sounds differ takes the first one's, with a note.
+  - Its sounds (`snd_*`) become [definitions of sounds](#sounds), where a section it names gives each layer
+    (`snd_<n>_layer`); lines ending in `_actor` go under `player`. A layer has one volume, so a layer whose lines differ
+    takes the first one's, with a note.
   - `hud_fov` and its modifier become degrees; `light_disabled` leaves the flash out.
 - `[weapon_hud.<section>]` in `weapons/huds.ltx`: each section a firearm's `hud` names, once. Widescreen lines (`_16x9`)
   win. Only the `anm_*` motions the game plays are written, without a weapon's motion named like the hands' one. Those
@@ -369,6 +370,22 @@ listed file that is missing or does not read.
 
 ## Sounds
 
+Each sound that a weapon or an item plays becomes a `[sound.<name>]` in `sounds/named/`, a file for each directory right
+under `sounds`:
+
+- Its name is the path of its first recording under `sounds`, with dots. What plays the same recordings alike shares one
+  sound.
+- It names each file that X-Ray's name plays in our game, a `.wav` where the tree has one. A `.wav` has the settings of
+  the `.ogg` beside it, or the defaults.
+- The settings are those in the comments of the recordings, and a layer's `volume` is also multiplied by the section's.
+  The first layer has no name, and any other is named after its directory.
+- `noise_distance` is the farthest of the recordings, each times the section's volume where that is below 1. X-Ray's
+  creatures also hear such a sound fainter within that distance, and ours do not.
+- A layer has one set of settings, so where its recordings differ it takes the one that most of them have. A note names
+  each recording with others.
+- A recording that the tree does not have is noted and named still, and counts for neither. A sound with no other has the
+  defaults.
+
 The settings in the comments of the tree's `.ogg` files become presets and rules in `sounds/`, a file for each directory
 right under `sounds`. [xrf-sound-xray-import](../../../../crates/xrf-sound-xray-import/README.md) makes them, and stops the
 import when they would give a sound other settings than its own. The sounds stay where they are.
@@ -377,7 +394,10 @@ Noted: a sound that does not read, left out; one without a comment, which has th
 for the AI, which no setting holds.
 
 The game reads every file in `sounds/`, so any that is there already would count beside the new ones. The import then
-writes nothing, and with `--force` it removes them, those written by hand too. A tree without sounds leaves them.
+writes nothing, and with `--force` it removes each that has a rule or a preset, those written by hand too. A file of
+`sound` definitions alone stays, as others may name them, unless the import writes one at its path. Where a file that
+stays does not read beside the new ones, nothing is written, and the error names each failure. A tree without sounds
+leaves them all.
 
 ## Checks
 

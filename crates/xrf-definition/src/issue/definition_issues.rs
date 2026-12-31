@@ -47,7 +47,11 @@ impl DefinitionIssues {
 
   /// Returns the number of failures; with any, the definitions cannot be used.
   pub fn count_failures(&self) -> usize {
-    self.iter().filter(|issue| issue.severity == Severity::Failure).count()
+    self.list_failures().count()
+  }
+
+  pub fn list_failures(&self) -> impl Iterator<Item = &DefinitionIssue> {
+    self.iter().filter(|issue| issue.severity == Severity::Failure)
   }
 
   /// Returns whether the field at `path` of the definition `key`, or a field under it, has a failure.

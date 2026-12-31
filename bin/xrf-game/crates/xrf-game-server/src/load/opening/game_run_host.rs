@@ -41,8 +41,9 @@ impl<P: GameLoadParts> GameRunHost<P> {
     let tree: GameFileSystem = progress.run(GameLoadStage::Tree, || pool.install(|| GameFileSystem::mount(root)))?;
     // Read first, so an invalid definition fails the load early.
     let configs: GameConfigs = tree.open_configs()?;
-    let mut game: GameDefinitionFiles<GameDefinitions> = GameDefinitionFiles::read(&tree, Some(configs.get_system()))?;
     let sounds: GameDefinitionFiles<SoundDefinitions> = GameDefinitionFiles::read_sounds(&tree)?;
+    let mut game: GameDefinitionFiles<GameDefinitions> =
+      GameDefinitionFiles::read(&tree, Some(configs.get_system()), &sounds.definitions)?;
     let models: GameDefinitionFiles<ModelDefinitions> = GameDefinitionFiles::read_models(&tree)?;
 
     // A refusal names the failures of all.

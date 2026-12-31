@@ -57,8 +57,8 @@ impl GenericCommand for ImportXrayCommand {
       .arg(
         Arg::new("force")
           .help(
-            "Replace sounds that are already at the destination, and every .ltx file under definitions/sounds/ there, \
-             those written by hand too",
+            "Replace sounds that are already at the destination, and every .ltx file with a preset or a rule under \
+             definitions/sounds/ there, those written by hand too",
           )
           .short('f')
           .long("force")

@@ -61,7 +61,7 @@ weight = 0
 cost = 0
 
 [item.bread.usage]
-sound = interface\\inv_food
+sound = interface.inv_food
 effects = bread, bread_boost_health_restore
 
 [effect.bread]

@@ -12,6 +12,8 @@ use crate::host::sound::sink::world_sound_frame::WorldSoundFrame;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::host::sound::world_one_shot_sound::WorldOneShotSound;
 use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
+use crate::host::sound::world_sound_info::WorldSoundInfo;
+use crate::host::sound::world_sound_settings::WorldSoundSettings;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::level_campfires::LevelCampfires;
@@ -105,6 +107,8 @@ fn step() -> WorldOneShotSound {
     position: [1.0, 2.0, 3.0],
     is_2d: true,
     volume: 0.5,
+    frequency: 1.0,
+    settings: None,
   }
 }
 
@@ -181,6 +185,65 @@ fn plays_a_hosts_one_shot_sound_once_from_the_listener_on_the_world_bus() {
     .count();
 
   assert_eq!(starts, 1);
+}
+
+#[test]
+fn plays_a_one_shot_sound_by_the_hosts_settings_and_the_next_by_the_recordings_own() {
+  let sink: KeepingSink = KeepingSink::default();
+  let sent: Arc<Mutex<Vec<WorldSoundFrame>>> = Arc::clone(&sink.sent);
+  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+    sound_sink: Mutex::new(Some(Box::new(sink))),
+    ..TestLevelSource::default()
+  });
+  let workers: LoadWorkers = create_workers();
+  let mut sound: LevelSound = LevelSound::start(&source, &workers);
+
+  sound.open_outlet(&source);
+
+  let mut zones: NoZones = NoZones(LevelCampfires::default());
+  let mut one_shots: WorldOneShotSounds = sound.open_one_shot_sounds(&source);
+
+  one_shots.play(WorldOneShotSound {
+    frequency: 1.25,
+    settings: Some(WorldSoundSettings {
+      min_distance: 14.0,
+      max_distance: 200.0,
+      base_volume: 0.8,
+    }),
+    ..step()
+  });
+  one_shots.play(step());
+  advance(&mut sound, &mut zones, Instant::now(), Duration::from_millis(100));
+
+  let frames = sent.lock().unwrap();
+  let played: Vec<[f32; 4]> = frames
+    .last()
+    .expect("a frame")
+    .sound
+    .emitters
+    .iter()
+    .filter(|emitter| &*emitter.sound == "material\\dirt\\step\\dirt1")
+    .map(|emitter| {
+      [
+        emitter.frequency,
+        emitter.min_distance,
+        emitter.max_distance,
+        emitter.base_volume,
+      ]
+    })
+    .collect();
+  let own: WorldSoundInfo = source
+    .read_sound("material\\dirt\\step\\dirt1")
+    .info
+    .expect("the sound reads");
+
+  assert_eq!(
+    played,
+    [
+      [1.25, 14.0, 200.0, 0.8],
+      [1.0, own.min_distance, own.max_distance, own.base_volume],
+    ]
+  );
 }
 
 #[test]

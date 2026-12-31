@@ -71,18 +71,15 @@ fn read(definitions: &str) -> (ProjectileDefinitions, ExplosionDefinitions, Vec<
         bytes: definitions.as_bytes().to_vec(),
       }],
     }],
-  );
+  )
+  .with_others(damage_type_names());
   let projectiles: ProjectileDefinitions = ProjectileDefinitions::read(&mut loader, &refer_to_all(definitions));
   let explosions: ExplosionDefinitions = ExplosionDefinitions::read(&mut loader, &refer_to_all(definitions));
 
   (
     projectiles,
     explosions,
-    loader
-      .finish_among(&damage_type_names())
-      .iter()
-      .map(ToString::to_string)
-      .collect(),
+    loader.finish().iter().map(ToString::to_string).collect(),
   )
 }
 

@@ -23,7 +23,8 @@ fn read(layers: &[&str]) -> (Option<SoundDefinitions>, Vec<String>) {
     })
     .collect();
   let mut issues: DefinitionIssues = DefinitionIssues::default();
-  let definitions: Option<SoundDefinitions> = SoundDefinitions::read(&layers, &mut issues);
+  let definitions: SoundDefinitions = SoundDefinitions::read(&layers, &mut issues);
+  let definitions: Option<SoundDefinitions> = (issues.count_failures() == 0).then_some(definitions);
 
   (definitions, issues.iter().map(ToString::to_string).collect())
 }
@@ -104,7 +105,8 @@ fn a_patch_that_spoils_the_scope_of_a_rule_is_the_line_reported() {
       .collect();
     let mut issues: DefinitionIssues = DefinitionIssues::default();
 
-    assert!(SoundDefinitions::read(&layers, &mut issues).is_none());
+    SoundDefinitions::read(&layers, &mut issues);
+    assert!(issues.count_failures() > 0);
 
     issues.iter().map(ToString::to_string).collect::<Vec<_>>()
   };

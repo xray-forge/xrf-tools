@@ -6,6 +6,7 @@ use xrf_error::XrfResult;
 use xrf_game_state::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
 use xrf_job::testing::create_test_pool;
 use xrf_report::{CheckReport, Finding, Report, Status};
+use xrf_sound_definition::SoundDefinitions;
 use xrf_testing::GeneratedTree;
 
 use crate::host::game_definition_files::GameDefinitionFiles;
@@ -193,7 +194,12 @@ fn a_game_does_not_start_on_definitions_with_errors() {
   let load = |name: &str, files: &[(&str, &str)]| {
     let root: PathBuf = GeneratedTree::fill(&format!("game/definitions-{name}"), files).expect("the tree is written");
 
-    GameDefinitionFiles::read(&GameFileSystem::mount(&root).expect("the tree mounts"), None)?.into_definitions()
+    GameDefinitionFiles::read(
+      &GameFileSystem::mount(&root).expect("the tree mounts"),
+      None,
+      &SoundDefinitions::default(),
+    )?
+    .into_definitions()
   };
   let refusal: String = load("refused", &DEFINITIONS)
     .expect_err("the patch is refused")

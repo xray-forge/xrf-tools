@@ -52,17 +52,11 @@ fn read(definitions: &str) -> (ExplosionDefinitions, Vec<String>) {
         bytes: definitions.as_bytes().to_vec(),
       }],
     }],
-  );
+  )
+  .with_others(damage_type_names());
   let explosions: ExplosionDefinitions = ExplosionDefinitions::read(&mut loader, &refer_to_all(definitions));
 
-  (
-    explosions,
-    loader
-      .finish_among(&damage_type_names())
-      .iter()
-      .map(ToString::to_string)
-      .collect(),
-  )
+  (explosions, loader.finish().iter().map(ToString::to_string).collect())
 }
 
 fn target(index: u32, feet: Vec3) -> BlastTarget {

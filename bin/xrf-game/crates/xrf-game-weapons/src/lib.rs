@@ -47,7 +47,6 @@ pub use crate::definition::weapon_recoil_definition::WeaponRecoilDefinition;
 pub use crate::definition::weapon_reload::WeaponReload;
 pub use crate::definition::weapon_sight::WeaponSight;
 pub use crate::definition::weapon_sight_zoom::WeaponSightZoom;
-pub use crate::definition::weapon_sound_layer::WeaponSoundLayer;
 pub use crate::definition::weapon_sounds::WeaponSounds;
 pub use crate::definition::weapon_wear::WeaponWear;
 pub use crate::event::weapon_event::WeaponEvent;

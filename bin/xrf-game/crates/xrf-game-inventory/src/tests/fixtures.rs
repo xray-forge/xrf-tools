@@ -3,6 +3,7 @@ use std::sync::{Arc, LazyLock};
 use xrf_collections::BTreeMap;
 use xrf_game_attributes::{AttributeModifierDefinition, AttributeName, AttributeRegistry, ModifierOperation};
 use xrf_game_contract::ItemType;
+use xrf_game_contract::fixtures::sound_fixtures::sound;
 use xrf_game_definition::{DefinitionKind, DefinitionReference, DefinitionReferenceMap, DefinitionValue};
 use xrf_game_graph::{GraphVertexId, LevelId};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
@@ -248,7 +249,7 @@ fn items_named(naming: Naming) -> Arc<ItemDefinitions> {
           usage: Some(ItemUsage {
             uses: ItemUses::Limited(2),
             is_removed_when_spent: true,
-            sound: Some(String::from("interface\\inv_food")),
+            sound: sound("inv_food"),
             effects: Vec::new(),
           }),
           ..ItemDefinition::new(ItemType::Consumable)

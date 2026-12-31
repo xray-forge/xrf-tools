@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_error::XrfResult;
 use xrf_game_config::{ConfigIssueLog, ConfigIssues, ConfigSource};
 use xrf_game_server::{GameConfigs, GameHost};
@@ -16,7 +18,7 @@ pub struct GamePresentationStart {
   pub(crate) controls: GameControls,
   /// Actions that keys may be bound to.
   pub(crate) actions: GameActions,
-  /// First-person volumes from `[hud_sound]` for the sounds the loop chose.
+  /// Converter of the sounds the loop chose, with the tree's sound definitions and first-person volumes.
   pub(crate) sound_cues: GameSoundCues,
   /// Camera effects over the actor's view: the head bob from `[bobbing_effector]` and the tree's move effects.
   pub(crate) camera_effects: GameCameraEffectsConfig,
@@ -36,7 +38,11 @@ impl GamePresentationStart {
   pub(crate) fn read(game: &GameHost) -> XrfResult<Self> {
     let configs: &GameConfigs = game.get_configs();
     let mut issues: ConfigIssues = ConfigIssues::default();
-    let sound_cues: GameSoundCues = GameSoundCues::of_system(configs.get_system(), &mut issues);
+    let sound_cues: GameSoundCues = GameSoundCues::of_system(
+      configs.get_system(),
+      Arc::clone(game.get_sound_definitions()),
+      &mut issues,
+    );
     let head_bob: GameHeadBobConfig = GameHeadBobConfig::of_system(configs.get_system(), &mut issues);
     let crosshair: GameCrosshairConfig = GameCrosshairConfig::of_system(configs.get_system(), &mut issues);
     let actions: GameActions = GameActions::new(&game.get_definitions().input_actions);

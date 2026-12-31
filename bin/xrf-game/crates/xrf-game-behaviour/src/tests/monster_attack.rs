@@ -52,13 +52,10 @@ fn fails_an_attack_whose_bounds_leave_nothing_between_them_and_warns_of_one_that
           .to_vec(),
       }],
     }],
-  );
+  )
+  .with_others(damage_type_names());
   let attacks: BTreeMap<String, Arc<CreatureAttackDefinition>> = CreatureAttackDefinition::read_all(&mut loader);
-  let issues: Vec<String> = loader
-    .finish_among(&damage_type_names())
-    .iter()
-    .map(ToString::to_string)
-    .collect();
+  let issues: Vec<String> = loader.finish().iter().map(ToString::to_string).collect();
 
   assert_eq!(attacks.len(), 2);
   assert_eq!(issues.len(), 3, "{issues:?}");

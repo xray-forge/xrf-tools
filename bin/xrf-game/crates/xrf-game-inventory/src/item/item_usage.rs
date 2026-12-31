@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_game_contract::EffectKind;
+use xrf_game_contract::{EffectKind, SoundDefinitionKind};
 use xrf_game_definition::{Definition, DefinitionReference};
 
 use crate::item::item_uses::ItemUses;
@@ -14,8 +14,8 @@ pub struct ItemUsage {
   /// Whether a spent item is removed. Otherwise it is kept empty.
   #[field(default = true)]
   pub is_removed_when_spent: bool,
-  /// Sound of a use, under `sounds`.
-  pub sound: Option<String>,
+  /// Sound of a use.
+  pub sound: Option<DefinitionReference<SoundDefinitionKind>>,
   /// Effects of a use on the user, in order.
   pub effects: Vec<DefinitionReference<EffectKind>>,
 }

@@ -26,7 +26,5 @@ pub(crate) mod weapon_recoil_definition;
 pub(crate) mod weapon_reload;
 pub(crate) mod weapon_sight;
 pub(crate) mod weapon_sight_zoom;
-pub(crate) mod weapon_sound_layer;
-pub(crate) mod weapon_sound_line;
 pub(crate) mod weapon_sounds;
 pub(crate) mod weapon_wear;
