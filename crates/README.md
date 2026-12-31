@@ -39,7 +39,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-lz77](xrf-lz77/README.md)                               | Find and copy the repeated bytes the archive codecs build on                   |
 | [xrf-lzo](xrf-lzo/README.md)                                 | Compress and decompress an archive's LZO entries                               |
 | [xrf-particles](xrf-particles/README.md)                     | Simulate particle effects and groups as the engine does                        |
-| [xrf-sound](xrf-sound/README.md)                             | Read and rewrite Ogg/Vorbis headers and comments, decode Ogg/Vorbis and WAV    |
+| [xrf-sound](xrf-sound/README.md)                             | Read and rewrite Ogg/Vorbis headers and comments, decode them, WAV and FLAC    |
 
 ### Archives and the virtual file system
 

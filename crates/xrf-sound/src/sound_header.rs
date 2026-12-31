@@ -3,11 +3,11 @@ use std::time::Duration;
 
 use xrf_error::XrfResult;
 
+use crate::lossless::lossless_decoder::LosslessDecoder;
 use crate::vorbis::vorbis_decoder::VorbisDecoder;
 use crate::vorbis::vorbis_file::VorbisFile;
-use crate::wave::wave_decoder::WaveDecoder;
 
-/// Channels and length of a sound in either container, read without decoding its audio.
+/// Channels and length of a sound in any format, read without decoding its audio.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SoundHeader {
   pub channels: u16,
@@ -17,11 +17,11 @@ pub struct SoundHeader {
 }
 
 impl SoundHeader {
-  /// Reads the header of the sound in `bytes`, whose container is told as [`crate::SoundSource::open`] tells it.
+  /// Reads the header of the sound in `bytes`, whose format is told as [`crate::SoundSource::open`] tells it.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are no sound of that container, or it states no length.
+  /// Returns an error when the bytes are no sound of that format, or it states no length.
   pub fn read_from_bytes(bytes: &[u8]) -> XrfResult<Self> {
     if VorbisDecoder::<Arc<[u8]>>::is_ogg(bytes) {
       let file: VorbisFile = VorbisFile::read_from_bytes(bytes)?;
@@ -32,7 +32,7 @@ impl SoundHeader {
         samples_count: file.samples_count,
       })
     } else {
-      let decoder: WaveDecoder = WaveDecoder::open(Arc::from(bytes))?;
+      let decoder: LosslessDecoder = LosslessDecoder::open(Arc::from(bytes))?;
 
       Ok(Self {
         channels: decoder.get_channels(),

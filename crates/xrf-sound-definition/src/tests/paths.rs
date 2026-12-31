@@ -40,6 +40,7 @@ fn find(search: &XraySearch) -> XrfResult<Option<String>> {
 #[test]
 fn the_root_decides_before_the_format() -> XrfResult {
   const WAVE: &str = "sounds/weapons/shot.wav";
+  const FLAC: &str = "sounds/weapons/shot.flac";
   const OGG: &str = "sounds/weapons/shot.ogg";
 
   for (name, files, expected) in [
@@ -56,6 +57,21 @@ fn the_root_decides_before_the_format() -> XrfResult {
     (
       "both_in_one",
       [&[], &[OGG, WAVE]],
+      Some("game sounds\\weapons\\shot.wav"),
+    ),
+    (
+      "ogg_over_flac",
+      [&[OGG], &[FLAC]],
+      Some("mod sounds\\weapons\\shot.ogg"),
+    ),
+    (
+      "flac_beside_ogg",
+      [&[], &[OGG, FLAC]],
+      Some("game sounds\\weapons\\shot.flac"),
+    ),
+    (
+      "wave_beside_flac",
+      [&[], &[FLAC, WAVE]],
       Some("game sounds\\weapons\\shot.wav"),
     ),
     ("only_ogg", [&[], &[OGG]], Some("game sounds\\weapons\\shot.ogg")),
@@ -94,6 +110,8 @@ fn a_full_path_is_that_file_alone() -> XrfResult {
     Some("sounds\\weapons\\shot.ogg")
   );
   assert_eq!(find("sounds\\weapons\\lost.ogg")?, None);
+
+  assert!(SoundPaths::is_file("sounds\\weapons\\shot.flac"));
 
   for name in [
     "weapons\\shot.ogg",

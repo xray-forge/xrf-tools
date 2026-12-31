@@ -7,7 +7,8 @@ use xrf_sound::SoundSource;
 use crate::decode::sound_channels::SoundChannels;
 use crate::decode::sound_format::SoundFormat;
 
-/// Decoder of a sound's audio, one packet at a time: Ogg/Vorbis as the game ships it, or WAV as sounds are authored.
+/// Decoder of a sound's audio, one packet at a time: Ogg/Vorbis as the game ships it, or WAV or FLAC as sounds are
+/// authored.
 pub struct SoundDecoder {
   source: SoundSource,
   sample_rate: u32,
@@ -25,8 +26,8 @@ impl SoundDecoder {
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are neither an Ogg/Vorbis sound libvorbis opens nor a WAV symphonia reads, or the
-  /// sound has no sample rate, no length, or other than one or two channels.
+  /// Returns an error when the bytes are neither an Ogg/Vorbis sound libvorbis opens nor a WAV or FLAC symphonia
+  /// reads, or the sound has no sample rate, no length, or other than one or two channels.
   pub fn open(bytes: Arc<[u8]>) -> XrfResult<Self> {
     let source: SoundSource = SoundSource::open(bytes)?;
     let channels_count: usize = usize::from(source.get_channels());
@@ -52,7 +53,7 @@ impl SoundDecoder {
   }
 
   /// Returns the number of frames in each channel: `ov_pcm_total` for Ogg/Vorbis, as the engine counts them, or the
-  /// track's stated length for WAV.
+  /// track's stated length for WAV and FLAC.
   ///
   /// Decoding is not cut to it: [`Self::decode_next`] gives every frame the container holds.
   pub fn get_frames_count(&self) -> u64 {

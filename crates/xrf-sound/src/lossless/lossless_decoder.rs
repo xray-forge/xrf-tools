@@ -11,9 +11,9 @@ use symphonia::core::meta::MetadataOptions;
 use symphonia::core::units::Timestamp;
 use xrf_error::{XrfError, XrfResult};
 
-/// Decoder of a WAV sound, as authored, packet by packet through symphonia, with the interface of
-/// [`crate::VorbisDecoder`].
-pub struct WaveDecoder {
+/// Decoder of a WAV or a FLAC, the formats that sounds are authored in, packet by packet through symphonia, with the
+/// interface of [`crate::VorbisDecoder`].
+pub struct LosslessDecoder {
   reader: Box<dyn FormatReader>,
   decoder: Box<dyn AudioDecoder>,
   track_id: u32,
@@ -22,7 +22,7 @@ pub struct WaveDecoder {
   samples_count: u64,
 }
 
-impl WaveDecoder {
+impl LosslessDecoder {
   /// Opens the sound in `bytes` at its first frame.
   ///
   /// # Errors

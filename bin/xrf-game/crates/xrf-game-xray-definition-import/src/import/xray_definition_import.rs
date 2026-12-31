@@ -96,7 +96,7 @@ impl XrayDefinitionImport {
     let reader: ConfigReader<'_> = ConfigReader::new(config.get_ltx());
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
     let mut references: ImportedReferences =
-      ImportedReferences::new(SoundDefinitionImport::new(&files.sounds, &files.waves));
+      ImportedReferences::new(SoundDefinitionImport::new(&files.sounds, &files.lossless));
     let items: ObjectSections<'_> = ObjectSections::read(&reader, AlifeClass::is_inventory_item, &mut notes);
     let slots: SlotImport = SlotImport::read(&reader, &items, files.game, &mut notes);
     let mounts: WeaponMountImport = WeaponMountImport::read(&reader, &items, &mut notes);

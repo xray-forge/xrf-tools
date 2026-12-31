@@ -1,7 +1,8 @@
 use xray_gamemtl::{GameMtlFile, GameMtlVersion};
-use xrf_collections::BTreeSet;
+use xrf_collections::BTreeMap;
 use xrf_dialog::DialogPartners;
 use xrf_error::{XrfError, XrfResult};
+use xrf_extension::XrayExtension;
 use xrf_game_config::ConfigFile;
 use xrf_game_death::DeathLootConfig;
 use xrf_ltx::Ltx;
@@ -23,8 +24,8 @@ pub(crate) struct XrayConfigFiles {
   pub(crate) visuals: Vec<VisualUserData>,
   /// Sounds in the sounds directory.
   pub(crate) sounds: Vec<XraySoundFile>,
-  /// Names of the sounds that a WAV plays, whether an Ogg is beside it or not.
-  pub(crate) waves: BTreeSet<String>,
+  /// Formats of the sounds that a WAV or a FLAC plays, by name, whether an Ogg is beside it or not.
+  pub(crate) lossless: BTreeMap<String, XrayExtension>,
   /// Game that X-Ray takes the tree for, by its material library; `None` for a tree without one.
   pub(crate) game: Option<GameMtlVersion>,
 }
@@ -43,7 +44,7 @@ impl XrayConfigFiles {
         .map_err(|error| XrfError::invalid(format!("'{}' does not read: {error}", DeathLootConfig::FILE)))?,
       visuals: VisualUserData::read_all(project)?,
       sounds: XraySoundFile::read_all(project)?,
-      waves: XraySoundFile::list_waves(project)?,
+      lossless: XraySoundFile::list_lossless(project)?,
       game: Self::read_game(project)
         .map_err(|error| XrfError::invalid(format!("'{}' does not read: {error}", GameMtlFile::FILE_NAME)))?,
     })

@@ -289,15 +289,15 @@ fn a_recording_that_the_tree_lacks_changes_neither_the_settings_nor_the_reach_of
 }
 
 #[test]
-fn a_sound_that_a_wave_plays_names_the_wave() -> XrfResult {
+fn a_sound_that_a_wave_or_a_flac_plays_names_that_file() -> XrfResult {
   let near: Vec<u8> = SoundFixture::heard_up_to(20.0).render_ogg()?;
   let import: XrayDefinitionImport = import_config(
-    "waves",
+    "lossless",
     "[water]\nclass = S_FOOD\nuse_sound = items\\drink\n\n[bread]\nclass = S_FOOD\nuse_sound = items\\eat\n",
     &[
       ("sounds/items/drink.ogg", &near),
       ("sounds/items/drink.wav", b"not read"),
-      ("sounds/items/Eat.wav", b"not read"),
+      ("sounds/items/Eat.flac", b"not read"),
     ],
   )?;
   let sounds: String = import
@@ -311,7 +311,7 @@ fn a_sound_that_a_wave_plays_names_the_wave() -> XrfResult {
   assert_eq!(
     sounds,
     "[sound.items.drink]\nfiles = sounds\\items\\drink.wav\nmax_distance = 20\n\n\
-     [sound.items.eat]\nfiles = sounds\\items\\eat.wav\n"
+     [sound.items.eat]\nfiles = sounds\\items\\eat.flac\n"
   );
   assert!(
     !import

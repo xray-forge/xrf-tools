@@ -5,8 +5,8 @@ turns them into rules that give them back to every sound. It reads a tree throug
 of the files, so it never writes to the disk.
 
 - `XraySoundImport::read_ogg` reads the comment of a game's sound, and `read_wave` the `.thm` beside the SDK's `.wav`.
-- `XraySoundImport::read_settings` gives what a sound of a tree holds itself, from the start of an Ogg. A WAV holds none,
-  so it has the defaults.
+- `XraySoundImport::read_settings` gives what a sound of a tree holds itself, from the start of an Ogg. A WAV or a
+  FLAC holds none, so it has the defaults.
 - `ImportedSoundDefinitions::create` writes the definition files of a whole tree.
 - `ExistingSoundFiles` tells which files of a tree an import replaces, those with a preset or a rule, and checks that the
   others still read beside the new ones.

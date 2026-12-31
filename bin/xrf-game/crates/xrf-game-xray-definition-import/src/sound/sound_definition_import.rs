@@ -1,4 +1,4 @@
-use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_collections::BTreeMap;
 use xrf_definition::DefinitionKey;
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
@@ -17,8 +17,8 @@ use crate::sound::xray_sound_file::XraySoundFile;
 pub(crate) struct SoundDefinitionImport {
   /// Settings that the tree's recordings have, by path.
   recordings: BTreeMap<String, SoundSettings>,
-  /// Paths of the recordings that a WAV plays.
-  waves: BTreeSet<String>,
+  /// Formats of the recordings that a WAV or a FLAC plays, by path.
+  lossless: BTreeMap<String, XrayExtension>,
   definitions: BTreeMap<String, SoundDefinition>,
 }
 
@@ -29,11 +29,11 @@ impl SoundDefinitionImport {
   /// Word that ends the name in a header, so no part of a name may be it.
   const LAYERS: &'static str = "layers";
 
-  /// Creates an import for a tree with `sounds`, of which a WAV plays each of `waves`. A WAV has the settings of the
-  /// Ogg beside it, or the defaults.
-  pub(crate) fn new(sounds: &[XraySoundFile], waves: &BTreeSet<String>) -> Self {
-    let mut recordings: BTreeMap<String, SoundSettings> = waves
-      .iter()
+  /// Creates an import for a tree with `sounds`, of which a WAV or a FLAC plays each of `lossless`. It has the
+  /// settings of the Ogg beside it, or the defaults.
+  pub(crate) fn new(sounds: &[XraySoundFile], lossless: &BTreeMap<String, XrayExtension>) -> Self {
+    let mut recordings: BTreeMap<String, SoundSettings> = lossless
+      .keys()
       .map(|name| (name.clone(), SoundSettings::default()))
       .collect();
 
@@ -46,7 +46,7 @@ impl SoundDefinitionImport {
 
     Self {
       recordings,
-      waves: waves.clone(),
+      lossless: lossless.clone(),
       definitions: BTreeMap::new(),
     }
   }
@@ -203,11 +203,7 @@ impl SoundDefinitionImport {
 
   /// Returns the full path of the recording at `path`.
   fn format_file(&self, path: &str) -> String {
-    let extension: XrayExtension = if self.waves.contains(path) {
-      XrayExtension::Wav
-    } else {
-      XrayExtension::Ogg
-    };
+    let extension: XrayExtension = self.lossless.get(path).copied().unwrap_or(XrayExtension::Ogg);
 
     format!("sounds\\{path}.{extension}")
   }

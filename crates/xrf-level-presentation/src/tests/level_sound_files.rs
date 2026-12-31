@@ -125,7 +125,7 @@ fn level() -> LevelSource {
 }
 
 // No root holds the file, so a sound with info came from the kept entry.
-fn read_with_kept(answers: [XrayInputAnswer; 2]) -> WorldSound {
+fn read_with_kept(answers: &[XrayInputAnswer]) -> WorldSound {
   let search: XraySearch = XraySearch::new(Arc::new(XrayVfs::new()));
   let cache: LevelSoundFileCache = LevelSoundFileCache::default();
 
@@ -144,11 +144,9 @@ fn read_with_kept(answers: [XrayInputAnswer; 2]) -> WorldSound {
 #[test]
 fn takes_what_was_kept_only_of_files_its_snapshot_answers_alike() {
   let search: XraySearch = XraySearch::new(Arc::new(XrayVfs::new()));
-  let [wave, ogg]: [XrayInputAnswer; 2] = SoundPaths::new("ambient\\drip")
+  let answers: Vec<XrayInputAnswer> = SoundPaths::new("ambient\\drip")
     .expect("a logical path")
-    .answer(&search)
-    .try_into()
-    .expect("a WAV and an Ogg");
+    .answer(&search);
   let older = |answer: XrayInputAnswer| XrayInputAnswer {
     source: answer.source,
     revision: if answer.revision == XrayRevision::MOUNTED {
@@ -158,9 +156,14 @@ fn takes_what_was_kept_only_of_files_its_snapshot_answers_alike() {
     },
   };
 
-  assert_eq!(read_with_kept([wave, ogg]).info, Some(KEPT));
-  assert_eq!(read_with_kept([older(wave), ogg]).info, None, "another WAV");
-  assert_eq!(read_with_kept([wave, older(ogg)]).info, None, "another Ogg");
+  assert_eq!(read_with_kept(&answers).info, Some(KEPT));
+
+  for (index, format) in SoundPaths::FORMATS.iter().enumerate() {
+    let mut changed: Vec<XrayInputAnswer> = answers.clone();
+
+    changed[index] = older(changed[index]);
+    assert_eq!(read_with_kept(&changed).info, None, "another {format}");
+  }
 }
 
 #[test]

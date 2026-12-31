@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use xrf_bench::{BatchSize, Criterion, Throughput, bench_main};
 use xrf_sound::fixtures::VorbisNoiseFixture;
-use xrf_sound::{VorbisDecoder, VorbisFile, WaveDecoder};
+use xrf_sound::{LosslessDecoder, VorbisDecoder, VorbisFile};
 
 /// Audio packets of the bench sound, about ten seconds of 48 kHz stereo.
 const PACKETS: usize = 600;
@@ -119,7 +119,7 @@ fn bench_decoder(criterion: &mut Criterion) {
   group.throughput(Throughput::Bytes(wave.len() as u64));
   group.bench_function("decode/wave", |bencher| {
     bencher.iter(|| {
-      let mut decoder: WaveDecoder = WaveDecoder::open(Arc::clone(&wave)).expect("opens");
+      let mut decoder: LosslessDecoder = LosslessDecoder::open(Arc::clone(&wave)).expect("opens");
       let mut decoded: usize = 0;
 
       while decoder.decode_next(&mut samples).expect("decodes").is_some() {

@@ -87,14 +87,14 @@ the picture.
 
 ## Sounds
 
-`SoundDecoder` reads two formats through [xrf-sound](../xrf-sound/README.md)'s `SoundSource`:
+`SoundDecoder` reads three formats through [xrf-sound](../xrf-sound/README.md)'s `SoundSource`:
 
 - Ogg/Vorbis, as the game ships sounds.
-- PCM WAV (16-bit, 24-bit or float), as sounds are authored.
+- PCM WAV (16-bit, 24-bit or float) and FLAC, as sounds are authored.
 
 Only one or two channels are accepted, as in the game engines. A sound's length is the engine's count (`ov_pcm_total`)
-for Ogg/Vorbis and the track's stated length for WAV, but decoding gives every frame in the container. Seeking is exact
-to the frame.
+for Ogg/Vorbis and the track's stated length for WAV and FLAC, but decoding gives every frame in the container. Seeking
+is exact to the frame.
 
 A sound is held in one of three ways:
 
@@ -144,8 +144,8 @@ the scene's clock gives it.
 
 With the `steam-audio` feature, `AudioAcoustics::load_installed` loads Steam Audio from the install. A spatial mono
 voice then gets distance, air absorption, occlusion by the walls of `AudioSceneGeometry`, binaural rendering and the
-listener's reverb. Walls do not muffle an emitter whose `is_occluded` is false. Without the feature, or when the library does not load, sound plays dry with one distance curve and
-panning.
+listener's reverb. Walls do not muffle an emitter whose `is_occluded` is false. Without the feature, or when the library
+does not load, sound plays dry with one distance curve and panning.
 
 `OfflineSession` runs all of this without a device or a thread, on a clock of the frames it renders, so the same frames
 give the same result. `with_stepped_acoustics` also runs the acoustics simulation inline on that clock.

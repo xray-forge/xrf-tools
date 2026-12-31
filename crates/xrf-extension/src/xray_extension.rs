@@ -89,6 +89,7 @@ declare_xray_extensions! {
   Ds => "ds",
   Efd => "efd",
   EnvMod => "env_mod",
+  Flac => "flac",
   FogVol => "fog_vol",
   Game => "game",
   Geom => "geom",
@@ -155,6 +156,7 @@ impl XrayExtension {
       Self::Bmp => Some("image/bmp"),
       Self::Jpeg | Self::Jpg => Some("image/jpeg"),
       Self::Png => Some("image/png"),
+      Self::Flac => Some("audio/flac"),
       Self::Ogg => Some("audio/ogg"),
       Self::Wav => Some("audio/wav"),
       _ => None,
@@ -266,7 +268,7 @@ mod tests {
   #[test]
   fn the_vocabulary_holds_every_spelling_it_held_before() {
     // Pins the count, since nothing else fails when a variant is removed.
-    assert_eq!(XrayExtension::ALL.len(), 61);
+    assert_eq!(XrayExtension::ALL.len(), 62);
   }
 
   #[test]
@@ -276,6 +278,7 @@ mod tests {
       (XrayExtension::Jpg, Some("image/jpeg")),
       (XrayExtension::Jpeg, Some("image/jpeg")),
       (XrayExtension::Bmp, Some("image/bmp")),
+      (XrayExtension::Flac, Some("audio/flac")),
       (XrayExtension::Ogg, Some("audio/ogg")),
       (XrayExtension::Wav, Some("audio/wav")),
     ] {

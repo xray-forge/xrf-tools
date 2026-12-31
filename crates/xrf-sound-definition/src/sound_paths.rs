@@ -4,14 +4,16 @@ use xrf_vfs::{XrayAsset, XrayInputAnswer, XrayLogicalPath, XraySearch};
 
 /// Paths that a sound may be at: that of the one file its full path names, or one for each format of a name of X-Ray's.
 ///
-/// In one root a WAV comes before an Ogg, which may be what was encoded from it. A mod's file comes before the game's in
-/// any format.
+/// In one root a WAV comes before a FLAC and both before an Ogg, which may be what was encoded from them. A mod's file
+/// comes before the game's in any format.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SoundPaths(Vec<XrayLogicalPath>);
 
 impl SoundPaths {
   const DIRECTORY: &'static str = "sounds";
-  const FORMATS: [XrayExtension; 2] = [XrayExtension::Wav, XrayExtension::Ogg];
+
+  /// Extensions of a sound, the first of which plays in one root.
+  pub const FORMATS: [XrayExtension; 3] = [XrayExtension::Wav, XrayExtension::Flac, XrayExtension::Ogg];
 
   /// Creates the paths of `sound`: the full path of a file ([`Self::is_file`]), or a path under `sounds` without the
   /// extension, as X-Ray names a sound.

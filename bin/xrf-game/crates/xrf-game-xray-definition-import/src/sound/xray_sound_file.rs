@@ -1,4 +1,4 @@
-use xrf_collections::BTreeSet;
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_ltx_project::LtxProject;
@@ -41,23 +41,30 @@ impl XraySoundFile {
     )
   }
 
-  /// Returns the names of the sounds that a WAV of the tree of `project` plays.
+  /// Returns the format of each sound that a WAV or a FLAC of the tree of `project` plays, by the sound's name.
   ///
   /// # Errors
   ///
   /// Returns an error when the tree cannot be searched for sounds.
-  pub(crate) fn list_waves(project: &LtxProject) -> XrfResult<BTreeSet<String>> {
+  pub(crate) fn list_lossless(project: &LtxProject) -> XrfResult<BTreeMap<String, XrayExtension>> {
     let search: XraySearch = project.search().clone().with_prefix(Self::DIRECTORY)?;
-    let is_wave = |asset: &XrayAsset| asset.get_logical_path().has_extension(XrayExtension::Wav);
+    let find_format = |asset: &XrayAsset| {
+      SoundPaths::FORMATS
+        .into_iter()
+        .filter(|format| *format != XrayExtension::Ogg)
+        .find(|format| asset.get_logical_path().has_extension(*format))
+    };
 
     Ok(
       search
         .list_files()
         .iter()
-        .filter(|asset| is_wave(asset))
+        .filter(|asset| find_format(asset).is_some())
         .filter_map(|asset| Self::name_sound(asset).ok())
-        .filter(|name| {
-          SoundPaths::new(name).is_ok_and(|paths| paths.find(&search).is_some_and(|played| is_wave(&played)))
+        .filter_map(|name| {
+          let played: XrayAsset = SoundPaths::new(&name).ok()?.find(&search)?;
+
+          Some((name, find_format(&played)?))
         })
         .collect(),
     )

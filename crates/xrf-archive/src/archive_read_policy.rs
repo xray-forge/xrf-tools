@@ -109,7 +109,7 @@ pub const ARCHIVE_READ_POLICY: ArchiveReadPolicy = ArchiveReadPolicy {
     XrayExtension::Png,
   ],
   maximum_image_size: 32 * 1024 * 1024,
-  audio_extensions: &[XrayExtension::Ogg, XrayExtension::Wav],
+  audio_extensions: &[XrayExtension::Flac, XrayExtension::Ogg, XrayExtension::Wav],
   maximum_audio_size: 64 * 1024 * 1024,
   maximum_describe_size: 64 * 1024 * 1024,
   maximum_chunk_tree_size: 8 * 1024 * 1024,

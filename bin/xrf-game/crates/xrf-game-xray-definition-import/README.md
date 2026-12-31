@@ -384,8 +384,8 @@ under `sounds`:
 
 - Its name is the path of its first recording under `sounds`, with dots. What plays the same recordings alike shares one
   sound.
-- It names each file that X-Ray's name plays in our game, a `.wav` where the tree has one. A `.wav` has the settings of
-  the `.ogg` beside it, or the defaults.
+- It names each file that X-Ray's name plays in our game, a `.wav` or else a `.flac` where the tree has one. Either has
+  the settings of the `.ogg` beside it, or the defaults.
 - The settings are those in the comments of the recordings, and a layer's `volume` is also multiplied by the section's.
   The first layer has no name, and any other is named after its directory.
 - Walls muffle every layer of a sound or none, as X-Ray has it for the first. X-Ray's walls pass the distant recordings

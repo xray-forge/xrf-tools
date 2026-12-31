@@ -153,6 +153,7 @@ impl XrayAssetType {
       | XrayExtension::Png
       | XrayExtension::Jpg
       | XrayExtension::Jpeg
+      | XrayExtension::Flac
       | XrayExtension::Wav
       | XrayExtension::Htm
       | XrayExtension::Html

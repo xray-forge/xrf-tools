@@ -7,7 +7,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::{StagedBatch, WrittenFiles, format_path};
 use xrf_job::parallel::prelude::*;
-use xrf_sound_definition::{SoundDefinitions, SoundSettings};
+use xrf_sound_definition::{SoundDefinitions, SoundPaths, SoundSettings};
 use xrf_sound_xray_import::{ExistingSoundFiles, ImportedSound, ImportedSoundDefinitions, ImportedSoundFile};
 
 use crate::import_xray::sound_import_finding::SoundImportFinding;
@@ -184,7 +184,7 @@ impl SoundTreeImport<'_> {
   ///
   /// Returns an error when a directory cannot be listed.
   fn find_leftovers(&self, imported: &HashSet<String>) -> XrfResult<Vec<String>> {
-    let mut files: Vec<String> = self.list_files("sounds", &[XrayExtension::Ogg, XrayExtension::Wav])?;
+    let mut files: Vec<String> = self.list_files("sounds", &SoundPaths::FORMATS)?;
 
     // A sound's name is in lower case as the game folds it, by ASCII alone.
     files.retain(|it| !imported.contains(&it.to_ascii_lowercase()));

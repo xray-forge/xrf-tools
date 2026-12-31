@@ -117,8 +117,8 @@ names, by which others are checked, and each is reported at its line. That direc
 itself holds stand in, such as those of an X-Ray comment. One rule anywhere is enough for every other path to have the
 defaults instead.
 
-`SoundPaths` finds the file that plays as a sound. A full path is that file alone. A name of X-Ray's is a WAV or an Ogg
-of that name: the WAV wins in one root, and a mod's file over the game's in any format.
+`SoundPaths` finds the file that plays as a sound. A full path is that file alone. A name of X-Ray's is a WAV,
+a FLAC or an Ogg of that name: the first of them wins in one root, and a mod's file over the game's in any format.
 
 `SoundDefinitionWriter` writes sounds, and presets with rules. Every number reads back exactly.
 

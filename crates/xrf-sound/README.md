@@ -1,15 +1,15 @@
 # xrf-sound
 
-Ogg/Vorbis and WAV sounds: headers, comments and decoded audio. It decodes through symphonia, and does not play or
+Ogg/Vorbis, WAV and FLAC sounds: headers, comments and decoded audio. It decodes through symphonia, and does not play or
 encode sounds.
 
-| Type            | Does                                                                  |
-| --------------- | --------------------------------------------------------------------- |
-| `VorbisFile`    | Reads an Ogg/Vorbis sound's headers and length; rewrites its comments |
-| `VorbisDecoder` | Decodes a sound's audio, seeking to the frame                         |
-| `WaveDecoder`   | Decodes a PCM WAV the same way                                        |
-| `SoundSource`   | Opens either by its container                                         |
-| `SoundHeader`   | Reads the channels and length of either                               |
+| Type              | Does                                                                  |
+| ----------------- | --------------------------------------------------------------------- |
+| `VorbisFile`      | Reads an Ogg/Vorbis sound's headers and length; rewrites its comments |
+| `VorbisDecoder`   | Decodes a sound's audio, seeking to the frame                         |
+| `LosslessDecoder` | Decodes a WAV or a FLAC the same way                                  |
+| `SoundSource`     | Opens any of them by its content                                      |
+| `SoundHeader`     | Reads the channels and length of any                                  |
 
 What X-Ray stores in a sound's first comment is [xray-sound](../xray-sound/README.md)'s.
 
@@ -76,11 +76,13 @@ fn main() -> xrf_error::XrfResult {
 - Decoding stops at `get_samples_count`, trimming the last packet to it.
 - A packet the codec refuses as corrupt is skipped; the packets after it wait for the next page's granule position.
 
-`WaveDecoder` has the same methods for the PCM WAV (16-bit, 24-bit or float). `SoundSource` opens a sound as
-Ogg/Vorbis when `VorbisDecoder::is_ogg` recognizes it, and as WAV otherwise.
+`LosslessDecoder` has the same methods for a PCM WAV (16-bit, 24-bit or float) and a FLAC. It refuses one that does not
+state its length. `SoundSource` opens a sound as Ogg/Vorbis when `VorbisDecoder::is_ogg` recognizes it, and as WAV or
+FLAC otherwise.
 
 The `fixtures` feature exports `VorbisNoiseFixture`, an Ogg/Vorbis noise sound written without an encoder, with short
-and long blocks, a packet over three pages and a trimmed last page. `WaveFixture` writes a 16-bit WAV.
+and long blocks, a packet over three pages and a trimmed last page. `WaveFixture` writes a 16-bit WAV and
+`FlacFixture` a 16-bit FLAC.
 
 ## Errors
 
