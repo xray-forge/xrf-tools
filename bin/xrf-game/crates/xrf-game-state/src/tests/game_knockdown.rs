@@ -10,7 +10,8 @@ use xrf_game_inventory::ItemDefinitions;
 use xrf_game_movement::{Knockdown, MovementMode, Mover};
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
 use xrf_game_script::{
-  BinderUpdate, GameActionCommand, GameActionError, GameObjectApi, ScriptFunction, ScriptModule, ScriptValue,
+  BinderUpdate, CreatureError, GameActionCommand, GameActionError, GameObjectApi, ScriptFunction, ScriptModule,
+  ScriptValue,
 };
 use xrf_math::glam::{Mat4, Vec3};
 
@@ -304,7 +305,12 @@ fn refuses_to_knock_down_or_stagger_what_nothing_moves() {
   let mut stagger = |object: u64| state.run_action(&GameActionCommand::new("stagger", Some(object)));
 
   assert_eq!(stagger(9_999), Err(GameActionError::ObjectNotFound { object: 9_999 }));
-  assert_eq!(stagger(player), Err(GameActionError::NeverStaggers { object: player }));
+  assert_eq!(
+    stagger(player),
+    Err(GameActionError::Creature(CreatureError::NeverStaggers {
+      object: player
+    }))
+  );
   assert!(state.world.stores.requests.is_empty());
 }
 

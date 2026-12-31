@@ -6,7 +6,7 @@ use xrf_game_contract::MoveInput;
 use xrf_game_loop::LoopState;
 use xrf_game_movement::{MovementEvent, MovementLanding, MovementMode, Mover, MoverEvent};
 use xrf_game_objects::{ObjectId, ObjectPlace, TeleportCause};
-use xrf_game_script::{GameActionCommand, GameActionError};
+use xrf_game_script::{CreatureError, GameActionCommand, GameActionError};
 use xrf_game_world::GameWorld;
 use xrf_math::Vector3d;
 use xrf_math::glam::{Quat, Vec3};
@@ -365,6 +365,9 @@ fn refuses_to_launch_what_nothing_moves() {
     state.run_action(&GameActionCommand::new("launch", Some(object)).with_parameter("velocity", "0, 1, 0"))
   };
 
-  assert_eq!(launch(offline), Err(GameActionError::Offline { object: offline }));
+  assert_eq!(
+    launch(offline),
+    Err(GameActionError::Creature(CreatureError::Offline { object: offline }))
+  );
   assert_eq!(launch(999), Err(GameActionError::ObjectNotFound { object: 999 }));
 }

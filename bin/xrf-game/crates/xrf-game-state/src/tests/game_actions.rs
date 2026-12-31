@@ -5,7 +5,8 @@ use std::f32::consts::FRAC_PI_2;
 use xrf_game_contract::{CreatureIntent, CreatureRequests, MovementHeading};
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{
-  GameAction, GameActionCommand, GameActionError, GameObjectApi, KnockDownAction, LaunchAction, VelocitySpace,
+  CreatureError, GameAction, GameActionCommand, GameActionError, GameObjectApi, KnockDownAction, LaunchAction,
+  VelocitySpace,
 };
 use xrf_math::glam::Vec3;
 
@@ -107,9 +108,9 @@ fn refuses_a_malformed_command_and_requests_nothing() {
   );
   assert_eq!(
     refuse(GameActionCommand::new("stagger", raw)),
-    GameActionError::NeverStaggers {
+    GameActionError::Creature(CreatureError::NeverStaggers {
       object: stalker.get_raw()
-    }
+    })
     .to_string()
   );
   assert_eq!(

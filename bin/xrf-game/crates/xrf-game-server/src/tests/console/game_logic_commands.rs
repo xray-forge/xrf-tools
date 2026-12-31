@@ -272,7 +272,7 @@ states.done.final = true
   );
   assert_eq!(
     answer("logic emit_event death subject=90000"),
-    ["Not taken: object 90000 is not in the game"]
+    ["Not taken: the game has no object 90000"]
   );
   assert_eq!(answer("logic emit_event death subject=7"), ["Event 'death' is emitted"]);
 

@@ -13,7 +13,6 @@ pub(crate) mod game_control_error;
 pub(crate) mod game_effect_command;
 pub(crate) mod game_effect_error;
 pub(crate) mod game_emit_event_command;
-pub(crate) mod game_emit_event_error;
 pub(crate) mod game_enter_state_command;
 pub(crate) mod game_error;
 pub(crate) mod game_event;

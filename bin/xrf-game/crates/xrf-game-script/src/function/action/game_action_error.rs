@@ -5,9 +5,12 @@ use xrf_game_definition::DefinitionFieldIssue;
 use xrf_game_facts::FactError;
 use xrf_game_inventory::InventoryRefusal;
 
+use crate::event::event_error::EventError;
+use crate::function::creature::creature_error::CreatureError;
 use crate::logic::state_machine::run::state_machine_error::StateMachineError;
 
-/// Reason an action is not done; it then changes nothing.
+/// Reason an action is not done; it then changes nothing. What is wrong with the call has a variant here, and what the
+/// game does not take is the error of its domain.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum GameActionError {
   /// No action has the name.
@@ -25,18 +28,10 @@ pub enum GameActionError {
   ObjectNotFound { object: u64 },
   /// The parameters do not read.
   Parameters(Vec<DefinitionFieldIssue>),
-  /// The object is no creature.
-  NotCreature { object: u64 },
-  /// The creature is offline, where no system takes the request.
-  Offline { object: u64 },
-  /// Hits never stagger the creature.
-  NeverStaggers { object: u64 },
-  /// The tick has as many emitted events as it takes.
-  TooManyEvents,
-  /// No definition declares the event.
-  EventNotFound { event: String },
-  /// The state machine runs, or is to start already.
-  AlreadyRunning { state_machine: String },
+  /// The creature does not take the change.
+  Creature(CreatureError),
+  /// The event is not emitted.
+  Event(EventError),
   /// The facts do not take the change.
   Fact(FactError),
   /// The inventory does not take the change.
@@ -66,17 +61,8 @@ impl Display for GameActionError {
 
         Ok(())
       }
-      Self::NotCreature { object } => write!(formatter, "object {object} is no creature"),
-      Self::Offline { object } => write!(formatter, "creature {object} is offline"),
-      Self::NeverStaggers { object } => {
-        write!(
-          formatter,
-          "object {object} never staggers: its entity defines no stagger"
-        )
-      }
-      Self::TooManyEvents => write!(formatter, "too many events are emitted this tick"),
-      Self::EventNotFound { event } => write!(formatter, "no definition declares an event '{event}'"),
-      Self::AlreadyRunning { state_machine } => write!(formatter, "state machine '{state_machine}' runs already"),
+      Self::Creature(error) => error.fmt(formatter),
+      Self::Event(error) => error.fmt(formatter),
       Self::Fact(error) => error.fmt(formatter),
       Self::Inventory(error) => error.fmt(formatter),
       Self::StateMachine(error) => error.fmt(formatter),
@@ -85,6 +71,18 @@ impl Display for GameActionError {
 }
 
 impl Error for GameActionError {}
+
+impl From<CreatureError> for GameActionError {
+  fn from(error: CreatureError) -> Self {
+    Self::Creature(error)
+  }
+}
+
+impl From<EventError> for GameActionError {
+  fn from(error: EventError) -> Self {
+    Self::Event(error)
+  }
+}
 
 impl From<FactError> for GameActionError {
   fn from(error: FactError) -> Self {

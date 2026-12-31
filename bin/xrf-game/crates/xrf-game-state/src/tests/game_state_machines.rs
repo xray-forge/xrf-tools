@@ -2,10 +2,14 @@
 
 use std::time::Duration;
 
+use xrf_game_definition::{DefinitionReference, DefinitionValue};
 use xrf_game_facts::{FactValue, FactValues};
 use xrf_game_loop::{LoopState, LoopStepper};
 use xrf_game_objects::ObjectId;
-use xrf_game_script::LogicSource;
+use xrf_game_script::{
+  EventError, GameAction, GameActionCommand, GameActionError, GameObjectApi, LogicEvent, LogicSource,
+  StartStateMachineAction, StateMachineError,
+};
 use xrf_game_serialization::{StateKeyChanges, StateReadNote};
 
 use crate::fixtures::definition_fixtures::read_definitions;
@@ -596,6 +600,75 @@ fn starts_for_the_entity_of_an_action_and_refuses_a_subject_too_many_or_missing(
   assert!(refused(DOORS, enter("door", None)).contains("MissingSubject"));
   assert!(refused(DOORS, start_for("door", 90_000)).contains("SubjectNotFound"));
   assert!(refused(QUEST, start_for("quest", 7)).contains("UnexpectedSubject"));
+}
+
+#[test]
+fn an_action_starts_a_state_machine_once_and_tells_why_it_does_not_again() {
+  let mut game: GameState = open(DOORS);
+  let start = |object: Option<u64>| -> GameActionCommand {
+    GameActionCommand::new("start_state_machine", object).with_parameter("state_machine", "door")
+  };
+  let state_machine: String = String::from("door");
+
+  assert_eq!(game.run_action(&start(Some(7))), Ok(()));
+  assert_eq!(
+    game.run_action(&start(Some(7))),
+    Err(GameActionError::StateMachine(StateMachineError::AlreadyRunning {
+      state_machine: state_machine.clone()
+    }))
+  );
+  assert_eq!(
+    game.run_action(&start(None)),
+    Err(GameActionError::StateMachine(StateMachineError::MissingSubject {
+      state_machine
+    }))
+  );
+}
+
+#[test]
+fn an_action_starts_no_state_machine_for_what_has_left_the_game() {
+  let mut game: GameState = open(DOORS);
+  let mut api: GameObjectApi<'_> = game.open_scripts(0);
+  let action: StartStateMachineAction = StartStateMachineAction {
+    state_machine: DefinitionReference::parse("door").expect("a name"),
+  };
+
+  assert_eq!(
+    action.run(&mut api, ObjectId::of_raw(999)),
+    Err(GameActionError::StateMachine(StateMachineError::SubjectNotFound {
+      subject: 999
+    }))
+  );
+  api.close();
+}
+
+#[test]
+fn an_action_emits_no_more_events_than_a_tick_takes() {
+  let mut game: GameState = open(
+    "\
+[event.alarm]
+
+[fact.raided]
+
+[rule.warned]
+if = raided
+do.1 = { action = emit_event, event = alarm }
+
+[rule.heard]
+when.event = alarm
+do.1 = { action = set_fact, fact = raided, value = false }
+",
+  );
+  let command: GameActionCommand = GameActionCommand::new("emit_event", None).with_parameter("event", "alarm");
+
+  for _ in 0..LogicEvent::MAX_EMITTED {
+    assert_eq!(game.run_action(&command), Ok(()));
+  }
+
+  assert_eq!(
+    game.run_action(&command),
+    Err(GameActionError::Event(EventError::TooMany))
+  );
 }
 
 #[test]

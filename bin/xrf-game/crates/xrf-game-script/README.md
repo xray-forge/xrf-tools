@@ -27,9 +27,10 @@ what it may do:
 
 - **`GameCondition`** answers yes or no from a `GameQueryContext`, a read-only part of the game, and never draws.
 - **`GameValueQuery`** answers a value from the same, or nothing when the subject has none.
-- **`GameAction`** changes the game, or returns the `GameActionError` that says why the subject cannot take the
-  change. A rule, a script and a console command all run it: `GameObjectApi::run_command` takes a `GameActionCommand`,
-  the call as a recording keeps it.
+- **`GameAction`** changes the game, or returns a `GameActionError`. Its own variants say what is wrong with the call:
+  the action, its object or its parameters. Any other reason is the error of a domain, such as `CreatureError` or
+  `FactError`, and a new action adds its reasons to that error. A rule, a script and a console command all run it:
+  `GameObjectApi::run_command` takes a `GameActionCommand`, the call as a recording keeps it.
 
 `GameFunctions::list` names them all, and the game's description lists them from it with `API_VERSION`. To add one,
 write its file under `src/function/`, implement a trait with its `Subject`, and add it to the list. Native code calls

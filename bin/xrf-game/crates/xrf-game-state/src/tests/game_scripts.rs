@@ -10,10 +10,10 @@ use xrf_game_health::CreatureDeath;
 use xrf_game_movement::{MovementEvent, MovementInput};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_script::{
-  BeforeHitGuard, BinderUpdate, CallbackKind, EntityQuery, GameAction, GameActionError, GameCondition, GameObjectApi,
-  GameValueQuery, HealthQuery, IsAliveCondition, KnockDownAction, LaunchAction, MovementListener, PositionQuery,
-  ScriptBinder, ScriptCallback, ScriptEvent, ScriptFunction, ScriptModule, ScriptValue, SetHealthAction, StaggerAction,
-  VelocitySpace,
+  BeforeHitGuard, BinderUpdate, CallbackKind, CreatureError, EntityQuery, GameAction, GameActionError, GameCondition,
+  GameObjectApi, GameValueQuery, HealthQuery, IsAliveCondition, KnockDownAction, LaunchAction, MovementListener,
+  PositionQuery, ScriptBinder, ScriptCallback, ScriptEvent, ScriptFunction, ScriptModule, ScriptValue, SetHealthAction,
+  StaggerAction, VelocitySpace,
 };
 use xrf_game_weapons::WeaponMisfireModifier;
 use xrf_game_world::{Persistent, Store};
@@ -561,16 +561,16 @@ fn runs_each_declared_function_on_a_creature_and_refuses_an_object_that_is_none(
   );
   assert!(!IsAliveCondition {}.holds(&api.get_query_context(), rifle));
   assert_eq!(HealthQuery {}.find(&api.get_query_context(), rifle), None);
-  let no_creature: Result<(), GameActionError> = Err(GameActionError::NotCreature {
+  let no_creature: Result<(), GameActionError> = Err(GameActionError::Creature(CreatureError::NotCreature {
     object: rifle.get_raw(),
-  });
+  }));
 
   assert_eq!(SetHealthAction { health: 1.0 }.run(&mut api, rifle), no_creature);
   assert_eq!(
     StaggerAction {}.run(&mut api, rifle),
-    Err(GameActionError::NeverStaggers {
+    Err(GameActionError::Creature(CreatureError::NeverStaggers {
       object: rifle.get_raw()
-    })
+    }))
   );
   api.close();
 
@@ -595,9 +595,9 @@ fn refuses_to_move_an_offline_creature_but_sets_its_health() {
   static_data_mut(&mut game).staggers = staggers();
 
   let mut api: GameObjectApi<'_> = game.open_scripts(0);
-  let offline: Result<(), GameActionError> = Err(GameActionError::Offline {
+  let offline: Result<(), GameActionError> = Err(GameActionError::Creature(CreatureError::Offline {
     object: stalker.get_raw(),
-  });
+  }));
 
   assert_eq!(
     LaunchAction {

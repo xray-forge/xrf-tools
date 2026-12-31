@@ -26,6 +26,8 @@ impl GameAction for KnockDownAction {
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
     let velocity: Vec3 = self.space.to_world(self.velocity, api.get_heading(subject));
 
-    api.request(subject, |requests| requests.knockdown = Some(velocity))
+    api.request(subject, |requests| requests.knockdown = Some(velocity))?;
+
+    Ok(())
   }
 }

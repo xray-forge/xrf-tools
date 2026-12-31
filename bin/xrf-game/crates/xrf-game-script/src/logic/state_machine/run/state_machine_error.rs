@@ -1,7 +1,7 @@
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 
-/// Reason a state machine cannot be put in a state.
+/// Reason a state machine is not started or put in a state.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum StateMachineError {
   /// No definition declares the state machine.
@@ -22,6 +22,8 @@ pub enum StateMachineError {
     /// Names of the states it has.
     states: Vec<String>,
   },
+  /// The state machine runs, or is to start already.
+  AlreadyRunning { state_machine: String },
 }
 
 impl Display for StateMachineError {
@@ -55,6 +57,7 @@ impl Display for StateMachineError {
         "state machine '{state_machine}' has no state '{state}', only {}",
         states.join(", ")
       ),
+      Self::AlreadyRunning { state_machine } => write!(formatter, "state machine '{state_machine}' runs already"),
     }
   }
 }

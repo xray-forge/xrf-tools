@@ -5,6 +5,7 @@ use crate::api::game_object_api::GameObjectApi;
 use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::event::declaration::event_id::EventId;
 use crate::event::declaration::event_kind::EventKind;
+use crate::event::event_error::EventError;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
 use crate::logic::logic_event::LogicEvent;
@@ -33,15 +34,15 @@ impl GameAction for EmitEventAction {
 
   fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> Result<(), GameActionError> {
     if api.context.emitted_events.len() >= LogicEvent::MAX_EMITTED {
-      return Err(GameActionError::TooManyEvents);
+      return Err(EventError::TooMany.into());
     }
 
     let events: &EventDefinitions = api.context.event_definitions;
-    let Some(event): Option<EventId> = events.find(self.event.get_name()) else {
-      return Err(GameActionError::EventNotFound {
-        event: String::from(self.event.get_name()),
-      });
-    };
+    let name: &str = self.event.get_name();
+    let event: EventId = events.find(name).ok_or_else(|| EventError::Undeclared {
+      event: String::from(name),
+      closest: events.find_closest(name).map(String::from),
+    })?;
     let roles: ExpressionRoles = events
       .get(event)
       .map(|declared| declared.give_roles(|role| api.find_entity(self.roles.0.get(role)?)))

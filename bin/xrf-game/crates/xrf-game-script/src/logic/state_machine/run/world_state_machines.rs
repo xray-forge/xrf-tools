@@ -80,13 +80,30 @@ impl WorldStateMachines {
     Ok(())
   }
 
-  /// Makes `id` start on the next tick; `false` when it runs, or is to start already.
-  pub(crate) fn start(&mut self, definitions: &StateMachineDefinitions, id: StateMachineInstanceId) -> bool {
+  /// Makes `id` start on the next tick.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error, with nothing changed, when it runs, or is to start already.
+  pub(crate) fn start(
+    &mut self,
+    definitions: &StateMachineDefinitions,
+    id: StateMachineInstanceId,
+  ) -> Result<(), StateMachineError> {
     let is_running: bool = self
       .find_declared(definitions, id)
       .is_some_and(|(_, state)| !state.is_final);
 
-    !is_running && !self.requests.iter().any(|request| request.id == id) && self.request(definitions, id, None).is_ok()
+    if is_running || self.requests.iter().any(|request| request.id == id) {
+      return Err(StateMachineError::AlreadyRunning {
+        state_machine: definitions
+          .get(id.state_machine)
+          .map(|state_machine| state_machine.name.clone())
+          .unwrap_or_default(),
+      });
+    }
+
+    self.request(definitions, id, None)
   }
 
   /// Asks for the start of each state machine of `definitions` that starts with the game and has not.
@@ -101,7 +118,8 @@ impl WorldStateMachines {
       };
 
       if self.get(id).is_none() {
-        self.start(definitions, id);
+        // One asked for already starts by that request.
+        let _ = self.start(definitions, id);
       }
     }
   }

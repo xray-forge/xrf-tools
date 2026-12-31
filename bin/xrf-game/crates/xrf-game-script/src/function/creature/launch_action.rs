@@ -26,6 +26,8 @@ impl GameAction for LaunchAction {
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
     let velocity: Vec3 = self.space.to_world(self.velocity, api.get_heading(subject));
 
-    api.request(subject, |requests| requests.add_launch(velocity))
+    api.request(subject, |requests| requests.add_launch(velocity))?;
+
+    Ok(())
   }
 }

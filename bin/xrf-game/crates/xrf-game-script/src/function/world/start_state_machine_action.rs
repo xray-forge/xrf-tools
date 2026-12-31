@@ -5,6 +5,7 @@ use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
+use crate::logic::state_machine::run::state_machine_error::StateMachineError;
 use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 use crate::logic::state_machine::written::state_machine_kind::StateMachineKind;
 
@@ -30,21 +31,18 @@ impl GameAction for StartStateMachineAction {
     if let Some(subject) = subject
       && !api.context.objects.get_records().contains(subject)
     {
-      return Err(GameActionError::ObjectNotFound {
-        object: subject.get_raw(),
-      });
+      return Err(
+        StateMachineError::SubjectNotFound {
+          subject: subject.get_raw(),
+        }
+        .into(),
+      );
     }
 
     let definitions: &StateMachineDefinitions = api.context.state_machine_definitions;
+    let instance: StateMachineInstanceId = definitions.find_instance(self.state_machine.get_name(), subject)?;
 
-    let name: &str = self.state_machine.get_name();
-    let instance: StateMachineInstanceId = definitions.find_instance(name, subject)?;
-
-    if !api.context.state_machines.start(definitions, instance) {
-      return Err(GameActionError::AlreadyRunning {
-        state_machine: String::from(name),
-      });
-    }
+    api.context.state_machines.start(definitions, instance)?;
 
     Ok(())
   }

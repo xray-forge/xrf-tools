@@ -4,6 +4,7 @@ use xrf_game_objects::{ObjectCreature, ObjectId};
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::game_action_error::GameActionError;
+use crate::function::creature::creature_error::CreatureError;
 use crate::function::game_action::GameAction;
 
 /// Sets the health of a creature at once. A creature left with none dies in the next health step.
@@ -20,11 +21,16 @@ impl GameAction for SetHealthAction {
   type Subject = ObjectId;
 
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
-    let Some(was): Option<ObjectCreature> = api.context.objects.get_creatures().get(subject).copied() else {
-      return Err(GameActionError::NotCreature {
-        object: subject.get_raw(),
-      });
-    };
+    let was: ObjectCreature =
+      api
+        .context
+        .objects
+        .get_creatures()
+        .get(subject)
+        .copied()
+        .ok_or(CreatureError::NotCreature {
+          object: subject.get_raw(),
+        })?;
     let left: ObjectCreature = ObjectCreature {
       health: self.health.clamp(Health::MIN_HEALTH, Health::MAX_HEALTH),
     };

@@ -1,10 +1,11 @@
-use std::fmt;
+use std::error::Error;
+use std::fmt::{self, Display, Formatter};
 
 /// Reason an event is not emitted. A refused one wakes nothing.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum GameEmitEventError {
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum EventError {
   /// Neither the game nor a definition declares it.
-  EventNotFound {
+  Undeclared {
     event: String,
     /// Declared name it may be a misspelling of.
     closest: Option<String>,
@@ -15,12 +16,14 @@ pub enum GameEmitEventError {
   RoleNotFound { event: String, role: String, roles: String },
   /// No rule and no transition of a state machine waits for it.
   NoListener { event: String },
+  /// The tick takes no more emitted events.
+  TooMany,
 }
 
-impl fmt::Display for GameEmitEventError {
-  fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Display for EventError {
+  fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     match self {
-      Self::EventNotFound { event, closest } => {
+      Self::Undeclared { event, closest } => {
         write!(formatter, "there is no event '{event}'")?;
 
         match closest {
@@ -28,7 +31,7 @@ impl fmt::Display for GameEmitEventError {
           None => Ok(()),
         }
       }
-      Self::ObjectNotFound { object } => write!(formatter, "object {object} is not in the game"),
+      Self::ObjectNotFound { object } => write!(formatter, "the game has no object {object}"),
       Self::RoleNotFound { event, role, roles } => {
         write!(
           formatter,
@@ -36,6 +39,9 @@ impl fmt::Display for GameEmitEventError {
         )
       }
       Self::NoListener { event } => write!(formatter, "no rule or state machine waits for '{event}'"),
+      Self::TooMany => write!(formatter, "too many events are emitted this tick"),
     }
   }
 }
+
+impl Error for EventError {}

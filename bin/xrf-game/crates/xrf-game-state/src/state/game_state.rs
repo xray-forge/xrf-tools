@@ -364,7 +364,7 @@ impl GameState {
       },
       GameWorldCommand::EmitEvent(command) => match self.emit_event(command) {
         Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::EmitEvent(error)),
+        Err(error) => LoopOutcome::Refused(GameError::Event(error)),
       },
     }
   }
