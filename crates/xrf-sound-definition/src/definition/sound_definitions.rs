@@ -7,6 +7,7 @@ use xrf_definition::{
 };
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
+use xrf_job::parallel::prelude::*;
 use xrf_ltx_schema::LtxSchemaSet;
 use xrf_vfs::{XrayAsset, XraySearch};
 
@@ -42,12 +43,14 @@ impl SoundDefinitions {
   /// Returns an error when a file cannot be read.
   pub fn read_layer(search: &XraySearch) -> XrfResult<DefinitionLayer> {
     let search: XraySearch = search.clone().with_prefix(Self::DIRECTORY)?;
-    let files: Vec<DefinitionSource> = search
+    let files: Vec<XrfResult<DefinitionSource>> = search
       .list_files()
-      .iter()
+      .par_iter()
       .filter(|asset| asset.get_logical_path().has_extension(XrayExtension::Ltx))
       .map(|asset| Self::read_source(&search, asset))
-      .collect::<XrfResult<_>>()?;
+      .collect();
+    // In order, so that the first of several faults is the one returned.
+    let files: Vec<DefinitionSource> = files.into_iter().collect::<XrfResult<_>>()?;
 
     Ok(DefinitionLayer { files })
   }

@@ -128,6 +128,9 @@ impl ModelTreeImport<'_> {
     let mut stale: Vec<&XrayLogicalPath> = Vec::new();
     let mut written: Vec<&SourceModel> = Vec::new();
     let mut defined: BTreeSet<DefinitionKey> = BTreeSet::new();
+    // Which models are variants is known once the ones before them are, and their files are staged by then.
+    let mut unneeded: Vec<&XrayLogicalPath> = Vec::new();
+    let mut texts: BTreeMap<XrayLogicalPath, String> = BTreeMap::new();
 
     for (source, outcome) in models.iter().zip(outcomes) {
       match outcome {
@@ -135,17 +138,15 @@ impl ModelTreeImport<'_> {
           let is_variant: bool = shared.share(&mut model);
 
           if is_variant {
-            // Known once the models before it are, and staged by then.
-            source.written.iter().for_each(|it| staging.discard(it));
-            report.variants += 1;
+            unneeded.extend(&source.written);
           }
 
           let rig: String = rigs.name_rig(&model);
 
-          staging.stage(
-            &XrayModelImport::name_definitions(&model.path)?,
-            model.format_definitions(&rig).as_bytes(),
-          )?;
+          texts.insert(
+            XrayModelImport::name_definitions(&model.path)?,
+            model.format_definitions(&rig),
+          );
           stale.extend(&source.other);
           written.push(source);
           defined.insert(ModelDefinitions::create_key(ModelDefinition::KIND, &model.name));
@@ -158,7 +159,7 @@ impl ModelTreeImport<'_> {
 
           match (&source.rig, model.format_rig().filter(|_| rig == model.name)) {
             (Some(place), Some(text)) => {
-              staging.stage(place, text.as_bytes())?;
+              texts.insert(place.clone(), text);
               defined.insert(ModelDefinitions::create_key(RigDefinition::KIND, &rig));
               report.rigs += 1;
             }
@@ -166,60 +167,28 @@ impl ModelTreeImport<'_> {
             (None, _) => {}
           }
 
-          match (&source.user_data, &model.user_data) {
+          match (&source.user_data, model.user_data.take()) {
             (Some(place), Some(text)) => {
-              staging.stage(place, text.as_bytes())?;
+              texts.insert(place.clone(), text);
               report.user_data += 1;
             }
             (Some(place), None) => stale.push(place),
             (None, _) => {}
           }
 
-          report.imported += 1;
-          report.vertices += model.vertices;
-          report.triangles += model.triangles;
-          report.shapes += model.shapes;
-          report.clips += model.clip_set.map_or(0, |it| it.clips.len());
-          report.missing_textures.extend(model.missing_textures);
-          report.missing_banks.extend(model.missing_banks);
-
-          // The file of a variant has the same, and is told of already.
-          if !is_variant && !model.skipped_shapes.is_empty() {
-            report
-              .skipped_shapes
-              .insert(SourceModel::format_place(&model.path), model.skipped_shapes);
-          }
-
-          if !model.skipped_joints.is_empty() {
-            report.skipped_joints.insert(
-              SourceModel::format_place(&XrayModelImport::name_definitions(&model.path)?),
-              model.skipped_joints,
-            );
-          }
-
-          if !is_variant && !model.skipped_translations.is_empty() {
-            report
-              .skipped_translations
-              .insert(SourceModel::format_place(&model.path), model.skipped_translations);
-          }
-
-          if !is_variant && model.repaired_vertices > 0 {
-            report
-              .repaired
-              .insert(SourceModel::format_place(&model.path), model.repaired_vertices);
-          }
-
           textures.extend(
-            model
-              .textures
+            std::mem::take(&mut model.textures)
               .into_iter()
               .map(|it| (SourceModel::format_place(it.get_logical_path()), it)),
           );
+          report.add_model(model, is_variant)?;
         }
         Err(finding) => report.findings.push(finding),
       }
     }
 
+    staging.discard(&unneeded);
+    staging.stage_texts(&texts)?;
     report.textures = textures.len();
 
     if let Some(standing) = &standing {

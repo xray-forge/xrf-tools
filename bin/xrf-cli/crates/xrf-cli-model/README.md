@@ -74,10 +74,11 @@ A motion bank that would be written over a model or another bank, such as `door.
 left out.
 
 Unforced, the run writes nothing when a model, a file of clips or a text of theirs is already there, or a texture that
-differs from the one to copy. With `--force` it replaces them. It also removes a model's files in the other form, the
-files, each with its `.ltx`, that an earlier import wrote for a bank that is now split otherwise, and the rig or user
-data of a model that has none now. A bank's file that an editor saved since is not removed, nor is its `.ltx`. A forced
-run does not look for other edits, of a model, an `.ltx` or user data, so commit them first.
+differs from the one to copy. With `--force` it replaces those that differ from what it writes, and leaves the others
+untouched. It also removes a model's files in the other form, the files, each with its `.ltx`, that an earlier import
+wrote for a bank that is now split otherwise, and the rig or user data of a model that has none now. A bank's file that
+an editor saved since is not removed, nor is its `.ltx`. A forced run does not look for other edits, of a model, an
+`.ltx` or user data, so commit them first.
 
 [xrf-model-xray-import](../../../../crates/xrf-model-xray-import/README.md) converts models and motions. This
 crate owns the arguments, the sweep, what it writes and the report.

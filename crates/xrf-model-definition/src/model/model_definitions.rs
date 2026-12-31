@@ -7,8 +7,9 @@ use xrf_definition::{
 };
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
+use xrf_job::parallel::prelude::*;
 use xrf_ltx_schema::LtxSchemaSet;
-use xrf_vfs::XraySearch;
+use xrf_vfs::{XrayAsset, XraySearch};
 
 use crate::model::model_definition::ModelDefinition;
 use crate::model::model_source::ModelSource;
@@ -29,15 +30,15 @@ impl ModelDefinitions {
   /// Returns an error when the search does not take the directory.
   pub fn read_layer(search: &XraySearch, issues: &mut DefinitionIssues) -> XrfResult<DefinitionLayer> {
     let search: XraySearch = search.clone().with_prefix(ModelSchemas::DIRECTORY)?;
-    let mut files: Vec<DefinitionSource> = Vec::new();
+    let mut assets: Vec<XrayAsset> = search.list_files();
 
-    for asset in search.list_files() {
-      if !asset.get_logical_path().has_extension(XrayExtension::Ltx) {
-        continue;
-      }
+    assets.retain(|asset| asset.get_logical_path().has_extension(XrayExtension::Ltx));
 
-      // A file system notices an edit made by another program only in a file that it retains, so the text is retained.
-      let text: XrfResult<Arc<Vec<u8>>> = search.read_parsed(&asset, Ok);
+    // A file system notices an edit made by another program only in a file that it retains, so the text is retained.
+    let texts: Vec<XrfResult<Arc<Vec<u8>>>> = assets.par_iter().map(|asset| search.read_parsed(asset, Ok)).collect();
+    let mut files: Vec<DefinitionSource> = Vec::with_capacity(texts.len());
+
+    for (asset, text) in assets.iter().zip(texts) {
       let path: &str = asset.get_logical_path().as_str();
 
       match text {

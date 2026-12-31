@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use serde_json::{Value, json};
 use xrf_cli_core::command::CommandResult;
@@ -459,6 +460,28 @@ fn replaces_a_model_or_an_edited_texture_only_when_forced() -> XrfResult {
   assert!(import(&models, &written, &["--force"]).0.is_ok());
   assert_eq!(xrf_fs::read(&texture)?, b"dds");
   assert!(get_error(import(&models, &written, &[]).0).contains("first.glb"));
+
+  Ok(())
+}
+
+#[test]
+fn replaces_only_the_files_that_differ() -> XrfResult {
+  let root: PathBuf = create_tree("same")?;
+  let written: PathBuf = root.join("written");
+  let models: PathBuf = root.join("tree/meshes/weapons");
+  let model: PathBuf = written.join("models/weapons/first.glb");
+  let definitions: PathBuf = written.join("definitions/models/weapons/first.ltx");
+
+  assert!(import(&models, &written, &[]).0.is_ok());
+
+  let text: Vec<u8> = xrf_fs::read(&definitions)?;
+  let time: SystemTime = xrf_fs::metadata(&model)?.modified()?;
+
+  xrf_fs::write(&definitions, b"edited")?;
+
+  assert!(import(&models, &written, &["--force"]).0.is_ok());
+  assert_eq!(xrf_fs::read(&definitions)?, text);
+  assert_eq!(xrf_fs::metadata(&model)?.modified()?, time);
 
   Ok(())
 }

@@ -1,7 +1,10 @@
 use serde::Serialize;
 use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_error::XrfResult;
+use xrf_model_xray_import::{ImportedModel, XrayModelImport};
 
 use crate::import_xray::model_import_finding::ModelImportFinding;
+use crate::import_xray::source_model::SourceModel;
 
 /// Report of `model import-xray`.
 #[derive(Debug, Default, Serialize)]
@@ -51,4 +54,52 @@ pub(crate) struct ModelImportReport {
   pub(crate) repaired: BTreeMap<String, usize>,
   /// Models and motion banks that were not imported, and directories that could not be read.
   pub(crate) findings: Vec<ModelImportFinding>,
+}
+
+impl ModelImportReport {
+  /// Counts a written model, with what was left out of it or put right.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the model has no place for its definitions.
+  pub(crate) fn add_model(&mut self, model: ImportedModel, is_variant: bool) -> XrfResult {
+    self.imported += 1;
+    self.variants += usize::from(is_variant);
+    self.vertices += model.vertices;
+    self.triangles += model.triangles;
+    self.shapes += model.shapes;
+    self.clips += model.clip_set.map_or(0, |it| it.clips.len());
+    self.missing_textures.extend(model.missing_textures);
+    self.missing_banks.extend(model.missing_banks);
+
+    if !model.skipped_joints.is_empty() {
+      self.skipped_joints.insert(
+        SourceModel::format_place(&XrayModelImport::name_definitions(&model.path)?),
+        model.skipped_joints,
+      );
+    }
+
+    // The file of a variant has the same, and is told of already.
+    if is_variant {
+      return Ok(());
+    }
+
+    let place: String = SourceModel::format_place(&model.path);
+
+    if !model.skipped_shapes.is_empty() {
+      self.skipped_shapes.insert(place.clone(), model.skipped_shapes);
+    }
+
+    if !model.skipped_translations.is_empty() {
+      self
+        .skipped_translations
+        .insert(place.clone(), model.skipped_translations);
+    }
+
+    if model.repaired_vertices > 0 {
+      self.repaired.insert(place, model.repaired_vertices);
+    }
+
+    Ok(())
+  }
 }

@@ -131,7 +131,7 @@ fn main() -> std::io::Result<()> {
 }
 ```
 
-- No target changes before `publish`; a batch dropped before it removes what it staged. `discard` gives up one file.
+- No target changes before `publish`; a batch dropped before it removes what it staged. `discard` gives up some files.
 - Replaced files are durable before the first one is renamed. On macOS the drive is flushed once for all of them, where
   a sync apiece takes about 3 to 5 ms; other platforms still sync each.
 - A new file is not synced, so a power loss soon after can leave it incomplete.

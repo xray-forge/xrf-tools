@@ -345,6 +345,65 @@ fn finds_names_that_lead_nowhere_between_definitions() -> XrfResult {
 }
 
 #[test]
+fn finds_masks_of_each_clip_set_that_a_name_stands_for() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/set-groups")?;
+  let list_masked = || -> Vec<String> {
+    let mut found: Vec<Found> = verify(&tree, "");
+
+    assert!(found.iter().all(|it| it.rule != "model.missing-clip-set"), "{found:?}");
+    found.retain(|it| it.rule == "model.missing-mask");
+    found
+      .iter()
+      .filter_map(|it| it.message.split(' ').next().map(String::from))
+      .collect()
+  };
+
+  xrf_fs::write(
+    tree.root.join("definitions/models/groups.ltx"),
+    ["walk", "walk-a", "walk.run", "walker", "swim.fast", "swim.slow"]
+      .map(|name| format!("[clip_set.{name}]\nsource = models\\walk_animation.glb\nmask = arms\n"))
+      .join("\n"),
+  )?;
+
+  // The set of the name itself, and those that go on after a dot.
+  tree.edit_text(ModelTreeFixture::MODEL_TEXT, "[walk_animation]", "[walk]")?;
+  assert_eq!(list_masked(), ["[clip_set.walk]", "[clip_set.walk.run]"]);
+
+  // No set has the name itself.
+  tree.edit_text(ModelTreeFixture::MODEL_TEXT, "[walk]", "[swim]")?;
+  assert_eq!(list_masked(), ["[clip_set.swim.fast]", "[clip_set.swim.slow]"]);
+
+  Ok(())
+}
+
+#[test]
+fn passes_over_a_rig_that_only_another_rig_names() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/rig-of-rig")?;
+
+  tree.edit_text(
+    ModelTreeFixture::RIG_TEXT,
+    "[rig.walker.masks]",
+    "[rig.walker]\nrig = other\n\n[rig.walker.masks]",
+  )?;
+  xrf_fs::write(
+    tree.root.join("definitions/models/other.ltx"),
+    "[rig.other.masks]\nlegs = [tail]\n\n[rig.other.bones]\nroot = { surface = default, mass = 0 }\n",
+  )?;
+
+  let list_bones = |path: &str| -> usize {
+    verify(&tree, path)
+      .iter()
+      .filter(|it| it.rule == "model.missing-bone")
+      .count()
+  };
+
+  assert_eq!(list_bones(""), 1);
+  assert_eq!(list_bones(ModelTreeFixture::MODEL), 0);
+
+  Ok(())
+}
+
+#[test]
 fn reports_what_does_not_read_and_checks_the_rest() -> XrfResult {
   let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/unread")?;
 

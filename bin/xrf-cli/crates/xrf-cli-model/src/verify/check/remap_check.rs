@@ -1,4 +1,4 @@
-use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_collections::{BTreeMap, BTreeSet, HashSet};
 use xrf_definition::{DefinitionEntry, DefinitionKey, DefinitionLocation};
 use xrf_error::XrfResult;
 use xrf_gltf::read_gltf_document;
@@ -26,6 +26,7 @@ impl RemapCheck<'_> {
   /// Reports materials that a model replaces and its file does not have, and those it draws instead that name no
   /// texture. Lines of `scope` count. A material that is missing counts too when the glTF file is checked.
   pub(crate) fn check(&self, definitions: &ModelDefinitions, scope: &DefinitionScope<'_>, findings: &mut Vec<Finding>) {
+    let checked: HashSet<&XrayLogicalPath> = self.files.iter().map(|it| &it.place).collect();
     let mut known: BTreeMap<XrayLogicalPath, XrfResult<BTreeSet<String>>> = BTreeMap::new();
 
     for (name, entry) in definitions.list_models() {
@@ -38,7 +39,7 @@ impl RemapCheck<'_> {
       };
       let key: DefinitionKey = ModelDefinitions::create_key(ModelDefinition::KIND, name);
       let place: &XrayLogicalPath = source.get_logical_path();
-      let is_checked: bool = self.files.iter().any(|it| it.place == *place);
+      let is_checked: bool = checked.contains(place);
 
       for number in entry.list_numbers(Self::FIELD) {
         let path: String = format!("{}.{number}", Self::FIELD);

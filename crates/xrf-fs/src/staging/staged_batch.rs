@@ -4,7 +4,7 @@ use std::io::{Error as IoError, Result as IoResult, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
-use xrf_collections::OrderedMap;
+use xrf_collections::{HashSet, OrderedMap};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::host_path::format_path;
@@ -76,13 +76,15 @@ impl StagedBatch {
       .transpose()
   }
 
-  /// Removes what was staged for `target`, if anything, which publishing then leaves as it is.
-  pub fn discard(&self, target: &Path) {
+  /// Removes what was staged for each of `targets`, if anything, which publishing then leaves as they are.
+  ///
+  /// Every staged file is looked at once, so give up all of them in one call.
+  pub fn discard(&self, targets: &HashSet<PathBuf>) {
     self
       .files
       .lock()
       .unwrap_or_else(PoisonError::into_inner)
-      .retain(|file| file.get_target() != target);
+      .retain(|file| !targets.contains(file.get_target()));
   }
 
   /// Puts every staged file in place, in the order they were staged.

@@ -3,6 +3,7 @@ use std::fs::{self, File};
 use std::io::{Error as IoError, ErrorKind, Result as IoResult, Write};
 use std::path::{Path, PathBuf};
 
+use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_testing::GeneratedResources;
 
@@ -229,7 +230,10 @@ fn publishes_all_of_a_batch_but_what_it_discarded() -> IoResult<()> {
 
   batch.stage(&directory.join("kept.txt"), b"current")?;
   batch.stage(&directory.join("discarded.txt"), b"current")?;
-  batch.discard(&directory.join("discarded.txt"));
+  batch.stage(&directory.join("discarded too.txt"), b"current")?;
+  batch.discard(&HashSet::from_iter(
+    ["discarded.txt", "discarded too.txt", "never staged.txt"].map(|it| directory.join(it)),
+  ));
 
   assert_eq!(list_names(&directory)?.len(), 1);
 
