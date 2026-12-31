@@ -145,6 +145,12 @@ impl SceneSimulation {
       let run_started: Instant = Instant::now();
 
       state.sources = direct.run(listener, sources);
+
+      // One that the simulator refused plays unobstructed, and is not asked for again before the next interval.
+      for source in sources {
+        state.sources.entry(source.id).or_default();
+      }
+
       state.direct_time = run_started.elapsed();
       self.directed_at = Some(now);
     }
