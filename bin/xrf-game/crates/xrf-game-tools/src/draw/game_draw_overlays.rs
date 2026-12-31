@@ -10,6 +10,7 @@ use xrf_renderer_contract::{EngineSpace, RenderOverlay, RenderOverlaySegment};
 
 use crate::draw::game_draw_colors::GameDrawColors;
 use crate::draw::game_drawn_path_color::GameDrawnPathColor;
+use crate::read::draw::game_draw_body::GameDrawBody;
 use crate::read::draw::game_draw_squad::GameDrawSquad;
 use crate::read::draw::game_draw_switch::GameDrawSwitch;
 
@@ -53,11 +54,11 @@ impl GameDrawOverlays {
   /// Segments of each ring of a ball.
   const BALL_RING_SEGMENTS: u16 = 24;
 
-  /// Projectile disc size in CSS pixels.
-  const PROJECTILE_SIZE: f32 = 8.0;
+  /// Projectile and falling item disc size in CSS pixels.
+  const MOVING_SIZE: f32 = 8.0;
 
-  /// Seconds of flight that the line ahead of a projectile shows, as long as the drawing keeps one read.
-  const PROJECTILE_AHEAD: f32 = 0.25;
+  /// Seconds that the line ahead of a projectile or a falling item shows, as long as the drawing keeps one read.
+  const MOVING_AHEAD: f32 = 0.25;
 
   /// Path goal disc size in CSS pixels.
   const PATH_GOAL_SIZE: f32 = 8.0;
@@ -374,6 +375,23 @@ impl GameDrawOverlays {
       .collect()
   }
 
+  /// Draws loose items that fall: a disc at each, and a line of where its speed takes it before the next read.
+  pub(crate) fn draw_bodies(bodies: &[GameDrawBody]) -> Vec<RenderOverlay> {
+    let color: [f32; 3] = GameDrawColors::FALL;
+    let segments: Vec<RenderOverlaySegment> = bodies
+      .iter()
+      .map(|GameDrawBody { position, velocity }| {
+        Self::create_segment(*position, *position + *velocity * Self::MOVING_AHEAD, color, color)
+      })
+      .collect();
+    let positions: Vec<Vec3> = bodies.iter().map(|body| body.position).collect();
+
+    Self::create_lines(segments, Self::LINE_WIDTH, false)
+      .into_iter()
+      .chain(Self::create_points(positions, color, Self::MOVING_SIZE))
+      .collect()
+  }
+
   /// Draws projectiles: a disc at each, and a line of where its speed takes it before the next read.
   pub(crate) fn draw_projectiles(projectiles: &[GameProjectile]) -> Vec<RenderOverlay> {
     let get_color = |stage: GameProjectileStage| match stage {
@@ -386,7 +404,7 @@ impl GameDrawOverlays {
       .filter(|projectile| projectile.stage != GameProjectileStage::Resting)
       .map(|projectile| {
         let color: [f32; 3] = get_color(projectile.stage);
-        let ahead: Vec3 = projectile.position + projectile.velocity * Self::PROJECTILE_AHEAD;
+        let ahead: Vec3 = projectile.position + projectile.velocity * Self::MOVING_AHEAD;
 
         Self::create_segment(projectile.position, ahead, color, color)
       })
@@ -408,7 +426,7 @@ impl GameDrawOverlays {
             .map(|projectile| projectile.position)
             .collect();
 
-          Self::create_points(positions, get_color(stage), Self::PROJECTILE_SIZE)
+          Self::create_points(positions, get_color(stage), Self::MOVING_SIZE)
         }),
       )
       .collect()

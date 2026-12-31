@@ -89,13 +89,7 @@ fn a_gun_shows_the_scope_put_on_it_until_it_is_taken_off() {
       .apply(
         owner,
         command,
-        fixtures::scene(
-          &mut registry,
-          &FixtureWorld {
-            eye: None,
-            ground: None,
-          },
-        ),
+        fixtures::scene(&mut registry, &FixtureWorld { eye: None }),
       )
       .map(|_| ())
   };

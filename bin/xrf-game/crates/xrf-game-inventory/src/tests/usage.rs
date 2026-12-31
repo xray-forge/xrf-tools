@@ -136,10 +136,7 @@ fn refuses_an_item_not_held_not_eatable_or_a_dead_owner() {
 #[test]
 fn a_use_command_is_only_checked() {
   let (mut registry, mut inventory, owner, bread) = holding(BREAD);
-  let world: FixtureWorld = FixtureWorld {
-    eye: None,
-    ground: None,
-  };
+  let world: FixtureWorld = FixtureWorld { eye: None };
   let command: InventoryCommand = InventoryCommand::Use { item: bread.get_raw() };
 
   assert_eq!(

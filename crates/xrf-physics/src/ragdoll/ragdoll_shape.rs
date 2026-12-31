@@ -13,8 +13,9 @@ use crate::obstacle::obstacle_place::ObstaclePlace;
 use crate::obstacle::obstacle_shape::ObstacleShape;
 use crate::ragdoll::joint_range::JointRange;
 use crate::ragdoll::ragdoll_part::RagdollPart;
-use crate::ragdoll::rigid_body_state::RigidBodyState;
-use crate::ragdoll::still_body::StillBody;
+use crate::rigid::rigid_body_state::RigidBodyState;
+use crate::rigid::still_body::StillBody;
+use crate::world::physics_world::PhysicsWorld;
 
 /// Jointed form of a body that falls limp: the solid forms, masses and joints of its parts. It belongs to no world and
 /// is shared by every body that uses it.
@@ -32,10 +33,6 @@ impl RagdollShape {
   /// Friction torque of a joint in N·m for each kilogram of its part. It makes a body crumple and come to rest instead
   /// of flailing.
   const JOINT_FRICTION: f32 = 0.3;
-
-  /// Friction of a part and of everything it falls on, like cloth and hide: a body lies still on a slope of up to 38
-  /// degrees.
-  pub(crate) const FRICTION: f32 = 0.8;
 
   /// Fraction of its spin a part loses each second.
   const ANGULAR_DAMPING: f32 = 0.1;
@@ -197,6 +194,11 @@ impl RagdollShape {
     })
   }
 
+  /// Returns the solid form of each part.
+  pub(crate) fn get_shapes(&self) -> &[ObstacleShape] {
+    &self.shapes
+  }
+
   pub(crate) fn get_settings(&self) -> &RagdollSettings {
     &self.settings
   }
@@ -207,7 +209,7 @@ impl RagdollShape {
       .position(JoltVectors::create_position(part.place.position))
       .rotation(JoltVectors::create_rotation(part.place.rotation))
       .mass(part.mass)
-      .friction(Self::FRICTION)
+      .friction(PhysicsWorld::FALL_FRICTION)
       .angular_damping(Self::ANGULAR_DAMPING)
       // Thin limbs are swept, or a fast one would end a step under the ground.
       .motion_quality(MotionQuality::LinearCast)

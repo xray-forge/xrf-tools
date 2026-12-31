@@ -533,7 +533,7 @@ saved:
 | `volumes`     | Volumes within 150 m of the view, such as smart terrains and quest zones: light blue, lime while occupied.   |
 | `ladders`     | Ladder boxes in yellow, with their climbing side and points in white.                                        |
 | `paths`       | Ways of creatures sent somewhere: teal, orange making way, red blocked or failed.                            |
-| `falls`       | Joints of bodies off their feet: red falling, orange lying, white rising, grey dead. Violet marks a stagger. |
+| `falls`       | Fallen bodies: red falling, orange lying, white rising, grey dead; violet staggers. Falling items: red.      |
 | `projectiles` | Projectiles with a line of their next quarter second: red burning, yellow flying, grey lying.                |
 | `navigation`  | Walkable ground near the player: a colour a floor, red out of reach; thick walls, drops, connections.        |
 

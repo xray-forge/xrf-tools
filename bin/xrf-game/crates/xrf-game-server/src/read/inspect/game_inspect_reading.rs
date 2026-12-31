@@ -11,6 +11,7 @@ use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_projectile::GameInspectProjectile;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
+use crate::read::inspect::game_inspect_rigid_body::GameInspectRigidBody;
 use crate::read::inspect::game_inspect_stimulus_reading::GameInspectStimulusReading;
 use crate::read::inspect::game_inspect_worn_item::GameInspectWornItem;
 
@@ -97,6 +98,8 @@ pub struct GameInspectReading<'a> {
   pub(crate) ammo_type: Option<u8>,
   /// Flight of a projectile; null for an object that flies nowhere.
   pub(crate) projectile: Option<&'a GameInspectProjectile>,
+  /// Fall of a loose item; null for an object at rest or held.
+  pub(crate) rigid_body: Option<&'a GameInspectRigidBody>,
   /// Place in the holder's inventory: the name of its slot, or `pack`; null when no owner holds it.
   pub(crate) item_place: Option<String>,
   /// Inventory of the object; null when it keeps none.
@@ -151,6 +154,7 @@ impl<'a> GameInspectReading<'a> {
       magazine_rounds: object.weapon.map(|weapon| weapon.rounds),
       ammo_type: object.weapon.map(|weapon| weapon.ammo_type),
       projectile: object.projectile.as_ref(),
+      rigid_body: object.rigid_body.as_ref(),
       item_place: object.place.clone(),
       inventory: object.inventory.as_ref(),
     }

@@ -2,7 +2,7 @@
 name = "xrf-game-collision"
 version = "0.1.0"
 publish = false
-description = "XRF game: what the player collides with besides the level, props' shells and creatures' forms as obstacles"
+description = "XRF game: props' shells and creatures' forms as obstacles, and items that fall as rigid bodies"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -20,7 +20,10 @@ xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-contract = { workspace = true }
 xrf-game-definition = { workspace = true }
+xrf-game-loop = { workspace = true }
 xrf-game-objects = { workspace = true }
+xrf-game-serialization = { workspace = true }
+xrf-game-world = { workspace = true }
 xrf-job = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }

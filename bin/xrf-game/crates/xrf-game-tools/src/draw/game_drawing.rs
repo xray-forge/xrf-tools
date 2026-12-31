@@ -160,7 +160,10 @@ impl GameDrawing {
         GameDrawKind::Volumes => overlays.extend(Self::build_volumes(&mut self.volumes, report, eye)),
         GameDrawKind::Ladders => overlays.extend(GameDrawOverlays::draw_ladders(&report.ladders)),
         GameDrawKind::Paths => overlays.extend(GameDrawOverlays::draw_paths(&report.paths)),
-        GameDrawKind::Falls => overlays.extend(GameDrawOverlays::draw_falls(&report.falls)),
+        GameDrawKind::Falls => {
+          overlays.extend(GameDrawOverlays::draw_falls(&report.falls));
+          overlays.extend(GameDrawOverlays::draw_bodies(&report.bodies));
+        }
         GameDrawKind::Projectiles => overlays.extend(GameDrawOverlays::draw_projectiles(&report.projectiles)),
         GameDrawKind::Navigation => overlays.extend(Self::build_navigation(&mut self.navigation, report, feet)),
       }

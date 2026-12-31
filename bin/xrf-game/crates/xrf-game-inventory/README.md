@@ -249,9 +249,9 @@ slot. Giving an item is no inventory command and goes through `InventoryMut::giv
 - `Take` picks an item up from the ground, or takes it out of the box, body or bag that holds it.
 - A use is only checked here and returned as an `ItemUseAsk`. The game makes it at its next tick.
 - An owner with eyes takes only within `PICKUP_REACH` (2 m).
-- A drop lands on the first solid face of the level under a point `DROP_AHEAD` (0.5 m) in front of the eye, or at the
-  feet of an owner without eyes or against a nearer wall. Objects are not ground, so an item dropped over a crate lies
-  inside it.
+- A drop leaves the item at the height of the hand, `DROP_AHEAD` (0.5 m) in front of the eye, or over the feet of an
+  owner without eyes or against a nearer wall. The game then lets it
+  [fall](../xrf-game-collision/README.md#falling-items).
 - The game rule refuses to drop a quest item (`Inventory::is_kept`), and refuses to drop the item in hand when it
   belongs to a slot that `is_kept_on_drop`, as the X-Ray drop key does.
 - The `inventory.drop` guard hook runs once per drop command and receives the rule's answer. The guard's answer wins, so
@@ -290,7 +290,7 @@ definition:
 - Each use takes one, save where they are unlimited. A spent item is released, or kept at zero condition where
   `is_removed_when_spent` is false.
 - The `inventory.use` guard hook can refuse a use before it happens. The game puts on the `effects` it names, in order,
-  and plays its `sound`.
+  and plays its `sound`, a `sound` definition.
 
 ## Quick slots
 

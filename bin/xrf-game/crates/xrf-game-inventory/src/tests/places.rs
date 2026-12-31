@@ -16,10 +16,7 @@ use crate::tests::fixtures::{
   item, slot, slot_place, stalker,
 };
 
-const WORLD: FixtureWorld = FixtureWorld {
-  eye: None,
-  ground: None,
-};
+const WORLD: FixtureWorld = FixtureWorld { eye: None };
 
 /// Creates an owner holding an item of each of `entities`, taken in turn.
 fn hold(inventory: &mut TestInventory, entities: &[&str]) -> (ObjectRegistry, ObjectId, Vec<ObjectId>) {

@@ -8,6 +8,7 @@ use xrf_physics::{CharacterControllerSettings, ObstacleId, ObstacleShape, Physic
 use crate::creature::creature_shape::CreatureShape;
 use crate::creature::creature_shapes::CreatureShapes;
 use crate::obstacle::obstacle_entry::ObstacleEntry;
+use crate::obstacle::obstacle_form::ObstacleForm;
 use crate::obstacle::obstacle_stand::ObstacleStand;
 use crate::obstacle::obstacles_context::ObstaclesContext;
 use crate::shell::shell_cache::ShellCache;
@@ -16,7 +17,7 @@ use crate::shell::shell_cache::ShellCache;
 /// step.
 ///
 /// A living creature is a kinematic capsule. An item or a solid prop that nothing holds is a static body in its
-/// visual's shell. The player, the dead, those knocked down, held items and projectiles in flight are not obstacles.
+/// visual's shell. The player, the dead, those knocked down, held items and what flies or falls are not obstacles.
 ///
 /// The bodies live in the level's physics, which no save or digest holds, so they always follow from the registry
 /// alone.
@@ -149,17 +150,41 @@ impl Obstacles {
   /// Returns the bodies within `reach` metres of any of `centers`, in id order.
   pub fn list_near(&self, centers: &[Vec3], reach: f32) -> Vec<StillBody<'_>> {
     self
-      .entries
-      .values()
-      .filter_map(ObstacleEntry::find_body)
-      .filter(|body| {
-        let near: f32 = reach + body.shape.get_reach();
-
-        centers
-          .iter()
-          .any(|center| center.distance_squared(body.place.position) <= near * near)
-      })
+      .iter_bodies_near(centers, reach, |_| true)
+      .map(|(_, body)| body)
       .collect()
+  }
+
+  /// Returns the props within `reach` metres of any of `centers` with their bodies, in id order: those of
+  /// [`Self::list_near`] without the creatures.
+  pub fn list_props_near(&self, centers: &[Vec3], reach: f32) -> Vec<(ObjectId, StillBody<'_>)> {
+    self
+      .iter_bodies_near(centers, reach, |entry| matches!(entry.form, ObstacleForm::Prop { .. }))
+      .collect()
+  }
+
+  /// Iterates the obstacles `is_listed` within `reach` metres of any of `centers` with their bodies, in id order.
+  fn iter_bodies_near(
+    &self,
+    centers: &[Vec3],
+    reach: f32,
+    is_listed: impl Fn(&ObstacleEntry) -> bool,
+  ) -> impl Iterator<Item = (ObjectId, StillBody<'_>)> {
+    self
+      .entries
+      .iter()
+      // By distance first, as a body's turn takes far longer to find.
+      .filter(move |(_, entry)| {
+        is_listed(entry)
+          && entry.shape.as_ref().is_some_and(|shape| {
+            let near: f32 = reach + shape.get_reach();
+
+            centers
+              .iter()
+              .any(|center| center.distance_squared(entry.position) <= near * near)
+          })
+      })
+      .filter_map(|(id, entry)| Some((*id, entry.find_body()?)))
   }
 
   /// Returns the number of objects with a body in the world.

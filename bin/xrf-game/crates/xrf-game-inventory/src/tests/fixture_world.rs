@@ -3,12 +3,10 @@ use xrf_math::glam::Vec3;
 
 use crate::scene::inventory_world::InventoryWorld;
 
-/// World with one owner's eye, no walls, and flat ground.
+/// World with one owner's eye and no walls.
 pub(crate) struct FixtureWorld {
   /// Owner with an eye, and the eye's position and forward direction.
   pub eye: Option<(ObjectId, Vec3, Vec3)>,
-  /// Height of the ground. `None` for a world without ground.
-  pub ground: Option<f32>,
 }
 
 impl InventoryWorld for FixtureWorld {
@@ -21,12 +19,5 @@ impl InventoryWorld for FixtureWorld {
 
   fn is_way_clear(&self, _from: Vec3, _to: Vec3) -> bool {
     true
-  }
-
-  fn find_ground(&self, point: Vec3) -> Option<Vec3> {
-    self
-      .ground
-      .filter(|height| *height <= point.y)
-      .map(|height| point.with_y(height))
   }
 }

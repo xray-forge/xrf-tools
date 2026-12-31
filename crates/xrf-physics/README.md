@@ -57,15 +57,17 @@ one compound that every obstacle of the form shares.
   has no ground material.
 - A character passes through the obstacle in its `own_obstacle` setting, which is its own body.
 
-## Ragdolls
+## Falling bodies
 
-A `RagdollShape` is a body that falls limp: `RagdollPart`s, each hanging from an earlier one within its `JointRange`s,
-built once and shared by every body of the form.
+- A `FallingBody` is loose and rigid: an `ObstacleShape` with a mass, such as an item dropped on the ground.
+- A `RagdollShape` is a body that falls limp: `RagdollPart`s, each hanging from an earlier one within its `JointRange`s,
+  built once and shared by every body of the form.
 
-The world keeps no ragdoll. `step_ragdolls` takes bodies as `RigidBodyState`s and writes their new states back. Bodies
-near enough to touch fall together in a temporary world with the level and the `StillBody`s near them, and these worlds
-step in parallel on the caller's pool. The states are the whole of a fall, so it continues from a copy of them bit for
-bit, on any number of threads.
+The world keeps neither. `step_bodies` and `step_ragdolls` take bodies as `RigidBodyState`s and write their new states
+back. The two kinds never meet. Loose bodies, thin as a gun, take smaller steps and may sink less into each other than
+limbs may (`FallSolver`). Bodies near enough to touch fall together in a temporary world with the level and the
+`StillBody`s near them, and these worlds step in parallel on the caller's pool. The states are the whole of a fall, so
+it continues from a copy of them bit for bit, on any number of threads.
 
 ## Native library
 

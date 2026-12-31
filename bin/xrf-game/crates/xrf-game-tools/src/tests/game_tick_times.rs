@@ -98,6 +98,7 @@ fn names_each_of_the_games_spans_in_step_order() {
       "intent",
       "interact",
       "obstacles",
+      "rigid bodies",
       "knockdowns",
       "movement",
       "equip",

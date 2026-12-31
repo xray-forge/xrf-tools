@@ -34,12 +34,16 @@ impl<'a> InventoryMut<'a> {
   /// call-of-duty pickup (`Actor.cpp`, `Actor_Feel.cpp`).
   pub const PICKUP_REACH: f32 = 2.0;
 
-  /// Distance ahead of an owner's eye at which it drops an item, in metres. The item then lies on the ground below,
-  /// because items have no physics bodies to throw.
+  /// Distance ahead of an owner's eye at which it lets go of an item, in metres.
   pub const DROP_AHEAD: f32 = 0.5;
 
-  /// Height above its feet from which an owner without an eye drops an item, in metres. It clears a floor that the feet
-  /// stand slightly under.
+  /// Depth below an owner's eye at which it lets go of an item, in metres: about the height of a hand.
+  const DROP_BELOW_EYE: f32 = 0.35;
+
+  /// Least height above its feet at which an owner lets go of an item, in metres, as when it crawls.
+  const LEAST_DROP_HEIGHT: f32 = 0.2;
+
+  /// Height above its feet from which an owner without an eye drops an item, in metres.
   const DROP_HEIGHT: f32 = 1.0;
 
   /// Returns read access to the current rows.
@@ -86,8 +90,8 @@ impl<'a> InventoryMut<'a> {
   /// now, it returns the use, which the game makes at its next tick.
   ///
   /// An owner with an eye takes items only within [`Self::PICKUP_REACH`], and searches only within
-  /// [`Inventory::SEARCH_REACH`] and where the hooks allow. A dropped item lands on the ground ahead of the eye, or at
-  /// the feet of an owner without one.
+  /// [`Inventory::SEARCH_REACH`] and where the hooks allow. A dropped item leaves the hand ahead of the eye, or over
+  /// the feet of an owner without one, and lies where it falls to.
   ///
   /// # Errors
   ///
@@ -740,19 +744,19 @@ impl<'a> InventoryMut<'a> {
     (is_from_hand && is_kept_there).then_some(InventoryRefusal::KeptOnDrop)
   }
 
-  /// Returns the place where an item dropped by `owner` lands.
+  /// Returns the place where `owner` lets go of an item, from which the item falls.
   ///
-  /// It is the first solid face below a point [`Self::DROP_AHEAD`] ahead of the eye, measured level. An owner without
-  /// an eye or facing a wall drops at its feet, so the item never lands behind the wall. Without ground below, the item
-  /// stays at the height of the feet.
+  /// It is a point [`Self::DROP_AHEAD`] ahead of the eye, measured level, at the height of the hand. An owner without
+  /// an eye or facing a wall drops from right over its feet, so the item never starts behind the wall.
   ///
   /// The item takes the owner's level and graph vertex.
   fn find_drop_place(scene: InventoryScene<'_>, owner: ObjectId) -> Result<ObjectPlace, InventoryRefusal> {
     let InventoryScene { registry, world, .. } = scene;
     let standing: ObjectPlace = registry.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
-    let hand: Vec3 = match world.get_eye(owner) {
+    let position: Vec3 = match world.get_eye(owner) {
       Some((eye, forward)) => {
-        let over: Vec3 = standing.position.with_y(eye.y);
+        let height: f32 = (eye.y - Self::DROP_BELOW_EYE).max(standing.position.y + Self::LEAST_DROP_HEIGHT);
+        let over: Vec3 = standing.position.with_y(height);
         let ahead: Vec3 = over + forward.with_y(0.0).normalize_or_zero() * Self::DROP_AHEAD;
 
         if world.is_way_clear(over, ahead) { ahead } else { over }
@@ -760,12 +764,7 @@ impl<'a> InventoryMut<'a> {
       None => standing.position + Vec3::Y * Self::DROP_HEIGHT,
     };
 
-    Ok(ObjectPlace {
-      position: world
-        .find_ground(hand)
-        .unwrap_or_else(|| hand.with_y(standing.position.y)),
-      ..standing
-    })
+    Ok(ObjectPlace { position, ..standing })
   }
 
   /// Places a newly held `item` in the first slot that fills with it and has a place left, else in the pack, and

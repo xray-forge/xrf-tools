@@ -11,6 +11,7 @@ use xrf_game_state::GameState;
 use xrf_math::glam::Vec3;
 
 use crate::draw::game_draw_kind::GameDrawKind;
+use crate::read::draw::game_draw_body::GameDrawBody;
 use crate::read::draw::game_draw_report::GameDrawReport;
 use crate::read::draw::game_draw_squad::GameDrawSquad;
 use crate::read::draw::game_draw_switch::GameDrawSwitch;
@@ -154,6 +155,23 @@ impl GameRead for GameDrawRead {
       } else {
         Vec::new()
       },
+      bodies: if is_drawn(GameDrawKind::Falls) {
+        state
+          .world
+          .stores
+          .rigid_bodies
+          .iter()
+          .filter(|(id, _)| objects.is_online(*id))
+          .filter_map(|(id, body)| {
+            objects.get_place(id).map(|place| GameDrawBody {
+              position: place.position,
+              velocity: body.velocity,
+            })
+          })
+          .collect()
+      } else {
+        Vec::new()
+      },
       projectiles: if is_drawn(GameDrawKind::Projectiles) {
         state
           .world
@@ -178,7 +196,7 @@ impl GameRead for GameDrawRead {
   fn describe(report: GameDrawReport) -> ConsoleAnswer {
     ConsoleAnswer::succeed(vec![format!(
       "{} squads, {} smart terrains, {} objects switching by distance, {} ladders, {} volumes, {} paths, {} falls, \
-       {} projectiles",
+       {} loose items, {} projectiles",
       report.squads.len(),
       report.smarts.len(),
       report
@@ -188,6 +206,7 @@ impl GameRead for GameDrawRead {
       report.volumes.map_or(0, |volumes| volumes.len()),
       report.paths.len(),
       report.falls.len(),
+      report.bodies.len(),
       report.projectiles.len()
     )])
   }

@@ -5,6 +5,8 @@ pub enum ActSystem {
   Interact,
   /// Online props and creatures placed as obstacles in the level physics.
   Obstacles,
+  /// Loose items that fall, among the obstacles.
+  RigidBodies,
   /// Falls: knocked-down or dead bodies fall, lie and get up among the obstacles.
   Knockdowns,
   /// Movers, moved by their intents in the level physics.

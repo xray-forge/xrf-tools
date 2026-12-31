@@ -14,6 +14,7 @@ pub(crate) mod game_inspect_reading;
 pub(crate) mod game_inspect_relative;
 pub(crate) mod game_inspect_relatives;
 pub(crate) mod game_inspect_report;
+pub(crate) mod game_inspect_rigid_body;
 pub(crate) mod game_inspect_stimulus;
 pub(crate) mod game_inspect_stimulus_reading;
 pub(crate) mod game_inspect_worn_item;

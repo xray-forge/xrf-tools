@@ -1,4 +1,6 @@
-use xrf_math::glam::Vec3;
+use std::f32::consts::FRAC_PI_8;
+
+use xrf_math::glam::{Quat, Vec3};
 
 use crate::record::object_place::ObjectPlace;
 
@@ -54,5 +56,38 @@ fn an_objects_angles_give_back_the_way_it_faces() {
     let forward: Vec3 = ObjectPlace::get_forward(ObjectPlace::get_pitched_facing(travel));
 
     assert!(forward.abs_diff_eq(travel.normalize(), 1e-5), "{travel}: {forward}");
+  }
+}
+
+#[test]
+fn a_rotation_turns_an_object_as_its_angles_say() {
+  let forward = |direction: Vec3| ObjectPlace::get_rotation(direction) * Vec3::Z;
+
+  for direction in [Vec3::ZERO, Vec3::new(0.4, 1.3, 0.0), Vec3::new(-0.7, -2.6, 0.0)] {
+    let expected: Vec3 = ObjectPlace::get_forward(direction);
+
+    assert!(forward(direction).distance(expected) < 1e-5, "{direction}");
+  }
+
+  // A roll leans the object about its own facing.
+  assert!((ObjectPlace::get_rotation(Vec3::Z * 0.5) * Vec3::Z).distance(Vec3::Z) < 1e-6);
+}
+
+#[test]
+fn angles_give_back_the_rotation_they_were_taken_from() {
+  for x in -4..=4_i8 {
+    for y in -4..=4_i8 {
+      for z in -4..=4_i8 {
+        // Up to straight up and down and past a half turn, where one rotation has several angles.
+        let direction: Vec3 = Vec3::new(f32::from(x) * FRAC_PI_8, f32::from(y) * 0.8, f32::from(z) * 0.8);
+        let rotation: Quat = ObjectPlace::get_rotation(direction);
+        let back: Quat = ObjectPlace::get_rotation(ObjectPlace::get_angles(rotation));
+
+        assert!(
+          rotation.dot(back).abs() > 1.0 - 1e-5,
+          "{direction}: {rotation} and {back}"
+        );
+      }
+    }
   }
 }

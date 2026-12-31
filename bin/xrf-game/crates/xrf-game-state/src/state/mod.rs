@@ -61,6 +61,7 @@ pub(crate) mod game_state_parts;
 pub(crate) mod game_state_projectiles;
 pub(crate) mod game_state_read_ahead;
 pub(crate) mod game_state_release;
+pub(crate) mod game_state_rigid_bodies;
 pub(crate) mod game_state_searchable;
 pub(crate) mod game_state_serialize;
 pub(crate) mod game_state_spawn;

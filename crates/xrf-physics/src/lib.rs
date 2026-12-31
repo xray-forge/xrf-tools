@@ -5,6 +5,7 @@ pub(crate) mod jolt;
 pub(crate) mod level;
 pub(crate) mod obstacle;
 pub(crate) mod ragdoll;
+pub(crate) mod rigid;
 pub(crate) mod world;
 
 #[cfg(test)]
@@ -26,6 +27,7 @@ pub use crate::ragdoll::falling_ragdoll::FallingRagdoll;
 pub use crate::ragdoll::joint_range::JointRange;
 pub use crate::ragdoll::ragdoll_part::RagdollPart;
 pub use crate::ragdoll::ragdoll_shape::RagdollShape;
-pub use crate::ragdoll::rigid_body_state::RigidBodyState;
-pub use crate::ragdoll::still_body::StillBody;
+pub use crate::rigid::falling_body::FallingBody;
+pub use crate::rigid::rigid_body_state::RigidBodyState;
+pub use crate::rigid::still_body::StillBody;
 pub use crate::world::physics_world::PhysicsWorld;

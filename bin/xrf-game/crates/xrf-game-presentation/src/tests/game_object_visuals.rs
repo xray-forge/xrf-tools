@@ -43,7 +43,7 @@ fn pose(id: ObjectId, visual: Option<&str>, creature_type: Option<CreatureType>)
     appearance: None,
     light: None,
     creature_type,
-    is_projectile: false,
+    is_moving: false,
   }
 }
 
@@ -129,7 +129,7 @@ fn rests_each_kind_of_creature_in_its_cycle_one_shared_cycle_a_kind() {
 fn draws_a_projectile_movable_in_its_items_visual() {
   let resting: GamePose = pose(ObjectId::of_index(3), Some("weapons\\f1"), None);
   let flying: GamePose = GamePose {
-    is_projectile: true,
+    is_moving: true,
     ..resting.clone()
   };
 

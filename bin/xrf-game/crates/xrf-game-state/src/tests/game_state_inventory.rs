@@ -7,7 +7,7 @@ use xrf_game_inventory::{
 };
 use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_movement::MovementCamera;
-use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry};
 use xrf_game_vitals::WornPowerLoss;
 use xrf_math::glam::Vec3;
 
@@ -44,6 +44,8 @@ fn game_with_rifle_at(position: Vec3) -> (GameState, ObjectId) {
     .objects
     .create(lying, Some(*SPAWN_LEVEL))
     .expect("an id for the rifle");
+
+  game.world.objects.set_item(item, ObjectItem { condition: 1.0 });
 
   (game, item)
 }
@@ -94,6 +96,8 @@ fn a_dropped_item_lands_half_a_metre_ahead_of_the_player() {
     game.apply(command(InventoryCommand::Drop { item: item.get_raw() })),
     LoopOutcome::Taken
   );
+
+  game.apply_deferred();
 
   // Without level faces the item lies along the flattened view from the actor's feet.
   let lying: Vec3 = game.world.objects.get_records().get(item).expect("the rifle").position;

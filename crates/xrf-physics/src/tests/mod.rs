@@ -1,4 +1,5 @@
 mod character_controller;
+mod falling_body;
 mod fixtures;
 mod form;
 mod level_box;

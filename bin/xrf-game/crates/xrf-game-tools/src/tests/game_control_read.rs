@@ -789,6 +789,7 @@ fn answers_the_status_read_with_the_loops_tick_times_by_span_in_microseconds() {
       "intent",
       "interact",
       "obstacles",
+      "rigid bodies",
       "knockdowns",
       "movement",
       "equip",

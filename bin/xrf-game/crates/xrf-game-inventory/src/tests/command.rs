@@ -45,7 +45,6 @@ fn an_owner_with_an_eye_takes_only_within_its_reach() {
   let (far, near) = (item(&mut registry, RIFLE), item(&mut registry, RIFLE));
   let world: FixtureWorld = FixtureWorld {
     eye: Some((owner, Vec3::ZERO, Vec3::Z)),
-    ground: None,
   };
 
   put(&mut registry, far, Vec3::Z * (InventoryMut::PICKUP_REACH + 0.5));
@@ -72,10 +71,7 @@ fn an_owner_without_an_eye_takes_from_anywhere() {
   let mut inventory: TestInventory = inventory();
   let owner: ObjectId = actor(&mut registry);
   let rifle: ObjectId = item(&mut registry, RIFLE);
-  let world: FixtureWorld = FixtureWorld {
-    eye: None,
-    ground: None,
-  };
+  let world: FixtureWorld = FixtureWorld { eye: None };
 
   put(&mut registry, rifle, Vec3::splat(100.0));
 
@@ -88,7 +84,7 @@ fn an_owner_without_an_eye_takes_from_anywhere() {
 }
 
 #[test]
-fn a_drop_lands_on_the_ground_ahead_of_the_eye_along_the_level() {
+fn a_drop_starts_at_the_hand_ahead_of_the_eye_along_the_level() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let mut inventory: TestInventory = inventory();
   let owner: ObjectId = actor(&mut registry);
@@ -96,7 +92,6 @@ fn a_drop_lands_on_the_ground_ahead_of_the_eye_along_the_level() {
   // The view looks down and along +X, so the drop goes along +X only.
   let world: FixtureWorld = FixtureWorld {
     eye: Some((owner, Vec3::new(0.0, 1.7, 0.0), Vec3::new(1.0, -1.0, 0.0).normalize())),
-    ground: Some(-0.25),
   };
 
   inventory.edit().take(&mut registry, owner, rifle).expect("taken");
@@ -110,20 +105,17 @@ fn a_drop_lands_on_the_ground_ahead_of_the_eye_along_the_level() {
 
   let lying: &ObjectRecord = registry.get_records().get(rifle).expect("the rifle");
 
-  assert!(lying.position.distance(Vec3::new(InventoryMut::DROP_AHEAD, -0.25, 0.0)) < 1e-5);
+  assert!(lying.position.distance(Vec3::new(InventoryMut::DROP_AHEAD, 1.35, 0.0)) < 1e-5);
   assert_eq!(registry.get_parent(rifle), None);
 }
 
 #[test]
-fn a_drop_off_the_ground_lands_at_the_feet_of_an_owner_without_an_eye() {
+fn an_owner_without_an_eye_drops_over_its_feet() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let mut inventory: TestInventory = inventory();
   let owner: ObjectId = actor(&mut registry);
   let rifle: ObjectId = item(&mut registry, RIFLE);
-  let world: FixtureWorld = FixtureWorld {
-    eye: None,
-    ground: None,
-  };
+  let world: FixtureWorld = FixtureWorld { eye: None };
 
   put(&mut registry, owner, Vec3::new(3.0, 0.0, 4.0));
   inventory.edit().take(&mut registry, owner, rifle).expect("taken");
@@ -136,33 +128,7 @@ fn a_drop_off_the_ground_lands_at_the_feet_of_an_owner_without_an_eye() {
   );
   assert_eq!(
     registry.get_records().get(rifle).map(|record| record.position),
-    Some(Vec3::new(3.0, 0.0, 4.0))
-  );
-}
-
-#[test]
-fn an_owner_without_an_eye_drops_on_the_floor_its_feet_stand_a_little_under() {
-  let mut registry: ObjectRegistry = ObjectRegistry::default();
-  let mut inventory: TestInventory = inventory();
-  let owner: ObjectId = actor(&mut registry);
-  let rifle: ObjectId = item(&mut registry, RIFLE);
-  let world: FixtureWorld = FixtureWorld {
-    eye: None,
-    ground: Some(0.05),
-  };
-
-  put(&mut registry, owner, Vec3::new(3.0, 0.0, 4.0));
-  inventory.edit().take(&mut registry, owner, rifle).expect("taken");
-
-  assert_eq!(
-    inventory
-      .edit()
-      .apply(owner, drop(rifle), fixtures::scene(&mut registry, &world)),
-    Ok(None)
-  );
-  assert_eq!(
-    registry.get_records().get(rifle).map(|record| record.position),
-    Some(Vec3::new(3.0, 0.05, 4.0))
+    Some(Vec3::new(3.0, 1.0, 4.0))
   );
 }
 
@@ -172,10 +138,7 @@ fn a_drop_of_the_hand_refuses_empty_hands_and_takes_what_an_activate_just_put_th
   let mut inventory: TestInventory = inventory();
   let owner: ObjectId = actor(&mut registry);
   let (rifle, second) = (item(&mut registry, RIFLE), item(&mut registry, SECOND_RIFLE));
-  let world: FixtureWorld = FixtureWorld {
-    eye: None,
-    ground: None,
-  };
+  let world: FixtureWorld = FixtureWorld { eye: None };
 
   put(&mut registry, owner, Vec3::new(3.0, 0.0, 4.0));
 
@@ -215,7 +178,7 @@ fn a_drop_of_the_hand_refuses_empty_hands_and_takes_what_an_activate_just_put_th
   assert_eq!(registry.get_children(owner), [second], "the rifle alone fell");
   assert_eq!(
     registry.get_records().get(rifle).map(|record| record.position),
-    Some(Vec3::new(3.0, 0.0, 4.0))
+    Some(Vec3::new(3.0, 1.0, 4.0))
   );
   assert_eq!(inventory.get().get_active_slot(owner), None);
 }
@@ -277,10 +240,7 @@ impl Kept {
   }
 
   fn apply(&mut self, command: InventoryCommand) -> Result<Option<ItemUseAsk>, InventoryRefusal> {
-    let world: FixtureWorld = FixtureWorld {
-      eye: None,
-      ground: None,
-    };
+    let world: FixtureWorld = FixtureWorld { eye: None };
 
     self.inventory.edit().apply(
       self.owner,

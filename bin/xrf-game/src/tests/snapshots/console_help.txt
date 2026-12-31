@@ -34,7 +34,7 @@ hooks - lists every registered hook point by name, with its kind (event, guard, 
 hud [part] [on|off] - lists the parts of the HUD and whether each is shown. With a part, shows or hides it; with on or off alone, every part
 inspect <object> - opens the inspector panel on an object of the running game, and names the object
 inventory [owner] - lists the items of an owner, the player by default, or what is in an item, as a bag: the id, entity, place and weight of each, and the carried weight against the limit
-  inventory drop <item> [owner] - drops a held item: the player's on the ground half a metre ahead, a creature's at its feet. A quest item is refused
+  inventory drop <item> [owner] - drops a held item, which falls to the ground: the player's half a metre ahead, a creature's at its feet. A quest item is refused
   inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
   inventory give <entity> [owner] - creates an item in an owner's inventory, placed as a taken item is. An ammo box is full
   inventory loadout <loadout> [owner] [replace] - gives an owner the items of a defined loadout, beside what it holds or, with replace, instead of it
@@ -247,7 +247,7 @@ inspect <object> - opens the inspector panel on an object of the running game, a
 
 > help inventory
 inventory [owner] - lists the items of an owner, the player by default, or what is in an item, as a bag: the id, entity, place and weight of each, and the carried weight against the limit
-  inventory drop <item> [owner] - drops a held item: the player's on the ground half a metre ahead, a creature's at its feet. A quest item is refused
+  inventory drop <item> [owner] - drops a held item, which falls to the ground: the player's half a metre ahead, a creature's at its feet. A quest item is refused
   inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
   inventory give <entity> [owner] - creates an item in an owner's inventory, placed as a taken item is. An ammo box is full
   inventory loadout <loadout> [owner] [replace] - gives an owner the items of a defined loadout, beside what it holds or, with replace, instead of it
@@ -262,7 +262,7 @@ inventory [owner] - lists the items of an owner, the player by default, or what 
   inventory wield <slot|none> [owner] - takes the item of a slot in hand, or puts it away if it is already there. With none, puts everything away
 
 > help inventory drop
-inventory drop <item> [owner] - drops a held item: the player's on the ground half a metre ahead, a creature's at its feet. A quest item is refused
+inventory drop <item> [owner] - drops a held item, which falls to the ground: the player's half a metre ahead, a creature's at its feet. A quest item is refused
 
 > help inventory drop_active
 inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item

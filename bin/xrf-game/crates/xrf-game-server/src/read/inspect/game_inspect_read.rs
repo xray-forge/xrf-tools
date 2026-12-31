@@ -20,6 +20,7 @@ use crate::read::inspect::game_inspect_projectile::GameInspectProjectile;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 use crate::read::inspect::game_inspect_report::GameInspectReport;
+use crate::read::inspect::game_inspect_rigid_body::GameInspectRigidBody;
 use crate::read::inspect::game_inspect_stimulus::GameInspectStimulus;
 use crate::read::inspect::game_inspect_worn_item::GameInspectWornItem;
 
@@ -114,6 +115,7 @@ impl GameInspectRead {
       projectile: state
         .find_projectile(id, stepper.get_time())
         .map(|projectile| GameInspectProjectile::of(&projectile, objects)),
+      rigid_body: state.find_rigid_body(id).map(GameInspectRigidBody::of),
       place: inventory.get_place_name(id).map(String::from),
       inventory: inventory.find_inventory(objects, id).map(|_| GameInspectInventory {
         active_slot: inventory.get_active_slot_name(id).map(String::from),

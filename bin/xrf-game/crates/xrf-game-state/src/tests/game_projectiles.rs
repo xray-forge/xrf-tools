@@ -122,7 +122,7 @@ fn a_thrown_grenade_is_an_object_of_the_level_that_flies_from_the_eye_and_explod
     .cloned()
     .expect("a pose");
 
-  assert!(pose.is_projectile);
+  assert!(pose.is_moving);
   assert_eq!(
     pose.visual,
     state.world.objects.get_visuals().get(id).map(|it| Arc::clone(&it.name))

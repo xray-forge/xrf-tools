@@ -14,6 +14,7 @@ use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
 use crate::read::inspect::game_inspect_projectile::GameInspectProjectile;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
+use crate::read::inspect::game_inspect_rigid_body::GameInspectRigidBody;
 use crate::read::inspect::game_inspect_stimulus::GameInspectStimulus;
 use crate::read::inspect::game_inspect_worn_item::GameInspectWornItem;
 
@@ -58,6 +59,8 @@ pub struct GameInspectObject {
   pub(crate) weapon: Option<ObjectWeapon>,
   /// Flight of a projectile; `None` for an object that flies nowhere.
   pub(crate) projectile: Option<GameInspectProjectile>,
+  /// Fall of a loose item; `None` for an object at rest or held.
+  pub(crate) rigid_body: Option<GameInspectRigidBody>,
   /// Name of its slot in the holder's inventory, or of the pack; `None` when no owner holds it.
   pub(crate) place: Option<String>,
   /// Inventory of the object; `None` when it keeps none.
@@ -248,6 +251,14 @@ impl GameInspectObject {
       .projectile
       .as_ref()
       .map_or_else(Vec::new, GameInspectProjectile::describe)
+  }
+
+  /// Describes the fall of a loose item; empty for other objects.
+  pub fn describe_rigid_body(&self) -> Vec<String> {
+    self
+      .rigid_body
+      .as_ref()
+      .map_or_else(Vec::new, GameInspectRigidBody::describe)
   }
 
   /// Describes the effects on a creature, in the order first put on; empty when there are none.

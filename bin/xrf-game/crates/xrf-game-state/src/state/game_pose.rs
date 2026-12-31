@@ -5,7 +5,7 @@ use xrf_game_animation::CreatureMotion;
 use xrf_game_contract::CreatureType;
 use xrf_game_inventory::ItemAppearance;
 use xrf_game_loop::LoopBlend;
-use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
+use xrf_game_objects::{ObjectId, ObjectPlace, ObjectTeleports, TeleportKind};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_visual::ObjectLight;
 
@@ -36,8 +36,8 @@ pub struct GamePose {
   pub light: Option<Arc<ObjectLight>>,
   /// Type of a creature, which selects the body it animates; `None` for other objects.
   pub creature_type: Option<CreatureType>,
-  /// Whether it is a projectile, thrown or launched, and so moves without a motion of its own.
-  pub is_projectile: bool,
+  /// Whether it flies as a projectile or falls as a loose body, and so moves without a motion of its own.
+  pub is_moving: bool,
 }
 
 impl GamePose {
@@ -55,15 +55,22 @@ impl GamePose {
 
 impl LoopBlend for GamePose {
   /// Interpolates the position, and each direction angle by the shorter way round; the rest is taken from `next`. A
-  /// still object keeps exactly the same pose.
+  /// still object keeps exactly the same pose. One that tumbles turns as a whole, since its angles jump as it passes
+  /// the vertical.
   fn blend(&self, next: &Self, alpha: f32) -> Self {
     Self {
       position: self.position.lerp_monotonic(next.position, alpha),
-      direction: Vec3::new(
-        Self::blend_angle(self.direction.x, next.direction.x, alpha),
-        Self::blend_angle(self.direction.y, next.direction.y, alpha),
-        Self::blend_angle(self.direction.z, next.direction.z, alpha),
-      ),
+      direction: if (self.is_moving || next.is_moving) && self.direction != next.direction {
+        ObjectPlace::get_angles(
+          ObjectPlace::get_rotation(self.direction).slerp(ObjectPlace::get_rotation(next.direction), alpha),
+        )
+      } else {
+        Vec3::new(
+          Self::blend_angle(self.direction.x, next.direction.x, alpha),
+          Self::blend_angle(self.direction.y, next.direction.y, alpha),
+          Self::blend_angle(self.direction.z, next.direction.z, alpha),
+        )
+      },
       ..next.clone()
     }
   }

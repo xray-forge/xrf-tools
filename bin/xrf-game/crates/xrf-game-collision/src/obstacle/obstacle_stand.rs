@@ -1,10 +1,8 @@
 use std::sync::Arc;
 
-use xrf_game_objects::EntityName;
-use xrf_math::Vector3d;
-use xrf_math::glam::{Mat4, Quat, Vec3};
+use xrf_game_objects::{EntityName, ObjectPlace};
+use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::{ObstacleMotion, ObstaclePlace, ObstacleShape};
-use xrf_visual::VisualTransform;
 
 use crate::creature::creature_shapes::CreatureShapes;
 use crate::obstacle::obstacle_entry::ObstacleEntry;
@@ -89,18 +87,7 @@ impl ObstacleStand<'_> {
   /// Returns the place of the body: a prop turned by its spawn angles as its model is drawn, a creature upright.
   pub(crate) fn find_place(&self) -> ObstaclePlace {
     let rotation: Quat = match self {
-      Self::Prop {
-        position, direction, ..
-      } => {
-        let place: Mat4 = Mat4::from_cols_array(
-          &VisualTransform::of_spawn(&Vector3d::from(*position), &Vector3d::from(*direction))
-            .mirrored()
-            .to_matrix(),
-        );
-        let (_, rotation, _): (Vec3, Quat, Vec3) = place.to_scale_rotation_translation();
-
-        rotation.normalize()
-      }
+      Self::Prop { direction, .. } => ObjectPlace::get_rotation(*direction),
       Self::Creature { .. } => Quat::IDENTITY,
     };
 

@@ -43,6 +43,7 @@ impl GameSystem {
       Self::Think(ThinkSystem::Intent) => "intent",
       Self::Act(ActSystem::Interact) => "interact",
       Self::Act(ActSystem::Obstacles) => "obstacles",
+      Self::Act(ActSystem::RigidBodies) => "rigid bodies",
       Self::Act(ActSystem::Knockdowns) => "knockdowns",
       Self::Act(ActSystem::Movement) => "movement",
       Self::Act(ActSystem::Equip) => "equip",

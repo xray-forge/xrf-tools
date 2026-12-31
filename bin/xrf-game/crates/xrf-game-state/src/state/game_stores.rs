@@ -5,6 +5,7 @@ use xrf_game_attributes::CreatureAttributes;
 use xrf_game_ballistics::{Bullet, Explosion, Projectile};
 use xrf_game_behaviour::{AttackOrder, CreatureMemory, Stagger};
 use xrf_game_body::CreatureBodies;
+use xrf_game_collision::RigidBody;
 use xrf_game_contract::{CreatureIntent, CreatureRequests, ViewState};
 use xrf_game_death::Corpses;
 use xrf_game_effects::{ActiveEffects, EffectRequests};
@@ -45,6 +46,8 @@ pub struct GameStores {
   pub bullets: Vec<Bullet>,
   /// Flight of each object thrown or launched, until it ends.
   pub projectiles: Store<Projectile, Online>,
+  /// Motion of each loose item that falls. It goes offline with the item, and the fall goes on once it is back.
+  pub rigid_bodies: Store<RigidBody, Persistent>,
   /// Queued explosions in the order they were set off, each due at the next ballistics step.
   pub explosions: Vec<Explosion>,
   pub health: HealthStores,
@@ -215,6 +218,7 @@ impl GameStores {
       inventory: _,
       health: _,
       knockdowns: _,
+      rigid_bodies: _,
       animation: _,
       scripts: _,
       last_steps: _,
@@ -245,6 +249,7 @@ impl GameStores {
       // They still land after their shooter is gone, as in `CBulletManager`.
       bullets: _,
       projectiles,
+      rigid_bodies,
       explosions: _,
       health,
       attributes,
@@ -272,6 +277,7 @@ impl GameStores {
     stamina.forget(lifecycle);
     weapons.forget(lifecycle, tick);
     projectiles.forget(lifecycle);
+    rigid_bodies.forget(lifecycle);
     health.forget(lifecycle);
     attributes.forget(lifecycle);
     effect_requests.forget(lifecycle);

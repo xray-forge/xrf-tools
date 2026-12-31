@@ -1987,7 +1987,7 @@
       },
       {
         "name": "inventory drop",
-        "about": "drops a held item: the player's on the ground half a metre ahead, a creature's at its feet. A quest item is refused",
+        "about": "drops a held item, which falls to the ground: the player's half a metre ahead, a creature's at its feet. A quest item is refused",
         "availability": "development",
         "usage": "<item> [owner]",
         "input": {

@@ -136,6 +136,8 @@ update, perceive, publish. Systems pass results to each other only through the t
 - **Projectiles** fly in resolve, before explosions and bullets. Each is an object of its level, always online there and
   released with it, so it has an id, is drawn and is saved. Nobody takes one, stands on it or is stopped by it. A blast
   finds those that it may set off among its targets.
+- **Loose items** fall in act, between the obstacles and the falls of creatures. An item starts to fall when a transfer
+  leaves it with no holder, whoever dropped it, so a script's drop falls too.
 - **Staggers** step after knockback. A fallen or staggering creature does not move, shoot or use.
 - **Memories** (`GameStores::memories`) belong to `xrf-game-behaviour`. Perceive passes it the tick's hits, sounds and
   deaths, after the script update and the world's rules, before publish clears the channels.

@@ -16,7 +16,7 @@ pub struct ObstacleEntry {
   /// Spawn angles of a prop's record; zero for a creature.
   pub direction: Vec3,
   pub obstacle: Option<ObstacleId>,
-  /// Shape of the body, for ragdolls that fall against it outside the world it stands in.
+  /// Shape of the body, for what falls against it outside the world it stands in.
   pub(crate) shape: Option<ObstacleShape>,
   /// Number of the last sync that found the object standing; an older entry is removed.
   pub(crate) swept: u64,

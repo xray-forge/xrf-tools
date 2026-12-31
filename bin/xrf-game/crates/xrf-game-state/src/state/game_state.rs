@@ -525,6 +525,7 @@ impl LoopState for GameState {
     GameSystem::Think(ThinkSystem::Intent),
     GameSystem::Act(ActSystem::Interact),
     GameSystem::Act(ActSystem::Obstacles),
+    GameSystem::Act(ActSystem::RigidBodies),
     GameSystem::Act(ActSystem::Knockdowns),
     GameSystem::Act(ActSystem::Movement),
     GameSystem::Act(ActSystem::Equip),
@@ -704,6 +705,8 @@ impl LoopState for GameState {
     transfers.extend_from_slice(lifecycle.get_transfers());
     life_changes.extend_from_slice(lifecycle.get_life_changes());
     time.apply_deferred(&lifecycle);
+
+    self.drop_items(&lifecycle);
   }
 
   /// Returns whether A-Life has updated the played level and so brought the objects near the arrival online. This is
@@ -780,7 +783,7 @@ impl LoopState for GameState {
             },
             light: self.find_light(record),
             creature_type: self.find_creature_type(id),
-            is_projectile: self.world.stores.projectiles.contains(id),
+            is_moving: self.world.stores.projectiles.contains(id) || self.world.stores.rigid_bodies.contains(id),
           })
         })
         .collect(),

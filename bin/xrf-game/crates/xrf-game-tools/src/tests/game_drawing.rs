@@ -79,7 +79,7 @@ fn frame() -> LoopFrame<GameFrame> {
     appearance: None,
     light: None,
     creature_type: None,
-    is_projectile: false,
+    is_moving: false,
   };
 
   LoopFrame {

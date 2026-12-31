@@ -8,6 +8,7 @@ use xrf_renderer_contract::{RenderOverlay, RenderOverlaySegment};
 
 use crate::draw::game_draw_colors::GameDrawColors;
 use crate::draw::game_draw_overlays::GameDrawOverlays;
+use crate::read::draw::game_draw_body::GameDrawBody;
 use crate::read::draw::game_draw_squad::GameDrawSquad;
 use crate::read::draw::game_draw_switch::GameDrawSwitch;
 
@@ -166,6 +167,22 @@ fn projectile(id: u32, x: f32, stage: GameProjectileStage) -> GameProjectile {
     burn_left: None,
     detonation_power: None,
   }
+}
+
+#[test]
+fn draws_a_falling_item_with_a_line_to_where_it_falls() {
+  let overlays: Vec<RenderOverlay> = GameDrawOverlays::draw_bodies(&[GameDrawBody {
+    position: Vec3::new(5.0, 3.0, 2.0),
+    velocity: Vec3::NEG_Y * 4.0,
+  }]);
+
+  let RenderOverlay::Lines { segments, .. } = &overlays[0] else {
+    panic!("lines first: {overlays:?}");
+  };
+
+  assert_eq!(segments[0].ends, [[5.0, 3.0, -2.0], [5.0, 2.0, -2.0]]);
+  assert_eq!(overlays.len(), 2, "and a disc");
+  assert!(GameDrawOverlays::draw_bodies(&[]).is_empty());
 }
 
 #[test]

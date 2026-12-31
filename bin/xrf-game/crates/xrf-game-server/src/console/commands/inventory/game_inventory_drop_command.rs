@@ -23,8 +23,8 @@ pub(crate) struct GameInventoryDropCommand;
 impl CommandDeclaration for GameInventoryDropCommand {
   const NAME: &'static str = "drop";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
-  const ABOUT: &'static str = "drops a held item: the player's on the ground half a metre ahead, a creature's at its \
-    feet. A quest item is refused";
+  const ABOUT: &'static str = "drops a held item, which falls to the ground: the player's half a metre ahead, a \
+    creature's at its feet. A quest item is refused";
 
   type Availability = Development;
   type Arguments = GameInventoryDropArguments;

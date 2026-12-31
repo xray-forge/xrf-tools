@@ -1,8 +1,8 @@
 # xrf-game-collision
 
 Makes online props and living creatures solid obstacles in the level's physics, so the player stops at boxes, items and
-stalkers. Obstacles are synced from the object registry before anything moves each step, so a loaded game collides as
-the saved one did, although saves hold no physics bodies.
+stalkers, and lets dropped items fall. Obstacles are synced from the object registry before anything moves each step, so
+a loaded game collides as the saved one did, although saves hold no physics bodies.
 
 ## What stands as an obstacle
 
@@ -11,8 +11,9 @@ the saved one did, although saves hold no physics bodies.
 | Living creature                                                    | A kinematic capsule where its record stands.               |
 | Item or solid object that nothing holds                            | A static body in its visual's shell, turned by its angles. |
 | The player, the dead, those off their feet, and held items         | Nothing.                                                   |
+| Items that fall and projectiles in flight                          | Nothing.                                                   |
 | Zones and restrictors                                              | Nothing.                                                   |
-| An object whose visual gives no shell, or an item made during play | Nothing.                                                   |
+| An object whose visual gives no shell                              | Nothing.                                                   |
 
 A solid object is one whose entity is in `ObstaclesContext::solids`, which the caller fills from the `is_solid` of the
 entity definitions. The X-Ray import sets it for the classes that hold a physics shell there: physics, breakable and
@@ -30,6 +31,23 @@ gives them no shell.
 
 `ShellParts` builds a prop's shell as X-Ray does: the bone shapes of a boned visual in its bind pose, without bones
 that ignore physics, or else the visual's bounding box, never thinner than 1 cm.
+
+## Falling items
+
+A dropped item falls as a rigid body in its visual's shell: it bounces, tips over and comes to rest on the level, on
+props or on other items. `RigidBodies` moves it, and `RigidBody` is its motion, saved with the game.
+
+- `RigidBodies::drop` starts a fall with the speed and spin of its `RigidBodyToss`. An item that would start in a wall
+  or a solid prop is pulled back to who dropped it, and turned if it must be. One that would start inside another item
+  starts above it. One without room or without a shell is laid on the ground at once.
+- `RigidBodies::step` moves everything that falls, after `Obstacles::sync`. Falling items push each other apart, and
+  one that hits an item at rest sets it and what touches it moving. Props do not move. Creatures are passed through, so
+  nothing sticks to who dropped it.
+- An item is still once it has stayed within 1.5 cm for half a second, or has spent 5 s on the ground. It rests when it
+  and all that touch it are still. It then loses its `RigidBody` and stands as an obstacle where it lies.
+- `RigidBodies::wake_touching` lets a pile fall when an item of it is taken.
+- An item that falls out of the level is put back where its owner stood, and a warning tells where that happened.
+- An item keeps falling only while online. It goes on once it is back.
 
 ## Creature bodies
 
@@ -59,8 +77,8 @@ crash_damage_type = impact
 
 ## Limits
 
-- Nothing pushes an obstacle, and the player slides along it. Obstacles sleep, so standing ones cost the physics step
-  nothing.
+- Only a falling item moves an obstacle, and only another item. A blast does not, and the player slides along it.
+- Obstacles sleep, so standing ones cost the physics step nothing.
 - Bullets and sight tests pass through obstacles, because level rays only meet level faces.
 - A boned prop stands in its bind pose.
 - The crate depends on the object registry, the physics world, the definition loader and the visual readers, never on

@@ -23,10 +23,7 @@ use crate::tests::fixtures::{
   STATUE, TestInventory, WRIST_SLOT, actor, create, inventory, item, refer, slot, slot_place, stalker,
 };
 
-const BLIND: FixtureWorld = FixtureWorld {
-  eye: None,
-  ground: None,
-};
+const BLIND: FixtureWorld = FixtureWorld { eye: None };
 
 /// An owner and the inventories of a game where the backpack is a bag: a pouch of one place for bread or a flask, and
 /// room for 2 kg. The outfit has a slot for a plate, which the helmet fits.
@@ -422,7 +419,6 @@ fn a_bag_is_searched_where_it_lies_and_in_whatever_may_be_searched() {
 
   let seeing: FixtureWorld = FixtureWorld {
     eye: Some((game.owner, Vec3::ZERO, Vec3::Z)),
-    ground: None,
   };
 
   assert_eq!(game.check(boxed, &seeing), Err(InventoryRefusal::OutOfReach));

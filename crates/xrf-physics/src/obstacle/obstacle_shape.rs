@@ -5,10 +5,12 @@ use oxijolt::{CompoundChild, Shape};
 use serde::ser::SerializeStruct;
 use serde::{Serialize, Serializer};
 use xrf_error::{XrfError, XrfResult};
-use xrf_math::glam::{Quat, Vec3};
+use xrf_math::glam::{Mat3, Quat, Vec3};
+use xrf_math::{Aabb, Vector3d};
 
 use crate::jolt::jolt_vectors::JoltVectors;
 use crate::obstacle::obstacle_part::ObstaclePart;
+use crate::obstacle::obstacle_place::ObstaclePlace;
 
 /// Solid form of an obstacle, its parts joined into one engine shape that every obstacle of the form shares. It belongs
 /// to no world, so it can be cached with other data read from game files.
@@ -70,6 +72,32 @@ impl ObstacleShape {
   /// Returns a bound on the distance from the origin of its own space to any point of the form, in metres.
   pub fn get_reach(&self) -> f32 {
     self.reach
+  }
+
+  /// Returns the box around the form in its own space, as its centre and half its size.
+  pub fn get_box(&self) -> (Vec3, Vec3) {
+    let (min, max) = self.shape.local_bounds();
+    let (min, max): (Vec3, Vec3) = (JoltVectors::read_vector(min), JoltVectors::read_vector(max));
+
+    // The engine gives a compound's bounds relative to its centre of mass.
+    (
+      JoltVectors::read_vector(self.shape.center_of_mass()) + (min + max) * 0.5,
+      (max - min) * 0.5,
+    )
+  }
+
+  /// Returns the box around the form at `place`, along the axes of the world: no smaller than the form, and larger for
+  /// one that is turned.
+  pub fn find_bounds(&self, place: ObstaclePlace) -> Aabb {
+    let (center, half): (Vec3, Vec3) = self.get_box();
+    let center: Vec3 = place.position + place.rotation * center;
+    let axes: Mat3 = Mat3::from_quat(place.rotation);
+    let reach: Vec3 = axes.x_axis.abs() * half.x + axes.y_axis.abs() * half.y + axes.z_axis.abs() * half.z;
+
+    Aabb {
+      min: Vector3d::from(center - reach),
+      max: Vector3d::from(center + reach),
+    }
   }
 
   pub(crate) fn get_shape(&self) -> &Shape {

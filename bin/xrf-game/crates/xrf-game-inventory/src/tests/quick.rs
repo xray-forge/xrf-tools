@@ -9,10 +9,7 @@ use crate::item::item_use_ask::ItemUseAsk;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{self, FLASK, RIFLE, TestInventory, actor, inventory, item};
 
-const WORLD: FixtureWorld = FixtureWorld {
-  eye: None,
-  ground: None,
-};
+const WORLD: FixtureWorld = FixtureWorld { eye: None };
 
 fn holding_two_flasks() -> (ObjectRegistry, TestInventory, ObjectId, [ObjectId; 2]) {
   let mut registry: ObjectRegistry = ObjectRegistry::default();

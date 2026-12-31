@@ -34,6 +34,7 @@ mod game_placements;
 mod game_projectiles;
 mod game_quests;
 mod game_read_ahead;
+mod game_rigid_bodies;
 mod game_saved;
 mod game_scripts;
 mod game_stamina;

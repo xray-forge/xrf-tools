@@ -30,7 +30,7 @@ pub struct PhysicsWorld {
   world: oxijolt::PhysicsWorld,
   /// Body of the level's solid faces.
   solid: Option<BodyId>,
-  /// Shape of the solid faces, also placed in the worlds that ragdolls fall in.
+  /// Shape of the solid faces, also placed in the worlds that bodies fall in.
   pub(crate) solid_shape: Option<Arc<Shape>>,
   /// Body of the level's passable faces, seen only by rays and the passable-material query.
   passable: Option<BodyId>,

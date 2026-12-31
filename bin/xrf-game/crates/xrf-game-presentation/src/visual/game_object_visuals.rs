@@ -38,7 +38,7 @@ impl GameObjectVisuals {
 
     Some(Self::get_free_stand(
       pose.creature_type,
-      Self::is_posed(pose) || pose.is_projectile,
+      Self::is_posed(pose) || pose.is_moving,
     ))
   }
 

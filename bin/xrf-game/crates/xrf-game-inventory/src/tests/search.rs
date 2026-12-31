@@ -21,10 +21,7 @@ use crate::tests::fixtures::{
   create, inventory, item, slot, slot_place, stalker,
 };
 
-const BLIND: FixtureWorld = FixtureWorld {
-  eye: None,
-  ground: None,
-};
+const BLIND: FixtureWorld = FixtureWorld { eye: None };
 
 fn owner(registry: &mut ObjectRegistry) -> ObjectId {
   let owner: ObjectId = actor(registry);
@@ -307,7 +304,6 @@ fn an_owner_with_an_eye_searches_only_within_reach() {
   let holder: ObjectId = inventory_box(&mut registry, ObjectBox::default());
   let world: FixtureWorld = FixtureWorld {
     eye: Some((living, Vec3::ZERO, Vec3::Z)),
-    ground: None,
   };
   let mut stand = |distance: f32| {
     let place: ObjectPlace = ObjectPlace {
@@ -601,7 +597,6 @@ fn take_all_is_refused_for_a_holder_out_of_reach_closed_or_gone() {
   let held: Vec<ObjectId> = fill(&mut registry, holder, &[BREAD]);
   let world: FixtureWorld = FixtureWorld {
     eye: Some((living, Vec3::ZERO, Vec3::Z)),
-    ground: None,
   };
   let mut take_all = |registry: &mut ObjectRegistry, holder: u64| {
     inventory.edit().apply(

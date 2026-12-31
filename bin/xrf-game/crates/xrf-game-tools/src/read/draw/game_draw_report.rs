@@ -10,6 +10,7 @@ use xrf_game_volumes::LevelVolume;
 use xrf_math::glam::Vec3;
 use xrf_navigation_mesh::NavigationMesh;
 
+use crate::read::draw::game_draw_body::GameDrawBody;
 use crate::read::draw::game_draw_squad::GameDrawSquad;
 use crate::read::draw::game_draw_switch::GameDrawSwitch;
 
@@ -35,6 +36,8 @@ pub(crate) struct GameDrawReport {
   pub(crate) paths: Vec<GameCreaturePath>,
   /// Creatures off their feet or worn down by hits, nearest to the player first.
   pub(crate) falls: Vec<GameCreatureFall>,
+  /// Loose items that fall, in id order.
+  pub(crate) bodies: Vec<GameDrawBody>,
   /// Projectiles in flight, in id order.
   pub(crate) projectiles: Vec<GameProjectile>,
   /// Navigation mesh of the shown level, shared because it never changes on a level.

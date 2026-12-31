@@ -15,10 +15,7 @@ use crate::tests::fixtures::{
   create, inventory, item, slot_place, stalker,
 };
 
-const WORLD: FixtureWorld = FixtureWorld {
-  eye: None,
-  ground: None,
-};
+const WORLD: FixtureWorld = FixtureWorld { eye: None };
 
 /// An owner that wears a backpack holding ammo, bread and a helmet.
 struct Pack {

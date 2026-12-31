@@ -20,7 +20,7 @@ pub(crate) enum GameDrawKind {
   Ladders,
   /// Paths of creatures sent somewhere, coloured by progress.
   Paths,
-  /// Bodies of creatures off their feet, coloured by state.
+  /// Bodies of creatures off their feet, coloured by state, and loose items that fall.
   Falls,
   /// Projectiles in flight, coloured by stage.
   Projectiles,
@@ -69,7 +69,7 @@ impl GameDrawKind {
       Self::Volumes => "Volumes",
       Self::Ladders => "Ladders",
       Self::Paths => "Creature paths",
-      Self::Falls => "Creature falls",
+      Self::Falls => "Falls",
       Self::Projectiles => "Projectiles",
       Self::Navigation => "Navigation mesh",
     }

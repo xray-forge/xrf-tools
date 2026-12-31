@@ -25,6 +25,8 @@ pub struct DevtoolsInspector {
   pub hits: Vec<String>,
   /// Flight of a projectile: its speed, its owner and what ends it; empty for other objects.
   pub projectile: Vec<String>,
+  /// Fall of a loose item: how fast it moves and turns; empty for other objects.
+  pub fall: Vec<String>,
   /// Effects on a creature, each with its cause, time left and modifiers; empty when there are none.
   pub effects: Vec<String>,
   /// Items a creature wears, each with what it changes; empty when it wears none.
