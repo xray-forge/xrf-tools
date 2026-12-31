@@ -25,10 +25,10 @@ length with Blender's default rate, and pass. Take the old file back and start a
 
 ## Import from X-Ray
 
-`import-xray` writes a tree of its own: a model at `meshes/<path>.glb` and its textures under `textures/`. It takes one
-OGF or OMF, or a directory of them, all from one game data tree. Textures, the motion banks that a model plays and the
-skeletons that motions move are looked for in that tree, then in each `--root`. A motion bank of over 100 motions
-becomes a directory of files.
+`import-xray` writes a tree of its own: a model at `meshes/<path>.glb`, what is said of it at
+`definitions/models/<path>.ltx`, and its textures under `textures/`. It takes one OGF or OMF, or a directory of them,
+all from one game data tree. Textures, the motion banks that a model plays and the skeletons that motions move are
+looked for in that tree, then in each `--root`. A motion bank of over 100 motions becomes a directory of files.
 
 `--format` chooses the form, and every other command takes both:
 
@@ -38,12 +38,15 @@ becomes a directory of files.
 
 This page writes `.glb` for either.
 
-Beside each `.glb` stands an `.ltx` of the same name: a model's rig and clip sets, or how each clip of a bank plays. The
-rig that several models of one run share is in the file of the first by path, so a model imported alone has its own. A
-model's user data goes to `<name>.user_data.ini`, in UTF-8.
+The `.ltx` names a model's file, rig and clip sets, or tells how each clip of a bank plays. A rig has a file of its own
+beside it, `<name>.rig.ltx`. The models of one run that share a rig name that of the first by path, and a model imported
+alone has its own. A model's user data goes to `<name>.user_data.ini` there, in UTF-8. The game finds a definition by
+its header, so these files may be renamed, moved about under `definitions/models` and joined. A forced import writes
+them at their first places again, so delete the moved ones before it.
 
 Definitions are named by the path, in lowercase letters, digits, `_` and `-`. Of two files whose names come out equal,
-such as `gun 1.ogf` and `gun_1.ogf`, the second is reported and left out.
+such as `gun 1.ogf` and `gun_1.ogf`, the second is reported and left out. So is a `gun.rig.ogf` beside `gun.ogf`, whose
+definitions would take the file of the other's rig.
 
 Of models that differ in materials alone, only the first by path gets a glTF file. The others are variants: their `.ltx`
 names that file and the materials to draw instead, and has a rig, clips and user data as any model's.
@@ -60,7 +63,8 @@ variant a shape of its own, export the edited model to a file of its own, and na
 A model whose own glTF file is at the destination already gets it again in a forced run and is no variant, since models
 outside the run may use that file. Import into an empty directory to have files shared anew. A forced import of some
 models alone replaces their files, or removes them when it writes the other form. It warns of each model outside the run
-that takes one.
+that takes one. It also names every definition that was in an `.ltx` it replaced or removed and that it did not write
+again, such as one that you joined into it.
 
 Sources that sit in no tree go under `meshes/` as they lie below the input. One that cannot be imported is reported and
 the others are still written.
@@ -70,12 +74,9 @@ left out.
 
 Unforced, the run writes nothing when a model, a file of clips or a text of theirs is already there, or a texture that
 differs from the one to copy. With `--force` it replaces them. It also removes a model's files in the other form, the
-files, each with its `.ltx`, that an earlier import wrote for a bank that is now split otherwise, and the user data of a
-model that has none now. A bank's file that an editor saved since is not removed, nor is its `.ltx`. A forced run does
-not look for other edits, of a model, an `.ltx` or user data, so commit them first.
-
-X-Ray keeps a list of partitions in `<model>.ltx`, where the definitions go. The run stops rather than replace one, even
-forced, so write to a directory apart from the game's.
+files, each with its `.ltx`, that an earlier import wrote for a bank that is now split otherwise, and the rig or user
+data of a model that has none now. A bank's file that an editor saved since is not removed, nor is its `.ltx`. A forced
+run does not look for other edits, of a model, an `.ltx` or user data, so commit them first.
 
 [xrf-model-xray-import](../../../../crates/xrf-model-xray-import/README.md) converts models and motions. This
 crate owns the arguments, the sweep, what it writes and the report.
@@ -83,11 +84,13 @@ crate owns the arguments, the sweep, what it writes and the report.
 ## Check after an edit
 
 `verify` takes one `.glb` or `.ltx`, or a directory of them, all from one game data tree. It reads every definition of
-the tree and of each `--root`, so that names resolve, and reports what is wrong with the input alone. A fault that is
-only in a `--root` is not reported. A definition file is an `.ltx` beside a `.glb`, or one with a header of the kind
-`model`, `rig` or `clip_set`. As in the game, a file of the tree hides one of its path in a `--root`, and a mod may patch
-a model of the game but not declare it anew. Each glTF file is checked with its own materials, also when variants alone
-draw it.
+the tree and of each `--root`, so that names resolve, and reports what is wrong with the input alone: its files, and the
+definitions of a `.glb` of it and of the rig of such a model, wherever they are in the tree. An `.ltx` of the tree that
+does not parse is reported for any input, since it may hold one of those. A fault that is only in a `--root` is not
+reported. A definition file is an `.ltx` under `definitions/models`, or one elsewhere with a header of
+the kind `model`, `rig` or `clip_set`. As in the game, a file of the tree hides one of its path in a `--root`, and a mod
+may patch a model of the game but not declare it anew. Each glTF file is checked with its own materials, also when
+variants alone draw it.
 
 A failure is what the game cannot use. It draws a box for a model that it refuses, and `model.refused` tells why in the
 game's own words, since both read the file by
@@ -112,13 +115,13 @@ A warning is a likely mistake:
 | Rule                      | What is wrong                                                                                   |
 | ------------------------- | ----------------------------------------------------------------------------------------------- |
 | `model.undescribed`       | No definition names the file                                                                    |
-| `model.unread-definition` | A definition file is not under `meshes`, where the game reads them                              |
+| `model.unread-definition` | A definition file is not under `definitions/models`, where the game reads them                  |
 | `model.missing-texture`   | The texture of a material is not in the tree or a root                                          |
 | `model.embedded-image`    | An export put pictures into the file or beside it, which `link-textures` replaces               |
 | `model.late-clip`         | A clip has no key at its start                                                                  |
 | `model.clip-target`       | A clip moves what is no bone                                                                    |
 | `model.missing-clip-set`  | A model plays a clip set that nothing declares                                                  |
-| `model.unchecked-names`   | A definition of another file does not read, so the names between definitions were not looked up |
+| `model.unchecked-names`   | A definition file of a `--root` does not parse, so names between definitions were not looked up |
 
 `model.definition` carries the issues that the schemas of
 [xrf-model-definition](../../../../crates/xrf-model-definition/README.md) find, each with its own severity.

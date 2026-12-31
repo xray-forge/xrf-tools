@@ -15,6 +15,8 @@ pub(crate) struct ModelImportReport {
   pub(crate) variants: usize,
   /// Files of the written models that were replaced or removed, and the models that take them and were not imported.
   pub(crate) outdated_variants: BTreeMap<String, Vec<String>>,
+  /// Definitions in replaced or removed files of the written models that nothing wrote anew, as `rig.actors.guard`.
+  pub(crate) dropped_definitions: Vec<String>,
   /// Textures the written models name, whether copied now or already in place.
   pub(crate) textures: usize,
   pub(crate) vertices: usize,

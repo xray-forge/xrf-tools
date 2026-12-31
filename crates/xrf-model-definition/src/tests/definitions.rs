@@ -22,17 +22,17 @@ fn layer(path: &str, text: &str) -> DefinitionLayer {
 }
 
 #[test]
-fn reads_the_definitions_beside_models_and_no_file_of_x_ray_or_of_another_directory() {
+fn reads_the_files_of_its_directory_at_any_depth_and_no_others() {
   let mut issues: DefinitionIssues = DefinitionIssues::default();
   let root: PathBuf = GeneratedTree::fill(
     "model_definitions/layer",
     &[
-      ("meshes/actors/guard.LTX", GUARD),
-      ("meshes/actors/patch.ltx", "\u{feff}  ![model.actors.guard]\n"),
+      ("definitions/models/actors/guard.LTX", GUARD),
+      ("definitions/models/patch.ltx", "![model.actors.guard]\n"),
+      ("definitions/models/actors/medic.user_data.ini", "[model.actors.user]\n"),
+      ("definitions/guard.ltx", GUARD),
       // X-Ray keeps the partitions of a model beside it.
       ("meshes/actors/arm.ltx", "[part_0]\nbip01 =\npartition_name = default\n"),
-      ("meshes/actors/medic.user_data.ini", "[model.actors.user]\n"),
-      ("configs/guard.ltx", GUARD),
     ],
   )
   .expect("the tree is written");
@@ -48,7 +48,13 @@ fn reads_the_definitions_beside_models_and_no_file_of_x_ray_or_of_another_direct
     .map(|file| file.path)
     .collect();
 
-  assert_eq!(paths, ["meshes\\actors\\guard.ltx", "meshes\\actors\\patch.ltx"]);
+  assert_eq!(
+    paths,
+    [
+      "definitions\\models\\actors\\guard.ltx",
+      "definitions\\models\\patch.ltx"
+    ]
+  );
   assert!(issues.is_empty(), "{issues:?}");
 }
 
@@ -56,7 +62,10 @@ fn reads_the_definitions_beside_models_and_no_file_of_x_ray_or_of_another_direct
 fn reports_a_file_that_cannot_be_read_and_reads_the_others() {
   let root: PathBuf = GeneratedTree::fill(
     "model_definitions/lost",
-    &[("meshes/a.ltx", GUARD), ("meshes/b.ltx", "[model.b]\n")],
+    &[
+      ("definitions/models/a.ltx", GUARD),
+      ("definitions/models/b.ltx", "[model.b]\n"),
+    ],
   )
   .expect("the tree is written");
   let mut vfs: XrayVfs = XrayVfs::new();
@@ -64,25 +73,30 @@ fn reports_a_file_that_cannot_be_read_and_reads_the_others() {
 
   vfs.mount_directory("", &root).expect("the tree mounts");
   // The mounted tree still lists it.
-  xrf_fs::remove_file(root.join("meshes/b.ltx")).expect("the file is removed");
+  xrf_fs::remove_file(root.join("definitions/models/b.ltx")).expect("the file is removed");
 
   let search: XraySearch = XraySearch::new(vfs).with_search_path("root", XrayLookupScope::all());
   let layer: DefinitionLayer = ModelDefinitions::read_layer(&search, &mut issues).expect("the directory is searched");
 
   assert_eq!(layer.files.len(), 1);
   assert_eq!(issues.count_failures(), 1, "{issues:?}");
-  assert_eq!(issues.iter().next().map(|it| &*it.location.file), Some("meshes\\b.ltx"));
+  assert_eq!(
+    issues.iter().next().map(|it| &*it.location.file),
+    Some("definitions\\models\\b.ltx")
+  );
 }
 
 #[test]
 fn tells_what_a_model_is_drawn_from_by_the_place_it_would_have() {
   let mut issues: DefinitionIssues = DefinitionIssues::default();
   let mod_layer: DefinitionLayer = layer(
-    "meshes\\patch.ltx",
+    "definitions\\models\\patch.ltx",
     "![model.actors.guard]\nsource = meshes\\actors\\captain.glb\n",
   );
-  let definitions: ModelDefinitions =
-    ModelDefinitions::read(&[layer("meshes\\actors\\guard.ltx", GUARD), mod_layer], &mut issues);
+  let definitions: ModelDefinitions = ModelDefinitions::read(
+    &[layer("definitions\\models\\guard.ltx", GUARD), mod_layer],
+    &mut issues,
+  );
 
   assert!(issues.is_empty(), "{issues:?}");
   assert_eq!(
@@ -93,7 +107,7 @@ fn tells_what_a_model_is_drawn_from_by_the_place_it_would_have() {
         from: String::from("guard\\models.model"),
         to: String::from("medic\\models.model"),
       }],
-      definition: "meshes\\actors\\guard.ltx".into(),
+      definition: "definitions\\models\\guard.ltx".into(),
     })
   );
   assert_eq!(

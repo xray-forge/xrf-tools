@@ -17,6 +17,7 @@ use crate::verify::check::material_check::MaterialCheck;
 use crate::verify::check::refusal_check::RefusalCheck;
 use crate::verify::check::remap_check::RemapCheck;
 use crate::verify::check::skeleton_check::SkeletonCheck;
+use crate::verify::definition_scope::DefinitionScope;
 use crate::verify::model_definitions::ModelDefinitions;
 use crate::verify::model_rule::ModelRule;
 
@@ -49,46 +50,29 @@ impl ModelVerification {
       .par_iter()
       .map(|it| Self::check_file(it, &definitions, &search))
       .collect();
-    // Definitions of one file are beside it, and those of a directory anywhere below it.
-    let scope: String = tree.scope.to_lowercase();
-    let stem: Option<&str> = tree
-      .is_file
-      .then(|| scope.rsplit_once('.').map_or(scope.as_str(), |(stem, _)| stem));
-    let is_wanted = |place: &str| {
-      let place: String = place.to_lowercase();
-
-      // Files of the further roots go by their whole path, and their faults are not the input's.
-      !Path::new(&place).is_absolute()
-        && match stem {
-          Some(stem) => place.rsplit_once('.').is_some_and(|(it, _)| it == stem),
-          None => Path::new(&place).starts_with(&scope),
-        }
-    };
+    let scope: DefinitionScope<'_> = DefinitionScope::new(&tree, &definitions);
     let mut verification: Self = Self {
       files: tree.files.len(),
-      models: definitions
-        .list_models()
-        .filter(|(_, it)| is_wanted(&it.get_location().file))
-        .count(),
+      models: definitions.count_models(&scope),
       clips: checked.iter().map(|it| it.clips).sum(),
       findings: checked.into_iter().flat_map(|it| it.findings).collect(),
       duration: Duration::ZERO,
     };
 
-    if tree.files.is_empty() && !definitions.has_file(is_wanted) {
+    if tree.files.is_empty() && !definitions.has_file(&scope) {
       return Err(ModelTree::new_missing_error(source));
     }
 
     verification
       .findings
-      .extend(definitions.list_issues(is_wanted).map(ModelRule::report_issue));
-    definitions.check_places(is_wanted, &mut verification.findings);
-    definitions.check_names(&search, is_wanted, &mut verification.findings);
+      .extend(definitions.list_issues(&scope).map(ModelRule::report_issue));
+    definitions.check_places(&scope, &mut verification.findings);
+    definitions.check_names(&search, &scope, &mut verification.findings);
     RemapCheck {
       search: &search,
       files: &tree.files,
     }
-    .check(&definitions, is_wanted, &mut verification.findings);
+    .check(&definitions, &scope, &mut verification.findings);
     verification.duration = started.elapsed();
 
     Ok(verification)

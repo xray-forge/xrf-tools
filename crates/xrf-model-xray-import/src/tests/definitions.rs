@@ -74,18 +74,23 @@ fn writes_definitions_that_the_schemas_accept_together() -> XrfResult {
   let bank: Vec<u8> = BankFixture::new(&["walk fwd", "$editor"]).render()?;
   let clips: Vec<ImportedClips> = XrayMotionImport::new(&search, GltfFormat::Binary)
     .import(bank, &XrayLogicalPath::new("meshes\\walk_animation.omf")?)?;
+  let rigs: [String; 2] = [&model, &door].map(|it| it.format_rig().expect("the model has bones"));
   let model: String = model.format_definitions("walker");
   let door: String = door.format_definitions("door");
   let clips: String = clips[0].format_definitions();
 
-  assert_eq!(check(&[&model, &door, &clips]), Vec::<String>::new());
+  assert_eq!(
+    check(&[&model, &door, &clips, &rigs[0], &rigs[1]]),
+    Vec::<String>::new()
+  );
   assert!(
     model.starts_with("[model.walker]\nsource = meshes\\walker.glb\nrig = walker\nclip_sets = [walk_animation]\n"),
     "{model}"
   );
   assert!(
-    model.contains("\n[rig.walker.masks]\nlegs = [bip01_bone_00, bip01_bone_02]\ntorso = [bip01_bone_01]\n"),
-    "{model}"
+    rigs[0].starts_with("[rig.walker.masks]\nlegs = [bip01_bone_00, bip01_bone_02]\ntorso = [bip01_bone_01]\n"),
+    "{}",
+    rigs[0]
   );
   assert!(
     door.contains("clip_sets = [door]\n") && door.contains("\n[clip_set.door]\n"),
@@ -203,11 +208,12 @@ fn takes_the_clips_of_a_shared_file_from_it_too() -> XrfResult {
   assert!(!sources.share(&mut first));
   assert!(sources.share(&mut second));
 
-  let text: String = second.format_definitions(&second.name);
+  let rig: String = first.format_rig().expect("the model has bones");
+  let text: String = second.format_definitions(&first.name);
 
   assert_eq!(text.matches("source = meshes\\a\\door.glb\n").count(), 2, "{text}");
   assert_eq!(
-    check(&[&first.format_definitions(&first.name), &text]),
+    check(&[&first.format_definitions(&first.name), &rig, &text]),
     Vec::<String>::new()
   );
 
@@ -245,7 +251,7 @@ fn shares_the_file_of_a_model_with_those_that_differ_in_materials_alone() -> Xrf
   assert_eq!(share(render(["a", "b"])?, "kept")?, None);
   assert_eq!(
     share(render(["a", "a"])?, "twin")?.as_deref(),
-    Some("source = meshes\\one.glb|rig = twin|")
+    Some("source = meshes\\one.glb|rig = twin")
   );
   assert_eq!(
     share(render(["b", "a"])?, "swap")?.as_deref(),

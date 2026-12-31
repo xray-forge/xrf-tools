@@ -8,6 +8,7 @@ use xrf_game_xray_definition_import::XraySectionCheck;
 use xrf_ltx::{LtxResolution, SYSTEM_LTX_LOGICAL_PATH};
 use xrf_ltx_inspect::{LtxRootReader, LtxSourceLocation};
 use xrf_ltx_project::LtxProject;
+use xrf_model_definition::ModelDefinitions;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 use xrf_sound_definition::SoundDefinitions;
 use xrf_vfs::XrayLogicalPath;
@@ -54,13 +55,14 @@ impl GameConfigsValidator {
       Err(error @ (XrfError::Syntax { .. } | XrfError::Invalid { .. } | XrfError::NotFound { .. })) => {
         let definitions: GameDefinitionFiles<GameDefinitions> = GameDefinitionFiles::read(files, None)?;
         let sounds: GameDefinitionFiles<SoundDefinitions> = GameDefinitionFiles::read_sounds(files)?;
+        let models: GameDefinitionFiles<ModelDefinitions> = GameDefinitionFiles::read_models(files)?;
         let levels: GameDefinitionFiles<BTreeMap<String, LevelContents>> =
           GameDefinitionFiles::read_levels(files, &definitions.definitions)?;
         let refusal: Finding = Finding::failure(Self::create_rule(Self::RESOLVE_CHECK)?, None, error.to_string());
 
         return Ok(Report::new(vec![
           Self::judge(Self::RESOLVE_CHECK, started.elapsed(), vec![refusal])?,
-          Self::report_definitions(files, &definitions, &sounds, &levels)?,
+          Self::report_definitions(files, &definitions, &sounds, &models, &levels)?,
           Self::report_world(files, &definitions.definitions, &levels.definitions, None)?,
         ]));
       }
@@ -70,6 +72,7 @@ impl GameConfigsValidator {
     let definitions: GameDefinitionFiles<GameDefinitions> =
       GameDefinitionFiles::read(files, Some(configs.get_system()))?;
     let sounds: GameDefinitionFiles<SoundDefinitions> = GameDefinitionFiles::read_sounds(files)?;
+    let models: GameDefinitionFiles<ModelDefinitions> = GameDefinitionFiles::read_models(files)?;
     let levels: GameDefinitionFiles<BTreeMap<String, LevelContents>> =
       GameDefinitionFiles::read_levels(files, &definitions.definitions)?;
     let mut checks: Vec<GameConfigCheck> = GameConfigCheck::run_all(
@@ -85,7 +88,13 @@ impl GameConfigsValidator {
     let mut reports: Vec<CheckReport> = vec![resolved];
 
     reports.extend(Self::report_checks(&configs, &checks)?);
-    reports.push(Self::report_definitions(files, &definitions, &sounds, &levels)?);
+    reports.push(Self::report_definitions(
+      files,
+      &definitions,
+      &sounds,
+      &models,
+      &levels,
+    )?);
     reports.push(Self::report_world(
       files,
       &definitions.definitions,
@@ -96,13 +105,14 @@ impl GameConfigsValidator {
     Ok(Report::new(reports))
   }
 
-  /// Reports the definition files, those of the sounds and of every level too, and the directories of levels that
-  /// nothing declares. They do not depend on the configs or the levels' graphs, so each reports its issues even when
-  /// another fails.
+  /// Reports the definition files, those of the sounds, the models and every level too, and the directories of levels
+  /// that nothing declares. They do not depend on the configs or the levels' graphs, so each reports its issues even
+  /// when another fails.
   fn report_definitions(
     files: &GameFileSystem,
     definitions: &GameDefinitionFiles<GameDefinitions>,
     sounds: &GameDefinitionFiles<SoundDefinitions>,
+    models: &GameDefinitionFiles<ModelDefinitions>,
     levels: &GameDefinitionFiles<BTreeMap<String, LevelContents>>,
   ) -> XrfResult<CheckReport> {
     let unread: Vec<String> = files.list_unread_levels(&definitions.definitions.levels)?;
@@ -111,6 +121,7 @@ impl GameConfigsValidator {
       .issues
       .iter()
       .chain(&sounds.issues)
+      .chain(&models.issues)
       .chain(&levels.issues)
       .map(|issue| {
         let create = match issue.severity {
@@ -127,7 +138,7 @@ impl GameConfigsValidator {
       )
       .collect();
 
-    let elapsed: Duration = definitions.elapsed + sounds.elapsed + levels.elapsed;
+    let elapsed: Duration = definitions.elapsed + sounds.elapsed + models.elapsed + levels.elapsed;
 
     Self::judge(Self::DEFINITIONS_CHECK, elapsed, findings)
   }

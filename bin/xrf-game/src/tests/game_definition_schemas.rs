@@ -223,8 +223,11 @@ fn the_files_read_back_as_the_schemas_of_every_kind() {
     }
   }
 
-  for (kind, schema) in GameDefinitions::list_kinds().get_schemas().list_kinds() {
-    expected.insert(kind, schema.clone());
+  for (name, schema) in GameDefinitions::list_kinds().get_schemas().iter() {
+    // The file beside a sound is no definition of a kind, nor a part of one.
+    if name != "sound_sidecar" {
+      expected.insert(name, schema.clone());
+    }
   }
 
   let LtxSchemaReading { schemas, issues } = reader.read();

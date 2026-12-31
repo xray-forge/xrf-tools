@@ -9316,6 +9316,429 @@
       ]
     },
     {
+      "name": "clip_set",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Clips of one glTF file and how they play. A field of the set holds for each of its clips that does not write its own.",
+          "fields": [
+            {
+              "name": "source",
+              "about": "Path of the glTF file with the clips from the root of the game data.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "prefix",
+              "about": "Start of the name of each clip in the glTF file, which is left out everywhere else.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "rate",
+              "about": "Rate the clips are keyed at. Every key of a moving bone falls on it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "keys a second",
+                "reference": null,
+                "words": []
+              },
+              "default": "30",
+              "required": false
+            },
+            {
+              "name": "loop",
+              "about": "Whether it starts again at its end. It holds its last pose otherwise.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "speed",
+              "about": "Times faster than it is keyed that it plays.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1",
+              "required": false
+            },
+            {
+              "name": "mask",
+              "about": "Mask of the rig that the clip moves. It moves the whole body without one.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "blend_in",
+              "about": "Time the clip takes to come in, whatever its speed.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "s",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "blend_out",
+              "about": "Time that what the clip replaces takes to go out, or the clip itself when it is a layer.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "s",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "idle",
+              "about": "Whether the feet stand still, so they stay in place while it blends with another such clip.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "synchronized",
+              "about": "Whether it goes on from the moment that the clip of another part of the body is at, when both are marked so.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "root_motion",
+              "about": "Whether the root bone moves the whole object.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "clips",
+              "about": "Clips that differ from their set, each by its name without the prefix. A clip that is not here plays as its set says.",
+              "shape": "map",
+              "part": "clips",
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "clips"
+          ],
+          "container": "map",
+          "about": "",
+          "fields": [
+            {
+              "name": "loop",
+              "about": "Whether it starts again at its end. It holds its last pose otherwise.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "speed",
+              "about": "Times faster than it is keyed that it plays.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "mask",
+              "about": "Mask of the rig that the clip moves. It moves the whole body without one.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "blend_in",
+              "about": "Time the clip takes to come in, whatever its speed.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "s",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "blend_out",
+              "about": "Time that what the clip replaces takes to go out, or the clip itself when it is a layer.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "s",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "idle",
+              "about": "Whether the feet stand still, so they stay in place while it blends with another such clip.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "synchronized",
+              "about": "Whether it goes on from the moment that the clip of another part of the body is at, when both are marked so.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "root_motion",
+              "about": "Whether the root bone moves the whole object.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "layer_bone",
+              "about": "Makes the clip a layer, which plays over another clip on this bone and those below it, whatever the mask is. It goes out as soon as it has come in, so it lasts as long as its two blends.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "layer_weight",
+              "about": "Weight of the layer over what is below it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1",
+              "required": false
+            },
+            {
+              "name": "marks",
+              "about": "What happens in the clip, and when.",
+              "shape": "records",
+              "part": "clips.name.marks",
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "clips.name.marks"
+          ],
+          "container": "list",
+          "about": "",
+          "fields": [
+            {
+              "name": "name",
+              "about": "What it marks, such as a foot on the ground. Several may have one name.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "from",
+              "about": "Start, as a fraction of the clip's length. A mark without a start and an end says that it never happens in the clip.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "to",
+              "about": "End, as a fraction of the clip's length.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
       "name": "creature",
       "parts": [
         {
@@ -14108,6 +14531,223 @@
       ]
     },
     {
+      "name": "model",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Model to draw: its glTF file, the rig of its skeleton and the clips it plays.",
+          "fields": [
+            {
+              "name": "source",
+              "about": "Path of its glTF file from the root of the game data. Several models may name one file.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "material_remaps",
+              "about": "Materials it draws in place of those in the file, so that one file serves models of several looks.",
+              "shape": "records",
+              "part": "material_remaps",
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "rig",
+              "about": "Rig of its skeleton. Models with the same bones may share one.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "rig",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "clip_sets",
+              "about": "Clip sets it plays. A name stands for that set and for every set whose name goes on from it after a dot. Of two clips with one name, that of the earlier set plays.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "distant_model",
+              "about": "Model drawn in its place from afar.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "model",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "provenance",
+              "about": "",
+              "shape": "part",
+              "part": "provenance",
+              "optional": false,
+              "default": null,
+              "required": true
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "material_remaps"
+          ],
+          "container": "list",
+          "about": "",
+          "fields": [
+            {
+              "name": "from",
+              "about": "Name of a material in the glTF file. Every part that has it is drawn anew.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "to",
+              "about": "Name of the material to draw, as `<texture>\\<shader>`.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "provenance"
+          ],
+          "container": "single",
+          "about": "Where the model comes from. Nothing in the game reads it.",
+          "fields": [
+            {
+              "name": "source",
+              "about": "File the model was made in.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "created_by",
+              "about": "Who made it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "created",
+              "about": "Day it was made on, as 2008-01-29.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "edited_by",
+              "about": "Who changed it last.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "edited",
+              "about": "Day it was last changed on.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
       "name": "new_game",
       "parts": [
         {
@@ -15403,6 +16043,379 @@
                 "words": []
               },
               "default": "0.0",
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
+      "name": "rig",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "What the bones of a skeleton are to physics, to bullets and to clips. Their shapes are in the glTF file.",
+          "fields": [
+            {
+              "name": "bones",
+              "about": "Each bone by its name in the glTF file.",
+              "shape": "map",
+              "part": "bones",
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "masks",
+              "about": "Parts of the body that a clip can move alone, each a list of bones.",
+              "shape": "named_values",
+              "value": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "bones"
+          ],
+          "container": "map",
+          "about": "",
+          "fields": [
+            {
+              "name": "surface",
+              "about": "Surface that a bullet or a step meets on its hit shape.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "mass",
+              "about": "Mass of its body.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "kg",
+                "reference": null,
+                "words": []
+              },
+              "default": "0",
+              "required": false
+            },
+            {
+              "name": "center_of_mass",
+              "about": "Place of the mass in the bone's own space, as the glTF file has it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": "m",
+                "reference": null,
+                "words": []
+              },
+              "default": "[0, 0, 0]",
+              "required": false
+            },
+            {
+              "name": "ignores_rays",
+              "about": "Whether bullets and looks pass through its hit shape.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "ignores_physics",
+              "about": "Whether its hit shape touches nothing.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "ignores_fog",
+              "about": "Whether fog passes through its hit shape.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "removed_on_break",
+              "about": "Whether the bone disappears once its joint breaks.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "joint",
+              "about": "Joint to its parent.",
+              "shape": "part",
+              "part": "bones.name.joint",
+              "optional": false,
+              "default": null,
+              "required": true
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "bones.name.joint"
+          ],
+          "container": "single",
+          "about": "",
+          "fields": [
+            {
+              "name": "kind",
+              "about": "How the bone moves against its parent.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "rigid",
+                    "ball",
+                    "wheel",
+                    "slider",
+                    "free"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "rigid",
+                    "about": "Not at all."
+                  },
+                  {
+                    "name": "ball",
+                    "about": "It turns about each axis that has a limit."
+                  },
+                  {
+                    "name": "wheel",
+                    "about": "It spins about Z, and steers about X within the limit."
+                  },
+                  {
+                    "name": "slider",
+                    "about": "It slides along Z, and turns about Z, within the limits."
+                  },
+                  {
+                    "name": "free",
+                    "about": "Nothing holds it."
+                  }
+                ]
+              },
+              "default": "rigid",
+              "required": false
+            },
+            {
+              "name": "angular_limit_x",
+              "about": "Least and greatest turn in degrees about the bone's own X axis from its bind pose, as the glTF file and Blender turn it. It does not turn without one, and turns freely from -180 to 180.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "angular_limit_y",
+              "about": "The same about Y.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "angular_limit_z",
+              "about": "The same about Z.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "linear_limit_z",
+              "about": "Least and greatest slide in metres along the bone's own Z axis from its bind pose. It does not slide without one.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "friction",
+              "about": "Torque that the joint resists a turn with.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "N m",
+                "reference": null,
+                "words": []
+              },
+              "default": "0",
+              "required": false
+            },
+            {
+              "name": "break_force",
+              "about": "Force that breaks the joint. A joint without either strength does not break.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "N",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "break_torque",
+              "about": "Torque that breaks the joint.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "N m",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
               "required": false
             }
           ],

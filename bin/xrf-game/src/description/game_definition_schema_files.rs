@@ -7,6 +7,7 @@ use xrf_ltx_schema::{LtxSchemaReader, LtxSchemaSet, LtxSchemaWriter};
 use xrf_text::LineEndings;
 
 use crate::description::game_definition_schema_describer::GameDefinitionSchemaDescriber;
+use crate::description::game_ltx_schema_part::GameLtxSchemaPart;
 
 /// Schema files of the kinds of definition that this build of the game reads.
 pub(crate) struct GameDefinitionSchemaFiles;
@@ -21,10 +22,12 @@ impl GameDefinitionSchemaFiles {
       .list()
       .iter()
       .map(|kind| Self::write(kind.name, &GameDefinitionSchemaDescriber::describe(kind)))
-      .chain(kinds.get_schemas().list_kinds().map(|(kind, schema)| {
+      .chain(kinds.get_schemas().list_kinds().map(|(kind, _)| {
         let mut schemas: LtxSchemaSet = LtxSchemaSet::default();
 
-        schemas.insert(kind, schema.clone());
+        for part in GameLtxSchemaPart::list(kinds.get_schemas(), kind) {
+          schemas.insert(part.name, part.schema.clone());
+        }
 
         Self::write(kind, &schemas)
       }))

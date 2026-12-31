@@ -215,6 +215,6 @@ References between definitions are checked once every file reads. The command le
 
 - conditions, names of entities, and rules between fields;
 - whether a definition stands in the right directory: `definitions/levels/<level>/` holds the patrols and placements of
-  that level alone, and `definitions/sounds/` the settings of sounds alone;
+  that level alone, `definitions/sounds/` the settings of sounds, and `definitions/models/` models, rigs and clip sets;
 - whether a rule of sounds has either a `directory` or `files`;
 - whether anything uses a definition.

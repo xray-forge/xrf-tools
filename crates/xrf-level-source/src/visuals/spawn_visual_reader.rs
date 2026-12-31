@@ -324,7 +324,7 @@ impl SpawnVisualReader {
     })
   }
 
-  /// Reads the definitions of models in the shared meshes. A file that does not read is logged, and the rest still count.
+  /// Reads the definitions of models. A file that does not read is logged, and the rest still count.
   fn read_definitions(&self) -> ModelDefinitions {
     let mut issues: DefinitionIssues = DefinitionIssues::default();
     let definitions: ModelDefinitions = ModelDefinitions::read_layer(&self.search, &mut issues)

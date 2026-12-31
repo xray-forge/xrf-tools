@@ -5,7 +5,7 @@ use xrf_fs::{WrittenFiles, format_path};
 use xrf_gltf::GltfFormat;
 use xrf_job::parallel::prelude::*;
 use xrf_model_xray_import::{ImportedClips, XrayModelImport, XrayMotionImport};
-use xrf_vfs::XraySearch;
+use xrf_vfs::{XrayLogicalPath, XraySearch};
 
 use crate::import_xray::model_import_finding::ModelImportFinding;
 use crate::import_xray::model_import_report::ModelImportReport;
@@ -117,7 +117,7 @@ impl<'a> BankTreeImport<'a> {
 
   /// Finds the files an earlier import wrote for `bank` at places this run does not write: a bank that shrank is one
   /// file and no more a directory of them, or in the other form of glTF. A file that was edited since, or is of another
-  /// source, is not among them. What is beside a stale file is stale too.
+  /// source, is not among them. The definitions and the arrays of a stale file are stale too.
   fn find_stale(&self, bank: &SourceModel) -> XrfResult<Vec<PathBuf>> {
     let whole: PathBuf = PathBuf::from(SourceModel::format_place(&bank.whole));
     let forms: [String; 2] =
@@ -135,10 +135,18 @@ impl<'a> BankTreeImport<'a> {
         && file.is_file()
         && XrayMotionImport::is_written_from(&xrf_fs::read(&file)?, &bank.path)
       {
-        let beside: [PathBuf; 2] = ["ltx", GltfFormat::BUFFER_EXTENSION].map(|it| file.with_extension(it));
+        let place: XrayLogicalPath = XrayLogicalPath::new(&self.format_below(&file))?;
+        let definitions: PathBuf = self
+          .destination
+          .join(XrayModelImport::name_definitions(&place)?.to_host_relative_path());
+        let buffer: PathBuf = file.with_extension(GltfFormat::BUFFER_EXTENSION);
 
         stale.push(file);
-        stale.extend(beside.into_iter().filter(|it| it.is_file() && !is_written(it)));
+        stale.extend(
+          [definitions, buffer]
+            .into_iter()
+            .filter(|it| it.is_file() && !is_written(it)),
+        );
       }
     }
 

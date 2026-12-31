@@ -232,8 +232,14 @@ fn reports_the_faults_of_the_input_and_not_those_of_a_root() -> XrfResult {
   let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/patch")?;
 
   // The mod has a texture and a patch alone, and the game a fault of its own.
-  xrf_fs::remove_file(tree.root.join(ModelTreeFixture::MODEL_TEXT))?;
-  xrf_fs::remove_file(tree.root.join(ModelTreeFixture::CLIPS_TEXT))?;
+  for text in [
+    ModelTreeFixture::MODEL_TEXT,
+    ModelTreeFixture::RIG_TEXT,
+    ModelTreeFixture::CLIPS_TEXT,
+  ] {
+    xrf_fs::remove_file(tree.root.join(text))?;
+  }
+
   game.edit_text(
     ModelTreeFixture::MODEL_TEXT,
     "[walk_animation]",
@@ -242,14 +248,14 @@ fn reports_the_faults_of_the_input_and_not_those_of_a_root() -> XrfResult {
   assert_eq!(verify_over(&tree, "", &[&game]), []);
 
   xrf_fs::write(
-    tree.root.join("meshes/patch.ltx"),
+    tree.root.join("definitions/models/patch.ltx"),
     "![model.walker]\nsource = \"meshes/gone.glb\"\n",
   )?;
 
   let found: Vec<Found> = verify_over(&tree, "", &[&game]);
 
   assert_eq!(list_rules(&found), ["model.missing-source", "model.undescribed"]);
-  assert_eq!(found[0].subject, "meshes/patch.ltx:2");
+  assert_eq!(found[0].subject, "definitions/models/patch.ltx:2");
 
   Ok(())
 }
@@ -261,7 +267,8 @@ fn finds_a_mask_that_a_rig_of_a_mod_lacks() -> XrfResult {
 
   xrf_fs::remove_file(tree.root.join(ModelTreeFixture::CLIPS_TEXT))?;
   xrf_fs::remove_file(game.root.join(ModelTreeFixture::MODEL_TEXT))?;
-  tree.edit_text(ModelTreeFixture::MODEL_TEXT, "legs =", "arms =")?;
+  xrf_fs::remove_file(game.root.join(ModelTreeFixture::RIG_TEXT))?;
+  tree.edit_text(ModelTreeFixture::RIG_TEXT, "legs =", "arms =")?;
 
   assert_eq!(list_rules(&verify_over(&tree, "", &[&game])), ["model.missing-mask"]);
 
@@ -304,7 +311,7 @@ fn finds_names_that_lead_nowhere_between_definitions() -> XrfResult {
     "[walk_animation]",
     "[walk_animation, swim]",
   )?;
-  tree.edit_text(ModelTreeFixture::MODEL_TEXT, "[bip01_bone_01]", "[bip01_bone_01, tail]")?;
+  tree.edit_text(ModelTreeFixture::RIG_TEXT, "[bip01_bone_01]", "[bip01_bone_01, tail]")?;
 
   let found: Vec<Found> = verify(&tree, "");
 
@@ -318,7 +325,10 @@ fn finds_names_that_lead_nowhere_between_definitions() -> XrfResult {
     ]
   );
   assert!(found[1].message.ends_with("nothing declares swim"), "{found:?}");
-  assert!(found[2].subject.starts_with("meshes/walker.ltx:"), "{found:?}");
+  assert!(
+    found[2].subject.starts_with("definitions/models/walker.ltx:"),
+    "{found:?}"
+  );
   assert_eq!(found[3].subject, ModelTreeFixture::MODEL);
 
   // The clips are fine, and what is wrong elsewhere is not theirs.
@@ -372,6 +382,8 @@ fn checks_a_text_with_its_arrays_and_the_pictures_beside_it() -> XrfResult {
   Ok(())
 }
 
+const VARIANT_TEXT: &str = "definitions/models/people/guard.ltx";
+
 /// Writes a second model over the file of the first, which draws `to` in place of `from`.
 fn write_variant(tree: &ModelTreeFixture, from: &str, to: &str) -> XrfResult {
   let text: String = format!(
@@ -379,8 +391,8 @@ fn write_variant(tree: &ModelTreeFixture, from: &str, to: &str) -> XrfResult {
     ModelTreeFixture::MODEL.replace('/', "\\")
   );
 
-  xrf_fs::create_dir_all(tree.root.join("meshes"))?;
-  xrf_fs::write(tree.root.join("meshes/guard.ltx"), text)?;
+  xrf_fs::create_dir_all(tree.root.join("definitions/models/people"))?;
+  xrf_fs::write(tree.root.join(VARIANT_TEXT), text)?;
 
   Ok(())
 }
@@ -413,18 +425,18 @@ fn finds_materials_that_a_variant_cannot_replace_or_draw() -> XrfResult {
 
   write_variant(&tree, "wpn\\lost\\models.model", "wpn\\lost\\models.model")?;
 
-  let found: Vec<Found> = verify(&tree, "meshes/guard.ltx");
+  let found: Vec<Found> = verify(&tree, VARIANT_TEXT);
 
   assert_eq!(list_rules(&found), ["model.missing-material", "model.missing-texture"]);
   assert!(
-    found.iter().all(|it| it.subject.starts_with("meshes/guard.ltx:3")),
+    found
+      .iter()
+      .all(|it| it.subject.starts_with(&format!("{VARIANT_TEXT}:3"))),
     "{found:?}"
   );
-  // An edit of the shared file breaks its variants, whatever their textures are.
-  assert_eq!(
-    list_rules(&verify(&tree, ModelTreeFixture::MODEL)),
-    ["model.missing-material"]
-  );
+  // An edit of the shared file may break its variants, wherever their definitions are.
+  assert_eq!(verify(&tree, ModelTreeFixture::MODEL), found);
+  assert_eq!(verify(&tree, "meshes"), found);
 
   write_variant(&tree, own, "gun")?;
 
@@ -465,11 +477,11 @@ fn reads_the_files_of_a_mod_as_the_game_does() -> XrfResult {
   };
 
   // A mod may have a patch alone.
-  write("meshes/patch.ltx", patch)?;
+  write("definitions/models/patch.ltx", patch)?;
   assert_eq!(verify_over(&own, "", &[&game]), []);
 
   // A patch that the game does not read changes nothing.
-  xrf_fs::remove_file(own.root.join("meshes/patch.ltx"))?;
+  xrf_fs::remove_file(own.root.join("definitions/models/patch.ltx"))?;
   write("configs/patch.ltx", patch)?;
 
   let found: Vec<Found> = verify_over(&own, "", &[&game]);
@@ -485,14 +497,17 @@ fn reads_the_files_of_a_mod_as_the_game_does() -> XrfResult {
   // The game's declaration counts already.
   xrf_fs::remove_file(own.root.join(ModelTreeFixture::MODEL_TEXT))?;
   write(
-    "meshes/other.ltx",
+    "definitions/models/other.ltx",
     "[model.walker]\nsource = meshes\\walk_animation.glb\n",
   )?;
 
   let found: Vec<Found> = verify_over(&own, "", &[&game]);
 
   assert_eq!(list_rules(&found), ["model.definition"]);
-  assert!(found[0].subject.starts_with("meshes/other.ltx"), "{found:?}");
+  assert!(
+    found[0].subject.starts_with("definitions/models/other.ltx"),
+    "{found:?}"
+  );
 
   Ok(())
 }
@@ -524,14 +539,73 @@ fn checks_a_mod_that_has_definitions_alone() -> XrfResult {
 
   write_variant(&own, "wpn\\gun\\models.model", "wpn\\gun\\models.model")?;
 
-  assert_eq!(verify_over(&own, "meshes", &[&game]), []);
+  assert_eq!(verify_over(&own, "definitions", &[&game]), []);
 
   write_variant(&own, "wpn\\lost\\models.model", "wpn\\gun\\models.model")?;
 
   assert_eq!(
-    list_rules(&verify_over(&own, "meshes", &[&game])),
+    list_rules(&verify_over(&own, VARIANT_TEXT, &[&game])),
     ["model.missing-material"]
   );
+
+  Ok(())
+}
+
+#[test]
+fn finds_what_keeps_the_definition_of_a_checked_file_from_the_game() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/refused-definition")?;
+  let restore: String = xrf_fs::read_to_string(tree.root.join(ModelTreeFixture::MODEL_TEXT))?;
+  let list = || -> Vec<Found> {
+    let mut found: Vec<Found> = verify(&tree, ModelTreeFixture::MODEL);
+
+    found.retain(|it| it.rule == "model.definition");
+    found
+  };
+
+  // One that has no source is known by its name.
+  tree.edit_text(ModelTreeFixture::MODEL_TEXT, "source =", "sources =")?;
+  assert!(!list().is_empty());
+
+  // A second of one name, which is in the file read first.
+  xrf_fs::write(tree.root.join(ModelTreeFixture::MODEL_TEXT), &restore)?;
+  xrf_fs::write(tree.root.join("definitions/models/other.ltx"), &restore)?;
+  assert_eq!(list().len(), 1);
+  xrf_fs::remove_file(tree.root.join("definitions/models/other.ltx"))?;
+  assert_eq!(list(), []);
+
+  // What does not parse may be the definition of any file.
+  tree.edit_text(ModelTreeFixture::RIG_TEXT, "[rig.walker", "[rig.")?;
+  assert_eq!(list().len(), 1);
+  assert!(list()[0].subject.starts_with(ModelTreeFixture::RIG_TEXT));
+
+  Ok(())
+}
+
+#[test]
+fn passes_over_the_faults_of_another_model_in_one_file() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/joined")?;
+  let text: String = xrf_fs::read_to_string(tree.root.join(ModelTreeFixture::MODEL_TEXT))?;
+
+  xrf_fs::write(
+    tree.root.join(ModelTreeFixture::MODEL_TEXT),
+    format!("{text}\n[model.other]\nsource = meshes\\gone.glb\nspeed = 2\n"),
+  )?;
+
+  assert_eq!(verify(&tree, ModelTreeFixture::MODEL), []);
+  assert_eq!(
+    list_rules(&verify(&tree, ModelTreeFixture::MODEL_TEXT)),
+    ["model.definition", "model.missing-source"]
+  );
+
+  Ok(())
+}
+
+#[test]
+fn takes_the_root_of_a_model_from_its_own_tree() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/definitions/models/project")?;
+
+  assert_eq!(verify(&tree, ""), []);
+  assert_eq!(verify(&tree, ModelTreeFixture::MODEL), []);
 
   Ok(())
 }

@@ -1,13 +1,15 @@
 use xrf_collections::{BTreeMap, BTreeSet};
-use xrf_definition::{DefinitionEntry, DefinitionLocation};
+use xrf_definition::{DefinitionEntry, DefinitionKey, DefinitionLocation};
 use xrf_error::XrfResult;
 use xrf_gltf::read_gltf_document;
+use xrf_model_definition::ModelDefinition;
 use xrf_model_gltf_import::GltfMaterialName;
 use xrf_report::Finding;
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 
 use crate::model_file::ModelFile;
 use crate::model_material::ModelMaterial;
+use crate::verify::definition_scope::DefinitionScope;
 use crate::verify::model_definitions::ModelDefinitions;
 use crate::verify::model_rule::ModelRule;
 
@@ -22,14 +24,8 @@ impl RemapCheck<'_> {
   const FIELD: &'static str = "material_remaps";
 
   /// Reports materials that a model replaces and its file does not have, and those it draws instead that name no
-  /// texture. Lines count when they are in a file that `is_wanted` by its place. A material that is missing counts too
-  /// when the glTF file is checked.
-  pub(crate) fn check(
-    &self,
-    definitions: &ModelDefinitions,
-    is_wanted: impl Fn(&str) -> bool,
-    findings: &mut Vec<Finding>,
-  ) {
+  /// texture. Lines of `scope` count. A material that is missing counts too when the glTF file is checked.
+  pub(crate) fn check(&self, definitions: &ModelDefinitions, scope: &DefinitionScope<'_>, findings: &mut Vec<Finding>) {
     let mut known: BTreeMap<XrayLogicalPath, XrfResult<BTreeSet<String>>> = BTreeMap::new();
 
     for (name, entry) in definitions.list_models() {
@@ -40,18 +36,19 @@ impl RemapCheck<'_> {
       else {
         continue;
       };
+      let key: DefinitionKey = ModelDefinitions::create_key(ModelDefinition::KIND, name);
       let place: &XrayLogicalPath = source.get_logical_path();
       let is_checked: bool = self.files.iter().any(|it| it.place == *place);
 
       for number in entry.list_numbers(Self::FIELD) {
         let path: String = format!("{}.{number}", Self::FIELD);
         let location: &DefinitionLocation = entry.locate(&path);
-        let is_own: bool = is_wanted(&location.file);
+        let is_own: bool = scope.covers(&key, &location.file);
         let mut report = |rule: ModelRule, message: String| {
           findings.push(ModelDefinitions::locate(
             rule,
             location,
-            format!("[model.{name}] {path}: {message}"),
+            format!("[{key}] {path}: {message}"),
           ));
         };
 

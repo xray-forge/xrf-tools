@@ -1,12 +1,13 @@
 use std::time::{Duration, Instant};
 
 use xrf_collections::BTreeMap;
-use xrf_definition::{DefinitionIssue, DefinitionIssues};
+use xrf_definition::{DefinitionIssue, DefinitionIssues, DefinitionLayer};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_state::{GameDefinitions, LevelContents};
 use xrf_job::parallel::prelude::*;
+use xrf_model_definition::ModelDefinitions;
 use xrf_report::Severity;
 use xrf_sound_definition::SoundDefinitions;
 
@@ -54,6 +55,26 @@ impl GameDefinitionFiles<SoundDefinitions> {
     let mut issues: DefinitionIssues = DefinitionIssues::default();
     let definitions: SoundDefinitions =
       SoundDefinitions::read(&[files.read_sound_definitions()?], &mut issues).unwrap_or_default();
+
+    Ok(Self {
+      definitions,
+      issues,
+      elapsed: started.elapsed(),
+    })
+  }
+}
+
+impl GameDefinitionFiles<ModelDefinitions> {
+  /// Reads the definitions of the models in `files`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the tree cannot be searched.
+  pub(crate) fn read_models(files: &GameFileSystem) -> XrfResult<Self> {
+    let started: Instant = Instant::now();
+    let mut issues: DefinitionIssues = DefinitionIssues::default();
+    let layer: DefinitionLayer = files.read_model_definitions(&mut issues)?;
+    let definitions: ModelDefinitions = ModelDefinitions::read(&[layer], &mut issues);
 
     Ok(Self {
       definitions,

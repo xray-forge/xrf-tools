@@ -186,6 +186,15 @@ describe("describeDefinitionValue", () => {
     );
     expect(describeDefinitionValue(createValue({ type: "string" }))).toBe("text");
   });
+
+  it("tells a list of names from a position", () => {
+    expect(describeDefinitionValue(createValue({ type: "array", items: { type: "number" } }))).toBe(
+      "three numbers split by commas"
+    );
+    expect(describeDefinitionValue(createValue({ type: "array", items: { type: "string" } }))).toBe(
+      "a list of values, each a text"
+    );
+  });
 });
 
 describe("writeDefinitionTemplate", () => {

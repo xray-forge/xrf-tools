@@ -1,13 +1,14 @@
 use std::path::{Path, PathBuf};
 
 use xrf_cli_core::host_walk::HostWalk;
-use xrf_collections::{BTreeMap, HashSet};
+use xrf_collections::{BTreeMap, BTreeSet, HashSet};
+use xrf_definition::DefinitionKey;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::{StagedBatch, WrittenFiles, format_path};
 use xrf_gltf::GltfFormat;
 use xrf_job::parallel::prelude::*;
-use xrf_ltx::Ltx;
+use xrf_model_definition::{ClipSetDefinition, ModelDefinition, RigDefinition};
 use xrf_model_xray_import::{ImportedModel, SharedRigs, SharedSources, XrayModelImport};
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayRootProbe, XraySearch};
 
@@ -87,10 +88,10 @@ impl ModelTreeImport<'_> {
       format: self.format,
     };
 
-    // Which models have user data is known once they are read, and a file of one that has none any more is stale.
+    // Which models have a rig or user data is known once they are read, and a file of one that has none now is stale.
     let may_be_stale: Vec<String> = models
       .iter()
-      .flat_map(|it| it.user_data.iter().chain(&it.other))
+      .flat_map(|it| it.rig.iter().chain(&it.user_data).chain(&it.other))
       .map(SourceModel::format_place)
       .collect();
 
@@ -99,12 +100,15 @@ impl ModelTreeImport<'_> {
       .ensure_free(self.is_forced)?;
     banks.ensure_none_stale(self.is_forced)?;
 
-    let standing_rigs: HashSet<String> = self.find_standing_rigs(&models)?;
-    let standing_sources: HashSet<String> = self.find_standing_sources(&models)?;
+    let mut standing_rigs: HashSet<String> = self.find_standing(&models, |it| it.rig.as_ref())?;
+    let standing_sources: HashSet<String> = self.find_standing(&models, |it| Some(&it.whole))?;
     // Unforced, no file that a model there takes is replaced.
     let standing: Option<ModelDefinitions> = (self.is_forced && self.destination.is_dir())
       .then(|| ModelDefinitions::read(self.destination, &ModelSearch::open(Some(self.destination), &[])?))
       .transpose()?;
+
+    // One may be in another file since.
+    standing_rigs.extend(standing.iter().flat_map(|it| it.list_rig_names()).map(String::from));
 
     let search: XraySearch = ModelSearch::open(tree.as_deref(), self.roots)?;
     let batch: StagedBatch = StagedBatch::default();
@@ -123,6 +127,7 @@ impl ModelTreeImport<'_> {
     // Places of files that a model imported now does not have.
     let mut stale: Vec<&XrayLogicalPath> = Vec::new();
     let mut written: Vec<&SourceModel> = Vec::new();
+    let mut defined: BTreeSet<DefinitionKey> = BTreeSet::new();
 
     for (source, outcome) in models.iter().zip(outcomes) {
       match outcome {
@@ -135,9 +140,31 @@ impl ModelTreeImport<'_> {
             report.variants += 1;
           }
 
-          Self::stage_definitions(&staging, &model, &mut rigs, &mut report)?;
+          let rig: String = rigs.name_rig(&model);
+
+          staging.stage(
+            &XrayModelImport::name_definitions(&model.path)?,
+            model.format_definitions(&rig).as_bytes(),
+          )?;
           stale.extend(&source.other);
           written.push(source);
+          defined.insert(ModelDefinitions::create_key(ModelDefinition::KIND, &model.name));
+          defined.extend(
+            model
+              .clip_set
+              .iter()
+              .map(|_| ModelDefinitions::create_key(ClipSetDefinition::KIND, &model.name)),
+          );
+
+          match (&source.rig, model.format_rig().filter(|_| rig == model.name)) {
+            (Some(place), Some(text)) => {
+              staging.stage(place, text.as_bytes())?;
+              defined.insert(ModelDefinitions::create_key(RigDefinition::KIND, &rig));
+              report.rigs += 1;
+            }
+            (Some(place), None) => stale.push(place),
+            (None, _) => {}
+          }
 
           match (&source.user_data, &model.user_data) {
             (Some(place), Some(text)) => {
@@ -197,6 +224,7 @@ impl ModelTreeImport<'_> {
 
     if let Some(standing) = &standing {
       report.outdated_variants = Self::list_outdated_variants(standing, &written)?;
+      report.dropped_definitions = Self::list_dropped_definitions(standing, &written, &defined)?;
     }
 
     let imported: Vec<&SourceModel> = banks.import(&search, &staging, &mut report)?;
@@ -211,7 +239,7 @@ impl ModelTreeImport<'_> {
 
   /// Finds each source's place in `tree`, or below `meshes` as it is below `source` when it sits in none. One whose
   /// name cannot be a place becomes a finding, and so does a motion bank that does not read or has the place of an
-  /// earlier file, and any whose definitions would have the name of another's.
+  /// earlier file, and any whose definitions would have the name or the file of another's.
   ///
   /// # Errors
   ///
@@ -274,7 +302,12 @@ impl ModelTreeImport<'_> {
           continue;
         }
       };
-      let written: Vec<String> = source.written.iter().map(SourceModel::format_place).collect();
+      let written: Vec<String> = source
+        .written
+        .iter()
+        .chain(&source.rig)
+        .map(SourceModel::format_place)
+        .collect();
 
       if let Some((place, earlier)) = written.iter().find_map(|it| taken.get_key_value(it)) {
         let error: String = format!(
@@ -283,7 +316,8 @@ impl ModelTreeImport<'_> {
           format_path(&source.file)
         );
 
-        if source.is_bank() {
+        // A model may still have the name of another's rig.
+        if source.is_bank() || *place != SourceModel::format_place(&source.whole) {
           findings.push(ModelImportFinding::new(&source.file, error));
 
           continue;
@@ -310,47 +344,6 @@ impl ModelTreeImport<'_> {
     }
 
     Ok(sources)
-  }
-
-  /// Finds the names of `models` whose definitions at the destination hold a rig, which others there may use.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when a file cannot be read, or is a partition file of X-Ray, which the engine reads and an import
-  /// into its own tree would replace.
-  fn find_standing_rigs(&self, models: &[SourceModel]) -> XrfResult<HashSet<String>> {
-    let places: Vec<String> = models
-      .iter()
-      .map(|it| XrayModelImport::name_definitions(&it.whole).map(|it| SourceModel::format_place(&it)))
-      .collect::<XrfResult<_>>()?;
-    let standing: Vec<Option<PathBuf>> = WrittenFiles::new(self.destination)
-      .with_files(places.iter().map(String::as_str))
-      .find_each()?;
-    let mut rigs: HashSet<String> = HashSet::default();
-
-    for (name, file) in models.iter().flat_map(|it| &it.names).zip(standing) {
-      let Some(file) = file else {
-        continue;
-      };
-      let content: Vec<u8> = xrf_fs::read_file(&file, "Definitions were not read")?;
-      // One that does not parse holds nothing for others to use.
-      let Ok(config) = Ltx::read_from_str(&String::from_utf8_lossy(&content)) else {
-        continue;
-      };
-
-      if XrayModelImport::is_partition_file(&config) {
-        return Err(XrfError::invalid(format!(
-          "{} lists the partitions of X-Ray's model and is not replaced: import into another directory",
-          format_path(&file)
-        )));
-      }
-
-      if config.has_section(&format!("rig.{name}.bones")) {
-        rigs.insert(name.clone());
-      }
-    }
-
-    Ok(rigs)
   }
 
   /// Lists the models of `standing` that take a file of one of `written` and are not among these, by that file.
@@ -387,21 +380,57 @@ impl ModelTreeImport<'_> {
     Ok(variants)
   }
 
-  /// Finds the names of `models` whose glTF file is at the destination, which others there may use.
+  /// Lists the definitions of `standing` in the files that the models of `written` replace or remove, but for those
+  /// `defined` anew.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a file has no place for its definitions.
+  fn list_dropped_definitions(
+    standing: &ModelDefinitions,
+    written: &[&SourceModel],
+    defined: &BTreeSet<DefinitionKey>,
+  ) -> XrfResult<Vec<String>> {
+    let mut files: BTreeSet<String> = written
+      .iter()
+      .map(|it| XrayModelImport::name_definitions(&it.whole).map(|it| SourceModel::format_place(&it)))
+      .collect::<XrfResult<_>>()?;
+
+    files.extend(written.iter().flat_map(|it| &it.rig).map(SourceModel::format_place));
+
+    Ok(
+      standing
+        .list_defined_in(&files)
+        .into_iter()
+        .filter(|it| !defined.contains(it))
+        .map(|it| it.to_string())
+        .collect(),
+    )
+  }
+
+  /// Finds the names of `models` whose file at the place that `get_place` tells is at the destination already, where
+  /// others may use it.
   ///
   /// # Errors
   ///
   /// Returns an error when a directory cannot be listed.
-  fn find_standing_sources(&self, models: &[SourceModel]) -> XrfResult<HashSet<String>> {
-    let places: Vec<String> = models.iter().map(|it| SourceModel::format_place(&it.whole)).collect();
+  fn find_standing(
+    &self,
+    models: &[SourceModel],
+    get_place: impl Fn(&SourceModel) -> Option<&XrayLogicalPath>,
+  ) -> XrfResult<HashSet<String>> {
+    let (names, places): (Vec<&String>, Vec<String>) = models
+      .iter()
+      .flat_map(|it| it.names.iter().zip(get_place(it)))
+      .map(|(name, place)| (name, SourceModel::format_place(place)))
+      .unzip();
     let standing: Vec<Option<PathBuf>> = WrittenFiles::new(self.destination)
       .with_files(places.iter().map(String::as_str))
       .find_each()?;
 
     Ok(
-      models
-        .iter()
-        .flat_map(|it| &it.names)
+      names
+        .into_iter()
         .zip(standing)
         .filter(|(_, file)| file.is_some())
         .map(|(name, _)| name.clone())
@@ -431,29 +460,6 @@ impl ModelTreeImport<'_> {
       }
       Err(error) => Ok(Err(ModelImportFinding::new(&source.file, error.to_string()))),
     }
-  }
-
-  /// Stages the definitions of a model, with its rig unless an earlier one has it.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the file cannot be written.
-  fn stage_definitions(
-    staging: &ModelStaging<'_>,
-    model: &ImportedModel,
-    rigs: &mut SharedRigs,
-    report: &mut ModelImportReport,
-  ) -> XrfResult {
-    let rig: String = rigs.name_rig(model);
-
-    if rig == model.name {
-      report.rigs += 1;
-    }
-
-    staging.stage(
-      &XrayModelImport::name_definitions(&model.path)?,
-      model.format_definitions(&rig).as_bytes(),
-    )
   }
 
   /// Removes the files at `places` that an earlier import wrote, and returns where they were.

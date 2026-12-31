@@ -34,6 +34,7 @@ use xrf_game_weapons::{
   AmmoDefinition, WeaponAttachmentDefinition, WeaponAttribute, WeaponDefinition, WeaponDefinitions, WeaponHudDefinition,
 };
 use xrf_ltx_schema::LtxSchemaSet;
+use xrf_model_definition::ModelSchemas;
 use xrf_sound_definition::{SoundDefinitions, SoundSchemas};
 use xrf_text::EditDistance;
 
@@ -94,9 +95,10 @@ impl GameDefinitions {
   /// Reads every kind the game knows from `loader`, made for [`Self::list_kinds`], which keeps the issues.
   ///
   /// `system` is the tree's resolved `system.ltx`, whose sections entities are named after; `None` when it does
-  /// not resolve. A definition that is read with its level or with the sounds is a failure here.
+  /// not resolve. A definition that is read with its level, the sounds or the models is a failure here.
   pub fn read(loader: &mut DefinitionLoader, system: Option<&ConfigFile>) -> Self {
     let sounds: LtxSchemaSet = SoundSchemas::create();
+    let models: LtxSchemaSet = ModelSchemas::create();
 
     loader.refuse_other_kinds(
       |kind| !LevelContents::owns_kind(kind),
@@ -107,6 +109,13 @@ impl GameDefinitions {
       &format!(
         "is read with the sounds: put it in a file under {}\\",
         SoundDefinitions::DIRECTORY
+      ),
+    );
+    loader.refuse_other_kinds(
+      |kind| models.find_kind(kind).is_none(),
+      &format!(
+        "is read with the models: put it in a file under {}\\",
+        ModelSchemas::DIRECTORY
       ),
     );
 
@@ -367,6 +376,7 @@ impl GameDefinitions {
       .with::<PlacementDefinition>()
       .with::<PatrolDefinition>()
       .with_schemas(&SoundSchemas::create())
+      .with_schemas(&ModelSchemas::create())
   }
 
   /// Warns of a firearm without a weapon, of ammo without rounds and of worn armour without protection, and of an

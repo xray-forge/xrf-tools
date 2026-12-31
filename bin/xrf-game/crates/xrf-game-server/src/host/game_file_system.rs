@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use xray_gamemtl::GameMtlFile;
 use xray_level::LevelAiFile;
-use xrf_definition::{DefinitionLayer, DefinitionSource};
+use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
 use xrf_dltx::DltxDialect;
 use xrf_engine_target::{XrayEngine, XrayEngineChoice, XrayEngineDetector, XrayEngineResolution};
 use xrf_error::{XrfError, XrfResult};
@@ -13,6 +13,7 @@ use xrf_game_state::LevelDefinitions;
 use xrf_level_source::LevelSource;
 use xrf_ltx::LtxDialect;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
+use xrf_model_definition::{ModelDefinitions, ModelSchemas};
 use xrf_sound_definition::SoundDefinitions;
 use xrf_text::EditDistance;
 use xrf_vfs::{
@@ -205,7 +206,7 @@ impl GameFileSystem {
   }
 
   /// Reads every definition file under `definitions` at any depth, but for those read with their level and those of the
-  /// sounds, as one layer; empty for a tree with none.
+  /// sounds and the models, as one layer; empty for a tree with none.
   ///
   /// # Errors
   ///
@@ -216,7 +217,7 @@ impl GameFileSystem {
         .rsplit_once('\\')
         .is_some_and(|(parent, _)| parent == Self::LEVEL_DEFINITIONS_DIRECTORY);
 
-      !is_of_level && directory != SoundDefinitions::DIRECTORY
+      !is_of_level && ![SoundDefinitions::DIRECTORY, ModelSchemas::DIRECTORY].contains(&directory)
     })
   }
 
@@ -227,6 +228,16 @@ impl GameFileSystem {
   /// Returns an error when the tree cannot be searched or a file cannot be read.
   pub(crate) fn read_sound_definitions(&self) -> XrfResult<DefinitionLayer> {
     SoundDefinitions::read_layer(&self.search()?)
+  }
+
+  /// Reads the definition files of the models, at any depth, as one layer; empty for a tree with none. A file that
+  /// cannot be read is added to `issues`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the tree cannot be searched.
+  pub(crate) fn read_model_definitions(&self, issues: &mut DefinitionIssues) -> XrfResult<DefinitionLayer> {
+    ModelDefinitions::read_layer(&self.search()?, issues)
   }
 
   /// Reads the definition files of the level called `name`, those under `definitions\levels\<name>` at any depth, as

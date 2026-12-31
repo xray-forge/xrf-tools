@@ -8,15 +8,16 @@ use xrf_definition::{
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_gltf::GltfFormat;
-use xrf_ltx::{Ltx, LtxValue};
+use xrf_ltx::LtxValue;
 use xrf_ltx_schema::LtxSchemaSet;
-use xrf_model_definition::{ClipSetDefinition, ModelDefinition, ModelSchemas, RigDefinition};
-use xrf_model_xray_import::XrayModelImport;
+use xrf_model_definition::{ClipSetDefinition, ModelDefinition, ModelName, ModelSchemas, RigDefinition};
 use xrf_report::Finding;
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 
+use crate::model_file::ModelFile;
 use crate::verify::check::clip_set_use::ClipSetUse;
 use crate::verify::check::name_list::NameList;
+use crate::verify::definition_scope::DefinitionScope;
 use crate::verify::model_rule::ModelRule;
 
 /// Definitions of the models of a tree and of the roots below it, checked against their schemas.
@@ -30,8 +31,8 @@ pub(crate) struct ModelDefinitions {
 }
 
 impl ModelDefinitions {
-  /// Reads the definitions that `search` finds as the game does, in one layer, where a file of a higher root hides one of
-  /// its path below. Those under `tree` are named by their place in it, and the others by their whole path.
+  /// Reads the definitions that `search` finds as the game does, in one layer, where a file of a higher root hides one
+  /// of its path below. Those under `tree` are named by their place in it, and the others by their whole path.
   ///
   /// # Errors
   ///
@@ -50,14 +51,14 @@ impl ModelDefinitions {
       }
 
       let bytes: Vec<u8> = search.read_asset(&asset)?;
-
-      if !Self::is_definition_file(place, &bytes, search) {
-        continue;
-      }
-
       let path: String = Self::format_place(&asset, tree);
 
       if !matches!(place.strip_prefix(ModelSchemas::DIRECTORY), Ok(Some(_))) {
+        // An `.ltx` of anything else.
+        if !ModelSchemas::is_definition_file(&bytes) {
+          continue;
+        }
+
         unread.push(path.clone());
       }
 
@@ -79,14 +80,85 @@ impl ModelDefinitions {
     })
   }
 
-  /// Returns whether a definition file `is_wanted` by its place.
-  pub(crate) fn has_file(&self, is_wanted: impl Fn(&str) -> bool) -> bool {
-    self.files.iter().any(|it| is_wanted(it))
+  /// Returns whether a definition file is of the check of `scope`.
+  pub(crate) fn has_file(&self, scope: &DefinitionScope<'_>) -> bool {
+    self.files.iter().any(|it| scope.covers_file(it))
   }
 
-  /// Reports the definition files that `is_wanted` by their place and that the game does not read.
-  pub(crate) fn check_places(&self, is_wanted: impl Fn(&str) -> bool, findings: &mut Vec<Finding>) {
-    findings.extend(self.unread.iter().filter(|it| is_wanted(it)).map(|it| {
+  /// Returns how many models have their header in `scope`.
+  pub(crate) fn count_models(&self, scope: &DefinitionScope<'_>) -> usize {
+    self
+      .list_models()
+      .filter(|(name, it)| scope.covers(&Self::create_key(ModelDefinition::KIND, name), &it.get_location().file))
+      .count()
+  }
+
+  /// Returns the definitions that tell of `models`: those whose source is one of them or whose name is that of one, by
+  /// which the game finds them, and the rigs of these. One that did not read far enough to be here is among them by its
+  /// name.
+  pub(crate) fn list_describing(&self, models: &[ModelFile]) -> BTreeSet<DefinitionKey> {
+    let places: BTreeSet<&XrayLogicalPath> = models.iter().map(|it| &it.place).collect();
+    let mut keys: BTreeSet<DefinitionKey> = models
+      .iter()
+      .filter_map(|it| it.place.as_str().rsplit_once('.'))
+      .map(|(stem, _)| ModelName::of_place(stem))
+      .flat_map(|name| ModelSchemas::KINDS.map(|kind| Self::create_key(kind, &name)))
+      .collect();
+
+    for kind in [ModelDefinition::KIND, ClipSetDefinition::KIND] {
+      for (name, entry) in self.tree.list_kind(kind) {
+        let key: DefinitionKey = Self::create_key(kind, name);
+
+        if keys.contains(&key) || Self::read_source(entry).is_some_and(|it| places.contains(&it)) {
+          keys.extend(
+            entry
+              .get_text("rig")
+              .map(|it| Self::create_key(RigDefinition::KIND, it)),
+          );
+          keys.insert(key);
+        }
+      }
+    }
+
+    keys
+  }
+
+  /// Returns the places of the files with a line of one of `keys`.
+  pub(crate) fn list_files_of(&self, keys: &BTreeSet<DefinitionKey>) -> BTreeSet<&str> {
+    keys
+      .iter()
+      .filter_map(|it| self.tree.get(it))
+      .flat_map(Self::list_lines)
+      .map(|it| &*it.file)
+      .collect()
+  }
+
+  /// Returns the names of the rigs.
+  pub(crate) fn list_rig_names(&self) -> impl Iterator<Item = &str> {
+    self.tree.list_kind(RigDefinition::KIND).map(|(name, _)| name)
+  }
+
+  /// Returns the definitions that have their header in one of `files`, by their places in lower case.
+  pub(crate) fn list_defined_in(&self, files: &BTreeSet<String>) -> Vec<DefinitionKey> {
+    ModelSchemas::KINDS
+      .into_iter()
+      .flat_map(|kind| self.tree.list_kind(kind).map(move |(name, entry)| (kind, name, entry)))
+      .filter(|(_, _, entry)| files.contains(&entry.get_location().file.to_lowercase()))
+      .map(|(kind, name, _)| Self::create_key(kind, name))
+      .collect()
+  }
+
+  /// Creates the key of the definition `name` of `kind`.
+  pub(crate) fn create_key(kind: &str, name: &str) -> DefinitionKey {
+    DefinitionKey {
+      kind: String::from(kind),
+      name: String::from(name),
+    }
+  }
+
+  /// Reports the definition files of `scope` that the game does not read.
+  pub(crate) fn check_places(&self, scope: &DefinitionScope<'_>, findings: &mut Vec<Finding>) {
+    findings.extend(self.unread.iter().filter(|it| scope.covers_file(it)).map(|it| {
       ModelRule::UnreadDefinition
         .report(format!(
           "the game reads the definitions of models under {} alone",
@@ -96,9 +168,13 @@ impl ModelDefinitions {
     }));
   }
 
-  /// Returns the issues that the schemas find in the files that `is_wanted` by their place.
-  pub(crate) fn list_issues(&self, is_wanted: impl Fn(&str) -> bool) -> impl Iterator<Item = &DefinitionIssue> {
-    self.issues.iter().filter(move |it| is_wanted(&it.location.file))
+  /// Returns the issues that the schemas find in `scope`. A file of the tree that does not parse is always one, since
+  /// it may hold any definition.
+  pub(crate) fn list_issues(&self, scope: &DefinitionScope<'_>) -> impl Iterator<Item = &DefinitionIssue> {
+    self.issues.iter().filter(|it| match &it.key {
+      Some(key) => scope.covers(key, &it.location.file),
+      None => DefinitionScope::is_in_tree(&it.location.file),
+    })
   }
 
   /// Returns the clip sets of the file at `place`.
@@ -128,14 +204,14 @@ impl ModelDefinitions {
     self.tree.list_kind(ModelDefinition::KIND)
   }
 
-  /// Checks what lines in the files that `is_wanted` by their place say of other definitions, which no schema does.
-  pub(crate) fn check_names(&self, search: &XraySearch, is_wanted: impl Fn(&str) -> bool, findings: &mut Vec<Finding>) {
+  /// Checks what lines of `scope` say of other definitions, which no schema does.
+  pub(crate) fn check_names(&self, search: &XraySearch, scope: &DefinitionScope<'_>, findings: &mut Vec<Finding>) {
     // What seems missing may be in a file that does not read.
     if !self.tree.is_complete() {
       let unread: BTreeSet<String> = self
         .issues
         .iter()
-        .filter(|it| it.key.is_none() && !is_wanted(&it.location.file))
+        .filter(|it| it.key.is_none() && !DefinitionScope::is_in_tree(&it.location.file))
         .map(|it| it.location.file.to_string())
         .collect();
 
@@ -150,42 +226,30 @@ impl ModelDefinitions {
     }
 
     for (name, entry) in self.tree.list_kind(ModelDefinition::KIND) {
-      if is_wanted(&entry.locate("source").file) {
-        Self::check_source(search, ModelDefinition::KIND, name, entry, findings);
+      let key: DefinitionKey = Self::create_key(ModelDefinition::KIND, name);
+
+      if scope.covers(&key, &entry.locate("source").file) {
+        Self::check_source(search, &key, entry, findings);
       }
 
-      if is_wanted(&entry.locate("clip_sets").file) {
+      if scope.covers(&key, &entry.locate("clip_sets").file) {
         self.check_played(name, entry, findings);
       }
     }
 
     for (name, entry) in self.tree.list_kind(ClipSetDefinition::KIND) {
-      if is_wanted(&entry.locate("source").file) {
-        Self::check_source(search, ClipSetDefinition::KIND, name, entry, findings);
+      let key: DefinitionKey = Self::create_key(ClipSetDefinition::KIND, name);
+
+      if scope.covers(&key, &entry.locate("source").file) {
+        Self::check_source(search, &key, entry, findings);
       }
 
-      self.check_masks(name, entry, &is_wanted, findings);
+      self.check_masks(&key, entry, scope, findings);
     }
 
     for (name, entry) in self.tree.list_kind(RigDefinition::KIND) {
-      Self::check_mask_bones(name, entry, &is_wanted, findings);
+      Self::check_mask_bones(&Self::create_key(RigDefinition::KIND, name), entry, scope, findings);
     }
-  }
-
-  /// Returns whether an `.ltx` has definitions. One beside a glTF file is meant to, whatever its headers are, unless it is
-  /// X-Ray's list of the partitions of a model.
-  fn is_definition_file(place: &XrayLogicalPath, bytes: &[u8], search: &XraySearch) -> bool {
-    ModelSchemas::is_definition_file(bytes)
-      || (Self::is_beside_model(place, search)
-        && !Ltx::read_from_str(&String::from_utf8_lossy(bytes)).is_ok_and(|it| XrayModelImport::is_partition_file(&it)))
-  }
-
-  fn is_beside_model(place: &XrayLogicalPath, search: &XraySearch) -> bool {
-    place.as_str().rsplit_once('.').is_some_and(|(stem, _)| {
-      GltfFormat::ALL
-        .iter()
-        .any(|it| matches!(search.find(&format!("{stem}.{}", it.get_extension())), Ok(Some(_))))
-    })
   }
 
   /// Names a file by its place in `tree`, or by its whole path when it is elsewhere.
@@ -199,23 +263,20 @@ impl ModelDefinitions {
 
   /// Returns the definitions of `kind` whose source is the file at `place`.
   fn list_sources(&self, kind: &str, place: &XrayLogicalPath) -> impl Iterator<Item = (&str, &DefinitionEntry)> {
-    self.tree.list_kind(kind).filter(move |(_, entry)| {
-      entry
-        .get_text("source")
-        .and_then(|it| XrayLogicalPath::new(it).ok())
-        .is_some_and(|it| it == *place)
-    })
+    self
+      .tree
+      .list_kind(kind)
+      .filter(move |(_, entry)| Self::read_source(entry).is_some_and(|it| it == *place))
+  }
+
+  fn read_source(entry: &DefinitionEntry) -> Option<XrayLogicalPath> {
+    XrayLogicalPath::new(entry.get_text("source")?).ok()
   }
 
   fn find_rig<'a>(&'a self, model: &'a DefinitionEntry) -> Option<(&'a str, &'a DefinitionEntry)> {
     let name: &str = model.get_text("rig")?;
 
-    let key: DefinitionKey = DefinitionKey {
-      kind: String::from(RigDefinition::KIND),
-      name: String::from(name),
-    };
-
-    Some((name, self.tree.get(&key)?))
+    Some((name, self.tree.get(&Self::create_key(RigDefinition::KIND, name))?))
   }
 
   /// Returns the clip sets that a model names, in order.
@@ -244,7 +305,7 @@ impl ModelDefinitions {
     rule.report(message).with_subject(Some(location.to_string()))
   }
 
-  fn check_source(search: &XraySearch, kind: &str, name: &str, entry: &DefinitionEntry, findings: &mut Vec<Finding>) {
+  fn check_source(search: &XraySearch, key: &DefinitionKey, entry: &DefinitionEntry, findings: &mut Vec<Finding>) {
     // The schema reports one that is not written.
     let Some(source) = entry.get_text("source") else {
       return;
@@ -261,7 +322,7 @@ impl ModelDefinitions {
     findings.push(Self::locate(
       ModelRule::MissingSource,
       entry.locate("source"),
-      format!("[{kind}.{name}] source: {fault} {source}"),
+      format!("[{key}] source: {fault} {source}"),
     ));
   }
 
@@ -290,16 +351,16 @@ impl ModelDefinitions {
     }
   }
 
-  /// Reports masks of a clip set that the rig of a model playing it does not have, when a line of any of the three
-  /// `is_wanted`.
+  /// Reports masks of the clip set `key` that the rig of a model playing it does not have, when a line of any of the
+  /// three is in `scope`.
   fn check_masks(
     &self,
-    name: &str,
+    key: &DefinitionKey,
     entry: &DefinitionEntry,
-    is_wanted: &impl Fn(&str) -> bool,
+    scope: &DefinitionScope<'_>,
     findings: &mut Vec<Finding>,
   ) {
-    let masks: BTreeSet<&str> = ClipSetUse::new(name, entry).collect_field("mask");
+    let masks: BTreeSet<&str> = ClipSetUse::new(&key.name, entry).collect_field("mask");
 
     if masks.is_empty() {
       return;
@@ -307,17 +368,20 @@ impl ModelDefinitions {
 
     let mut checked: BTreeSet<&str> = BTreeSet::new();
 
-    for (_, model) in self.tree.list_kind(ModelDefinition::KIND) {
-      if !Self::list_played(model).iter().any(|it| Self::stands_for(it, name)) {
+    for (name, model) in self.tree.list_kind(ModelDefinition::KIND) {
+      if !Self::list_played(model)
+        .iter()
+        .any(|it| Self::stands_for(it, &key.name))
+      {
         continue;
       }
 
       let Some((rig, definition)) = self.find_rig(model).filter(|(rig, _)| !checked.contains(rig)) else {
         continue;
       };
-      let Some(location) = [entry, model, definition]
-        .into_iter()
-        .find_map(|it| Self::find_line(it, is_wanted))
+      let Some(location) = Self::find_line(key, entry, scope)
+        .or_else(|| Self::find_line(&Self::create_key(ModelDefinition::KIND, name), model, scope))
+        .or_else(|| Self::find_line(&Self::create_key(RigDefinition::KIND, rig), definition, scope))
       else {
         continue;
       };
@@ -335,8 +399,7 @@ impl ModelDefinitions {
           ModelRule::MissingMask,
           location,
           format!(
-            "[{}.{name}] mask: the rig {rig} of a model that plays it has no {}",
-            ClipSetDefinition::KIND,
+            "[{key}] mask: the rig {rig} of a model that plays it has no {}",
             NameList(&missing)
           ),
         ));
@@ -344,21 +407,31 @@ impl ModelDefinitions {
     }
   }
 
-  /// Finds the first line of a definition in a file that `is_wanted`: its header, or a field that a patch wrote.
-  fn find_line<'a>(entry: &'a DefinitionEntry, is_wanted: &impl Fn(&str) -> bool) -> Option<&'a DefinitionLocation> {
-    std::iter::once(entry.get_location())
-      .chain(entry.list_fields().map(|(_, field)| &field.location))
-      .find(|it| is_wanted(&it.file))
+  /// Finds the first line of the definition `key` in `scope`.
+  fn find_line<'a>(
+    key: &DefinitionKey,
+    entry: &'a DefinitionEntry,
+    scope: &DefinitionScope<'_>,
+  ) -> Option<&'a DefinitionLocation> {
+    Self::list_lines(entry).find(|it| scope.covers(key, &it.file))
   }
 
-  /// Reports bones of a rig's masks that the rig does not list.
+  /// Lists the lines of a definition: its header, and its fields, which a patch may write in another file.
+  fn list_lines(entry: &DefinitionEntry) -> impl Iterator<Item = &DefinitionLocation> {
+    std::iter::once(entry.get_location()).chain(entry.list_fields().map(|(_, field)| &field.location))
+  }
+
+  /// Reports bones in the masks of the rig `key` that the rig does not list.
   fn check_mask_bones(
-    name: &str,
+    key: &DefinitionKey,
     entry: &DefinitionEntry,
-    is_wanted: &impl Fn(&str) -> bool,
+    scope: &DefinitionScope<'_>,
     findings: &mut Vec<Finding>,
   ) {
-    for (mask, field) in entry.list_under("masks").filter(|(_, it)| is_wanted(&it.location.file)) {
+    for (mask, field) in entry
+      .list_under("masks")
+      .filter(|(_, it)| scope.covers(key, &it.location.file))
+    {
       let missing: Vec<String> = field
         .value
         .to_items()
@@ -372,11 +445,7 @@ impl ModelDefinitions {
         findings.push(Self::locate(
           ModelRule::MissingBone,
           &field.location,
-          format!(
-            "[{}.{name}] masks.{mask}: the rig lists no bones {}",
-            RigDefinition::KIND,
-            NameList(&missing)
-          ),
+          format!("[{key}] masks.{mask}: the rig lists no bones {}", NameList(&missing)),
         ));
       }
     }

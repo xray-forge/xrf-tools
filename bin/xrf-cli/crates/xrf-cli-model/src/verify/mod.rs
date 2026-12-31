@@ -2,6 +2,7 @@
 
 pub(crate) mod check;
 pub(crate) mod command;
+pub(crate) mod definition_scope;
 pub(crate) mod model_definitions;
 pub(crate) mod model_rule;
 pub(crate) mod model_verification;

@@ -21,8 +21,8 @@ pub struct ModelDefinitions {
 }
 
 impl ModelDefinitions {
-  /// Reads the bytes of every definition file under [`ModelSchemas::DIRECTORY`], at any depth, as one layer. A file that
-  /// cannot be read is added to `issues`, and the others still count.
+  /// Reads the bytes of every definition file under [`ModelSchemas::DIRECTORY`], at any depth, as one layer. A file
+  /// that cannot be read is added to `issues`, and the others still count.
   ///
   /// # Errors
   ///
@@ -41,11 +41,10 @@ impl ModelDefinitions {
       let path: &str = asset.get_logical_path().as_str();
 
       match text {
-        Ok(text) if ModelSchemas::is_definition_file(&text) => files.push(DefinitionSource {
+        Ok(text) => files.push(DefinitionSource {
           path: String::from(path),
           bytes: text.to_vec(),
         }),
-        Ok(_) => {}
         Err(error) => issues.push(DefinitionIssue::of_file(
           DefinitionLocation {
             file: path.into(),

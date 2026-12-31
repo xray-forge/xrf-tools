@@ -4,7 +4,6 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::json::mesh::Primitive;
 use xrf_gltf::json::{Index, Material, Mesh, Node, Root, Skin};
 use xrf_gltf::{GltfBuilder, GltfFormat};
-use xrf_ltx::Ltx;
 use xrf_model_definition::ModelDefinition;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 use xrf_visual::{VisualPackage, VisualPacker, VisualSkipCause, VisualSubmesh, VisualSubmeshContent};
@@ -14,7 +13,6 @@ use crate::definition::bank_parts::BankParts;
 use crate::definition::definition_name::DefinitionName;
 use crate::definition::model_bones::ModelBones;
 use crate::definition::model_reader::ModelReader;
-use crate::definition::partition_file::PartitionFile;
 use crate::definition::played_banks::PlayedBanks;
 use crate::definition::rig_reader::RigReader;
 use crate::hit_shape::model_shapes::ModelShapes;
@@ -223,26 +221,32 @@ impl<'a> XrayModelImport<'a> {
     DefinitionName::of_file(gltf)
   }
 
-  /// Returns whether `config` is X-Ray's own `<model>.ltx`, which has the place of a model's definitions.
-  pub fn is_partition_file(config: &Ltx) -> bool {
-    PartitionFile::is_read_from(config)
-  }
-
-  /// Returns the place of the definitions of a written file, beside it.
+  /// Returns the place of the definitions of a written file, in the same directories below
+  /// [`xrf_model_definition::ModelSchemas::DIRECTORY`].
   ///
   /// # Errors
   ///
   /// Returns an error when the path without its extension is no path.
   pub fn name_definitions(gltf: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
-    ModelPlace::name_definitions(gltf)
+    ModelPlace::name_definitions(gltf, "ltx")
   }
 
-  /// Returns the place of the user data of a written model, beside it.
+  /// Returns the place of the rig of a written model, beside its definitions. It has a file of its own, since other
+  /// models may use it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the path without its extension is no path.
+  pub fn name_rig(gltf: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
+    ModelPlace::name_definitions(gltf, "rig.ltx")
+  }
+
+  /// Returns the place of the user data of a written model, beside its definitions.
   ///
   /// # Errors
   ///
   /// Returns an error when the path without its extension is no path.
   pub fn name_user_data(gltf: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
-    ModelPlace::name_user_data(gltf)
+    ModelPlace::name_definitions(gltf, "user_data.ini")
   }
 }

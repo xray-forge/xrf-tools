@@ -2698,7 +2698,7 @@
             {
               "id": "dest",
               "display": "-d, --dest <dest>",
-              "help": "Directory to write to. A model goes under meshes/ and its textures under textures/, as in its own tree",
+              "help": "Directory to write to. A model goes under meshes/, its textures under textures/ and its .ltx files under definitions/models/",
               "isPositional": false,
               "isRequired": true,
               "defaultValue": null,

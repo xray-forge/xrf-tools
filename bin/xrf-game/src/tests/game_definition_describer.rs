@@ -201,3 +201,46 @@ fn describes_a_kind_that_only_a_schema_declares() {
   );
   assert!(matches!(&find("volume").shape, GameFieldShape::Value { value } if value.schema["minimum"] == 0.0));
 }
+
+#[test]
+fn describes_the_parts_of_a_kind_that_only_a_schema_declares() {
+  let kinds: Vec<GameDefinitionKindDescription> = GameDefinitionDescriber::describe(&GameDefinitions::list_kinds());
+  let find_parts = |kind: &str| -> &[GameDefinitionPartDescription] {
+    &kinds.iter().find(|it| it.name == kind).expect("the kind").parts
+  };
+  let find_shape = |part: &GameDefinitionPartDescription, name: &str| {
+    part
+      .fields
+      .iter()
+      .find(|field| field.name == name)
+      .unwrap_or_else(|| panic!("the field {name}"))
+      .shape
+      .clone()
+  };
+  let list_paths = |kind: &str| -> Vec<String> { find_parts(kind).iter().map(|part| part.paths[0].clone()).collect() };
+
+  assert_eq!(list_paths("rig"), ["", "bones", "bones.name.joint"]);
+  assert_eq!(list_paths("clip_set"), ["", "clips", "clips.name.marks"]);
+  assert_eq!(list_paths("model"), ["", "material_remaps", "provenance"]);
+
+  let rig: &[GameDefinitionPartDescription] = find_parts("rig");
+
+  assert_eq!(
+    find_shape(&rig[0], "bones"),
+    GameFieldShape::Map {
+      part: String::from("bones")
+    }
+  );
+  assert!(
+    matches!(find_shape(&rig[0], "masks"), GameFieldShape::NamedValues { value } if value.schema["items"]["type"] == "string")
+  );
+  assert!(matches!(find_shape(&rig[2], "kind"), GameFieldShape::Value { value }
+    if !value.words.is_empty() && value.words.iter().all(|word| !word.about.is_empty())));
+  assert_eq!(
+    find_shape(&find_parts("model")[0], "provenance"),
+    GameFieldShape::Part {
+      part: String::from("provenance"),
+      is_optional: false
+    }
+  );
+}

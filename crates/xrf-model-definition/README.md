@@ -90,9 +90,9 @@ file of clips to a group without a change to any model.
 
 ## What a game reads
 
-`ModelDefinitions::read_layer` reads the definition files under `meshes`, at any depth, and `ModelDefinitions::read`
-the models in them. X-Ray keeps files of its own there, such as the partitions of `arm.ltx`, so an `.ltx` without a
-header of one of the three kinds is passed over.
+`ModelDefinitions::read_layer` reads the definition files under `definitions/models`, at any depth, and
+`ModelDefinitions::read` the models in them. `meshes` holds only what Blender edits. A definition is known by its
+header, so its file may have any name and hold several.
 
 A game and its mods are one layer. A mod's file hides the game's of the same path, with everything declared there. A mod
 changes a model by a patch, `![model.actors.guard]`, in a file of another path, and cannot delete or declare it anew.

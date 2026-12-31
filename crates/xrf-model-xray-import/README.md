@@ -61,14 +61,16 @@ Not kept: tangents and binormals, which follow from the mesh, and every detail l
 
 ## What its definitions say
 
-`ImportedModel::format_definitions` writes them, for a file beside the `.glb`.
+`ImportedModel::format_definitions` writes them for `definitions\models\a\b.ltx`, the place that
+`XrayModelImport::name_definitions` gives for `meshes\a\b.glb`.
 
 - **Names.** A definition is named by the model's place: `meshes\a\b.ogf` is `a.b`. Definitions allow lowercase letters,
   digits, `_` and `-`, so any other character of a name becomes `_`, and a name that is a number gets `_` before it.
   Bones and clips have the same name in the `.glb`.
 - **Rig.** Models with the same rig share one when they play a bank in common. `SharedRigs::name_rig` gives the name,
-  that of the first model it is asked for, so ask in a fixed order and write the rig there. `SharedRigs::keeping` leaves
-  a rig that an earlier import wrote where it is.
+  that of the first model it is asked for, so ask in a fixed order. `ImportedModel::format_rig` writes that model's rig
+  for a file of its own, `b.rig.ltx`, so the others keep it when a mod replaces the model's file. `SharedRigs::keeping`
+  leaves a model the rig that an earlier import wrote for it.
 - **Joints.** Turns are degrees about the bone's own axes in the `.glb`, the way Blender turns them. X-Ray stores each
   limit negated, and the mirrored X axis turns Y and Z the other way round. A root bone has no joint. The spring and
   damping factors are dropped, since they tune X-Ray's own solver.

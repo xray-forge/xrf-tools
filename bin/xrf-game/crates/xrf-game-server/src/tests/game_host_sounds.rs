@@ -116,15 +116,17 @@ fn a_tree_does_not_open_on_a_refused_rule_and_names_every_other_failure_with_it(
     &[
       ("definitions/weapons.ltx", "![weapon.wpn_ak47]\nfire.rate = 600\n"),
       ("definitions/sounds/weapons.ltx", "[sound_rule.draw]\nvolume = 0.5\n"),
+      ("definitions/models/weapons.ltx", "[model.ak47]\n"),
     ],
   )
   .err()
-  .expect("both files are refused")
+  .expect("the files are refused")
   .to_string();
 
   for line in [
     "definitions\\weapons.ltx:1: failure: [weapon.wpn_ak47]",
     "definitions\\sounds\\weapons.ltx:1: failure: [sound_rule.draw]",
+    "definitions\\models\\weapons.ltx:1: failure: [model.ak47]",
   ] {
     assert!(refusal.contains(line), "{refusal}");
   }

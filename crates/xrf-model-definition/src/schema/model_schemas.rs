@@ -14,9 +14,10 @@ use crate::rig::rig_joint::RigJoint;
 pub struct ModelSchemas;
 
 impl ModelSchemas {
-  /// Directory of the definition files that a game reads, beside its models.
-  pub const DIRECTORY: &'static str = "meshes";
-  const KINDS: [&'static str; 3] = [ModelDefinition::KIND, RigDefinition::KIND, ClipSetDefinition::KIND];
+  /// Directory of the definition files, under the root of a tree.
+  pub const DIRECTORY: &'static str = "definitions\\models";
+  /// Names of the kinds.
+  pub const KINDS: [&'static str; 3] = [ModelDefinition::KIND, RigDefinition::KIND, ClipSetDefinition::KIND];
 
   /// Creates the schemas. `LtxSchemaWriter` of `xrf-ltx-schema` writes them as a file.
   pub fn create() -> LtxSchemaSet {
@@ -35,7 +36,7 @@ impl ModelSchemas {
     schemas
   }
 
-  /// Returns whether a header names a kind of definition that models have. X-Ray's own files may lie beside the models.
+  /// Returns whether a header names a kind of definition that models have, as in a file that is in another directory.
   pub fn is_definition_file(bytes: &[u8]) -> bool {
     String::from_utf8_lossy(bytes).lines().any(|line| {
       line

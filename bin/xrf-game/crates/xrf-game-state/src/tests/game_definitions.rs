@@ -301,6 +301,14 @@ fn warns_of_a_weapon_on_another_item_and_of_ammo_with_only_its_item_or_its_round
 }
 
 #[test]
+fn refuses_the_definitions_of_models_outside_their_directory() {
+  assert_eq!(
+    list_issues("[model.plank]\nsource = meshes\\plank.glb\n"),
+    ["game.ltx:1: failure: [model.plank]: is read with the models: put it in a file under definitions\\models\\"]
+  );
+}
+
+#[test]
 fn refuses_the_settings_of_sounds_outside_their_directory() {
   assert_eq!(
     list_issues("[sound_rule.ak74]\ndirectory = weapons\\ak74\n\n[sound_preset.gunshot]\n"),

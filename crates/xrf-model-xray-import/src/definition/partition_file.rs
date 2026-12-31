@@ -11,11 +11,6 @@ impl PartitionFile {
   /// Field of a section that is the partition's name and no bone.
   const NAME_FIELD: &'static str = "partition_name";
 
-  /// Returns whether `config` is such a file.
-  pub(crate) fn is_read_from(config: &Ltx) -> bool {
-    config.has_section(&Self::name_section(0))
-  }
-
   /// Gives each of `parts` the bones that the file of the model at `model` lists for it, if there is one. The parts keep
   /// their names, by which the clips of the bank know them.
   pub(crate) fn replace_bones(parts: &mut [SkeletonPart], model: &XrayLogicalPath, search: &XraySearch) {

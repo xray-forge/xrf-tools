@@ -43,8 +43,8 @@ pub struct ImportedModel {
 }
 
 impl ImportedModel {
-  /// Writes the model's definitions as LTX, over the rig named `rig`: its own under [`Self::name`], or one that another
-  /// file defines.
+  /// Writes the model's definitions but for its rig as LTX, over the rig named `rig`: its own under [`Self::name`], or
+  /// that of another model.
   pub fn format_definitions(&self, rig: &str) -> String {
     let mut text: DefinitionText = DefinitionText::default();
     let definition: ModelDefinition = ModelDefinition {
@@ -54,14 +54,23 @@ impl ImportedModel {
 
     definition.write(&self.name, &mut text);
 
-    if rig == self.name && !self.rig.bones.is_empty() {
-      self.rig.write(rig, &mut text);
-    }
-
     if let Some(clip_set) = &self.clip_set {
       clip_set.write(&self.name, &mut text);
     }
 
     text.into_string()
+  }
+
+  /// Writes the model's own rig as LTX, or returns `None` for a model without bones.
+  pub fn format_rig(&self) -> Option<String> {
+    let mut text: DefinitionText = DefinitionText::default();
+
+    if self.rig.bones.is_empty() {
+      return None;
+    }
+
+    self.rig.write(&self.name, &mut text);
+
+    Some(text.into_string())
   }
 }

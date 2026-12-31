@@ -54,6 +54,10 @@ burn = 0.1
   a level's sounds play and how far creatures hear them. While the tree has no rule and no preset, the comments in the
   `.ogg` files do, and a `.wav`, which has none, takes the defaults. `import-xray-definitions` writes the rules from
   those comments.
+- A `model` names a glTF file under `meshes` and may draw it with other materials, so several models can share a file. A
+  `rig` gives a skeleton its masses and joints, and a `clip_set` tells how the clips of a file play. All three stand
+  under `definitions/models`, which holds nothing else. `xrf-cli model verify` checks that the files, materials, rigs
+  and clip sets they name exist.
 - A condition joins facts and functions by `and`, `or`, `not` and brackets, as in
   `robbed and item_count(actor, medkit) >= 2`. [Conditions](../conditions.md) explains how to write one.
 

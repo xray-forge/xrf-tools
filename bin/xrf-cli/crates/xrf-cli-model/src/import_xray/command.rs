@@ -51,7 +51,8 @@ impl GenericCommand for ImportXrayCommand {
       .arg(
         Arg::new("dest")
           .help(
-            "Directory to write to. A model goes under meshes/ and its textures under textures/, as in its own tree",
+            "Directory to write to. A model goes under meshes/, its textures under textures/ and its .ltx files under \
+             definitions/models/",
           )
           .short('d')
           .long("dest")
@@ -147,6 +148,14 @@ impl GenericCommand for ImportXrayCommand {
         output,
         "{file} was replaced or removed, and these models take it but were not imported again: {}",
         models.join(", ")
+      );
+    }
+
+    if !report.dropped_definitions.is_empty() {
+      xrf_output::warning!(
+        output,
+        "These definitions were in files that were replaced or removed, and are gone: {}",
+        report.dropped_definitions.join(", ")
       );
     }
 

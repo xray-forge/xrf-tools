@@ -1,5 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_gltf::GltfFormat;
+use xrf_model_definition::ModelSchemas;
 use xrf_vfs::XrayLogicalPath;
 
 /// Names that imported files and what is in them take from their X-Ray source.
@@ -9,6 +10,8 @@ impl ModelPlace {
   /// Tool a file names as its writer. It holds no version, so a new version of the tool alone changes no file.
   pub(crate) const GENERATOR: &'static str = "xrf-model-xray-import";
 
+  /// Directory of every model, which the places of definitions leave out.
+  const DIRECTORY: &'static str = "meshes\\";
   /// Extensions of the sources and of the written files.
   const EXTENSIONS: [&'static str; 4] = [".ogf", ".omf", ".glb", ".gltf"];
   /// What the names of X-Ray's banks end with, from the end on, and a clip's name can do without.
@@ -43,22 +46,17 @@ impl ModelPlace {
     })
   }
 
-  /// Returns the place of the definitions of the file at `gltf`, beside it.
+  /// Returns the place of a file that tells of the one at `gltf`: in the same directories below those of definitions,
+  /// with `ending` in place of the extension.
   ///
   /// # Errors
   ///
-  /// Returns an error when the path without its extension is no path.
-  pub(crate) fn name_definitions(gltf: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
-    XrayLogicalPath::new(&format!("{}.ltx", Self::strip_extension(gltf.as_str())))
-  }
+  /// Returns an error when the names make no path.
+  pub(crate) fn name_definitions(gltf: &XrayLogicalPath, ending: &str) -> XrfResult<XrayLogicalPath> {
+    let place: &str = Self::strip_extension(gltf.as_str());
+    let place: &str = place.strip_prefix(Self::DIRECTORY).unwrap_or(place);
 
-  /// Returns the place of the user data of the model at `gltf`, beside it.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the path without its extension is no path.
-  pub(crate) fn name_user_data(gltf: &XrayLogicalPath) -> XrfResult<XrayLogicalPath> {
-    XrayLogicalPath::new(&format!("{}.user_data.ini", Self::strip_extension(gltf.as_str())))
+    XrayLogicalPath::new(&format!("{}\\{place}.{ending}", ModelSchemas::DIRECTORY))
   }
 
   /// Returns the start of the names of a source's clips. Many sources name their clips alike, and an editor that has

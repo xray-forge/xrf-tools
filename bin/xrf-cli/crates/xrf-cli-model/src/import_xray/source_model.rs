@@ -18,6 +18,8 @@ pub(crate) struct SourceModel {
   pub(crate) other: Vec<XrayLogicalPath>,
   /// Names of the definitions of each glTF file.
   pub(crate) names: Vec<String>,
+  /// Place of a model's rig, which not every model has or keeps to itself.
+  pub(crate) rig: Option<XrayLogicalPath>,
   /// Place of a model's user data, which not every model has.
   pub(crate) user_data: Option<XrayLogicalPath>,
 }
@@ -60,6 +62,7 @@ impl SourceModel {
 
     Ok(Self {
       file,
+      rig: (!is_bank).then(|| XrayModelImport::name_rig(&whole)).transpose()?,
       user_data: (!is_bank)
         .then(|| XrayModelImport::name_user_data(&whole))
         .transpose()?,

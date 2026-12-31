@@ -58,6 +58,7 @@ xrf-job = { workspace = true }
 xrf-ltx = { workspace = true, optional = true }
 xrf-ltx-schema = { workspace = true }
 xrf-math = { workspace = true }
+xrf-model-definition = { workspace = true }
 xrf-navigation-mesh = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-profiler = { workspace = true }

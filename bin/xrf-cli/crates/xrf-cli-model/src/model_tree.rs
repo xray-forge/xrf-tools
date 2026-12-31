@@ -5,6 +5,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::format_path;
 use xrf_gltf::GltfFormat;
+use xrf_model_definition::ModelSchemas;
 use xrf_vfs::{XrayLogicalPath, XrayRootProbe};
 
 use crate::model_file::ModelFile;
@@ -16,8 +17,6 @@ pub(crate) struct ModelTree {
   pub(crate) files: Vec<ModelFile>,
   /// What was given, as a place in the tree. Empty for the root itself.
   pub(crate) scope: String,
-  /// Whether one file was given.
-  pub(crate) is_file: bool,
 }
 
 impl ModelTree {
@@ -37,7 +36,6 @@ impl ModelTree {
   /// Returns the errors of [`Self::find`].
   pub(crate) fn find_with(source: &Path, instead: Option<XrayExtension>) -> XrfResult<Self> {
     let source: PathBuf = std::path::absolute(source)?;
-    let is_file: bool = source.is_file();
     let is_model = |it: &Path| GltfFormat::find_by_path(it).is_some();
     let mut paths: Vec<PathBuf> = HostWalk::files_matching(&source, is_model)
       .into_iter()
@@ -48,21 +46,34 @@ impl ModelTree {
 
     let first: PathBuf = match (paths.first(), instead) {
       (Some(first), _) => Some(first.clone()),
-      (None, Some(extension)) => HostWalk::files_with(&source, extension)
-        .into_iter()
-        .collect::<XrfResult<Vec<PathBuf>>>()?
-        .into_iter()
-        .find(|it| extension.matches_path(it)),
+      (None, Some(extension)) => {
+        let mut others: Vec<PathBuf> = HostWalk::files_with(&source, extension)
+          .into_iter()
+          .collect::<XrfResult<_>>()?;
+
+        others.retain(|it| extension.matches_path(it));
+        // One among the definitions of models shows where the root is.
+        others
+          .iter()
+          .find(|it| Self::find_defined_root(it).is_some())
+          .or(others.first())
+          .cloned()
+      }
       (None, None) => None,
     }
     .ok_or_else(|| Self::new_missing_error(&source))?;
-    let root: PathBuf = XrayRootProbe::implied_root(&first).unwrap_or_else(|| {
-      if is_file {
-        source.parent().map_or_else(PathBuf::new, Path::to_path_buf)
-      } else {
-        source.clone()
-      }
-    });
+    // A glTF file is never among definitions, whatever its directories are called.
+    let root: PathBuf = instead
+      .filter(|it| it.matches_path(&first))
+      .and_then(|_| Self::find_defined_root(&first))
+      .or_else(|| XrayRootProbe::implied_root(&first))
+      .unwrap_or_else(|| {
+        if source.is_file() {
+          source.parent().map_or_else(PathBuf::new, Path::to_path_buf)
+        } else {
+          source.clone()
+        }
+      });
     let files: Vec<ModelFile> = paths
       .into_iter()
       .map(|path| {
@@ -77,13 +88,23 @@ impl ModelTree {
       scope: xrf_fs::format_portable_path(source.strip_prefix(&root).unwrap_or_else(|_| Path::new(""))),
       root,
       files,
-      is_file,
     })
   }
 
   /// Creates the error that there is nothing to take at `source`.
   pub(crate) fn new_missing_error(source: &Path) -> XrfError {
     XrfError::not_found(format!("No glTF models (.glb or .gltf) at {}", format_path(source)))
+  }
+
+  /// Finds the root of the tree that has `file` among the definitions of its models.
+  fn find_defined_root(file: &Path) -> Option<PathBuf> {
+    let directory: String = ModelSchemas::DIRECTORY.replace('\\', "/");
+
+    file
+      .ancestors()
+      .find(|it| Path::new(&it.to_string_lossy().to_lowercase()).ends_with(&directory))
+      .and_then(|it| it.ancestors().nth(Path::new(&directory).components().count()))
+      .map(Path::to_path_buf)
   }
 
   /// Returns the place of a file in its tree.

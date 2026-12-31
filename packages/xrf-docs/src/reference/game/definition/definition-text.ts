@@ -46,10 +46,11 @@ export function describeDefinitionValue(value: IGameValue): string {
   }
 
   const schema: IJsonSchema = value.schema.anyOf?.[0] ?? value.schema;
+  const isVector: boolean = schema.items?.type === "number";
   const bounds: string = schema.items ? describeBounds(schema.items) : "";
 
   return [
-    schema.items ? `three numbers split by commas${bounds && `, each${bounds}`}` : describeSchema(schema),
+    isVector ? `three numbers split by commas${bounds && `, each${bounds}`}` : describeSchema(schema),
     ...(value.unit ? [`in ${value.unit}`] : []),
     ...value.words.map((word) => `or ${word.name}`),
   ].join(", ");

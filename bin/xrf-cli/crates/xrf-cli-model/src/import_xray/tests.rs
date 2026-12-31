@@ -174,9 +174,9 @@ fn removes_the_files_a_bank_no_longer_becomes_but_none_of_another_hand() -> XrfR
     report["removed"],
     json!([
       "meshes/walk_animation/run.glb",
-      "meshes/walk_animation/run.ltx",
+      "definitions/models/walk_animation/run.ltx",
       "meshes/walk_animation/walk.glb",
-      "meshes/walk_animation/walk.ltx"
+      "definitions/models/walk_animation/walk.ltx"
     ])
   );
   assert!(written.join("meshes/walk_animation.glb").exists());
@@ -220,27 +220,17 @@ fn writes_texts_with_their_arrays_and_replaces_one_form_by_the_other_when_forced
 
   assert!(import(&tree, &written, &["--format", "gltf"]).0.is_ok());
 
-  let texts: [&str; 6] = [
-    "walk_animation.bin",
-    "walk_animation.gltf",
-    "walk_animation.ltx",
-    "walker.bin",
-    "walker.gltf",
-    "walker.ltx",
-  ];
+  let texts: [&str; 4] = ["walk_animation.bin", "walk_animation.gltf", "walker.bin", "walker.gltf"];
 
   assert_eq!(list(), texts);
-  assert!(xrf_fs::read_to_string(written.join("meshes/walker.ltx"))?.contains("walker.gltf"));
+  assert!(xrf_fs::read_to_string(written.join("definitions/models/walker.ltx"))?.contains("walker.gltf"));
 
   let refused: String = get_error(import(&tree, &written, &[]).0);
 
   assert!(refused.contains("walker.gltf"), "{refused}");
 
   assert!(import(&tree, &written, &["--force"]).0.is_ok());
-  assert_eq!(
-    list(),
-    ["walk_animation.glb", "walk_animation.ltx", "walker.glb", "walker.ltx"]
-  );
+  assert_eq!(list(), ["walk_animation.glb", "walker.glb"]);
 
   assert!(import(&tree, &written, &["--force", "--format", "gltf"]).0.is_ok());
   assert_eq!(list(), texts);
@@ -249,10 +239,10 @@ fn writes_texts_with_their_arrays_and_replaces_one_form_by_the_other_when_forced
 }
 
 #[test]
-fn writes_definitions_beside_each_file_and_one_rig_for_the_models_of_one_bank() -> XrfResult {
+fn writes_definitions_apart_from_the_files_and_one_rig_for_the_models_of_one_bank() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir("model-import-xray/definitions")?;
   let meshes: PathBuf = root.join("tree/meshes");
-  let written: PathBuf = root.join("written/meshes");
+  let written: PathBuf = root.join("written/definitions/models");
   let model: Vec<u8> =
     PartFixture::render_model_playing(&[PartFixture::new("wpn\\gun", "models\\model")], &["walk", "lost"])?;
 
@@ -268,9 +258,15 @@ fn writes_definitions_beside_each_file_and_one_rig_for_the_models_of_one_bank() 
   assert!(verdict.is_ok());
   assert_eq!((&report["imported"], &report["rigs"]), (&json!(2), &json!(1)));
   assert_eq!(report["missingBanks"], json!(["lost"]));
-  assert!(read("first.ltx")?.contains("[rig.first.bones]"));
-  assert!(read("second.ltx")?.contains("\nrig = first\n"));
-  assert!(!read("second.ltx")?.contains("[rig."));
+  // A mod that replaces the first model leaves the rig to the second.
+  assert!(read("first.rig.ltx")?.contains("[rig.first.bones]"));
+  assert!(!read("first.ltx")?.contains("[rig."));
+
+  for name in ["first.ltx", "second.ltx"] {
+    assert!(read(name)?.contains("\nrig = first\n"));
+  }
+
+  assert!(!written.join("second.rig.ltx").exists());
   assert!(read("walk.ltx")?.starts_with("[clip_set.walk]\n"));
 
   Ok(())
@@ -282,7 +278,7 @@ fn writes_one_file_for_models_that_differ_in_materials_and_keeps_each_that_is_th
   let meshes: PathBuf = root.join("tree/meshes");
   let written: PathBuf = root.join("written");
   let render = |texture: &'static str| PartFixture::render_model(&[PartFixture::new(texture, "models\\model")]);
-  let read = |name: &str| xrf_fs::read_to_string(written.join("meshes").join(name));
+  let read = |name: &str| xrf_fs::read_to_string(written.join("definitions/models").join(name));
 
   xrf_fs::create_dir_all(&meshes)?;
   xrf_fs::write(meshes.join("guard.ogf"), render("act\\guard")?)?;
@@ -356,12 +352,11 @@ fn keeps_a_rig_that_models_outside_the_run_use() -> XrfResult {
 
   assert!(import(&meshes.join("one"), &written, &["--force"]).0.is_ok());
 
-  let read =
-    |name: &str| xrf_fs::read(written.join("meshes").join(name)).map(|it| String::from_utf8_lossy(&it).into_owned());
+  let read = |name: &str| xrf_fs::read_to_string(written.join("definitions/models").join(name));
 
   assert!(read("two/c.ltx")?.contains("\nrig = one.b\n"));
-  assert!(read("one/b.ltx")?.contains("[rig.one.b.bones]"));
-  assert!(read("one/a.ltx")?.contains("[rig.one.a.bones]"));
+  assert!(read("one/b.rig.ltx")?.contains("[rig.one.b.bones]"));
+  assert!(read("one/a.rig.ltx")?.contains("[rig.one.a.bones]"));
 
   Ok(())
 }
@@ -392,26 +387,26 @@ fn leaves_out_a_model_whose_definitions_have_the_name_of_another() -> XrfResult 
 }
 
 #[test]
-fn never_replaces_a_partition_file_of_the_engine() -> XrfResult {
+fn leaves_a_partition_file_of_the_engine_as_it_is() -> XrfResult {
   let root: PathBuf = create_tree("partitions")?;
   let tree: PathBuf = root.join("tree");
   let partitions: PathBuf = tree.join("meshes/weapons/first.ltx");
 
   xrf_fs::write(&partitions, b"[part_0]\nbip01 =\npartition_name = default\n")?;
 
-  assert!(get_error(import(&tree, &tree, &["--force"]).0).contains("first.ltx"));
+  assert!(import(&tree, &tree, &["--force"]).0.is_ok());
   assert!(xrf_fs::read(&partitions)?.starts_with(b"[part_0]"));
-  assert!(!tree.join("meshes/weapons/first.glb").exists());
+  assert!(tree.join("meshes/weapons/first.glb").exists());
 
   Ok(())
 }
 
 #[test]
-fn writes_user_data_beside_the_model_and_removes_it_when_the_model_has_none_any_more() -> XrfResult {
+fn writes_user_data_beside_the_definitions_and_removes_it_when_the_model_has_none_any_more() -> XrfResult {
   let root: PathBuf = create_tree("user-data")?;
   let written: PathBuf = root.join("written");
   let model: PathBuf = root.join("tree/meshes/weapons/first.ogf");
-  let user_data: PathBuf = written.join("meshes/weapons/first.user_data.ini");
+  let user_data: PathBuf = written.join("definitions/models/weapons/first.user_data.ini");
   let bare: Vec<u8> = xrf_fs::read(&model)?;
   let text: &[u8] = b"[physics]\r\nmass = 5\0";
   let mut ogf: Vec<u8> = bare.clone();
@@ -436,7 +431,7 @@ fn writes_user_data_beside_the_model_and_removes_it_when_the_model_has_none_any_
 
   assert_eq!(
     report.expect("expect a report")["removed"],
-    json!(["meshes/weapons/first.user_data.ini"])
+    json!(["definitions/models/weapons/first.user_data.ini"])
   );
   assert!(!user_data.exists());
 
@@ -501,7 +496,7 @@ fn keeps_models_of_no_tree_apart_as_they_lie_below_the_input() -> XrfResult {
 
   assert!(import(&root.join("loose"), &written, &[]).0.is_ok());
   assert!(written.join("meshes/a/gun.glb").exists());
-  assert!(written.join("meshes/b/gun.ltx").exists());
+  assert!(written.join("definitions/models/b/gun.ltx").exists());
 
   Ok(())
 }
@@ -536,6 +531,74 @@ fn refuses_a_source_or_a_root_that_is_not_there() -> XrfResult {
 
   assert!(get_error(import(Path::new(&lost), &written, &[]).0).contains("lost"));
   assert!(get_error(import(&models, &written, &["--root", &lost]).0).contains("No root to search"));
+
+  Ok(())
+}
+
+#[test]
+fn leaves_out_a_model_that_has_the_name_of_the_rig_of_another() -> XrfResult {
+  let root: PathBuf = create_tree("rig-name")?;
+  let models: PathBuf = root.join("tree/meshes/weapons");
+  let written: PathBuf = root.join("written");
+  let clashing: PathBuf = models.join("first.rig.ogf");
+  let rig: PathBuf = written.join("definitions/models/weapons/first.rig.ltx");
+
+  xrf_fs::write(&clashing, xrf_fs::read(models.join("first.ogf"))?)?;
+
+  let (verdict, report) = import(&models, &written, &[]);
+  let report: Value = report.expect("expect a report of a partly failed run");
+
+  assert!(verdict.is_err());
+  assert_eq!(report["imported"], 2);
+  assert!(
+    report["findings"][0]["message"]
+      .as_str()
+      .is_some_and(|it| it.contains("first.rig.ltx"))
+  );
+  assert!(xrf_fs::read_to_string(&rig)?.contains("[rig.weapons.first."));
+
+  // Alone it takes the place of the rig, which the run tells.
+  let (_, report) = import(&clashing, &written, &["--force"]);
+
+  assert_eq!(
+    report.expect("expect a report")["droppedDefinitions"],
+    json!(["rig.weapons.first"])
+  );
+
+  Ok(())
+}
+
+#[test]
+fn keeps_a_rig_that_was_joined_into_the_file_of_its_model() -> XrfResult {
+  let root: PathBuf = GeneratedResources::create_dir("model-import-xray/joined-rig")?;
+  let meshes: PathBuf = root.join("tree/meshes");
+  let written: PathBuf = root.join("written");
+  let texts: PathBuf = written.join("definitions/models");
+  let model: Vec<u8> = PartFixture::render_model_playing(&[PartFixture::new("wpn\\gun", "models\\model")], &["walk"])?;
+
+  xrf_fs::create_dir_all(&meshes)?;
+  xrf_fs::write(meshes.join("b.ogf"), &model)?;
+
+  assert!(import(&meshes, &written, &[]).0.is_ok());
+
+  let text: String = xrf_fs::read_to_string(texts.join("b.ltx"))?;
+  let rig: String = xrf_fs::read_to_string(texts.join("b.rig.ltx"))?;
+
+  xrf_fs::write(
+    texts.join("b.ltx"),
+    format!("{text}\n{rig}\n[model.other]\nsource = meshes\\b.glb\n"),
+  )?;
+  xrf_fs::remove_file(texts.join("b.rig.ltx"))?;
+  xrf_fs::write(meshes.join("a.ogf"), &model)?;
+
+  let (verdict, report) = import(&meshes, &written, &["--force"]);
+
+  assert!(verdict.is_ok());
+  assert_eq!(xrf_fs::read_to_string(texts.join("b.rig.ltx"))?, rig);
+  assert_eq!(
+    report.expect("expect a report")["droppedDefinitions"],
+    json!(["model.other"])
+  );
 
   Ok(())
 }

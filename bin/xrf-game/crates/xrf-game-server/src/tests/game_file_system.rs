@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use xrf_definition::DefinitionLayer;
+use xrf_definition::{DefinitionIssues, DefinitionLayer};
 use xrf_game_state::GameDefinitions;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
 use xrf_testing::GeneratedTree;
@@ -38,7 +38,7 @@ fn reads_a_levels_ai_map_as_the_bytes_its_file_holds() {
 }
 
 #[test]
-fn reads_the_definitions_of_a_level_and_of_the_sounds_apart_from_the_games_own() {
+fn reads_the_definitions_of_a_level_the_sounds_and_the_models_apart_from_the_games_own() {
   let list = |layer: DefinitionLayer| -> Vec<String> {
     let mut paths: Vec<String> = layer.files.into_iter().map(|file| file.path).collect();
 
@@ -53,6 +53,7 @@ fn reads_the_definitions_of_a_level_and_of_the_sounds_apart_from_the_games_own()
       ("definitions/levels/shore.ltx", b""),
       ("definitions/levels/shore/camps/mine.ltx", b""),
       ("definitions/levels/shore/patrols.ltx", b""),
+      ("definitions/models/weapons/ak74.ltx", b""),
       ("definitions/sounds/presets.ltx", b""),
       ("definitions/sounds/weapons/ak74.ltx", b""),
     ],
@@ -64,6 +65,14 @@ fn reads_the_definitions_of_a_level_and_of_the_sounds_apart_from_the_games_own()
       "definitions\\sounds\\presets.ltx",
       "definitions\\sounds\\weapons\\ak74.ltx"
     ]
+  );
+  assert_eq!(
+    list(
+      tree
+        .read_model_definitions(&mut DefinitionIssues::default())
+        .expect("the tree reads")
+    ),
+    ["definitions\\models\\weapons\\ak74.ltx"]
   );
   assert_eq!(
     list(tree.read_definitions().expect("the tree reads")),

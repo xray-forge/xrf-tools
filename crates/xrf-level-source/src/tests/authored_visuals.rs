@@ -42,7 +42,7 @@ fn write_content(tree: &FixtureTree, content: GltfContent, format: GltfFormat) -
 
 /// Declares the plank in `file`, and a mossy one drawn from the plank's file.
 fn write_definitions(tree: &FixtureTree, file: &str) -> XrfResult {
-  let directory = tree.root().join("meshes/dynamics/box");
+  let directory = tree.root().join("definitions/models/box");
 
   xrf_fs::create_dir_all(&directory)?;
   xrf_fs::write(
@@ -390,10 +390,10 @@ fn a_variant_depends_on_the_definitions_it_was_found_by() -> XrfResult {
 
     Ok(record.is_current_in(host.search(&roots)?.get_vfs()))
   };
-  let more: &str = "meshes\\more.ltx";
+  let more: &str = "definitions\\models\\more.ltx";
 
   assert!(
-    is_current_after(&read()?, "configs\\more.ltx", "")?,
+    is_current_after(&read()?, "definitions\\more.ltx", "")?,
     "another directory"
   );
   assert!(

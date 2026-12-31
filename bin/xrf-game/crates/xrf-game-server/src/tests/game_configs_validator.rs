@@ -291,6 +291,32 @@ fn reports_the_definitions_of_every_level_and_of_a_level_that_nothing_declares()
 }
 
 #[test]
+fn reports_the_definitions_of_models() {
+  let report: Report = validate(
+    "models",
+    &[
+      ("configs/system.ltx", ""),
+      (
+        "definitions/models/weapons/ak74.ltx",
+        "[model.weapons.ak74]\nsource = meshes\\weapons\\ak74.glb\n\n[model.weapons.ak74u]\n",
+      ),
+    ],
+  )
+  .expect("the tree is checked");
+  let definitions: &CheckReport = check(&report, "definitions");
+
+  assert_eq!(definitions.findings().len(), 1, "{definitions:?}");
+  assert!(
+    has(
+      definitions,
+      "definitions\\models\\weapons\\ak74.ltx:4",
+      "[model.weapons.ak74u]"
+    ),
+    "{definitions:?}"
+  );
+}
+
+#[test]
 fn reports_the_settings_of_sounds() {
   let report: Report = validate(
     "sounds",

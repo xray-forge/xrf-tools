@@ -6,6 +6,7 @@ use xrf_error::XrfResult;
 use xrf_game_config::ConfigSource;
 use xrf_game_state::GameDefinitions;
 use xrf_job::parallel::ThreadPool;
+use xrf_model_definition::ModelDefinitions;
 use xrf_sound_definition::SoundDefinitions;
 
 use crate::host::game_configs::GameConfigs;
@@ -42,9 +43,11 @@ impl<P: GameLoadParts> GameRunHost<P> {
     let configs: GameConfigs = tree.open_configs()?;
     let mut game: GameDefinitionFiles<GameDefinitions> = GameDefinitionFiles::read(&tree, Some(configs.get_system()))?;
     let sounds: GameDefinitionFiles<SoundDefinitions> = GameDefinitionFiles::read_sounds(&tree)?;
+    let models: GameDefinitionFiles<ModelDefinitions> = GameDefinitionFiles::read_models(&tree)?;
 
-    // A refusal names the failures of both.
+    // A refusal names the failures of all.
     game.issues.append(sounds.issues);
+    game.issues.append(models.issues);
 
     let definitions: GameDefinitions = game.into_definitions()?;
     let ((materials, parts), beside) = pool.join(
