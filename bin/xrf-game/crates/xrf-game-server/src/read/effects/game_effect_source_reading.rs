@@ -6,7 +6,7 @@ use xrf_game_objects::{EntityName, ObjectId};
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameEffectSourceReading {
-  /// Kind of the cause: `item` or `command`.
+  /// Kind of the cause: `item` or `action`.
   pub(crate) source: &'static str,
   /// Id of the item used, kept once a spent item is gone; null for another cause.
   pub(crate) item_id: Option<u64>,
@@ -19,7 +19,7 @@ impl GameEffectSourceReading {
   pub(crate) fn of(source: &EffectSource) -> Self {
     let (source, item): (&'static str, Option<(ObjectId, &EntityName)>) = match source {
       EffectSource::Item { item, entity } => ("item", Some((*item, entity))),
-      EffectSource::Command => ("command", None),
+      EffectSource::Action => ("action", None),
     };
 
     Self {

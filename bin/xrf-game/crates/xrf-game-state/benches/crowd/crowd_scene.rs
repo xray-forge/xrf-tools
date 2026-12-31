@@ -5,13 +5,13 @@ use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_graph::{GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols};
 use xrf_game_loop::{LoopSpans, LoopStepper};
-use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectVisual, TeleportCause};
 use xrf_game_state::fixtures::fixture_falls::{creature_shapes, knock_down, launch};
 use xrf_game_state::fixtures::fixture_states::{
-  LEVEL, STALKERS, STEP, patrol_state, play_on, record, stand_player, static_data_mut, world_command,
+  LEVEL, STALKERS, STEP, order_attack, patrol_state, play_on, record, run_action, stand_player, static_data_mut,
+  walk_patrol,
 };
-use xrf_game_state::{GameAttackCommand, GameCommand, GameLevelVisuals, GameState, GameStaticData, GameWorldCommand};
+use xrf_game_state::{GameCommand, GameLevelVisuals, GameState, GameStaticData};
 use xrf_game_weapons::WeaponState;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
@@ -106,13 +106,7 @@ impl CrowdScene {
     let follow: Vec<GameCommand> = scene
       .list_creatures()
       .enumerate()
-      .map(|(index, id)| {
-        world_command(GameWorldCommand::Patrol(PatrolCommand::Follow {
-          object: id.get_raw(),
-          patrol: Self::name_route(index % routes.len()),
-          route_type: PatrolRouteType::Continue,
-        }))
-      })
+      .map(|(index, id)| walk_patrol(id, &Self::name_route(index % routes.len())))
       .collect();
 
     scene.step(Vec::new());
@@ -235,11 +229,9 @@ impl CrowdScene {
   fn order_attacks(&self, target: Option<ObjectId>) -> Vec<GameCommand> {
     self
       .list_creatures()
-      .map(|id| {
-        world_command(GameWorldCommand::Attack(GameAttackCommand {
-          attacker: id.get_raw(),
-          target: target.map(ObjectId::get_raw),
-        }))
+      .map(|id| match target {
+        Some(target) => order_attack(id, target),
+        None => run_action("stop_attack", Some(id), &[]),
       })
       .collect()
   }

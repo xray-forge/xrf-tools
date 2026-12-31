@@ -22,7 +22,9 @@ use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
 use crate::logic::state_machine::declared::state_machine_checks::StateMachineChecks;
+use crate::logic::state_machine::declared::state_machine_entry::StateMachineEntry;
 use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
+use crate::logic::state_machine::declared::state_machine_warnings::StateMachineWarnings;
 use crate::logic::state_machine::declared::transition_id::TransitionId;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
 use crate::logic::state_machine::run::state_machine_error::StateMachineError;
@@ -48,7 +50,6 @@ impl StateMachineDefinitions {
   /// functions. Read them after both.
   ///
   /// It is a failure for one to name a state that is not there, or to have a transition that would never be evaluated.
-  /// A state nothing leads to, or nothing leaves without being final, is a warning.
   pub fn read(loader: &mut DefinitionLoader, facts: &FactDefinitions, events: &EventDefinitions) -> Self {
     let functions: GameExpressionFunctions<'_> = GameExpressionFunctions::new(facts.get_definition_names());
     let scope: ExpressionScope<'_> = ExpressionScope {
@@ -88,13 +89,39 @@ impl StateMachineDefinitions {
     declared
   }
 
-  /// Warns of each state machine that nothing starts: not the game's start, an action of `rules`, nor a state machine
-  /// that one of them starts. Skipped after a failure, as what was refused may be what starts it.
-  pub fn check_started(&self, loader: &mut DefinitionLoader, rules: &RuleDefinitions) {
+  /// Warns of each state machine that nothing starts, each state nothing leads to, and each that nothing leaves without
+  /// being final. The actions of `rules` and of every state machine count, so it is skipped after a failure: what was
+  /// refused may be what starts one or enters a state.
+  pub fn check_graphs(&self, loader: &mut DefinitionLoader, rules: &RuleDefinitions) {
     if loader.has_failures() {
       return;
     }
 
+    self.warn_not_started(loader, rules);
+
+    let entries: Vec<&StateMachineEntry> = rules
+      .iter()
+      .flat_map(|(_, rule)| &rule.actions)
+      .chain(self.iter().flat_map(|(_, state_machine)| state_machine.list_actions()))
+      .filter_map(GameActionCall::get_entry)
+      .collect();
+
+    for (_, state_machine) in self.iter() {
+      StateMachineWarnings {
+        state_machine,
+        entered: entries
+          .iter()
+          .filter(|entry| entry.state_machine == state_machine.name)
+          .filter_map(|entry| entry.state.as_deref())
+          .collect(),
+      }
+      .report(loader);
+    }
+  }
+
+  /// Warns of each state machine that nothing starts: not the game's start, an action of `rules`, nor a state machine
+  /// that one of them starts.
+  fn warn_not_started(&self, loader: &mut DefinitionLoader, rules: &RuleDefinitions) {
     let mut started: BTreeSet<&str> = BTreeSet::new();
     let mut open: Vec<&str> = self
       .iter()
@@ -223,38 +250,45 @@ impl StateMachineDefinitions {
           });
         }
 
-        state_machine.find_state(state).is_none().then(|| {
-          let name: &str = &state_machine.name;
-          let states = state_machine.states.iter().map(|state| state.name.as_str());
-
-          match EditDistance::find_closest(state, states) {
-            Some(closest) => {
-              format!("asks for the state '{state}', which '{name}' does not have; did you mean '{closest}'?")
-            }
-            None => format!("asks for the state '{state}', which '{name}' does not have"),
-          }
-        })
+        Self::describe_missing_state(state_machine, state).map(|problem| format!("asks for {problem}"))
       })
       .collect()
   }
 
+  /// Returns the words for a `state` that `state_machine` does not have, with the closest one, or `None` if it has it.
+  fn describe_missing_state(state_machine: &DeclaredStateMachine, state: &str) -> Option<String> {
+    if state_machine.find_state(state).is_some() {
+      return None;
+    }
+
+    let name: &str = &state_machine.name;
+    let states = state_machine.states.iter().map(|state| state.name.as_str());
+
+    Some(match EditDistance::find_closest(state, states) {
+      Some(closest) => format!("the state '{state}', which '{name}' does not have; did you mean '{closest}'?"),
+      None => format!("the state '{state}', which '{name}' does not have"),
+    })
+  }
+
   /// Returns the reasons that `actions` cannot start the state machines they name: one that runs for a subject takes an
-  /// entity, and no other does.
+  /// entity, and no other does, and none enters a state it does not have.
   pub(crate) fn list_start_problems<'a>(&self, actions: impl IntoIterator<Item = &'a GameActionCall>) -> Vec<String> {
     actions
       .into_iter()
       .filter_map(|action| {
-        let state_machine: &DeclaredStateMachine = self.get(self.find(action.get_started()?)?)?;
+        let entry: &StateMachineEntry = action.get_entry()?;
+        let state_machine: &DeclaredStateMachine = self.get(self.find(&entry.state_machine)?)?;
         let name: &str = &state_machine.name;
 
         match (state_machine.has_subject, action.has_entity()) {
           (true, false) => Some(format!(
-            "starts '{name}', which runs for a subject: write the 'entity' it runs for"
+            "names '{name}', which runs for a subject: write the 'entity' it runs for"
           )),
           (false, true) => Some(format!(
-            "starts '{name}' for an entity, and it runs for none: leave 'entity' out"
+            "names '{name}' for an entity, and it runs for none: leave 'entity' out"
           )),
-          _ => None,
+          _ => Self::describe_missing_state(state_machine, entry.state.as_deref()?)
+            .map(|problem| format!("enters {problem}")),
         }
       })
       .collect()

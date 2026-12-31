@@ -25,8 +25,7 @@ use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_request::MoveRequest;
 use crate::goal::move_source::MoveSource;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
-use crate::patrol::patrol_command::PatrolCommand;
-use crate::patrol::patrol_command_context::PatrolCommandContext;
+use crate::patrol::patrol_change_context::PatrolChangeContext;
 use crate::patrol::patrol_context::PatrolContext;
 use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route_type::PatrolRouteType;
@@ -270,19 +269,19 @@ impl World {
     Self { mesh, ..Self::new() }
   }
 
-  /// Applies `command` as the game does.
-  pub(crate) fn apply(&mut self, command: PatrolCommand) -> Result<(), PatrolError> {
-    let result: Result<(), PatrolError> = PatrolRoutes::apply(
-      command,
-      PatrolCommandContext {
-        config: &self.config,
-        patrols: &self.patrols,
-        stores: &mut self.stores,
-        objects: &self.objects,
-        player: self.player,
-        tick: self.time.tick,
-      },
-    );
+  /// Lends the world to `change`, which starts or ends a patrol walk.
+  fn change_patrol(
+    &mut self,
+    change: impl FnOnce(PatrolChangeContext<'_>) -> Result<(), PatrolError>,
+  ) -> Result<(), PatrolError> {
+    let result: Result<(), PatrolError> = change(PatrolChangeContext {
+      config: &self.config,
+      patrols: &self.patrols,
+      stores: &mut self.stores,
+      objects: &self.objects,
+      player: self.player,
+      tick: self.time.tick,
+    });
 
     self.apply_deferred();
 
@@ -296,11 +295,12 @@ impl World {
     patrol: &str,
     route_type: PatrolRouteType,
   ) -> Result<(), PatrolError> {
-    self.apply(PatrolCommand::Follow {
-      object: object.get_raw(),
-      patrol: String::from(patrol),
-      route_type,
-    })
+    self.change_patrol(|context| PatrolRoutes::follow(object, patrol, route_type, context))
+  }
+
+  /// Ends the patrol walk of `object`.
+  pub(crate) fn stop(&mut self, object: ObjectId) -> Result<(), PatrolError> {
+    self.change_patrol(|context| PatrolRoutes::stop(object, context))
   }
 
   /// Steps the sources, steering and bodies one tick.

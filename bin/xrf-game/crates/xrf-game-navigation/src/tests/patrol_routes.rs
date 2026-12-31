@@ -10,7 +10,6 @@ use xrf_random::{RandomAddress, RandomStream};
 use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_status::MoveStatus;
 use crate::path::path_follower::PathFollower;
-use crate::patrol::patrol_command::PatrolCommand;
 use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route::PatrolRoute;
 use crate::patrol::patrol_route_type::PatrolRouteType;
@@ -247,7 +246,7 @@ fn stops_a_follow_where_the_creature_stands_and_refuses_a_stop_of_none() {
 
   let stood: Vec3 = world.get_position(dog);
 
-  assert_eq!(world.apply(PatrolCommand::Stop { object: dog.get_raw() }), Ok(()));
+  assert_eq!(world.stop(dog), Ok(()));
 
   for _ in 0..50 {
     world.step();
@@ -257,7 +256,7 @@ fn stops_a_follow_where_the_creature_stands_and_refuses_a_stop_of_none() {
   assert!(world.stores.routes.is_empty());
   assert!(world.stores.paths.is_empty());
   assert_eq!(
-    world.apply(PatrolCommand::Stop { object: dog.get_raw() }),
+    world.stop(dog),
     Err(PatrolError::NotFollowing { object: dog.get_raw() })
   );
 }

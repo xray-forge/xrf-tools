@@ -33,7 +33,7 @@ pub struct LogicStep<'s> {
 impl LogicStep<'_> {
   /// Runs the tick's logic on the game `api` lends, and ends its yield.
   pub fn run(self, mut api: GameObjectApi<'_>) {
-    let definitions: &StateMachineDefinitions = api.context.state_machine_definitions;
+    let definitions: &StateMachineDefinitions = api.context.logic.state_machine_definitions;
     let timers: &mut LogicTimers = self.timers;
     let mut tick: LogicTick = LogicTick::take(&mut api, &self.changes, self.step);
     let mut rules: RuleStep<'_> = RuleStep {
@@ -57,7 +57,7 @@ impl LogicStep<'_> {
     rules.run(&mut api, woken, self.trace);
     state_machines.run(&mut api, &tick, wakes, self.trace);
 
-    if api.context.emitted_events.len() >= LogicEvent::MAX_EMITTED && !self.trace.is_flood_told {
+    if api.context.logic.emitted_events.len() >= LogicEvent::MAX_EMITTED && !self.trace.is_flood_told {
       self.trace.is_flood_told = true;
       Self::tell_flood(self.rules, definitions, self.trace);
     }

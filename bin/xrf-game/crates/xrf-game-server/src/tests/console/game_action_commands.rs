@@ -8,6 +8,7 @@ use xrf_game_script::{GameActionCommand, GameFunctionKind, GameFunctions};
 use xrf_game_state::fixtures::fixture_states::{player_id, walking_state};
 
 use crate::console::commands::action::game_action_argument::GameActionArgument;
+use crate::console::commands::action::game_action_commands::GameActionCommands;
 use crate::console::commands::action::game_action_signature::GameActionSignature;
 use crate::fixtures::fixture_server::wait_line;
 use crate::tests::fixtures::ServerConsole;
@@ -34,14 +35,28 @@ fn declares_a_command_by_the_parameters_of_its_action() {
     usages,
     [
       "action add_fact <fact> [amount]",
+      "action apply_effect <object> <effect>",
+      "action attack <object> <target>",
+      "action clear_effects <object>",
       "action emit_event <event> [<name>=<value>...]",
+      "action enter_state <state_machine> [state] [object]",
+      "action explode <explosive> <x> <y> <z> [attacker]",
+      "action give_item <object> <item>",
       "action give_loadout <object> <loadout> [on|off]",
+      "action hit <object> <damage_type> [power] [bone] [armor_piercing] [attacker]",
       "action knock_down <object> <x> <y> <z> [space]",
       "action launch <object> <x> <y> <z> [space]",
+      "action remove_effect <object> <effect>",
+      "action set_attribute <object> <attribute> <value>",
       "action set_fact <fact> [value]",
       "action set_health <object> <health>",
+      "action spawn <creature> [<x> <y> <z>]",
       "action stagger <object>",
       "action start_state_machine <state_machine> [object]",
+      "action stop_attack <object>",
+      "action stop_patrol <object>",
+      "action throw <projectile> [speed]",
+      "action walk_patrol <object> <patrol> [route]",
     ]
   );
 }
@@ -135,6 +150,21 @@ fn writes_the_same_call_from_a_line_and_from_values() {
   );
   assert_eq!(launch.create_command(&line), launch.create_command(&values));
   assert!(CommandValues::read_words(signature, "12 0 51 0").is_err());
+}
+
+#[test]
+fn writes_the_line_that_runs_an_action_with_values() {
+  let create = GameActionCommands::create_line;
+
+  assert_eq!(
+    create("give_item", &json!({ "object": 7, "item": "medkit" })),
+    Ok(String::from("action give_item 7 medkit"))
+  );
+  assert_eq!(
+    create("give_itm", &json!({})),
+    Err(String::from("no action is named 'give_itm'"))
+  );
+  assert!(create("give_item", &json!({ "object": 7 })).is_err());
 }
 
 #[test]

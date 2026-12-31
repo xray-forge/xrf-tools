@@ -3,7 +3,7 @@
 Creature condition as named attributes, modelled on Unreal's Gameplay Ability System. Each attribute has a base value
 and a current value: the base with the modifiers of worn items and active effects applied. Neither writes a base, so a
 change ends when the item comes off or the effect ends. An instant effect does write one, as do the systems and the
-console's `attributes set`.
+action `set_attribute`.
 
 The crate holds data only, with no system: effects write modifiers, and the systems that act on a value read it.
 

@@ -39,9 +39,9 @@ impl StateMachineStep<'_> {
   /// Starts the state machines that start with the game, and queues in `timers` the times of those that run. Once after
   /// a start or a load.
   pub(crate) fn start_all(&self, api: &mut GameObjectApi<'_>, timers: &mut LogicTimers, tick: &LogicTick) {
-    api.context.state_machines.start_all(self.definitions);
+    api.context.logic.state_machines.start_all(self.definitions);
 
-    for row in api.context.state_machines.iter() {
+    for row in api.context.logic.state_machines.iter() {
       self.queue(api, timers, row.id, tick);
     }
   }
@@ -101,7 +101,7 @@ impl StateMachineStep<'_> {
 
       add(&mut [*id].into_iter(), &LogicWake::new(cause));
 
-      if let Some(row) = api.context.state_machines.get(id.get_instance(state_machine)) {
+      if let Some(row) = api.context.logic.state_machines.get(id.get_instance(state_machine)) {
         let from: u64 = tick.number.saturating_add(1);
 
         timers.set(*due, Self::find_deadline(&transition.trigger, row.entered, tick, from));
@@ -117,7 +117,7 @@ impl StateMachineStep<'_> {
     }
 
     StateMachineWakes {
-      requests: api.context.state_machines.take_requests(),
+      requests: api.context.logic.state_machines.take_requests(),
       transitions,
     }
   }
@@ -132,7 +132,7 @@ impl StateMachineStep<'_> {
     trace: &mut LogicTrace,
   ) {
     for StateMachineRequest { id, state } in wakes.requests {
-      let from: Option<String> = api.context.state_machines.get(id).map(|row| row.state.clone());
+      let from: Option<String> = api.context.logic.state_machines.get(id).map(|row| row.state.clone());
       let actions: Vec<LogicActionOutcome> = self.enter(api, id, &state);
 
       trace.push(LogicFiring {
@@ -187,7 +187,12 @@ impl StateMachineStep<'_> {
     let Some((_, transition)) = self.definitions.find_transition(id.transition) else {
       return false;
     };
-    let Some((row, state)) = api.context.state_machines.find_declared(self.definitions, instance) else {
+    let Some((row, state)) = api
+      .context
+      .logic
+      .state_machines
+      .find_declared(self.definitions, instance)
+    else {
       return false;
     };
 
@@ -256,7 +261,7 @@ impl StateMachineStep<'_> {
   fn enter(&self, api: &mut GameObjectApi<'_>, id: StateMachineInstanceId, state: &str) -> Vec<LogicActionOutcome> {
     let tick: u64 = api.get_tick();
 
-    api.context.state_machines.enter(id, state, tick);
+    api.context.logic.state_machines.enter(id, state, tick);
 
     match self
       .definitions
@@ -275,7 +280,7 @@ impl StateMachineStep<'_> {
     id: StateMachineInstanceId,
     is_woken: impl Fn(&TransitionTrigger) -> bool,
   ) -> Vec<TransitionInstanceId> {
-    let Some((_, state)) = api.context.state_machines.find_declared(self.definitions, id) else {
+    let Some((_, state)) = api.context.logic.state_machines.find_declared(self.definitions, id) else {
       return Vec::new();
     };
 
@@ -300,7 +305,7 @@ impl StateMachineStep<'_> {
       .definitions
       .find_transition(transition)
       .into_iter()
-      .flat_map(|(state_machine, _)| api.context.state_machines.list_instances(state_machine))
+      .flat_map(|(state_machine, _)| api.context.logic.state_machines.list_instances(state_machine))
       .map(move |row| TransitionInstanceId {
         transition,
         subject: row.id.subject,
@@ -317,6 +322,7 @@ impl StateMachineStep<'_> {
   ) -> impl Iterator<Item = TransitionInstanceId> {
     let context: &ScriptContext<'_> = &api.context;
     let is_about_somebody: bool = context
+      .logic
       .event_definitions
       .get(event.event)
       .is_some_and(DeclaredEvent::has_subject);
@@ -334,7 +340,11 @@ impl StateMachineStep<'_> {
         subject: Some(event.roles.get_subject()?),
       };
 
-      context.state_machines.get(id.get_instance(state_machine)).map(|_| id)
+      context
+        .logic
+        .state_machines
+        .get(id.get_instance(state_machine))
+        .map(|_| id)
     });
     let all = for_one.is_none().then(|| self.list_instances(api, transition));
 
@@ -343,7 +353,7 @@ impl StateMachineStep<'_> {
 
   /// Queues in `timers` the times that `id` waits for in its state, and none of its others.
   fn queue(&self, api: &GameObjectApi<'_>, timers: &mut LogicTimers, id: StateMachineInstanceId, tick: &LogicTick) {
-    let current = api.context.state_machines.find_declared(self.definitions, id);
+    let current = api.context.logic.state_machines.find_declared(self.definitions, id);
 
     for (transition_id, transition) in self.definitions.iter_transitions(id.state_machine) {
       let deadline: Option<u64> = current

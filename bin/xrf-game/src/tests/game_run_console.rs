@@ -144,7 +144,7 @@ fn pauses_steps_and_reads_a_game_then_quits_before_the_lines_after() {
 fn writes_nothing_of_a_line_refused_once_a_paused_game_steps_and_runs_on() {
   let ran: Ran = run(
     create_played_server("console-refused-late"),
-    "pause on\ninventory give no_item\nstep 1\nstatus\nquit\n",
+    "pause on\ninventory drop 7254\nstep 1\nstatus\nquit\n",
   );
 
   assert_eq!(ran.exit, quit(), "{}", ran.output);

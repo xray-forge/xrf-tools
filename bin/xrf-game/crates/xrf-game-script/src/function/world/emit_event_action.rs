@@ -36,12 +36,14 @@ impl GameAction for EmitEventAction {
   }
 
   fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> Result<(), GameActionError> {
-    let events: &EventDefinitions = api.context.event_definitions;
+    let events: &EventDefinitions = api.context.logic.event_definitions;
     let (event, declared): (EventId, &DeclaredEvent) = events.find_declared(self.event.get_name())?;
 
     declared.ensure_roles(self.roles.0.keys())?;
 
-    if !api.context.rule_definitions.waits_for(event) && !api.context.state_machine_definitions.waits_for(event) {
+    if !api.context.logic.rule_definitions.waits_for(event)
+      && !api.context.logic.state_machine_definitions.waits_for(event)
+    {
       return Err(
         EventError::NoListener {
           event: declared.name.clone(),
@@ -50,13 +52,13 @@ impl GameAction for EmitEventAction {
       );
     }
 
-    if api.context.emitted_events.len() >= LogicEvent::MAX_EMITTED {
+    if api.context.logic.emitted_events.len() >= LogicEvent::MAX_EMITTED {
       return Err(EventError::TooMany.into());
     }
 
     let roles: ExpressionRoles = declared.give_roles(|role| api.find_entity(self.roles.0.get(role)?));
 
-    api.context.emitted_events.push(LogicEvent { event, roles });
+    api.context.logic.emitted_events.push(LogicEvent { event, roles });
 
     Ok(())
   }

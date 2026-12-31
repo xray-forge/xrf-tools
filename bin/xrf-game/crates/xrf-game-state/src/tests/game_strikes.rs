@@ -17,18 +17,16 @@ use xrf_math::glam::Vec3;
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, add_shooter_at, armed_walking_state, read_weapon_configs};
 use crate::fixtures::fixture_states::{
-  LEVEL, PRIMARY_SLOT, create_item, edit_inventory, player_control, player_id, static_data_mut, world_command,
+  LEVEL, PRIMARY_SLOT, create_item, edit_inventory, order_attack, player_control, player_id, static_data_mut,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::model::weapon::game_weapon_model_read::GameWeaponModelRead;
-use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
-use crate::state::game_world_command::GameWorldCommand;
 
 const KNIFE: &str = "wpn_knife";
 
@@ -168,10 +166,7 @@ fn an_attacker_with_a_knife_alone_does_not_strike() {
 
     (state, stalkers)
   });
-  let order: GameCommand = world_command(GameWorldCommand::Attack(GameAttackCommand {
-    attacker: attacker.get_raw(),
-    target: Some(player_id().get_raw()),
-  }));
+  let order: GameCommand = order_attack(attacker, player_id());
   let events: Vec<GameEvent> = stepper.run([order], 2 * AttackOrder::PERIOD);
 
   assert!(!events.iter().any(|event| matches!(event, GameEvent::Damage(_))));

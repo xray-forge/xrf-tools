@@ -97,11 +97,13 @@ impl GameActionSignature {
       .chain(function.parameters.fields.iter().map(GameActionArgument::create))
       .collect::<Option<_>>()?;
 
-    // A word goes to the first argument that takes it, so one that may be left out comes after those that may not.
+    // Words fill the arguments in order, so one that may be left out comes after those that may not. An optional object
+    // comes after the optional parameters, so a line without an object can still give them.
     arguments.sort_by_key(|argument| match argument.presence {
       CommandPresence::Required => 0,
-      CommandPresence::Optional => 1,
-      CommandPresence::Repeated => 2,
+      CommandPresence::Optional if argument.name != Self::OBJECT => 1,
+      CommandPresence::Optional => 2,
+      CommandPresence::Repeated => 3,
     });
 
     Some(Self {

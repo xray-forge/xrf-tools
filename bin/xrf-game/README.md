@@ -420,12 +420,10 @@ Common commands; `help` lists all of them:
 | `logic rule <name>`                             | Show one rule: what keeps it from running, and how often it fired.                |
 | `logic state_machines [text]`                   | List the state machines, such as quests, and the state each is in.                |
 | `logic state_machine <name> [subject]`          | Show one state machine: its states, and what each transition still waits for.     |
-| `logic enter_state <name> [state] [subject]`    | Put a state machine in a state on the next tick; its initial one by default.      |
 | `logic events [text]`                           | List the events rules can wait for, with their roles and who emits each.          |
 | `logic stats [text]`                            | Show how often rules and state machines were triggered, evaluated and fired.      |
 | `facts test <condition>`                        | Show whether a condition holds, with the value of each part of it.                |
 | `patrol list [count]`                           | List the level's patrols, nearest first.                                          |
-| `patrol walk <id> [patrol] [continue\|stop]`    | Walk a creature or squad along a patrol; without a patrol, stop it.               |
 | `action set_fact <fact> [value]`                | Set a fact of the world; without a value, a boolean becomes true.                 |
 | `action emit_event <event> [role=id]..`         | Wake what waits for an event, as if it had happened.                              |
 | `action give_loadout <id> <loadout> [on]`       | Give a loadout beside what is held; `on` gives it in place of that.               |
@@ -434,18 +432,21 @@ Common commands; `help` lists all of them:
 | `action knock_down <id> <x> <y> <z> [local]`    | Knock a creature or the player down, in m/s; it gets up again.                    |
 | `action stagger <id>`                           | Have a creature stagger as if hits wore it down.                                  |
 | `action set_health <id> <health>`               | Set a creature's health, 1 being full; one left with none dies.                   |
-| `explode <entity> <x> <y> <z>`                  | Set off an entity's explosion at a place: its blast and its fragments.            |
-| `hit <id> <damage type> [power] [bone] ..`      | Hit a creature without a weapon; it passes the armour and all else a hit does.    |
-| `throw <entity> [speed]`                        | Throw a grenade or another projectile from the eye along the view, at 20 m/s.     |
+| `action set_attribute <id> <attribute> <value>` | Set a stored attribute of a creature, such as satiety.                            |
+| `action give_item <id> <item>`                  | Create an item in a creature's inventory.                                         |
+| `action spawn <creature> [<x> <y> <z>]`         | Create a creature at a place; by default 4 m ahead of the player.                 |
+| `action walk_patrol <id> <patrol> [stop]`       | Walk a creature or squad along a patrol; `stop` ends at a dead end.               |
+| `action attack <id> <target>`                   | Have a creature attack another; `actor` is the player.                            |
+| `action hit <id> <damage type> [power] ..`      | Hit a creature without a weapon; armour and immunities weaken it as any hit.      |
+| `action explode <entity> <x> <y> <z>`           | Set off an entity's explosion at a place: its blast and its fragments.            |
+| `action throw <entity> [speed]`                 | Throw a grenade or another projectile along the player's view, at 20 m/s.         |
+| `action apply_effect <id> <effect>`             | Put an effect on a creature; `remove_effect` and `clear_effects` end them.        |
+| `action enter_state <name> [state] [id]`        | Put a state machine in a state on the next tick; its initial one by default.      |
 | `alife events [count]`                          | Show recent A-Life switches.                                                      |
 | `damage events [count] [creature]`              | Show the latest hits, with the power after everything that weakened them.         |
 | `damage table [creature] [bone] [power] ..`     | Show what a hit of each damage type would do to a creature, and hit nobody.       |
-| `effects apply <effect> [creature]`             | Put an effect on a creature, the player by default.                               |
-| `effects remove <effect> [creature]`            | Take an effect off a creature.                                                    |
-| `effects clear [creature]`                      | Take every effect off a creature.                                                 |
 | `effects status`                                | Count the effects on creatures, and the creatures under each.                     |
 | `effects events [count] [creature]`             | Show the latest changes of effects, each with its cause.                          |
-| `attributes set <attribute> <value> [creature]` | Set a stored attribute, such as satiety, of a creature.                           |
 | `log level [target] [level\|default]`           | Show or set the log level for all targets or a prefix.                            |
 | `settings list [part]`, `settings save`         | List the settings, or save those changed.                                         |
 | `hud [part] [on\|off]`                          | Show or hide the HUD or a part. See [Hiding the HUD](#hiding-the-hud).            |

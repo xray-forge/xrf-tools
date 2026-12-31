@@ -86,10 +86,11 @@ impl GameActionArgument {
       DefinitionValueType::Choice(choices) => Some(CommandKind::Choice {
         values: choices.iter().map(|choice| choice.name).collect::<Vec<&str>>().leak(),
       }),
-      DefinitionValueType::Text | DefinitionValueType::Reference(_) | DefinitionValueType::Entity => Some(Self::TEXT),
-      DefinitionValueType::OpenChoice(_)
-      | DefinitionValueType::NumberOrChoice { .. }
-      | DefinitionValueType::Condition => None,
+      DefinitionValueType::Text
+      | DefinitionValueType::Reference(_)
+      | DefinitionValueType::Entity
+      | DefinitionValueType::OpenChoice(_) => Some(Self::TEXT),
+      DefinitionValueType::NumberOrChoice { .. } | DefinitionValueType::Condition => None,
     }
   }
 

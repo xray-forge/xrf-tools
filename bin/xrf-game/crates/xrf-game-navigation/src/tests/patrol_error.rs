@@ -2,7 +2,6 @@ use xrf_game_graph::GraphVertexId;
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRecord, ObjectSwitching};
 use xrf_math::glam::Vec3;
 
-use crate::patrol::patrol_command::PatrolCommand;
 use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route_type::PatrolRouteType;
 use crate::tests::fixtures::{LEVEL, World, create, create_squad};
@@ -31,14 +30,6 @@ fn create_knife(world: &mut World) -> ObjectId {
   id
 }
 
-fn follow(object: u64, patrol: &str) -> PatrolCommand {
-  PatrolCommand::Follow {
-    object,
-    patrol: String::from(patrol),
-    route_type: PatrolRouteType::Continue,
-  }
-}
-
 #[test]
 fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
   let mut world: World = World::new();
@@ -49,7 +40,8 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
   let dead: ObjectId = create(&mut world.objects, "stalker", Vec3::ZERO, *LEVEL);
   let held: ObjectId = create(&mut world.objects, "stalker", Vec3::ZERO, *LEVEL);
   let ghost: ObjectId = create(&mut world.objects, "ghost", Vec3::ZERO, *LEVEL);
-  let player: u64 = world.player.get_raw();
+  let player: ObjectId = world.player;
+  let nobody: ObjectId = ObjectId::of_index(999);
   let led_offline: ObjectId = create_squad(&mut world.objects, &[offline, stalker]);
 
   assert!(world.objects.form_group(squad, None));
@@ -59,71 +51,67 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
   world.apply_deferred();
 
   let raw = |id: ObjectId| id.get_raw();
-  let refusals: Vec<(PatrolCommand, PatrolError)> = vec![
-    (follow(999, "loop"), PatrolError::ObjectNotFound { object: 999 }),
+  let refusals: Vec<(ObjectId, &str, PatrolError)> = vec![
+    (nobody, "loop", PatrolError::ObjectNotFound { object: raw(nobody) }),
+    (player, "loop", PatrolError::Player { object: raw(player) }),
     (
-      follow(u64::MAX, "loop"),
-      PatrolError::ObjectNotFound { object: u64::MAX },
-    ),
-    (follow(player, "loop"), PatrolError::Player { object: player }),
-    (
-      follow(raw(squad), "loop"),
+      squad, "loop",
       PatrolError::EmptySquad { object: raw(squad) },
     ),
     (
-      follow(raw(knife), "loop"),
+      knife, "loop",
       PatrolError::NotCreature { object: raw(knife) },
     ),
     (
-      follow(raw(offline), "loop"),
+      offline, "loop",
       PatrolError::Offline { object: raw(offline) },
     ),
     (
-      follow(raw(led_offline), "loop"),
+      led_offline, "loop",
       PatrolError::Offline { object: raw(offline) },
     ),
-    (follow(raw(dead), "loop"), PatrolError::Dead { object: raw(dead) }),
+    (dead, "loop", PatrolError::Dead { object: raw(dead) }),
     (
-      follow(raw(held), "loop"),
+      held, "loop",
       PatrolError::Held {
         object: raw(held),
         holder: raw(stalker),
       },
     ),
     (
-      follow(raw(ghost), "loop"),
+      ghost, "loop",
       PatrolError::NoSpeed {
         object: raw(ghost),
         entity: EntityName::new("ghost"),
       },
     ),
     (
-      follow(raw(stalker), "nowhere"),
+      stalker, "nowhere",
       PatrolError::PatrolNotFound {
         patrol: String::from("nowhere"),
       },
     ),
     (
-      follow(raw(stalker), "empty"),
+      stalker, "empty",
       PatrolError::PatrolEmpty {
         patrol: String::from("empty"),
       },
     ),
-    (
-      PatrolCommand::Stop { object: raw(stalker) },
-      PatrolError::NotFollowing { object: raw(stalker) },
-    ),
-    (
-      PatrolCommand::Stop { object: raw(squad) },
-      PatrolError::NotFollowing { object: raw(squad) },
-    ),
   ];
 
-  for (command, error) in refusals {
+  for (object, patrol, error) in refusals {
     let line: String = error.to_string();
 
-    assert_eq!(world.apply(command.clone()), Err(error), "{command:?}");
+    assert_eq!(
+      world.follow(object, patrol, PatrolRouteType::Continue),
+      Err(error),
+      "{object} {patrol}"
+    );
     assert!(!line.is_empty() && !line.contains('\n'), "{line}");
+  }
+
+  for object in [stalker, squad] {
+    assert_eq!(world.stop(object), Err(PatrolError::NotFollowing { object: raw(object) }));
   }
 
   assert!(world.stores.routes.is_empty());

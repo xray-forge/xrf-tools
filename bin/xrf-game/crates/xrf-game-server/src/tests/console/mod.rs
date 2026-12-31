@@ -1,7 +1,6 @@
 //! Server commands, parsed and run over a test game without a window.
 
 mod game_action_commands;
-mod game_attack_commands;
 mod game_console;
 mod game_console_pace;
 mod game_damage_commands;

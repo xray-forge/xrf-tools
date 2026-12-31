@@ -11,7 +11,7 @@ impl GameObjectApi<'_> {
   /// The id and record exist at once; the item rows follow and the item comes online when the yield ends. Returns
   /// `None` for an entity that is no item, or when the registry is out of ids.
   pub fn create(&mut self, entity: &EntityName, position: Vec3) -> Option<ObjectId> {
-    self.context.items.get(entity)?;
+    self.context.inventory.items.get(entity)?;
 
     let standing: Option<ObjectPlace> = self.context.objects.get_place(self.get_subject());
     let id: ObjectId = self.context.objects.create_in_play(
@@ -37,8 +37,8 @@ impl GameObjectApi<'_> {
   /// Returns the heading that creature `id` faces.
   pub(crate) fn get_heading(&self, id: ObjectId) -> MovementHeading {
     CreatureFacing::get_heading(
-      self.context.intents.get(id),
-      self.context.character_bodies.get(id),
+      self.context.movement.intents.get(id),
+      self.context.movement.character_bodies.get(id),
       self.context.objects.get_place(id),
     )
   }

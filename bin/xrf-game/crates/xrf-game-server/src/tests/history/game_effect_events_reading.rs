@@ -12,8 +12,8 @@ fn says_each_change_a_line_the_newest_first_with_its_creature_and_cause() {
     GameEffectEventsReading::of(&history, None, None, 50).describe(),
     [
       "Tick 210: 1 expired load, by item 12 vodka",
-      "Tick 30: 2 removed hunger, by command",
-      "Tick 20: 2 applied hunger, by command",
+      "Tick 30: 2 removed hunger, by action",
+      "Tick 20: 2 applied hunger, by action",
       "Tick 10: 1 applied load, by item 12 vodka",
     ]
   );

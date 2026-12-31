@@ -5,6 +5,7 @@ use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::declaration::game_function_subject::GameFunctionSubject;
 use crate::function::world::emit_event_action::EmitEventAction;
+use crate::logic::state_machine::declared::state_machine_entry::StateMachineEntry;
 
 /// Change made to an object or to the world, declared on the struct of its parameters, as a [`crate::GameCondition`]
 /// is.
@@ -22,8 +23,8 @@ pub trait GameAction: DefinitionPart + Send + Sync + 'static {
     None
   }
 
-  /// Returns the name of the state machine it starts, for checks and graphs; `None` for an action that starts none.
-  fn get_started(&self) -> Option<&str> {
+  /// Returns the state machine it has enter a state, for checks and graphs; `None` for an action that moves none.
+  fn get_entry(&self) -> Option<StateMachineEntry> {
     None
   }
 

@@ -1,13 +1,12 @@
 //! Creatures of a crowd wait for their path searches and make way for others.
 
-use xrf_game_navigation::{MoveStatus, PatrolCommand, PatrolRouteType};
+use xrf_game_navigation::MoveStatus;
 use xrf_game_objects::{ObjectId, ObjectPlace, TeleportCause};
 use xrf_math::glam::Vec3;
 
-use crate::fixtures::fixture_states::{PATROL, STALKERS, ground_mesh_over, patrol_state, world_command};
+use crate::fixtures::fixture_states::{PATROL, STALKERS, ground_mesh_over, patrol_state, walk_patrol};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_state::GameState;
-use crate::state::game_world_command::GameWorldCommand;
 
 fn list_stalkers() -> impl Iterator<Item = ObjectId> {
   (0..u32::from(STALKERS)).map(ObjectId::of_index)
@@ -57,13 +56,7 @@ fn count_waiting(stepper: &SyncTestStepper) -> usize {
 fn a_crowd_whose_ways_wait_to_be_searched_all_set_off() {
   let (mut stepper, ()): (SyncTestStepper, ()) = SyncTestStepper::new_in_any_order(|| (crowd_state(), ()));
 
-  stepper.step(list_stalkers().map(|id| {
-    world_command(GameWorldCommand::Patrol(PatrolCommand::Follow {
-      object: id.get_raw(),
-      patrol: String::from(PATROL),
-      route_type: PatrolRouteType::Continue,
-    }))
-  }));
+  stepper.step(list_stalkers().map(|id| walk_patrol(id, PATROL)));
 
   // A tick searches a set amount, so some have their way and others wait for it.
   let waiting: usize = count_waiting(&stepper);
@@ -90,13 +83,7 @@ fn creatures_in_the_way_of_a_crowd_make_way() {
   let (mut stepper, ()): (SyncTestStepper, ()) = SyncTestStepper::new_in_any_order(|| (crowd_state(), ()));
   let followers = list_stalkers().filter(|id| id.get_raw() / 10 % 2 == 1);
 
-  stepper.step(followers.map(|id| {
-    world_command(GameWorldCommand::Patrol(PatrolCommand::Follow {
-      object: id.get_raw(),
-      patrol: String::from(PATROL),
-      route_type: PatrolRouteType::Continue,
-    }))
-  }));
+  stepper.step(followers.map(|id| walk_patrol(id, PATROL)));
 
   // Every other row stands still, in the way of the walkers.
   let count_giving = |stepper: &SyncTestStepper| stepper.get_state().world.stores.navigation.give_ways.len();

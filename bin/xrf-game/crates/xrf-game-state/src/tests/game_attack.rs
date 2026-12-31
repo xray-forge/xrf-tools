@@ -4,22 +4,21 @@ use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_weapons::WeaponHand;
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state};
-use crate::fixtures::fixture_states::{player_id, world_command};
+use crate::fixtures::fixture_states::{order_attack, player_id, run_action};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
-use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
-use crate::state::game_world_command::GameWorldCommand;
 
 /// Ticks in which a held trigger would empty much of the magazine, at a shot every ten.
 const LEFT_HELD: u64 = 200;
 
 fn attack(attacker: ObjectId, is_attacking: bool) -> GameCommand {
-  world_command(GameWorldCommand::Attack(GameAttackCommand {
-    attacker: attacker.get_raw(),
-    target: is_attacking.then(|| player_id().get_raw()),
-  }))
+  if is_attacking {
+    order_attack(attacker, player_id())
+  } else {
+    run_action("stop_attack", Some(attacker), &[])
+  }
 }
 
 fn count_shots(events: &[GameEvent]) -> usize {

@@ -1,97 +1,22 @@
-use xrf_game_command::{CommandDeclaration, CommandValues};
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_navigation::PatrolRouteType;
 use xrf_game_state::fixtures::fixture_states::patrol_state;
 
-use crate::console::commands::patrol::game_patrol_walk_command::{GamePatrolWalkArguments, GamePatrolWalkCommand};
 use crate::fixtures::fixture_server::wait_line;
 use crate::tests::fixtures::ServerConsole;
 
-fn read_walk(words: &str) -> Result<GamePatrolWalkArguments, String> {
-  CommandValues::read_words(&GamePatrolWalkCommand::signature(), words)
-    .and_then(|values| GamePatrolWalkCommand::read_arguments(&values))
-    .map_err(|refusal| refusal.to_string())
-}
-
 #[test]
-fn reads_a_patrol_walk_line_into_its_arguments_or_says_why_not() {
-  assert_eq!(
-    read_walk("12 walk"),
-    Ok(GamePatrolWalkArguments {
-      id: 12,
-      patrol: Some(String::from("walk")),
-      route: None,
-    })
-  );
-  assert_eq!(
-    read_walk(" 12  walk  stop "),
-    Ok(GamePatrolWalkArguments {
-      id: 12,
-      patrol: Some(String::from("walk")),
-      route: Some(PatrolRouteType::Stop),
-    })
-  );
-  assert_eq!(
-    read_walk("12"),
-    Ok(GamePatrolWalkArguments {
-      id: 12,
-      patrol: None,
-      route: None,
-    })
-  );
-
-  for (words, refusal) in [
-    (
-      "",
-      "patrol walk needs its id: patrol walk <id> [patrol] [continue|stop]",
-    ),
-    ("twelve walk", "id is a whole number, not 'twelve'"),
-    ("12 walk back", "'back' is no route: one of stop, continue"),
-    ("12 walk stop now", "'now' is past what patrol walk takes"),
-  ] {
-    assert_eq!(read_walk(words), Err(String::from(refusal)), "'{words}'");
-  }
-}
-
-#[test]
-fn walks_and_stops_a_creature_by_console_lines_answered_once_the_tick_took_them() {
+fn lists_the_patrols_by_how_far_their_first_points_are() {
   let mut console: ServerConsole = ServerConsole::over(patrol_state());
   let mut answer = |line: &str| -> ConsoleAnswer { wait_line(&mut console.ask(line)) };
 
-  assert_eq!(
-    answer("patrol walk 1 walk"),
-    ConsoleAnswer::succeed(vec![String::from(
-      "Object 1 walks patrol 'walk', turning back at a dead end"
-    )])
-  );
-  assert_eq!(
-    answer("patrol walk 1 walk stop"),
-    ConsoleAnswer::succeed(vec![String::from(
-      "Object 1 walks patrol 'walk', stopping at a dead end"
-    )])
-  );
-  assert_eq!(
-    answer("patrol walk 1"),
-    ConsoleAnswer::succeed(vec![String::from("Object 1 stops its patrol walk")])
-  );
-  assert_eq!(
-    answer("patrol walk 1"),
-    ConsoleAnswer::fail("Not taken: object 1 follows no patrol")
-  );
-  assert_eq!(
-    answer("patrol walk 999 walk"),
-    ConsoleAnswer::fail("Not taken: no object has id 999")
-  );
-  assert!(answer("patrol walk one walk").is_failed);
   // The actor stands at the origin, 20.1 m from the first point.
   assert_eq!(answer("patrol list").lines, ["walk    3 points    20.1 m"]);
   assert!(answer("patrol list 0").is_failed);
 }
 
 #[test]
-fn completes_the_patrol_commands_by_name() {
+fn completes_the_patrol_command_by_name() {
   let mut console: ServerConsole = ServerConsole::default();
 
-  assert_eq!(console.complete("patrol w").line, "patrol walk ");
   assert_eq!(console.complete("patrol l").line, "patrol list ");
 }

@@ -1,26 +1,15 @@
 use xrf_game_command::{CommandDeclaration, CommandKind, CommandNoArguments, CommandValues};
-use xrf_game_navigation::PatrolRouteType;
 
 use crate::console::commands::alife::game_alife_command::GameAlifeCommand;
 use crate::console::commands::alife::game_alife_events_command::{GameAlifeEventsArguments, GameAlifeEventsCommand};
 use crate::console::commands::alife::game_alife_status_command::GameAlifeStatusCommand;
 use crate::console::commands::alife::game_find_command::{GameFindArguments, GameFindCommand};
-use crate::console::commands::alife::game_spawn_command::{GameSpawnArguments, GameSpawnCommand};
 use crate::console::commands::damage::game_damage_events_command::{
   GameDamageEventsArguments, GameDamageEventsCommand,
 };
 use crate::console::commands::damage::game_damage_table_command::{GameDamageTableArguments, GameDamageTableCommand};
-use crate::console::commands::damage::game_hit_command::{GameHitArguments, GameHitCommand};
-use crate::console::commands::effects::game_attribute_set_command::{
-  GameAttributeSetArguments, GameAttributeSetCommand,
-};
-use crate::console::commands::effects::game_effect_apply_command::{GameEffectApplyArguments, GameEffectApplyCommand};
-use crate::console::commands::effects::game_effect_clear_command::{GameEffectClearArguments, GameEffectClearCommand};
 use crate::console::commands::effects::game_effect_events_command::{
   GameEffectEventsArguments, GameEffectEventsCommand,
-};
-use crate::console::commands::effects::game_effect_remove_command::{
-  GameEffectRemoveArguments, GameEffectRemoveCommand,
 };
 use crate::console::commands::inventory::game_inventory_command::{GameInventoryArguments, GameInventoryCommand};
 use crate::console::commands::inventory::game_inventory_drop_active_command::{
@@ -28,9 +17,6 @@ use crate::console::commands::inventory::game_inventory_drop_active_command::{
 };
 use crate::console::commands::inventory::game_inventory_drop_command::{
   GameInventoryDropArguments, GameInventoryDropCommand,
-};
-use crate::console::commands::inventory::game_inventory_give_command::{
-  GameInventoryGiveArguments, GameInventoryGiveCommand,
 };
 use crate::console::commands::inventory::game_inventory_move_command::{
   GameInventoryMoveArguments, GameInventoryMoveCommand,
@@ -58,13 +44,10 @@ use crate::console::commands::inventory::game_inventory_wield_command::{
 };
 use crate::console::commands::log::game_log_level::GameLogLevel;
 use crate::console::commands::log::game_log_level_command::{GameLogLevelArguments, GameLogLevelCommand};
-use crate::console::commands::movement::game_explode_command::{GameExplodeArguments, GameExplodeCommand};
 use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
-use crate::console::commands::movement::game_throw_command::{GameThrowArguments, GameThrowCommand};
 use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
 use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
 use crate::console::commands::patrol::game_patrol_list_command::{GamePatrolListArguments, GamePatrolListCommand};
-use crate::console::commands::patrol::game_patrol_walk_command::{GamePatrolWalkArguments, GamePatrolWalkCommand};
 use crate::console::commands::play::game_hooks_command::GameHooksCommand;
 use crate::console::commands::play::game_preload_command::{GamePreloadArguments, GamePreloadCommand};
 use crate::console::commands::play::game_quit_command::GameQuitCommand;
@@ -85,7 +68,6 @@ use crate::console::commands::state::game_export_configs_command::{
 use crate::console::commands::state::game_state_check_command::GameStateCheckCommand;
 use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
 use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
-use crate::console::commands::weapon::game_attack_command::{GameAttackArguments, GameAttackCommand};
 use crate::console::commands::weapon::game_weapon_aim_command::GameWeaponAimCommand;
 use crate::console::commands::weapon::game_weapon_ammo_command::GameWeaponAmmoCommand;
 use crate::console::commands::weapon::game_weapon_command::GameWeaponCommand;
@@ -213,26 +195,8 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     read_back::<GamePatrolListCommand>(&GamePatrolListArguments { count });
   }
 
-  for (patrol, route) in [
-    (Some("walk"), Some(PatrolRouteType::Stop)),
-    (Some("walk"), Some(PatrolRouteType::Continue)),
-    (Some("walk"), None),
-    (None, None),
-  ] {
-    read_back::<GamePatrolWalkCommand>(&GamePatrolWalkArguments {
-      id: 12,
-      patrol: patrol.map(String::from),
-      route,
-    });
-  }
-
   for owner in [Some(40), Some(CommandKind::MOST_WHOLE.unsigned_abs()), None] {
     read_back::<GameInventoryCommand>(&GameInventoryArguments { owner });
-    read_back::<GameInventoryGiveCommand>(&GameInventoryGiveArguments {
-      entity: String::from("wpn_ak74"),
-      owner,
-    });
-
     read_back::<GameInventoryTakeCommand>(&GameInventoryTakeArguments { item: 12, owner });
     read_back::<GameInventoryTakeAllCommand>(&GameInventoryTakeAllArguments { holder: 30, owner });
     read_back::<GameInventoryPutCommand>(&GameInventoryPutArguments {
@@ -272,16 +236,6 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     }
   }
 
-  for target in [Some("7"), Some("off"), None] {
-    read_back::<GameAttackCommand>(&GameAttackArguments {
-      creature: 12,
-      target: target.map(String::from),
-    });
-  }
-
-  read_back::<GameSpawnCommand>(&GameSpawnArguments {
-    entity: String::from("bloodsucker_normal"),
-  });
   read_back::<GameTravelCommand>(&GameTravelArguments {
     level: String::from("hilltop"),
   });
@@ -308,26 +262,12 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
   read_back::<GameNoclipCommand>(&CommandNoArguments {});
 
   for creature in [Some(12), None] {
-    read_back::<GameEffectApplyCommand>(&GameEffectApplyArguments {
-      effect: String::from("medkit_health"),
-      creature,
-    });
-    read_back::<GameEffectRemoveCommand>(&GameEffectRemoveArguments {
-      effect: String::from("medkit_health"),
-      creature,
-    });
-    read_back::<GameEffectClearCommand>(&GameEffectClearArguments { creature });
     read_back::<GameEffectEventsCommand>(&GameEffectEventsArguments {
       count: creature,
       creature,
     });
     read_back::<GameDamageEventsCommand>(&GameDamageEventsArguments {
       count: creature,
-      creature,
-    });
-    read_back::<GameAttributeSetCommand>(&GameAttributeSetArguments {
-      attribute: String::from("satiety"),
-      value: 0.25,
       creature,
     });
   }
@@ -339,24 +279,6 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     armor_piercing: Some(0.25),
   });
   read_back::<GameDamageTableCommand>(&GameDamageTableArguments::default());
-  read_back::<GameHitCommand>(&GameHitArguments {
-    creature: 12,
-    damage_type: String::from("burn"),
-    power: Some(0.5),
-    bone: Some(String::from("bip01_head")),
-    armor_piercing: Some(0.25),
-    attacker: Some(7),
-  });
-  read_back::<GameExplodeCommand>(&GameExplodeArguments {
-    entity: String::from("grenade_f1"),
-    x: -3.5,
-    y: 0.25,
-    z: 12.0,
-  });
-  read_back::<GameThrowCommand>(&GameThrowArguments {
-    entity: String::from("grenade_f1"),
-    speed: Some(12.5),
-  });
   read_back::<GameStatusCommand>(&CommandNoArguments {});
   read_back::<GameStateCheckCommand>(&CommandNoArguments {});
   read_back::<GameExportConfigsCommand>(&GameExportConfigsArguments {

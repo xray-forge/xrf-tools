@@ -7,6 +7,7 @@ use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry, ObjectVisual};
 use xrf_game_serialization::StateSerialize;
 use xrf_game_world::{Online, Store};
 
+use crate::body::bone_error::BoneError;
 use crate::body::creature_bodies_context::CreatureBodiesContext;
 use crate::body::creature_body::CreatureBody;
 use crate::model::body_model::BodyModel;
@@ -28,6 +29,24 @@ impl CreatureBodies {
   /// Returns the body of creature `id`, or `None` for an object that is offline, no creature or without a body.
   pub fn get(&self, id: ObjectId) -> Option<&CreatureBody> {
     self.bodies.get(id)
+  }
+
+  /// Returns the name of the bone `bone`, in any case, as the body of creature `id` has it. Wounds tell bones apart by
+  /// it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a creature without a body now, and for a bone that its body lacks.
+  pub fn find_bone_name(&self, id: ObjectId, bone: &str) -> Result<&str, BoneError> {
+    let body: &CreatureBody = self.get(id).ok_or(BoneError::NoBody { creature: id.get_raw() })?;
+
+    (0..)
+      .map_while(|index| body.model.get_bone_name(index))
+      .find(|name| name.eq_ignore_ascii_case(bone))
+      .ok_or_else(|| BoneError::NoBone {
+        creature: id.get_raw(),
+        bone: String::from(bone),
+      })
   }
 
   pub fn get_bodies(&self) -> &Store<CreatureBody, Online> {

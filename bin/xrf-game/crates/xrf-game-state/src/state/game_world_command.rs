@@ -1,18 +1,8 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_movement::MovementCamera;
-use xrf_game_navigation::PatrolCommand;
-use xrf_game_objects::EntityName;
 use xrf_game_script::GameActionCommand;
 
 use crate::difficulty::difficulty_command::DifficultyCommand;
-use crate::state::game_attack_command::GameAttackCommand;
-use crate::state::game_attribute_command::GameAttributeCommand;
-use crate::state::game_effect_command::GameEffectCommand;
-use crate::state::game_enter_state_command::GameEnterStateCommand;
-use crate::state::game_explode_command::GameExplodeCommand;
-use crate::state::game_hit_command::GameHitCommand;
-use crate::state::game_spawn_command::GameSpawnCommand;
-use crate::state::game_throw_command::GameThrowCommand;
 use crate::state::level::game_level_entry::GameLevelEntry;
 use crate::time::game_time_command::GameTimeCommand;
 
@@ -28,32 +18,12 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   Noclip,
   /// Changes game time: its factor, or an advance to a time of day.
   Time(GameTimeCommand),
-  /// Starts or ends a creature's patrol walk.
-  Patrol(PatrolCommand),
   /// Replaces the played level from the next tick, with the player at its arrival and game progress kept.
   ReplaceLevel(L),
-  /// Creates a monster or stalker online ahead of the player.
-  Spawn(GameSpawnCommand),
-  /// Orders a creature to attack another, with its firearm or a monster's body, or to stop.
-  Attack(GameAttackCommand),
-  /// Hits a creature, as a script or the console asks, with no weapon.
-  Hit(GameHitCommand),
-  /// Runs an action, as the world's rules run it.
+  /// Runs an action, as the world's rules run it. Whatever a rule may do as well goes this way.
   RunAction(GameActionCommand),
-  /// Sets off an explosion at a position.
-  Explode(GameExplodeCommand),
-  /// Throws a new projectile from the player's eye along the view.
-  Throw(GameThrowCommand),
-  /// Creates a new item of `entity` held by `owner`, as a script's `alife():create` with a parent.
-  Give { owner: u64, entity: EntityName },
-  /// Puts an effect on a creature, or takes effects off it.
-  ChangeEffects(GameEffectCommand),
-  /// Sets a stored attribute of a creature, as how fed it is.
-  SetAttribute(GameAttributeCommand),
   /// Changes a difficulty of the game from the next ticks on, as X-Ray's options menu does in play; saves keep it.
   ChangeDifficulty(DifficultyCommand),
-  /// Makes a state machine enter a state on the next tick, whatever state it is in.
-  EnterState(GameEnterStateCommand),
 }
 
 impl<L> GameWorldCommand<L> {
@@ -63,22 +33,9 @@ impl<L> GameWorldCommand<L> {
       Self::Pose(camera) => GameWorldCommand::Pose(*camera),
       Self::Noclip => GameWorldCommand::Noclip,
       Self::Time(command) => GameWorldCommand::Time(*command),
-      Self::Patrol(command) => GameWorldCommand::Patrol(command.clone()),
       Self::ReplaceLevel(level) => GameWorldCommand::ReplaceLevel(level),
-      Self::Spawn(command) => GameWorldCommand::Spawn(command.clone()),
-      Self::Attack(command) => GameWorldCommand::Attack(*command),
-      Self::Hit(command) => GameWorldCommand::Hit(command.clone()),
       Self::RunAction(command) => GameWorldCommand::RunAction(command.clone()),
-      Self::Explode(command) => GameWorldCommand::Explode(command.clone()),
-      Self::Throw(command) => GameWorldCommand::Throw(command.clone()),
-      Self::Give { owner, entity } => GameWorldCommand::Give {
-        owner: *owner,
-        entity: entity.clone(),
-      },
-      Self::ChangeEffects(command) => GameWorldCommand::ChangeEffects(command.clone()),
-      Self::SetAttribute(command) => GameWorldCommand::SetAttribute(command.clone()),
       Self::ChangeDifficulty(command) => GameWorldCommand::ChangeDifficulty(command.clone()),
-      Self::EnterState(command) => GameWorldCommand::EnterState(command.clone()),
     }
   }
 
@@ -92,19 +49,9 @@ impl<L> GameWorldCommand<L> {
       Self::Pose(camera) => GameWorldCommand::Pose(camera),
       Self::Noclip => GameWorldCommand::Noclip,
       Self::Time(command) => GameWorldCommand::Time(command),
-      Self::Patrol(command) => GameWorldCommand::Patrol(command),
       Self::ReplaceLevel(level) => GameWorldCommand::ReplaceLevel(turn(level)?),
-      Self::Spawn(command) => GameWorldCommand::Spawn(command),
-      Self::Attack(command) => GameWorldCommand::Attack(command),
-      Self::Hit(command) => GameWorldCommand::Hit(command),
       Self::RunAction(command) => GameWorldCommand::RunAction(command),
-      Self::Explode(command) => GameWorldCommand::Explode(command),
-      Self::Throw(command) => GameWorldCommand::Throw(command),
-      Self::Give { owner, entity } => GameWorldCommand::Give { owner, entity },
-      Self::ChangeEffects(command) => GameWorldCommand::ChangeEffects(command),
-      Self::SetAttribute(command) => GameWorldCommand::SetAttribute(command),
       Self::ChangeDifficulty(command) => GameWorldCommand::ChangeDifficulty(command),
-      Self::EnterState(command) => GameWorldCommand::EnterState(command),
     })
   }
 }

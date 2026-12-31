@@ -90,8 +90,8 @@ impl ExpressionEntity {
   }
 
   fn read_object(raw: u64, objects: &ObjectRegistry) -> Result<Self, String> {
-    ObjectId::of_raw(raw)
-      .filter(|object| objects.get_records().contains(*object))
+    objects
+      .find_by_raw(raw)
       .map(Self::Object)
       .ok_or_else(|| format!("the game has no object {raw}"))
   }

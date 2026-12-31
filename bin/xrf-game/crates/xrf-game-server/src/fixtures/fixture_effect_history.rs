@@ -16,8 +16,8 @@ pub fn effect_history() -> GameEffectHistory {
 
   for (tick, creature, kind, effect, source) in [
     (10, 1, "applied", "load", &vodka),
-    (20, 2, "applied", "hunger", &EffectSource::Command),
-    (30, 2, "removed", "hunger", &EffectSource::Command),
+    (20, 2, "applied", "hunger", &EffectSource::Action),
+    (30, 2, "removed", "hunger", &EffectSource::Action),
     (210, 1, "expired", "load", &vodka),
   ] {
     history.keep(

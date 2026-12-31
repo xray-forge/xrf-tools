@@ -21,6 +21,7 @@ pub use crate::explosion::explosion_blast::ExplosionBlast;
 pub use crate::explosion::explosion_context::ExplosionContext;
 pub use crate::explosion::explosion_definition::ExplosionDefinition;
 pub use crate::explosion::explosion_definitions::ExplosionDefinitions;
+pub use crate::explosion::explosion_error::ExplosionError;
 pub use crate::explosion::explosion_fragments::ExplosionFragments;
 pub use crate::explosion::explosion_kind::ExplosionKind;
 pub use crate::explosion::explosion_light::ExplosionLight;

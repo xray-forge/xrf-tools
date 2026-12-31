@@ -1,34 +1,28 @@
 //! A hit that is asked for lands at the next tick like any other, once for each ask.
 
+use xrf_game_body::BoneError;
 use xrf_game_contract::Hit;
 use xrf_game_health::{CreatureDamage, CreatureHarm};
 use xrf_game_objects::ObjectId;
+use xrf_game_script::{CreatureError, GameActionError};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::combat_fixtures::{add_shooter, armed_state};
-use crate::fixtures::fixture_states::{player_id, world_command};
+use crate::fixtures::fixture_states::{player_id, run_action};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
-use crate::state::game_hit_command::GameHitCommand;
-use crate::state::game_hit_error::GameHitError;
 use crate::state::game_state::GameState;
-use crate::state::game_world_command::GameWorldCommand;
 
-fn hit_of(creature: ObjectId) -> GameHitCommand {
-  GameHitCommand {
-    creature: creature.get_raw(),
-    damage_type: String::from("bullet"),
-    power: 0.3,
-    armor_piercing: 0.0,
-    bone: None,
-    attacker: None,
-  }
-}
+/// Hits `creature` with a bullet of a power of 0.3, or as `parameters` say instead.
+fn hit(creature: ObjectId, parameters: &[(&str, &str)]) -> GameCommand {
+  let parameters: Vec<(&str, &str)> = [("damage_type", "bullet"), ("power", "0.3")]
+    .into_iter()
+    .chain(parameters.iter().copied())
+    .collect();
 
-fn command(hit: GameHitCommand) -> GameCommand {
-  world_command(GameWorldCommand::Hit(hit))
+  run_action("hit", Some(creature), &parameters)
 }
 
 fn list_damage(events: &[GameEvent]) -> Vec<CreatureDamage> {
@@ -78,12 +72,9 @@ fn a_hit_does_what_its_preview_says_and_counts_as_dealt_by_its_attacker() {
       })
       .expect("a harm")
   };
-  let dealt: GameHitCommand = GameHitCommand {
-    bone: Some(String::from("SPINE")),
-    attacker: Some(shooter.get_raw()),
-    ..hit_of(player_id())
-  };
-  let damage: Vec<CreatureDamage> = list_damage(&stepper.run([command(dealt), command(hit_of(shooter))], 3));
+  let attacker: String = shooter.to_string();
+  let dealt: GameCommand = hit(player_id(), &[("bone", "SPINE"), ("attacker", &attacker)]);
+  let damage: Vec<CreatureDamage> = list_damage(&stepper.run([dealt, hit(shooter, &[])], 3));
 
   assert_eq!(damage.len(), 2, "each once");
   assert_eq!(damage[0].harm, preview);
@@ -97,91 +88,49 @@ fn a_hit_does_what_its_preview_says_and_counts_as_dealt_by_its_attacker() {
 #[test]
 fn refuses_a_hit_that_nothing_would_take() {
   let (mut stepper, shooter): (SyncTestStepper, ObjectId) = open();
-  let hit: GameHitCommand = hit_of(shooter);
+  let nobody: ObjectId = ObjectId::of_index(999);
   let creature: u64 = shooter.get_raw();
+  let player: u64 = player_id().get_raw();
 
   stepper.run([], 1);
 
-  let on_bone: GameHitCommand = GameHitCommand {
-    bone: Some(String::from("tail")),
-    ..hit.clone()
-  };
-
-  assert_eq!(
-    stepper.step_refused(command(on_bone.clone())),
-    GameError::Hit(GameHitError::NoBody { creature }),
-    "it has no visual"
-  );
-
-  for (refused, error) in [
+  for (command, error) in [
     (
-      GameHitCommand {
-        creature: 999,
-        ..hit.clone()
-      },
-      GameHitError::NoCreature { creature: 999 },
+      hit(shooter, &[("bone", "tail")]),
+      GameActionError::Bone(BoneError::NoBody { creature }),
     ),
     (
-      GameHitCommand {
-        attacker: Some(999),
-        ..hit.clone()
-      },
-      GameHitError::NoAttacker { attacker: 999 },
-    ),
-    (
-      GameHitCommand {
-        damage_type: String::from("laser"),
-        ..hit.clone()
-      },
-      GameHitError::NoDamageType {
-        damage_type: String::from("laser"),
-      },
-    ),
-    (
-      GameHitCommand {
-        creature: player_id().get_raw(),
-        ..on_bone
-      },
-      GameHitError::NoBone {
-        creature: player_id().get_raw(),
+      hit(player_id(), &[("bone", "tail")]),
+      GameActionError::Bone(BoneError::NoBone {
+        creature: player,
         bone: String::from("tail"),
-      },
+      }),
     ),
-    (
-      GameHitCommand {
-        power: 0.0,
-        ..hit.clone()
-      },
-      GameHitError::BadStrength {
-        power: 0.0,
-        armor_piercing: 0.0,
-      },
-    ),
-    (
-      GameHitCommand {
-        armor_piercing: -1.0,
-        ..hit.clone()
-      },
-      GameHitError::BadStrength {
-        power: 0.3,
-        armor_piercing: -1.0,
-      },
-    ),
+    (hit(nobody, &[]), GameActionError::ObjectNotFound { object: 999 }),
   ] {
-    assert_eq!(stepper.step_refused(command(refused)), GameError::Hit(error));
+    assert_eq!(stepper.step_refused(command), GameError::Action(error));
   }
 
-  stepper.run(
-    [command(GameHitCommand {
-      power: 9.0,
-      ..hit.clone()
-    })],
-    1,
-  );
+  for parameter in [
+    ("attacker", "999"),
+    ("damage_type", "laser"),
+    ("power", "0"),
+    ("power", "NaN"),
+    ("armor_piercing", "-1"),
+  ] {
+    let refused: GameError = stepper.step_refused(hit(shooter, &[parameter]));
+
+    assert!(
+      matches!(refused, GameError::Action(GameActionError::Parameters(_))),
+      "{refused:?}"
+    );
+  }
+
+  stepper.run([hit(shooter, &[("power", "9")])], 1);
 
   assert_eq!(
-    stepper.step_refused(command(hit)),
-    GameError::Hit(GameHitError::NoCreature { creature }),
+    stepper.step_refused(hit(shooter, &[])),
+    GameError::Action(GameActionError::Creature(CreatureError::Dead { object: creature })),
     "the dead take none"
   );
 }

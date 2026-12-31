@@ -1,6 +1,5 @@
 use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
 
-use crate::console::commands::logic::game_logic_enter_state_command::GameLogicEnterStateCommand;
 use crate::console::commands::logic::game_logic_events_command::GameLogicEventsCommand;
 use crate::console::commands::logic::game_logic_rule_command::GameLogicRuleCommand;
 use crate::console::commands::logic::game_logic_rules_command::GameLogicRulesCommand;
@@ -10,7 +9,7 @@ use crate::console::commands::logic::game_logic_stats_command::GameLogicStatsCom
 use crate::console::commands::logic::game_logic_trace_command::GameLogicTraceCommand;
 use crate::console::game_server_family::GameServerFamily;
 
-/// Console commands that show the world's logic at work, and move it by hand.
+/// Console commands that show the world's logic at work.
 pub(crate) struct GameLogicCommands;
 
 impl GameLogicCommands {
@@ -23,7 +22,6 @@ impl GameLogicCommands {
     registry.register(ConsoleCommand::of::<GameLogicRuleCommand>());
     registry.register(ConsoleCommand::of::<GameLogicStateMachinesCommand>());
     registry.register(ConsoleCommand::of::<GameLogicStateMachineCommand>());
-    registry.register(ConsoleCommand::of::<GameLogicEnterStateCommand>());
     registry.register(ConsoleCommand::of::<GameLogicEventsCommand>());
     registry.register(ConsoleCommand::of::<GameLogicTraceCommand>());
     registry.register(ConsoleCommand::of::<GameLogicStatsCommand>());

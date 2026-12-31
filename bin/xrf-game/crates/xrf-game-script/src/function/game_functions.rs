@@ -1,20 +1,34 @@
-use crate::function::creature::give_loadout_action::GiveLoadoutAction;
+use crate::function::creature::combat::attack_action::AttackAction;
+use crate::function::creature::combat::hit_action::HitAction;
+use crate::function::creature::combat::stagger_action::StaggerAction;
+use crate::function::creature::combat::stop_attack_action::StopAttackAction;
+use crate::function::creature::effect::apply_effect_action::ApplyEffectAction;
+use crate::function::creature::effect::clear_effects_action::ClearEffectsAction;
+use crate::function::creature::effect::remove_effect_action::RemoveEffectAction;
+use crate::function::creature::effect::set_attribute_action::SetAttributeAction;
 use crate::function::creature::health_query::HealthQuery;
 use crate::function::creature::is_alive_condition::IsAliveCondition;
 use crate::function::creature::knock_down_action::KnockDownAction;
 use crate::function::creature::launch_action::LaunchAction;
+use crate::function::creature::patrol::stop_patrol_action::StopPatrolAction;
+use crate::function::creature::patrol::walk_patrol_action::WalkPatrolAction;
 use crate::function::creature::set_health_action::SetHealthAction;
-use crate::function::creature::stagger_action::StaggerAction;
 use crate::function::declaration::game_function_declaration::GameFunctionDeclaration;
 use crate::function::object::entity_query::EntityQuery;
+use crate::function::object::give_item_action::GiveItemAction;
+use crate::function::object::give_loadout_action::GiveLoadoutAction;
 use crate::function::object::in_volume_condition::InVolumeCondition;
 use crate::function::object::item_count_query::ItemCountQuery;
 use crate::function::object::position_query::PositionQuery;
 use crate::function::world::add_fact_action::AddFactAction;
 use crate::function::world::emit_event_action::EmitEventAction;
+use crate::function::world::enter_state_action::EnterStateAction;
+use crate::function::world::explode_action::ExplodeAction;
 use crate::function::world::in_state_condition::InStateCondition;
 use crate::function::world::set_fact_action::SetFactAction;
+use crate::function::world::spawn_action::SpawnAction;
 use crate::function::world::start_state_machine_action::StartStateMachineAction;
+use crate::function::world::throw_action::ThrowAction;
 
 /// Native functions of the simulation's side.
 pub struct GameFunctions;
@@ -34,6 +48,20 @@ impl GameFunctions {
       GameFunctionDeclaration::of_value::<PositionQuery>(),
       GameFunctionDeclaration::of_value::<EntityQuery>(),
       GameFunctionDeclaration::of_action::<AddFactAction>(),
+      GameFunctionDeclaration::of_action::<ApplyEffectAction>(),
+      GameFunctionDeclaration::of_action::<AttackAction>(),
+      GameFunctionDeclaration::of_action::<ClearEffectsAction>(),
+      GameFunctionDeclaration::of_action::<HitAction>(),
+      GameFunctionDeclaration::of_action::<RemoveEffectAction>(),
+      GameFunctionDeclaration::of_action::<SetAttributeAction>(),
+      GameFunctionDeclaration::of_action::<StopAttackAction>(),
+      GameFunctionDeclaration::of_action::<StopPatrolAction>(),
+      GameFunctionDeclaration::of_action::<WalkPatrolAction>(),
+      GameFunctionDeclaration::of_action::<GiveItemAction>(),
+      GameFunctionDeclaration::of_action::<EnterStateAction>(),
+      GameFunctionDeclaration::of_action::<ExplodeAction>(),
+      GameFunctionDeclaration::of_action::<SpawnAction>(),
+      GameFunctionDeclaration::of_action::<ThrowAction>(),
       GameFunctionDeclaration::of_action::<EmitEventAction>(),
       GameFunctionDeclaration::of_action::<GiveLoadoutAction>(),
       GameFunctionDeclaration::of_action::<KnockDownAction>(),

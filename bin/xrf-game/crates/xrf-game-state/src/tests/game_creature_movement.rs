@@ -7,11 +7,11 @@ use xrf_game_navigation::PathFollower;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
 
-use crate::fixtures::fixture_states::{STEP, follow_patrol, patrol_state, player_id, walker_id, world_command};
+use crate::fixtures::fixture_states::{
+  STEP, follow_patrol, order_attack, patrol_state, player_id, run_action, walker_id,
+};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
-use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
-use crate::state::game_world_command::GameWorldCommand;
 
 const REACTION_TICKS: u64 = (HitReaction::DURATION.as_millis() / STEP.as_millis()) as u64;
 
@@ -19,7 +19,7 @@ const REACTION_TICKS: u64 = (HitReaction::DURATION.as_millis() / STEP.as_millis(
 fn walking() -> SyncTestStepper {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(patrol_state);
 
-  stepper.step([world_command(GameWorldCommand::Patrol(follow_patrol()))]);
+  stepper.step([follow_patrol()]);
   stepper.run([], 50);
 
   stepper
@@ -48,10 +48,10 @@ fn target_id() -> ObjectId {
 }
 
 fn attack(target: Option<ObjectId>) -> GameCommand {
-  world_command(GameWorldCommand::Attack(GameAttackCommand {
-    attacker: walker_id().get_raw(),
-    target: target.map(ObjectId::get_raw),
-  }))
+  match target {
+    Some(target) => order_attack(walker_id(), target),
+    None => run_action("stop_attack", Some(walker_id()), &[]),
+  }
 }
 
 fn place(stepper: &SyncTestStepper) -> ObjectPlace {

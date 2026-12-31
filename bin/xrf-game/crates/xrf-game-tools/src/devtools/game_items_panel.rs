@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use xrf_game_command::CommandDeclaration;
+use serde_json::json;
 use xrf_game_definition::DefinitionChoice;
 use xrf_game_devtools::{DevtoolsItem, DevtoolsItems, DevtoolsItemsPanel, DevtoolsItemsRequest, DevtoolsPanel};
 use xrf_game_presentation::{GameCatalogItem, GameItemCatalog};
-use xrf_game_server::{GameInventoryGiveArguments, GameInventoryGiveCommand, GameServerLine};
+use xrf_game_server::{GameActionCommands, GameServerLine};
 use xrf_item::{ITEM_CATEGORIES, Item};
 
 use crate::devtools::game_panel_ask::GamePanelAsk;
@@ -13,7 +13,7 @@ use crate::devtools::game_panel_source::GamePanelSource;
 
 /// Game side of the items panel: the tree's item catalog, relisted when it changes, with pictures for the drawn rows.
 ///
-/// A Give becomes the console's `inventory give` lines, so it is recorded like any other.
+/// A Give becomes the console's `action give_item` lines, so it is recorded like any other.
 #[derive(Default)]
 pub(crate) struct GameItemsPanel {
   view: DevtoolsItemsPanel,
@@ -21,11 +21,16 @@ pub(crate) struct GameItemsPanel {
   listed: Option<Arc<GameItemCatalog>>,
   /// Whether a fill has listed the catalog or its absence.
   is_listed: bool,
+  /// Raw id of the running game's player, whom items are given to; `None` before its first frame.
+  player: Option<u64>,
   /// Rows given pictures at the last fill.
   pictured: Vec<usize>,
 }
 
 impl GameItemsPanel {
+  /// Name of the action that gives an item.
+  const GIVE_ITEM: &'static str = "give_item";
+
   /// Message shown before a load mounted a tree.
   const NO_TREE: &'static str = "No tree mounted yet: the items list once a game starts";
 
@@ -108,6 +113,10 @@ impl GamePanelSource for GameItemsPanel {
       Self::list(self.view.get_items_mut(), self.listed.as_deref());
     }
 
+    self.player = context
+      .game_loop
+      .and_then(|game_loop| game_loop.get_snapshots().get_latest())
+      .map(|frame| frame.state.player.get_raw());
     self.view.get_items_mut().give_refusal = context
       .game_loop
       .is_none()
@@ -115,7 +124,7 @@ impl GamePanelSource for GameItemsPanel {
     self.show_pictures(context);
   }
 
-  /// Takes each Give as one `inventory give` line per item, for the player.
+  /// Takes each Give as one `action give_item` line per item, for the player.
   ///
   /// An entity that no line accepts gives nothing and is logged as an error.
   fn take_asks(&mut self) -> Vec<GamePanelAsk> {
@@ -130,10 +139,8 @@ impl GamePanelSource for GameItemsPanel {
             continue;
           };
 
-          match GameInventoryGiveCommand::create_line(&GameInventoryGiveArguments {
-            entity: item.entity.clone(),
-            owner: None,
-          }) {
+          match GameActionCommands::create_line(Self::GIVE_ITEM, &json!({ "object": self.player, "item": item.entity }))
+          {
             Ok(line) => asks.extend((0..count).map(|_| GamePanelAsk::Console(line.clone()))),
             Err(refusal) => log::error!("The items panel cannot give [{}]: {refusal}", item.entity),
           }

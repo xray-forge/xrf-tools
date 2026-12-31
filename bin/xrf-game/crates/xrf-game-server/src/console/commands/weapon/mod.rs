@@ -1,6 +1,5 @@
-//! Console commands for weapons: the `weapon` group and `attack`.
+//! Console commands of the `weapon` group.
 
-pub(crate) mod game_attack_command;
 pub(crate) mod game_weapon_aim_command;
 pub(crate) mod game_weapon_ammo_command;
 pub(crate) mod game_weapon_command;

@@ -1,17 +1,22 @@
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 
+use xrf_game_attributes::AttributeError;
+use xrf_game_ballistics::ExplosionError;
+use xrf_game_body::BoneError;
 use xrf_game_definition::DefinitionFieldIssue;
 use xrf_game_facts::FactError;
 use xrf_game_inventory::InventoryRefusal;
+use xrf_game_navigation::PatrolError;
 
+use crate::api::spawn_error::SpawnError;
 use crate::event::event_error::EventError;
 use crate::function::creature::creature_error::CreatureError;
 use crate::logic::state_machine::run::state_machine_error::StateMachineError;
 
 /// Reason an action is not done; it then changes nothing. What is wrong with the call has a variant here, and what the
 /// game does not take is the error of its domain.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum GameActionError {
   /// No action has the name.
   ActionNotFound {
@@ -28,15 +33,27 @@ pub enum GameActionError {
   ObjectNotFound { object: u64 },
   /// The parameters do not read.
   Parameters(Vec<DefinitionFieldIssue>),
+  /// No definition of the kind has the name.
+  DefinitionNotFound { kind: &'static str, name: String },
+  /// The attribute cannot be set.
+  Attribute(AttributeError),
+  /// The creature has no such bone.
+  Bone(BoneError),
   /// The creature does not take the change.
   Creature(CreatureError),
   /// The event is not emitted.
   Event(EventError),
+  /// The explosion does not go off.
+  Explosion(ExplosionError),
   /// The facts do not take the change.
   Fact(FactError),
   /// The inventory does not take the change.
   Inventory(InventoryRefusal),
-  /// The state machine cannot start.
+  /// The patrol walk does not start or end.
+  Patrol(PatrolError),
+  /// The object is not created.
+  Spawn(SpawnError),
+  /// The state machine cannot start or enter the state.
   StateMachine(StateMachineError),
 }
 
@@ -64,16 +81,34 @@ impl Display for GameActionError {
 
         Ok(())
       }
+      Self::DefinitionNotFound { kind, name } => write!(formatter, "no definition declares the {kind} '{name}'"),
+      Self::Attribute(error) => error.fmt(formatter),
+      Self::Bone(error) => error.fmt(formatter),
       Self::Creature(error) => error.fmt(formatter),
       Self::Event(error) => error.fmt(formatter),
+      Self::Explosion(error) => error.fmt(formatter),
       Self::Fact(error) => error.fmt(formatter),
       Self::Inventory(error) => error.fmt(formatter),
+      Self::Patrol(error) => error.fmt(formatter),
+      Self::Spawn(error) => error.fmt(formatter),
       Self::StateMachine(error) => error.fmt(formatter),
     }
   }
 }
 
 impl Error for GameActionError {}
+
+impl From<AttributeError> for GameActionError {
+  fn from(error: AttributeError) -> Self {
+    Self::Attribute(error)
+  }
+}
+
+impl From<BoneError> for GameActionError {
+  fn from(error: BoneError) -> Self {
+    Self::Bone(error)
+  }
+}
 
 impl From<CreatureError> for GameActionError {
   fn from(error: CreatureError) -> Self {
@@ -87,6 +122,12 @@ impl From<EventError> for GameActionError {
   }
 }
 
+impl From<ExplosionError> for GameActionError {
+  fn from(error: ExplosionError) -> Self {
+    Self::Explosion(error)
+  }
+}
+
 impl From<FactError> for GameActionError {
   fn from(error: FactError) -> Self {
     Self::Fact(error)
@@ -96,6 +137,18 @@ impl From<FactError> for GameActionError {
 impl From<InventoryRefusal> for GameActionError {
   fn from(error: InventoryRefusal) -> Self {
     Self::Inventory(error)
+  }
+}
+
+impl From<PatrolError> for GameActionError {
+  fn from(error: PatrolError) -> Self {
+    Self::Patrol(error)
+  }
+}
+
+impl From<SpawnError> for GameActionError {
+  fn from(error: SpawnError) -> Self {
+    Self::Spawn(error)
   }
 }
 

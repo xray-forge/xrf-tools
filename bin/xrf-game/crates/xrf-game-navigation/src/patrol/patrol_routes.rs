@@ -11,8 +11,7 @@ use crate::formation::formation_slots::FormationSlots;
 use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_status::MoveStatus;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
-use crate::patrol::patrol_command::PatrolCommand;
-use crate::patrol::patrol_command_context::PatrolCommandContext;
+use crate::patrol::patrol_change_context::PatrolChangeContext;
 use crate::patrol::patrol_context::PatrolContext;
 use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route::PatrolRoute;
@@ -32,22 +31,6 @@ pub struct PatrolRoutes;
 impl PatrolRoutes {
   /// Random domain of the next point drawn at a fork.
   const NEXT_POINT_DOMAIN: u64 = RandomAddress::domain("navigation.patrol.next_point");
-
-  /// Applies `command`, writing nothing when it is refused.
-  ///
-  /// # Errors
-  ///
-  /// Returns the reason the command is refused.
-  pub fn apply(command: PatrolCommand, context: PatrolCommandContext<'_>) -> Result<(), PatrolError> {
-    match command {
-      PatrolCommand::Follow {
-        object,
-        patrol,
-        route_type,
-      } => Self::follow(object, &patrol, route_type, context),
-      PatrolCommand::Stop { object } => Self::stop(object, context),
-    }
-  }
 
   /// Walks on every follower that reached its point, in id order, and ends the follow of one whose walk ended or
   /// failed.
@@ -162,17 +145,22 @@ impl PatrolRoutes {
     last
   }
 
-  /// Starts object `object` following `patrol` under `route_type` once every check passes, writing nothing otherwise.
+  /// Starts object `id` following `patrol` under `route_type`, from its nearest point, in place of any follow it had
+  /// (`set_patrol_path` in X-Ray).
   ///
   /// A squad's first member, its commander, follows as a lone creature does. The others lose any route they had and
   /// take formation slots behind it in member order.
-  fn follow(
-    object: u64,
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason it cannot follow, writing nothing.
+  pub fn follow(
+    id: ObjectId,
     patrol: &str,
     route_type: PatrolRouteType,
-    context: PatrolCommandContext<'_>,
+    context: PatrolChangeContext<'_>,
   ) -> Result<(), PatrolError> {
-    let PatrolCommandContext {
+    let PatrolChangeContext {
       config,
       patrols,
       stores,
@@ -180,9 +168,11 @@ impl PatrolRoutes {
       player,
       tick,
     } = context;
-    let id: ObjectId = ObjectId::of_raw(object)
-      .filter(|id| objects.get_records().contains(*id))
-      .ok_or(PatrolError::ObjectNotFound { object })?;
+    let object: u64 = id.get_raw();
+
+    if !objects.get_records().contains(id) {
+      return Err(PatrolError::ObjectNotFound { object });
+    }
 
     if id == player {
       return Err(PatrolError::Player { object });
@@ -199,7 +189,7 @@ impl PatrolRoutes {
       commander,
       patrol,
       route_type,
-      PatrolCommandContext {
+      PatrolChangeContext {
         config,
         patrols,
         stores: &mut *stores,
@@ -236,7 +226,7 @@ impl PatrolRoutes {
     id: ObjectId,
     patrol: &str,
     route_type: PatrolRouteType,
-    context: PatrolCommandContext<'_>,
+    context: PatrolChangeContext<'_>,
   ) -> Result<(), PatrolError> {
     let objects: &ObjectRegistry = context.objects;
     let object: u64 = id.get_raw();
@@ -261,7 +251,7 @@ impl PatrolRoutes {
     }
 
     let (game_patrol, record): (&GamePatrol, &ObjectRecord) = Self::find_patrol(&context, id, patrol)?;
-    let PatrolCommandContext {
+    let PatrolChangeContext {
       config, stores, tick, ..
     } = context;
     let settings: &LocomotionSettings = config
@@ -300,11 +290,11 @@ impl PatrolRoutes {
 
   /// Returns `patrol`, once it is found to have points, and creature `id`'s record.
   fn find_patrol<'a>(
-    context: &PatrolCommandContext<'a>,
+    context: &PatrolChangeContext<'a>,
     id: ObjectId,
     patrol: &str,
   ) -> Result<(&'a GamePatrol, &'a ObjectRecord), PatrolError> {
-    let PatrolCommandContext { patrols, objects, .. } = *context;
+    let PatrolChangeContext { patrols, objects, .. } = *context;
     let object: u64 = id.get_raw();
     let game_patrol: &GamePatrol = patrols.get(patrol).ok_or_else(|| PatrolError::PatrolNotFound {
       patrol: String::from(patrol),
@@ -324,10 +314,15 @@ impl PatrolRoutes {
     Ok((game_patrol, record))
   }
 
-  /// Ends object `object`'s follow or formation slot; for a squad, its commander's follow and every slot behind it.
-  fn stop(object: u64, context: PatrolCommandContext<'_>) -> Result<(), PatrolError> {
-    let PatrolCommandContext { stores, objects, .. } = context;
-    let id: ObjectId = ObjectId::of_raw(object).ok_or(PatrolError::NotFollowing { object })?;
+  /// Ends the follow or formation slot of object `id` where it stands; for a squad, its commander's follow and every
+  /// slot behind it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for an object that follows nothing.
+  pub fn stop(id: ObjectId, context: PatrolChangeContext<'_>) -> Result<(), PatrolError> {
+    let PatrolChangeContext { stores, objects, .. } = context;
+    let object: u64 = id.get_raw();
 
     if objects.get_groups().contains(id) {
       let Some(commander) = objects.get_group_members(id).first().copied() else {

@@ -1338,6 +1338,89 @@
         "answer": null
       },
       {
+        "name": "action apply_effect",
+        "about": "puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking",
+        "availability": "development",
+        "usage": "<object> <effect>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "effect": {
+              "description": "Effect to put on",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "object",
+            "effect"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action attack",
+        "about": "orders an online creature to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on",
+        "availability": "development",
+        "usage": "<object> <target>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "target": {
+              "description": "Creature to attack",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "object",
+            "target"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action clear_effects",
+        "about": "takes every effect off a living creature online, whatever put them on",
+        "availability": "development",
+        "usage": "<object>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "object"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "action emit_event",
         "about": "emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused",
         "availability": "development",
@@ -1363,6 +1446,110 @@
           },
           "required": [
             "event"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action enter_state",
+        "about": "puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts",
+        "availability": "development",
+        "usage": "<state_machine> [state] [object]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "state": {
+              "description": "State it enters; its initial one without one",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "state_machine": {
+              "description": "State machine to move",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "state_machine"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action explode",
+        "about": "sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets",
+        "availability": "development",
+        "usage": "<explosive> <x> <y> <z> [attacker]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "attacker": {
+              "description": "Object its hits count as dealt by; the player without one",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "explosive": {
+              "description": "Entity whose explosion it is",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "position": {
+              "description": "Place it goes off at, in engine space, in metres",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            }
+          },
+          "required": [
+            "explosive",
+            "position"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action give_item",
+        "about": "creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full",
+        "availability": "development",
+        "usage": "<object> <item>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "item": {
+              "description": "Entity of the item",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "object",
+            "item"
           ],
           "type": "object"
         },
@@ -1397,6 +1584,58 @@
           "required": [
             "object",
             "loadout"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action hit",
+        "about": "hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill",
+        "availability": "development",
+        "usage": "<object> <damage_type> [power] [bone] [armor_piercing] [attacker]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "armor_piercing": {
+              "description": "Piercing of the hit against armour",
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "attacker": {
+              "description": "Object the hit counts as dealt by; the creature itself without one",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "bone": {
+              "description": "Bone it lands on, such as bip01_head; none without one",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "damage_type": {
+              "description": "Damage type of the hit",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "power": {
+              "description": "Power of the hit",
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            }
+          },
+          "required": [
+            "object",
+            "damage_type"
           ],
           "type": "object"
         },
@@ -1490,6 +1729,71 @@
         "answer": null
       },
       {
+        "name": "action remove_effect",
+        "about": "takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing",
+        "availability": "development",
+        "usage": "<object> <effect>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "effect": {
+              "description": "Effect to take off",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "object",
+            "effect"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action set_attribute",
+        "about": "sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply",
+        "availability": "development",
+        "usage": "<object> <attribute> <value>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "attribute": {
+              "description": "Stored attribute, such as satiety, radiation or alcohol",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "value": {
+              "description": "New value, limited to the attribute's range",
+              "type": "number"
+            }
+          },
+          "required": [
+            "object",
+            "attribute",
+            "value"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "action set_fact",
         "about": "sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing",
         "availability": "development",
@@ -1549,6 +1853,38 @@
         "answer": null
       },
       {
+        "name": "action spawn",
+        "about": "creates a monster or stalker online at full health at once. A stalker gets a character and its supplies",
+        "availability": "development",
+        "usage": "<creature> [<x> <y> <z>]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "creature": {
+              "description": "Entity of the creature",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "position": {
+              "description": "Place of the creature in engine space, on the ground there if creatures walk on any; 4 metres ahead of the player without one, in metres",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            }
+          },
+          "required": [
+            "creature"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "action stagger",
         "about": "makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not",
         "availability": "development",
@@ -1573,7 +1909,7 @@
       },
       {
         "name": "action start_state_machine",
-        "about": "starts a state machine in its initial state on the next tick, for the `entity` if it runs for a subject. A state machine that runs already is left as it is, and a finished one starts again",
+        "about": "starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again",
         "availability": "development",
         "usage": "<state_machine> [object]",
         "input": {
@@ -1594,6 +1930,119 @@
           },
           "required": [
             "state_machine"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action stop_attack",
+        "about": "ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is",
+        "availability": "development",
+        "usage": "<object>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "object"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action stop_patrol",
+        "about": "ends the patrol walk of a creature or a squad where it stands",
+        "availability": "development",
+        "usage": "<object>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "object"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action throw",
+        "about": "throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does",
+        "availability": "development",
+        "usage": "<projectile> [speed]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "projectile": {
+              "description": "Entity that flies",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "speed": {
+              "description": "Speed along the view, to which the player's own is added, in metres a second",
+              "maximum": 200.0,
+              "minimum": 0.0,
+              "type": "number"
+            }
+          },
+          "required": [
+            "projectile"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action walk_patrol",
+        "about": "walks an online creature along a patrol from its nearest point. A squad follows its first member in a file",
+        "availability": "development",
+        "usage": "<object> <patrol> [route]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "object": {
+              "description": "Id of the object, as `find` shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "patrol": {
+              "description": "Patrol of the played level, by its name there",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "route": {
+              "description": "What it does at a dead end",
+              "enum": [
+                "stop",
+                "continue"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "object",
+            "patrol"
           ],
           "type": "object"
         },
@@ -1641,69 +2090,6 @@
         "input": {
           "additionalProperties": false,
           "properties": {},
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
-        "name": "attack",
-        "about": "makes a creature aim from its eye at the target's chest and pull the trigger of the firearm in its hands every half second. With no firearm there, it first takes the most expensive one it has. The target is the player by default, and off stops the attack",
-        "availability": "development",
-        "usage": "<creature> [target|off]",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "creature": {
-              "description": "Id of the attacking creature, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
-            },
-            "target": {
-              "description": "Id of the target, as `find` shows it, or off to stop the attack; the player by default",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          "required": [
-            "creature"
-          ],
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
-        "name": "attributes set",
-        "about": "sets the stored value of a creature's attribute, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply",
-        "availability": "development",
-        "usage": "<attribute> <value> [creature]",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "attribute": {
-              "description": "Name of a stored attribute, such as satiety, radiation or alcohol",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            },
-            "creature": {
-              "description": "Id of the living creature, as `find` shows it; the player by default",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
-            },
-            "value": {
-              "description": "New value, limited to the attribute's range",
-              "type": "number"
-            }
-          },
-          "required": [
-            "attribute",
-            "value"
-          ],
           "type": "object"
         },
         "exposure": null,
@@ -2003,55 +2389,6 @@
         "answer": null
       },
       {
-        "name": "effects apply",
-        "about": "puts an effect on a creature, as an item that names the effect does, by the effect's own stacking",
-        "availability": "development",
-        "usage": "<effect> [creature]",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "creature": {
-              "description": "Id of the living creature, as `find` shows it; the player by default",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
-            },
-            "effect": {
-              "description": "Name of the effect's definition",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          "required": [
-            "effect"
-          ],
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
-        "name": "effects clear",
-        "about": "takes every effect off a creature, whatever put them on",
-        "availability": "development",
-        "usage": "[creature]",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "creature": {
-              "description": "Id of the living creature, as `find` shows it; the player by default",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
-            }
-          },
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
         "name": "effects events",
         "about": "lists the effects put on creatures, replaced, run out and removed, newest first, each with its tick, creature and cause: 50 by default and at most 200, of the last 1000 kept",
         "availability": "development",
@@ -2078,35 +2415,6 @@
         "answer": null
       },
       {
-        "name": "effects remove",
-        "about": "takes an effect off a creature with all its stacks, whatever put it on. An effect that is not on changes nothing",
-        "availability": "development",
-        "usage": "<effect> [creature]",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "creature": {
-              "description": "Id of the living creature, as `find` shows it; the player by default",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
-            },
-            "effect": {
-              "description": "Name of the effect's definition",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          "required": [
-            "effect"
-          ],
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
         "name": "effects status",
         "about": "counts the effects on creatures now, and the creatures under each",
         "availability": "development",
@@ -2114,44 +2422,6 @@
         "input": {
           "additionalProperties": false,
           "properties": {},
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
-        "name": "explode",
-        "about": "sets off the explosion of an entity at a place, as if the player caused it. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets",
-        "availability": "development",
-        "usage": "<entity> <x> <y> <z>",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "entity": {
-              "description": "Entity that explodes, such as grenade_f1",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            },
-            "x": {
-              "description": "X of the place, in metres in engine space",
-              "type": "number"
-            },
-            "y": {
-              "description": "Y of the place, upwards, in metres in engine space",
-              "type": "number"
-            },
-            "z": {
-              "description": "Z of the place, in metres in engine space",
-              "type": "number"
-            }
-          },
-          "required": [
-            "entity",
-            "x",
-            "y",
-            "z"
-          ],
           "type": "object"
         },
         "exposure": null,
@@ -2293,58 +2563,6 @@
         "answer": null
       },
       {
-        "name": "hit",
-        "about": "hits a creature without a weapon. The hit passes its armour, immunities, difficulty and scripts as any other does, and may wound, wear and kill. `damage events` then tells what became of it, and `damage table` what would without landing it",
-        "availability": "development",
-        "usage": "<creature> <damage_type> [power] [bone] [armor_piercing] [attacker]",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "armor_piercing": {
-              "description": "Piercing of the hit against armour, 0 by default",
-              "minimum": 0.0,
-              "type": "number"
-            },
-            "attacker": {
-              "description": "Id of the object that the hit counts as dealt by; the creature itself by default",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
-            },
-            "bone": {
-              "description": "Name of the bone the hit lands on, such as bip01_head; none by default",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            },
-            "creature": {
-              "description": "Id of the living online creature, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
-            },
-            "damage_type": {
-              "description": "Name of the damage type, as `damage table` lists them",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            },
-            "power": {
-              "description": "Power of the hit, 1 by default",
-              "exclusiveMinimum": 0.0,
-              "type": "number"
-            }
-          },
-          "required": [
-            "creature",
-            "damage_type"
-          ],
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
         "name": "hooks",
         "about": "lists every registered hook point by name, with its kind (event, guard, modifier) and whether it was replaced",
         "availability": "development",
@@ -2471,35 +2689,6 @@
               "type": "integer"
             }
           },
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
-        "name": "inventory give",
-        "about": "creates an item in an owner's inventory, placed as a taken item is. An ammo box is full",
-        "availability": "development",
-        "usage": "<entity> [owner]",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "entity": {
-              "description": "Entity of the item, as the items panel lists it",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            },
-            "owner": {
-              "description": "Id of the owner, as `find` shows it; the player by default",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
-            }
-          },
-          "required": [
-            "entity"
-          ],
           "type": "object"
         },
         "exposure": null,
@@ -2831,41 +3020,6 @@
         "answer": null
       },
       {
-        "name": "logic enter_state",
-        "about": "puts a state machine in a state on the next tick, whatever state it is in, and runs the actions of entering it. Starts one that has not started. Saves keep it",
-        "availability": "development",
-        "usage": "<state_machine> [state] [subject]",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "state": {
-              "description": "State to enter; its initial one by default",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            },
-            "state_machine": {
-              "description": "Name of the state machine, as `logic state_machines` lists it",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            },
-            "subject": {
-              "description": "Id of the object it runs for, which `find` shows; only for a state machine that runs for a subject",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
-            }
-          },
-          "required": [
-            "state_machine"
-          ],
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
         "name": "logic events",
         "about": "lists the events that rules and state machines can wait for, at most 50: the roles of each, whether the game or an action emits it, and whether anything waits for it",
         "availability": "development",
@@ -3166,43 +3320,6 @@
         "answer": null
       },
       {
-        "name": "patrol walk",
-        "about": "walks an online creature of the level along a patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands",
-        "availability": "development",
-        "usage": "<id> [patrol] [continue|stop]",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "id": {
-              "description": "Id of the online creature, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
-            },
-            "patrol": {
-              "description": "Patrol to walk, as `patrol list` names it; without it, the creature's walk stops where it stands",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            },
-            "route": {
-              "description": "Behaviour at a dead end: turn back (continue) or stop; continue by default",
-              "enum": [
-                "stop",
-                "continue"
-              ],
-              "type": "string"
-            }
-          },
-          "required": [
-            "id"
-          ],
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
         "name": "pause",
         "about": "pauses the game's ticks or resumes them; switches by default, as Escape and Pause do. Drawing goes on while paused, and a running step stops where it is",
         "availability": "release",
@@ -3411,29 +3528,6 @@
         "answer": null
       },
       {
-        "name": "spawn",
-        "about": "creates a monster or stalker of the entity, online and at full health, 4 m ahead of the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it",
-        "availability": "development",
-        "usage": "<entity>",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "entity": {
-              "description": "Entity of the monster or stalker, such as stalker_bandit",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          "required": [
-            "entity"
-          ],
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
         "name": "start",
         "about": "starts a new game, on the level its actor is placed on. It stops any running game. Whatever is left out comes from the new game's definition, else it is a seed from the clock, each difficulty at its default preset and the actor placed",
         "availability": "release",
@@ -3543,35 +3637,6 @@
         "input": {
           "additionalProperties": false,
           "properties": {},
-          "type": "object"
-        },
-        "exposure": null,
-        "answer": null
-      },
-      {
-        "name": "throw",
-        "about": "throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does",
-        "availability": "development",
-        "usage": "<entity> [speed]",
-        "input": {
-          "additionalProperties": false,
-          "properties": {
-            "entity": {
-              "description": "Entity that flies, such as grenade_f1",
-              "maxLength": 128,
-              "minLength": 1,
-              "type": "string"
-            },
-            "speed": {
-              "description": "Speed along the view in metres a second; 20 by default",
-              "maximum": 200.0,
-              "minimum": 0.0,
-              "type": "number"
-            }
-          },
-          "required": [
-            "entity"
-          ],
           "type": "object"
         },
         "exposure": null,
@@ -8692,6 +8757,63 @@
           "result": null
         },
         {
+          "name": "apply_effect",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking.",
+          "parameters": [
+            {
+              "name": "effect",
+              "about": "Effect to put on.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "effect",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "result": null
+        },
+        {
+          "name": "attack",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Orders an online creature to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on.",
+          "parameters": [
+            {
+              "name": "target",
+              "about": "Creature to attack.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "format": "entity",
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "result": null
+        },
+        {
+          "name": "clear_effects",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Takes every effect off a living creature online, whatever put them on.",
+          "parameters": [],
+          "result": null
+        },
+        {
           "name": "emit_event",
           "kind": "action",
           "subject": "none",
@@ -8732,6 +8854,45 @@
           "result": null
         },
         {
+          "name": "enter_state",
+          "kind": "action",
+          "subject": "optional_entity",
+          "about": "Puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts.",
+          "parameters": [
+            {
+              "name": "state_machine",
+              "about": "State machine to move.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "state_machine",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "state",
+              "about": "State it enters; its initial one without one.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "result": null
+        },
+        {
           "name": "entity",
           "kind": "value",
           "subject": "entity",
@@ -8745,6 +8906,90 @@
             "reference": null,
             "words": []
           }
+        },
+        {
+          "name": "explode",
+          "kind": "action",
+          "subject": "none",
+          "about": "Sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets.",
+          "parameters": [
+            {
+              "name": "explosive",
+              "about": "Entity whose explosion it is.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "entity",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "position",
+              "about": "Place it goes off at, in engine space.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "attacker",
+              "about": "Object its hits count as dealt by; the player without one.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "format": "entity",
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "result": null
+        },
+        {
+          "name": "give_item",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full.",
+          "parameters": [
+            {
+              "name": "item",
+              "about": "Entity of the item.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "entity",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "result": null
         },
         {
           "name": "give_loadout",
@@ -8799,6 +9044,93 @@
             "reference": null,
             "words": []
           }
+        },
+        {
+          "name": "hit",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill.",
+          "parameters": [
+            {
+              "name": "damage_type",
+              "about": "Damage type of the hit.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "damage_type",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "power",
+              "about": "Power of the hit.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1.0",
+              "required": false
+            },
+            {
+              "name": "bone",
+              "about": "Bone it lands on, such as bip01_head; none without one.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "armor_piercing",
+              "about": "Piercing of the hit against armour.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "0.0",
+              "required": false
+            },
+            {
+              "name": "attacker",
+              "about": "Object the hit counts as dealt by; the creature itself without one.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "format": "entity",
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "result": null
         },
         {
           "name": "in_state",
@@ -9042,6 +9374,122 @@
           }
         },
         {
+          "name": "remove_effect",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing.",
+          "parameters": [
+            {
+              "name": "effect",
+              "about": "Effect to take off.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "effect",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "result": null
+        },
+        {
+          "name": "set_attribute",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply.",
+          "parameters": [
+            {
+              "name": "attribute",
+              "about": "Stored attribute, such as satiety, radiation or alcohol.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "satiety",
+                    "about": "How fed a creature is, 0 to 1"
+                  },
+                  {
+                    "name": "radiation",
+                    "about": "The radiation a creature holds, 0 to 1"
+                  },
+                  {
+                    "name": "alcohol",
+                    "about": "How drunk a creature is, 0 to 1"
+                  },
+                  {
+                    "name": "health",
+                    "about": "Health, 0 to 1"
+                  },
+                  {
+                    "name": "power",
+                    "about": "Stamina, 0 to 1"
+                  },
+                  {
+                    "name": "wounds",
+                    "about": "Open wounds: a change closes each by its size"
+                  },
+                  {
+                    "name": "health_restore",
+                    "about": "Health regained a game second"
+                  },
+                  {
+                    "name": "wounds_healing",
+                    "about": "Size each wound closes by a game second"
+                  },
+                  {
+                    "name": "power_restore",
+                    "about": "Stamina restored a game second at full satiety"
+                  },
+                  {
+                    "name": "radiation_decay",
+                    "about": "Radiation lost a game second"
+                  },
+                  {
+                    "name": "carry_weight",
+                    "about": "Kilograms a creature may carry"
+                  },
+                  {
+                    "name": "radiation_gain",
+                    "about": "Radiation gained a game second"
+                  },
+                  {
+                    "name": "satiety_restore",
+                    "about": "Satiety regained a game second"
+                  }
+                ]
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "value",
+              "about": "New value, limited to the attribute's range.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "result": null
+        },
+        {
           "name": "set_fact",
           "kind": "action",
           "subject": "none",
@@ -9107,6 +9555,50 @@
           "result": null
         },
         {
+          "name": "spawn",
+          "kind": "action",
+          "subject": "none",
+          "about": "Creates a monster or stalker online at full health at once. A stalker gets a character and its supplies.",
+          "parameters": [
+            {
+              "name": "creature",
+              "about": "Entity of the creature.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "entity",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "position",
+              "about": "Place of the creature in engine space, on the ground there if creatures walk on any; 4 metres ahead of the player without one.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "result": null
+        },
+        {
           "name": "stagger",
           "kind": "action",
           "subject": "entity",
@@ -9118,7 +9610,7 @@
           "name": "start_state_machine",
           "kind": "action",
           "subject": "optional_entity",
-          "about": "Starts a state machine in its initial state on the next tick, for the `entity` if it runs for a subject. A state machine that runs already is left as it is, and a finished one starts again.",
+          "about": "Starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again.",
           "parameters": [
             {
               "name": "state_machine",
@@ -9134,6 +9626,115 @@
               },
               "default": null,
               "required": true
+            }
+          ],
+          "result": null
+        },
+        {
+          "name": "stop_attack",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is.",
+          "parameters": [],
+          "result": null
+        },
+        {
+          "name": "stop_patrol",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Ends the patrol walk of a creature or a squad where it stands.",
+          "parameters": [],
+          "result": null
+        },
+        {
+          "name": "throw",
+          "kind": "action",
+          "subject": "none",
+          "about": "Throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does.",
+          "parameters": [
+            {
+              "name": "projectile",
+              "about": "Entity that flies.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "entity",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "speed",
+              "about": "Speed along the view, to which the player's own is added.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 200.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres a second",
+                "reference": null,
+                "words": []
+              },
+              "default": "20.0",
+              "required": false
+            }
+          ],
+          "result": null
+        },
+        {
+          "name": "walk_patrol",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Walks an online creature along a patrol from its nearest point. A squad follows its first member in a file.",
+          "parameters": [
+            {
+              "name": "patrol",
+              "about": "Patrol of the played level, by its name there.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "route",
+              "about": "What it does at a dead end.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "stop",
+                    "continue"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "stop",
+                    "about": "Ends the follow there."
+                  },
+                  {
+                    "name": "continue",
+                    "about": "Walks back the way it came."
+                  }
+                ]
+              },
+              "default": "continue",
+              "required": false
             }
           ],
           "result": null
@@ -17221,14 +17822,28 @@
                 "schema": {
                   "enum": [
                     "add_fact",
+                    "apply_effect",
+                    "attack",
+                    "clear_effects",
                     "emit_event",
+                    "enter_state",
+                    "explode",
+                    "give_item",
                     "give_loadout",
+                    "hit",
                     "knock_down",
                     "launch",
+                    "remove_effect",
+                    "set_attribute",
                     "set_fact",
                     "set_health",
+                    "spawn",
                     "stagger",
-                    "start_state_machine"
+                    "start_state_machine",
+                    "stop_attack",
+                    "stop_patrol",
+                    "throw",
+                    "walk_patrol"
                   ],
                   "type": "string"
                 },
@@ -17240,12 +17855,40 @@
                     "about": "Adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end."
                   },
                   {
+                    "name": "apply_effect",
+                    "about": "Puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking."
+                  },
+                  {
+                    "name": "attack",
+                    "about": "Orders an online creature to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on."
+                  },
+                  {
+                    "name": "clear_effects",
+                    "about": "Takes every effect off a living creature online, whatever put them on."
+                  },
+                  {
                     "name": "emit_event",
                     "about": "Emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused."
                   },
                   {
+                    "name": "enter_state",
+                    "about": "Puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts."
+                  },
+                  {
+                    "name": "explode",
+                    "about": "Sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets."
+                  },
+                  {
+                    "name": "give_item",
+                    "about": "Creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full."
+                  },
+                  {
                     "name": "give_loadout",
                     "about": "Gives a creature the items of a loadout at once."
+                  },
+                  {
+                    "name": "hit",
+                    "about": "Hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill."
                   },
                   {
                     "name": "knock_down",
@@ -17256,6 +17899,14 @@
                     "about": "Launches an online creature off the ground, as a jump or a blast does."
                   },
                   {
+                    "name": "remove_effect",
+                    "about": "Takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing."
+                  },
+                  {
+                    "name": "set_attribute",
+                    "about": "Sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply."
+                  },
+                  {
                     "name": "set_fact",
                     "about": "Sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing."
                   },
@@ -17264,12 +17915,32 @@
                     "about": "Sets the health of a creature at once. A creature left with none dies in the next health step."
                   },
                   {
+                    "name": "spawn",
+                    "about": "Creates a monster or stalker online at full health at once. A stalker gets a character and its supplies."
+                  },
+                  {
                     "name": "stagger",
                     "about": "Makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not."
                   },
                   {
                     "name": "start_state_machine",
-                    "about": "Starts a state machine in its initial state on the next tick, for the `entity` if it runs for a subject. A state machine that runs already is left as it is, and a finished one starts again."
+                    "about": "Starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again."
+                  },
+                  {
+                    "name": "stop_attack",
+                    "about": "Ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is."
+                  },
+                  {
+                    "name": "stop_patrol",
+                    "about": "Ends the patrol walk of a creature or a squad where it stands."
+                  },
+                  {
+                    "name": "throw",
+                    "about": "Throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does."
+                  },
+                  {
+                    "name": "walk_patrol",
+                    "about": "Walks an online creature along a patrol from its nearest point. A squad follows its first member in a file."
                   }
                 ]
               },
@@ -17316,6 +17987,100 @@
                 ]
               },
               {
+                "name": "apply_effect",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "effect",
+                    "about": "Effect to put on.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "effect",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "attack",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "target",
+                    "about": "Creature to attack.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "clear_effects",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
                 "name": "emit_event",
                 "fields": [
                   {
@@ -17348,6 +18113,149 @@
                     },
                     "default": null,
                     "required": false
+                  }
+                ]
+              },
+              {
+                "name": "enter_state",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done for, if it is for one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  },
+                  {
+                    "name": "state_machine",
+                    "about": "State machine to move.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "state_machine",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "state",
+                    "about": "State it enters; its initial one without one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "explode",
+                "fields": [
+                  {
+                    "name": "explosive",
+                    "about": "Entity whose explosion it is.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "entity",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "position",
+                    "about": "Place it goes off at, in engine space.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "type": "array"
+                      },
+                      "unit": "metres",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "attacker",
+                    "about": "Object its hits count as dealt by; the player without one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "give_item",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "item",
+                    "about": "Entity of the item.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "entity",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
                   }
                 ]
               },
@@ -17398,6 +18306,105 @@
                       "words": []
                     },
                     "default": "false",
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "hit",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "damage_type",
+                    "about": "Damage type of the hit.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "damage_type",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "power",
+                    "about": "Power of the hit.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "exclusiveMinimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "1.0",
+                    "required": false
+                  },
+                  {
+                    "name": "bone",
+                    "about": "Bone it lands on, such as bip01_head; none without one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  },
+                  {
+                    "name": "armor_piercing",
+                    "about": "Piercing of the hit against armour.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "0.0",
+                    "required": false
+                  },
+                  {
+                    "name": "attacker",
+                    "about": "Object the hit counts as dealt by; the creature itself without one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
                     "required": false
                   }
                 ]
@@ -17545,6 +18552,146 @@
                 ]
               },
               {
+                "name": "remove_effect",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "effect",
+                    "about": "Effect to take off.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "effect",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "set_attribute",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "attribute",
+                    "about": "Stored attribute, such as satiety, radiation or alcohol.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": [
+                        {
+                          "name": "satiety",
+                          "about": "How fed a creature is, 0 to 1"
+                        },
+                        {
+                          "name": "radiation",
+                          "about": "The radiation a creature holds, 0 to 1"
+                        },
+                        {
+                          "name": "alcohol",
+                          "about": "How drunk a creature is, 0 to 1"
+                        },
+                        {
+                          "name": "health",
+                          "about": "Health, 0 to 1"
+                        },
+                        {
+                          "name": "power",
+                          "about": "Stamina, 0 to 1"
+                        },
+                        {
+                          "name": "wounds",
+                          "about": "Open wounds: a change closes each by its size"
+                        },
+                        {
+                          "name": "health_restore",
+                          "about": "Health regained a game second"
+                        },
+                        {
+                          "name": "wounds_healing",
+                          "about": "Size each wound closes by a game second"
+                        },
+                        {
+                          "name": "power_restore",
+                          "about": "Stamina restored a game second at full satiety"
+                        },
+                        {
+                          "name": "radiation_decay",
+                          "about": "Radiation lost a game second"
+                        },
+                        {
+                          "name": "carry_weight",
+                          "about": "Kilograms a creature may carry"
+                        },
+                        {
+                          "name": "radiation_gain",
+                          "about": "Radiation gained a game second"
+                        },
+                        {
+                          "name": "satiety_restore",
+                          "about": "Satiety regained a game second"
+                        }
+                      ]
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "value",
+                    "about": "New value, limited to the attribute's range.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "number"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
                 "name": "set_fact",
                 "fields": [
                   {
@@ -17618,6 +18765,46 @@
                 ]
               },
               {
+                "name": "spawn",
+                "fields": [
+                  {
+                    "name": "creature",
+                    "about": "Entity of the creature.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "entity",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "position",
+                    "about": "Place of the creature in engine space, on the ground there if creatures walk on any; 4 metres ahead of the player without one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "type": "array"
+                      },
+                      "unit": "metres",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
                 "name": "stagger",
                 "fields": [
                   {
@@ -17671,6 +18858,149 @@
                     },
                     "default": null,
                     "required": true
+                  }
+                ]
+              },
+              {
+                "name": "stop_attack",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "stop_patrol",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "throw",
+                "fields": [
+                  {
+                    "name": "projectile",
+                    "about": "Entity that flies.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "entity",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "speed",
+                    "about": "Speed along the view, to which the player's own is added.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "maximum": 200.0,
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": "metres a second",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "20.0",
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "walk_patrol",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "patrol",
+                    "about": "Patrol of the played level, by its name there.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "route",
+                    "about": "What it does at a dead end.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ],
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": [
+                        {
+                          "name": "stop",
+                          "about": "Ends the follow there."
+                        },
+                        {
+                          "name": "continue",
+                          "about": "Walks back the way it came."
+                        }
+                      ]
+                    },
+                    "default": "continue",
+                    "required": false
                   }
                 ]
               }
@@ -18446,14 +19776,28 @@
                 "schema": {
                   "enum": [
                     "add_fact",
+                    "apply_effect",
+                    "attack",
+                    "clear_effects",
                     "emit_event",
+                    "enter_state",
+                    "explode",
+                    "give_item",
                     "give_loadout",
+                    "hit",
                     "knock_down",
                     "launch",
+                    "remove_effect",
+                    "set_attribute",
                     "set_fact",
                     "set_health",
+                    "spawn",
                     "stagger",
-                    "start_state_machine"
+                    "start_state_machine",
+                    "stop_attack",
+                    "stop_patrol",
+                    "throw",
+                    "walk_patrol"
                   ],
                   "type": "string"
                 },
@@ -18465,12 +19809,40 @@
                     "about": "Adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end."
                   },
                   {
+                    "name": "apply_effect",
+                    "about": "Puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking."
+                  },
+                  {
+                    "name": "attack",
+                    "about": "Orders an online creature to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on."
+                  },
+                  {
+                    "name": "clear_effects",
+                    "about": "Takes every effect off a living creature online, whatever put them on."
+                  },
+                  {
                     "name": "emit_event",
                     "about": "Emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused."
                   },
                   {
+                    "name": "enter_state",
+                    "about": "Puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts."
+                  },
+                  {
+                    "name": "explode",
+                    "about": "Sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets."
+                  },
+                  {
+                    "name": "give_item",
+                    "about": "Creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full."
+                  },
+                  {
                     "name": "give_loadout",
                     "about": "Gives a creature the items of a loadout at once."
+                  },
+                  {
+                    "name": "hit",
+                    "about": "Hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill."
                   },
                   {
                     "name": "knock_down",
@@ -18481,6 +19853,14 @@
                     "about": "Launches an online creature off the ground, as a jump or a blast does."
                   },
                   {
+                    "name": "remove_effect",
+                    "about": "Takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing."
+                  },
+                  {
+                    "name": "set_attribute",
+                    "about": "Sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply."
+                  },
+                  {
                     "name": "set_fact",
                     "about": "Sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing."
                   },
@@ -18489,12 +19869,32 @@
                     "about": "Sets the health of a creature at once. A creature left with none dies in the next health step."
                   },
                   {
+                    "name": "spawn",
+                    "about": "Creates a monster or stalker online at full health at once. A stalker gets a character and its supplies."
+                  },
+                  {
                     "name": "stagger",
                     "about": "Makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not."
                   },
                   {
                     "name": "start_state_machine",
-                    "about": "Starts a state machine in its initial state on the next tick, for the `entity` if it runs for a subject. A state machine that runs already is left as it is, and a finished one starts again."
+                    "about": "Starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again."
+                  },
+                  {
+                    "name": "stop_attack",
+                    "about": "Ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is."
+                  },
+                  {
+                    "name": "stop_patrol",
+                    "about": "Ends the patrol walk of a creature or a squad where it stands."
+                  },
+                  {
+                    "name": "throw",
+                    "about": "Throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does."
+                  },
+                  {
+                    "name": "walk_patrol",
+                    "about": "Walks an online creature along a patrol from its nearest point. A squad follows its first member in a file."
                   }
                 ]
               },
@@ -18541,6 +19941,100 @@
                 ]
               },
               {
+                "name": "apply_effect",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "effect",
+                    "about": "Effect to put on.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "effect",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "attack",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "target",
+                    "about": "Creature to attack.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "clear_effects",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
                 "name": "emit_event",
                 "fields": [
                   {
@@ -18573,6 +20067,149 @@
                     },
                     "default": null,
                     "required": false
+                  }
+                ]
+              },
+              {
+                "name": "enter_state",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done for, if it is for one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  },
+                  {
+                    "name": "state_machine",
+                    "about": "State machine to move.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "state_machine",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "state",
+                    "about": "State it enters; its initial one without one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "explode",
+                "fields": [
+                  {
+                    "name": "explosive",
+                    "about": "Entity whose explosion it is.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "entity",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "position",
+                    "about": "Place it goes off at, in engine space.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "type": "array"
+                      },
+                      "unit": "metres",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "attacker",
+                    "about": "Object its hits count as dealt by; the player without one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "give_item",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "item",
+                    "about": "Entity of the item.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "entity",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
                   }
                 ]
               },
@@ -18623,6 +20260,105 @@
                       "words": []
                     },
                     "default": "false",
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "hit",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "damage_type",
+                    "about": "Damage type of the hit.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "damage_type",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "power",
+                    "about": "Power of the hit.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "exclusiveMinimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "1.0",
+                    "required": false
+                  },
+                  {
+                    "name": "bone",
+                    "about": "Bone it lands on, such as bip01_head; none without one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  },
+                  {
+                    "name": "armor_piercing",
+                    "about": "Piercing of the hit against armour.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "0.0",
+                    "required": false
+                  },
+                  {
+                    "name": "attacker",
+                    "about": "Object the hit counts as dealt by; the creature itself without one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
                     "required": false
                   }
                 ]
@@ -18770,6 +20506,146 @@
                 ]
               },
               {
+                "name": "remove_effect",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "effect",
+                    "about": "Effect to take off.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "effect",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "set_attribute",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "attribute",
+                    "about": "Stored attribute, such as satiety, radiation or alcohol.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": [
+                        {
+                          "name": "satiety",
+                          "about": "How fed a creature is, 0 to 1"
+                        },
+                        {
+                          "name": "radiation",
+                          "about": "The radiation a creature holds, 0 to 1"
+                        },
+                        {
+                          "name": "alcohol",
+                          "about": "How drunk a creature is, 0 to 1"
+                        },
+                        {
+                          "name": "health",
+                          "about": "Health, 0 to 1"
+                        },
+                        {
+                          "name": "power",
+                          "about": "Stamina, 0 to 1"
+                        },
+                        {
+                          "name": "wounds",
+                          "about": "Open wounds: a change closes each by its size"
+                        },
+                        {
+                          "name": "health_restore",
+                          "about": "Health regained a game second"
+                        },
+                        {
+                          "name": "wounds_healing",
+                          "about": "Size each wound closes by a game second"
+                        },
+                        {
+                          "name": "power_restore",
+                          "about": "Stamina restored a game second at full satiety"
+                        },
+                        {
+                          "name": "radiation_decay",
+                          "about": "Radiation lost a game second"
+                        },
+                        {
+                          "name": "carry_weight",
+                          "about": "Kilograms a creature may carry"
+                        },
+                        {
+                          "name": "radiation_gain",
+                          "about": "Radiation gained a game second"
+                        },
+                        {
+                          "name": "satiety_restore",
+                          "about": "Satiety regained a game second"
+                        }
+                      ]
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "value",
+                    "about": "New value, limited to the attribute's range.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "number"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
                 "name": "set_fact",
                 "fields": [
                   {
@@ -18843,6 +20719,46 @@
                 ]
               },
               {
+                "name": "spawn",
+                "fields": [
+                  {
+                    "name": "creature",
+                    "about": "Entity of the creature.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "entity",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "position",
+                    "about": "Place of the creature in engine space, on the ground there if creatures walk on any; 4 metres ahead of the player without one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "type": "array"
+                      },
+                      "unit": "metres",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
                 "name": "stagger",
                 "fields": [
                   {
@@ -18896,6 +20812,149 @@
                     },
                     "default": null,
                     "required": true
+                  }
+                ]
+              },
+              {
+                "name": "stop_attack",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "stop_patrol",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "throw",
+                "fields": [
+                  {
+                    "name": "projectile",
+                    "about": "Entity that flies.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "entity",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "speed",
+                    "about": "Speed along the view, to which the player's own is added.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "maximum": 200.0,
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": "metres a second",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "20.0",
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "walk_patrol",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "patrol",
+                    "about": "Patrol of the played level, by its name there.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "route",
+                    "about": "What it does at a dead end.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ],
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": [
+                        {
+                          "name": "stop",
+                          "about": "Ends the follow there."
+                        },
+                        {
+                          "name": "continue",
+                          "about": "Walks back the way it came."
+                        }
+                      ]
+                    },
+                    "default": "continue",
+                    "required": false
                   }
                 ]
               }

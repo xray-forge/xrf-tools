@@ -8,6 +8,7 @@ use xrf_text::EditDistance;
 
 use crate::attribute::attribute_base::AttributeBase;
 use crate::attribute::attribute_definition::AttributeDefinition;
+use crate::attribute::attribute_error::AttributeError;
 use crate::attribute::attribute_id::AttributeId;
 use crate::attribute::attribute_name::AttributeName;
 use crate::attribute::attribute_range::AttributeRange;
@@ -123,6 +124,25 @@ impl AttributeRegistry {
         None => format!("'{name}' is no attribute of this game"),
       }
     })
+  }
+
+  /// Returns the attribute named `name` if creatures store a value of it, which may then be set.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a name of no attribute and for an attribute that is not stored.
+  pub fn resolve_stored(&self, name: &AttributeName) -> Result<AttributeId, AttributeError> {
+    let attribute: AttributeId = self
+      .resolve(name)
+      .map_err(|reason| AttributeError::Unknown { reason })?;
+
+    if !self.get(attribute).is_some_and(AttributeDefinition::is_stored) {
+      return Err(AttributeError::NotStored {
+        attribute: String::from(name.as_str()),
+      });
+    }
+
+    Ok(attribute)
   }
 
   /// Returns the modifier that `definition` writes.

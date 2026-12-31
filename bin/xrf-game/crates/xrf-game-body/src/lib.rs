@@ -12,6 +12,7 @@ pub mod fixtures;
 #[cfg(test)]
 mod tests;
 
+pub use crate::body::bone_error::BoneError;
 pub use crate::body::creature_bodies::CreatureBodies;
 pub use crate::body::creature_bodies_context::CreatureBodiesContext;
 pub use crate::body::creature_body::CreatureBody;

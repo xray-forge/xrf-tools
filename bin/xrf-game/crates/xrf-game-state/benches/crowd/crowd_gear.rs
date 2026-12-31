@@ -1,13 +1,12 @@
 use std::sync::Arc;
 
-use xrf_game_objects::{EntityName, ObjectId};
-use xrf_game_script::GameActionCommand;
+use xrf_game_objects::ObjectId;
 use xrf_game_state::fixtures::combat_fixtures::{
   RIFLE_DEFINITIONS, RIFLE_HUD, read_weapon_configs, set_health, set_inventory,
 };
 use xrf_game_state::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
-use xrf_game_state::fixtures::fixture_states::world_command;
-use xrf_game_state::{GameCommand, GameDefinitions, GameStaticData, GameWorldCommand};
+use xrf_game_state::fixtures::fixture_states::run_action;
+use xrf_game_state::{GameCommand, GameDefinitions, GameStaticData};
 
 /// Gear of a crowd whose every creature has health, wears armour and artefacts, and carries a pack, and the rifle that
 /// an armed one holds too.
@@ -145,18 +144,15 @@ items.ration = { item = ration, count = 15 }
 
   /// Returns the command that gives `creature` a rifle, empty and without rounds for it.
   pub(crate) fn give_rifle(creature: ObjectId) -> GameCommand {
-    world_command(GameWorldCommand::Give {
-      owner: creature.get_raw(),
-      entity: EntityName::new("wpn_ak74"),
-    })
+    run_action("give_item", Some(creature), &[("item", "wpn_ak74")])
   }
 
   /// Returns the command that gives `creature` its gear and its pack.
   pub(crate) fn give(creature: ObjectId) -> GameCommand {
-    world_command(GameWorldCommand::RunAction(
-      GameActionCommand::new("give_loadout", Some(creature.get_raw()))
-        .with_parameter("loadout", "crowd")
-        .with_parameter("is_replacing", "true"),
-    ))
+    run_action(
+      "give_loadout",
+      Some(creature),
+      &[("loadout", "crowd"), ("is_replacing", "true")],
+    )
   }
 }

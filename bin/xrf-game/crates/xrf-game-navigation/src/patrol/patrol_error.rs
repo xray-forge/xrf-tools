@@ -2,7 +2,7 @@ use std::fmt;
 
 use xrf_game_objects::EntityName;
 
-/// Reason a patrol command is refused, naming the object by its raw id and the patrol by name.
+/// Reason a patrol walk does not start or end, naming the object by its raw id and the patrol by name.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PatrolError {
   /// No object has the id.

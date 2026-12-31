@@ -67,16 +67,16 @@ This is priority inheritance with backtracking ([PIBT](https://arxiv.org/abs/190
 
 ## Patrols
 
-`PatrolCommand::Follow` starts a creature following a patrol, as X-Ray's `set_patrol_path` does. The creature must be
-online, alive and not held, the patrol one of the played level's, and the player is refused. Each refusal is a
-`PatrolError`.
+`PatrolRoutes::follow` starts a creature following a patrol, as X-Ray's `set_patrol_path` does; the action
+`walk_patrol` calls it. The creature must be online, alive and not held, the patrol one of the played level's, and the
+player is refused. Each refusal is a `PatrolError`.
 
 - The walk starts at the nearest patrol point in a straight line.
 - Within 0.1 m of a point, the next one is drawn by link weight from the game seed, the creature and the tick. The walk
   never turns straight back while another link leads on.
 - At a dead end, `PatrolRouteType::Continue` walks back and `Stop` ends the walk. A point without links always ends it.
 - The creature slows down only for the point its walk ends at.
-- `PatrolCommand::Stop` ends the walk where the creature stands.
+- `PatrolRoutes::stop`, of the action `stop_patrol`, ends the walk where the creature stands.
 
 ## Squads
 

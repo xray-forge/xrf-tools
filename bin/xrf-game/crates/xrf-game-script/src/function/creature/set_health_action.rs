@@ -37,7 +37,11 @@ impl GameAction for SetHealthAction {
 
     // The engine's update, not the setter, kills a creature with no health.
     if was.is_alive() && !left.is_alive() {
-      api.context.killed.insert(subject, api.context.tick, api.context.tick);
+      api
+        .context
+        .combat
+        .killed
+        .insert(subject, api.context.tick, api.context.tick);
     }
 
     api.context.objects.set_creature(subject, left);

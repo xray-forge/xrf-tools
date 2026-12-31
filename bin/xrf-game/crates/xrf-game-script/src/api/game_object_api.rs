@@ -11,6 +11,7 @@ use crate::callback::callback_kind::CallbackKind;
 use crate::callback::script_callbacks::ScriptCallback;
 use crate::event::script_event::ScriptEvent;
 use crate::function::action::game_action_call::GameActionCall;
+use crate::function::action::game_action_error::GameActionError;
 use crate::hooks::script_hooks::ScriptHooks;
 use crate::logic::state_machine::run::state_machine_values::StateMachineValues;
 use crate::logic::trace::logic_action_outcome::LogicActionOutcome;
@@ -65,7 +66,10 @@ impl<'w> GameObjectApi<'w> {
       objects: self.context.objects,
       player: self.context.player,
       facts: FactValues::new(self.context.fact_definitions, self.context.facts),
-      state_machines: StateMachineValues::new(self.context.state_machine_definitions, self.context.state_machines),
+      state_machines: StateMachineValues::new(
+        self.context.logic.state_machine_definitions,
+        self.context.logic.state_machines,
+      ),
       volumes: self.context.volumes,
     }
   }
@@ -73,6 +77,18 @@ impl<'w> GameObjectApi<'w> {
   /// Returns the entity that an action names, if it is there now.
   pub(crate) fn find_entity(&self, entity: &ExpressionEntity) -> Option<ObjectId> {
     entity.find(&self.get_query_context(), &self.roles)
+  }
+
+  /// Returns the entity that a parameter of an action names.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a role or a fact that holds none, or one that is gone.
+  pub(crate) fn require_entity(&self, entity: &ExpressionEntity) -> Result<ObjectId, GameActionError> {
+    self
+      .find_entity(entity)
+      .filter(|id| self.context.objects.get_records().contains(*id))
+      .ok_or(GameActionError::EntityNotFound)
   }
 
   pub fn get_tick(&self) -> u64 {
@@ -157,14 +173,17 @@ impl<'w> GameObjectApi<'w> {
   pub fn close(self) {
     let Self {
       context: ScriptContext {
-        objects, items, tick, ..
+        objects,
+        inventory,
+        tick,
+        ..
       },
       created,
       ..
     } = self;
 
     for id in created {
-      if items.fill_made(objects, id) {
+      if inventory.items.fill_made(objects, id) {
         objects.bring_online(id, tick);
       }
     }

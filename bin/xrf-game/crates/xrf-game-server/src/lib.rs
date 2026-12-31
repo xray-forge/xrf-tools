@@ -14,9 +14,7 @@ pub(crate) mod session;
 mod tests;
 pub(crate) mod validation;
 
-pub use crate::console::commands::inventory::game_inventory_give_command::{
-  GameInventoryGiveArguments, GameInventoryGiveCommand,
-};
+pub use crate::console::commands::action::game_action_commands::GameActionCommands;
 pub use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
 pub use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
 pub use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};

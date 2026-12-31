@@ -24,14 +24,13 @@ use crate::fixtures::combat_fixtures::{
 use crate::fixtures::definition_fixtures::DAMAGE_TYPES;
 use crate::fixtures::difficulty_fixtures::{DIFFICULTIES, with_difficulties};
 use crate::fixtures::fixture_states::{
-  PRIMARY_SLOT, control_command, create_item, edit_inventory, player_control, player_id, press, static_data_mut,
-  world_command,
+  PRIMARY_SLOT, control_command, create_item, edit_inventory, order_attack, player_control, player_id, press,
+  static_data_mut, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::model::weapon::game_weapon_model_read::GameWeaponModelRead;
 use crate::state::digest::game_state_digest::GameStateDigest;
-use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_control_command::GameControlCommand;
@@ -366,12 +365,7 @@ fn fire_together(attackers: &[usize]) -> [FirstPull; 2] {
   });
   let commands: Vec<GameCommand> = attackers
     .iter()
-    .map(|index| {
-      world_command(GameWorldCommand::Attack(GameAttackCommand {
-        attacker: stalkers[*index].get_raw(),
-        target: Some(player_id().get_raw()),
-      }))
-    })
+    .map(|index| order_attack(stalkers[*index], player_id()))
     .collect();
   let events: Vec<GameEvent> = stepper.run(commands, 60 + 2 * AttackOrder::PERIOD);
 
@@ -548,10 +542,7 @@ fn takes_stamina_from_the_player_in_the_tick_a_hit_lands() {
 
     (game, stalker)
   });
-  let order: GameCommand = world_command(GameWorldCommand::Attack(GameAttackCommand {
-    attacker: stalker.get_raw(),
-    target: Some(player_id().get_raw()),
-  }));
+  let order: GameCommand = order_attack(stalker, player_id());
   let mut events: Vec<GameEvent> = stepper.run([order], 1);
   let lost = |events: &[GameEvent]| -> Option<f32> {
     events.iter().find_map(|event| match event {

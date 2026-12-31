@@ -1,31 +1,30 @@
 //! Monsters shove and leap at the player, and blasts throw everyone in reach.
 
-use xrf_game_ballistics::BulletSource;
+use xrf_game_ballistics::{BulletSource, ExplosionError};
 use xrf_game_behaviour::{AttackJump, AttackOrder};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_contract::{SoundCue, SoundKind};
 use xrf_game_graph::LevelId;
+use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_movement::{
   Knockdown, MovementCamera, MovementEvent, MovementMode, Mover, MoverEvent, WalkMode, WalkStance,
 };
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual};
+use xrf_game_script::GameActionError;
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
 use crate::fixtures::fixture_falls::launch;
 use crate::fixtures::fixture_states::{
-  patrol_state, player_id, record, static_data_mut, walker_id, walking_state, world_command,
+  explode, order_attack, patrol_state, player_id, record, static_data_mut, walker_id, walking_state,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::spawn::game_definitions::GameDefinitions;
-use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
+use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
-use crate::state::game_explode_command::GameExplodeCommand;
-use crate::state::game_explosion_error::GameExplosionError;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
-use crate::state::game_world_command::GameWorldCommand;
 
 /// Within the mesh.
 const PLAYER: Vec3 = Vec3::new(0.0, 0.0, 30.0);
@@ -62,6 +61,7 @@ fn monster_state(entity: &str, distance: f32) -> (GameState, ObjectId) {
   data.creature_shapes = definitions.creatures.shapes;
   data.monster_attacks = definitions.creatures.attacks;
   data.explosions = definitions.explosions;
+  data.facts = definitions.facts;
 
   let level: Option<LevelId> = state.world.objects.get_level(walker_id());
   let monster: ObjectId = state
@@ -86,17 +86,11 @@ fn monster_state(entity: &str, distance: f32) -> (GameState, ObjectId) {
 }
 
 fn attack(attacker: ObjectId) -> GameCommand {
-  world_command(GameWorldCommand::Attack(GameAttackCommand {
-    attacker: attacker.get_raw(),
-    target: Some(player_id().get_raw()),
-  }))
+  order_attack(attacker, player_id())
 }
 
-fn blast(position: Vec3) -> GameExplodeCommand {
-  GameExplodeCommand {
-    entity: EntityName::new("gas"),
-    position,
-  }
+fn blast(position: Vec3) -> GameCommand {
+  explode("gas", position)
 }
 
 fn feet(stepper: &SyncTestStepper, id: ObjectId) -> Vec3 {
@@ -215,7 +209,7 @@ fn a_blast_throws_a_body_that_lies_dead_again() {
 
   let lay: Vec3 = feet(&stepper, player_id());
 
-  stepper.step([world_command(GameWorldCommand::Explode(blast(lay + Vec3::Z * 1.5)))]);
+  stepper.step([blast(lay + Vec3::Z * 1.5)]);
   stepper.step([]);
   assert_eq!(is_falling(&stepper), Some(true));
 
@@ -315,7 +309,7 @@ fn a_blast_throws_the_player_and_the_creatures_it_reaches_away_from_it() {
   let far: Vec3 = feet(&stepper, walker_id());
 
   stepper.step([]);
-  stepper.step([world_command(GameWorldCommand::Explode(blast(PLAYER + Vec3::Z * 2.0)))]);
+  stepper.step([blast(PLAYER + Vec3::Z * 2.0)]);
   stepper.step([]);
   assert_eq!(mode(&stepper, boar), Some(MovementMode::Falling));
 
@@ -333,15 +327,14 @@ fn refuses_to_explode_what_does_not_and_where_no_body_can_be() {
   let entity: EntityName = EntityName::new("stalker");
 
   assert_eq!(
-    state.explode(GameExplodeCommand {
-      entity: entity.clone(),
-      position: PLAYER,
-    }),
-    Err(GameExplosionError::NoExplosion { entity })
+    state.apply(explode("stalker", PLAYER)),
+    LoopOutcome::Refused(GameError::Action(ExplosionError::NoExplosion { entity }.into()))
   );
   assert!(matches!(
-    state.explode(blast(Vec3::X * 1e9)),
-    Err(GameExplosionError::OutsidePhysics { .. })
+    state.apply(blast(Vec3::X * 1e9)),
+    LoopOutcome::Refused(GameError::Action(GameActionError::Explosion(
+      ExplosionError::OutsidePhysics { .. }
+    )))
   ));
   assert!(state.world.stores.explosions.is_empty());
 }
@@ -352,7 +345,7 @@ fn a_blast_beside_a_leaping_dog_throws_it_and_the_player() {
 
   stepper.step([]);
   stepper.run([attack(dog)], 10);
-  stepper.step([world_command(GameWorldCommand::Explode(blast(PLAYER + Vec3::Z * 2.0)))]);
+  stepper.step([blast(PLAYER + Vec3::Z * 2.0)]);
   stepper.step([]);
 
   assert_eq!(mode(&stepper, dog), Some(MovementMode::Falling));
@@ -367,10 +360,7 @@ fn an_explosion_is_shown_and_heard_once_where_it_goes_off() {
 
   stepper.step([]);
 
-  let explode: GameCommand = world_command(GameWorldCommand::Explode(GameExplodeCommand {
-    entity: EntityName::new("gas"),
-    position,
-  }));
+  let explode: GameCommand = blast(position);
   let mut seen: Vec<Vec3> = Vec::new();
   let mut heard: Vec<SoundCue> = Vec::new();
 
@@ -393,16 +383,14 @@ fn an_explosion_is_shown_and_heard_once_where_it_goes_off() {
 #[test]
 fn fragments_fly_from_the_tick_of_the_explosion_and_hit_whoever_set_it_off() {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| embodied_state("boar", 20.0).0);
-  let nails: EntityName = EntityName::new("nails");
-  let source: BulletSource = BulletSource::Fragment { entity: nails.clone() };
+  let source: BulletSource = BulletSource::Fragment {
+    entity: EntityName::new("nails"),
+  };
   let mut struck: usize = 0;
 
   stepper.step([]);
 
-  let explode: GameCommand = world_command(GameWorldCommand::Explode(GameExplodeCommand {
-    entity: nails,
-    position: PLAYER + Vec3::new(0.0, 1.0, 2.0),
-  }));
+  let explode: GameCommand = explode("nails", PLAYER + Vec3::new(0.0, 1.0, 2.0));
 
   for commands in std::iter::once(vec![explode]).chain((0..20).map(|_| Vec::new())) {
     for event in stepper.step(commands) {

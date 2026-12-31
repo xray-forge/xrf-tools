@@ -13,14 +13,12 @@ use xrf_game_script::{
 use xrf_game_serialization::{StateKeyChanges, StateReadNote};
 
 use crate::fixtures::definition_fixtures::read_definitions;
-use crate::fixtures::fixture_states::{emit_event, set_fact, state, static_data_mut, world_command};
+use crate::fixtures::fixture_states::{emit_event, run_action, set_fact, state, static_data_mut};
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
-use crate::state::game_enter_state_command::GameEnterStateCommand;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
-use crate::state::game_world_command::GameWorldCommand;
 
 const TICK: Duration = Duration::from_millis(10);
 
@@ -73,20 +71,20 @@ fn set(fact: &str, value: &str) -> GameCommand {
 }
 
 fn enter(state_machine: &str, state: Option<&str>) -> GameCommand {
-  world_command(GameWorldCommand::EnterState(GameEnterStateCommand {
-    state_machine: String::from(state_machine),
-    subject: None,
-    state: state.map(String::from),
-  }))
+  let parameters: Vec<(&str, &str)> = std::iter::once(("state_machine", state_machine))
+    .chain(state.map(|state| ("state", state)))
+    .collect();
+
+  run_action("enter_state", None, &parameters)
 }
 
 /// Starts the state machine `state_machine` for the object `subject`.
 fn start_for(state_machine: &str, subject: u64) -> GameCommand {
-  world_command(GameWorldCommand::EnterState(GameEnterStateCommand {
-    state_machine: String::from(state_machine),
-    subject: Some(subject),
-    state: None,
-  }))
+  run_action(
+    "enter_state",
+    ObjectId::of_raw(subject),
+    &[("state_machine", state_machine)],
+  )
 }
 
 fn emit(event: &str, subject: Option<u64>) -> GameCommand {
@@ -300,7 +298,7 @@ do.1 = { action = start_state_machine, state_machine = door }
     format!("{:?}", game.apply(command))
   };
 
-  assert!(refused(enter("dor", None)).contains("Undeclared"));
+  assert!(refused(enter("dor", None)).contains("did you mean 'door'?"));
   assert!(refused(enter("door", Some("ajar"))).contains("UnknownState"));
 }
 
@@ -588,7 +586,7 @@ fn starts_for_the_entity_of_an_action_and_refuses_a_subject_too_many_or_missing(
     |definitions: &str, command: GameCommand| -> String { format!("{:?}", open(definitions).apply(command)) };
 
   assert!(refused(DOORS, enter("door", None)).contains("MissingSubject"));
-  assert!(refused(DOORS, start_for("door", 90_000)).contains("SubjectNotFound"));
+  assert!(refused(DOORS, start_for("door", 90_000)).contains("ObjectNotFound"));
   assert!(refused(QUEST, start_for("quest", 7)).contains("UnexpectedSubject"));
 }
 

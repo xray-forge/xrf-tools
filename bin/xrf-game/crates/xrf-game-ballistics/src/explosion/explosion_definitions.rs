@@ -3,8 +3,11 @@ use xrf_collections::BTreeMap;
 use xrf_game_contract::EntityReferences;
 use xrf_game_definition::{DefinitionLoader, DefinitionReference};
 use xrf_game_objects::EntityName;
+use xrf_physics::PhysicsWorld;
 
+use crate::explosion::explosion::Explosion;
 use crate::explosion::explosion_definition::ExplosionDefinition;
+use crate::explosion::explosion_error::ExplosionError;
 use crate::explosion::explosion_kind::ExplosionKind;
 
 /// Explosion of every entity that has one, such as grenades, barrels and gas tanks.
@@ -44,6 +47,25 @@ impl ExplosionDefinitions {
       .values()
       .filter_map(|explosion| explosion.sound.as_ref())
       .map(DefinitionReference::get_name)
+  }
+
+  /// Checks that `explosion` can go off.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for an entity that does not explode and for a position where no body can be.
+  pub fn ensure_explodes(&self, explosion: &Explosion) -> Result<(), ExplosionError> {
+    let Explosion { entity, position, .. } = explosion;
+
+    if self.get(entity).is_none() {
+      return Err(ExplosionError::NoExplosion { entity: entity.clone() });
+    }
+
+    if !PhysicsWorld::is_in_frame(*position) {
+      return Err(ExplosionError::OutsidePhysics { position: *position });
+    }
+
+    Ok(())
   }
 
   /// Returns the explosion of `entity`, or `None` for one that does not explode.

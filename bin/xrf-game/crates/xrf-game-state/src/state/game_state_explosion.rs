@@ -1,38 +1,10 @@
-use xrf_game_ballistics::{BlastTarget, Explosion};
+use xrf_game_ballistics::BlastTarget;
 use xrf_game_collision::CreatureShape;
 use xrf_game_objects::ObjectRegistry;
-use xrf_physics::PhysicsWorld;
 
-use crate::state::game_explode_command::GameExplodeCommand;
-use crate::state::game_explosion_error::GameExplosionError;
 use crate::state::game_state::GameState;
 
 impl GameState {
-  /// Queues the explosion of `command` for the next tick.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error for an entity that does not explode and for a position outside the physics world's frame.
-  pub(crate) fn explode(&mut self, command: GameExplodeCommand) -> Result<(), GameExplosionError> {
-    let GameExplodeCommand { entity, position } = command;
-
-    if self.static_data.explosions.get(&entity).is_none() {
-      return Err(GameExplosionError::NoExplosion { entity });
-    }
-
-    if !PhysicsWorld::is_in_frame(position) {
-      return Err(GameExplosionError::OutsidePhysics { position });
-    }
-
-    self.world.stores.explosions.push(Explosion {
-      entity,
-      position,
-      owner: self.world.player,
-    });
-
-    Ok(())
-  }
-
   /// Returns the bodies a blast wave may reach, creatures before projectiles and each in id order; empty when no
   /// explosion is queued.
   ///

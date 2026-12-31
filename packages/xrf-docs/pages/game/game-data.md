@@ -31,10 +31,11 @@ The game reads definitions once, when it starts its first game. Quit and run it 
 Each page also has a template with every field of the kind. Copy it to a file of your own, give the definition a new
 name and fill in the required fields.
 
-To try a new item, give it to yourself in the console of a [development run](/game/developer-tools):
+To try a new item, give it to yourself in the console of a [development run](/game/developer-tools). The number is your
+own id, which `find actor` shows:
 
 ```text
-inventory give my_item
+action give_item 1257 my_item
 ```
 
 ## Check your changes

@@ -1,6 +1,6 @@
 use xrf_game_attributes::{AttributeId, AttributeValues};
 use xrf_game_inventory::{Inventory, InventoryCommand, InventoryMut, InventoryRefusal, InventorySceneMut, ItemUseAsk};
-use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_vitals::{StaminaLoad, WornPowerLoss};
 use xrf_game_world::GameWorld;
 
@@ -71,25 +71,6 @@ impl GameState {
     }
 
     Ok(())
-  }
-
-  /// Creates a new item of `entity` held by `owner`, a raw id, as [`InventoryMut::give`] does.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error for an id without an object and for what `give` refuses.
-  pub(crate) fn give(&mut self, owner: u64, entity: &EntityName) -> Result<(), InventoryRefusal> {
-    let owner: ObjectId = ObjectId::of_raw(owner).ok_or(InventoryRefusal::NoItem)?;
-    let GameWorld { objects, stores, .. } = &mut self.world;
-
-    InventoryMut {
-      config: &self.static_data.inventory,
-      items: &self.static_data.items,
-      stores: &mut stores.inventory,
-      tick: self.progress.time.get_tick(),
-    }
-    .give(objects, owner, entity)
-    .map(|_| ())
   }
 
   /// Returns the load of `owner` as stamina weighs it, with its attribute modifiers: the carry limits every read

@@ -10,6 +10,7 @@ mod tests;
 
 pub use crate::attribute::attribute_base::AttributeBase;
 pub use crate::attribute::attribute_definition::AttributeDefinition;
+pub use crate::attribute::attribute_error::AttributeError;
 pub use crate::attribute::attribute_id::AttributeId;
 pub use crate::attribute::attribute_name::AttributeName;
 pub use crate::attribute::attribute_range::AttributeRange;

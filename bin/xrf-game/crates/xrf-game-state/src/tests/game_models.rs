@@ -9,19 +9,17 @@ use xrf_game_objects::{EntityName, ObjectBox, ObjectId, ObjectPlace, ObjectRecor
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state};
-use crate::fixtures::fixture_states::{LEVEL, player_control, player_id, record, world_command};
+use crate::fixtures::fixture_states::{LEVEL, order_attack, player_control, player_id, record};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::condition::game_condition_model_read::GameConditionModelRead;
 use crate::model::equipment::game_equipment_model_read::GameEquipmentModelRead;
 use crate::model::inventory::game_inventory_model_read::GameInventoryModelRead;
 use crate::model::search::game_search_model_read::GameSearchModelRead;
 use crate::model::weapon::game_weapon_model_read::GameWeaponModelRead;
-use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
-use crate::state::game_world_command::GameWorldCommand;
 
 struct Seen<K, M> {
   key: K,
@@ -195,19 +193,11 @@ fn a_shot_and_a_hit_move_the_weapon_and_condition_keys_and_an_unmoved_key_builds
     |_| false,
   );
 
-  let hits: Vec<Moved> = models.run(
-    &mut stepper,
-    vec![world_command(GameWorldCommand::Attack(GameAttackCommand {
-      attacker: stalker.get_raw(),
-      target: Some(player_id().get_raw()),
-    }))],
-    300,
-    |events| {
-      events
-        .iter()
-        .any(|event| matches!(event, GameEvent::Damage(damage) if damage.hit.target == player_id()))
-    },
-  );
+  let hits: Vec<Moved> = models.run(&mut stepper, vec![order_attack(stalker, player_id())], 300, |events| {
+    events
+      .iter()
+      .any(|event| matches!(event, GameEvent::Damage(damage) if damage.hit.target == player_id()))
+  });
 
   assert!(!shots.is_empty(), "the player fires");
   assert!(shots.iter().all(|moved| moved.weapon), "a shot moves the weapon key");

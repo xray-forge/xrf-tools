@@ -39,7 +39,7 @@ impl GameActionBinding {
     }
 
     Some(ReadAction {
-      started: action.get_started().map(String::from),
+      entry: action.get_entry(),
       entities: reader
         .get_scope()
         .map(|scope| action.list_entities(scope))

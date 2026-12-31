@@ -19,7 +19,7 @@ use xrf_game_expression::ExpressionRoles;
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{CharacterBody, MovementCamera};
-use xrf_game_navigation::{GiveWay, MoveGoal, MoveStatus, PathFollower, PatrolCommand, PatrolRouteType};
+use xrf_game_navigation::{GiveWay, MoveGoal, MoveStatus, PathFollower};
 use xrf_game_objects::{
   EntityName, ObjectAmmo, ObjectBox, ObjectCharacter, ObjectCreature, ObjectId, ObjectMagazine, ObjectPlace,
   ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, ObjectTrader, ObjectTransfer, ObjectVisual,
@@ -44,8 +44,8 @@ use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_falls::fallen_stepper;
 use crate::fixtures::fixture_states::{
-  LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, player_id, press, record, set_fact,
-  squad_id, squad_state, state, static_data_mut, walker_id, world_command,
+  LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, player_id, press, record, run_action,
+  set_fact, squad_id, squad_state, state, static_data_mut, walk_patrol, walker_id, world_command,
 };
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::spawn::game_definitions::GameDefinitions;
@@ -53,7 +53,6 @@ use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
-use crate::state::game_enter_state_command::GameEnterStateCommand;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
@@ -414,14 +413,13 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     game.step_logic(Duration::from_millis(10), 0);
   });
   moves(&["progress.state_machines.requests"], |game| {
-    static_data_mut(game).state_machines =
-      read_definitions("[state_machine.test]\ninitial = open\nautostart = true\nstates.open = { final = true }\n")
-        .state_machines;
-    game.apply(world_command(GameWorldCommand::EnterState(GameEnterStateCommand {
-      state_machine: String::from("test"),
-      subject: None,
-      state: None,
-    })));
+    let definitions: GameDefinitions =
+      read_definitions("[state_machine.test]\ninitial = open\nautostart = true\nstates.open = { final = true }\n");
+    let data = static_data_mut(game);
+
+    data.facts = definitions.facts;
+    data.state_machines = definitions.state_machines;
+    game.apply(run_action("enter_state", None, &[("state_machine", "test")]));
   });
   moves(
     &["progress.state_machines.changed", "progress.state_machines.rows"],
@@ -793,23 +791,13 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   moves(&["world.stores.navigation"], |game| {
     let mut followed: GameState = patrol_state();
 
-    assert_eq!(
-      followed.apply(world_command(GameWorldCommand::Patrol(follow_patrol()))),
-      LoopOutcome::Taken
-    );
+    assert_eq!(followed.apply(follow_patrol()), LoopOutcome::Taken);
     game.world.stores.navigation.routes = followed.world.stores.navigation.routes;
   });
   moves(&["world.stores.navigation"], |game| {
     let mut followed: GameState = squad_state();
 
-    assert_eq!(
-      followed.apply(world_command(GameWorldCommand::Patrol(PatrolCommand::Follow {
-        object: squad_id().get_raw(),
-        patrol: String::from(PATROL),
-        route_type: PatrolRouteType::Continue,
-      }))),
-      LoopOutcome::Taken
-    );
+    assert_eq!(followed.apply(walk_patrol(squad_id(), PATROL)), LoopOutcome::Taken);
     assert!(!followed.world.stores.navigation.slots.is_empty());
     game.world.stores.navigation.slots = followed.world.stores.navigation.slots;
   });

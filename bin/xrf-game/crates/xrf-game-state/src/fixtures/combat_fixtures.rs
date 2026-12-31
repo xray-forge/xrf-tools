@@ -19,17 +19,15 @@ use xrf_math::glam::Vec3;
 
 use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
 use crate::fixtures::fixture_states::{
-  LEVEL, PRIMARY_SLOT, create_item, edit_inventory, fixture_visuals, player_id, record, state, static_data_mut,
-  walking_state, world_command,
+  LEVEL, PRIMARY_SLOT, create_item, edit_inventory, fixture_visuals, order_attack, player_id, record, state,
+  static_data_mut, walking_state,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::fixtures::weapon_definition_fixtures::read_weapon_definitions;
 use crate::spawn::game_definitions::GameDefinitions;
-use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
-use crate::state::game_world_command::GameWorldCommand;
 
 /// Entities of a rifle and its two ammo types.
 const SYSTEM: &str = "\
@@ -239,13 +237,12 @@ fn arm_game(mut game: GameState) -> GameState {
   };
   let player: ObjectId = player_id();
 
+  let definitions: GameDefinitions = read_definitions(&format!("{DAMAGE_TYPES}{STALKER_DEFINITIONS}"));
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
   configs.weapons = Arc::new(read_weapon_configs(RIFLE_DEFINITIONS));
-  set_health(
-    configs,
-    &read_definitions(&format!("{DAMAGE_TYPES}{STALKER_DEFINITIONS}")),
-  );
+  configs.facts = Arc::clone(&definitions.facts);
+  set_health(configs, &definitions);
   configs.items = Arc::new(
     ItemDefinitions::new(
       [
@@ -332,11 +329,5 @@ pub(crate) fn add_shooter_at(game: &mut GameState, aside: f32) -> ObjectId {
 
 /// Orders `stalker` to attack the player, runs the attack's ticks and returns its events.
 pub fn attack(stepper: &mut SyncTestStepper, stalker: ObjectId) -> Vec<GameEvent> {
-  stepper.run(
-    [world_command(GameWorldCommand::Attack(GameAttackCommand {
-      attacker: stalker.get_raw(),
-      target: Some(player_id().get_raw()),
-    }))],
-    ATTACK_TICKS,
-  )
+  stepper.run([order_attack(stalker, player_id())], ATTACK_TICKS)
 }

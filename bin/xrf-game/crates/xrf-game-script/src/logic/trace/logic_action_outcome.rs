@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::function::action::game_action_error::GameActionError;
 
 /// Action that a rule or a state machine ran.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct LogicActionOutcome {
   /// Fields of the action as written.
   pub text: Arc<str>,

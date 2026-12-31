@@ -3,15 +3,18 @@ use std::time::Duration;
 
 use xrf_game_contract::Hit;
 use xrf_game_facts::FactValues;
+use xrf_game_inventory::InventoryMut;
 use xrf_game_movement::MoverEvent;
 use xrf_game_objects::{ObjectId, ObjectTransfer};
 use xrf_game_script::{
   GameActionCommand, GameActionError, GameObjectApi, GameQueryContext, LogicChanges, LogicEvent, LogicStep,
-  LogicTimers, LogicTrace, RuleDefinitions, RuleStates, ScriptContext, ScriptObjectEvent, StateMachineValues,
+  LogicTimers, LogicTrace, RuleDefinitions, RuleStates, ScriptCombatContext, ScriptContext, ScriptEffectContext,
+  ScriptLogicContext, ScriptMovementContext, ScriptNavigationContext, ScriptObjectEvent, StateMachineValues,
 };
 use xrf_game_volumes::VolumeEvent;
 use xrf_game_world::GameWorld;
 
+use crate::script::game_creature_spawner::GameCreatureSpawner;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 
@@ -27,40 +30,86 @@ impl GameState {
     }
   }
 
-  /// Opens the world to scripts at `tick` until the API is closed.
+  /// Opens the world to scripts within the step of `tick` until the API is closed.
   pub(crate) fn open_scripts(&mut self, tick: u64) -> GameObjectApi<'_> {
+    self.lend_scripts(tick, tick + 1)
+  }
+
+  /// Lends the world to scripts at `tick`, whose requests the systems act on from `effective_tick`.
+  fn lend_scripts(&mut self, tick: u64, effective_tick: u64) -> GameObjectApi<'_> {
     let GameWorld {
       objects,
       player,
       random,
       stores,
     } = &mut self.world;
+    let seed: u64 = random.get_seed();
 
     GameObjectApi::new(ScriptContext {
       objects,
       player: *player,
       facts: &mut self.progress.facts,
       fact_definitions: &self.static_data.facts,
-      state_machines: &mut self.progress.state_machines,
-      state_machine_definitions: &self.static_data.state_machines,
-      rule_definitions: &self.static_data.world_rules,
-      event_definitions: &self.static_data.events,
-      emitted_events: &mut self.progress.emitted_events,
+      logic: ScriptLogicContext {
+        rule_definitions: &self.static_data.world_rules,
+        state_machine_definitions: &self.static_data.state_machines,
+        state_machines: &mut self.progress.state_machines,
+        event_definitions: &self.static_data.events,
+        emitted_events: &mut self.progress.emitted_events,
+      },
       volumes: &stores.volumes,
       random,
       stores: &mut stores.scripts,
-      intents: &stores.intents,
-      character_bodies: &stores.character_bodies,
-      staggers: &self.static_data.staggers,
+      movement: ScriptMovementContext {
+        intents: &stores.intents,
+        character_bodies: &stores.character_bodies,
+        movers: &stores.movers,
+      },
       requests: &mut stores.requests,
-      killed: &mut stores.health.killed,
+      combat: ScriptCombatContext {
+        damage_types: self.static_data.damage_types.get_names(),
+        health_configs: &self.static_data.health,
+        bodies: &stores.bodies,
+        killed: &mut stores.health.killed,
+        staggers: &self.static_data.staggers,
+        explosion_definitions: &self.static_data.explosions,
+        explosions: &mut stores.explosions,
+        projectile_definitions: &self.static_data.projectiles,
+        projectiles: &mut stores.projectiles,
+        attacks: &mut stores.attacks,
+        monster_attacks: &self.static_data.monster_attacks,
+        weapon_holders: &mut stores.weapons.holders,
+      },
+      effects: ScriptEffectContext {
+        definitions: &self.static_data.effects,
+        requests: &mut stores.effect_requests,
+        attribute_registry: &self.static_data.attributes,
+        attributes: &mut stores.attributes,
+      },
+      navigation: ScriptNavigationContext {
+        config: &self.static_data.navigation,
+        patrols: &self.level.contents.patrols,
+        mesh: self.level.navigation_mesh.as_deref(),
+        stores: &mut stores.navigation,
+      },
       callbacks: &mut self.script_callbacks,
       hooks: &self.hooks.scripts,
       creature_types: &self.static_data.creature_types,
-      items: &self.static_data.items,
-      inventory_config: &self.static_data.inventory,
-      inventory_stores: &mut stores.inventory,
+      inventory: InventoryMut {
+        config: &self.static_data.inventory,
+        items: &self.static_data.items,
+        stores: &mut stores.inventory,
+        tick,
+      },
+      creature_spawner: Box::new(GameCreatureSpawner {
+        static_data: &self.static_data,
+        character_hooks: &self.hooks.characters,
+        custom_data: self.caches.custom_data_mut(),
+        seed,
+        tick,
+      }),
       tick,
+      effective_tick,
     })
   }
 
@@ -70,7 +119,9 @@ impl GameState {
   ///
   /// Returns the reason the action is not done.
   pub(crate) fn run_action(&mut self, command: &GameActionCommand) -> Result<(), GameActionError> {
-    self.open_scripts(self.progress.time.get_tick()).run_command(command)
+    let tick: u64 = self.progress.time.get_tick();
+
+    self.lend_scripts(tick, tick).run_command(command)
   }
 
   /// Returns `hits` as the before-hit guards of their targets' types leave them, without those a guard refused.

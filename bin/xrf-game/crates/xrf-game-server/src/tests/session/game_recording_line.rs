@@ -6,15 +6,11 @@ use std::time::Duration;
 use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementLean, WeaponCommand};
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_movement::{MovementCamera, MovementInput};
-use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_objects::EntityName;
 use xrf_game_script::GameActionCommand;
 use xrf_game_state::fixtures::difficulty_fixtures::choose_presets;
 use xrf_game_state::fixtures::fixture_states::{control_command, world_command};
-use xrf_game_state::{
-  DifficultyCommand, GameAttackCommand, GameAttributeCommand, GameControl, GameControlCommand, GameEffectCommand,
-  GameExplodeCommand, GameHitCommand, GameSpawnCommand, GameThrowCommand, GameTimeCommand, GameWorldCommand,
-};
+use xrf_game_state::{DifficultyCommand, GameControl, GameControlCommand, GameTimeCommand, GameWorldCommand};
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedResources;
 
@@ -89,64 +85,13 @@ fn forms() -> Vec<GameRecordedCommand> {
     GameWorldCommand::Noclip,
     GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: 6.0 }),
     GameWorldCommand::Time(GameTimeCommand::AdvanceTo { time_of_day: 3_600_000 }),
-    GameWorldCommand::Patrol(PatrolCommand::Follow {
-      object: 7311,
-      patrol: String::from("zat_walk"),
-      route_type: PatrolRouteType::Stop,
-    }),
-    GameWorldCommand::Patrol(PatrolCommand::Stop { object: 7311 }),
     GameWorldCommand::ReplaceLevel(GameRecordedLevel {
       level: String::from("hilltop"),
-    }),
-    GameWorldCommand::Spawn(GameSpawnCommand {
-      entity: EntityName::new("stalker"),
-    }),
-    GameWorldCommand::Attack(GameAttackCommand {
-      attacker: 7311,
-      target: Some(7327),
-    }),
-    GameWorldCommand::Attack(GameAttackCommand {
-      attacker: 7311,
-      target: None,
-    }),
-    GameWorldCommand::Hit(GameHitCommand {
-      creature: 7311,
-      damage_type: String::from("burn"),
-      power: 0.5,
-      armor_piercing: 0.25,
-      bone: Some(String::from("bip01_head")),
-      attacker: Some(7327),
     }),
     GameWorldCommand::RunAction(
       GameActionCommand::new("launch", Some(7311)).with_parameter("velocity", "0, -1.25, 3.5"),
     ),
     GameWorldCommand::RunAction(GameActionCommand::new("add_fact", None).with_parameter("fact", "brought")),
-    GameWorldCommand::Throw(GameThrowCommand {
-      entity: EntityName::new("grenade_f1"),
-      speed: 12.5,
-    }),
-    GameWorldCommand::Explode(GameExplodeCommand {
-      entity: EntityName::new("grenade_f1"),
-      position: Vec3::new(1.0, 2.0, 3.0),
-    }),
-    GameWorldCommand::Give {
-      owner: 982,
-      entity: EntityName::new("medkit"),
-    },
-    GameWorldCommand::ChangeEffects(GameEffectCommand::Apply {
-      creature: 7311,
-      effect: String::from("medkit_health"),
-    }),
-    GameWorldCommand::ChangeEffects(GameEffectCommand::Remove {
-      creature: 7311,
-      effect: String::from("medkit_health"),
-    }),
-    GameWorldCommand::ChangeEffects(GameEffectCommand::RemoveAll { creature: 7311 }),
-    GameWorldCommand::SetAttribute(GameAttributeCommand {
-      creature: 7311,
-      attribute: String::from("satiety"),
-      value: 0.25,
-    }),
     GameWorldCommand::ChangeDifficulty(DifficultyCommand::SetPreset {
       difficulty: String::from("gameplay"),
       preset: String::from("veteran"),
@@ -277,7 +222,7 @@ fn refuses_a_line_with_a_field_no_line_has() {
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"weapon":"reload"},"by":"key"}}}}"#,
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"inventory":{"take":{"owner":982,"item":7}}}}}}}"#,
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"face":{"yaw":0.0,"pitch":0.0,"roll":0.0}}}}}}"#,
-    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"give":{"owner":982,"entity":"medkit","count":2}}}}}"#,
+    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"run_action":{"action":"give_item","object":982,"parameters":{"item":"medkit"},"count":2}}}}}"#,
   ];
 
   for line in refused {
@@ -291,7 +236,7 @@ fn refuses_a_line_with_a_field_no_line_has() {
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"weapon":"reload"}}}}}"#,
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"inventory":{"take":{"item":7}}}}}}}"#,
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"face":{"yaw":0.0,"pitch":0.0}}}}}}"#,
-    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"give":{"owner":982,"entity":"medkit"}}}}}"#,
+    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"run_action":{"action":"give_item","object":982,"parameters":{"item":"medkit"}}}}}}"#,
   ] {
     assert!(serde_json::from_str::<GameRecordingLine>(line).is_ok(), "{line}");
   }

@@ -11,8 +11,8 @@ use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{EntityName, ObjectCreature};
 use xrf_game_state::fixtures::combat_fixtures::{STALKER_DEFINITIONS, armed_state, set_health};
 use xrf_game_state::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
-use xrf_game_state::fixtures::fixture_states::{STEP, create_item, player_id, state, static_data_mut, world_command};
-use xrf_game_state::{GameDefinitions, GameState, GameWorldCommand};
+use xrf_game_state::fixtures::fixture_states::{STEP, create_item, edit_inventory, player_id, state, static_data_mut};
+use xrf_game_state::{GameDefinitions, GameState};
 
 use crate::read::game_object_reference::GameObjectReference;
 use crate::read::game_read::GameRead;
@@ -38,10 +38,10 @@ fn tells_each_effect_with_its_cause_and_time_left_and_what_changes_each_attribut
     object.describe_effects(),
     [
       "load, 2.0 s left",
-      "  by command, tick 0",
+      "  by action, tick 0",
       "  carry_weight +0.5",
       "hunger, until removed",
-      "  by command, tick 0",
+      "  by action, tick 0",
       "  satiety ×0.5",
     ]
   );
@@ -162,7 +162,7 @@ fn reads_for_agents_what_acts_on_a_creature_with_the_base_a_config_gives() {
     reading["effects"][1],
     json!({
       "effect": "hunger",
-      "source": "command",
+      "source": "action",
       "itemId": null,
       "itemEntity": null,
       "appliedTick": 0,
@@ -201,14 +201,15 @@ fn tells_what_the_player_wears_and_changes_its_attributes_by_it() {
   define_effects(&mut game);
   assert_eq!(game.get_load(player_id()).max_carry, 35.0);
 
+  let (mut inventory, objects) = edit_inventory(&mut game);
+
+  inventory
+    .give(objects, player_id(), &EntityName::new(OUTFIT))
+    .expect("given");
+
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
 
-  stepper
-    .step([world_command(GameWorldCommand::Give {
-      owner: player_id().get_raw(),
-      entity: EntityName::new(OUTFIT),
-    })])
-    .expect("a step");
+  stepper.step([]).expect("a step");
   assert_eq!(stepper.get_state().get_load(player_id()).max_carry, 45.0);
 
   let object: GameInspectObject = read(&stepper);

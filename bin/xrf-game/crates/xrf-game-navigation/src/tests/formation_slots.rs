@@ -10,7 +10,6 @@ use crate::formation::formation_slot::FormationSlot;
 use crate::formation::formation_slots::FormationSlots;
 use crate::formation::formation_type::FormationType;
 use crate::goal::move_goal::MoveGoal;
-use crate::patrol::patrol_command::PatrolCommand;
 use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route::PatrolRoute;
 use crate::patrol::patrol_route_type::PatrolRouteType;
@@ -322,17 +321,13 @@ fn stops_a_squad_ending_its_commanders_walk_and_releasing_every_slot() {
   }
 
   assert_eq!(
-    world.apply(PatrolCommand::Stop {
-      object: second.get_raw()
-    }),
+    world.stop(second),
     Ok(())
   );
   assert_eq!(list_slots(&world.stores.slots), [(first, 0)]);
   assert_eq!(world.find_goal(second), None);
   assert_eq!(
-    world.apply(PatrolCommand::Stop {
-      object: squad.get_raw()
-    }),
+    world.stop(squad),
     Ok(())
   );
   assert!(world.stores.routes.is_empty());

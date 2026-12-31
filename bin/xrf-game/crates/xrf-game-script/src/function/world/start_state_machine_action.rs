@@ -4,12 +4,11 @@ use xrf_game_objects::ObjectId;
 use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
-use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
-use crate::logic::state_machine::run::state_machine_error::StateMachineError;
+use crate::logic::state_machine::declared::state_machine_entry::StateMachineEntry;
 use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 use crate::logic::state_machine::written::state_machine_kind::StateMachineKind;
 
-/// Starts a state machine in its initial state on the next tick, for the `entity` if it runs for a subject. A state
+/// Starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state
 /// machine that runs already is left as it is, and a finished one starts again.
 #[derive(Clone, Debug, Definition)]
 pub struct StartStateMachineAction {
@@ -22,27 +21,21 @@ impl GameAction for StartStateMachineAction {
 
   type Subject = Option<ObjectId>;
 
-  fn get_started(&self) -> Option<&str> {
-    Some(self.state_machine.get_name())
+  fn get_entry(&self) -> Option<StateMachineEntry> {
+    Some(StateMachineEntry {
+      state_machine: String::from(self.state_machine.get_name()),
+      state: None,
+    })
   }
 
   fn run(&self, api: &mut GameObjectApi<'_>, subject: Option<ObjectId>) -> Result<(), GameActionError> {
-    // A fact may name an object that is gone.
-    if let Some(subject) = subject
-      && !api.context.objects.get_records().contains(subject)
-    {
-      return Err(
-        StateMachineError::SubjectNotFound {
-          subject: subject.get_raw(),
-        }
-        .into(),
-      );
-    }
+    let instance: StateMachineInstanceId = api.require_state_machine(self.state_machine.get_name(), subject)?;
 
-    let definitions: &StateMachineDefinitions = api.context.state_machine_definitions;
-    let instance: StateMachineInstanceId = definitions.find_instance(self.state_machine.get_name(), subject)?;
-
-    api.context.state_machines.start(definitions, instance)?;
+    api
+      .context
+      .logic
+      .state_machines
+      .start(api.context.logic.state_machine_definitions, instance)?;
 
     Ok(())
   }

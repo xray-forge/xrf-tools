@@ -37,7 +37,7 @@ use xrf_game_inventory::{
 };
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, WalkMode, WalkStance};
-use xrf_game_navigation::{Crowd, NavigationConfig, PatrolCommand, PatrolRouteType};
+use xrf_game_navigation::{Crowd, NavigationConfig};
 use xrf_game_objects::{
   EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports,
   TeleportCause,
@@ -200,22 +200,54 @@ pub fn world_command<L>(change: GameWorldCommand<L>) -> GameCommand<L> {
 
 /// Creates the command that sets `fact` to `value`, or to true without one.
 pub fn set_fact(fact: &str, value: Option<&str>) -> GameCommand {
-  let command: GameActionCommand = GameActionCommand::new("set_fact", None).with_parameter("fact", fact);
-
-  world_command(GameWorldCommand::RunAction(match value {
-    Some(value) => command.with_parameter("value", value),
-    None => command,
-  }))
+  match value {
+    Some(value) => run_action("set_fact", None, &[("fact", fact), ("value", value)]),
+    None => run_action("set_fact", None, &[("fact", fact)]),
+  }
 }
 
 /// Creates the command that emits `event` with the objects of `roles`.
 pub fn emit_event<'r>(event: &str, roles: impl IntoIterator<Item = (&'r str, u64)>) -> GameCommand {
-  let command: GameActionCommand = roles.into_iter().fold(
-    GameActionCommand::new("emit_event", None).with_parameter("event", event),
-    |command, (role, object)| command.with_parameter(&format!("roles.{role}"), object.to_string()),
+  let roles: Vec<(String, String)> = roles
+    .into_iter()
+    .map(|(role, object)| (format!("roles.{role}"), object.to_string()))
+    .collect();
+  let parameters: Vec<(&str, &str)> = std::iter::once(("event", event))
+    .chain(roles.iter().map(|(role, object)| (role.as_str(), object.as_str())))
+    .collect();
+
+  run_action("emit_event", None, &parameters)
+}
+
+/// Creates the command that runs `action` on `object` with `parameters`, each written as in a definition.
+pub fn run_action(action: &str, object: Option<ObjectId>, parameters: &[(&str, &str)]) -> GameCommand {
+  let command: GameActionCommand = parameters.iter().fold(
+    GameActionCommand::new(action, object.map(ObjectId::get_raw)),
+    |command, (name, text)| command.with_parameter(name, *text),
   );
 
   world_command(GameWorldCommand::RunAction(command))
+}
+
+/// Creates the command that has `attacker` attack `target`.
+pub fn order_attack(attacker: ObjectId, target: ObjectId) -> GameCommand {
+  run_action("attack", Some(attacker), &[("target", &target.to_string())])
+}
+
+/// Creates the command that sets off the explosion of `entity` at `position`.
+pub fn explode(entity: &str, position: Vec3) -> GameCommand {
+  let Vec3 { x, y, z } = position;
+
+  run_action(
+    "explode",
+    None,
+    &[("explosive", entity), ("position", &format!("{x}, {y}, {z}"))],
+  )
+}
+
+/// Creates the command that walks `object` along `patrol`, turning back at a dead end.
+pub fn walk_patrol(object: ObjectId, patrol: &str) -> GameCommand {
+  run_action("walk_patrol", Some(object), &[("patrol", patrol)])
 }
 
 /// Creates the command of `action` pressed or released by the player's keys.
@@ -538,12 +570,8 @@ pub fn walker_id() -> ObjectId {
 }
 
 /// Creates the command that sends the walker along its patrol, turning back at a dead end.
-pub fn follow_patrol() -> PatrolCommand {
-  PatrolCommand::Follow {
-    object: walker_id().get_raw(),
-    patrol: String::from(PATROL),
-    route_type: PatrolRouteType::Continue,
-  }
+pub fn follow_patrol() -> GameCommand {
+  walk_patrol(walker_id(), PATROL)
 }
 
 /// Creates the test game with the patrol `walk` by stalker 1 on the ground of [`ground_mesh`]. Every stalker is a
@@ -848,7 +876,7 @@ pub fn characters(characters: &str, profiles: &str) -> Arc<Characters> {
 }
 
 /// Returns `game`'s inventory for changes at its current tick, and the registry they write.
-pub(crate) fn edit_inventory(game: &mut GameState) -> (InventoryMut<'_>, &mut ObjectRegistry) {
+pub fn edit_inventory(game: &mut GameState) -> (InventoryMut<'_>, &mut ObjectRegistry) {
   let inventory: InventoryMut<'_> = InventoryMut {
     config: &game.static_data.inventory,
     items: &game.static_data.items,

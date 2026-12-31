@@ -8,9 +8,9 @@ Everything here runs in the tick, and what it changes is saved and replayed. Not
 ## Running scripts
 
 - **`ScriptContext`** is all of the game a script can reach: the registry, the facts, the random streams, the script
-  data, requests to creatures, their intents, bodies and stagger settings, the list of the killed, and the definitions
-  of items, facts, rules, state machines and events. The game state lends these for one yield, so the crate never names
-  the state or its stores.
+  data, the bodies, inventories, effects, combat and patrols of creatures, and the definitions of all these. The game
+  state lends them for one yield, so the crate never names the state or its stores. Making a creature
+  takes more than that, such as characters and supplies, so the state does it as a `CreatureSpawner`.
 - **`GameObjectApi`** is built from a context and handed to each script function (`&mut GameObjectApi`). Its methods are
   grouped by domain, `game_object_api_<domain>.rs`. A setter writes at once, so a script reads its own writes. A created
   item exists at once and is filled and brought online when the yield ends (`close`).
@@ -79,13 +79,13 @@ do.1 = { action = set_fact, fact = medic_died }
 - **Its events** are the game's own, which script callbacks hear too, and those that definitions declare. The game's own
   come once each (`src/event/`):
 
-  | Event                             | Happens when                                 | Also names |
-  | --------------------------------- | -------------------------------------------- | ---------- |
-  | `hit`                             | a creature is hit                            | `attacker` |
-  | `death`                           | a creature dies                              | `killer`   |
-  | `weapon_fired`, `weapon_jammed`   | a creature's weapon fires or jams            |            |
-  | `item_added`, `item_removed`      | something comes to carry an item, or loses it | `item`    |
-  | `volume_entered`, `volume_exited` | a creature crosses a volume's border         | `volume`   |
+  | Event                             | Happens when                                  | Also names |
+  | --------------------------------- | --------------------------------------------- | ---------- |
+  | `hit`                             | a creature is hit                             | `attacker` |
+  | `death`                           | a creature dies                               | `killer`   |
+  | `weapon_fired`, `weapon_jammed`   | a creature's weapon fires or jams             |            |
+  | `item_added`, `item_removed`      | something comes to carry an item, or loses it | `item`     |
+  | `volume_entered`, `volume_exited` | a creature crosses a volume's border          | `volume`   |
 
   Who carries an item has it in a bag too, so a bag comes and goes with all in it, and a move between a bag and the pack
   is no event.

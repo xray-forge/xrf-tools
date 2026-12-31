@@ -19,8 +19,10 @@ impl GameState {
   /// inventory changes), and for what the inventory refuses.
   pub(crate) fn apply_control(&mut self, command: GameControlCommand) -> Result<(), GameError> {
     let GameControlCommand { creature, control } = command;
-    let id: ObjectId = ObjectId::of_raw(creature)
-      .filter(|id| self.world.objects.get_records().get(*id).is_some())
+    let id: ObjectId = self
+      .world
+      .objects
+      .find_by_raw(creature)
       .ok_or(GameError::Control(GameControlError::NoObject { creature }))?;
 
     match control {

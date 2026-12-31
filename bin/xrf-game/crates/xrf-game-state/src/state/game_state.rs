@@ -15,7 +15,6 @@ use xrf_game_movement::{
   CharacterBody, Knockdowns, Movement, MovementCamera, MovementCrash, MovementError, MovementEvent, MovementMode,
   Mover, WalkState,
 };
-use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{
   ObjectId, ObjectLifecycle, ObjectMagazine, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause,
 };
@@ -285,68 +284,17 @@ impl GameState {
         Err(error) => LoopOutcome::Refused(GameError::Movement(error)),
       },
       GameWorldCommand::Time(command) => self.progress.time.apply(command, ()).map_error(GameError::Time),
-      GameWorldCommand::Patrol(command) => {
-        let context: PatrolCommandContext<'_> = PatrolCommandContext {
-          config: &self.static_data.navigation,
-          patrols: &self.level.contents.patrols,
-          stores: &mut self.world.stores.navigation,
-          objects: &self.world.objects,
-          player: self.world.player,
-          tick: self.progress.time.get_tick(),
-        };
-
-        match PatrolRoutes::apply(command, context) {
-          Ok(()) => LoopOutcome::Taken,
-          Err(error) => LoopOutcome::Refused(GameError::Patrol(error)),
-        }
-      }
       GameWorldCommand::ReplaceLevel(entry) => match self.enter_level(*entry) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Level(error)),
-      },
-      GameWorldCommand::Spawn(command) => match self.spawn(&command) {
-        Ok(_) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Spawn(error)),
-      },
-      GameWorldCommand::Attack(command) => match self.attack(command) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Attack(error)),
-      },
-      GameWorldCommand::Hit(command) => match self.hit(command) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Hit(error)),
-      },
-      GameWorldCommand::Explode(command) => match self.explode(command) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Explosion(error)),
-      },
-      GameWorldCommand::Throw(command) => match self.throw(&command) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Throw(error)),
       },
       GameWorldCommand::RunAction(command) => match self.run_action(&command) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Action(error)),
       },
-      GameWorldCommand::Give { owner, entity } => match self.give(owner, &entity) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(refusal) => LoopOutcome::Refused(GameError::Inventory(refusal)),
-      },
-      GameWorldCommand::ChangeEffects(command) => match self.change_effects(command) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Effect(error)),
-      },
-      GameWorldCommand::SetAttribute(command) => match self.set_attribute(command) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Effect(error)),
-      },
       GameWorldCommand::ChangeDifficulty(command) => match self.change_difficulty(command) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Difficulty(error)),
-      },
-      GameWorldCommand::EnterState(command) => match self.enter_state(command) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::StateMachine(error)),
       },
     }
   }

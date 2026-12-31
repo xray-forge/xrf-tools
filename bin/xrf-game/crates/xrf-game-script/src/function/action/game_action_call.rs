@@ -17,6 +17,7 @@ use crate::function::action::read_action::ReadAction;
 use crate::function::declaration::game_function_declaration::GameFunctionDeclaration;
 use crate::function::declaration::game_function_subject_kind::GameFunctionSubjectKind;
 use crate::function::world::emit_event_action::EmitEventAction;
+use crate::logic::state_machine::declared::state_machine_entry::StateMachineEntry;
 
 /// Action as a definition's record writes it: `{ action = set_health, entity = guide, health = 0.5 }`.
 ///
@@ -30,8 +31,8 @@ pub struct GameActionCall {
   /// Entities its parameters name.
   entities: Vec<ExpressionEntity>,
   run: Box<BoundAction>,
-  /// Name of the state machine it starts.
-  started: Option<String>,
+  /// State machine it has enter a state.
+  entry: Option<StateMachineEntry>,
   /// Event it emits.
   emitted: Option<EmitEventAction>,
 }
@@ -52,9 +53,14 @@ impl GameActionCall {
     self.entity.is_some()
   }
 
-  /// Returns the name of the state machine it starts, if it starts one.
-  pub fn get_started(&self) -> Option<&str> {
-    self.started.as_deref()
+  /// Returns the state machine it has enter a state, if it moves one.
+  pub(crate) fn get_entry(&self) -> Option<&StateMachineEntry> {
+    self.entry.as_ref()
+  }
+
+  /// Returns the name of the state machine it has enter a state, if it moves one.
+  pub(crate) fn get_started(&self) -> Option<&str> {
+    self.get_entry().map(|entry| entry.state_machine.as_str())
   }
 
   /// Returns the event it emits, if it emits one.
@@ -163,7 +169,7 @@ impl DefinitionPart for GameActionCall {
 
     let ReadAction {
       run,
-      started,
+      entry,
       entities,
       emitted,
     } = read?;
@@ -173,7 +179,7 @@ impl DefinitionPart for GameActionCall {
       entity: entity?,
       entities,
       run,
-      started,
+      entry,
       emitted,
     })
   }

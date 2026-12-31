@@ -2,17 +2,10 @@ use std::fmt;
 
 use xrf_game_inventory::InventoryRefusal;
 use xrf_game_movement::MovementError;
-use xrf_game_navigation::PatrolError;
-use xrf_game_script::{GameActionError, StateMachineError};
+use xrf_game_script::GameActionError;
 
 use crate::difficulty::difficulty_error::DifficultyError;
-use crate::state::game_attack_error::GameAttackError;
 use crate::state::game_control_error::GameControlError;
-use crate::state::game_effect_error::GameEffectError;
-use crate::state::game_explosion_error::GameExplosionError;
-use crate::state::game_hit_error::GameHitError;
-use crate::state::game_spawn_error::GameSpawnError;
-use crate::state::game_throw_error::GameThrowError;
 use crate::state::level::game_level_error::GameLevelError;
 use crate::time::game_time_error::GameTimeError;
 
@@ -22,18 +15,10 @@ pub enum GameError {
   Control(GameControlError),
   Movement(MovementError),
   Time(GameTimeError),
-  Patrol(PatrolError),
   Inventory(InventoryRefusal),
   Level(GameLevelError),
-  Spawn(GameSpawnError),
-  Attack(GameAttackError),
-  Hit(GameHitError),
   Action(GameActionError),
-  Explosion(GameExplosionError),
-  Throw(GameThrowError),
-  Effect(GameEffectError),
   Difficulty(DifficultyError),
-  StateMachine(StateMachineError),
 }
 
 impl fmt::Display for GameError {
@@ -41,19 +26,11 @@ impl fmt::Display for GameError {
     match self {
       Self::Control(error) => error.fmt(formatter),
       Self::Movement(error) => error.fmt(formatter),
-      Self::Attack(error) => error.fmt(formatter),
-      Self::Hit(error) => error.fmt(formatter),
       Self::Action(error) => error.fmt(formatter),
-      Self::Explosion(error) => error.fmt(formatter),
-      Self::Throw(error) => error.fmt(formatter),
       Self::Time(error) => error.fmt(formatter),
-      Self::Patrol(error) => error.fmt(formatter),
       Self::Inventory(refusal) => refusal.fmt(formatter),
       Self::Level(error) => error.fmt(formatter),
-      Self::Spawn(error) => error.fmt(formatter),
-      Self::Effect(error) => error.fmt(formatter),
       Self::Difficulty(error) => error.fmt(formatter),
-      Self::StateMachine(error) => error.fmt(formatter),
     }
   }
 }

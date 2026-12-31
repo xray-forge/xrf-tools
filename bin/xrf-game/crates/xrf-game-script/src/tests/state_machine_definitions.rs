@@ -38,7 +38,7 @@ fn read(text: &str) -> (StateMachineDefinitions, Vec<String>) {
   let state_machines: StateMachineDefinitions = StateMachineDefinitions::read(&mut loader, &facts, &events);
   let rules: RuleDefinitions = RuleDefinitions::read(&mut loader, &facts, &events, &state_machines);
 
-  state_machines.check_started(&mut loader, &rules);
+  state_machines.check_graphs(&mut loader, &rules);
 
   let issues: Vec<String> = loader.finish().iter().map(|issue| issue.describe()).collect();
 
@@ -175,6 +175,16 @@ fn warns_of_a_state_nothing_reaches_or_leaves_and_of_a_state_machine_nothing_sta
     .contains("never takes 'states.shut.transitions.late'")
   );
 
+  // An action of a rule enters `jammed`, and only from there `forced` is reached.
+  let (_, issues) = read(
+    "[state_machine.door]\nautostart = true\ninitial = shut\nstates.shut.transitions.open = { if = met, to = open }\n\
+     states.open.final = true\nstates.forced.final = true\n\
+     states.jammed.transitions.forced = { if = opened, to = forced }\n\
+     [rule.jam]\nif = met\ndo.1 = { action = enter_state, state_machine = door, state = jammed }\n",
+  );
+
+  assert!(issues.is_empty(), "{issues:?}");
+
   // A shared transition of a higher priority is taken before the state's own, which alone leads to `lost`.
   let (_, issues) = read(
     "[state_machine.door]\nautostart = true\ninitial = shut\ntransitions.open = { to = open, priority = 5 }\n\
@@ -283,6 +293,27 @@ states.lost.final = true
 }
 
 #[test]
+fn refuses_an_action_that_enters_a_state_the_state_machine_does_not_have() {
+  let ask = |state: &str| {
+    format!(
+      "[state_machine.door]\ninitial = shut\nstates.shut.final = true\n[rule.start]\nif = met\ndo.1 = {{ action = \
+       enter_state, state_machine = door, state = {state} }}\n"
+    )
+  };
+
+  assert_eq!(read(&ask("shut")).1, Vec::<String>::new());
+
+  let (_, issues) = read(&ask("shutt"));
+
+  assert!(
+    issues
+      .iter()
+      .any(|issue| issue.contains("'shutt', which 'door' does not have; did you mean 'shut'?")),
+    "{issues:?}"
+  );
+}
+
+#[test]
 fn holds_one_that_runs_for_a_subject_to_naming_it() {
   const DOOR: &str = "\
 [state_machine.door]
@@ -317,14 +348,14 @@ states.open.final = true
     ),
     (
       format!("{DOOR}{}", start.replace(", entity = actor", "")),
-      "starts 'door', which runs for a subject: write the 'entity' it runs for",
+      "names 'door', which runs for a subject: write the 'entity' it runs for",
     ),
     (
       format!(
         "{}{start}",
         DOOR.replace("subject = true\n", "").replace("subject", "actor")
       ),
-      "starts 'door' for an entity, and it runs for none: leave 'entity' out",
+      "names 'door' for an entity, and it runs for none: leave 'entity' out",
     ),
     (
       ask("in_state(door, open)"),

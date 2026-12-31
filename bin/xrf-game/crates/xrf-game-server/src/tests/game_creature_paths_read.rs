@@ -5,8 +5,8 @@ use xrf_game_behaviour::{CreatureMemory, Sense, Stimulus};
 use xrf_game_loop::LoopStepper;
 use xrf_game_navigation::{GiveWay, MoveGoal, PathProgress};
 use xrf_game_objects::ObjectId;
-use xrf_game_state::fixtures::fixture_states::{follow_patrol, patrol_state, player_id, world_command};
-use xrf_game_state::{GameState, GameWorldCommand};
+use xrf_game_state::GameState;
+use xrf_game_state::fixtures::fixture_states::{follow_patrol, patrol_state, player_id};
 use xrf_math::glam::Vec3;
 
 use crate::read::game_read::GameRead;
@@ -18,9 +18,7 @@ use crate::read::paths::game_creature_paths_report::GameCreaturePathsReport;
 fn walking() -> LoopStepper<GameState> {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), patrol_state());
 
-  stepper
-    .step([world_command(GameWorldCommand::Patrol(follow_patrol()))])
-    .expect("a step");
+  stepper.step([follow_patrol()]).expect("a step");
 
   for _ in 0..99 {
     stepper.step([]).expect("a step");

@@ -15,12 +15,13 @@ use xrf_game_script::{
 use xrf_game_serialization::StateReadNote;
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, attack};
-use crate::fixtures::definition_fixtures::read_definitions;
-use crate::fixtures::fixture_states::{player_id, set_fact, state, static_data_mut};
+use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
+use crate::fixtures::fixture_states::{emit_event, order_attack, player_id, set_fact, state, static_data_mut};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
+use crate::state::game_event::GameEvent;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 
@@ -38,6 +39,87 @@ fn with(mut game: GameState, definitions: &str) -> GameState {
   data.world_rules = rules;
 
   game
+}
+
+#[test]
+fn a_rule_hits_a_creature_and_gives_it_an_item() {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let mut game: GameState = with(
+      armed_state(),
+      &format!(
+        "{DAMAGE_TYPES}[fact.robbed]\n[entity.wpn_ak74]\nitem = rifle\n[item.rifle]\ntype = miscellaneous\nweight = 1\n\
+         cost = 1\n[rule.robbery]\nif = robbed\n\
+         do.1 = {{ action = hit, entity = actor, damage_type = bullet, power = 0.2 }}\n\
+         do.2 = {{ action = give_item, entity = actor, item = wpn_ak74 }}\n"
+      ),
+    );
+
+    game.world.objects.bring_online(player_id(), 0);
+
+    game
+  });
+  let count = |stepper: &SyncTestStepper| stepper.get_state().world.objects.get_children(player_id()).len();
+
+  stepper.run([], 1);
+
+  let held: usize = count(&stepper);
+
+  stepper.run([set("robbed", "true")], 3);
+
+  let objects = &stepper.get_state().world.objects;
+
+  assert_eq!(count(&stepper), held + 1);
+  assert!(
+    objects
+      .get_creatures()
+      .get(player_id())
+      .is_some_and(|creature| creature.health < 1.0)
+  );
+}
+
+/// Returns the shooter's game, with a rule by which it attacks the player when told of an item, and its id.
+fn ambush() -> (GameState, ObjectId) {
+  let mut game: GameState = armed_state();
+  let shooter: ObjectId = add_shooter(&mut game);
+
+  arm(&mut game, (shooter, 30));
+
+  let game: GameState = with(
+    game,
+    "[rule.ambush]\nwhen.event = item_added\ndo.1 = { action = attack, entity = subject, target = actor }\n",
+  );
+
+  (game, shooter)
+}
+
+fn tell(subject: ObjectId) -> GameCommand {
+  emit_event("item_added", [("subject", subject.get_raw())])
+}
+
+fn is_shot(events: &[GameEvent]) -> bool {
+  events.iter().any(|event| matches!(event, GameEvent::Shot(_)))
+}
+
+/// Returns the ticks from `command` to the first shot after it.
+fn count_ticks_to_shot(create: fn(ObjectId) -> GameCommand) -> Option<usize> {
+  let (mut stepper, shooter): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(ambush);
+  let mut command: Option<GameCommand> = Some(create(shooter));
+
+  (0..200).find(|_| is_shot(&stepper.step(command.take())))
+}
+
+#[test]
+fn an_attack_a_rule_orders_begins_in_the_next_tick() {
+  let ordered: usize = count_ticks_to_shot(|shooter| order_attack(shooter, player_id())).expect("a shot");
+
+  assert_eq!(count_ticks_to_shot(tell), Some(ordered + 1));
+}
+
+#[test]
+fn an_attack_ordered_again_all_the_time_still_shoots() {
+  let (mut stepper, shooter): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(ambush);
+
+  assert!((0..20).any(|_| is_shot(&stepper.run([tell(shooter)], 10))));
 }
 
 fn set(fact: &str, value: &str) -> GameCommand {

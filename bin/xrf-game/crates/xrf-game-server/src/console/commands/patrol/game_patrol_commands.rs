@@ -1,11 +1,9 @@
 use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
 
 use crate::console::commands::patrol::game_patrol_list_command::GamePatrolListCommand;
-use crate::console::commands::patrol::game_patrol_walk_command::GamePatrolWalkCommand;
 use crate::console::game_server_family::GameServerFamily;
 
-/// Console commands for creatures' patrol walks. Changes go through the loop, so they are recorded, and refused during
-/// replays.
+/// Console commands for the patrols of the level. They only read the game.
 pub(crate) struct GamePatrolCommands;
 
 impl GamePatrolCommands {
@@ -15,6 +13,5 @@ impl GamePatrolCommands {
   /// Registers patrol commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameServerFamily>) {
     registry.register(ConsoleCommand::of::<GamePatrolListCommand>());
-    registry.register(ConsoleCommand::of::<GamePatrolWalkCommand>());
   }
 }

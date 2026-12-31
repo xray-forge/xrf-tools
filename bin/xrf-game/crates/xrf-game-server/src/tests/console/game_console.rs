@@ -408,20 +408,20 @@ fn sends_the_inventory_verbs_for_the_player_unless_an_owner_is_named() {
   let mut idle: ServerConsole = ServerConsole::default();
 
   assert_eq!(
-    idle.run("inventory give medkit"),
+    idle.run("inventory drop 12"),
     ConsoleAnswer::fail("No game runs, so there is no player to act for")
   );
   assert_eq!(
-    idle.run("inventory give medkit 40"),
+    idle.run("inventory drop 12 40"),
     ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start'")
   );
   assert_eq!(
-    idle.run("inventory gve medkit"),
-    ConsoleAnswer::fail("owner is a whole number, not 'gve'; did you mean 'inventory give'?")
+    idle.run("inventory drp 12"),
+    ConsoleAnswer::fail("owner is a whole number, not 'drp'; did you mean 'inventory drop'?")
   );
   assert_eq!(
-    idle.run("inventory giev medkit"),
-    ConsoleAnswer::fail("owner is a whole number, not 'giev'; did you mean 'inventory give'?"),
+    idle.run("inventory dorp 12"),
+    ConsoleAnswer::fail("owner is a whole number, not 'dorp'; did you mean 'inventory drop'?"),
     "two neighbouring letters swapped are one edit"
   );
 
@@ -601,7 +601,7 @@ fn says_the_changes_of_effects_as_counted_of_one_creature() {
   assert_eq!(
     played.run("effects events 1 2").lines,
     [
-      "Tick 30: 2 removed hunger, by command",
+      "Tick 30: 2 removed hunger, by action",
       "1 older event is kept: ask for more, as effects events <count> [creature]",
     ]
   );

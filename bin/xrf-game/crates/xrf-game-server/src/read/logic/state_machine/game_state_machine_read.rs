@@ -32,8 +32,11 @@ impl GameRead for GameStateMachineRead {
     };
     let subject: Option<ObjectId> = match self.subject {
       Some(subject) => Some(
-        ObjectId::of_raw(subject)
-          .filter(|id| stepper.get_state().world.objects.get_records().contains(*id))
+        stepper
+          .get_state()
+          .world
+          .objects
+          .find_by_raw(subject)
           .ok_or(StateMachineError::SubjectNotFound { subject })?,
       ),
       None => None,

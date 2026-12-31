@@ -7,22 +7,22 @@ use xrf_game_attributes::AttributeRegistry;
 use xrf_game_contract::ItemType;
 use xrf_game_definition::DefinitionReferenceMap;
 use xrf_game_inventory::{
-  CreatureInventories, CreatureInventoryDefinition, InventoryRefusal, ItemDefinition, ItemDefinitions, Loadouts,
-  SupplyItem, SupplyList,
+  CreatureInventories, CreatureInventoryDefinition, InventoryMut, InventoryRefusal, ItemDefinition, ItemDefinitions,
+  Loadouts, SupplyItem, SupplyList,
 };
 use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, ObjectVisual};
-use xrf_game_script::{GameActionCommand, GameActionError};
+use xrf_game_script::GameActionError;
 use xrf_game_simulation::SimulationCreature;
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::definition_fixtures::read_definitions;
-use crate::fixtures::fixture_states::{self, LEVEL, player_id, record, state, static_data_mut, world_command};
+use crate::fixtures::fixture_states::{self, LEVEL, player_id, record, run_action, state, static_data_mut};
+use crate::script::game_creature_spawner::GameCreatureSpawner;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_error::GameError;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
-use crate::state::game_world_command::GameWorldCommand;
 
 const CHARACTERS: &str = r#"<xml>
   <specific_character id="sim_novice">
@@ -60,6 +60,32 @@ fn create(objects: &mut ObjectRegistry, entity: &str) -> ObjectId {
     .expect("an id")
 }
 
+fn complete(game: &mut GameState, id: ObjectId, creature: &SimulationCreature) -> Vec<String> {
+  let GameState {
+    world,
+    static_data,
+    caches,
+    hooks,
+    ..
+  } = game;
+  let static_data: &GameStaticData = static_data;
+  let mut spawner: GameCreatureSpawner<'_> = GameCreatureSpawner {
+    static_data,
+    character_hooks: &hooks.characters,
+    custom_data: caches.custom_data_mut(),
+    seed: world.random.get_seed(),
+    tick: 0,
+  };
+  let mut inventory: InventoryMut<'_> = InventoryMut {
+    config: &static_data.inventory,
+    items: &static_data.items,
+    stores: &mut world.stores.inventory,
+    tick: 0,
+  };
+
+  spawner.complete_creature(&mut world.objects, &mut inventory, id, creature)
+}
+
 fn held(objects: &ObjectRegistry, owner: ObjectId) -> Vec<String> {
   objects
     .get_children(owner)
@@ -78,7 +104,7 @@ fn makes_a_stalker_a_trader_of_its_profile_in_its_characters_visual_holding_its_
     profile: String::from("stalker_novice"),
   };
 
-  assert_eq!(game.make_creature(stalker, &creature), Vec::<String>::new());
+  assert_eq!(complete(&mut game, stalker, &creature), Vec::<String>::new());
 
   let objects: &ObjectRegistry = &game.world.objects;
 
@@ -125,7 +151,7 @@ fn makes_a_monster_alive_in_its_visual_and_nothing_more() {
     profile: String::from("default"),
   };
 
-  assert_eq!(game.make_creature(dog, &creature), Vec::<String>::new());
+  assert_eq!(complete(&mut game, dog, &creature), Vec::<String>::new());
 
   let objects: &ObjectRegistry = &game.world.objects;
 
@@ -179,11 +205,11 @@ fn makes_a_monster_with_its_loadout() {
     profile: String::from("stalker_novice"),
   };
 
-  assert_eq!(game.make_creature(dog, &creature), Vec::<String>::new());
+  assert_eq!(complete(&mut game, dog, &creature), Vec::<String>::new());
   assert_eq!(held(&game.world.objects, dog), ["medkit"], "a monster gets no PDA");
 
   // A stalker without an inventory has a character and nothing to carry its supplies in.
-  assert_eq!(game.make_creature(stalker, &creature), Vec::<String>::new());
+  assert_eq!(complete(&mut game, stalker, &creature), Vec::<String>::new());
   assert!(held(&game.world.objects, stalker).is_empty());
 }
 
@@ -232,11 +258,11 @@ items.ration = { item = ration, count = 2 }
   configs.inventory.loadouts = Arc::clone(&definitions.creatures.loadouts);
 
   let order = |loadout: &str, is_replacing: bool| {
-    world_command(GameWorldCommand::RunAction(
-      GameActionCommand::new("give_loadout", Some(player_id().get_raw()))
-        .with_parameter("loadout", loadout)
-        .with_parameter("is_replacing", is_replacing.to_string()),
-    ))
+    run_action(
+      "give_loadout",
+      Some(player_id()),
+      &[("loadout", loadout), ("is_replacing", &is_replacing.to_string())],
+    )
   };
 
   game.world.objects.bring_online(player_id(), 0);
@@ -269,7 +295,7 @@ fn makes_a_stalker_whose_profile_no_list_declares_with_its_supplies_and_an_issue
     visual: ObjectVisual::of_name("actors\\stalker_neutral"),
     profile: String::from("stalker_lost"),
   };
-  let issues: Vec<String> = game.make_creature(stalker, &creature);
+  let issues: Vec<String> = complete(&mut game, stalker, &creature);
 
   // Without a character there are no supplies, only the PDA every stalker gets.
   assert_eq!(issues.len(), 1, "{issues:?}");

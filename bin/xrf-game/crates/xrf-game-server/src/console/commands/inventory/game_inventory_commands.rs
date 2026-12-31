@@ -5,7 +5,6 @@ use xrf_game_state::{GameCommandKind, GameControl, GameControlCommand};
 use crate::console::commands::inventory::game_inventory_command::GameInventoryCommand;
 use crate::console::commands::inventory::game_inventory_drop_active_command::GameInventoryDropActiveCommand;
 use crate::console::commands::inventory::game_inventory_drop_command::GameInventoryDropCommand;
-use crate::console::commands::inventory::game_inventory_give_command::GameInventoryGiveCommand;
 use crate::console::commands::inventory::game_inventory_move_command::GameInventoryMoveCommand;
 use crate::console::commands::inventory::game_inventory_put_command::GameInventoryPutCommand;
 use crate::console::commands::inventory::game_inventory_quick_slot_command::GameInventoryQuickSlotCommand;
@@ -30,7 +29,6 @@ impl GameInventoryCommands {
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameServerFamily>) {
     registry.register(ConsoleCommand::of::<GameInventoryCommand>());
     registry.register(ConsoleCommand::of::<GameInventorySlotsCommand>());
-    registry.register(ConsoleCommand::of::<GameInventoryGiveCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryTakeCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryTakeAllCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryPutCommand>());

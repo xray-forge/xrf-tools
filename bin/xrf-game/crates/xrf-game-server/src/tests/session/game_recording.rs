@@ -12,10 +12,11 @@ use xrf_game_loop::{
 };
 use xrf_game_movement::MovementMode;
 use xrf_game_objects::{EntityName, ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
+use xrf_game_state::fixtures::definition_fixtures::read_definitions;
 use xrf_game_state::fixtures::difficulty_fixtures::{DIFFICULTIES, with_difficulties};
 use xrf_game_state::fixtures::fixture_states::{
   NEXT_LEVEL, PRIMARY_SLOT, STEP, create_item, give_travel_graph, next_level, player_control, player_id, press,
-  record as fixture_record, static_data_mut, walking_state, world_command,
+  record as fixture_record, run_action, static_data_mut, walking_state, world_command,
 };
 use xrf_game_state::fixtures::fixture_walks::{
   WALK_TICKS, Walked, begun_commands_at, commands_at, walk, walk_taking, walking_stepper,
@@ -1003,11 +1004,16 @@ const RIFLE: &str = "wpn_test";
 
 fn armed_state() -> GameState {
   let mut state: GameState = walking_state();
+  let data = static_data_mut(&mut state);
 
-  static_data_mut(&mut state).items = Arc::new(ItemDefinitions::new(
+  data.items = Arc::new(ItemDefinitions::new(
     [(EntityName::new(RIFLE), create_item(ItemType::Firearm, PRIMARY_SLOT))],
     &AttributeRegistry::default(),
   ));
+  data.facts = read_definitions(&format!(
+    "[entity.{RIFLE}]\nitem = {RIFLE}\n[item.{RIFLE}]\ntype = miscellaneous\nweight = 1\ncost = 1\n"
+  ))
+  .facts;
 
   state
 }
@@ -1021,10 +1027,7 @@ fn dropping_walk_at(tick: u64) -> Vec<GameCommand> {
   let inventory = |command: InventoryCommand| player_control(GameControl::Inventory(command));
 
   match tick {
-    100 => commands.push(world_command(GameWorldCommand::Give {
-      owner: player_id().get_raw(),
-      entity: EntityName::new(RIFLE),
-    })),
+    100 => commands.push(run_action("give_item", Some(player_id()), &[("item", RIFLE)])),
     200 => commands.push(inventory(InventoryCommand::Activate { slots: Vec::new() })),
     300 => commands.extend([
       inventory(InventoryCommand::Activate {

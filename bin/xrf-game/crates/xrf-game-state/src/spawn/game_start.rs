@@ -324,7 +324,7 @@ impl GameStart {
     .create(&mut objects, &mut |objects: &mut ObjectRegistry, member: ObjectId| {
       let (made, issues): (usize, Vec<String>) = supplies.give_one(
         objects,
-        InventoryMut {
+        &mut InventoryMut {
           config: &inventory,
           items: &items,
           stores: &mut inventory_stores,

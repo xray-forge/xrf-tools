@@ -36,8 +36,8 @@ The kinds have two families, split by effect rather than sender.
 - `GameControlCommand` gives the named creature a `GameControl`. Input and heading go to its `CreatureIntent`, the use
   key and firearm commands to its `CreatureRequests`, and an `InventoryCommand` to its inventory. A command that names
   no object, or needs an intent the creature lacks, fails with `GameError::Control` and changes nothing.
-- `GameWorldCommand` changes the world directly: the player's pose and noclip, game time, a patrol, a level, a spawn, an
-  attack order, a hit, a launch or an explosion, a thrown projectile, a given item, a difficulty, a fact.
+- `GameWorldCommand` changes the world directly: the player's pose and noclip, game time, the level, a difficulty. Every
+  other change is an action, which `RunAction` runs ([xrf-game-script](../xrf-game-script/README.md)).
 
 A recording line holds either family. Every type in a line rejects unknown fields, so a line in another format is
 refused with its line number.

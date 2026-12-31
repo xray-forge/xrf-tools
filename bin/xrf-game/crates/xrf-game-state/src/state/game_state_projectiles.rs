@@ -4,8 +4,9 @@ use xrf_game_ballistics::{
 };
 use xrf_game_contract::{Hit, ProjectileLaunch, ShotAim};
 use xrf_game_loop::LoopTime;
-use xrf_game_movement::{MovementCamera, Mover};
-use xrf_game_objects::{EntityName, ObjectId, ObjectPlace, ObjectRegistry, ObjectRelease, ObjectVisual};
+use xrf_game_movement::Mover;
+use xrf_game_objects::{EntityName, ObjectId, ObjectPlace, ObjectRegistry, ObjectRelease};
+use xrf_game_script::ProjectileSpawner;
 use xrf_math::glam::Vec3;
 
 use crate::body::creature_poser::CreaturePoser;
@@ -16,50 +17,10 @@ use crate::state::game_projectile_stage::GameProjectileStage;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
-use crate::state::game_throw_command::GameThrowCommand;
-use crate::state::game_throw_error::GameThrowError;
 
 impl GameState {
   /// Metres within which a weapon with drop compensation finds what it is aimed at, X-Ray's of `CWeaponRG6::FireStart`.
   const AIMED_RANGE: f32 = 300.0;
-
-  /// Creates the projectile of `command` at the player's eye, flying from this tick on.
-  ///
-  /// It is an object like any other, so it has an id, is drawn and is saved. It exists only while its level is played.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error, creating nothing, for an entity that is no projectile, for a speed below zero or past
-  /// [`GameThrowCommand::MAX_SPEED`], and without a player or a free id.
-  pub(crate) fn throw(&mut self, command: &GameThrowCommand) -> Result<(), GameThrowError> {
-    let GameThrowCommand { entity, speed } = command;
-
-    if self.static_data.projectiles.get(entity).is_none() {
-      return Err(GameThrowError::NoProjectile { entity: entity.clone() });
-    }
-
-    if !(0.0..=GameThrowCommand::MAX_SPEED).contains(speed) {
-      return Err(GameThrowError::BadSpeed { speed: *speed });
-    }
-
-    let owner: ObjectId = self.world.player;
-    let eye: MovementCamera = *self.get_player_body().ok_or(GameThrowError::NoPlayer)?.get_camera();
-    let standing: ObjectPlace = self.world.objects.get_place(owner).ok_or(GameThrowError::NoPlayer)?;
-    let forward: Vec3 = eye.get_forward().normalize_or(Vec3::Z);
-    let carried: Vec3 = self.get_player_mover().map_or(Vec3::ZERO, Mover::get_velocity);
-    let place: ObjectPlace = ObjectPlace {
-      position: eye.position,
-      direction: ObjectPlace::get_facing(forward),
-      ..standing
-    };
-    let projectile: Projectile = Projectile::new(owner, forward * *speed + carried, self.progress.time.get_tick());
-
-    self
-      .create_projectile(entity, place, projectile)
-      .ok_or(GameThrowError::NoFreeId)?;
-
-    Ok(())
-  }
 
   /// Creates the projectiles that weapons launched, or creatures threw, this `tick`. They fly from it on.
   ///
@@ -104,8 +65,19 @@ impl GameState {
         ..Projectile::new(launch.shooter, forward * launch.speed + carried, tick)
       };
 
-      if self.create_projectile(&launch.projectile, place, projectile).is_none() {
-        log::warn!("No id is left for {} launched by {}", launch.projectile, launch.shooter);
+      let mut spawner: ProjectileSpawner<'_> = ProjectileSpawner {
+        definitions: &self.static_data.projectiles,
+        items: &self.static_data.items,
+        projectiles: &mut self.world.stores.projectiles,
+        tick,
+      };
+
+      if let Err(error) = spawner.spawn(&mut self.world.objects, &launch.projectile, place, projectile) {
+        log::warn!(
+          "{} launched by {} is not made: {error}",
+          launch.projectile,
+          launch.shooter
+        );
       }
     }
 
@@ -126,39 +98,6 @@ impl GameState {
       .min_by(f32::total_cmp);
 
     Ok(distance.map(|distance| aim.direction * distance))
-  }
-
-  /// Creates the object of `entity` at `place` that flies as `projectile`. Returns `None` for an entity that is no
-  /// projectile, and without a free id.
-  ///
-  /// It is drawn as the entity's projectile says, or as its item looks. One that points along its flight is
-  /// turned to it.
-  fn create_projectile(&mut self, entity: &EntityName, place: ObjectPlace, projectile: Projectile) -> Option<ObjectId> {
-    let definition: &ProjectileDefinition = self.static_data.projectiles.get(entity)?;
-    let objects: &mut ObjectRegistry = &mut self.world.objects;
-    let tick: u64 = projectile.thrown;
-    let id: ObjectId = objects.create_in_level(
-      entity,
-      ObjectPlace {
-        direction: if definition.is_facing_flight && projectile.velocity != Vec3::ZERO {
-          ObjectPlace::get_pitched_facing(projectile.velocity)
-        } else {
-          place.direction
-        },
-        ..place
-      },
-    )?;
-
-    self.static_data.items.fill_made(objects, id);
-
-    if let Some(visual) = definition.visual.as_deref().and_then(ObjectVisual::of_name) {
-      objects.set_visual(id, visual);
-    }
-
-    objects.bring_online(id, tick);
-    self.world.stores.projectiles.insert(id, projectile, tick);
-
-    Some(id)
   }
 
   /// Returns projectile `id` at `time` as the tools show it; `None` for an object that is no projectile in flight.

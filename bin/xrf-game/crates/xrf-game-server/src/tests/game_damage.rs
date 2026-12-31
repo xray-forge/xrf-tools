@@ -6,9 +6,9 @@ use std::time::{Duration, Instant};
 use xrf_game_attributes::{AttributeId, AttributeModifier, AttributeRegistry, ModifierOperation};
 use xrf_game_health::{HitItemModifier, HitStage, HitStep};
 use xrf_game_objects::{EntityName, ObjectId};
+use xrf_game_state::GameState;
 use xrf_game_state::fixtures::combat_fixtures::{add_shooter, arm, armed_state};
-use xrf_game_state::fixtures::fixture_states::{player_id, world_command};
-use xrf_game_state::{GameAttackCommand, GameState, GameWorldCommand};
+use xrf_game_state::fixtures::fixture_states::{order_attack, player_id};
 
 use crate::fixtures::fixture_game_server::create_played_server_with;
 use crate::fixtures::fixture_saves::save_context;
@@ -34,16 +34,13 @@ fn keeps_the_hits_that_a_running_game_lands_with_the_wound_that_opened() {
     session.state = game;
     shooter = Some(stalker);
   });
-  let shooter: u64 = shooter.expect("a shooter").get_raw();
+  let shooter: ObjectId = shooter.expect("a shooter");
   let deadline: Instant = Instant::now() + WAIT;
 
   server
     .get_simulation()
     .expect("a game runs")
-    .send(world_command(GameWorldCommand::Attack(GameAttackCommand {
-      attacker: shooter,
-      target: Some(player_id().get_raw()),
-    })))
+    .send(order_attack(shooter, player_id()))
     .expect("the loop takes commands");
 
   let hit: GameDamageTaken = loop {
@@ -58,7 +55,10 @@ fn keeps_the_hits_that_a_running_game_lands_with_the_wound_that_opened() {
     server.pump().expect("the game runs on");
   };
 
-  assert_eq!((hit.object_id, hit.attacker_id), (player_id().get_raw(), shooter));
+  assert_eq!(
+    (hit.object_id, hit.attacker_id),
+    (player_id().get_raw(), shooter.get_raw())
+  );
   assert!(hit.weapon_id.is_some(), "the rifle: {hit:?}");
   assert_eq!(
     (hit.damage_type.as_str(), hit.target_state),

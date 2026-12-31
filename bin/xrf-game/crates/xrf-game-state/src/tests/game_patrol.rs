@@ -2,18 +2,18 @@ use std::sync::Arc;
 
 use xrf_game_animation::{CreatureCycle, CreatureMotion};
 use xrf_game_loop::LoopState;
-use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
+use xrf_game_navigation::PatrolRouteType;
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
 use xrf_navigation_mesh::NavigationMesh;
 
 use crate::fixtures::fixture_states::{
-  PATROL, follow_patrol, ground_mesh, ground_mesh_over, patrol_state, squad_id, squad_members, squad_state, walker_id,
-  world_command,
+  PATROL, follow_patrol, ground_mesh, ground_mesh_over, patrol_state, run_action, squad_id, squad_members, squad_state,
+  walk_patrol, walker_id,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
+use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
-use crate::state::game_world_command::GameWorldCommand;
 
 /// Tick at which a session's order to follow the patrol comes.
 const FOLLOWED: u64 = 10;
@@ -39,21 +39,16 @@ fn step_session(
   stopped: u64,
   mut observe: impl FnMut(u64, &SyncTestStepper),
 ) -> SyncTestStepper {
-  let object: u64 = object.get_raw();
   let mut stepper: SyncTestStepper = SyncTestStepper::new(create);
 
   for tick in 0..=stopped + STOOD {
-    let command: Option<PatrolCommand> = if tick == FOLLOWED {
-      Some(PatrolCommand::Follow {
-        object,
-        patrol: String::from(PATROL),
-        route_type: PatrolRouteType::Continue,
-      })
+    let command: Option<GameCommand> = if tick == FOLLOWED {
+      Some(walk_patrol(object, PATROL))
     } else {
-      (tick == stopped).then_some(PatrolCommand::Stop { object })
+      (tick == stopped).then(|| run_action("stop_patrol", Some(object), &[]))
     };
 
-    stepper.step(command.map(|command| world_command(GameWorldCommand::Patrol(command))));
+    stepper.step(command);
     observe(tick, &stepper);
   }
 
@@ -133,6 +128,24 @@ fn walks_a_creature_that_follows_a_patrol_until_it_stops() {
 }
 
 #[test]
+fn a_creature_follows_a_patrol_by_the_route_it_is_told() {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(patrol_state);
+
+  stepper.step([run_action(
+    "walk_patrol",
+    Some(walker_id()),
+    &[("patrol", PATROL), ("route", "stop")],
+  )]);
+
+  let routes = &stepper.get_state().world.stores.navigation.routes;
+
+  assert_eq!(
+    routes.get(walker_id()).map(|route| route.route_type),
+    Some(PatrolRouteType::Stop)
+  );
+}
+
+#[test]
 fn a_following_creature_plays_its_walk_from_the_tick_it_set_off() {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(patrol_state);
   let motion_at = |stepper: &SyncTestStepper| -> CreatureMotion {
@@ -150,7 +163,7 @@ fn a_following_creature_plays_its_walk_from_the_tick_it_set_off() {
 
   let standing: CreatureMotion = motion_at(&stepper);
 
-  stepper.step([world_command(GameWorldCommand::Patrol(follow_patrol()))]);
+  stepper.step([follow_patrol()]);
 
   stepper.run([], 30);
 
@@ -174,7 +187,7 @@ fn follow_on(navigation_mesh: Option<Arc<NavigationMesh>>) -> ObjectPlace {
     state
   });
 
-  stepper.step([world_command(GameWorldCommand::Patrol(follow_patrol()))]);
+  stepper.step([follow_patrol()]);
 
   stepper.run([], 150);
 
@@ -238,7 +251,7 @@ fn a_creature_that_comes_online_beside_the_ground_is_put_on_it_and_walks() {
     roof
   );
 
-  stepper.run([world_command(GameWorldCommand::Patrol(follow_patrol()))], 200);
+  stepper.run([follow_patrol()], 200);
 
   assert!(walker_at(&stepper).z < put.z - 1.0);
 }

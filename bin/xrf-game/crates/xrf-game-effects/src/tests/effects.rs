@@ -167,14 +167,14 @@ fn stacks_or_extends_by_an_effects_own_policy_with_the_last_source() {
   }
 
   scene.put_on(PLAYER, &["extending"]);
-  scene.put_on_from(PLAYER, &["extending"], &EffectSource::Command);
+  scene.put_on_from(PLAYER, &["extending"], &EffectSource::Action);
 
   let row = scene.active.get(PLAYER).expect("the player's effects");
 
   assert_eq!((row.effects[0].stacks, row.effects[0].applied), (2, 2));
   assert_eq!(row.effects[0].end, Some(EffectEnd::Simulation(1_002)));
   assert_eq!(row.effects[1].end, Some(EffectEnd::Simulation(2_002)));
-  assert_eq!(row.effects[1].source, EffectSource::Command);
+  assert_eq!(row.effects[1].source, EffectSource::Action);
   assert_near(scene.values(PLAYER).get_current(AttributeId::CARRY_WEIGHT, 0.0), 15.0);
 }
 
@@ -227,7 +227,7 @@ fn answers_the_requests_of_the_living_in_order_once_and_drops_those_of_the_dead(
   });
   let apply = |effect: &str| EffectRequest::Apply {
     effect: scene.find(effect),
-    source: EffectSource::Command,
+    source: EffectSource::Action,
   };
   let requests: Vec<EffectRequest> = vec![
     apply("medkit_script"),

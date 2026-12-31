@@ -177,7 +177,7 @@ impl GameDefinitions {
     let placements: PlacementDefinitions =
       PlacementDefinitions::read(loader, &entities, &slots, &items, &weapons, &creatures.types);
 
-    state_machines.check_started(loader, &rules);
+    state_machines.check_graphs(loader, &rules);
     EventChecks {
       events: &events,
       rules: &rules,

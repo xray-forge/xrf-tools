@@ -345,7 +345,7 @@ fn shows_a_line_again_with_why_the_game_refused_it_once_a_pause_steps() {
   let log: &KeptLog = KeptLog::install();
   let mut played: Played = paused();
   let mut flights: GameConsoleFlights = GameConsoleFlights::default();
-  let line: &str = "inventory give no_item_7a2e";
+  let line: &str = "inventory drop 7255";
 
   enter(&mut played, &mut flights, line, GameConsoleSource::Tools);
   flights.settle(Instant::now() + GameConsoleFlights::ANSWER_DEADLINE * 2);
@@ -362,12 +362,7 @@ fn shows_a_line_again_with_why_the_game_refused_it_once_a_pause_steps() {
     (line, GameConsoleSource::Tools, true)
   );
   assert!(shown[0].answer.lines[0].starts_with("Not taken: "), "{shown:?}");
-  assert_eq!(
-    log
-      .find("Console line 'inventory give no_item_7a2e': Not taken: ")
-      .len(),
-    1
-  );
+  assert_eq!(log.find("Console line 'inventory drop 7255': Not taken: ").len(), 1);
 }
 
 #[test]
@@ -378,7 +373,7 @@ fn never_answers_an_agent_again_for_a_line_refused_after_its_answer() {
   enter(
     &mut played,
     &mut flights,
-    "inventory give no_item",
+    "inventory drop 7254",
     GameConsoleSource::Agent,
   );
   assert_eq!(flights.count_answered(), 1);
@@ -397,7 +392,7 @@ fn shows_nothing_more_of_a_line_whose_game_stopped_while_paused() {
   enter(
     &mut played,
     &mut flights,
-    "inventory give no_item",
+    "inventory drop 7254",
     GameConsoleSource::Tools,
   );
   drop(played.server.game.take());

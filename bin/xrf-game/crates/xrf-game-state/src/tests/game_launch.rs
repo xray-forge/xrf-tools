@@ -14,13 +14,12 @@ use xrf_physics::{ObstacleMotion, ObstaclePart, ObstaclePlace, ObstacleShape, Ph
 
 use crate::fixtures::fixture_falls::{creature_shapes, launch};
 use crate::fixtures::fixture_states::{
-  follow_patrol, ground_mesh_over, patrol_state, player_id, static_data_mut, walker_id, walking_state, world_command,
+  follow_patrol, ground_mesh_over, patrol_state, player_id, static_data_mut, walker_id, walking_state,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
-use crate::state::game_world_command::GameWorldCommand;
 
 /// Metres, the largest drop of a link in a shipped map.
 const LEDGE: f32 = 4.0;
@@ -148,10 +147,7 @@ fn land(stepper: &mut SyncTestStepper) -> Option<MovementLanding> {
 fn jump(create: impl Fn() -> GameState) -> SyncTestStepper {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(create);
 
-  stepper.step([
-    world_command(GameWorldCommand::Patrol(follow_patrol())),
-    launch(walker_id(), 5.0, 6.0),
-  ]);
+  stepper.step([follow_patrol(), launch(walker_id(), 5.0, 6.0)]);
 
   stepper
 }

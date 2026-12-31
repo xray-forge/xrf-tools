@@ -72,11 +72,11 @@ impl GameSupplies<'_> {
   pub(crate) fn give_one(
     &mut self,
     objects: &mut ObjectRegistry,
-    mut inventory: InventoryMut<'_>,
+    inventory: &mut InventoryMut<'_>,
     owner: ObjectId,
   ) -> (usize, Vec<String>) {
     let mut issues: ConfigIssues = ConfigIssues::default();
-    let made: usize = self.supply(objects, &mut inventory, owner, &mut HashMap::new(), &mut issues);
+    let made: usize = self.supply(objects, inventory, owner, &mut HashMap::new(), &mut issues);
 
     (made, issues.iter().map(ToString::to_string).collect())
   }

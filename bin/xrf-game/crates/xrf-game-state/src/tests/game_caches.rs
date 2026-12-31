@@ -16,10 +16,9 @@ use crate::fixtures::combat_fixtures::{
 };
 use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
 use crate::fixtures::fixture_states::{
-  LEVEL, NEXT_LEVEL, next_level, record, static_data_mut, travel_state, world_command,
+  LEVEL, NEXT_LEVEL, next_level, order_attack, record, static_data_mut, travel_state, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
-use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
@@ -84,13 +83,7 @@ fn vest_game() -> (GameState, (ObjectId, ObjectId)) {
 fn a_hit_is_weighed_by_the_immunities_of_the_visual_worn() {
   let (mut stepper, (target, shooter)): (SyncTestStepper, (ObjectId, ObjectId)) = SyncTestStepper::new_with(vest_game);
   let lost: Vec<f32> = stepper
-    .run(
-      [world_command(GameWorldCommand::Attack(GameAttackCommand {
-        attacker: shooter.get_raw(),
-        target: Some(target.get_raw()),
-      }))],
-      ATTACK_TICKS,
-    )
+    .run([order_attack(shooter, target)], ATTACK_TICKS)
     .iter()
     .filter_map(|event| match event {
       GameEvent::Damage(damage) if damage.hit.target == target => Some(damage.harm.lost),

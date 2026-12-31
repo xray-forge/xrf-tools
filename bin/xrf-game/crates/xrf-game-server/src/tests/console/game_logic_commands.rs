@@ -133,10 +133,7 @@ states.idle.final = true
     answer("logic state_machines unknown").lines,
     ["None of the 2 declared state machines"]
   );
-  assert_eq!(
-    answer("logic enter_state quest").lines,
-    ["State machine 'quest' enters its initial state"]
-  );
+  assert_eq!(answer("action enter_state quest").lines, ["Action enter_state is done"]);
 
   let list: Vec<String> = answer("logic state_machines").lines;
 
@@ -182,7 +179,7 @@ states.idle.final = true
     ["no definition declares a state machine 'qest'; did you mean 'quest'?"]
   );
   assert_eq!(
-    answer("logic enter_state quest gone").lines,
+    answer("action enter_state quest gone").lines,
     ["Not taken: state machine 'quest' has no state 'gone', only failed, offered, quest_done"]
   );
 }
@@ -372,17 +369,11 @@ do.1 = { action = start_state_machine, state_machine = door, entity = subject }
 
   assert_eq!(answer("logic state_machines"), ["door  runs for 0 subjects"]);
   assert_eq!(
-    answer("logic enter_state door"),
+    answer("action enter_state door"),
     ["Not taken: state machine 'door' runs for a subject: give the id of the object"]
   );
-  assert_eq!(
-    answer("logic enter_state door shut 7"),
-    ["State machine 'door' of 7 enters 'shut'"]
-  );
-  assert_eq!(
-    answer("logic enter_state door open 3"),
-    ["State machine 'door' of 3 enters 'open'"]
-  );
+  assert_eq!(answer("action enter_state door shut 7"), ["Action enter_state is done"]);
+  assert_eq!(answer("action enter_state door open 3"), ["Action enter_state is done"]);
 
   let list: Vec<String> = answer("logic state_machines");
 

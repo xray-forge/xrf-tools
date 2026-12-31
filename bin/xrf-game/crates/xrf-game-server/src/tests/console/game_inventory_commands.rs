@@ -11,9 +11,6 @@ use crate::console::commands::inventory::game_inventory_drop_active_command::{
 use crate::console::commands::inventory::game_inventory_drop_command::{
   GameInventoryDropArguments, GameInventoryDropCommand,
 };
-use crate::console::commands::inventory::game_inventory_give_command::{
-  GameInventoryGiveArguments, GameInventoryGiveCommand,
-};
 use crate::console::commands::inventory::game_inventory_move_command::{
   GameInventoryMoveArguments, GameInventoryMoveCommand,
 };
@@ -51,13 +48,6 @@ fn reads_each_verbs_words_the_owner_left_for_the_player_unless_named() {
   assert_eq!(
     read::<GameInventoryCommand>(""),
     Ok(GameInventoryArguments { owner: None })
-  );
-  assert_eq!(
-    read::<GameInventoryGiveCommand>("wpn_ak74"),
-    Ok(GameInventoryGiveArguments {
-      entity: String::from("wpn_ak74"),
-      owner: None,
-    })
   );
   assert_eq!(
     read::<GameInventoryDropCommand>("12 40"),
@@ -113,10 +103,6 @@ fn reads_each_verbs_words_the_owner_left_for_the_player_unless_named() {
 #[test]
 fn refuses_missing_extra_and_mistyped_words_and_a_quick_slot_past_four() {
   for (refused, refusal) in [
-    (
-      read::<GameInventoryGiveCommand>("").map(drop),
-      "inventory give needs its entity: inventory give <entity> [owner]",
-    ),
     (
       read::<GameInventoryDropCommand>("pistol").map(drop),
       "item is a whole number, not 'pistol'",

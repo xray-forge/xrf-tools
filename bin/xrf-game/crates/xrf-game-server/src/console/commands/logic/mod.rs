@@ -1,7 +1,6 @@
 //! Console commands of the `logic` group.
 
 pub(crate) mod game_logic_commands;
-pub(crate) mod game_logic_enter_state_command;
 pub(crate) mod game_logic_events_command;
 pub(crate) mod game_logic_rule_command;
 pub(crate) mod game_logic_rules_command;

@@ -5,11 +5,9 @@ use xrf_game_objects::EntityName;
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD, armed_state};
 use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
-use crate::fixtures::fixture_states::{player_id, world_command};
+use crate::fixtures::fixture_states::{player_id, run_action};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::fixtures::text_config_source::TextConfigSource;
-use crate::state::game_hit_command::GameHitCommand;
-use crate::state::game_world_command::GameWorldCommand;
 use crate::time_to_kill::shots_to_kill::ShotsToKill;
 use crate::time_to_kill::time_to_kill_request::TimeToKillRequest;
 use crate::time_to_kill::time_to_kill_row::TimeToKillRow;
@@ -364,14 +362,15 @@ fn a_target_dies_in_the_game_by_as_many_hits() {
   let hits: u32 = row.zones[0].fewest.expect("it kills").hits;
   let mut stepper: SyncTestStepper = SyncTestStepper::new(armed_state);
   let hit = || {
-    world_command(GameWorldCommand::Hit(GameHitCommand {
-      creature: player_id().get_raw(),
-      damage_type: String::from("bullet"),
-      power: row.power,
-      armor_piercing: row.armor_piercing,
-      bone: None,
-      attacker: None,
-    }))
+    run_action(
+      "hit",
+      Some(player_id()),
+      &[
+        ("damage_type", "bullet"),
+        ("power", &row.power.to_string()),
+        ("armor_piercing", &row.armor_piercing.to_string()),
+      ],
+    )
   };
 
   for _ in 1..hits {

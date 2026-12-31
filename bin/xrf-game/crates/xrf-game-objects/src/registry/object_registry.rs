@@ -619,6 +619,11 @@ impl ObjectRegistry {
     true
   }
 
+  /// Returns the object whose raw id is `raw`, as a console line or a recording names one; `None` when there is none.
+  pub fn find_by_raw(&self, raw: u64) -> Option<ObjectId> {
+    ObjectId::of_raw(raw).filter(|id| self.records.contains(*id))
+  }
+
   /// Returns the entity `id` is made from; `None` when it does not exist.
   pub fn get_entity(&self, id: ObjectId) -> Option<&EntityName> {
     self.records.get(id).map(|record| &record.entity)

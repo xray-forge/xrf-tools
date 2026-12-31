@@ -40,8 +40,8 @@ impl LogicTick {
       events,
     } = *changes;
     let facts: Vec<FactId> = api.context.facts.take_changed();
-    let state_machines: Vec<StateMachineInstanceId> = api.context.state_machines.take_changed();
-    let definitions: &StateMachineDefinitions = api.context.state_machine_definitions;
+    let state_machines: Vec<StateMachineInstanceId> = api.context.logic.state_machines.take_changed();
+    let definitions: &StateMachineDefinitions = api.context.logic.state_machine_definitions;
     let facts = facts
       .into_iter()
       .map(|fact| WorldChange::new(WorldRead::Fact(fact.get_number())));
@@ -71,7 +71,7 @@ impl LogicTick {
       changes: facts.chain(states).chain(items).chain(lives).chain(volumes).collect(),
       events: events.to_vec(),
       state_machines,
-      redefined: api.context.state_machines.take_redefined(),
+      redefined: api.context.logic.state_machines.take_redefined(),
       due: Vec::new(),
     }
   }

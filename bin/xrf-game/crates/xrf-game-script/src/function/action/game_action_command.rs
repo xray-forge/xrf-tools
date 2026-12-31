@@ -81,8 +81,10 @@ impl GameActionCommand {
   }
 
   fn find_object(api: &GameObjectApi<'_>, object: u64) -> Result<ObjectId, GameActionError> {
-    ObjectId::of_raw(object)
-      .filter(|id| api.context.objects.get_records().contains(*id))
+    api
+      .context
+      .objects
+      .find_by_raw(object)
       .ok_or(GameActionError::ObjectNotFound { object })
   }
 }

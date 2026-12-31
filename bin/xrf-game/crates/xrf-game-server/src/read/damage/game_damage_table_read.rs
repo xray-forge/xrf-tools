@@ -52,7 +52,14 @@ impl GameDamageTableRead {
 
     let bone: Option<String> = self
       .bone
-      .map(|bone| state.find_bone(target, &bone).map(String::from))
+      .map(|bone| {
+        state
+          .world
+          .stores
+          .bodies
+          .find_bone_name(target, &bone)
+          .map(String::from)
+      })
       .transpose()
       .map_err(|error| error.to_string())?;
 

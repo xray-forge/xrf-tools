@@ -5,29 +5,26 @@ use std::sync::Arc;
 
 use xrf_game_ballistics::Projectile;
 use xrf_game_inventory::{InventoryCommand, InventoryRefusal};
-use xrf_game_loop::LoopState;
+use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_movement::{MovementCamera, MovementMode, WalkMode, WalkStance};
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRecord, ObjectSwitching};
+use xrf_game_script::{GameActionError, SpawnError};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
 use crate::fixtures::fixture_states::{
-  patrol_state, player_control, player_id, static_data_mut, walking_state, world_command,
+  explode, patrol_state, player_control, player_id, run_action, set_fact, static_data_mut, walker_id, walking_state,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_error::GameError;
-use crate::state::game_explode_command::GameExplodeCommand;
 use crate::state::game_pose::GamePose;
 use crate::state::game_projectile::GameProjectile;
 use crate::state::game_projectile_stage::GameProjectileStage;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
-use crate::state::game_throw_command::GameThrowCommand;
-use crate::state::game_throw_error::GameThrowError;
-use crate::state::game_world_command::GameWorldCommand;
 
 /// Within the mesh.
 const PLAYER: Vec3 = Vec3::new(0.0, 0.0, 30.0);
@@ -61,6 +58,7 @@ fn throwing_state() -> GameState {
   data.items = Arc::clone(&definitions.items);
   data.explosions = Arc::clone(&definitions.explosions);
   data.projectiles = Arc::clone(&definitions.projectiles);
+  data.facts = Arc::clone(&definitions.facts);
   state
     .world
     .objects
@@ -70,10 +68,60 @@ fn throwing_state() -> GameState {
 }
 
 fn throw(entity: &str, speed: f32) -> GameCommand {
-  world_command(GameWorldCommand::Throw(GameThrowCommand {
-    entity: EntityName::new(entity),
-    speed,
-  }))
+  run_action("throw", None, &[("projectile", entity), ("speed", &speed.to_string())])
+}
+
+#[test]
+fn an_explosion_is_dealt_by_the_attacker_it_names_or_else_by_the_player() {
+  let mut state: GameState = throwing_state();
+  let explosion = [("explosive", "gas"), ("position", "0, 0, 20")];
+  let attacker: String = walker_id().to_string();
+  let named: Vec<(&str, &str)> = [explosion.as_slice(), &[("attacker", &attacker)]].concat();
+
+  assert_eq!(state.apply(run_action("explode", None, &named)), LoopOutcome::Taken);
+  assert_eq!(state.apply(run_action("explode", None, &explosion)), LoopOutcome::Taken);
+
+  let owners: Vec<ObjectId> = state.world.stores.explosions.iter().map(|it| it.owner).collect();
+
+  assert_eq!(owners, [walker_id(), player_id()]);
+}
+
+#[test]
+fn a_grenade_a_rule_throws_burns_its_fuse_from_the_next_tick() {
+  let find_thrown = |command: GameCommand| -> u64 {
+    let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+      let mut state: GameState = throwing_state();
+      let definitions: GameDefinitions = read_definitions(
+        "[entity.grenade]\nprojectile = grenade\n[projectile.grenade]\nradius = 0.05\nfuse.time = 1\n[fact.alarm]\n\
+         [rule.trap]\nif = alarm\ndo.1 = { action = throw, projectile = grenade }\n",
+      );
+      let data = static_data_mut(&mut state);
+
+      data.facts = definitions.facts;
+      data.events = definitions.events;
+      data.world_rules = definitions.rules;
+
+      state
+    });
+
+    stepper.step([command]);
+
+    let id: ObjectId = thrown(&stepper)[0];
+
+    stepper
+      .get_state()
+      .world
+      .stores
+      .projectiles
+      .get(id)
+      .expect("in flight")
+      .thrown
+  };
+
+  assert_eq!(
+    find_thrown(set_fact("alarm", None)),
+    find_thrown(throw("grenade", 5.0)) + 1
+  );
 }
 
 fn thrown(stepper: &SyncTestStepper) -> Vec<ObjectId> {
@@ -149,12 +197,7 @@ fn a_thrown_grenade_is_an_object_of_the_level_that_flies_from_the_eye_and_explod
 
 #[test]
 fn a_strong_blast_sets_off_a_grenade_and_a_weak_one_does_not() {
-  let blast = |entity: &str| {
-    world_command(GameWorldCommand::Explode(GameExplodeCommand {
-      entity: EntityName::new(entity),
-      position: PLAYER + Vec3::new(0.0, 1.0, 3.0),
-    }))
-  };
+  let blast = |entity: &str| explode(entity, PLAYER + Vec3::new(0.0, 1.0, 3.0));
   let mut stepper: SyncTestStepper = SyncTestStepper::new(throwing_state);
 
   stepper.step([]);
@@ -197,16 +240,15 @@ fn a_projectile_is_not_taken_and_what_is_none_is_not_thrown() {
   );
   assert_eq!(
     stepper.step_refused(throw("gas", 5.0)),
-    GameError::Throw(GameThrowError::NoProjectile {
+    GameError::Action(GameActionError::Spawn(SpawnError::NotProjectile {
       entity: EntityName::new("gas")
-    })
+    }))
   );
-  assert_eq!(
-    stepper.step_refused(throw("grenade", -1.0)),
-    GameError::Throw(GameThrowError::BadSpeed { speed: -1.0 })
-  );
-  assert_eq!(
-    stepper.step_refused(throw("grenade", 1e9)),
-    GameError::Throw(GameThrowError::BadSpeed { speed: 1e9 })
-  );
+
+  for speed in [-1.0, 1e9] {
+    assert!(matches!(
+      stepper.step_refused(throw("grenade", speed)),
+      GameError::Action(GameActionError::Parameters(_))
+    ));
+  }
 }

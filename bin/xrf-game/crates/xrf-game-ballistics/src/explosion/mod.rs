@@ -6,6 +6,7 @@ pub(crate) mod explosion_blast;
 pub(crate) mod explosion_context;
 pub(crate) mod explosion_definition;
 pub(crate) mod explosion_definitions;
+pub(crate) mod explosion_error;
 pub(crate) mod explosion_fragments;
 pub(crate) mod explosion_kind;
 pub(crate) mod explosion_light;

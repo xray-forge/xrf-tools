@@ -1,7 +1,16 @@
+pub(crate) mod creature_spawner;
 pub(crate) mod game_object_api;
 pub(crate) mod game_object_api_alife;
+pub(crate) mod game_object_api_definitions;
 pub(crate) mod game_object_api_requests;
 pub(crate) mod game_object_api_run;
 pub(crate) mod game_object_api_script;
 pub(crate) mod game_query_context;
+pub(crate) mod projectile_spawner;
+pub(crate) mod script_combat_context;
 pub(crate) mod script_context;
+pub(crate) mod script_effect_context;
+pub(crate) mod script_logic_context;
+pub(crate) mod script_movement_context;
+pub(crate) mod script_navigation_context;
+pub(crate) mod spawn_error;

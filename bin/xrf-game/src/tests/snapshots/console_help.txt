@@ -1,21 +1,32 @@
 > help
 help [name] - lists the commands. With the name of a command or variable, describes it
-action - lists its commands: add_fact, emit_event, give_loadout, knock_down, launch, set_fact, set_health, stagger, start_state_machine
+action - lists its commands: add_fact, apply_effect, attack, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, knock_down, launch, remove_effect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
   action add_fact <fact> [amount] - adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end
+  action apply_effect <object> <effect> - puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking
+  action attack <object> <target> - orders an online creature to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
+  action clear_effects <object> - takes every effect off a living creature online, whatever put them on
   action emit_event <event> [<name>=<value>...] - emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
+  action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts
+  action explode <explosive> <x> <y> <z> [attacker] - sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets
+  action give_item <object> <item> - creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full
   action give_loadout <object> <loadout> [on|off] - gives a creature the items of a loadout at once
+  action hit <object> <damage_type> [power] [bone] [armor_piercing] [attacker] - hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill
   action knock_down <object> <x> <y> <z> [space] - knocks an online creature down: it falls limp, thrown with a velocity
   action launch <object> <x> <y> <z> [space] - launches an online creature off the ground, as a jump or a blast does
+  action remove_effect <object> <effect> - takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing
+  action set_attribute <object> <attribute> <value> - sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
   action set_fact <fact> [value] - sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing
   action set_health <object> <health> - sets the health of a creature at once. A creature left with none dies in the next health step
+  action spawn <creature> [<x> <y> <z>] - creates a monster or stalker online at full health at once. A stalker gets a character and its supplies
   action stagger <object> - makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not
-  action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for the `entity` if it runs for a subject. A state machine that runs already is left as it is, and a finished one starts again
+  action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again
+  action stop_attack <object> - ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is
+  action stop_patrol <object> - ends the patrol walk of a creature or a squad where it stands
+  action throw <projectile> [speed] - throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does
+  action walk_patrol <object> <patrol> [route] - walks an online creature along a patrol from its nearest point. A squad follows its first member in a file
 alife - shows the state of A-Life: its online objects and squads, its switch distances and its last update
   alife events [count] - lists A-Life's events, newest first, each with its tick and the id of its object: 50 by default and at most 200, of the last 5000 kept
   alife status - shows the state of A-Life: its online objects and squads, its switch distances and its last update
-attack <creature> [target|off] - makes a creature aim from its eye at the target's chest and pull the trigger of the firearm in its hands every half second. With no firearm there, it first takes the most expensive one it has. The target is the player by default, and off stops the attack
-attributes - lists its commands: set
-  attributes set <attribute> <value> [creature] - sets the stored value of a creature's attribute, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
 bind <action> [key|none] [second] - binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the action
 camera - lists its commands: free, goto, pose
   camera free [on|off] - switches between a free camera, which leaves the actor in place, and the actor's view
@@ -26,27 +37,21 @@ damage - lists its commands: events, table
   damage events [count] [creature] - lists the hits that creatures took, newest first, each with its attacker, the power after every stage that changed it, and what it did: 50 by default and at most 200, of the last 1000 kept
   damage table [creature] [bone] [power] [armor_piercing] - shows what one hit of each damage type would do to a creature now, the player by default: the power after every protection that changes it, the harm, and how many such hits kill. Leaves out scripts, wear, bleeding, the last chance and the chance in a wound's size. Hits nobody
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours. With a kind, starts or stops drawing it; switches by default
-effects - lists its commands: apply, clear, events, remove, status
-  effects apply <effect> [creature] - puts an effect on a creature, as an item that names the effect does, by the effect's own stacking
-  effects clear [creature] - takes every effect off a creature, whatever put them on
+effects - lists its commands: events, status
   effects events [count] [creature] - lists the effects put on creatures, replaced, run out and removed, newest first, each with its tick, creature and cause: 50 by default and at most 200, of the last 1000 kept
-  effects remove <effect> [creature] - takes an effect off a creature with all its stacks, whatever put it on. An effect that is not on changes nothing
   effects status - counts the effects on creatures now, and the creatures under each
-explode <entity> <x> <y> <z> - sets off the explosion of an entity at a place, as if the player caused it. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets
 export_configs <file> - writes every value the game read from the tree's configs and definitions to a text file, one on each line, sorted. Compare the files of two builds to see what a change to a reader affects
 facts - lists its commands: list, test
   facts list [text] - lists the world's facts that this game has set, or, with a text, every fact whose name contains it: at most 50, by name
   facts test <condition> - shows whether a condition holds now, with the value each part of it reads: facts, functions such as item_count(actor, medkit) >= 2, and chance(0.3), joined by and, or, not and brackets
 find <text> [count] - finds objects by id, or by part of their name, entity or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200
 freeze <seconds> - stops the main thread for the seconds, at most 120, to check the freeze report, which a run saves once a thread stands still for 30 s. The window does not answer meanwhile
-hit <creature> <damage_type> [power] [bone] [armor_piercing] [attacker] - hits a creature without a weapon. The hit passes its armour, immunities, difficulty and scripts as any other does, and may wound, wear and kill. `damage events` then tells what became of it, and `damage table` what would without landing it
 hooks - lists every registered hook point by name, with its kind (event, guard, modifier) and whether it was replaced
 hud [part] [on|off] - lists the parts of the HUD and whether each is shown. With a part, shows or hides it; with on or off alone, every part
 inspect <object> - opens the inspector panel on an object of the running game, and names the object
 inventory [owner] - lists the items of an owner, the player by default, or what is in an item, as a bag: the id, entity, place and weight of each, and the carried weight against the limit
   inventory drop <item> [owner] - drops a held item, which falls to the ground: the player's half a metre ahead, a creature's at its feet. A quest item is refused
   inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
-  inventory give <entity> [owner] - creates an item in an owner's inventory, placed as a taken item is. An ammo box is full
   inventory move <item> <slot|pack> [owner] - moves a held item to a slot or the pack, as dragging it in the inventory does. The slot takes the items that fit it while it has a place left. In a full slot of one place, the item there goes to the pack
   inventory put <holder> <item> [owner] - moves an item that a living owner carries into an open inventory box, the pack of a dead stalker, or an item that holds others, as a bag: there into the first of its slots that takes it, else loose. A quest item goes only into what its owner carries, and a box may accept no items
   inventory quick_slot <1-4> <entity|none> [owner] - assigns an eatable item to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its entity when no such item is left
@@ -59,8 +64,7 @@ inventory [owner] - lists the items of an owner, the player by default, or what 
 load [name] - loads a save by name, or the last one written, as X-Ray's load_last_save. A running game on the save's level is replaced in place; otherwise it opens as a new session
 log - lists its commands: level
   log level [target] [error|warn|info|debug|trace|off|default] - shows or sets the log level, which starts from RUST_LOG. A level alone applies to every target; with a target prefix, only to that target. The level default restores the startup rule. It controls what the log file and the drawer receive, while the drawer's own filter (Control and L) only hides records
-logic - lists its commands: enter_state, events, rule, rules, state_machine, state_machines, stats, trace
-  logic enter_state <state_machine> [state] [subject] - puts a state machine in a state on the next tick, whatever state it is in, and runs the actions of entering it. Starts one that has not started. Saves keep it
+logic - lists its commands: events, rule, rules, state_machine, state_machines, stats, trace
   logic events [text] - lists the events that rules and state machines can wait for, at most 50: the roles of each, whether the game or an action emits it, and whether anything waits for it
   logic rule <name> - shows a rule: what wakes it, the parts of its condition that do not hold now, its actions, how often it was triggered and fired, and why the latest event did not fire it
   logic rules [text] - lists the world's rules by name, at most 50: what wakes each, its condition, whether it runs once and has, and its latest firing
@@ -75,9 +79,8 @@ music - shows the current music track and its position, or the wait for the next
   music set <track>|auto - repeats one of the level's tracks, or returns to the level's schedule with auto
 noclip - switches between walking and flying through everything
 panel [name] [on|off] - lists the developer panels. With a name, opens or closes that panel; switches by default
-patrol - lists its commands: list, walk
+patrol - lists its commands: list
   patrol list [count] - lists the patrols of the actor's level and their points, nearest first: 50 by default and at most 200
-  patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands
 pause [on|off] - pauses the game's ticks or resumes them; switches by default, as Escape and Pause do. Drawing goes on while paused, and a running step stops where it is
 preload <level> - loads another level of the game graph while the game goes on, and keeps it beside the current one. It replaces the level preloaded before
 quit - quits the game
@@ -90,13 +93,11 @@ screenshot [clean|tools] - saves a screenshot to the screenshots directory. By d
 settings - lists its commands: list, save
   settings list [part] - lists the variables, or only those whose name contains the part
   settings save - saves the settings changed in this run to the settings file
-spawn <entity> - creates a monster or stalker of the entity, online and at full health, 4 m ahead of the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it
 start [seed] [game=<game>] [actor=<actor>] [loadout=<loadout>] [difficulties=<difficulty>:<preset>...] [facts=<fact>[:<value>]...] - starts a new game, on the level its actor is placed on. It stops any running game. Whatever is left out comes from the new game's definition, else it is a seed from the clock, each difficulty at its default preset and the actor placed
 state_check - copies the world as a save does, writes each part and reads it back strictly. Shows the cost of the copy, the size and costs of each part, and whether it came back the same
 status - shows the state of the game: its tick and day, its camera and its objects
 step [ticks] - runs the game for a number of ticks at its normal rate, one by default, then pauses it
 stop - stops the running or loading game and frees it and its level
-throw <entity> [speed] - throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does
 time [hh:mm] - shows the time of day, or moves the game forward to the next hh:mm, never back
   time factor [factor] - shows or sets the number of game seconds in a real second, as X-Ray's al_time_factor
 timings - lists its commands: frame, main, tick
@@ -130,26 +131,61 @@ window_input [on|off] - shows or sets whether the window's keyboard and mouse co
 help [name] - lists the commands. With the name of a command or variable, describes it
 
 > help action
-action - lists its commands: add_fact, emit_event, give_loadout, knock_down, launch, set_fact, set_health, stagger, start_state_machine
+action - lists its commands: add_fact, apply_effect, attack, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, knock_down, launch, remove_effect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
   action add_fact <fact> [amount] - adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end
+  action apply_effect <object> <effect> - puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking
+  action attack <object> <target> - orders an online creature to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
+  action clear_effects <object> - takes every effect off a living creature online, whatever put them on
   action emit_event <event> [<name>=<value>...] - emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
+  action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts
+  action explode <explosive> <x> <y> <z> [attacker] - sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets
+  action give_item <object> <item> - creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full
   action give_loadout <object> <loadout> [on|off] - gives a creature the items of a loadout at once
+  action hit <object> <damage_type> [power] [bone] [armor_piercing] [attacker] - hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill
   action knock_down <object> <x> <y> <z> [space] - knocks an online creature down: it falls limp, thrown with a velocity
   action launch <object> <x> <y> <z> [space] - launches an online creature off the ground, as a jump or a blast does
+  action remove_effect <object> <effect> - takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing
+  action set_attribute <object> <attribute> <value> - sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
   action set_fact <fact> [value] - sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing
   action set_health <object> <health> - sets the health of a creature at once. A creature left with none dies in the next health step
+  action spawn <creature> [<x> <y> <z>] - creates a monster or stalker online at full health at once. A stalker gets a character and its supplies
   action stagger <object> - makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not
-  action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for the `entity` if it runs for a subject. A state machine that runs already is left as it is, and a finished one starts again
+  action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again
+  action stop_attack <object> - ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is
+  action stop_patrol <object> - ends the patrol walk of a creature or a squad where it stands
+  action throw <projectile> [speed] - throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does
+  action walk_patrol <object> <patrol> [route] - walks an online creature along a patrol from its nearest point. A squad follows its first member in a file
 
 > help action add_fact
 action add_fact <fact> [amount] - adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end
 
+> help action apply_effect
+action apply_effect <object> <effect> - puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking
+
+> help action attack
+action attack <object> <target> - orders an online creature to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
+
+> help action clear_effects
+action clear_effects <object> - takes every effect off a living creature online, whatever put them on
+
 > help action emit_event
 action emit_event <event> [<name>=<value>...] - emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
+
+> help action enter_state
+action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts
+
+> help action explode
+action explode <explosive> <x> <y> <z> [attacker] - sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets
+
+> help action give_item
+action give_item <object> <item> - creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full
 
 > help action give_loadout
 action give_loadout <object> <loadout> [on|off] - gives a creature the items of a loadout at once
 is_replacing: on, off
+
+> help action hit
+action hit <object> <damage_type> [power] [bone] [armor_piercing] [attacker] - hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill
 
 > help action knock_down
 action knock_down <object> <x> <y> <z> [space] - knocks an online creature down: it falls limp, thrown with a velocity
@@ -159,17 +195,39 @@ space: world, local
 action launch <object> <x> <y> <z> [space] - launches an online creature off the ground, as a jump or a blast does
 space: world, local
 
+> help action remove_effect
+action remove_effect <object> <effect> - takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing
+
+> help action set_attribute
+action set_attribute <object> <attribute> <value> - sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
+
 > help action set_fact
 action set_fact <fact> [value] - sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing
 
 > help action set_health
 action set_health <object> <health> - sets the health of a creature at once. A creature left with none dies in the next health step
 
+> help action spawn
+action spawn <creature> [<x> <y> <z>] - creates a monster or stalker online at full health at once. A stalker gets a character and its supplies
+
 > help action stagger
 action stagger <object> - makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not
 
 > help action start_state_machine
-action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for the `entity` if it runs for a subject. A state machine that runs already is left as it is, and a finished one starts again
+action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again
+
+> help action stop_attack
+action stop_attack <object> - ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is
+
+> help action stop_patrol
+action stop_patrol <object> - ends the patrol walk of a creature or a squad where it stands
+
+> help action throw
+action throw <projectile> [speed] - throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does
+
+> help action walk_patrol
+action walk_patrol <object> <patrol> [route] - walks an online creature along a patrol from its nearest point. A squad follows its first member in a file
+route: stop, continue
 
 > help alife
 alife - shows the state of A-Life: its online objects and squads, its switch distances and its last update
@@ -181,16 +239,6 @@ alife events [count] - lists A-Life's events, newest first, each with its tick a
 
 > help alife status
 alife status - shows the state of A-Life: its online objects and squads, its switch distances and its last update
-
-> help attack
-attack <creature> [target|off] - makes a creature aim from its eye at the target's chest and pull the trigger of the firearm in its hands every half second. With no firearm there, it first takes the most expensive one it has. The target is the player by default, and off stops the attack
-
-> help attributes
-attributes - lists its commands: set
-  attributes set <attribute> <value> [creature] - sets the stored value of a creature's attribute, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
-
-> help attributes set
-attributes set <attribute> <value> [creature] - sets the stored value of a creature's attribute, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
 
 > help bind
 bind <action> [key|none] [second] - binds an action to a key instead of the tree's. The key has its SDL or X-Ray name, and none restores the tree's key. With second, binds the action's second key. Without a key, shows both keys of the action
@@ -233,30 +281,15 @@ kind: squads, smarts, switch, graph, volumes, ladders, paths, falls, projectiles
 switch: on, off
 
 > help effects
-effects - lists its commands: apply, clear, events, remove, status
-  effects apply <effect> [creature] - puts an effect on a creature, as an item that names the effect does, by the effect's own stacking
-  effects clear [creature] - takes every effect off a creature, whatever put them on
+effects - lists its commands: events, status
   effects events [count] [creature] - lists the effects put on creatures, replaced, run out and removed, newest first, each with its tick, creature and cause: 50 by default and at most 200, of the last 1000 kept
-  effects remove <effect> [creature] - takes an effect off a creature with all its stacks, whatever put it on. An effect that is not on changes nothing
   effects status - counts the effects on creatures now, and the creatures under each
-
-> help effects apply
-effects apply <effect> [creature] - puts an effect on a creature, as an item that names the effect does, by the effect's own stacking
-
-> help effects clear
-effects clear [creature] - takes every effect off a creature, whatever put them on
 
 > help effects events
 effects events [count] [creature] - lists the effects put on creatures, replaced, run out and removed, newest first, each with its tick, creature and cause: 50 by default and at most 200, of the last 1000 kept
 
-> help effects remove
-effects remove <effect> [creature] - takes an effect off a creature with all its stacks, whatever put it on. An effect that is not on changes nothing
-
 > help effects status
 effects status - counts the effects on creatures now, and the creatures under each
-
-> help explode
-explode <entity> <x> <y> <z> - sets off the explosion of an entity at a place, as if the player caused it. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets
 
 > help export_configs
 export_configs <file> - writes every value the game read from the tree's configs and definitions to a text file, one on each line, sorted. Compare the files of two builds to see what a change to a reader affects
@@ -278,9 +311,6 @@ find <text> [count] - finds objects by id, or by part of their name, entity or s
 > help freeze
 freeze <seconds> - stops the main thread for the seconds, at most 120, to check the freeze report, which a run saves once a thread stands still for 30 s. The window does not answer meanwhile
 
-> help hit
-hit <creature> <damage_type> [power] [bone] [armor_piercing] [attacker] - hits a creature without a weapon. The hit passes its armour, immunities, difficulty and scripts as any other does, and may wound, wear and kill. `damage events` then tells what became of it, and `damage table` what would without landing it
-
 > help hooks
 hooks - lists every registered hook point by name, with its kind (event, guard, modifier) and whether it was replaced
 
@@ -296,7 +326,6 @@ inspect <object> - opens the inspector panel on an object of the running game, a
 inventory [owner] - lists the items of an owner, the player by default, or what is in an item, as a bag: the id, entity, place and weight of each, and the carried weight against the limit
   inventory drop <item> [owner] - drops a held item, which falls to the ground: the player's half a metre ahead, a creature's at its feet. A quest item is refused
   inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
-  inventory give <entity> [owner] - creates an item in an owner's inventory, placed as a taken item is. An ammo box is full
   inventory move <item> <slot|pack> [owner] - moves a held item to a slot or the pack, as dragging it in the inventory does. The slot takes the items that fit it while it has a place left. In a full slot of one place, the item there goes to the pack
   inventory put <holder> <item> [owner] - moves an item that a living owner carries into an open inventory box, the pack of a dead stalker, or an item that holds others, as a bag: there into the first of its slots that takes it, else loose. A quest item goes only into what its owner carries, and a box may accept no items
   inventory quick_slot <1-4> <entity|none> [owner] - assigns an eatable item to a quick slot, as dropping an item on it in the inventory does, or empties the slot with none. The slot keeps its entity when no such item is left
@@ -312,9 +341,6 @@ inventory drop <item> [owner] - drops a held item, which falls to the ground: th
 
 > help inventory drop_active
 inventory drop_active [owner] - drops the item in hand, as `inventory drop` does. Refused with nothing in hand, for a quest item, and for a slot that always keeps its item
-
-> help inventory give
-inventory give <entity> [owner] - creates an item in an owner's inventory, placed as a taken item is. An ammo box is full
 
 > help inventory move
 inventory move <item> <slot|pack> [owner] - moves a held item to a slot or the pack, as dragging it in the inventory does. The slot takes the items that fit it while it has a place left. In a full slot of one place, the item there goes to the pack
@@ -355,8 +381,7 @@ log level [target] [error|warn|info|debug|trace|off|default] - shows or sets the
 level: error, warn, info, debug, trace, off, default
 
 > help logic
-logic - lists its commands: enter_state, events, rule, rules, state_machine, state_machines, stats, trace
-  logic enter_state <state_machine> [state] [subject] - puts a state machine in a state on the next tick, whatever state it is in, and runs the actions of entering it. Starts one that has not started. Saves keep it
+logic - lists its commands: events, rule, rules, state_machine, state_machines, stats, trace
   logic events [text] - lists the events that rules and state machines can wait for, at most 50: the roles of each, whether the game or an action emits it, and whether anything waits for it
   logic rule <name> - shows a rule: what wakes it, the parts of its condition that do not hold now, its actions, how often it was triggered and fired, and why the latest event did not fire it
   logic rules [text] - lists the world's rules by name, at most 50: what wakes each, its condition, whether it runs once and has, and its latest firing
@@ -364,9 +389,6 @@ logic - lists its commands: enter_state, events, rule, rules, state_machine, sta
   logic state_machines [text] - lists the world's state machines, such as quests, at most 50: the state each is in and for how long, those running first. One that runs for a subject has a line for each
   logic stats [text] - shows how often the world's rules and the transitions of its state machines were triggered, evaluated and fired since the game's start or load: all together, then the 20 evaluated most
   logic trace [text] - shows the latest 20 firings of the world's rules and the states its state machines entered, newest first: what woke each, what its condition read, and whether each action was done
-
-> help logic enter_state
-logic enter_state <state_machine> [state] [subject] - puts a state machine in a state on the next tick, whatever state it is in, and runs the actions of entering it. Starts one that has not started. Saves keep it
 
 > help logic events
 logic events [text] - lists the events that rules and state machines can wait for, at most 50: the roles of each, whether the game or an action emits it, and whether anything waits for it
@@ -416,16 +438,11 @@ name: about, alife, audio, cache, falls, graphics, inspector, items, paths, stat
 switch: on, off
 
 > help patrol
-patrol - lists its commands: list, walk
+patrol - lists its commands: list
   patrol list [count] - lists the patrols of the actor's level and their points, nearest first: 50 by default and at most 200
-  patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands
 
 > help patrol list
 patrol list [count] - lists the patrols of the actor's level and their points, nearest first: 50 by default and at most 200
-
-> help patrol walk
-patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a patrol, from the nearest point. At a dead end it turns back (continue, the default) or stops. A squad follows its first member in a file. Without a patrol, stops the creature's walk where it stands
-route: stop, continue
 
 > help pause
 pause [on|off] - pauses the game's ticks or resumes them; switches by default, as Escape and Pause do. Drawing goes on while paused, and a running step stops where it is
@@ -470,9 +487,6 @@ settings list [part] - lists the variables, or only those whose name contains th
 > help settings save
 settings save - saves the settings changed in this run to the settings file
 
-> help spawn
-spawn <entity> - creates a monster or stalker of the entity, online and at full health, 4 m ahead of the player. A stalker gets a specific character and its supplies. The command is recorded, so a replay refuses it
-
 > help start
 start [seed] [game=<game>] [actor=<actor>] [loadout=<loadout>] [difficulties=<difficulty>:<preset>...] [facts=<fact>[:<value>]...] - starts a new game, on the level its actor is placed on. It stops any running game. Whatever is left out comes from the new game's definition, else it is a seed from the clock, each difficulty at its default preset and the actor placed
 
@@ -487,9 +501,6 @@ step [ticks] - runs the game for a number of ticks at its normal rate, one by de
 
 > help stop
 stop - stops the running or loading game and frees it and its level
-
-> help throw
-throw <entity> [speed] - throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does
 
 > help time
 time [hh:mm] - shows the time of day, or moves the game forward to the next hh:mm, never back

@@ -1,22 +1,21 @@
-use xrf_game_attributes::{AttributeId, CreatureAttributes};
+use xrf_game_attributes::{AttributeError, AttributeId, CreatureAttributes};
 use xrf_game_effects::{
   EffectApplication, EffectDefinitions, EffectEvent, EffectEventKind, EffectId, EffectSource, EffectTime, Effects,
   EffectsContext,
 };
 use xrf_game_loop::{LoopModelRead, LoopOutcome, LoopState, LoopStepper, LoopTime};
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
+use xrf_game_script::{CreatureError, GameActionError};
 
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{
-  NEXT_LEVEL, STEP, give_travel_graph, next_level, patrol_state, player_id, state, static_data_mut, time_of_day_ms,
-  walker_id, world_command,
+  NEXT_LEVEL, STEP, give_travel_graph, next_level, patrol_state, player_id, run_action, state, static_data_mut,
+  time_of_day_ms, walker_id, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::condition::game_condition_model_read::GameConditionModelRead;
-use crate::state::game_attribute_command::GameAttributeCommand;
+use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_command::GameCommand;
-use crate::state::game_effect_command::GameEffectCommand;
-use crate::state::game_effect_error::GameEffectError;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
 use crate::state::game_saved::GameSaved;
@@ -82,8 +81,12 @@ fn put_on(game: &mut GameState, target: ObjectId, names: &[&str]) {
 fn affected_state(names: &[&str]) -> GameState {
   let mut game: GameState = state();
 
-  static_data_mut(&mut game).effects = read_effects(EFFECTS);
-  static_data_mut(&mut game).metabolism.satiety_rate = 0.0;
+  let definitions: GameDefinitions = read_definitions(EFFECTS);
+  let data = static_data_mut(&mut game);
+
+  data.facts = definitions.facts;
+  data.effects = definitions.effects;
+  data.metabolism.satiety_rate = 0.0;
   game
     .world
     .objects
@@ -238,44 +241,37 @@ fn a_save_read_with_changed_effects_sums_their_modifiers_again() {
 }
 
 fn apply_command(effect: &str) -> GameCommand {
-  world_command(GameWorldCommand::ChangeEffects(GameEffectCommand::Apply {
-    creature: player_id().get_raw(),
-    effect: String::from(effect),
-  }))
+  run_action("apply_effect", Some(player_id()), &[("effect", effect)])
 }
 
-fn attribute_command(attribute: &str, value: f32) -> GameCommand {
-  world_command(GameWorldCommand::SetAttribute(GameAttributeCommand {
-    creature: player_id().get_raw(),
-    attribute: String::from(attribute),
-    value,
-  }))
+fn remove_command(effect: &str) -> GameCommand {
+  run_action("remove_effect", Some(player_id()), &[("effect", effect)])
+}
+
+fn attribute_command(attribute: &str, value: &str) -> GameCommand {
+  run_action(
+    "set_attribute",
+    Some(player_id()),
+    &[("attribute", attribute), ("value", value)],
+  )
 }
 
 #[test]
 fn commands_put_effects_on_and_take_them_off_in_the_tick_that_takes_them() {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| affected_state(&[]));
-  let creature: u64 = player_id().get_raw();
 
   // The first tick ever, whose length the effect's end needs.
   stepper.step([apply_command("play"), apply_command("lasting")]);
 
   assert_eq!(list_remaining(stepper.get_state()), [Some(2), None]);
 
-  stepper.step([world_command(GameWorldCommand::ChangeEffects(
-    GameEffectCommand::Remove {
-      creature,
-      effect: String::from("play"),
-    },
-  ))]);
+  stepper.step([remove_command("play")]);
 
   assert_eq!(list_remaining(stepper.get_state()), [None]);
 
   stepper.step([
     apply_command("game_day"),
-    world_command(GameWorldCommand::ChangeEffects(GameEffectCommand::RemoveAll {
-      creature,
-    })),
+    run_action("clear_effects", Some(player_id()), &[]),
   ]);
 
   assert_eq!(list_remaining(stepper.get_state()), []);
@@ -286,12 +282,8 @@ fn commands_put_effects_on_and_take_them_off_in_the_tick_that_takes_them() {
 fn a_load_keeps_the_requests_that_no_step_has_answered() {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
     let mut game: GameState = affected_state(&["game_day"]);
-    let remove = GameWorldCommand::ChangeEffects(GameEffectCommand::Remove {
-      creature: player_id().get_raw(),
-      effect: String::from("game_day"),
-    });
 
-    for command in [world_command(remove), apply_command("play")] {
+    for command in [remove_command("game_day"), apply_command("play")] {
       assert!(matches!(game.apply(command), LoopOutcome::Taken));
     }
 
@@ -322,7 +314,7 @@ fn a_command_sets_a_stored_attribute_within_its_range() {
       .and_then(|row: &CreatureAttributes| row.get_base(attribute, &game.static_data.attributes))
   };
 
-  stepper.step([attribute_command("satiety", 0.25), attribute_command("alcohol", 7.0)]);
+  stepper.step([attribute_command("satiety", "0.25"), attribute_command("alcohol", "7")]);
 
   assert_eq!(get(&stepper, AttributeId::SATIETY), Some(0.25));
   // The player sobers a little in the same tick.
@@ -333,42 +325,36 @@ fn a_command_sets_a_stored_attribute_within_its_range() {
 fn refuses_effects_and_attributes_it_does_not_know_and_creatures_that_cannot_have_them() {
   let mut game: GameState = affected_state(&[]);
   let mut refuse = |command: GameCommand| match game.apply(command) {
-    LoopOutcome::Refused(GameError::Effect(error)) => error,
+    LoopOutcome::Refused(GameError::Action(error)) => error,
     outcome => panic!("{outcome:?}"),
   };
 
-  assert!(matches!(
-    refuse(apply_command("lastin")),
-    GameEffectError::UnknownEffect { reason } if reason.contains("'lasting'")
-  ));
-  assert!(matches!(
-    refuse(attribute_command("satiet", 1.0)),
-    GameEffectError::UnknownAttribute { reason } if reason.contains("'satiety'")
-  ));
+  assert!(refuse(apply_command("lastin")).to_string().contains("'lasting'"));
+  assert!(
+    refuse(attribute_command("satiet", "1"))
+      .to_string()
+      .contains("'satiety'")
+  );
   assert_eq!(
-    refuse(attribute_command("carry_weight", 1.0)),
-    GameEffectError::NotStored {
+    refuse(attribute_command("carry_weight", "1")),
+    GameActionError::Attribute(AttributeError::NotStored {
       attribute: String::from("carry_weight")
-    }
+    })
   );
   assert!(matches!(
-    refuse(attribute_command("satiety", f32::NAN)),
-    GameEffectError::NotFinite { .. }
+    refuse(attribute_command("satiety", "NaN")),
+    GameActionError::Parameters(_)
   ));
-  assert_eq!(
-    refuse(world_command(GameWorldCommand::ChangeEffects(
-      GameEffectCommand::RemoveAll { creature: 9_999 }
-    ))),
-    GameEffectError::NoCreature { creature: 9_999 }
-  );
 
   game
     .world
     .objects
     .set_creature(player_id(), ObjectCreature { health: 0.0 });
 
-  assert!(matches!(
+  assert_eq!(
     game.apply(apply_command("play")),
-    LoopOutcome::Refused(GameError::Effect(GameEffectError::NoCreature { .. }))
-  ));
+    LoopOutcome::Refused(GameError::Action(GameActionError::Creature(CreatureError::Dead {
+      object: player_id().get_raw()
+    })))
+  );
 }

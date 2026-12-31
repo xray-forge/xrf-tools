@@ -15,7 +15,7 @@ pub enum EffectSource {
     #[state(required)]
     entity: EntityName,
   },
-  /// Command given to the game, as from its console.
+  /// Action that a rule, a script or a command ran.
   #[state(tag = 1)]
-  Command,
+  Action,
 }
