@@ -1,6 +1,6 @@
 use serde::Serialize;
 use xrf_game_alife::AlifePart;
-use xrf_game_ballistics::ExplosionKind;
+use xrf_game_ballistics::{ExplosionKind, ProjectileKind};
 use xrf_game_contract::{EntityKind, ItemKind};
 use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_health::ArmorKind;
@@ -24,6 +24,8 @@ pub struct EntityDefinition {
   pub weapon_attachment: Option<DefinitionReference<WeaponAttachmentKind>>,
   /// How it explodes; without it, it does not.
   pub explosion: Option<DefinitionReference<ExplosionKind>>,
+  /// How it flies when thrown or launched; without it, nobody throws it.
+  pub projectile: Option<DefinitionReference<ProjectileKind>>,
   /// Protection it gives when worn.
   pub armor: Option<DefinitionReference<ArmorKind>>,
   /// Creature it is; without it, the object neither lives nor moves.

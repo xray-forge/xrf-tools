@@ -24,15 +24,17 @@ other crate depends on the engine.
 gravity, twice Earth's. `is_in_frame` checks a point against the engine's `MAX_POSITION`, outside which no character or
 body can be placed.
 
-| Query             | Result                                                                                        |
-| ----------------- | --------------------------------------------------------------------------------------------- |
-| `cast_level_ray`  | Every level face a ray crosses, passable ones included, nearest first, for bullets            |
-| `cast_solid_ray`  | Distance to the first solid level face, for line of sight                                     |
-| `is_box_in_solid` | Whether an oriented box touches a solid level face from either side, for keeping a camera out |
-| `find_ground`     | Height of the first solid level face or obstacle below a point                                |
-| `has_room`        | Whether a character would stand somewhere without overlapping what it collides with           |
+| Query                | Result                                                                                        |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| `cast_level_ray`     | Every level face a ray crosses, passable ones included, nearest first, for bullets            |
+| `cast_solid_ray`     | Distance to the first solid level face, for line of sight                                     |
+| `is_box_in_solid`    | Whether an oriented box touches a solid level face from either side, for keeping a camera out |
+| `sweep_solid_sphere` | First solid level face or static obstacle a moving sphere meets, for thrown bodies            |
+| `find_ground`        | Height of the first solid level face or obstacle below a point                                |
+| `has_room`           | Whether a character would stand somewhere without overlapping what it collides with           |
 
-The first three ignore obstacles and characters. The order of `cast_level_ray` never depends on the engine's history.
+The first three ignore obstacles and characters, and `sweep_solid_sphere` ignores kinematic obstacles and characters. The
+order of `cast_level_ray` never depends on the engine's history.
 
 ## Characters
 

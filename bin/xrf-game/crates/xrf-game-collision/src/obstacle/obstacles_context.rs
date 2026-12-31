@@ -10,8 +10,8 @@ use crate::shell::shell_cache::ShellCache;
 pub struct ObstaclesContext<'a> {
   pub objects: &'a ObjectRegistry,
   pub player: ObjectId,
-  /// Returns whether a creature is off its feet, and so no obstacle.
-  pub is_fallen: &'a dyn Fn(ObjectId) -> bool,
+  /// Returns whether an object stands in nobody's way now: a creature off its feet, or a projectile in flight.
+  pub is_passable: &'a dyn Fn(ObjectId) -> bool,
   pub shells: &'a mut ShellCache,
   pub creatures: &'a CreatureShapes,
   /// Entities of the solid props.

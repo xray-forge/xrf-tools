@@ -15,7 +15,7 @@ use crate::visual::game_object_visual::GameObjectVisual;
 ///
 /// An object is drawn in the visual of its frame pose (`ObjectRegistry::get_visuals`), and one without a visual is not
 /// drawn. A creature is movable, rests in its kind's idle and has no spawn group. Anything else is in [`Self::GROUP`]
-/// and static, unless what is fitted to it changes its look.
+/// and static, unless what is fitted to it changes its look or it is a projectile.
 #[derive(Debug, Default)]
 pub struct GameObjectVisuals {
   /// Idle cycles of creatures.
@@ -36,7 +36,10 @@ impl GameObjectVisuals {
       return None;
     }
 
-    Some(Self::get_free_stand(pose.creature_type, Self::is_posed(pose)))
+    Some(Self::get_free_stand(
+      pose.creature_type,
+      Self::is_posed(pose) || pose.is_projectile,
+    ))
   }
 
   /// Returns whether the model of `pose` keeps its skeleton: to walk, or to show what is fitted to it.
@@ -44,9 +47,9 @@ impl GameObjectVisuals {
     pose.motion.is_some() || pose.appearance.is_some()
   }
 
-  /// Returns the presentation of an object online and not held, a creature of `creature_type` or any other, whose model
-  /// `is_posed`. The world's cached shadows would not follow the pose of a static object.
-  fn get_free_stand(creature_type: Option<CreatureType>, is_posed: bool) -> GameDrawnStand {
+  /// Returns the presentation of an object online and not held, a creature of `creature_type` or any other, which
+  /// `is_moving` as a whole or by its pose. The world's cached shadows would not follow a static object.
+  fn get_free_stand(creature_type: Option<CreatureType>, is_moving: bool) -> GameDrawnStand {
     match creature_type {
       Some(r#type) => GameDrawnStand {
         idle: CreatureKind::of_type(r#type),
@@ -56,7 +59,7 @@ impl GameObjectVisuals {
       None => GameDrawnStand {
         idle: None,
         group: Some(Self::GROUP),
-        mobility: match is_posed {
+        mobility: match is_moving {
           true => WorldObjectMobility::Movable,
           false => WorldObjectMobility::Static,
         },

@@ -919,3 +919,26 @@ fn lists_what_an_object_carries_at_any_depth_and_tells_of_all_of_it_as_it_moves(
   assert_eq!(release(2), [2, 3].map(|object| (id(object), Some(id(5)), None)));
   assert_eq!(release(5), [(id(1), Some(id(5)), None)]);
 }
+
+#[test]
+fn creates_an_object_for_its_level_always_online_and_releases_it_with_the_level() {
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let id: ObjectId = objects
+    .create_in_level(
+      &EntityName::new("grenade_f1"),
+      ObjectPlace {
+        position: Vec3::X,
+        direction: Vec3::ZERO,
+        level: Some(*LEVEL),
+        game_vertex: None,
+      },
+    )
+    .expect("an object");
+  let record: &ObjectRecord = objects.get_records().get(id).expect("a record");
+
+  assert!(record.is_level_scoped && record.placement.is_none());
+  assert_eq!(record.switching, ObjectSwitching::AlwaysOnline);
+
+  objects.release_level_objects();
+  assert!(objects.get_records().get(id).is_none());
+}

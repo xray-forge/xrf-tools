@@ -1,8 +1,9 @@
 # xrf-game-ballistics
 
-Flies bullets in the game loop as X-Ray's single-player bullet manager does, and sets off explosions as its explosives
-do. `Explosions::step` sets off the explosions, then `Ballistics::step` flies the bullets, fragments among them. A
-replay plays both the same.
+Flies bullets in the game loop as X-Ray's single-player bullet manager does, sets off explosions as its explosives do,
+and flies projectiles: thrown grenades, launched rounds and rockets. `Projectiles::step` flies the projectiles,
+`Explosions::step` sets off the explosions, those of projectiles that ended among them, then `Ballistics::step` flies
+the bullets, fragments among them. A replay plays all three the same.
 
 ## Shots
 
@@ -98,6 +99,43 @@ which the game must declare.
   their first 3 m.
 
 Light, particles and sound are not built.
+
+## Projectiles
+
+A `Projectile` is the flight of an object that something threw or launched. A `projectile` definition describes it, and
+each entity that flies names one. `ProjectileDefinitions` holds them by entity. Its end sets off the entity's explosion,
+if it has one: a grenade explodes, a bolt only goes.
+
+```ltx
+[entity.grenade_f1]
+projectile = grenade_f1
+explosion = grenade_f1
+
+[projectile.grenade_f1]
+radius = 0.05
+bounciness = 0.3
+friction = 0.5
+spin = 450
+detonation_power = 200
+
+[projectile.grenade_f1.fuse]
+time = 2.5
+```
+
+- It flies as a ball swept through the level, obstacles and creatures' bodies, not as a body of the physics engine as in
+  X-Ray. Its row and its object's place are all a save needs, and a replay flies it the same.
+- It bounces by `bounciness` and slows along a surface by `friction`. It comes to rest on ground that is not too steep,
+  or once it has stayed about one place for a quarter of a second, as in a ditch, and falls on when what it lies on
+  goes. It passes through its owner until it first hits something, and never rests on a creature.
+- The `fuse` ends it a `time` after the throw, `on_contact` with the first thing it hits, or by whichever comes first. A
+  fuse with neither fails the load. Times count in whole ticks.
+- An `engine` burns for its `time` from the throw: it accelerates the projectile along its flight and lifts it against
+  gravity. From a standstill it pushes where the projectile points. With `is_facing_flight` it points along its flight
+  and `spin` rolls it; otherwise `spin` tumbles it.
+- A blast's hit of `detonation_power` or more sets it off at the next step, credited to whoever set off the blast.
+- One that leaves the level's bounds (open above) or the physics world goes without exploding.
+
+`Projectiles::step` returns the objects that moved and those that ended, and the caller moves and releases them.
 
 ## Checks
 

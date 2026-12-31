@@ -14,6 +14,7 @@ use crate::state::game_knockdown_command::GameKnockdownCommand;
 use crate::state::game_launch_command::GameLaunchCommand;
 use crate::state::game_loadout_command::GameLoadoutCommand;
 use crate::state::game_spawn_command::GameSpawnCommand;
+use crate::state::game_throw_command::GameThrowCommand;
 use crate::state::level::game_level_entry::GameLevelEntry;
 use crate::time::game_time_command::GameTimeCommand;
 
@@ -45,6 +46,8 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   Stagger(u64),
   /// Sets off an explosion at a position.
   Explode(GameExplodeCommand),
+  /// Throws a new projectile from the player's eye along the view.
+  Throw(GameThrowCommand),
   /// Creates a new item of `entity` held by `owner`, as a script's `alife():create` with a parent.
   Give { owner: u64, entity: EntityName },
   /// Gives a creature a loadout, in place of what it holds or beside it.
@@ -78,6 +81,7 @@ impl<L> GameWorldCommand<L> {
       Self::Knockdown(command) => GameWorldCommand::Knockdown(*command),
       Self::Stagger(creature) => GameWorldCommand::Stagger(*creature),
       Self::Explode(command) => GameWorldCommand::Explode(command.clone()),
+      Self::Throw(command) => GameWorldCommand::Throw(command.clone()),
       Self::Give { owner, entity } => GameWorldCommand::Give {
         owner: *owner,
         entity: entity.clone(),
@@ -113,6 +117,7 @@ impl<L> GameWorldCommand<L> {
       Self::Knockdown(command) => GameWorldCommand::Knockdown(command),
       Self::Stagger(creature) => GameWorldCommand::Stagger(creature),
       Self::Explode(command) => GameWorldCommand::Explode(command),
+      Self::Throw(command) => GameWorldCommand::Throw(command),
       Self::Give { owner, entity } => GameWorldCommand::Give { owner, entity },
       Self::GiveLoadout(command) => GameWorldCommand::GiveLoadout(command),
       Self::ChangeEffects(command) => GameWorldCommand::ChangeEffects(command),

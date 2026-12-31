@@ -22,6 +22,22 @@ impl ObjectPlace {
     Vec3::new(0.0, libm::atan2f(-travel.x, travel.z), 0.0)
   }
 
+  /// Returns the facing along engine-space `travel` with its pitch, as [`Self::get_facing`] gives the heading.
+  pub fn get_pitched_facing(travel: Vec3) -> Vec3 {
+    Self::get_facing(travel).with_x(libm::atan2f(travel.y, libm::hypotf(travel.x, travel.z)))
+  }
+
+  /// Returns the unit vector that `direction`, an object's angles, faces: the inverse of [`Self::get_pitched_facing`].
+  pub fn get_forward(direction: Vec3) -> Vec3 {
+    let level: f32 = libm::cosf(direction.x);
+
+    Vec3::new(
+      -libm::sinf(direction.y) * level,
+      libm::sinf(direction.x),
+      libm::cosf(direction.y) * level,
+    )
+  }
+
   /// Returns whether `other` is bitwise the same place, as saves and the digest compare it.
   ///
   /// Unlike `==`, it tells signed zeros apart and holds a NaN equal to itself.

@@ -4,6 +4,7 @@ use xrf_collections::BTreeMap;
 use xrf_game_graph::{GraphVertexId, LevelId, WorldGraph};
 use xrf_game_movement::MovementLadder;
 use xrf_game_server::{GameCreatureFall, GameCreatureFallState, GameCreaturePath, GameCreaturePathState};
+use xrf_game_state::{GameProjectile, GameProjectileStage};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{EngineSpace, RenderOverlay, RenderOverlaySegment};
 
@@ -51,6 +52,12 @@ impl GameDrawOverlays {
 
   /// Segments of each ring of a ball.
   const BALL_RING_SEGMENTS: u16 = 24;
+
+  /// Projectile disc size in CSS pixels.
+  const PROJECTILE_SIZE: f32 = 8.0;
+
+  /// Seconds of flight that the line ahead of a projectile shows, as long as the drawing keeps one read.
+  const PROJECTILE_AHEAD: f32 = 0.25;
 
   /// Path goal disc size in CSS pixels.
   const PATH_GOAL_SIZE: f32 = 8.0;
@@ -364,6 +371,46 @@ impl GameDrawOverlays {
         GameDrawColors::STAGGER_WORN,
         Self::PATH_GOAL_SIZE,
       ))
+      .collect()
+  }
+
+  /// Draws projectiles: a disc at each, and a line of where its speed takes it before the next read.
+  pub(crate) fn draw_projectiles(projectiles: &[GameProjectile]) -> Vec<RenderOverlay> {
+    let get_color = |stage: GameProjectileStage| match stage {
+      GameProjectileStage::Burning => GameDrawColors::PROJECTILE_BURNING,
+      GameProjectileStage::Flying => GameDrawColors::PROJECTILE_FLYING,
+      GameProjectileStage::Resting => GameDrawColors::PROJECTILE_RESTING,
+    };
+    let segments: Vec<RenderOverlaySegment> = projectiles
+      .iter()
+      .filter(|projectile| projectile.stage != GameProjectileStage::Resting)
+      .map(|projectile| {
+        let color: [f32; 3] = get_color(projectile.stage);
+        let ahead: Vec3 = projectile.position + projectile.velocity * Self::PROJECTILE_AHEAD;
+
+        Self::create_segment(projectile.position, ahead, color, color)
+      })
+      .collect();
+
+    Self::create_lines(segments, Self::LINE_WIDTH, false)
+      .into_iter()
+      .chain(
+        [
+          GameProjectileStage::Burning,
+          GameProjectileStage::Flying,
+          GameProjectileStage::Resting,
+        ]
+        .into_iter()
+        .filter_map(|stage| {
+          let positions: Vec<Vec3> = projectiles
+            .iter()
+            .filter(|projectile| projectile.stage == stage)
+            .map(|projectile| projectile.position)
+            .collect();
+
+          Self::create_points(positions, get_color(stage), Self::PROJECTILE_SIZE)
+        }),
+      )
       .collect()
   }
 

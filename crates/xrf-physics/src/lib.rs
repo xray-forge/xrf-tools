@@ -16,6 +16,7 @@ pub use crate::character::character_controller_state::CharacterControllerState;
 pub use crate::character::ground_state::GroundState;
 pub use crate::level::level_ray_hit::LevelRayHit;
 pub use crate::level::physics_level::PhysicsLevel;
+pub use crate::level::solid_sweep_hit::SolidSweepHit;
 pub use crate::obstacle::obstacle_id::ObstacleId;
 pub use crate::obstacle::obstacle_motion::ObstacleMotion;
 pub use crate::obstacle::obstacle_part::ObstaclePart;

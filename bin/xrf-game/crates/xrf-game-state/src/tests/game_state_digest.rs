@@ -6,7 +6,7 @@ use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_alife::{Alife, AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
 use xrf_game_attributes::{AttributeId, AttributeRegistry, CreatureAttributes};
-use xrf_game_ballistics::{Ballistics, BallisticsContext, Explosion};
+use xrf_game_ballistics::{Ballistics, BallisticsContext, Explosion, Projectile};
 use xrf_game_behaviour::{AttackOrder, CreatureMemory, Sense, Stagger, Stimulus};
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_contract::{ItemType, MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
@@ -94,7 +94,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "425e98a65a986674";
+const PINNED: &str = "27c0d2531c5693d0";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
@@ -131,6 +131,7 @@ const PINNED_FIELDS: &str = "
   world.stores.inventory d22eedd7
   world.stores.weapons 40ee8da5
   world.stores.bullets e754364a
+  world.stores.projectiles e754364a
   world.stores.explosions e754364a
   world.stores.health 01c0ed0b
   world.stores.attributes b0509a3e
@@ -311,6 +312,7 @@ fn moves_with_each_part_of_the_state() {
             inventory: _,
             weapons: _,
             bullets: _,
+            projectiles: _,
             explosions: _,
             health: _,
             attributes: _,
@@ -646,6 +648,15 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       .get_mut(game.world.player, tick)
       .expect("the player's view")
       .kick(0.1, 0.0);
+  });
+  moves(&["world.stores.projectiles"], |game| {
+    let owner: ObjectId = game.world.player;
+
+    game
+      .world
+      .stores
+      .projectiles
+      .insert(owner, Projectile::new(owner, Vec3::X, 0), 0);
   });
   moves(&["world.stores.explosions"], |game| {
     let owner: ObjectId = game.world.player;

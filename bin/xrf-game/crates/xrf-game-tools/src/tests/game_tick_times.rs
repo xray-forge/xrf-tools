@@ -102,6 +102,7 @@ fn names_each_of_the_games_spans_in_step_order() {
       "movement",
       "equip",
       "weapons",
+      "projectiles",
       "ballistics",
       "effects",
       "uses",

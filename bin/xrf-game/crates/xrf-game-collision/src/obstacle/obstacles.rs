@@ -16,7 +16,7 @@ use crate::shell::shell_cache::ShellCache;
 /// step.
 ///
 /// A living creature is a kinematic capsule. An item or a solid prop that nothing holds is a static body in its
-/// visual's shell. The player, the dead, those knocked down and held items are not obstacles.
+/// visual's shell. The player, the dead, those knocked down, held items and projectiles in flight are not obstacles.
 ///
 /// The bodies live in the level's physics, which no save or digest holds, so they always follow from the registry
 /// alone.
@@ -51,7 +51,7 @@ impl Obstacles {
     let ObstaclesContext {
       objects,
       player,
-      is_fallen,
+      is_passable,
       shells,
       creatures,
       solids,
@@ -67,7 +67,7 @@ impl Obstacles {
         continue;
       };
 
-      if id == player || is_fallen(id) {
+      if id == player || is_passable(id) {
         continue;
       }
 

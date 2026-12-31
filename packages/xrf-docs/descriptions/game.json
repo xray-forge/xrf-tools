@@ -1568,6 +1568,7 @@
                 "ladders",
                 "paths",
                 "falls",
+                "projectiles",
                 "navigation"
               ],
               "type": "string"
@@ -3259,6 +3260,35 @@
         "input": {
           "additionalProperties": false,
           "properties": {},
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "throw",
+        "about": "throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does",
+        "availability": "development",
+        "usage": "<entity> [speed]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "entity": {
+              "description": "Entity that flies, such as grenade_f1",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "speed": {
+              "description": "Speed along the view in metres a second; 20 by default",
+              "maximum": 200.0,
+              "minimum": 0.0,
+              "type": "number"
+            }
+          },
+          "required": [
+            "entity"
+          ],
           "type": "object"
         },
         "exposure": null,
@@ -12062,6 +12092,21 @@
               "required": false
             },
             {
+              "name": "projectile",
+              "about": "How it flies when thrown or launched; without it, nobody throws it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "projectile",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "armor",
               "about": "Protection it gives when worn.",
               "shape": "value",
@@ -15108,6 +15153,256 @@
                 "words": []
               },
               "default": "0, 0, 0",
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
+      "name": "projectile",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Flight of a thrown grenade, a launched round, a rocket or a bolt. The entity's explosion, if any, goes off at its end.",
+          "fields": [
+            {
+              "name": "radius",
+              "about": "Radius of the ball it collides as.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 2.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "gravity_scale",
+              "about": "Share of the world's gravity that pulls it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 100.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1.0",
+              "required": false
+            },
+            {
+              "name": "bounciness",
+              "about": "Share of its speed into a surface that it bounces back with.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "0.3",
+              "required": false
+            },
+            {
+              "name": "friction",
+              "about": "Friction coefficient, by which it slows along a surface and lies still on a slope.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "0.5",
+              "required": false
+            },
+            {
+              "name": "spin",
+              "about": "Speed at which it tumbles end over end, or rolls about its flight when it points along it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "degrees a second",
+                "reference": null,
+                "words": []
+              },
+              "default": "0.0",
+              "required": false
+            },
+            {
+              "name": "is_facing_flight",
+              "about": "Whether it points along its flight, as a rocket does.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            },
+            {
+              "name": "detonation_power",
+              "about": "Power of a blast's hit from which it goes off at once; without it, no blast sets it off.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "fuse",
+              "about": "What ends its flight. It has a time, a contact or both.",
+              "shape": "part",
+              "part": "fuse",
+              "optional": false,
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "engine",
+              "about": "Engine that drives it; without it, it flies by its throw alone.",
+              "shape": "part",
+              "part": "engine",
+              "optional": true,
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "fuse"
+          ],
+          "container": "single",
+          "about": "Fuse of a projectile: what ends its flight.",
+          "fields": [
+            {
+              "name": "time",
+              "about": "Time from the throw to its end; without it, only a contact ends it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 3600.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "on_contact",
+              "about": "Whether the first thing it hits ends it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "false",
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "engine"
+          ],
+          "container": "single",
+          "about": "Engine of a projectile, which burns from the throw on.",
+          "fields": [
+            {
+              "name": "time",
+              "about": "Time it burns.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 3600.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "acceleration",
+              "about": "Acceleration along the flight while it burns.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 10000.0,
+                  "type": "number"
+                },
+                "unit": "metres a second squared",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "lift",
+              "about": "Acceleration upwards while it burns, against gravity.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 10000.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres a second squared",
+                "reference": null,
+                "words": []
+              },
+              "default": "0.0",
               "required": false
             }
           ],

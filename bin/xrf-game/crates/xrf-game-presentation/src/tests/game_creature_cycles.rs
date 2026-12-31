@@ -56,6 +56,7 @@ fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> Loo
         appearance: None,
         light: None,
         creature_type: Some(CreatureType::Monster),
+        is_projectile: false,
       }],
       level_entered: 0,
       graph_level: None,

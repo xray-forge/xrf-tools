@@ -55,6 +55,7 @@ fn names_every_part_of_the_state_a_save_keeps() {
       "world.stores.inventory",
       "world.stores.weapons",
       "world.stores.bullets",
+      "world.stores.projectiles",
       "world.stores.explosions",
       "world.stores.health",
       "world.stores.attributes",

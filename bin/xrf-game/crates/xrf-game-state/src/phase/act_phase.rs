@@ -41,7 +41,7 @@ impl GameState {
       ActSystem::Obstacles => self.level.obstacles.sync(ObstaclesContext {
         objects: &self.world.objects,
         player: self.world.player,
-        is_fallen: &|id| self.world.stores.is_fallen(id),
+        is_passable: &|id| self.world.stores.is_fallen(id) || self.world.stores.projectiles.contains(id),
         shells: self.caches.shells_mut(),
         creatures: &self.static_data.creature_shapes,
         solids: self.static_data.entities.get_solids(),

@@ -5,6 +5,7 @@ use xrf_game_graph::{LevelId, WorldGraph};
 use xrf_game_movement::MovementLadder;
 use xrf_game_objects::PlacementKey;
 use xrf_game_server::{GameCreatureFall, GameCreaturePath};
+use xrf_game_state::GameProjectile;
 use xrf_game_volumes::LevelVolume;
 use xrf_math::glam::Vec3;
 use xrf_navigation_mesh::NavigationMesh;
@@ -34,6 +35,8 @@ pub(crate) struct GameDrawReport {
   pub(crate) paths: Vec<GameCreaturePath>,
   /// Creatures off their feet or worn down by hits, nearest to the player first.
   pub(crate) falls: Vec<GameCreatureFall>,
+  /// Projectiles in flight, in id order.
+  pub(crate) projectiles: Vec<GameProjectile>,
   /// Navigation mesh of the shown level, shared because it never changes on a level.
   pub(crate) navigation: Option<Arc<NavigationMesh>>,
 }

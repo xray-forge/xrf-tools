@@ -26,8 +26,33 @@ fn faces_each_travel_with_the_same_heading_bits_on_every_platform() {
 }
 
 #[test]
+fn a_pitched_facing_points_up_and_down_the_travel() {
+  let up: Vec3 = ObjectPlace::get_pitched_facing(Vec3::new(0.0, 3.0, 3.0));
+  let down: Vec3 = ObjectPlace::get_pitched_facing(Vec3::NEG_Y);
+
+  assert_eq!(up.x.to_bits(), 0x3f49_0fdb);
+  assert_eq!(down.x.to_bits(), 0xbfc9_0fdb);
+  assert_eq!(up.y, ObjectPlace::get_facing(Vec3::Z).y);
+  assert_eq!((up.z, down.z), (0.0, 0.0));
+}
+
+#[test]
 fn faces_level_with_no_pitch_or_roll() {
   let facing: Vec3 = ObjectPlace::get_facing(Vec3::new(0.3, 2.0, -0.7));
 
   assert_eq!((facing.x, facing.z), (0.0, 0.0));
+}
+
+#[test]
+fn an_objects_angles_give_back_the_way_it_faces() {
+  for travel in [
+    Vec3::X,
+    Vec3::NEG_Z,
+    Vec3::new(1.0, 2.0, -3.0),
+    Vec3::new(-2.0, -1.0, 0.5),
+  ] {
+    let forward: Vec3 = ObjectPlace::get_forward(ObjectPlace::get_pitched_facing(travel));
+
+    assert!(forward.abs_diff_eq(travel.normalize(), 1e-5), "{travel}: {forward}");
+  }
 }

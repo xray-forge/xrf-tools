@@ -42,6 +42,7 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     appearance: None,
     light: None,
     creature_type: None,
+    is_projectile: false,
   }
 }
 

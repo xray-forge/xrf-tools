@@ -31,7 +31,8 @@ impl GameState {
   /// it.
   ///
   /// Otherwise it is the free-standing takeable item nearest the ray, within pickup reach and `RAY_RADIUS`, unless a
-  /// solid face hides it (`PickupModeUpdate_COD`, `CanPickItem`). Passable faces hide nothing.
+  /// solid face hides it (`PickupModeUpdate_COD`, `CanPickItem`). A projectile, such as a grenade about to explode, is
+  /// no such item. Passable faces hide nothing.
   pub(crate) fn find_looked_at(&self, creature: ObjectId, holders: &[GameSearchableHolder]) -> Option<GameLookTarget> {
     let camera: &MovementCamera = self.world.stores.character_bodies.get(creature)?.get_camera();
     let eye: Vec3 = camera.position;
@@ -115,8 +116,11 @@ impl GameState {
       let distance: f32 = (offset - forward * along).length();
       let is_near: bool = along >= 0.0 && offset.length() <= InventoryMut::PICKUP_REACH && distance <= Self::RAY_RADIUS;
 
-      (is_near && objects.get_parent(item).is_none() && self.is_takeable(record))
-        .then_some(GameLookCandidate { object: item, distance })
+      (is_near
+        && objects.get_parent(item).is_none()
+        && self.is_takeable(record)
+        && !self.world.stores.projectiles.contains(item))
+      .then_some(GameLookCandidate { object: item, distance })
     };
     let nearest: ObjectId =
       GameLookCandidate::find_nearest(objects.get_online().iter().filter_map(|(id, _)| off_ray(id)))?;

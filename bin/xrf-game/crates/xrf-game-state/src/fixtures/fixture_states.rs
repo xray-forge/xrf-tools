@@ -431,6 +431,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       bullet_materials: BulletMaterials::default(),
       health: HealthConfigs::default(),
       explosions: Arc::default(),
+      projectiles: Arc::default(),
       monster_attacks: Arc::default(),
       staggers: Arc::default(),
       perception: read_definitions(LISTENER_DEFINITIONS).creatures.perceptions,

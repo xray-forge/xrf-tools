@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use xrf_game_ballistics::{BodyRayHit, BulletTargets};
+use xrf_game_ballistics::{BodyRayHit, BodySweepHit, BulletTargets};
 use xrf_game_body::CreatureBodies;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_loop::{LoopState, LoopTime};
@@ -55,8 +55,8 @@ fn step_bodies(state: &mut GameState, tick: u64) {
     .expect("expect the bodies to step");
 }
 
-fn cast(state: &GameState, start: Vec3, tick: u64) -> Vec<ObjectId> {
-  let hits: Vec<BodyRayHit> = GameBulletTargets {
+fn targets(state: &GameState, tick: u64) -> GameBulletTargets<'_> {
+  GameBulletTargets {
     poser: CreaturePoser {
       bodies: &state.world.stores.bodies,
       motions: &state.world.stores.animation.motions,
@@ -70,7 +70,10 @@ fn cast(state: &GameState, start: Vec3, tick: u64) -> Vec<ObjectId> {
     fallen_poses: state.caches.get_fallen_poses(),
     objects: &state.world.objects,
   }
-  .cast_ray(start, Vec3::new(0.0, 0.0, 20.0), None);
+}
+
+fn cast(state: &GameState, start: Vec3, tick: u64) -> Vec<ObjectId> {
+  let hits: Vec<BodyRayHit> = targets(state, tick).cast_ray(start, Vec3::new(0.0, 0.0, 20.0), None);
 
   hits.into_iter().map(|hit| hit.target.object).collect()
 }
@@ -91,6 +94,23 @@ fn meets_a_creature_spawned_in_play() {
 
   assert_eq!(cast(&state, at + Vec3::new(0.0, 1.0, -5.0), 2), [spawned]);
   assert_eq!(cast(&state, at + Vec3::new(0.0, 3.0, -5.0), 2), Vec::<ObjectId>::new());
+}
+
+#[test]
+fn a_ball_touches_a_creature_its_radius_before_a_ray_does_and_skips_the_one_named() {
+  let mut state: GameState = state();
+  let at: Vec3 = Vec3::new(500.0, 0.0, 500.0);
+  let spawned: ObjectId = spawn(&mut state.world.objects, FixtureSkeletons::VISUAL, at);
+
+  step_bodies(&mut state, 1);
+
+  let bodies: GameBulletTargets<'_> = targets(&state, 2);
+  let (start, way): (Vec3, Vec3) = (at + Vec3::new(0.0, 1.0, -5.0), Vec3::Z * 20.0);
+  let met: BodySweepHit = bodies.sweep_sphere(start, 0.05, way, None).expect("the creature");
+
+  assert!((bodies.cast_ray(start, way, None)[0].distance - met.distance - 0.05).abs() < 1e-3);
+  assert!(met.normal.abs_diff_eq(Vec3::NEG_Z, 1e-3), "{met:?}");
+  assert_eq!(bodies.sweep_sphere(start, 0.05, way, Some(spawned)), None);
 }
 
 #[test]

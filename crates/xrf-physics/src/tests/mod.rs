@@ -7,3 +7,4 @@ mod level_ray;
 mod level_state;
 mod obstacle;
 mod ragdoll;
+mod solid_sweep;

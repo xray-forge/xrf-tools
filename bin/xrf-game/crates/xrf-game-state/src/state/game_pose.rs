@@ -36,6 +36,8 @@ pub struct GamePose {
   pub light: Option<Arc<ObjectLight>>,
   /// Type of a creature, which selects the body it animates; `None` for other objects.
   pub creature_type: Option<CreatureType>,
+  /// Whether it is a projectile, thrown or launched, and so moves without a motion of its own.
+  pub is_projectile: bool,
 }
 
 impl GamePose {

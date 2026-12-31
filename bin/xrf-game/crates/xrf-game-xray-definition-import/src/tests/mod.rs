@@ -13,6 +13,7 @@ mod loading;
 mod loot_counts;
 mod patrols;
 mod placements;
+mod projectiles;
 mod slots;
 mod sounds;
 mod visuals;

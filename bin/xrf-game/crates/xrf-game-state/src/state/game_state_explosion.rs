@@ -33,10 +33,11 @@ impl GameState {
     Ok(())
   }
 
-  /// Returns the bodies a blast wave may reach, in id order; empty when no explosion is queued.
+  /// Returns the bodies a blast wave may reach, creatures before projectiles and each in id order; empty when no
+  /// explosion is queued.
   ///
-  /// These are the living online creatures in the standing shape of their entity, and everyone lying, the dead
-  /// included, no higher than their width.
+  /// These are the living online creatures in the standing shape of their entity, everyone lying, the dead included, no
+  /// higher than their width, and the projectiles that a blast can set off.
   pub(crate) fn find_blast_targets(&self) -> Vec<BlastTarget> {
     let objects: &ObjectRegistry = &self.world.objects;
 
@@ -64,6 +65,7 @@ impl GameState {
           radius: shape.radius,
         })
       })
+      .chain(self.find_projectile_blast_targets())
       .collect()
   }
 }

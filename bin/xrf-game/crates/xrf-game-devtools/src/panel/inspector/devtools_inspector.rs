@@ -23,6 +23,8 @@ pub struct DevtoolsInspector {
   pub health: Vec<String>,
   /// Last hits a creature took, newest first, each with the power after every stage; empty when none is kept.
   pub hits: Vec<String>,
+  /// Flight of a projectile: its speed, its owner and what ends it; empty for other objects.
+  pub projectile: Vec<String>,
   /// Effects on a creature, each with its cause, time left and modifiers; empty when there are none.
   pub effects: Vec<String>,
   /// Items a creature wears, each with what it changes; empty when it wears none.

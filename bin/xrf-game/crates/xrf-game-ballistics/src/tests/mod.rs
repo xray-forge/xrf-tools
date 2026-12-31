@@ -4,5 +4,6 @@ mod fixtures;
 mod flight;
 mod hit_chance;
 mod impact;
+mod projectiles;
 mod spread;
 mod trajectory;

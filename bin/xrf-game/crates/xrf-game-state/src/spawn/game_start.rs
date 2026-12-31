@@ -8,7 +8,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits, CreatureKind};
 use xrf_game_attributes::AttributeRegistry;
-use xrf_game_ballistics::{BallisticsConfig, ExplosionDefinitions};
+use xrf_game_ballistics::{BallisticsConfig, ExplosionDefinitions, ProjectileDefinitions};
 use xrf_game_config::{ConfigFile, ConfigIssueLog, ConfigIssues, ConfigSource};
 use xrf_game_contract::BodyZones;
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig, LootCountsDefinitions};
@@ -75,6 +75,8 @@ pub struct GameStart {
   pub(crate) ballistics: BallisticsConfig,
   /// Explosion of each entity that has one.
   pub(crate) explosions: Arc<ExplosionDefinitions>,
+  /// Flight of each entity that can be thrown or launched.
+  pub(crate) projectiles: Arc<ProjectileDefinitions>,
   /// Creatures the tree defines.
   pub(crate) creatures: GameCreatures,
   /// Entities by name.
@@ -398,6 +400,7 @@ impl GameStart {
       material_sounds,
       ballistics,
       explosions: Arc::clone(&definitions.explosions),
+      projectiles: Arc::clone(&definitions.projectiles),
       creatures,
       entities: Arc::clone(&definitions.entities),
       health,

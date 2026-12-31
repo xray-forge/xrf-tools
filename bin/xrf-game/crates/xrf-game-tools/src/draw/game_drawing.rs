@@ -161,6 +161,7 @@ impl GameDrawing {
         GameDrawKind::Ladders => overlays.extend(GameDrawOverlays::draw_ladders(&report.ladders)),
         GameDrawKind::Paths => overlays.extend(GameDrawOverlays::draw_paths(&report.paths)),
         GameDrawKind::Falls => overlays.extend(GameDrawOverlays::draw_falls(&report.falls)),
+        GameDrawKind::Projectiles => overlays.extend(GameDrawOverlays::draw_projectiles(&report.projectiles)),
         GameDrawKind::Navigation => overlays.extend(Self::build_navigation(&mut self.navigation, report, feet)),
       }
     }

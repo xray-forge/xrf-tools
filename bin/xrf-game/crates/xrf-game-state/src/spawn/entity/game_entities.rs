@@ -168,17 +168,20 @@ impl GameEntities {
     }
   }
 
-  /// Gives the rows of their entities to those of the created objects `ids` that no placement put there.
+  /// Gives the rows of their entities to those of the created objects `ids` that no placement put there. One made for
+  /// its level alone keeps the switching it was made with.
   pub(crate) fn fill_made(&self, objects: &mut ObjectRegistry, ids: &[ObjectId]) {
     for id in ids {
-      let is_made: bool = objects
+      let Some(record) = objects
         .get_records()
         .get(*id)
-        .is_some_and(|record| record.placement.is_none());
+        .filter(|record| record.placement.is_none())
+      else {
+        continue;
+      };
+      let switching: Option<ObjectSwitching> = record.is_level_scoped.then_some(record.switching);
 
-      if is_made {
-        self.fill(objects, *id, None);
-      }
+      self.fill(objects, *id, switching);
     }
   }
 

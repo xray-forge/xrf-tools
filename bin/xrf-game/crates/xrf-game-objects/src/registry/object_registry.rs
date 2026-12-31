@@ -371,6 +371,25 @@ impl ObjectRegistry {
   /// It has no placement and no story id, is named by entity and slot, switches by distance, and starts offline and
   /// unheld. The caller sets its concern rows.
   pub fn create_in_play(&mut self, entity: &EntityName, place: ObjectPlace) -> Option<ObjectId> {
+    self.create_made(entity, place, ObjectSwitching::ByDistance, false)
+  }
+
+  /// Creates an object of `entity` at `place` for as long as its level is played, such as a thrown grenade; `None` once
+  /// all slots are used or retired.
+  ///
+  /// It is as one of [`Self::create_in_play`], but stays online however far the player goes.
+  pub fn create_in_level(&mut self, entity: &EntityName, place: ObjectPlace) -> Option<ObjectId> {
+    self.create_made(entity, place, ObjectSwitching::AlwaysOnline, true)
+  }
+
+  /// Creates an object that no placement put there, named by its entity and slot.
+  fn create_made(
+    &mut self,
+    entity: &EntityName,
+    place: ObjectPlace,
+    switching: ObjectSwitching,
+    is_level_scoped: bool,
+  ) -> Option<ObjectId> {
     let id: ObjectId = self.create(
       ObjectRecord {
         entity: entity.clone(),
@@ -380,8 +399,8 @@ impl ObjectRegistry {
         game_vertex: place.game_vertex,
         placement: None,
         story_id: None,
-        switching: ObjectSwitching::ByDistance,
-        is_level_scoped: false,
+        switching,
+        is_level_scoped,
       },
       place.level,
     )?;

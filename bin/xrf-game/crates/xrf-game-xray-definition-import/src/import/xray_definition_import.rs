@@ -42,6 +42,7 @@ use crate::slot::slot_import::SlotImport;
 use crate::sound::sound_import::SoundImport;
 use crate::visual::creature_visual_import::CreatureVisualImport;
 use crate::weapon::ammo_import::AmmoImport;
+use crate::weapon::projectile_import::ProjectileImport;
 use crate::weapon::weapon_attachment_import::WeaponAttachmentImport;
 use crate::weapon::weapon_hud_import::WeaponHudImport;
 use crate::weapon::weapon_import::WeaponImport;
@@ -126,6 +127,12 @@ impl XrayDefinitionImport {
     let entities: EntitySections<'_> = EntitySections::read(&reader, &mut notes);
 
     texts.push(ExplosionImport::read_all(
+      &reader,
+      &entities,
+      &mut references,
+      &mut notes,
+    ));
+    texts.push(ProjectileImport::read_all(
       &reader,
       &entities,
       &mut references,

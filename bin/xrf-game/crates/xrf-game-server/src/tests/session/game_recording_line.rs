@@ -12,7 +12,8 @@ use xrf_game_state::fixtures::difficulty_fixtures::choose_presets;
 use xrf_game_state::fixtures::fixture_states::{control_command, world_command};
 use xrf_game_state::{
   DifficultyCommand, GameAttackCommand, GameAttributeCommand, GameControl, GameControlCommand, GameEffectCommand,
-  GameExplodeCommand, GameKnockdownCommand, GameLaunchCommand, GameSpawnCommand, GameTimeCommand, GameWorldCommand,
+  GameExplodeCommand, GameKnockdownCommand, GameLaunchCommand, GameSpawnCommand, GameThrowCommand, GameTimeCommand,
+  GameWorldCommand,
 };
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedResources;
@@ -119,6 +120,10 @@ fn forms() -> Vec<GameRecordedCommand> {
       up: 1.0,
     }),
     GameWorldCommand::Stagger(7311),
+    GameWorldCommand::Throw(GameThrowCommand {
+      entity: EntityName::new("grenade_f1"),
+      speed: 12.5,
+    }),
     GameWorldCommand::Explode(GameExplodeCommand {
       entity: EntityName::new("grenade_f1"),
       position: Vec3::new(1.0, 2.0, 3.0),

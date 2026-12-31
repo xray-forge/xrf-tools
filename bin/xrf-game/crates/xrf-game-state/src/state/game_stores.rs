@@ -2,7 +2,7 @@ use xrf_collections::OrderedMap;
 use xrf_game_alife::AlifeState;
 use xrf_game_animation::AnimationStores;
 use xrf_game_attributes::CreatureAttributes;
-use xrf_game_ballistics::{Bullet, Explosion};
+use xrf_game_ballistics::{Bullet, Explosion, Projectile};
 use xrf_game_behaviour::{AttackOrder, CreatureMemory, Stagger};
 use xrf_game_body::CreatureBodies;
 use xrf_game_contract::{CreatureIntent, CreatureRequests, ViewState};
@@ -43,6 +43,8 @@ pub struct GameStores {
   pub weapons: WeaponStores,
   /// Bullets in flight in the played level, in the order they were fired.
   pub bullets: Vec<Bullet>,
+  /// Flight of each object thrown or launched, until it ends.
+  pub projectiles: Store<Projectile, Online>,
   /// Queued explosions in the order they were set off, each due at the next ballistics step.
   pub explosions: Vec<Explosion>,
   pub health: HealthStores,
@@ -189,6 +191,8 @@ impl GameStores {
       explosions,
       corpses,
       alife,
+      // Their objects belong to the old level and are released with it.
+      projectiles: _,
       // Rows of online objects: only the player's remain, and it keeps them. `GameState::enter_level` resets its body
       // and view.
       intents: _,
@@ -240,6 +244,7 @@ impl GameStores {
       weapons,
       // They still land after their shooter is gone, as in `CBulletManager`.
       bullets: _,
+      projectiles,
       explosions: _,
       health,
       attributes,
@@ -266,6 +271,7 @@ impl GameStores {
     requests.forget(lifecycle);
     stamina.forget(lifecycle);
     weapons.forget(lifecycle, tick);
+    projectiles.forget(lifecycle);
     health.forget(lifecycle);
     attributes.forget(lifecycle);
     effect_requests.forget(lifecycle);

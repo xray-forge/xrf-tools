@@ -22,13 +22,15 @@ pub(crate) enum GameDrawKind {
   Paths,
   /// Bodies of creatures off their feet, coloured by state.
   Falls,
+  /// Projectiles in flight, coloured by stage.
+  Projectiles,
   /// Navigation mesh near the player: walkable ground by floor, what is out of reach, walls and links.
   Navigation,
 }
 
 impl GameDrawKind {
   /// Every kind in console and View menu order.
-  pub(crate) const ALL: [Self; 9] = [
+  pub(crate) const ALL: [Self; 10] = [
     Self::Squads,
     Self::Smarts,
     Self::Switch,
@@ -37,6 +39,7 @@ impl GameDrawKind {
     Self::Ladders,
     Self::Paths,
     Self::Falls,
+    Self::Projectiles,
     Self::Navigation,
   ];
 
@@ -51,6 +54,7 @@ impl GameDrawKind {
       Self::Ladders => "ladders",
       Self::Paths => "paths",
       Self::Falls => "falls",
+      Self::Projectiles => "projectiles",
       Self::Navigation => "navigation",
     }
   }
@@ -66,6 +70,7 @@ impl GameDrawKind {
       Self::Ladders => "Ladders",
       Self::Paths => "Creature paths",
       Self::Falls => "Creature falls",
+      Self::Projectiles => "Projectiles",
       Self::Navigation => "Navigation mesh",
     }
   }
@@ -99,6 +104,10 @@ impl GameDrawKind {
       Self::Falls => {
         "the joints of each body off its feet, through walls: red falling, orange lying alive, white getting up, grey \
          dead; a point at the feet of each creature staggering, violet, or worn down by hits, dim violet"
+      }
+      Self::Projectiles => {
+        "a point at each projectile, through walls, with a line as far as it flies in a quarter of a second: red while \
+         its engine burns, yellow flying, grey lying still"
       }
       Self::Navigation => {
         "the navigation mesh within 50 m of the player: walkable ground filled green on the lowest floor, then blue, \

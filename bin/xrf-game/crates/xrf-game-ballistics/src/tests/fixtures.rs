@@ -19,6 +19,7 @@ use crate::hit::bullet_hit::BulletHit;
 use crate::system::ballistics::Ballistics;
 use crate::system::ballistics_context::BallisticsContext;
 use crate::target::body_ray_hit::BodyRayHit;
+use crate::target::body_sweep_hit::BodySweepHit;
 use crate::target::bullet_target::BulletTarget;
 use crate::target::bullet_targets::BulletTargets;
 
@@ -73,6 +74,27 @@ impl Level {
       Vec3::NEG_X,
       material,
     );
+    self
+  }
+
+  /// Adds a ditch along `z` at the origin, whose sides rise at `angle` radians.
+  pub(crate) fn with_ditch(mut self, angle: f32) -> Self {
+    for side in [-1.0, 1.0] {
+      let (rise, run): (f32, f32) = angle.sin_cos();
+      let edge: Vec3 = Vec3::new(side * run, rise, 0.0) * 5.0;
+
+      self.add_quad(
+        [
+          Vec3::Z * -5.0,
+          Vec3::Z * 5.0,
+          edge + Vec3::Z * 5.0,
+          edge - Vec3::Z * 5.0,
+        ],
+        Vec3::new(-side * rise, run, 0.0),
+        GROUND,
+      );
+    }
+
     self
   }
 
@@ -189,6 +211,28 @@ impl BulletTargets for SphereBodies {
         })
       })
       .collect()
+  }
+
+  fn sweep_sphere(&self, start: Vec3, radius: f32, motion: Vec3, skipped: Option<ObjectId>) -> Option<BodySweepHit> {
+    let grown: Self = Self(
+      self
+        .0
+        .iter()
+        .map(|body| SphereBody {
+          radius: body.radius + radius,
+          ..*body
+        })
+        .collect(),
+    );
+
+    grown
+      .cast_ray(start, motion, skipped)
+      .iter()
+      .map(|hit| BodySweepHit {
+        distance: hit.distance,
+        normal: (start + motion.normalize() * hit.distance - hit.center).normalize(),
+      })
+      .min_by(|hit, other| hit.distance.total_cmp(&other.distance))
   }
 }
 

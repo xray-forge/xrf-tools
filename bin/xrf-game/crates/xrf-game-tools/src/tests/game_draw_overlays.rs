@@ -2,6 +2,7 @@
 
 use xrf_game_objects::ObjectId;
 use xrf_game_server::{GameCreaturePath, GameCreaturePathState};
+use xrf_game_state::{GameProjectile, GameProjectileStage};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderOverlay, RenderOverlaySegment};
 
@@ -151,4 +152,34 @@ fn draws_each_way_by_how_its_creature_gets_on_and_a_line_to_whom_it_makes_way_fo
       .any(|segment| segment.colors == [GameDrawColors::PATH_GIVING_WAY, GameDrawColors::PATH_BLOCKED])
   );
   assert_eq!(overlays.len(), 4, "a goal disc a colour");
+}
+
+fn projectile(id: u32, x: f32, stage: GameProjectileStage) -> GameProjectile {
+  GameProjectile {
+    id: ObjectId::of_index(id),
+    owner: ObjectId::of_index(0),
+    position: Vec3::new(x, 1.0, 2.0),
+    velocity: Vec3::Z * 8.0,
+    stage,
+    fuse_left: None,
+    is_ended_by_contact: true,
+    burn_left: None,
+    detonation_power: None,
+  }
+}
+
+#[test]
+fn draws_a_projectile_with_a_line_to_where_it_flies_and_a_lying_one_without() {
+  let overlays: Vec<RenderOverlay> = GameDrawOverlays::draw_projectiles(&[
+    projectile(1, 5.0, GameProjectileStage::Flying),
+    projectile(2, 6.0, GameProjectileStage::Resting),
+  ]);
+
+  let RenderOverlay::Lines { segments, .. } = &overlays[0] else {
+    panic!("lines first: {overlays:?}");
+  };
+
+  assert_eq!(segments.len(), 1);
+  assert_eq!(segments[0].ends, [[5.0, 1.0, -2.0], [5.0, 1.0, -4.0]]);
+  assert_eq!(overlays.len(), 3, "a disc of each stage");
 }

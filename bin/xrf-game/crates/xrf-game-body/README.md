@@ -32,6 +32,10 @@ at the start or during play.
 - a ray starting inside a sphere or cylinder hits where it leaves;
 - a box whose transform cannot be inverted is never hit.
 
+`sweep_sphere` returns the first face that a moving ball touches, with its normal, as thrown things bounce off it. It
+grows each shape by the ball's radius, keeping its edges sharp. A shape that holds the ball's centre does not count, so
+what is inside a body leaves it.
+
 The crate depends on the loop, the object registry, the world's stores, skeletons (`xrf-skeleton`) and what
 plays them (`xrf-visual`), never on another system.
 

@@ -7,6 +7,7 @@ const SYSTEM: &str = "\
 [grenade_f1]
 $spawn = weapons\\f1
 class = G_F1_S
+destroy_time = 2500
 blast = 3
 blast_r = 6
 blast_impulse = 150
@@ -22,6 +23,7 @@ hit_type_frag = fire_wound
 [grenade_smoke]
 $spawn = weapons\\smoke
 class = G_F1_S
+destroy_time = 2500
 blast = 1
 blast_r = 0
 hit_type_blast = explosion

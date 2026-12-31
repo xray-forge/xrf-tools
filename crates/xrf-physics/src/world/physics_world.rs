@@ -4,7 +4,7 @@ use std::sync::Arc;
 use oxijolt::{
   Activation, BodyId, BodySettings, CharacterId, CharacterSettings, CollideShape, CollideShapeHit,
   ExtendedUpdateSettings, GroundState as JoltGroundState, ObjectLayer, Quat, QueryFilter, RayCast, RayCastHit, Shape,
-  WorldSettings,
+  ShapeCast, ShapeCastHit, WorldSettings,
 };
 use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
@@ -19,6 +19,7 @@ use crate::character::ground_state::GroundState;
 use crate::jolt::jolt_vectors::JoltVectors;
 use crate::level::level_ray_hit::LevelRayHit;
 use crate::level::physics_level::PhysicsLevel;
+use crate::level::solid_sweep_hit::SolidSweepHit;
 use crate::obstacle::obstacle_id::ObstacleId;
 use crate::obstacle::obstacle_motion::ObstacleMotion;
 use crate::obstacle::obstacle_place::ObstaclePlace;
@@ -431,6 +432,56 @@ impl PhysicsWorld {
         )
         .map_err(Self::create_error)?
         .map(|hit| hit.distance),
+    )
+  }
+
+  /// Returns the first solid level face or static obstacle that a sphere of `radius` metres meets on its way from
+  /// `center` along `motion`, within the motion's length; `None` without one.
+  ///
+  /// A surface the sphere moves away from or along does not count, even one it already touches or overlaps. Passable
+  /// and injurious faces, creatures' bodies and characters are ignored.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the sweep is out of the engine's range, `motion` is zero or `radius` is not positive.
+  pub fn sweep_solid_sphere(&self, center: Vec3, radius: f32, motion: Vec3) -> XrfResult<Option<SolidSweepHit>> {
+    let sphere: Shape = Shape::new_sphere(radius).map_err(Self::create_error)?;
+    let is_solid = self.create_solid_predicate(None);
+    let hits: Vec<ShapeCastHit> = self
+      .world
+      .cast_shape_all(
+        &ShapeCast::new(
+          &sphere,
+          JoltVectors::create_position(center),
+          Quat::IDENTITY,
+          JoltVectors::create_vector(motion),
+        )
+        // Without it, the normal of a surface already overlapped is not a separating one.
+        .return_deepest_point(true),
+        &QueryFilter::new()
+          .object_layers(Self::LEVEL_LAYERS)
+          .body_filter(&is_solid),
+      )
+      .map_err(Self::create_error)?;
+
+    Ok(
+      hits
+        .iter()
+        .map(|hit| SolidSweepHit {
+          fraction: hit.fraction,
+          normal: JoltVectors::read_vector(hit.normal),
+        })
+        .filter(|hit| hit.normal.dot(motion) < 0.0)
+        // Of surfaces met at once, the order of the bodies in the world must not choose.
+        .min_by(|hit, other| {
+          let compare = |of: fn(&SolidSweepHit) -> f32| of(hit).total_cmp(&of(other));
+
+          compare(|hit| hit.fraction)
+            .then(hit.normal.dot(motion).total_cmp(&other.normal.dot(motion)))
+            .then(compare(|hit| hit.normal.x))
+            .then(compare(|hit| hit.normal.y))
+            .then(compare(|hit| hit.normal.z))
+        }),
     )
   }
 

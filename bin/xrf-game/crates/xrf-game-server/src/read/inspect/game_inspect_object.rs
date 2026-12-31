@@ -11,6 +11,7 @@ use crate::read::inspect::game_inspect_attribute::GameInspectAttribute;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
 use crate::read::inspect::game_inspect_effect::GameInspectEffect;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
+use crate::read::inspect::game_inspect_projectile::GameInspectProjectile;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 use crate::read::inspect::game_inspect_stimulus::GameInspectStimulus;
@@ -55,6 +56,8 @@ pub struct GameInspectObject {
   pub(crate) ammo: Option<ObjectAmmo>,
   /// Magazine of a firearm; `None` for other objects.
   pub(crate) weapon: Option<ObjectWeapon>,
+  /// Flight of a projectile; `None` for an object that flies nowhere.
+  pub(crate) projectile: Option<GameInspectProjectile>,
   /// Name of its slot in the holder's inventory, or of the pack; `None` when no owner holds it.
   pub(crate) place: Option<String>,
   /// Inventory of the object; `None` when it keeps none.
@@ -237,6 +240,14 @@ impl GameInspectObject {
       (Some(_), None) => vec![String::from("no creature: hits dropped")],
       (Some(_), Some(model)) => model.describe(),
     }
+  }
+
+  /// Describes the flight of a projectile; empty for other objects.
+  pub fn describe_projectile(&self) -> Vec<String> {
+    self
+      .projectile
+      .as_ref()
+      .map_or_else(Vec::new, GameInspectProjectile::describe)
   }
 
   /// Describes the effects on a creature, in the order first put on; empty when there are none.

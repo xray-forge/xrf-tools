@@ -109,7 +109,7 @@ impl Scene {
 
   fn sync_fallen(&mut self, fallen: Option<ObjectId>) {
     self.obstacles.sync(ObstaclesContext {
-      is_fallen: &|id| fallen == Some(id),
+      is_passable: &|id| fallen == Some(id),
       objects: &self.objects,
       player: self.player,
       shells: &mut self.shells,

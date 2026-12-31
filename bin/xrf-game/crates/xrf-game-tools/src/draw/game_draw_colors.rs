@@ -63,6 +63,15 @@ impl GameDrawColors {
   /// Dead body on the ground: dark grey `#757575`.
   pub(crate) const FALL_DEAD: [f32; 3] = [0.459, 0.459, 0.459];
 
+  /// Projectile whose engine burns: red `#ff1744`.
+  pub(crate) const PROJECTILE_BURNING: [f32; 3] = [1.0, 0.090, 0.267];
+
+  /// Projectile in flight: yellow `#ffea00`.
+  pub(crate) const PROJECTILE_FLYING: [f32; 3] = [1.0, 0.918, 0.0];
+
+  /// Projectile lying still: grey `#9e9e9e`.
+  pub(crate) const PROJECTILE_RESTING: [f32; 3] = [0.620, 0.620, 0.620];
+
   /// Creature staggering: violet `#7c4dff`.
   pub(crate) const STAGGER: [f32; 3] = [0.486, 0.302, 1.0];
 

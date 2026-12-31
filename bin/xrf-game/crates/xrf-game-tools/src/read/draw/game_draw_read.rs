@@ -154,6 +154,17 @@ impl GameRead for GameDrawRead {
       } else {
         Vec::new()
       },
+      projectiles: if is_drawn(GameDrawKind::Projectiles) {
+        state
+          .world
+          .stores
+          .projectiles
+          .iter()
+          .filter_map(|(id, _)| state.find_projectile(id, stepper.get_time()))
+          .collect()
+      } else {
+        Vec::new()
+      },
       navigation: state
         .level
         .navigation_mesh
@@ -166,7 +177,8 @@ impl GameRead for GameDrawRead {
   /// Describes how many items were read per kind.
   fn describe(report: GameDrawReport) -> ConsoleAnswer {
     ConsoleAnswer::succeed(vec![format!(
-      "{} squads, {} smart terrains, {} objects switching by distance, {} ladders, {} volumes, {} paths, {} falls",
+      "{} squads, {} smart terrains, {} objects switching by distance, {} ladders, {} volumes, {} paths, {} falls, \
+       {} projectiles",
       report.squads.len(),
       report.smarts.len(),
       report
@@ -175,7 +187,8 @@ impl GameRead for GameDrawRead {
       report.ladders.len(),
       report.volumes.map_or(0, |volumes| volumes.len()),
       report.paths.len(),
-      report.falls.len()
+      report.falls.len(),
+      report.projectiles.len()
     )])
   }
 }

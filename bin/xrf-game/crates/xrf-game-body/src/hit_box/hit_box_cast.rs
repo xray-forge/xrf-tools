@@ -15,7 +15,12 @@ impl HitBox {
   /// A ray that starts inside a box meets it at once. One that starts inside a sphere or cylinder meets it where it
   /// leaves. A box whose transform cannot be inverted is never met, as X-Ray's `BuildState` disables its bone.
   pub fn cast_ray(&self, bone: &Mat4, ray: BodyRay) -> Option<f32> {
-    match &self.shape {
+    Self::cast_shape(&self.shape, bone, ray)
+  }
+
+  /// Returns the distance at which `ray` meets `shape` on `bone`, as [`Self::cast_ray`] does.
+  pub(crate) fn cast_shape(shape: &HitShape, bone: &Mat4, ray: BodyRay) -> Option<f32> {
+    match shape {
       HitShape::Box(obb) => Self::cast_box(obb, bone, ray),
       HitShape::Sphere(sphere) => {
         Self::cast_sphere(bone.transform_point3(Vec3::from(sphere.center)), sphere.radius, ray)
@@ -52,14 +57,7 @@ impl HitBox {
       direction,
       range,
     } = ray;
-    let [i, j, k] = obb.rotation.map(Vec3::from);
-    let world: Mat4 = *bone
-      * Mat4::from_cols(
-        i.extend(0.0),
-        j.extend(0.0),
-        k.extend(0.0),
-        Vec3::from(obb.center).extend(1.0),
-      );
+    let world: Mat4 = Self::place_box(obb, bone);
 
     if world.determinant() == 0.0 {
       return None;
@@ -72,6 +70,19 @@ impl HitBox {
     let distance: f32 = point.distance_squared(local_start);
 
     (distance < range * range).then(|| distance.sqrt())
+  }
+
+  /// Returns the transform from the space of the box, its centre the origin, to engine space on `bone`.
+  pub(crate) fn place_box(obb: &Obb, bone: &Mat4) -> Mat4 {
+    let [i, j, k] = obb.rotation.map(Vec3::from);
+
+    *bone
+      * Mat4::from_cols(
+        i.extend(0.0),
+        j.extend(0.0),
+        k.extend(0.0),
+        Vec3::from(obb.center).extend(1.0),
+      )
   }
 
   /// Returns the point where the ray from `origin` along `direction` enters the box from `-half` to `half`, or `origin`

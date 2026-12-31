@@ -309,6 +309,10 @@ impl GameState {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Explosion(error)),
       },
+      GameWorldCommand::Throw(command) => match self.throw(&command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Throw(error)),
+      },
       GameWorldCommand::Launch(command) => match self.launch(command) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Launch(error)),
@@ -525,6 +529,7 @@ impl LoopState for GameState {
     GameSystem::Act(ActSystem::Movement),
     GameSystem::Act(ActSystem::Equip),
     GameSystem::Act(ActSystem::Weapons),
+    GameSystem::Resolve(ResolveSystem::Projectiles),
     GameSystem::Resolve(ResolveSystem::Ballistics),
     GameSystem::Resolve(ResolveSystem::Effects),
     GameSystem::Resolve(ResolveSystem::Uses),
@@ -775,6 +780,7 @@ impl LoopState for GameState {
             },
             light: self.find_light(record),
             creature_type: self.find_creature_type(id),
+            is_projectile: self.world.stores.projectiles.contains(id),
           })
         })
         .collect(),

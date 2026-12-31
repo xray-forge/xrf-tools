@@ -141,6 +141,10 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
   fragments (`frags` above 0), unlike a smoke grenade. A part without a hit type that X-Ray knows is noted and left out,
   as are fragments without a speed or range. They pierce at 1, as X-Ray's code gives them. A rocket is no entity, as no
   level holds one, so its explosion is not imported.
+- `[projectile.<section>]` in `weapons/projectiles.ltx`: the flight of each grenade and bolt, with a fuse of its
+  `destroy_time`, and a `detonation_power` of its `detonation_threshold_hit`. One without a `destroy_time` is noted and
+  left out. Radius, bounciness, friction and spin are the same for all, as X-Ray keeps them in physics shells, materials
+  and code. No blast in X-Ray's configs is as strong as the threshold they give, 200, so none sets a grenade off there.
 
 Noted:
 
@@ -199,8 +203,8 @@ every place, such as a smart terrain, a cover or a ladder:
   for squads, which switch with their members;
 - `alife.schedule` for stalkers, monsters, smart terrains and squads, which are updated offline;
 
-- `item`, `weapon`, `ammo`, `armor`, `explosion`, `creature`, `inventory` and `loadout`, each naming the definition that
-  the section gave.
+- `item`, `weapon`, `ammo`, `armor`, `explosion`, `projectile`, `creature`, `inventory` and `loadout`, each naming the
+  definition that the section gave.
 
 Every section with a known class gets one, even an empty one, since only an entity can be placed or made. The keys of
 these sections that nothing reads are not noted.

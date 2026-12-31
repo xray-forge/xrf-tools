@@ -31,6 +31,7 @@ mod game_models;
 mod game_patrol;
 mod game_perception;
 mod game_placements;
+mod game_projectiles;
 mod game_quests;
 mod game_read_ahead;
 mod game_saved;

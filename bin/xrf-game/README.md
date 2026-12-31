@@ -250,6 +250,7 @@ object in another one exists for the whole game. The game reads each of these ki
 | `entity`, `placement`, `patrol`                              | What an object is; an object placed in a level; a path in one      | [xrf-game-state](crates/xrf-game-state/README.md)           |
 | `weapon`, `weapon_hud`, `ammo`                               | A firearm, its view in the player's hands, and its rounds          | [xrf-game-weapons](crates/xrf-game-weapons/README.md)       |
 | `explosion`                                                  | The blast and fragments of what explodes, such as a grenade        | [xrf-game-ballistics](crates/xrf-game-ballistics/README.md) |
+| `projectile`                                                 | The flight of what is thrown or launched, and what ends it         | [xrf-game-ballistics](crates/xrf-game-ballistics/README.md) |
 
 `xrf-game import-xray-definitions <root>/definitions --root <root>` writes them from a tree's X-Ray configs, sounds and
 spawn ([xrf-game-xray-definition-import](crates/xrf-game-xray-definition-import/README.md)). If one of the files exists it
@@ -375,6 +376,7 @@ Common commands; `help` lists all of them:
 | `knockdown <id> [forward] [up]`                 | Knock a creature or the player down, in m/s; it gets up again.                    |
 | `stagger <id>`                                  | Have a creature stagger as if hits wore it down.                                  |
 | `explode <entity> <x> <y> <z>`                  | Set off an entity's explosion at a place: its blast and its fragments.            |
+| `throw <entity> [speed]`                        | Throw a grenade or another projectile from the eye along the view, at 20 m/s.     |
 | `alife events [count]`                          | Show recent A-Life switches.                                                      |
 | `damage events [count] [creature]`              | Show the latest hits, with the power after everything that weakened them.         |
 | `damage table [creature] [bone] [power] ..`     | Show what a hit of each damage type would do to a creature, and hit nobody.       |
@@ -522,17 +524,18 @@ readout shows `Tick 4210 · paused` or `Tick 4203 · stepping to 4210`.
 `draw [kind] [on|off]` draws A-Life and level data into the view, without labels. All kinds start off and are never
 saved:
 
-| Kind         | Draws                                                                                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------ |
-| `squads`     | Squads (magenta with a member online, purple without), with a line to their smart.                           |
-| `smarts`     | Smart terrains as blue 15 m posts.                                                                           |
-| `switch`     | The A-Life online and offline distances around the actor (green and red rings).                              |
-| `graph`      | Game graph vertices and edges.                                                                               |
-| `volumes`    | Volumes within 150 m of the view, such as smart terrains and quest zones: light blue, lime while occupied.   |
-| `ladders`    | Ladder boxes in yellow, with their climbing side and points in white.                                        |
-| `paths`      | Ways of creatures sent somewhere: teal, orange making way, red blocked or failed.                            |
-| `falls`      | Joints of bodies off their feet: red falling, orange lying, white rising, grey dead. Violet marks a stagger. |
-| `navigation` | Walkable ground near the player: a colour a floor, red out of reach; thick walls, drops, connections.        |
+| Kind          | Draws                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------ |
+| `squads`      | Squads (magenta with a member online, purple without), with a line to their smart.                           |
+| `smarts`      | Smart terrains as blue 15 m posts.                                                                           |
+| `switch`      | The A-Life online and offline distances around the actor (green and red rings).                              |
+| `graph`       | Game graph vertices and edges.                                                                               |
+| `volumes`     | Volumes within 150 m of the view, such as smart terrains and quest zones: light blue, lime while occupied.   |
+| `ladders`     | Ladder boxes in yellow, with their climbing side and points in white.                                        |
+| `paths`       | Ways of creatures sent somewhere: teal, orange making way, red blocked or failed.                            |
+| `falls`       | Joints of bodies off their feet: red falling, orange lying, white rising, grey dead. Violet marks a stagger. |
+| `projectiles` | Projectiles with a line of their next quarter second: red burning, yellow flying, grey lying.                |
+| `navigation`  | Walkable ground near the player: a colour a floor, red out of reach; thick walls, drops, connections.        |
 
 The status read lists the drawn kinds as `drawn`.
 
@@ -798,7 +801,7 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 - [xrf-game-animation](crates/xrf-game-animation/README.md): the motion each creature plays.
 - [xrf-game-body](crates/xrf-game-body/README.md): creature hit boxes posed for hit tests, and ragdolls.
 - [xrf-game-weapons](crates/xrf-game-weapons/README.md): the player's firearms.
-- [xrf-game-ballistics](crates/xrf-game-ballistics/README.md): bullets in flight, and explosions.
+- [xrf-game-ballistics](crates/xrf-game-ballistics/README.md): bullets and projectiles in flight, and explosions.
 - [xrf-game-health](crates/xrf-game-health/README.md): damage, armour, wounds and death.
 - [xrf-game-effects](crates/xrf-game-effects/README.md): timed effects from items such as food and medkits.
 - [xrf-game-vitals](crates/xrf-game-vitals/README.md): stamina, hunger and alcohol.

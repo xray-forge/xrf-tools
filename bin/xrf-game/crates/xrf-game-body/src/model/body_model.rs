@@ -122,6 +122,16 @@ impl BodyModel {
       .filter_map(|(index, hit_box)| Some((index, hit_box.cast_ray(bones.get(hit_box.bone)?, ray)?)))
       .collect()
   }
+
+  /// Returns the distance that a sphere of `radius` metres moves along `ray` before it touches the first of the boxes,
+  /// and the normal of that face ([`HitBox::sweep_sphere`]). `bones` come from [`Self::pose`].
+  pub fn sweep_sphere(&self, bones: &[Mat4], ray: BodyRay, radius: f32) -> Option<(f32, Vec3)> {
+    self
+      .boxes
+      .iter()
+      .filter_map(|hit_box| hit_box.sweep_sphere(bones.get(hit_box.bone)?, ray, radius))
+      .min_by(|(distance, _), (other, _)| distance.total_cmp(other))
+  }
 }
 
 impl Debug for BodyModel {

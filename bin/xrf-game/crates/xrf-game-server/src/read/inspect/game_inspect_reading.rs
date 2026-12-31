@@ -8,6 +8,7 @@ use crate::read::inspect::game_inspect_effect::GameInspectEffect;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
 use crate::read::inspect::game_inspect_motion_reading::GameInspectMotionReading;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
+use crate::read::inspect::game_inspect_projectile::GameInspectProjectile;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 use crate::read::inspect::game_inspect_stimulus_reading::GameInspectStimulusReading;
@@ -94,6 +95,8 @@ pub struct GameInspectReading<'a> {
   pub(crate) magazine_rounds: Option<u16>,
   /// Loaded ammo type, an index into the firearm's `ammo_class`; null for other objects.
   pub(crate) ammo_type: Option<u8>,
+  /// Flight of a projectile; null for an object that flies nowhere.
+  pub(crate) projectile: Option<&'a GameInspectProjectile>,
   /// Place in the holder's inventory: the name of its slot, or `pack`; null when no owner holds it.
   pub(crate) item_place: Option<String>,
   /// Inventory of the object; null when it keeps none.
@@ -147,6 +150,7 @@ impl<'a> GameInspectReading<'a> {
       rounds: object.ammo.map(|ammo| ammo.rounds),
       magazine_rounds: object.weapon.map(|weapon| weapon.rounds),
       ammo_type: object.weapon.map(|weapon| weapon.ammo_type),
+      projectile: object.projectile.as_ref(),
       item_place: object.place.clone(),
       inventory: object.inventory.as_ref(),
     }

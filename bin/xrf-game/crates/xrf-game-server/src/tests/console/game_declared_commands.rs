@@ -65,6 +65,7 @@ use crate::console::commands::movement::game_knockdown_command::{GameKnockdownAr
 use crate::console::commands::movement::game_launch_command::{GameLaunchArguments, GameLaunchCommand};
 use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
 use crate::console::commands::movement::game_stagger_command::{GameStaggerArguments, GameStaggerCommand};
+use crate::console::commands::movement::game_throw_command::{GameThrowArguments, GameThrowCommand};
 use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
 use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
 use crate::console::commands::patrol::game_patrol_list_command::{GamePatrolListArguments, GamePatrolListCommand};
@@ -371,6 +372,10 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     x: -3.5,
     y: 0.25,
     z: 12.0,
+  });
+  read_back::<GameThrowCommand>(&GameThrowArguments {
+    entity: String::from("grenade_f1"),
+    speed: Some(12.5),
   });
   read_back::<GameStatusCommand>(&CommandNoArguments {});
   read_back::<GameStateCheckCommand>(&CommandNoArguments {});

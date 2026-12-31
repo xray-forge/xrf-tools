@@ -16,6 +16,7 @@ use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
 use crate::read::inspect::game_inspect_effect::GameInspectEffect;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
+use crate::read::inspect::game_inspect_projectile::GameInspectProjectile;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 use crate::read::inspect::game_inspect_report::GameInspectReport;
@@ -110,6 +111,9 @@ impl GameInspectRead {
       trader: objects.get_traders().get(id).cloned(),
       ammo: objects.get_ammo().get(id).copied(),
       weapon: objects.get_weapons().get(id).copied(),
+      projectile: state
+        .find_projectile(id, stepper.get_time())
+        .map(|projectile| GameInspectProjectile::of(&projectile, objects)),
       place: inventory.get_place_name(id).map(String::from),
       inventory: inventory.find_inventory(objects, id).map(|_| GameInspectInventory {
         active_slot: inventory.get_active_slot_name(id).map(String::from),

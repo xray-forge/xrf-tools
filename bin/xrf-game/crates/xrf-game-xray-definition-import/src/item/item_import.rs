@@ -23,6 +23,7 @@ use crate::item::item_file::ItemFile;
 use crate::item::item_type_import::ItemTypeImport;
 use crate::slot::slot_import::SlotImport;
 use crate::slot::xray_slot::XraySlot;
+use crate::weapon::projectile_import::ProjectileImport;
 use crate::weapon::weapon_attachment_import::WeaponAttachmentImport;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
 
@@ -99,6 +100,10 @@ impl<'a> ItemImport<'a> {
       let section: ConfigSection<'_> = *section;
 
       section.skip(&ExplosionImport::KEYS);
+
+      if matches!(r#type, ItemType::Grenade | ItemType::Bolt) {
+        section.skip(&ProjectileImport::KEYS);
+      }
 
       if r#type == ItemType::Artefact {
         section.skip(&Self::LIGHT_KEYS);

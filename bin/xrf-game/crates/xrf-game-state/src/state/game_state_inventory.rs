@@ -24,7 +24,15 @@ impl GameState {
   ///
   /// A use is checked now, so a refusal is reported at once, and a quick slot is resolved to its item. It then joins
   /// the owner's requests, and the next tick checks it again and makes it, with or without a controller.
+  ///
+  /// A projectile, such as a grenade about to explode, is not taken.
   pub(crate) fn apply_inventory(&mut self, owner: ObjectId, command: InventoryCommand) -> Result<(), InventoryRefusal> {
+    if let InventoryCommand::Take { item } = command
+      && ObjectId::of_raw(item).is_some_and(|item| self.world.stores.projectiles.contains(item))
+    {
+      return Err(InventoryRefusal::CannotTake);
+    }
+
     let GameWorld { objects, stores, .. } = &mut self.world;
     let GameStores {
       character_bodies,
