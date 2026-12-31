@@ -224,8 +224,8 @@ time = 1
   as a bolt.
 - A readied weapon goes back when the holder switches to another, is knocked down or has its controls taken away, as by
   a menu (`WeaponCommand::ReleaseAll`). A holder that dies drops it live.
-- A weapon with a `throw` fails to load with `ammo`, a `bullet`, a `launch`, a `secondary` or a part that only a shot
-  needs, without a projectile, or as a second attack.
+- A weapon with a `throw` fails to load with `ammo`, a `bullet`, a `launch`, a `secondary` or any part that a weapon
+  with ammo must have, without a projectile, or as a second attack.
 
 ## Attachments
 

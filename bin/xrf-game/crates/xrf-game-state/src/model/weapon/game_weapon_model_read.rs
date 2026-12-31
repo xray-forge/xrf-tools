@@ -9,7 +9,7 @@ use crate::state::game_stores::GameStores;
 
 /// Subscribed read of the player's drawn weapon; `None` without one.
 ///
-/// Keyed by the magazine, ammo and holding tables, the weapon's row and the places of the player's items. The firearm
+/// Keyed by the magazine, ammo and holding tables, the weapon's row and the places of the player's items. The weapon
 /// in hand and its attack are read directly, since the holder's row changes with every aim and dispersion change.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct GameWeaponModelRead;
