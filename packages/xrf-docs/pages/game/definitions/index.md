@@ -49,11 +49,13 @@ burn = 0.1
   the whole game. Items, boxes of items, creatures and smart terrains need that, and so does an object that a
   fact or a state machine must remember after the player leaves. While a volume's level is not played, `in_volume` finds
   nobody in it.
+- A `sound` lists the recordings of one sound and how they play: `files`, one of which plays each time, and named
+  `layers` that play together with them. The game checks it, and nothing plays one yet.
 - A `sound_rule` gives settings to every sound in a `directory` or to the `files` it lists, and a `sound_preset` holds
-  settings that several rules share. Both stand under `definitions/sounds`, which holds nothing else. They set how
-  a level's sounds play and how far creatures hear them. While the tree has no rule and no preset, the comments in the
-  `.ogg` files do, and a `.wav`, which has none, takes the defaults. `import-xray-definitions` writes the rules from
-  those comments.
+  settings that several sounds or rules share. These three stand under `definitions/sounds`, which holds nothing else.
+  The rules set how a level's sounds play and how far creatures hear them. While the tree has no rule, the comments in
+  the `.ogg` files do, and a `.wav`, which has none, takes the defaults. `import-xray-definitions` writes the rules
+  from those comments.
 - A `model` names a glTF file under `meshes` and may draw it with other materials, so several models can share a file. A
   `rig` gives a skeleton its masses and joints, and a `clip_set` tells how the clips of a file play. All three stand
   under `definitions/models`, which holds nothing else. `xrf-cli model verify` checks that the files, materials, rigs

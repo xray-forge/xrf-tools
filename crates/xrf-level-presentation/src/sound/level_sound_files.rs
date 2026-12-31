@@ -12,8 +12,8 @@ use crate::sound::{LevelSoundFileCache, LevelSoundFileEntry};
 
 /// Reader of a level's sound files for length, channels and settings, each read once per snapshot.
 ///
-/// The settings come from the tree's definitions, or from the comments in the files of a tree that has none. Files are
-/// read whole, since the length of an Ogg is on its last page.
+/// The settings come from the tree's definitions, or from the comments in the files of a tree that has no rule. Files
+/// are read whole, since the length of an Ogg is on its last page.
 pub(crate) struct LevelSoundFiles<'a> {
   search: &'a XraySearch,
   /// Definitions and results, shared by every reader and carried to later snapshots.

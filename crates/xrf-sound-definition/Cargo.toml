@@ -2,7 +2,7 @@
 name = "xrf-sound-definition"
 version = "0.1.0"
 publish = false
-description = "Settings of sounds: how far they carry, the rules that give them to files by path, and their schemas"
+description = "Definitions of sounds: their recordings and layers, how far they carry, and the rules that settings follow by path"
 edition.workspace = true
 rust-version.workspace = true
 

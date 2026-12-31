@@ -1,6 +1,6 @@
 use crate::settings::sound_settings::SoundSettings;
 
-/// Settings that a rule, or the file beside a sound, sets. The others are `None`.
+/// Settings that a sound, a layer, a rule or the file beside a sound sets. The others are `None`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SoundSettingsOverride {
   /// Name of the preset that has every setting left out here.

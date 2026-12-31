@@ -8,6 +8,7 @@ use xrf_vfs::{XrayLookupScope, XraySearch, XrayVfs};
 use crate::definition::SoundDefinitions;
 use crate::settings::SoundSettings;
 
+const RULE: &str = "[sound_rule.music]\ndirectory = music\n";
 const PRESET: &str = "[sound_preset.gunshot]\nmin_distance = 5\nnoise_distance = 55\n";
 
 /// Settings that a recording holds itself.
@@ -76,7 +77,7 @@ fn reads_the_files_of_the_sounds_at_any_depth_and_no_others() {
 fn a_recordings_own_settings_count_only_where_nothing_is_declared() {
   let beside: (&str, &str) = ("sounds/shot.ltx", "volume = 0.8\n");
   let plain: XraySearch = mount("plain", &[beside]);
-  let declared: XraySearch = mount("declared", &[("definitions/sounds/presets.ltx", PRESET), beside]);
+  let declared: XraySearch = mount("declared", &[("definitions/sounds/rules.ltx", RULE), beside]);
 
   assert_eq!(resolve(&plain, "other").0, OWN);
   assert_eq!(resolve(&plain, "shot").0, SoundSettings { volume: 0.8, ..OWN });
@@ -91,11 +92,34 @@ fn a_recordings_own_settings_count_only_where_nothing_is_declared() {
 }
 
 #[test]
+fn sounds_and_presets_leave_a_recording_its_own_settings() {
+  let sound: &str = "[sound.shot]\nfiles = shot\npreset = gunshot\n";
+  let search: XraySearch = mount(
+    "no-rules",
+    &[
+      ("definitions/sounds/presets.ltx", PRESET),
+      ("definitions/sounds/sounds.ltx", sound),
+      ("sounds/beside.ltx", "preset = gunshot\n"),
+    ],
+  );
+
+  assert_eq!(resolve(&search, "shot").0, OWN);
+  assert_eq!(
+    resolve(&search, "beside").0,
+    SoundSettings {
+      min_distance: 5.0,
+      noise_distance: 55.0,
+      ..SoundSettings::default()
+    }
+  );
+}
+
+#[test]
 fn a_file_beside_a_sound_that_is_refused_sets_nothing() {
   let search: XraySearch = mount(
     "refused",
     &[
-      ("definitions/sounds/presets.ltx", PRESET),
+      ("definitions/sounds/rules.ltx", RULE),
       ("sounds/shot.ltx", "volume = -1\nmin_distance = 9\n"),
     ],
   );
@@ -143,7 +167,7 @@ fn a_recording_that_does_not_read_matters_only_where_nothing_is_declared() {
 
   assert!(resolve(&mount("unread", &[("sounds/shot.ogg", "")])).is_err());
   assert_eq!(
-    resolve(&mount("unread-declared", &[("definitions/sounds/presets.ltx", PRESET)])).expect("the sound resolves"),
+    resolve(&mount("unread-declared", &[("definitions/sounds/rules.ltx", RULE)])).expect("the sound resolves"),
     SoundSettings::default()
   );
 }

@@ -17103,6 +17103,260 @@
       ]
     },
     {
+      "name": "sound",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Sound that other definitions name: its recordings and how they play.",
+          "fields": [
+            {
+              "name": "files",
+              "about": "Recordings: paths under 'sounds' without the extension. Each play takes one of them. A sound has these, 'layers' or both.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "layers",
+              "about": "Layers that play together with 'files' and with each other, each under a name of its own.",
+              "shape": "map",
+              "part": "layers",
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "preset",
+              "about": "Preset that has every setting left out here and in the layers.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound_preset",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "min_distance",
+              "about": "Distance up to which it plays at full volume.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "max_distance",
+              "about": "Distance from which it is silent.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "volume",
+              "about": "Factor on the volume of the recording.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "noise_distance",
+              "about": "Distance up to which creatures hear it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "is_occluded",
+              "about": "Whether walls muffle it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "pitch_variation",
+              "about": "Largest change of the pitch at each play, up or down: 0.03 for 3%.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMaximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "0",
+              "required": false
+            },
+            {
+              "name": "volume_variation",
+              "about": "Largest change of the volume at each play, up or down: 0.1 for 10%.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "0",
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "layers"
+          ],
+          "container": "map",
+          "about": "Layer of a sound. A setting left out here is the sound's.",
+          "fields": [
+            {
+              "name": "files",
+              "about": "Recordings: paths under 'sounds' without the extension. Each play takes one of them.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "min_distance",
+              "about": "Distance up to which it plays at full volume.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "max_distance",
+              "about": "Distance from which it is silent.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "volume",
+              "about": "Factor on the volume of the recording.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "is_occluded",
+              "about": "Whether walls muffle it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
       "name": "sound_preset",
       "parts": [
         {
@@ -17110,7 +17364,7 @@
             ""
           ],
           "container": "single",
-          "about": "Settings that rules share by name. It has them all, those left out by default.",
+          "about": "Settings that sounds and rules share by name. It has them all, those left out by default.",
           "fields": [
             {
               "name": "min_distance",

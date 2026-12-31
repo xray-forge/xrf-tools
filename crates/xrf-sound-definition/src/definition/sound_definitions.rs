@@ -16,10 +16,14 @@ use crate::schema::sound_schemas::SoundSchemas;
 use crate::settings::sound_settings::SoundSettings;
 use crate::settings::sound_settings_override::SoundSettingsOverride;
 use crate::settings::sound_settings_table::SoundSettingsTable;
+use crate::sound::sound_definition::SoundDefinition;
 
-/// Presets and rules of a game's sounds, read from its definition files.
+/// Definitions of a game's sounds, read from its files.
 #[derive(Clone, Debug)]
 pub struct SoundDefinitions {
+  /// Sounds by the names that other definitions use.
+  pub sounds: BTreeMap<String, SoundDefinition>,
+  /// Settings of the sounds named by path.
   pub table: SoundSettingsTable,
   schemas: LtxSchemaSet,
   /// Names that the file beside a sound may use.
@@ -65,14 +69,21 @@ impl SoundDefinitions {
         (String::from(name), settings.apply_to(&SoundSettings::default()))
       })
       .collect();
+    let mut sounds: BTreeMap<String, SoundDefinition> = BTreeMap::new();
+
+    for (name, entry) in tree.list_kind(SoundDefinition::KIND) {
+      let key: DefinitionKey = Self::create_key(SoundDefinition::KIND, name);
+
+      if let Some(sound) = (SoundDefinitionFields { entry }).read_sound(&key, &presets, &mut found) {
+        sounds.insert(key.name, sound);
+      }
+    }
+
     let mut rules: Vec<SoundRule> = Vec::new();
 
     for (name, entry) in tree.list_kind(SoundRule::KIND) {
       let fields: SoundDefinitionFields<'_> = SoundDefinitionFields { entry };
-      let key: DefinitionKey = DefinitionKey {
-        kind: String::from(SoundRule::KIND),
-        name: String::from(name),
-      };
+      let key: DefinitionKey = Self::create_key(SoundRule::KIND, name);
 
       // What the schema refuses is reported already, and reads as a rule for no sound.
       if ["directory", "files"].iter().any(|path| found.has_failure(&key, path)) {
@@ -98,6 +109,7 @@ impl SoundDefinitions {
     }
 
     Some(Self {
+      sounds,
       // The check of the tree has found every preset that a rule names.
       table: SoundSettingsTable::new(presets, rules).ok()?,
       schemas,
@@ -105,9 +117,9 @@ impl SoundDefinitions {
     })
   }
 
-  /// Returns whether the files declare no preset and no rule, as in a tree whose sounds were never imported.
-  pub fn is_empty(&self) -> bool {
-    self.table.count_presets() == 0 && self.table.count_rules() == 0
+  /// Returns whether the files declare a rule.
+  pub fn has_rules(&self) -> bool {
+    self.table.count_rules() > 0
   }
 
   /// Returns the path of the file beside `sound`, whether there is one or not.
@@ -115,10 +127,10 @@ impl SoundDefinitions {
     format!("sounds\\{sound}.{}", XrayExtension::Ltx)
   }
 
-  /// Returns the settings of `sound` in the tree of `search`.
+  /// Returns the settings of the sound at the path `sound` in the tree of `search`.
   ///
-  /// The file beside the sound has the last word. The presets and rules set the rest, or `read_own` when there are
-  /// none: the settings that the recording itself holds. Every problem of the file beside the sound is added to
+  /// The file beside the sound has the last word. The rules set the rest, or `read_own` when there are none: the
+  /// settings that the recording itself holds. Every problem of the file beside the sound is added to
   /// `issues`, and one that is refused or cannot be read sets nothing.
   ///
   /// # Errors
@@ -148,12 +160,20 @@ impl SoundDefinitions {
           }
         });
 
-    if self.is_empty() {
+    // A preset is complete, so nothing of the recording's own is left to look at.
+    if self.has_rules() || beside.as_ref().is_some_and(|it| it.preset.is_some()) {
+      self.table.resolve(sound, beside.as_ref())
+    } else {
       let own: SoundSettings = read_own()?;
 
       Ok(beside.map_or(own, |it| it.apply_to(&own)))
-    } else {
-      self.table.resolve(sound, beside.as_ref())
+    }
+  }
+
+  fn create_key(kind: &str, name: &str) -> DefinitionKey {
+    DefinitionKey {
+      kind: String::from(kind),
+      name: String::from(name),
     }
   }
 
@@ -188,6 +208,7 @@ impl SoundDefinitions {
 impl Default for SoundDefinitions {
   fn default() -> Self {
     Self {
+      sounds: BTreeMap::new(),
       table: SoundSettingsTable::default(),
       schemas: SoundSchemas::create(),
       names: DefinitionNames::default(),

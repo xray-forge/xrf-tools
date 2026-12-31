@@ -8,7 +8,7 @@ use xrf_vfs::{XrayAsset, XraySearch};
 use crate::host::game_host::GameHost;
 
 impl SoundRangeSource for GameHost {
-  /// Finds the settings of the sound in the tree's definitions. The sound itself is read only in a tree that has none,
+  /// Finds the settings of the sound in the tree's definitions. The sound itself is read only in a tree without rules,
   /// and only the start of an Ogg, which holds X-Ray's comment.
   fn read_range(&self, reference: &str) -> XrfResult<f32> {
     let reference: &str = reference.trim();

@@ -14,7 +14,7 @@ pub struct SoundSettings {
 }
 
 impl SoundSettings {
-  /// Kind of the definitions that name settings for rules to share.
+  /// Kind of the definitions that name settings for sounds and rules to share.
   pub const PRESET_KIND: &'static str = "sound_preset";
 }
 

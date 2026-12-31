@@ -135,17 +135,17 @@ impl LevelPresentationReport {
 
   /// Logs where the level's sounds take their settings from.
   pub(crate) fn sound_settings(source: &LevelSource, definitions: &SoundDefinitions) {
-    if definitions.is_empty() {
-      log::info!(
-        "Sounds of {} play by the comments in their files, without rules or presets",
-        source.get_label()
-      );
-    } else {
+    if definitions.has_rules() {
       log::info!(
         "Sounds of {} play by {} rules and {} presets, not by the comments in their files",
         source.get_label(),
         definitions.table.count_rules(),
         definitions.table.count_presets()
+      );
+    } else {
+      log::info!(
+        "Sounds of {} play by the comments in their files, without rules",
+        source.get_label()
       );
     }
   }

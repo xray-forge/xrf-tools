@@ -1,8 +1,9 @@
 # xrf-sound-definition
 
-Settings of sounds: how far a sound carries, how loud it plays and how far creatures hear it. Rules give them to sound
-files by path. This crate reads and writes their definitions, finds the settings of a sound, and describes the
-definitions as schemas.
+Definitions of sounds: how far a sound carries, how loud it plays and how far creatures hear it. A definition of the
+game names a `sound`, which lists its recordings. X-Ray's data names a recording by its path, and rules give that one
+its settings. This crate reads and writes these definitions, finds the settings of a path, and describes them as
+schemas.
 
 Files are read through an `XraySearch` of [xrf-vfs](../xrf-vfs/README.md), or passed as bytes.
 
@@ -42,10 +43,37 @@ assert_eq!(table.resolve("music\\outro", None)?, SoundSettings::default());
 | `noise_distance` | Distance in metres up to which creatures hear it       | 300     |
 | `is_occluded`    | Whether walls muffle it                                | true    |
 
-## Presets and rules
+## Sounds
 
-Both are definitions, in the syntax of [xrf-definition](../xrf-definition/README.md). `SoundSchemas::create` describes
-their fields.
+A sound is a definition, in the syntax of [xrf-definition](../xrf-definition/README.md), as presets and rules are.
+`SoundSchemas::create` describes the fields of each.
+
+```ltx
+[sound.weapons.ak74.shot]
+noise_distance = 200
+pitch_variation = 0.03
+layers.near = { files = [weapons\ak74\shot_1, weapons\ak74\shot_2], min_distance = 5, volume = 2 }
+layers.far = { files = [weapons\ak74\shot_far], min_distance = 100, max_distance = 600 }
+
+[sound.ambient.cave.drip]
+files = ambient\drip_1, ambient\drip_2
+max_distance = 20
+```
+
+- Its layers play together, and each play takes one of a layer's files. The `files` of a sound itself are one more
+  layer, so a sound with a single one needs no name for it.
+- A file is a path under `sounds` without the extension, and stands for one recording: a `*` is refused.
+- Each setting of a layer comes from the first that sets it: the layer, the sound, the sound's `preset`, the defaults.
+  A rule for the path of a recording gives the sound nothing.
+- Creatures hear a sound as a whole, so `noise_distance` is the sound's alone.
+- `pitch_variation` and `volume_variation` are the largest change at each play, up or down: `0.03` is 3%. Both are zero
+  by default.
+- A mod changes one layer or adds another with a patch: `![sound.weapons.ak74.shot]` and `layers.far.volume = 0.5`.
+- A header's name ends at `layers`, so no part of a sound's name can be that word.
+
+`SoundDefinitions::sounds` holds them by name. Whether the tree has the recordings is not checked.
+
+## Presets and rules
 
 ```ltx
 [sound_preset.gunshot]
@@ -76,7 +104,8 @@ noise_distance = 2
   patch, `![sound_rule.ak74]`, and not with a second rule for the same directory.
 - `SoundSettingsTable::list_rules` returns the rules that fit a sound, the closest first, to tell which one sets a
   value.
-- A path that no sound can have is refused: one with a `?`, or a directory with a `*`. A rule that fits no sound is not noticed.
+- A path that no sound can have is refused: one with a `?`, or a directory with a `*`. A rule that fits
+  no sound is not noticed.
 
 ## Files
 
@@ -92,14 +121,14 @@ preset = gunshot
 volume = 0.8
 ```
 
-`SoundDefinitions::resolve` gives a sound its settings in a tree, with the file beside it. In a tree that declares no
-preset and no rule, the settings that the recording itself holds stand in for them, such as those of an X-Ray comment.
-One rule or preset anywhere is enough for every other sound to have the defaults instead.
+`SoundDefinitions::resolve` gives a path its settings in a tree, with the file beside the sound. In a tree that declares
+no rule, the settings that the recording itself holds stand in, such as those of an X-Ray comment. One rule anywhere is
+enough for every other path to have the defaults instead.
 
-`SoundPaths` finds the file that plays as a sound: a WAV or an Ogg of its name. The WAV wins in one root, and a mod's file
-over the game's in any format.
+`SoundPaths` finds the file that plays as a sound: a WAV or an Ogg of its name. The WAV wins in one root, and a mod's
+file over the game's in any format.
 
-`SoundDefinitionWriter` writes both kinds of file. Every number reads back exactly.
+`SoundDefinitionWriter` writes sounds, presets with rules, and the file beside a sound. Every number reads back exactly.
 
 ## Checks
 
