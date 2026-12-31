@@ -1,6 +1,7 @@
 use xrf_collections::{BTreeMap, BTreeSet, HashSet};
 use xrf_definition::{DefinitionEntry, DefinitionKey, DefinitionLayer, DefinitionLocation};
 use xrf_error::XrfResult;
+use xrf_job::parallel::prelude::*;
 use xrf_report::Finding;
 use xrf_sound_definition::{
   SoundDefinition, SoundDefinitionTree, SoundDefinitions, SoundMask, SoundPaths, SoundRule, SoundRuleScope,
@@ -149,12 +150,15 @@ impl<'a> SoundDefinitionCheck<'a> {
 
   /// Checks that each rule is for a sound, and each name in its list.
   fn check_unused_rules(&self, faults: &mut Vec<SoundDefinitionFault>) {
-    for SoundRule { name, scope, .. } in self.read.definitions.table.get_rules() {
+    let rules: &[SoundRule] = self.read.definitions.table.get_rules();
+    let unused: Vec<Vec<String>> = rules.par_iter().map(|it| self.list_unused(&it.scope)).collect();
+
+    for (SoundRule { name, .. }, messages) in rules.iter().zip(unused) {
       let Some(entry) = self.find_entry(SoundRule::KIND, name) else {
         continue;
       };
 
-      for message in self.list_unused(scope) {
+      for message in messages {
         faults.push(SoundDefinitionFault::new(
           SoundCheckRule::UnusedRule,
           self.tree.locate(Self::get_scope_location(entry)),
@@ -193,10 +197,15 @@ impl<'a> SoundDefinitionCheck<'a> {
 
   /// Checks that no two rules give a sound different settings with an equal right.
   fn check_ties(&self, faults: &mut Vec<SoundDefinitionFault>) -> XrfResult {
+    let names: Vec<&String> = self.tree.names.iter().collect();
+    let found: Vec<Vec<SoundRuleTie<'_>>> = names
+      .par_iter()
+      .map(|it| self.read.definitions.table.list_ties(it))
+      .collect::<XrfResult<_>>()?;
     let mut ties: BTreeMap<SoundRuleTie<'_>, Vec<&str>> = BTreeMap::new();
 
-    for name in &self.tree.names {
-      for tie in self.read.definitions.table.list_ties(name)? {
+    for (name, found) in names.into_iter().zip(found) {
+      for tie in found {
         ties.entry(tie).or_default().push(name);
       }
     }
