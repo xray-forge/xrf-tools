@@ -4,8 +4,8 @@ use xrf_game_serialization::StateSerialize;
 ///
 /// The eased value moves linearly from where it stood when its target last changed, over the weapon's inertion in
 /// seconds for each radian of the change, as X-Ray's `CFireDispertionController`. It is eased only for a holder
-/// with its own view, and unused for any other. A shot adds the holder's share to the weapon's dispersion without easing
-/// (`CWeapon::GetFireDispersion`).
+/// with its own view, and unused for any other. A shot adds the holder's share to the weapon's dispersion without
+/// easing (`CWeapon::GetFireDispersion`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, StateSerialize)]
 pub struct WeaponDispersion {
   /// Start and target of the easing, in radians.
