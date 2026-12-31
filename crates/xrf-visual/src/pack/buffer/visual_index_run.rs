@@ -6,7 +6,7 @@ use crate::pack::buffer::visual_index_window::VisualIndexWindow;
 /// A progressive mesh has dozens of windows, each nearly the whole run. When the run is sound, a window needs only a
 /// bounds check; reading the indices of every window dominated packing.
 pub(crate) struct VisualIndexRun<'a> {
-  indices: &'a [u16],
+  indices: &'a [u32],
   vertex_count: u32,
   /// Whether every index names an existing vertex; otherwise the indices of each window are checked separately.
   is_sound: bool,
@@ -14,7 +14,7 @@ pub(crate) struct VisualIndexRun<'a> {
 
 impl<'a> VisualIndexRun<'a> {
   /// Creates a run and checks `indices` against `vertex_count`.
-  pub(crate) fn new(indices: &'a [u16], vertex_count: u32) -> Self {
+  pub(crate) fn new(indices: &'a [u32], vertex_count: u32) -> Self {
     Self {
       indices,
       vertex_count,

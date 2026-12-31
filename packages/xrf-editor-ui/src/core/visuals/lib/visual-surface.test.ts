@@ -8,18 +8,16 @@ import {
   mockAlphaSurfaceDescriptor,
   mockPackedSubmesh,
   mockSurfaceDescriptor,
-  MockVisualBuffer,
 } from "@/core/visuals/fixtures/visual.mocks";
 import { createVisualSurfaces } from "@/core/visuals/lib/visual-surface";
 
 describe("createVisualSurfaces", () => {
   it("joins each submesh on its own position, which is what the backend answered in", () => {
-    const buffer: MockVisualBuffer = new MockVisualBuffer();
     const submeshes: Array<VisualSubmesh> = [
-      mockPackedSubmesh(buffer, { index: 0, shaderName: "models\\model" }),
-      mockPackedSubmesh(buffer, { index: 1, shaderName: "models\\model_aref" }),
-      mockPackedSubmesh(buffer, { index: 2, shaderName: null }),
-      mockPackedSubmesh(buffer, { index: 3, shaderName: "models\\never_answered" }),
+      mockPackedSubmesh({ index: 0, shaderName: "models\\model" }),
+      mockPackedSubmesh({ index: 1, shaderName: "models\\model_aref" }),
+      mockPackedSubmesh({ index: 2, shaderName: null }),
+      mockPackedSubmesh({ index: 3, shaderName: "models\\never_answered" }),
     ];
     const surfaces: Array<XraySurfaceDescriptor> = [mockSurfaceDescriptor(), mockAlphaSurfaceDescriptor()];
 
@@ -33,8 +31,7 @@ describe("createVisualSurfaces", () => {
   });
 
   it("answers for every submesh of a model opened before surfaces existed", () => {
-    const buffer: MockVisualBuffer = new MockVisualBuffer();
-    const states: Map<number, IRenderSurfaceDraw> = createVisualSurfaces([mockPackedSubmesh(buffer, { index: 7 })]);
+    const states: Map<number, IRenderSurfaceDraw> = createVisualSurfaces([mockPackedSubmesh({ index: 7 })]);
 
     expect(states.get(7)).toEqual(OPAQUE_RENDER_SURFACE_DRAW);
   });

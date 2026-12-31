@@ -49,7 +49,7 @@ export type VisualDependencies = {
   motions: Array<VisualMotionDependency>;
 };
 
-/** Contents of a packed visual, without the buffer itself. */
+/** Contents of a packed visual, without its vertices and triangles. */
 export type VisualDescription = {
   version: number;
   modelType: number;
@@ -67,7 +67,6 @@ export type VisualDescription = {
   motionRefs: Array<string>;
   /** Names of the motions stored in the visual itself. */
   embeddedMotions: Array<string>;
-  bufferLength: number;
 };
 
 /** Index range that draws one detail level. */
@@ -76,20 +75,13 @@ export type VisualDrawRange = {
   count: number;
 };
 
-/** Buffer sections and draw ranges of one submesh. */
+/** Size, extent and draw ranges of one submesh's mesh. */
 export type VisualGeometry = {
   vertexCount: number;
+  /** Number of indices in every detail level together. */
   indexCount: number;
-  positions: VisualSection;
-  normals: VisualSection;
-  /** Authored tangents, mirrored with the normals. */
-  tangents: VisualSection;
-  /** Authored binormals, mirrored with the normals. */
-  binormals: VisualSection;
-  uvs: VisualSection;
-  indices: VisualSection;
-  /** Skinning links, or `None` for geometry drawn as stored. */
-  skin: VisualSkin | null;
+  /** Whether bones move the vertices. */
+  isSkinned: boolean;
   /** Index range of every detail level, finest first and never empty. */
   detailLevels: Array<VisualDrawRange>;
   bounds: VisualBounds;
@@ -115,22 +107,6 @@ export type VisualMotionBake = {
 export type VisualMotionDependency = {
   reference: string;
   resolution: XrayResolution;
-};
-
-/** Byte range of one packed attribute in the geometry buffer. */
-export type VisualSection = {
-  byteOffset: number;
-  byteLength: number;
-};
-
-/**
- * Buffer sections of one submesh's skinning links: [`VisualSkin::LINKS`] bone indices and as many weights per vertex.
- *
- * A vertex with fewer links is padded with bone 0 at weight 0.
- */
-export type VisualSkin = {
-  indices: VisualSection;
-  weights: VisualSection;
 };
 
 /** Reason a submesh produced no geometry. */

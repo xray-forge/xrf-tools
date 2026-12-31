@@ -1,27 +1,28 @@
+use std::sync::Arc;
+
 use xray_ogf::{OgfFile, OgfModelType, OgfTextureChunk, OgfVertexData};
 use xray_skeleton::SkeletonMotionBank;
 use xrf_math::{Aabb, Sphere, Vector3d};
-use xrf_mesh::{Mesh, MeshDetailLevel, MeshSkin, MeshTangents};
+use xrf_mesh::{Mesh, MeshDetailLevel, MeshTangents};
 use xrf_mesh_xray_import::{XrayMaterialName, XrayMeshError, XrayMeshImport};
 use xrf_skeleton::Skeleton;
 
 use crate::data::visual::bounds::visual_bounds::VisualBounds;
 use crate::data::visual::geometry::visual_draw_range::VisualDrawRange;
 use crate::data::visual::geometry::visual_geometry::VisualGeometry;
-use crate::data::visual::geometry::visual_skin::VisualSkin;
+use crate::data::visual::geometry::visual_mesh::VisualMesh;
 use crate::data::visual::geometry::visual_submesh::VisualSubmesh;
-use crate::data::visual::geometry::visual_submesh_content::VisualSubmeshContent;
 use crate::data::visual::visual_description::VisualDescription;
-use crate::pack::buffer::visual_buffer_builder::VisualBufferBuilder;
 use crate::pack::buffer::visual_index_run::VisualIndexRun;
 use crate::pack::buffer::visual_index_window::VisualIndexWindow;
 use crate::pack::visual::visual_package::VisualPackage;
+use crate::pack::visual::visual_packed_mesh::VisualPackedMesh;
 use crate::pack::visual::visual_skeleton::VisualSkeleton;
 use crate::pack::visual::visual_skip::VisualSkip;
 use crate::pack::visual::visual_tangent_basis::VisualTangentBasis;
 use crate::pack::visual_conversion::{convert_declared_bounds, reverse_triangle_winding};
 
-/// Packs the meshes of a model into buffers for a renderer.
+/// Converts the meshes of a model for a renderer, and describes them.
 pub struct VisualPacker {}
 
 impl VisualPacker {
@@ -31,8 +32,7 @@ impl VisualPacker {
   /// OGF version of a visual that comes from no OGF, the same as every visual the engine loads.
   const BUILT_VERSION: u8 = 4;
 
-  /// Packs the skinned parts of an OGF visual into a description and one buffer; a part that cannot be packed is
-  /// recorded as skipped.
+  /// Packs the skinned parts of an OGF visual; a part that cannot be packed is recorded as skipped.
   pub fn pack(file: &OgfFile) -> VisualPackage {
     // Skinning links name bones of the whole visual, not of the child that holds them.
     let bone_count: usize = file.bones.as_ref().map_or(0, |it| it.bones.len());
@@ -48,28 +48,28 @@ impl VisualPacker {
 
   /// Packs what `read` gives for each part of an OGF visual, under the description the file declares.
   fn pack_parts(file: &OgfFile, read: impl Fn(&OgfFile) -> Result<Mesh, XrayMeshError>) -> VisualPackage {
-    let mut builder: VisualBufferBuilder = VisualBufferBuilder::new();
-
-    let submeshes: Vec<VisualSubmesh> = XrayMeshImport::list_parts(file)
+    let (submeshes, meshes): (Vec<VisualSubmesh>, Vec<Option<Arc<VisualMesh>>>) = XrayMeshImport::list_parts(file)
       .into_iter()
       .enumerate()
       .map(|(index, part)| {
         let model_type: u8 = part.header.model_type;
         let texture: Option<&OgfTextureChunk> = part.texture.as_ref();
-
-        VisualSubmesh {
+        let packed: VisualPackedMesh = read(part)
+          .map_err(VisualSkip::from)
+          .and_then(Self::pack_mesh)
+          .unwrap_or_else(VisualPackedMesh::from);
+        let submesh: VisualSubmesh = VisualSubmesh {
           index: index as u32,
           model_type,
           model_type_label: OgfModelType::label(model_type),
           texture_name: texture.map(|it| it.texture_name.clone()),
           shader_name: texture.map(|it| it.shader_name.clone()),
-          content: read(part)
-            .map_err(VisualSkip::from)
-            .and_then(|mesh| Self::pack_mesh(&mut builder, mesh))
-            .map_or_else(VisualSubmeshContent::from, VisualSubmeshContent::from),
-        }
+          content: packed.content,
+        };
+
+        (submesh, packed.mesh)
       })
-      .collect();
+      .unzip();
 
     let computed_bounds: Option<VisualBounds> = Self::compute_bounds(&submeshes);
 
@@ -102,13 +102,9 @@ impl VisualPacker {
         .flat_map(SkeletonMotionBank::list_motion_names)
         .map(String::from)
         .collect(),
-      buffer_length: builder.length(),
     };
 
-    VisualPackage {
-      description,
-      buffer: builder.into_buffer(),
-    }
+    VisualPackage { description, meshes }
   }
 
   /// Packs rigid meshes as [`Self::pack_model`] does those of a model.
@@ -121,25 +117,26 @@ impl VisualPacker {
   ///
   /// The name of a mesh's material is read as an [`XrayMaterialName`].
   pub fn pack_model(meshes: Vec<Mesh>, skeleton: &Skeleton) -> VisualPackage {
-    let mut builder: VisualBufferBuilder = VisualBufferBuilder::new();
-    let submeshes: Vec<VisualSubmesh> = meshes
+    let (submeshes, meshes): (Vec<VisualSubmesh>, Vec<Option<Arc<VisualMesh>>>) = meshes
       .into_iter()
       .enumerate()
       .map(|(index, mesh)| {
         let material: XrayMaterialName = mesh.material.as_deref().map(XrayMaterialName::from).unwrap_or_default();
-
-        VisualSubmesh {
+        let packed: VisualPackedMesh = Self::check_bones(&mesh, skeleton.bones.len())
+          .and_then(|()| Self::pack_mesh(mesh))
+          .unwrap_or_else(VisualPackedMesh::from);
+        let submesh: VisualSubmesh = VisualSubmesh {
           index: index as u32,
           model_type: Self::BUILT_MODEL_TYPE,
           model_type_label: OgfModelType::label(Self::BUILT_MODEL_TYPE),
           texture_name: Some(material.texture).filter(|it| !it.is_empty()),
           shader_name: Some(material.shader).filter(|it| !it.is_empty()),
-          content: Self::check_bones(&mesh, skeleton.bones.len())
-            .and_then(|()| Self::pack_mesh(&mut builder, mesh))
-            .map_or_else(VisualSubmeshContent::from, VisualSubmeshContent::from),
-        }
+          content: packed.content,
+        };
+
+        (submesh, packed.mesh)
       })
-      .collect();
+      .unzip();
     let computed_bounds: Option<VisualBounds> = Self::compute_bounds(&submeshes);
 
     VisualPackage {
@@ -162,45 +159,46 @@ impl VisualPacker {
         bones: VisualSkeleton::convert_skeleton(skeleton),
         motion_refs: Vec::new(),
         embedded_motions: Vec::new(),
-        buffer_length: builder.length(),
       },
-      buffer: builder.into_buffer(),
+      meshes,
     }
   }
 
   /// Packs one mesh, or returns the reason it cannot be drawn.
-  fn pack_mesh(builder: &mut VisualBufferBuilder, mut mesh: Mesh) -> Result<VisualGeometry, VisualSkip> {
+  fn pack_mesh(mut mesh: Mesh) -> Result<VisualPackedMesh, VisualSkip> {
     let count: usize = mesh.positions.len();
 
     Self::check_lists(&mesh)?;
     Self::convert_mesh(&mut mesh);
 
-    let indices: Vec<u16> = mesh.indices.iter().map(|index| *index as u16).collect();
-    let detail_levels: Vec<VisualDrawRange> = Self::resolve_detail_levels(&mesh.detail_levels, &indices, count)?;
+    let detail_levels: Vec<VisualDrawRange> = Self::resolve_detail_levels(&mesh.detail_levels, &mesh.indices, count)?;
     let VisualDrawRange { start, count: drawn } = detail_levels[0];
     let bounds: VisualBounds =
-      VisualBounds::from_indexed_positions(&mesh.positions, &indices[start as usize..(start + drawn) as usize])
+      VisualBounds::from_indexed_positions(&mesh.positions, &mesh.indices[start as usize..(start + drawn) as usize])
         .ok_or_else(|| VisualSkip::malformed("Drawn range reaches no vertex"))?;
     let MeshTangents { tangents, binormals } = match mesh.tangents.take() {
       Some(authored) => authored,
       None => VisualTangentBasis::of(&mesh),
     };
 
-    Ok(VisualGeometry {
-      vertex_count: count as u32,
-      index_count: indices.len() as u32,
-      positions: builder.push_f32_section(mesh.positions.as_flattened()),
-      normals: builder.push_f32_section(mesh.normals.as_flattened()),
-      tangents: builder.push_f32_section(tangents.as_flattened()),
-      binormals: builder.push_f32_section(binormals.as_flattened()),
-      uvs: builder.push_f32_section(mesh.uvs.as_flattened()),
-      indices: builder.push_u16_section(&indices),
-      skin: mesh.skin.map(|MeshSkin { bones, weights }| VisualSkin {
-        indices: builder.push_u16_section(bones.as_flattened()),
-        weights: builder.push_f32_section(weights.as_flattened()),
-      }),
-      detail_levels,
-      bounds,
+    Ok(VisualPackedMesh {
+      content: VisualGeometry {
+        vertex_count: count as u32,
+        index_count: mesh.indices.len() as u32,
+        is_skinned: mesh.skin.is_some(),
+        detail_levels,
+        bounds,
+      }
+      .into(),
+      mesh: Some(Arc::new(VisualMesh {
+        positions: mesh.positions,
+        normals: mesh.normals,
+        tangents,
+        binormals,
+        uvs: mesh.uvs,
+        skin: mesh.skin,
+        indices: mesh.indices,
+      })),
     })
   }
 
@@ -219,7 +217,7 @@ impl VisualPacker {
     }
   }
 
-  /// Checks that a mesh has whole triangles of 16-bit indices, and a value of every attribute it carries for each vertex.
+  /// Checks that a mesh has whole triangles of 16-bit indices, and a value of each attribute for every vertex.
   fn check_lists(mesh: &Mesh) -> Result<(), VisualSkip> {
     let count: usize = mesh.positions.len();
 
@@ -295,7 +293,7 @@ impl VisualPacker {
   /// Returns the index ranges a mesh can be drawn at, finest first: all indices, or the usable ones of its levels.
   fn resolve_detail_levels(
     levels: &[MeshDetailLevel],
-    indices: &[u16],
+    indices: &[u32],
     vertex_count: usize,
   ) -> Result<Vec<VisualDrawRange>, VisualSkip> {
     let run: VisualIndexRun<'_> = VisualIndexRun::new(indices, u32::try_from(vertex_count).unwrap_or(u32::MAX));

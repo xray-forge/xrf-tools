@@ -1,11 +1,10 @@
-use bytemuck::Pod;
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::GltfBuilder;
 use xrf_gltf::json::mesh::{Mode, Primitive, Semantic};
 use xrf_gltf::json::validation::Checked;
 use xrf_gltf::json::{Accessor, Index, Material};
-use xrf_visual::{VisualDrawRange, VisualGeometry, VisualSection};
+use xrf_visual::{VisualDrawRange, VisualMesh};
 
 use crate::mesh::model_vertex::ModelVertex;
 
@@ -22,51 +21,43 @@ pub(crate) struct ModelGeometry {
 }
 
 impl ModelGeometry {
-  /// Reads one part out of the packed `buffer`.
+  /// Reads the `drawn` range of one part's mesh.
   ///
   /// X-Ray also splits a vertex where its tangents differ. Those are not kept, so equal vertices become one.
   ///
   /// # Errors
   ///
   /// Returns an error when glTF cannot hold a vertex, or the part has more of them than its indices can name.
-  pub(crate) fn read(geometry: &VisualGeometry, buffer: &[u8]) -> XrfResult<Self> {
-    let positions: Vec<[f32; 3]> = Self::read_section(buffer, geometry.positions);
-    let normals: Vec<[f32; 3]> = Self::read_section(buffer, geometry.normals);
-    let coordinates: Vec<[f32; 2]> = Self::read_section(buffer, geometry.uvs);
-    let joints: Option<Vec<[u16; ModelVertex::LINKS]>> =
-      geometry.skin.as_ref().map(|it| Self::read_section(buffer, it.indices));
-    let weights: Option<Vec<[f32; ModelVertex::LINKS]>> =
-      geometry.skin.as_ref().map(|it| Self::read_section(buffer, it.weights));
-    let VisualDrawRange { start, count } = geometry.get_default_level();
-    let mut indices: Vec<u16> =
-      Self::read_section::<u16>(buffer, geometry.indices)[start as usize..(start + count) as usize].to_vec();
+  pub(crate) fn read(drawn: VisualDrawRange, mesh: &VisualMesh) -> XrfResult<Self> {
+    let sources: &[u32] = &mesh.indices[drawn.start as usize..(drawn.start + drawn.count) as usize];
+    let mut indices: Vec<u16> = Vec::with_capacity(sources.len());
     let mut vertices: Vec<ModelVertex> = Vec::new();
     let mut repaired: usize = 0;
     // Place of each source vertex once a triangle has used it, and of each distinct one.
-    let mut placed: Vec<Option<u16>> = vec![None; positions.len()];
+    let mut placed: Vec<Option<u16>> = vec![None; mesh.positions.len()];
     let mut distinct: HashMap<[u32; 14], u16> = HashMap::default();
 
-    for index in &mut indices {
-      let source: usize = usize::from(*index);
+    for source in sources {
+      let source: usize = *source as usize;
 
       if let Some(place) = placed[source] {
-        *index = place;
+        indices.push(place);
 
         continue;
       }
 
       // Shipped models have a few that are not numbers, which smear the texture over a triangle or two.
-      let coordinates: [f32; 2] = if coordinates[source].iter().all(|it| it.is_finite()) {
-        coordinates[source]
+      let coordinates: [f32; 2] = if mesh.uvs[source].iter().all(|it| it.is_finite()) {
+        mesh.uvs[source]
       } else {
         repaired += 1;
 
         [0.0; 2]
       };
-      let mut vertex: ModelVertex = ModelVertex::new(positions[source], normals[source], coordinates)?;
+      let mut vertex: ModelVertex = ModelVertex::new(mesh.positions[source], mesh.normals[source], coordinates)?;
 
-      if let (Some(joints), Some(weights)) = (&joints, &weights) {
-        vertex = vertex.with_links(joints[source], weights[source])?;
+      if let Some(skin) = &mesh.skin {
+        vertex = vertex.with_links(skin.bones[source], skin.weights[source])?;
       }
 
       let next: usize = vertices.len();
@@ -82,12 +73,12 @@ impl ModelGeometry {
       }
 
       placed[source] = Some(place);
-      *index = place;
+      indices.push(place);
     }
 
     Ok(Self {
       vertices,
-      is_skinned: joints.is_some(),
+      is_skinned: mesh.skin.is_some(),
       indices,
       repaired,
     })
@@ -132,12 +123,5 @@ impl ModelGeometry {
   /// Returns one attribute of every vertex.
   fn collect<T>(&self, attribute: impl Fn(&ModelVertex) -> T) -> Vec<T> {
     self.vertices.iter().map(attribute).collect()
-  }
-
-  /// Copies one array out of the packed buffer, whose sections need not be aligned.
-  fn read_section<T: Pod>(buffer: &[u8], section: VisualSection) -> Vec<T> {
-    let start: usize = section.byte_offset as usize;
-
-    bytemuck::pod_collect_to_vec(&buffer[start..start + section.byte_length as usize])
   }
 }

@@ -48,7 +48,7 @@ use xrf_skeleton_xray_import::{XrayClipImport, XraySkeletonImport};
 use xrf_streaming::LoadWorkers;
 use xrf_visual::{
   AnimatedSkeleton, AnimationLibrary, LightDescription, SectorPackage, VisualBounds, VisualDescription,
-  VisualDrawRange, VisualGeometry, VisualPackage, VisualSection, VisualSkin, VisualSubmesh,
+  VisualDrawRange, VisualGeometry, VisualPackage, VisualSubmesh,
 };
 use xrf_world::{
   World, WorldEventSink, WorldHostAttachment, WorldHostCycle, WorldHostObject, WorldHostTransform, WorldLevelSounds,
@@ -118,10 +118,6 @@ fn model(name: &str) -> RenderSpawnModel {
       radius: 1.0,
     },
   };
-  let section: VisualSection = VisualSection {
-    byte_offset: 0,
-    byte_length: 0,
-  };
   let skeleton: Option<RenderModelSkeleton> = (name == STALKER).then(|| RenderModelSkeleton {
     binds: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.1, 0.0].repeat(MOTIONS.bones),
     pairs: (1..MOTIONS.bones as u16).map(|bone| (bone, (bone - 1) / 2)).collect(),
@@ -135,16 +131,7 @@ fn model(name: &str) -> RenderSpawnModel {
     content: VisualGeometry {
       vertex_count: 0,
       index_count: 0,
-      positions: section,
-      normals: section,
-      tangents: section,
-      binormals: section,
-      uvs: section,
-      indices: section,
-      skin: skeleton.is_some().then_some(VisualSkin {
-        indices: section,
-        weights: section,
-      }),
+      is_skinned: skeleton.is_some(),
       detail_levels: vec![VisualDrawRange::default()],
       bounds: bounds.clone(),
     }
@@ -166,9 +153,8 @@ fn model(name: &str) -> RenderSpawnModel {
         bones: Vec::new(),
         motion_refs: Vec::new(),
         embedded_motions: Vec::new(),
-        buffer_length: 0,
       },
-      buffer: Vec::new(),
+      meshes: vec![Some(Arc::default())],
     },
     surfaces: Vec::new(),
     skeleton,

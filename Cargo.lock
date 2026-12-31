@@ -11321,6 +11321,7 @@ dependencies = [
 name = "xrf-icon-renderer"
 version = "0.1.0"
 dependencies = [
+ "bytemuck",
  "log",
  "serde",
  "serde_json",
@@ -11818,6 +11819,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-ltx-schema",
  "xrf-math",
+ "xrf-mesh",
  "xrf-mesh-xray-import",
  "xrf-model-definition",
  "xrf-testing",
@@ -12003,6 +12005,7 @@ dependencies = [
  "xrf-ipc",
  "xrf-material",
  "xrf-math",
+ "xrf-mesh",
  "xrf-particles",
  "xrf-renderer-core",
  "xrf-setting-schema",

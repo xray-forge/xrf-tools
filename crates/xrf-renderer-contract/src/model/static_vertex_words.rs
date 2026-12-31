@@ -1,6 +1,6 @@
-use xrf_visual::{SectorGeometry, VisualGeometry, VisualSection};
+use xrf_visual::{SectorGeometry, VisualMesh, VisualSection};
 
-use crate::model::section_bytes::{get_section_bytes, read_pods};
+use crate::model::section_bytes::get_section_bytes;
 use crate::model::static_layout::StaticLayout;
 
 /// Packing of geometry into the vertex words of the static arenas.
@@ -64,35 +64,25 @@ impl StaticVertexWords {
   ///
   /// After the position come binormal, normal and tangent, packed by [`Self::pack_direction`], then the base coordinate
   /// as two floats.
-  pub(crate) fn pack_model_words(geometry: &VisualGeometry, buffer: &[u8]) -> Vec<u32> {
-    let floats = |section: &VisualSection| -> Vec<f32> { read_pods(buffer, section) };
-    let (positions, normals, tangents, binormals, uvs) = (
-      floats(&geometry.positions),
-      floats(&geometry.normals),
-      floats(&geometry.tangents),
-      floats(&geometry.binormals),
-      floats(&geometry.uvs),
-    );
-    let direction = |values: &[f32], vertex: usize, neutral: u32| -> u32 {
-      values
-        .get(vertex * 3..vertex * 3 + 3)
-        .map_or(neutral, |it| Self::pack_direction([it[0], it[1], it[2]]))
-    };
-    let count: usize = (geometry.vertex_count as usize).min(positions.len() / 3);
-    let mut packed: Vec<u32> = Vec::with_capacity(count * StaticLayout::STRIDE as usize);
+  pub(crate) fn pack_model_words(mesh: &VisualMesh) -> Vec<u32> {
+    let mut packed: Vec<u32> = Vec::with_capacity(mesh.positions.len() * StaticLayout::STRIDE as usize);
 
-    for vertex in 0..count {
+    for ((((position, binormal), normal), tangent), [u, v]) in mesh
+      .positions
+      .iter()
+      .zip(&mesh.binormals)
+      .zip(&mesh.normals)
+      .zip(&mesh.tangents)
+      .zip(&mesh.uvs)
+    {
       let mut words: [u32; StaticLayout::STRIDE as usize] = [0; StaticLayout::STRIDE as usize];
 
-      for axis in 0..3 {
-        words[StaticLayout::POSITION + axis] = positions[vertex * 3 + axis].to_bits();
-      }
-
-      words[StaticLayout::BINORMAL] = direction(&binormals, vertex, Self::NEUTRAL_BINORMAL);
-      words[StaticLayout::NORMAL] = direction(&normals, vertex, Self::NEUTRAL_NORMAL);
-      words[StaticLayout::TANGENT] = direction(&tangents, vertex, Self::NEUTRAL_TANGENT);
-      words[StaticLayout::UV] = uvs.get(vertex * 2).copied().unwrap_or(0.0).to_bits();
-      words[StaticLayout::EXTRA] = uvs.get(vertex * 2 + 1).copied().unwrap_or(0.0).to_bits();
+      words[StaticLayout::POSITION..StaticLayout::BINORMAL].copy_from_slice(&position.map(f32::to_bits));
+      words[StaticLayout::BINORMAL] = Self::pack_direction(*binormal);
+      words[StaticLayout::NORMAL] = Self::pack_direction(*normal);
+      words[StaticLayout::TANGENT] = Self::pack_direction(*tangent);
+      words[StaticLayout::UV] = u.to_bits();
+      words[StaticLayout::EXTRA] = v.to_bits();
       packed.extend_from_slice(&words);
     }
 

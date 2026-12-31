@@ -1,10 +1,11 @@
 //! Tests of packing OGF visuals.
 
 use xray_ogf::{OgfFile, OgfGeometry, OgfVertex, OgfVertexData, OgfVertexLink, OgfVertexLinks};
+use xrf_mesh::MeshSkin;
 
 use crate::data::visual::geometry::visual_draw_range::VisualDrawRange;
 use crate::data::visual::geometry::visual_geometry::VisualGeometry;
-use crate::data::visual::geometry::visual_skin::VisualSkin;
+use crate::data::visual::geometry::visual_mesh::VisualMesh;
 use crate::data::visual::geometry::visual_skip_cause::VisualSkipCause;
 use crate::data::visual::geometry::visual_submesh::VisualSubmesh;
 use crate::pack::tests::fixtures::{
@@ -25,6 +26,14 @@ fn only_submesh(package: &VisualPackage) -> &VisualSubmesh {
 fn only_geometry(package: &VisualPackage) -> &VisualGeometry {
   only_submesh(package)
     .geometry()
+    .expect("expect the only submesh to have packed")
+}
+
+fn only_mesh(package: &VisualPackage) -> &VisualMesh {
+  assert_eq!(package.meshes.len(), 1, "expect exactly one mesh");
+
+  package.meshes[0]
+    .as_deref()
     .expect("expect the only submesh to have packed")
 }
 
@@ -121,10 +130,7 @@ fn ships_the_whole_index_buffer_and_every_usable_level_of_a_progressive_submesh(
       VisualDrawRange { start: 0, count: 12 },
     ]
   );
-  assert_eq!(
-    package.read_u16_section(geometry.indices).len(),
-    PROGRESSIVE_INDICES.len()
-  );
+  assert_eq!(only_mesh(&package).indices.len(), PROGRESSIVE_INDICES.len());
 }
 
 #[test]
@@ -146,13 +152,13 @@ fn drops_an_unusable_coarse_level_without_failing_the_submesh() {
 
 #[test]
 fn winds_each_triangle_in_place_so_detail_offsets_stay_valid() {
-  // Read back from the buffer, because the range names the fine triangles only if winding never moved one.
+  // Read back from the mesh, because the range names the fine triangles only if winding never moved one.
   let package: VisualPackage = VisualPacker::pack(&skeleton(vec![progressive_child()]));
   let geometry: &VisualGeometry = only_geometry(&package);
-  let indices: Vec<u16> = package.read_u16_section(geometry.indices);
+  let indices: &[u32] = &only_mesh(&package).indices;
 
   let start: usize = geometry.get_default_level().start as usize;
-  let drawn: &[u16] = &indices[start..start + geometry.get_default_level().count as usize];
+  let drawn: &[u32] = &indices[start..start + geometry.get_default_level().count as usize];
 
   assert_eq!(
     drawn,
@@ -178,18 +184,18 @@ fn mirrors_z_on_positions_and_every_basis_vector() {
   };
 
   let package: VisualPackage = VisualPacker::pack(&skeleton(vec![child]));
-  let geometry: &VisualGeometry = only_geometry(&package);
+  let mesh: &VisualMesh = only_mesh(&package);
 
-  assert_eq!(package.read_f32_section(geometry.positions), vec![1.0, 2.0, -3.0]);
-  assert_eq!(package.read_f32_section(geometry.normals), vec![0.0, 0.0, -1.0]);
+  assert_eq!(mesh.positions[0], [1.0, 2.0, -3.0]);
+  assert_eq!(mesh.normals[0], [0.0, 0.0, -1.0]);
   assert_eq!(
-    package.read_f32_section(geometry.tangents),
-    vec![1.0, 0.0, 0.0],
+    mesh.tangents[0],
+    [1.0, 0.0, 0.0],
     "the authored tangent ships, mirrored like the normal"
   );
   assert_eq!(
-    package.read_f32_section(geometry.binormals),
-    vec![0.0, 0.0, -1.0],
+    mesh.binormals[0],
+    [0.0, 0.0, -1.0],
     "the authored binormal ships, mirrored like the normal"
   );
 }
@@ -208,9 +214,8 @@ fn keeps_the_uvs_of_every_vertex() {
   };
 
   let package: VisualPackage = VisualPacker::pack(&skeleton(vec![child]));
-  let geometry: &VisualGeometry = only_geometry(&package);
 
-  assert_eq!(package.read_f32_section(geometry.uvs), vec![0.25, 0.75, 1.0, 0.0]);
+  assert_eq!(only_mesh(&package).uvs, [[0.25, 0.75], [1.0, 0.0]]);
 }
 
 #[test]
@@ -294,8 +299,8 @@ fn has_no_computed_bounds_when_nothing_packed() {
   let package: VisualPackage = VisualPacker::pack(&skeleton(vec![visual(MODEL_TYPE_GEOMDEF_ST)]));
 
   assert!(package.description.computed_bounds.is_none());
-  assert_eq!(package.description.buffer_length, 0);
-  assert!(package.buffer.is_empty());
+  assert_eq!(package.meshes, [None]);
+  assert_eq!(package.list_drawn().count(), 0);
 }
 
 #[test]
@@ -307,13 +312,11 @@ fn keeps_packing_after_a_skipped_child() {
   assert!(package.description.submeshes[0].skipped_reason().is_some());
   assert!(package.description.submeshes[1].geometry().is_some());
   assert_eq!(package.description.submeshes[1].index, 1);
-}
-
-#[test]
-fn reports_the_buffer_length_the_description_covers() {
-  let package: VisualPackage = VisualPacker::pack(&skeleton(vec![progressive_child(), static_triangle_child()]));
-
-  assert_eq!(package.description.buffer_length as usize, package.buffer.len());
+  assert!(package.meshes[0].is_none() && package.meshes[1].is_some());
+  assert_eq!(
+    package.list_drawn().map(|it| it.submesh.index).collect::<Vec<u32>>(),
+    [1]
+  );
 }
 
 #[test]
@@ -634,20 +637,21 @@ fn packs_four_skinning_links_per_vertex_whatever_the_vertex_carries() {
   };
 
   let package: VisualPackage = VisualPacker::pack(&file);
-  let geometry: &VisualGeometry = only_geometry(&package);
-  let skin: &VisualSkin = geometry
+  let skin: &MeshSkin = only_mesh(&package)
     .skin
     .as_ref()
-    .expect("expect skinned geometry to carry skin sections");
+    .expect("expect the mesh to be skinned");
+
+  assert!(only_geometry(&package).is_skinned);
 
   assert_eq!(
-    package.read_u16_section(skin.indices),
-    vec![1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    skin.bones,
+    [[1, 0, 0, 0], [0; 4], [0; 4]],
     "expect four bone indices per vertex, padded with bone zero"
   );
   assert_eq!(
-    package.read_f32_section(skin.weights),
-    vec![0.75, 0.25, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
+    skin.weights,
+    [[0.75, 0.25, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0]],
     "expect the padding links to be weighted to nothing"
   );
 }
@@ -656,7 +660,8 @@ fn packs_four_skinning_links_per_vertex_whatever_the_vertex_carries() {
 fn leaves_a_visual_with_no_bones_unskinned() {
   let package: VisualPackage = VisualPacker::pack(&skeleton(vec![static_triangle_child()]));
 
-  assert_eq!(only_geometry(&package).skin, None);
+  assert!(!only_geometry(&package).is_skinned);
+  assert_eq!(only_mesh(&package).skin, None);
 }
 
 #[test]

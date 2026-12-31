@@ -16,7 +16,7 @@ impl RenderModelSkeleton {
     let is_skinned: bool = description
       .submeshes
       .iter()
-      .any(|submesh| submesh.geometry().is_some_and(|geometry| geometry.skin.is_some()));
+      .any(|submesh| submesh.geometry().is_some_and(|geometry| geometry.is_skinned));
     let binds: Vec<&VisualTransform> = description
       .bones
       .iter()

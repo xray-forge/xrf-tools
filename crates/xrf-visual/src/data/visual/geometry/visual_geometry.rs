@@ -2,26 +2,17 @@ use serde::Serialize;
 
 use crate::data::visual::bounds::visual_bounds::VisualBounds;
 use crate::data::visual::geometry::visual_draw_range::VisualDrawRange;
-use crate::data::visual::geometry::visual_section::VisualSection;
-use crate::data::visual::geometry::visual_skin::VisualSkin;
 
-/// Buffer sections and draw ranges of one submesh.
+/// Size, extent and draw ranges of one submesh's mesh.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VisualGeometry {
   pub vertex_count: u32,
+  /// Number of indices in every detail level together.
   pub index_count: u32,
-  pub positions: VisualSection,
-  pub normals: VisualSection,
-  /// Authored tangents, mirrored with the normals.
-  pub tangents: VisualSection,
-  /// Authored binormals, mirrored with the normals.
-  pub binormals: VisualSection,
-  pub uvs: VisualSection,
-  pub indices: VisualSection,
-  /// Skinning links, or `None` for geometry drawn as stored.
-  pub skin: Option<VisualSkin>,
+  /// Whether bones move the vertices.
+  pub is_skinned: bool,
   /// Index range of every detail level, finest first and never empty.
   pub detail_levels: Vec<VisualDrawRange>,
   pub bounds: VisualBounds,

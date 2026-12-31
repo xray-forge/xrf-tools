@@ -144,10 +144,7 @@ impl WorldLevelSource for ModelScene {
           name: name.clone(),
           // The skin is kept when the renderer can pose it, or else frozen as stored.
           package: if skeleton.is_some() {
-            VisualPackage {
-              description: package.description.clone(),
-              buffer: package.buffer.clone(),
-            }
+            package.clone()
           } else {
             VisualPoser::pose(package, None)
           },

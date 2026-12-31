@@ -1,7 +1,7 @@
 use bytemuck::{Pod, Zeroable};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Vector3d;
-use xrf_visual::VisualSkin;
+use xrf_mesh::MeshSkin;
 
 use crate::model_space::ModelSpace;
 
@@ -13,12 +13,12 @@ pub(crate) struct ModelVertex {
   pub(crate) normal: [f32; 3],
   pub(crate) texture_coordinates: [f32; 2],
   /// Bones and their weights, all zero in a part no bone moves.
-  pub(crate) joints: [u16; VisualSkin::LINKS],
-  pub(crate) weights: [f32; VisualSkin::LINKS],
+  pub(crate) joints: [u16; MeshSkin::LINKS],
+  pub(crate) weights: [f32; MeshSkin::LINKS],
 }
 
 impl ModelVertex {
-  pub(crate) const LINKS: usize = VisualSkin::LINKS;
+  pub(crate) const LINKS: usize = MeshSkin::LINKS;
 
   /// How far weights may be from what they should be, which is more than their rounding in any of X-Ray's formats.
   const WEIGHT_TOLERANCE: f32 = 1e-3;

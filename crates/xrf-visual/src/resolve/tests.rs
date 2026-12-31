@@ -56,7 +56,6 @@ fn description(submeshes: Vec<VisualSubmesh>, motion_refs: Vec<String>) -> Visua
     bones: Vec::new(),
     motion_refs,
     embedded_motions: Vec::new(),
-    buffer_length: 0,
   }
 }
 

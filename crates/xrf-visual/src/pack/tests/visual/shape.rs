@@ -4,31 +4,27 @@ use xrf_math::{Affine3d, Vector3d};
 use xrf_mesh::{Mesh, MeshDetailLevel, MeshSkin};
 use xrf_skeleton::{Bone, Skeleton};
 
-use crate::data::visual::geometry::visual_geometry::VisualGeometry;
+use crate::data::visual::geometry::visual_mesh::VisualMesh;
 use crate::data::visual::geometry::visual_skip_cause::VisualSkipCause;
 use crate::pack::shape::visual_shape::VisualShape;
 use crate::pack::visual::visual_package::VisualPackage;
 use crate::pack::visual::visual_packer::VisualPacker;
+use crate::pack::visual::visual_part::VisualPart;
 
-fn list_vectors(values: &[f32]) -> Vec<Vector3d> {
-  values.as_chunks::<3>().0.iter().map(|it| Vector3d::from(*it)).collect()
+fn list_vectors(values: &[[f32; 3]]) -> Vec<Vector3d> {
+  values.iter().copied().map(Vector3d::from).collect()
 }
 
-fn list_triangles(package: &VisualPackage, geometry: &VisualGeometry) -> Vec<([Vector3d; 3], Vector3d)> {
-  let positions: Vec<Vector3d> = list_vectors(&package.read_f32_section(geometry.positions));
-  let normals: Vec<Vector3d> = list_vectors(&package.read_f32_section(geometry.normals));
-  let indices: Vec<u16> = package.read_u16_section(geometry.indices);
+fn list_triangles(mesh: &VisualMesh) -> Vec<([Vector3d; 3], Vector3d)> {
+  let positions: Vec<Vector3d> = list_vectors(&mesh.positions);
+  let normals: Vec<Vector3d> = list_vectors(&mesh.normals);
 
-  indices
+  mesh
+    .indices
     .as_chunks::<3>()
     .0
     .iter()
-    .map(|triangle| {
-      (
-        triangle.map(|it| positions[usize::from(it)]),
-        normals[usize::from(triangle[0])],
-      )
-    })
+    .map(|triangle| (triangle.map(|it| positions[it as usize]), normals[triangle[0] as usize]))
     .collect()
 }
 
@@ -47,10 +43,10 @@ fn a_box_packs_a_face_a_submesh_each_wound_to_face_out() {
 
   assert_eq!(package.description.submeshes.len(), 6);
 
-  for (submesh, outward) in package.description.submeshes.iter().zip(outward) {
-    let geometry: &VisualGeometry = submesh.geometry().expect("expect every face to pack");
+  for (mesh, outward) in package.meshes.iter().zip(outward) {
+    let mesh: &VisualMesh = mesh.as_deref().expect("expect every face to pack");
 
-    for ([a, b, c], normal) in list_triangles(&package, geometry) {
+    for ([a, b, c], normal) in list_triangles(mesh) {
       assert_eq!(normal, outward);
       // Counter-clockwise from outside is the front face of a packed visual.
       assert!((&b - &a).cross(&(&c - &a)).dot(&outward) > 0.0);
@@ -63,12 +59,10 @@ fn a_sphere_runs_its_tangent_along_u_at_right_angles_to_its_normal() {
   let package: VisualPackage = VisualPacker::pack_meshes(vec![
     VisualShape::create_sphere(1.0, 16, 8).expect("16 by 8 to make a sphere"),
   ]);
-  let geometry: &VisualGeometry = package.description.submeshes[0]
-    .geometry()
-    .expect("expect the sphere to pack");
-  let normals: Vec<Vector3d> = list_vectors(&package.read_f32_section(geometry.normals));
-  let tangents: Vec<Vector3d> = list_vectors(&package.read_f32_section(geometry.tangents));
-  let binormals: Vec<Vector3d> = list_vectors(&package.read_f32_section(geometry.binormals));
+  let mesh: &VisualMesh = package.meshes[0].as_deref().expect("expect the sphere to pack");
+  let normals: Vec<Vector3d> = list_vectors(&mesh.normals);
+  let tangents: Vec<Vector3d> = list_vectors(&mesh.tangents);
+  let binormals: Vec<Vector3d> = list_vectors(&mesh.binormals);
 
   for ((normal, tangent), binormal) in normals.iter().zip(&tangents).zip(&binormals) {
     assert!(normal.dot(tangent).abs() < 1e-4);
@@ -137,17 +131,13 @@ fn derives_tangents_past_a_dropped_level_that_names_a_missing_vertex() {
   ];
 
   let package: VisualPackage = VisualPacker::pack_meshes(vec![whole, leveled]);
-  let [whole, leveled]: [&VisualGeometry; 2] = [0, 1].map(|index: usize| {
-    package.description.submeshes[index]
-      .geometry()
-      .expect("the sphere packs")
-  });
+  let packed: Vec<VisualPart<'_>> = package.list_drawn().collect();
+  let [whole, leveled] = packed[..] else {
+    panic!("both spheres pack");
+  };
 
-  assert_eq!(leveled.detail_levels, whole.detail_levels);
-  assert_eq!(
-    package.read_f32_section(leveled.tangents),
-    package.read_f32_section(whole.tangents)
-  );
+  assert_eq!(leveled.geometry.detail_levels, whole.geometry.detail_levels);
+  assert_eq!(leveled.mesh.tangents, whole.mesh.tangents);
 }
 
 #[test]
@@ -216,7 +206,7 @@ fn packs_a_model_with_its_bones_and_skips_a_part_that_names_another() {
   assert!(
     package.description.submeshes[0]
       .geometry()
-      .is_some_and(|it| it.skin.is_some())
+      .is_some_and(|it| it.is_skinned)
   );
   assert!(
     package.description.submeshes[1]

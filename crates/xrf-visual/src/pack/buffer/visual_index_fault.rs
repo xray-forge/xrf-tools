@@ -12,7 +12,7 @@ pub(crate) enum VisualIndexFault {
   /// The window starts beyond the 32-bit range of the buffer.
   Unaddressable { base: u32, offset: u32 },
   /// An index of the window names a vertex the mesh does not have.
-  Stray { index: u16, vertex_count: u32 },
+  Stray { index: u32, vertex_count: u32 },
 }
 
 impl fmt::Display for VisualIndexFault {

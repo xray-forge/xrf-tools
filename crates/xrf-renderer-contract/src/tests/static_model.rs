@@ -1,7 +1,10 @@
+use std::sync::Arc;
+
 use xrf_math::glam::Vec4;
 use xrf_math::{Aabb, Sphere, Vector3d};
+use xrf_mesh::MeshSkin;
 use xrf_visual::{
-  VisualBounds, VisualBufferBuilder, VisualDescription, VisualDrawRange, VisualGeometry, VisualPackage, VisualSubmesh,
+  VisualBounds, VisualDescription, VisualDrawRange, VisualGeometry, VisualMesh, VisualPackage, VisualSubmesh,
 };
 
 use crate::model::static_mesh_cluster::StaticMeshCluster;
@@ -20,45 +23,49 @@ fn bounds() -> VisualBounds {
   }
 }
 
-fn row(builder: &mut VisualBufferBuilder, triangles: u16, levels: Vec<VisualDrawRange>) -> VisualGeometry {
-  let positions: Vec<f32> = (0..triangles)
+fn row(triangles: u16, detail_levels: Vec<VisualDrawRange>) -> (VisualGeometry, VisualMesh) {
+  let positions: Vec<[f32; 3]> = (0..triangles)
     .flat_map(|at| {
       let x: f32 = f32::from(at);
 
-      [x, -1.0, 0.0, x, 1.0, 0.0, x, 0.0, 0.0]
+      [[x, -1.0, 0.0], [x, 1.0, 0.0], [x, 0.0, 0.0]]
     })
     .collect();
-  let directions: Vec<f32> = positions.iter().map(|_| 1.0).collect();
-  let indices: Vec<u16> = (0..triangles * 3).collect();
+  let count: usize = positions.len();
 
-  VisualGeometry {
-    vertex_count: indices.len() as u32,
-    index_count: indices.len() as u32,
-    positions: builder.push_f32_section(&positions),
-    normals: builder.push_f32_section(&directions),
-    tangents: builder.push_f32_section(&directions),
-    binormals: builder.push_f32_section(&directions),
-    uvs: builder.push_f32_section(&vec![0.0; indices.len() * 2]),
-    indices: builder.push_u16_section(&indices),
-    skin: None,
-    detail_levels: levels,
-    bounds: bounds(),
-  }
+  (
+    VisualGeometry {
+      vertex_count: count as u32,
+      index_count: count as u32,
+      is_skinned: false,
+      detail_levels,
+      bounds: bounds(),
+    },
+    VisualMesh {
+      positions,
+      normals: vec![[1.0; 3]; count],
+      tangents: vec![[1.0; 3]; count],
+      binormals: vec![[1.0; 3]; count],
+      uvs: vec![[0.0; 2]; count],
+      skin: None,
+      indices: (0..count as u32).collect(),
+    },
+  )
 }
 
 fn visual() -> VisualPackage {
-  let mut builder: VisualBufferBuilder = VisualBufferBuilder::new();
-  let geometries: [VisualGeometry; 2] = [
-    row(&mut builder, 1, vec![VisualDrawRange { start: 0, count: 3 }]),
+  let (geometries, meshes): (Vec<VisualGeometry>, Vec<VisualMesh>) = [
+    row(1, vec![VisualDrawRange { start: 0, count: 3 }]),
     row(
-      &mut builder,
       200,
       vec![
         VisualDrawRange { start: 0, count: 600 },
         VisualDrawRange { start: 210, count: 390 },
       ],
     ),
-  ];
+  ]
+  .into_iter()
+  .unzip();
 
   VisualPackage {
     description: VisualDescription {
@@ -84,9 +91,8 @@ fn visual() -> VisualPackage {
       bones: Vec::new(),
       motion_refs: Vec::new(),
       embedded_motions: Vec::new(),
-      buffer_length: builder.length(),
     },
-    buffer: builder.into_buffer(),
+    meshes: meshes.into_iter().map(|it| Some(Arc::new(it))).collect(),
   }
 }
 
@@ -127,5 +133,42 @@ fn cuts_only_the_level_drawn_into_clusters() {
   assert_clusters(
     &coarsest.parts[1].clusters,
     &[cluster(3, 70, 198), cluster(3 + 128 * 3, 198, 200)],
+  );
+}
+
+#[test]
+fn packs_a_vertex_and_its_bones_into_words() {
+  let (geometry, mesh): (VisualGeometry, VisualMesh) = row(1, vec![VisualDrawRange { start: 0, count: 3 }]);
+  let mut package: VisualPackage = visual();
+
+  package.description.submeshes.truncate(1);
+  package.description.submeshes[0].content = VisualGeometry {
+    is_skinned: true,
+    ..geometry
+  }
+  .into();
+  package.meshes = vec![Some(Arc::new(VisualMesh {
+    positions: vec![[1.0, 2.0, 3.0]; 3],
+    normals: vec![[0.0, 0.0, 1.0]; 3],
+    tangents: vec![[1.0, 0.0, 0.0]; 3],
+    binormals: vec![[0.0, -1.0, 0.0]; 3],
+    uvs: vec![[0.25, 0.75]; 3],
+    skin: Some(MeshSkin {
+      bones: vec![[1, 2, 300, 0]; 3],
+      weights: vec![[1.0, 0.5, 2.0, 0.0]; 3],
+    }),
+    ..mesh
+  }))];
+
+  let model: StaticModel = StaticModel::pack_at(&package, &[], 0, 0.0);
+
+  assert_eq!(model.words.len(), 24);
+  assert_eq!(model.words[..3], [1.0, 2.0, 3.0].map(f32::to_bits));
+  assert_eq!(model.words[3..6], [0x0080_0080, 0x0080_80FF, 0x00FF_8080]);
+  assert_eq!(model.words[6..8], [0.25, 0.75].map(f32::to_bits));
+  assert_eq!(
+    model.skin.expect("the part is skinned").links[..2],
+    [0x00FF_0201, 0x00FF_80FF],
+    "a bone and a weight past a byte are its greatest"
   );
 }

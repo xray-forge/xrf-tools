@@ -1,10 +1,10 @@
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Vec3, Vec4};
+use xrf_mesh::MeshSkin;
 use xrf_visual::{
-  SectorSurface, VisualClusterTable, VisualClusters, VisualDrawRange, VisualGeometry, VisualPackage, VisualSkin,
+  SectorSurface, VisualClusterTable, VisualClusters, VisualDrawRange, VisualGeometry, VisualPackage, VisualPart,
 };
 
-use crate::model::section_bytes::read_pods;
 use crate::model::static_layout::StaticLayout;
 use crate::model::static_mesh_cluster::StaticMeshCluster;
 use crate::model::static_model_part::StaticModelPart;
@@ -47,38 +47,40 @@ impl StaticModel {
       .description
       .submeshes
       .iter()
-      .any(|submesh| submesh.geometry().is_some_and(|geometry| geometry.skin.is_some()));
+      .any(|submesh| submesh.geometry().is_some_and(|geometry| geometry.is_skinned));
     let mut words: Vec<u32> = Vec::new();
     let mut indices: Vec<u32> = Vec::new();
     let mut links: Vec<u32> = Vec::new();
     let mut parts: Vec<StaticModelPart> = Vec::new();
 
-    for (index, submesh) in package.description.submeshes.iter().enumerate() {
-      let Some(geometry) = submesh.geometry() else {
-        continue;
-      };
+    for VisualPart {
+      submesh,
+      geometry,
+      mesh,
+    } in package.list_drawn()
+    {
       let vertex_base: u32 = (words.len() / StaticLayout::STRIDE as usize) as u32;
       let index_base: u32 = indices.len() as u32;
       let level: VisualDrawRange = Self::pick_level(geometry, detail);
-      let stored: Vec<u16> = read_pods(&package.buffer, &geometry.indices);
-      let packed: Vec<u32> = StaticVertexWords::pack_model_words(geometry, &package.buffer);
+      let packed: Vec<u32> = StaticVertexWords::pack_model_words(mesh);
       let vertices: usize = packed.len() / StaticLayout::STRIDE as usize;
-      let drawn: Vec<u32> = stored
-        .iter()
-        .skip(level.start as usize)
-        .take(level.count as usize)
-        .map(|index| u32::from(*index))
-        .collect();
 
       // Drawn, an index past the part's vertices would read another part's.
-      if drawn.len() != level.count as usize || drawn.iter().any(|it| *it as usize >= vertices) {
-        log::warn!("Part {index} of a spawned model indexes past its vertices and is left out");
+      let Some(drawn) = mesh
+        .indices
+        .get(level.start as usize..level.start as usize + level.count as usize)
+        .filter(|drawn| drawn.iter().all(|it| (*it as usize) < vertices))
+      else {
+        log::warn!(
+          "Part {} of a spawned model indexes past its vertices and is left out",
+          submesh.index
+        );
 
         continue;
-      }
+      };
 
       if is_skinned {
-        links.extend(Self::pack_links(geometry, &package.buffer, vertices));
+        links.extend(Self::pack_links(mesh.skin.as_ref(), vertices));
       }
 
       words.extend(packed);
@@ -88,7 +90,7 @@ impl StaticModel {
         clusters: if is_skinned {
           Self::list_reaching_clusters(level.count, index_base, sphere)
         } else {
-          Self::cut_clusters(&drawn, &read_pods(&package.buffer, &geometry.positions), index_base)
+          Self::cut_clusters(drawn, &mesh.positions, index_base)
         },
         surface: SectorSurface {
           shader_id: color_id,
@@ -96,7 +98,7 @@ impl StaticModel {
           texture_name: submesh.texture_name.clone(),
           hemi: None,
         },
-        descriptor: descriptors.get(index).cloned(),
+        descriptor: descriptors.get(submesh.index as usize).cloned(),
       });
     }
 
@@ -127,31 +129,20 @@ impl StaticModel {
 
   /// Packs each vertex's links as two words: its four bone indices as bytes, then their weights as bytes.
   ///
-  /// A geometry without a skin gets zero weights.
-  fn pack_links(geometry: &VisualGeometry, buffer: &[u8], vertices: usize) -> Vec<u32> {
-    let Some(skin) = &geometry.skin else {
+  /// A part without a `skin` gets zero weights.
+  fn pack_links(skin: Option<&MeshSkin>, vertices: usize) -> Vec<u32> {
+    let Some(skin) = skin else {
       return vec![0; vertices * 2];
     };
-    let bones: Vec<u16> = read_pods(buffer, &skin.indices);
-    let weights: Vec<f32> = read_pods(buffer, &skin.weights);
 
-    (0..vertices)
-      .flat_map(|vertex| {
-        let link = |at: usize| -> (u32, u32) {
-          let bone: u32 = bones
-            .get(vertex * VisualSkin::LINKS + at)
-            .copied()
-            .map_or(0, u32::from)
-            .min(255);
-          let weight: f32 = weights.get(vertex * VisualSkin::LINKS + at).copied().unwrap_or(0.0);
-
-          (bone, (weight.clamp(0.0, 1.0) * 255.0).round() as u32)
-        };
-        let [a, b, c, d] = [link(0), link(1), link(2), link(3)];
-
+    skin
+      .bones
+      .iter()
+      .zip(&skin.weights)
+      .flat_map(|(bones, weights)| {
         [
-          a.0 | (b.0 << 8) | (c.0 << 16) | (d.0 << 24),
-          a.1 | (b.1 << 8) | (c.1 << 16) | (d.1 << 24),
+          u32::from_le_bytes(bones.map(|it| it.min(255) as u8)),
+          u32::from_le_bytes(weights.map(|it| (it.clamp(0.0, 1.0) * 255.0).round() as u8)),
         ]
       })
       .collect()

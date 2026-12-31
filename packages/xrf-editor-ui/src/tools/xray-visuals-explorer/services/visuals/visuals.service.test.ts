@@ -10,7 +10,6 @@ import {
   mockSelectedObject,
   mockSelectedVisual,
   mockVisualBone,
-  MockVisualBuffer,
   mockVisualDescription,
   mockVisualTransform,
 } from "@/core/visuals/fixtures/visual.mocks";
@@ -25,13 +24,12 @@ import { VisualsService } from "@/tools/xray-visuals-explorer/services/visuals";
 function mockOpenableVisual(path: string = "C:\\gamedata\\wpn_ak74.ogf"): {
   selected: SelectedVisualDescription;
 } {
-  const buffer: MockVisualBuffer = new MockVisualBuffer();
-  const submesh = mockPackedSubmesh(buffer);
+  const submesh = mockPackedSubmesh();
 
   return {
     selected: mockSelectedVisual({
       source: { kind: EAssetSource.FILE, path },
-      description: mockVisualDescription({ submeshes: [submesh], bufferLength: buffer.byteLength }),
+      description: mockVisualDescription({ submeshes: [submesh] }),
     }),
   };
 }
@@ -85,14 +83,12 @@ describe("VisualsService objects", () => {
 
 describe("VisualsService bone highlight", () => {
   function mockSkeletalVisual(): { selected: SelectedVisualDescription } {
-    const buffer: MockVisualBuffer = new MockVisualBuffer();
-    const submesh = mockPackedSubmesh(buffer);
+    const submesh = mockPackedSubmesh();
 
     return {
       selected: mockSelectedVisual({
         description: mockVisualDescription({
           submeshes: [submesh],
-          bufferLength: buffer.byteLength,
           bones: [
             mockVisualBone({ name: "wpn_body", bindTransform: mockVisualTransform({ x: 1, y: 2, z: 3 }) }),
             mockVisualBone({ name: "wpn_scope", parent: "wpn_body", parentIndex: 0 }),
@@ -153,14 +149,12 @@ describe("VisualsService bone highlight", () => {
 
 describe("VisualsService bone visibility", () => {
   function mockWeaponVisual(): { selected: SelectedVisualDescription } {
-    const buffer: MockVisualBuffer = new MockVisualBuffer();
-    const submesh = mockPackedSubmesh(buffer);
+    const submesh = mockPackedSubmesh();
 
     return {
       selected: mockSelectedVisual({
         description: mockVisualDescription({
           submeshes: [submesh],
-          bufferLength: buffer.byteLength,
           bones: [
             mockVisualBone({ name: "wpn_body" }),
             mockVisualBone({ name: "wpn_scope", parent: "wpn_body", parentIndex: 0 }),

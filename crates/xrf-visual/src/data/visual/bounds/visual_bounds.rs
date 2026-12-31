@@ -14,7 +14,7 @@ pub struct VisualBounds {
 
 impl VisualBounds {
   /// Returns the extent of the positions that `indices` reach, or `None` when they reach none.
-  pub(crate) fn from_indexed_positions(positions: &[[f32; 3]], indices: &[u16]) -> Option<Self> {
+  pub(crate) fn from_indexed_positions(positions: &[[f32; 3]], indices: &[u32]) -> Option<Self> {
     Self::from_positions(
       indices
         .iter()

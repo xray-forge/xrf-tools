@@ -1,9 +1,12 @@
+use std::sync::Arc;
+
 use xray_ogf::fixtures::OgfSkeletonFixture;
 use xray_ogf::{OgfFile, OgfIkDataChunk, OgfVertexData};
 
 use crate::data::visual::geometry::visual_geometry::VisualGeometry;
 use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
+use crate::pack::shape::visual_shape::VisualShape;
 use crate::pack::tests::fixtures::{bones, skeleton, static_triangle_child, vector};
 use crate::pack::visual::visual_package::VisualPackage;
 use crate::pack::visual::visual_packer::VisualPacker;
@@ -34,15 +37,8 @@ fn geometry(package: &VisualPackage) -> &VisualGeometry {
     .expect("the triangle to pack")
 }
 
-fn positions(package: &VisualPackage) -> Vec<f32> {
-  let section = geometry(package).positions;
-
-  package.buffer[section.byte_offset as usize..(section.byte_offset + section.byte_length) as usize]
-    .as_chunks::<4>()
-    .0
-    .iter()
-    .map(|bytes| f32::from_le_bytes(*bytes))
-    .collect()
+fn positions(package: &VisualPackage) -> &[[f32; 3]] {
+  &package.meshes[0].as_ref().expect("the triangle to pack").positions
 }
 
 fn raised() -> VisualRestPose {
@@ -65,16 +61,16 @@ fn raised() -> VisualRestPose {
 fn moves_a_skinned_vertex_with_its_bone() {
   let package: VisualPackage = skinned_triangle();
 
-  assert!(geometry(&package).skin.is_some());
+  assert!(geometry(&package).is_skinned);
 
   let posed: VisualPackage = VisualPoser::pose(&package, Some(&raised()));
-  let before: Vec<f32> = positions(&package);
-  let after: Vec<f32> = positions(&posed);
+  let before: &[[f32; 3]] = positions(&package);
+  let after: &[[f32; 3]] = positions(&posed);
 
-  assert!(geometry(&posed).skin.is_none());
+  assert!(!geometry(&posed).is_skinned);
   assert_eq!(after.len(), before.len());
 
-  for (moved, stored) in after.chunks(3).zip(before.chunks(3)) {
+  for (moved, stored) in after.iter().zip(before) {
     assert!((moved[0] - stored[0]).abs() < 1e-6);
     assert!((moved[1] - stored[1] - 2.0).abs() < 1e-6);
     assert!((moved[2] - stored[2]).abs() < 1e-6);
@@ -95,7 +91,7 @@ fn stands_a_vertex_whose_links_weigh_nothing_where_it_is_stored() {
   let package: VisualPackage = skinned(child);
 
   assert!(
-    geometry(&package).skin.is_some(),
+    geometry(&package).is_skinned,
     "expect the weightless links to be packed"
   );
 
@@ -110,7 +106,22 @@ fn stands_a_visual_without_a_pose_as_stored() {
   let posed: VisualPackage = VisualPoser::pose(&package, None);
 
   assert_eq!(positions(&posed), positions(&package));
-  assert_eq!(posed.description.buffer_length as usize, posed.buffer.len());
+  assert!(!geometry(&posed).is_skinned);
+}
+
+#[test]
+fn shares_the_mesh_of_a_rigid_part() {
+  let package: VisualPackage = VisualPacker::pack_meshes(VisualShape::create_box(1.0, 1.0, 1.0).into());
+  let posed: VisualPackage = VisualPoser::pose(&package, None);
+
+  assert!(
+    package
+      .meshes
+      .iter()
+      .flatten()
+      .zip(posed.meshes.iter().flatten())
+      .all(|(stored, posed)| Arc::ptr_eq(stored, posed))
+  );
 }
 
 #[test]

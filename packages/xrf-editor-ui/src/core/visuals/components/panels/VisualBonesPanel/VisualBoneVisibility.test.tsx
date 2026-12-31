@@ -11,7 +11,6 @@ import {
   mockPackedSubmesh,
   mockSelectedVisual,
   mockVisualBone,
-  MockVisualBuffer,
   mockVisualDescription,
 } from "@/core/visuals/fixtures/visual.mocks";
 import { VisualLoadService } from "@/core/visuals/services/visual-load";
@@ -24,11 +23,9 @@ import { VisualsService } from "@/tools/xray-visuals-explorer/services/visuals";
 async function renderVisibility(
   names: Array<string> = ["wpn_body", "wpn_scope", "wpn_silencer", "magazin"]
 ): Promise<{ render: RenderResult; service: VisualsService }> {
-  const buffer: MockVisualBuffer = new MockVisualBuffer();
   const selected: SelectedVisualDescription = mockSelectedVisual({
     description: mockVisualDescription({
-      submeshes: [mockPackedSubmesh(buffer)],
-      bufferLength: buffer.byteLength,
+      submeshes: [mockPackedSubmesh()],
       bones: names.map((name: string) => mockVisualBone({ name, parent: name === "wpn_body" ? "" : "wpn_body" })),
     }),
   });

@@ -233,7 +233,10 @@ fn refuses_a_part_it_cannot_take_whole() -> XrfResult {
     }],
   ));
 
-  assert!(error.contains("skinned to bone 9"), "{error}");
+  assert!(
+    error.contains("Part 0 cannot be imported: its geometry is malformed") && error.contains("skinned to bone 9"),
+    "{error}"
+  );
 
   let error: String = get_error(import("texture", &[PartFixture::new("", "models\\model")]));
 

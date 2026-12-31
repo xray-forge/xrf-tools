@@ -1,51 +1,38 @@
-use crate::data::visual::geometry::visual_section::VisualSection;
-use crate::data::visual::visual_description::VisualDescription;
+use std::sync::Arc;
 
-/// Packed visual: its description and its buffer.
-#[derive(Debug)]
+use crate::data::visual::geometry::visual_mesh::VisualMesh;
+use crate::data::visual::visual_description::VisualDescription;
+use crate::pack::visual::visual_part::VisualPart;
+
+/// Packed visual: its description and its meshes.
+#[derive(Clone, Debug)]
 pub struct VisualPackage {
   pub description: VisualDescription,
-  pub buffer: Vec<u8>,
+  /// Mesh of each submesh, in order, or `None` for a skipped one. Clones of a package share them, and so do its
+  /// poses where no bone moves a mesh.
+  pub meshes: Vec<Option<Arc<VisualMesh>>>,
 }
 
 impl VisualPackage {
-  /// Returns the floats of a section, cut short when the buffer ends inside it.
-  pub(crate) fn read_f32_section(&self, section: VisualSection) -> Vec<f32> {
-    self
-      .get_section_bytes(section)
-      .as_chunks::<{ size_of::<f32>() }>()
-      .0
-      .iter()
-      .map(|bytes| f32::from_le_bytes(*bytes))
-      .collect()
-  }
-
-  /// Returns the indices of a section, cut short when the buffer ends inside it.
-  pub(crate) fn read_u16_section(&self, section: VisualSection) -> Vec<u16> {
-    self
-      .get_section_bytes(section)
-      .as_chunks::<{ size_of::<u16>() }>()
-      .0
-      .iter()
-      .map(|bytes| u16::from_le_bytes(*bytes))
-      .collect()
-  }
-
-  /// Returns the bytes of a section.
-  ///
-  /// A section past the end of the buffer is a packer bug: it panics in a debug build and is cut short otherwise.
-  fn get_section_bytes(&self, section: VisualSection) -> &[u8] {
-    debug_assert!(
-      (section.byte_offset as usize).saturating_add(section.byte_length as usize) <= self.buffer.len(),
-      "section {section:?} must fit the buffer of {} bytes",
-      self.buffer.len()
+  /// Returns the submeshes that can be drawn, in order.
+  pub fn list_drawn(&self) -> impl Iterator<Item = VisualPart<'_>> {
+    debug_assert_eq!(
+      self.description.submeshes.len(),
+      self.meshes.len(),
+      "a package has a mesh or `None` for each submesh"
     );
 
-    let start: usize = (section.byte_offset as usize).min(self.buffer.len());
-    let end: usize = start
-      .saturating_add(section.byte_length as usize)
-      .min(self.buffer.len());
-
-    &self.buffer[start..end]
+    self
+      .description
+      .submeshes
+      .iter()
+      .zip(&self.meshes)
+      .filter_map(|(submesh, mesh)| {
+        Some(VisualPart {
+          submesh,
+          geometry: submesh.geometry()?,
+          mesh: mesh.as_deref()?,
+        })
+      })
   }
 }

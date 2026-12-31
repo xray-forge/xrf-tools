@@ -4,7 +4,7 @@ use crate::data::visual::geometry::visual_section::VisualSection;
 ///
 /// Sections never overlap, and each starts aligned for a typed array view.
 #[derive(Debug, Default)]
-pub struct VisualBufferBuilder {
+pub(crate) struct VisualBufferBuilder {
   buffer: Vec<u8>,
 }
 
@@ -12,47 +12,47 @@ impl VisualBufferBuilder {
   /// Section alignment in bytes: a `Float32Array` view needs an offset that is a multiple of four.
   const ALIGNMENT: usize = 4;
 
-  pub fn new() -> Self {
+  pub(crate) fn new() -> Self {
     Self::default()
   }
 
   /// Appends `f32` values and returns their byte range, without the alignment padding before it.
-  pub fn push_f32_section(&mut self, values: &[f32]) -> VisualSection {
+  pub(crate) fn push_f32_section(&mut self, values: &[f32]) -> VisualSection {
     self.push_encoded(values, f32::to_le_bytes)
   }
 
   /// Appends `u16` values and returns their byte range, without the alignment padding before it.
-  pub fn push_u16_section(&mut self, values: &[u16]) -> VisualSection {
+  pub(crate) fn push_u16_section(&mut self, values: &[u16]) -> VisualSection {
     self.push_encoded(values, u16::to_le_bytes)
   }
 
   /// Appends `u32` values and returns their byte range.
-  pub fn push_u32_section(&mut self, values: &[u32]) -> VisualSection {
+  pub(crate) fn push_u32_section(&mut self, values: &[u32]) -> VisualSection {
     self.push_encoded(values, u32::to_le_bytes)
   }
 
   /// Appends bytes and returns their byte range.
-  pub fn push_u8_section(&mut self, values: &[u8]) -> VisualSection {
+  pub(crate) fn push_u8_section(&mut self, values: &[u8]) -> VisualSection {
     self.push_section(values.len(), |buffer| buffer.extend_from_slice(values))
   }
 
   /// Appends `i32` values and returns their byte range.
-  pub fn push_i32_section(&mut self, values: &[i32]) -> VisualSection {
+  pub(crate) fn push_i32_section(&mut self, values: &[i32]) -> VisualSection {
     self.push_encoded(values, i32::to_le_bytes)
   }
 
   /// Appends `i16` values and returns their byte range.
-  pub fn push_i16_section(&mut self, values: &[i16]) -> VisualSection {
+  pub(crate) fn push_i16_section(&mut self, values: &[i16]) -> VisualSection {
     self.push_encoded(values, i16::to_le_bytes)
   }
 
   /// Returns the buffer length, including alignment padding.
-  pub fn length(&self) -> u32 {
+  pub(crate) fn length(&self) -> u32 {
     Self::usize_to_u32(self.buffer.len())
   }
 
   /// Returns the packed bytes.
-  pub fn into_buffer(self) -> Vec<u8> {
+  pub(crate) fn into_buffer(self) -> Vec<u8> {
     self.buffer
   }
 

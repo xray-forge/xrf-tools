@@ -62,10 +62,6 @@ fn packs_a_static_objects_parts_in_renderer_space_with_a_submesh_a_surface() {
     }
   );
   assert_eq!(
-    visual.package.description.buffer_length as usize,
-    visual.package.buffer.len()
-  );
-  assert_eq!(
     visual.package.description.model_type,
     OgfModelType::Hierarchy.to_raw(),
     "described as its file declares it, a part a surface"

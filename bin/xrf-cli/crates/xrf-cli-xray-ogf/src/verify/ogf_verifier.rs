@@ -229,25 +229,10 @@ impl<'a> OgfVerifier<'a> {
 
   /// Counts skinned submeshes and their vertices whose weights do not sum to one.
   fn count_skin(stats: &mut OgfVerificationStats, package: &VisualPackage) {
-    for submesh in &package.description.submeshes {
-      let Some(skin) = submesh.geometry().and_then(|it| it.skin.as_ref()) else {
-        continue;
-      };
-
+    for skin in package.meshes.iter().flatten().filter_map(|it| it.skin.as_ref()) {
       stats.skinned_submeshes += 1;
-
-      let start: usize = skin.weights.byte_offset as usize;
-      let end: usize = start + skin.weights.byte_length as usize;
-      let weights: Vec<f32> = package.buffer[start..end]
-        .as_chunks::<{ size_of::<f32>() }>()
-        .0
-        .iter()
-        .map(|bytes| f32::from_le_bytes(*bytes))
-        .collect();
-
-      stats.vertices_with_stray_skin_weights += weights
-        .as_chunks::<4>()
-        .0
+      stats.vertices_with_stray_skin_weights += skin
+        .weights
         .iter()
         .filter(|vertex| (vertex.iter().sum::<f32>() - 1.0).abs() > Self::SKIN_WEIGHT_TOLERANCE)
         .count();
@@ -454,7 +439,6 @@ mod tests {
     let origin: Vector3d = Vector3d::new(0.0, 0.0, 0.0);
     let description: VisualDescription = VisualDescription {
       bones: Vec::new(),
-      buffer_length: 0,
       computed_bounds: None,
       declared_bounds: VisualBounds {
         bounding_box: Aabb {

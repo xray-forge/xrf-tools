@@ -13,7 +13,6 @@ import {
   mockPackedSubmesh,
   mockSelectedVisual,
   mockTextureDependency,
-  MockVisualBuffer,
   mockVisualDescription,
 } from "@/core/visuals/fixtures/visual.mocks";
 import { EVisualTextureState } from "@/core/visuals/lib/visual-texture";
@@ -25,12 +24,10 @@ const ROOTS: XrayRoots = createRoots(["C:\\game\\db"]);
 const ENTRY: string = "meshes\\actors\\stalker.ogf";
 
 function mockLoadable(overrides: Partial<SelectedVisualDescription> = {}): SelectedVisualDescription {
-  const buffer: MockVisualBuffer = new MockVisualBuffer();
-
   return mockSelectedVisual({
     source: { kind: "asset", logicalPath: ENTRY },
     roots: ROOTS,
-    description: mockVisualDescription({ submeshes: [mockPackedSubmesh(buffer)], bufferLength: buffer.byteLength }),
+    description: mockVisualDescription({ submeshes: [mockPackedSubmesh()] }),
     dependencies: { motions: [], textures: [mockTextureDependency({ submeshIndex: 0 })] },
     ...overrides,
   });

@@ -6,7 +6,7 @@ use xrf_gltf::json::{Index, Material, Mesh, Node, Root, Skin};
 use xrf_gltf::{GltfBuilder, GltfFormat};
 use xrf_model_definition::ModelDefinition;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
-use xrf_visual::{VisualPackage, VisualPacker, VisualSkipCause, VisualSubmesh, VisualSubmeshContent};
+use xrf_visual::{VisualPackage, VisualPacker, VisualSkipCause};
 
 use crate::clip::model_clips::ModelClips;
 use crate::definition::bank_parts::BankParts;
@@ -57,15 +57,17 @@ impl<'a> XrayModelImport<'a> {
     let mut triangles: usize = 0;
     let mut repaired_vertices: usize = 0;
 
-    for submesh in &package.description.submeshes {
-      let geometry: ModelGeometry = Self::read_part(&package, submesh)
-        .map_err(|error| XrfError::invalid(format!("Part {} cannot be imported: {error}", submesh.index)))?;
+    Self::check_parts(&package)?;
+
+    for part in package.list_drawn() {
+      let geometry: ModelGeometry = ModelGeometry::read(part.geometry.get_default_level(), part.mesh)
+        .map_err(|error| XrfError::invalid(format!("Part {} cannot be imported: {error}", part.submesh.index)))?;
 
       vertices += geometry.vertices.len();
       triangles += geometry.indices.len() / 3;
       repaired_vertices += geometry.repaired;
 
-      let material: Index<Material> = materials.describe(&mut builder, submesh)?;
+      let material: Index<Material> = materials.describe(&mut builder, part.submesh)?;
 
       primitives.push(geometry.push_into(&mut builder, material));
     }
@@ -191,17 +193,22 @@ impl<'a> XrayModelImport<'a> {
       .collect()
   }
 
-  /// Decodes the geometry of one part, or tells why it has none.
-  fn read_part(package: &VisualPackage, submesh: &VisualSubmesh) -> XrfResult<ModelGeometry> {
-    match &submesh.content {
-      VisualSubmeshContent::Packed { geometry } => ModelGeometry::read(geometry, &package.buffer),
-      VisualSubmeshContent::Skipped { cause, reason } => Err(XrfError::invalid(format!(
-        "its geometry is {}: {reason}",
+  /// Checks that every part of a model can be drawn.
+  fn check_parts(package: &VisualPackage) -> XrfResult {
+    match package
+      .description
+      .submeshes
+      .iter()
+      .find_map(|submesh| submesh.skipped().map(|skip| (submesh.index, skip)))
+    {
+      Some((index, (cause, reason))) => Err(XrfError::invalid(format!(
+        "Part {index} cannot be imported: its geometry is {}: {reason}",
         match cause {
           VisualSkipCause::Unsupported => "of an unsupported kind",
           VisualSkipCause::Malformed => "malformed",
         }
       ))),
+      None => Ok(()),
     }
   }
 

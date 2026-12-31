@@ -1,13 +1,13 @@
-use xrf_math::Vector3d;
+use std::sync::Arc;
 
-use crate::data::visual::geometry::visual_geometry::VisualGeometry;
-use crate::data::visual::geometry::visual_skin::VisualSkin;
-use crate::data::visual::geometry::visual_submesh::VisualSubmesh;
+use xrf_math::Vector3d;
+use xrf_mesh::MeshSkin;
+
+use crate::data::visual::geometry::visual_mesh::VisualMesh;
 use crate::data::visual::geometry::visual_submesh_content::VisualSubmeshContent;
 use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::data::visual::visual_description::VisualDescription;
-use crate::pack::buffer::visual_buffer_builder::VisualBufferBuilder;
 use crate::pack::visual::visual_package::VisualPackage;
 
 /// Freezes a packed visual in a pose as static geometry, applying its skinning weights.
@@ -20,30 +20,26 @@ impl VisualPoser {
   /// bone has no bind.
   pub fn pose(package: &VisualPackage, pose: Option<&VisualRestPose>) -> VisualPackage {
     let skins: Option<Vec<VisualTransform>> = pose.and_then(|pose| Self::get_skins(&package.description, pose));
-    let mut builder: VisualBufferBuilder = VisualBufferBuilder::new();
-    let submeshes: Vec<VisualSubmesh> = package
-      .description
-      .submeshes
-      .iter()
-      .map(|submesh| VisualSubmesh {
-        content: match &submesh.content {
-          VisualSubmeshContent::Packed { geometry } => VisualSubmeshContent::Packed {
-            geometry: Self::pose_geometry(geometry, package, skins.as_deref(), &mut builder),
-          },
-          skipped @ VisualSubmeshContent::Skipped { .. } => skipped.clone(),
-        },
-        ..submesh.clone()
-      })
-      .collect();
-    let buffer: Vec<u8> = builder.into_buffer();
+    let mut description: VisualDescription = package.description.clone();
+
+    for submesh in &mut description.submeshes {
+      if let VisualSubmeshContent::Packed { geometry } = &mut submesh.content {
+        geometry.is_skinned = false;
+      }
+    }
 
     VisualPackage {
-      description: VisualDescription {
-        submeshes,
-        buffer_length: buffer.len() as u32,
-        ..package.description.clone()
-      },
-      buffer,
+      description,
+      meshes: package
+        .meshes
+        .iter()
+        .map(|mesh| {
+          mesh.as_ref().map(|mesh| match &mesh.skin {
+            Some(skin) => Arc::new(Self::pose_mesh(mesh, skin, skins.as_deref())),
+            None => Arc::clone(mesh),
+          })
+        })
+        .collect(),
     }
   }
 
@@ -63,91 +59,69 @@ impl VisualPoser {
       .collect()
   }
 
-  fn pose_geometry(
-    geometry: &VisualGeometry,
-    package: &VisualPackage,
-    skins: Option<&[VisualTransform]>,
-    builder: &mut VisualBufferBuilder,
-  ) -> VisualGeometry {
-    let mut positions: Vec<f32> = package.read_f32_section(geometry.positions);
-    let mut normals: Vec<f32> = package.read_f32_section(geometry.normals);
-    let mut tangents: Vec<f32> = package.read_f32_section(geometry.tangents);
-    let mut binormals: Vec<f32> = package.read_f32_section(geometry.binormals);
-    let uvs: Vec<f32> = package.read_f32_section(geometry.uvs);
-    let indices: Vec<u16> = package.read_u16_section(geometry.indices);
+  /// Returns a mesh without its skin, moved by the `skins` of the bones, or as stored without them.
+  fn pose_mesh(mesh: &VisualMesh, skin: &MeshSkin, skins: Option<&[VisualTransform]>) -> VisualMesh {
+    let mut posed: VisualMesh = VisualMesh {
+      positions: mesh.positions.clone(),
+      normals: mesh.normals.clone(),
+      tangents: mesh.tangents.clone(),
+      binormals: mesh.binormals.clone(),
+      uvs: mesh.uvs.clone(),
+      skin: None,
+      indices: mesh.indices.clone(),
+    };
+    let Some(skins) = skins else {
+      return posed;
+    };
 
-    if let (Some(skin), Some(skins)) = (&geometry.skin, skins) {
-      let links: Vec<u16> = package.read_u16_section(skin.indices);
-      let weights: Vec<f32> = package.read_f32_section(skin.weights);
+    for (vertex, (bones, weights)) in skin.bones.iter().zip(&skin.weights).enumerate() {
+      let linked = bones
+        .iter()
+        .zip(weights)
+        .filter(|(_, weight)| **weight != 0.0)
+        .filter_map(|(bone, weight)| Some((skins.get(usize::from(*bone))?, *weight)));
 
-      for vertex in 0..(positions.len() / 3)
-        .min(links.len() / VisualSkin::LINKS)
-        .min(weights.len() / VisualSkin::LINKS)
-      {
-        let linked: Vec<(&VisualTransform, f32)> = (0..VisualSkin::LINKS)
-          .filter_map(|link| {
-            let weight: f32 = weights[vertex * VisualSkin::LINKS + link];
+      Self::move_point(&mut posed.positions[vertex], linked.clone());
 
-            skins
-              .get(links[vertex * VisualSkin::LINKS + link] as usize)
-              .filter(|_| weight != 0.0)
-              .map(|skin| (skin, weight))
-          })
-          .collect();
-
-        Self::move_point(&mut positions, vertex, &linked);
-
-        for directions in [&mut normals, &mut tangents, &mut binormals] {
-          Self::turn_direction(directions, vertex, &linked);
-        }
+      for directions in [&mut posed.normals, &mut posed.tangents, &mut posed.binormals] {
+        Self::turn_direction(&mut directions[vertex], linked.clone());
       }
     }
 
-    VisualGeometry {
-      positions: builder.push_f32_section(&positions),
-      normals: builder.push_f32_section(&normals),
-      tangents: builder.push_f32_section(&tangents),
-      binormals: builder.push_f32_section(&binormals),
-      uvs: builder.push_f32_section(&uvs),
-      indices: builder.push_u16_section(&indices),
-      skin: None,
-      ..geometry.clone()
-    }
+    posed
   }
 
   /// Moves a point in place by its weighted bones; a point without any weight stays where it is stored.
-  fn move_point(values: &mut [f32], vertex: usize, linked: &[(&VisualTransform, f32)]) {
-    if linked.is_empty() {
+  fn move_point<'a>(point: &mut [f32; 3], linked: impl Iterator<Item = (&'a VisualTransform, f32)>) {
+    let stored: Vector3d = Vector3d::from(*point);
+    let mut linked = linked.peekable();
+
+    if linked.peek().is_none() {
       return;
     }
 
-    let point: Vector3d = Vector3d::new(values[vertex * 3], values[vertex * 3 + 1], values[vertex * 3 + 2]);
     let mut moved: Vector3d = Vector3d::ZERO;
 
-    for (skin, weight) in linked.iter().copied() {
-      moved += &(&(&skin.rotate(&point) + &skin.c) * weight);
+    for (skin, weight) in linked {
+      moved += &(&(&skin.rotate(&stored) + &skin.c) * weight);
     }
 
-    values[vertex * 3..vertex * 3 + 3].copy_from_slice(&moved.to_array());
+    *point = moved.to_array();
   }
 
   /// Rotates a direction in place by its weighted bones and normalises it; one that sums to zero stays unchanged.
-  fn turn_direction(values: &mut [f32], vertex: usize, linked: &[(&VisualTransform, f32)]) {
-    if values.len() < vertex * 3 + 3 {
-      return;
-    }
-
-    let direction: Vector3d = Vector3d::new(values[vertex * 3], values[vertex * 3 + 1], values[vertex * 3 + 2]);
+  fn turn_direction<'a>(direction: &mut [f32; 3], linked: impl Iterator<Item = (&'a VisualTransform, f32)>) {
+    let stored: Vector3d = Vector3d::from(*direction);
     let mut turned: Vector3d = Vector3d::ZERO;
 
-    for (skin, weight) in linked.iter().copied() {
-      turned += &(&skin.rotate(&direction) * weight);
+    for (skin, weight) in linked {
+      turned += &(&skin.rotate(&stored) * weight);
     }
 
     let length: f32 = turned.length();
 
     if length > 0.0 {
-      values[vertex * 3..vertex * 3 + 3].copy_from_slice(&(&turned / length).to_array());
+      *direction = (&turned / length).to_array();
     }
   }
 }

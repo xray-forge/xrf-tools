@@ -9,7 +9,6 @@ import {
   mockSkippedSubmesh,
   mockVisualBone,
   mockVisualBounds,
-  MockVisualBuffer,
   mockVisualDescription,
   mockVisualTransform,
 } from "@/core/visuals/fixtures/visual.mocks";
@@ -25,13 +24,11 @@ import {
 describe("visual views", () => {
   it("carries the material state each submesh's shader compiles to", () => {
     // The surface arrives with the geometry, so a cut-out is never drawn solid first.
-    const buffer: MockVisualBuffer = new MockVisualBuffer();
     const description: VisualDescription = mockVisualDescription({
       submeshes: [
-        mockPackedSubmesh(buffer, { index: 0, shaderName: "models\\model_aref" }),
-        mockPackedSubmesh(buffer, { index: 1, shaderName: "models\\model" }),
+        mockPackedSubmesh({ index: 0, shaderName: "models\\model_aref" }),
+        mockPackedSubmesh({ index: 1, shaderName: "models\\model" }),
       ],
-      bufferLength: buffer.byteLength,
     });
 
     const views: IVisualModelViews = createVisualViews(
@@ -46,9 +43,7 @@ describe("visual views", () => {
 
   it("keeps every detail level separate from the whole index buffer", () => {
     // A progressive submesh uploads every detail level at once, and each level is a range of it.
-    const buffer: MockVisualBuffer = new MockVisualBuffer();
     const submesh = mockPackedSubmesh(
-      buffer,
       {},
       {
         indexCount: 12,
@@ -60,7 +55,6 @@ describe("visual views", () => {
     );
     const description: VisualDescription = mockVisualDescription({
       submeshes: [submesh],
-      bufferLength: buffer.byteLength,
     });
 
     const views: IVisualModelViews = createVisualViews(description);
@@ -77,9 +71,7 @@ describe("visual views", () => {
   it("takes the same share of each submesh's chain rather than the same level index", () => {
     // Collapse chains differ in length, 230 and 948 steps in one measured character, so a shared index would decimate
     // the model unevenly.
-    const buffer: MockVisualBuffer = new MockVisualBuffer();
     const long = mockPackedSubmesh(
-      buffer,
       { index: 0 },
       {
         indexCount: 12,
@@ -90,10 +82,9 @@ describe("visual views", () => {
         ],
       }
     );
-    const short = mockPackedSubmesh(buffer, { index: 1 }, { indexCount: 3, detailLevels: [{ start: 0, count: 3 }] });
+    const short = mockPackedSubmesh({ index: 1 }, { indexCount: 3, detailLevels: [{ start: 0, count: 3 }] });
     const description: VisualDescription = mockVisualDescription({
       submeshes: [long, short],
-      bufferLength: buffer.byteLength,
     });
 
     const views: IVisualModelViews = createVisualViews(description);
@@ -105,11 +96,9 @@ describe("visual views", () => {
   });
 
   it("holds detail inside its range whatever it is given", () => {
-    const buffer: MockVisualBuffer = new MockVisualBuffer();
     const description: VisualDescription = mockVisualDescription({
       submeshes: [
         mockPackedSubmesh(
-          buffer,
           {},
           {
             indexCount: 12,
@@ -120,7 +109,6 @@ describe("visual views", () => {
           }
         ),
       ],
-      bufferLength: buffer.byteLength,
     });
 
     const views: IVisualModelViews = createVisualViews(description);
@@ -130,11 +118,9 @@ describe("visual views", () => {
   });
 
   it("leaves out submeshes that packed nothing", () => {
-    const buffer: MockVisualBuffer = new MockVisualBuffer();
-    const packed = mockPackedSubmesh(buffer, { index: 0 });
+    const packed = mockPackedSubmesh({ index: 0 });
     const description: VisualDescription = mockVisualDescription({
       submeshes: [packed, mockSkippedSubmesh({ index: 1 })],
-      bufferLength: buffer.byteLength,
     });
 
     const views: IVisualModelViews = createVisualViews(description);
@@ -144,13 +130,11 @@ describe("visual views", () => {
   });
 
   it("labels a submesh by its texture, falling back to its index", () => {
-    const buffer: MockVisualBuffer = new MockVisualBuffer();
     const description: VisualDescription = mockVisualDescription({
       submeshes: [
-        mockPackedSubmesh(buffer, { index: 0, textureName: "wpn\\wpn_ak74" }),
-        mockPackedSubmesh(buffer, { index: 1, textureName: null }),
+        mockPackedSubmesh({ index: 0, textureName: "wpn\\wpn_ak74" }),
+        mockPackedSubmesh({ index: 1, textureName: null }),
       ],
-      bufferLength: buffer.byteLength,
     });
 
     const views: IVisualModelViews = createVisualViews(description);
@@ -159,10 +143,8 @@ describe("visual views", () => {
   });
 
   it("counts the vertices of every submesh it keeps", () => {
-    const buffer: MockVisualBuffer = new MockVisualBuffer();
     const description: VisualDescription = mockVisualDescription({
-      submeshes: [mockPackedSubmesh(buffer, { index: 0 }), mockPackedSubmesh(buffer, { index: 1 })],
-      bufferLength: buffer.byteLength,
+      submeshes: [mockPackedSubmesh({ index: 0 }), mockPackedSubmesh({ index: 1 })],
     });
 
     const views: IVisualModelViews = createVisualViews(description);

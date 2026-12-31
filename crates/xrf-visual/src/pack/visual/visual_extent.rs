@@ -1,10 +1,10 @@
 use xrf_math::{Aabb, Sphere, Vector3d};
 
 use crate::data::visual::geometry::visual_draw_range::VisualDrawRange;
-use crate::data::visual::geometry::visual_geometry::VisualGeometry;
-use crate::data::visual::geometry::visual_skin::VisualSkin;
+use crate::data::visual::geometry::visual_mesh::VisualMesh;
 use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::pack::visual::visual_package::VisualPackage;
+use crate::pack::visual::visual_part::VisualPart;
 use crate::pack::visual::visual_poser::VisualPoser;
 
 /// Measures the extent of a packed visual as drawn, not as its file declares.
@@ -22,12 +22,9 @@ impl VisualExtent {
     let posed: Option<VisualPackage> = pose.map(|pose| VisualPoser::pose(package, Some(pose)));
     let stood: &VisualPackage = posed.as_ref().unwrap_or(package);
     let points: Vec<Vector3d> = package
-      .description
-      .submeshes
-      .iter()
-      .zip(&stood.description.submeshes)
-      .filter_map(|(stored, stood)| Some((stored.geometry()?, stood.geometry()?)))
-      .flat_map(|(stored, posed)| Self::list_drawn_points(package, stored, stood, posed, hidden_bones))
+      .list_drawn()
+      .zip(stood.list_drawn())
+      .flat_map(|(stored, posed)| Self::list_drawn_points(&stored, &posed.mesh.positions, hidden_bones))
       .collect();
     let center: Vector3d = Aabb::from_points(&points)?.get_center();
 
@@ -40,26 +37,13 @@ impl VisualExtent {
     })
   }
 
-  /// Returns the posed corners of the triangles a submesh draws, without triangles that have a hidden corner.
-  fn list_drawn_points(
-    package: &VisualPackage,
-    stored: &VisualGeometry,
-    stood: &VisualPackage,
-    posed: &VisualGeometry,
-    hidden_bones: &[u32],
-  ) -> Vec<Vector3d> {
-    let hidden: Vec<bool> = Self::list_hidden_vertices(package, stored, hidden_bones);
-    let positions: Vec<f32> = stood.read_f32_section(posed.positions);
-    let positions: &[[f32; 3]] = positions.as_chunks().0;
-    let VisualDrawRange { start, count, .. } = stored.get_default_level();
+  /// Returns the corners of the triangles a part draws, at its vertices' posed `positions`, without triangles that have
+  /// a hidden corner.
+  fn list_drawn_points(part: &VisualPart<'_>, positions: &[[f32; 3]], hidden_bones: &[u32]) -> Vec<Vector3d> {
+    let VisualDrawRange { start, count } = part.geometry.get_default_level();
+    let hidden: Vec<bool> = Self::list_hidden_vertices(part.mesh, hidden_bones);
 
-    package
-      .read_u16_section(stored.indices)
-      .iter()
-      .skip(start as usize)
-      .take(count as usize)
-      .copied()
-      .collect::<Vec<u16>>()
+    part.mesh.indices[start as usize..(start + count) as usize]
       .as_chunks::<3>()
       .0
       .iter()
@@ -69,30 +53,22 @@ impl VisualExtent {
           .any(|vertex| hidden.get(*vertex as usize).copied().unwrap_or(false))
       })
       .flatten()
-      .filter_map(|vertex| positions.get(*vertex as usize))
-      .map(|[x, y, z]| Vector3d::new(*x, *y, *z))
+      .map(|vertex| Vector3d::from(positions[*vertex as usize]))
       .collect()
   }
 
-  /// Returns whether each vertex of a submesh is hidden, or an empty list when none can be.
-  fn list_hidden_vertices(package: &VisualPackage, geometry: &VisualGeometry, hidden_bones: &[u32]) -> Vec<bool> {
-    let Some(skin) = geometry.skin.as_ref().filter(|_| !hidden_bones.is_empty()) else {
+  /// Returns whether each vertex of a mesh is hidden, or an empty list when none can be.
+  fn list_hidden_vertices(mesh: &VisualMesh, hidden_bones: &[u32]) -> Vec<bool> {
+    let Some(skin) = mesh.skin.as_ref().filter(|_| !hidden_bones.is_empty()) else {
       return Vec::new();
     };
 
-    package
-      .read_u16_section(skin.indices)
-      .as_chunks::<{ VisualSkin::LINKS }>()
-      .0
+    skin
+      .bones
       .iter()
-      .zip(
-        package
-          .read_f32_section(skin.weights)
-          .as_chunks::<{ VisualSkin::LINKS }>()
-          .0,
-      )
-      .map(|(links, weights)| {
-        links
+      .zip(&skin.weights)
+      .map(|(bones, weights)| {
+        bones
           .iter()
           .zip(weights)
           .filter(|(bone, _)| hidden_bones.contains(&u32::from(**bone)))

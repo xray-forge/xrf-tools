@@ -59,10 +59,10 @@ impl VisualIndexWindow {
   }
 
   /// Returns the window's slice of a mesh's indices after checking its bounds and the vertices it names.
-  pub(crate) fn select(self, indices: &[u16], vertex_count: u32) -> Result<&[u16], VisualIndexFault> {
+  pub(crate) fn select(self, indices: &[u32], vertex_count: u32) -> Result<&[u32], VisualIndexFault> {
     self.check(u32::try_from(indices.len()).unwrap_or(u32::MAX))?;
 
-    let selected: &[u16] = &indices[self.offset as usize..(self.offset + self.count) as usize];
+    let selected: &[u32] = &indices[self.offset as usize..(self.offset + self.count) as usize];
 
     Self::check_vertices(selected, vertex_count)?;
 
@@ -70,12 +70,14 @@ impl VisualIndexWindow {
   }
 
   /// Checks that every index is below `vertex_count`.
-  pub(crate) fn check_vertices(indices: &[u16], vertex_count: u32) -> Result<(), VisualIndexFault> {
-    match indices.iter().find(|index| u32::from(**index) >= vertex_count) {
-      Some(index) => Err(VisualIndexFault::Stray {
-        index: *index,
-        vertex_count,
-      }),
+  pub(crate) fn check_vertices<T: Copy + Into<u32>>(indices: &[T], vertex_count: u32) -> Result<(), VisualIndexFault> {
+    match indices
+      .iter()
+      .copied()
+      .map(T::into)
+      .find(|index| *index >= vertex_count)
+    {
+      Some(index) => Err(VisualIndexFault::Stray { index, vertex_count }),
       None => Ok(()),
     }
   }

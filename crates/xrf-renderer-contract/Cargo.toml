@@ -23,6 +23,7 @@ xrf-error = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }
+xrf-mesh = { workspace = true }
 xrf-particles = { workspace = true }
 xrf-renderer-core = { workspace = true }
 xrf-setting-schema = { workspace = true }

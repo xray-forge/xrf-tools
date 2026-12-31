@@ -7,14 +7,16 @@
 //! bind pose, then packed at its finest level.
 
 use std::hint::black_box;
+use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_math::{Aabb, Sphere, Vector3d};
+use xrf_mesh::MeshSkin;
 use xrf_renderer_contract::StaticModel;
 use xrf_visual::{
-  VisualBone, VisualBounds, VisualBufferBuilder, VisualDescription, VisualDrawRange, VisualGeometry, VisualPackage,
-  VisualPoser, VisualRestPose, VisualSkin, VisualSubmesh, VisualTransform,
+  VisualBone, VisualBounds, VisualDescription, VisualDrawRange, VisualGeometry, VisualMesh, VisualPackage, VisualPoser,
+  VisualRestPose, VisualSubmesh, VisualTransform,
 };
 
 /// Submeshes of the visual, and vertices along a side of each in `SIDE`.
@@ -41,7 +43,7 @@ fn bounds() -> VisualBounds {
 }
 
 /// Builds a sheet of two triangles a cell, either rigid or with each vertex linked to four bones.
-fn sheet(builder: &mut VisualBufferBuilder, is_skinned: bool, levels: u32) -> VisualGeometry {
+fn sheet(is_skinned: bool, levels: u32) -> (VisualGeometry, VisualMesh) {
   let count: u32 = SIDE * SIDE;
   let positions: Vec<[f32; 3]> = (0..count)
     .map(|vertex| {
@@ -50,16 +52,16 @@ fn sheet(builder: &mut VisualBufferBuilder, is_skinned: bool, levels: u32) -> Vi
       [x / SIDE as f32, y / SIDE as f32, (x * 0.3).sin() * (y * 0.2).cos()]
     })
     .collect();
-  let directions: Vec<f32> = positions
+  let directions: Vec<[f32; 3]> = positions
     .iter()
-    .flat_map(|[x, y, z]| {
+    .map(|[x, y, z]| {
       let length: f32 = (x * x + y * y + z * z).sqrt().max(1e-3);
 
       [x / length, y / length, z / length]
     })
     .collect();
-  let uvs: Vec<f32> = positions.iter().flat_map(|[x, y, _]| [*x, *y]).collect();
-  let indices: Vec<u16> = (0..SIDE - 1)
+  let uvs: Vec<[f32; 2]> = positions.iter().map(|[x, y, _]| [*x, *y]).collect();
+  let indices: Vec<u32> = (0..SIDE - 1)
     .flat_map(|y| (0..SIDE - 1).map(move |x| y * SIDE + x))
     .flat_map(|corner| {
       [
@@ -70,7 +72,6 @@ fn sheet(builder: &mut VisualBufferBuilder, is_skinned: bool, levels: u32) -> Vi
         corner + SIDE + 1,
         corner + SIDE,
       ]
-      .map(|index| index as u16)
     })
     .collect();
   let levels: Vec<VisualDrawRange> = (0..levels)
@@ -80,38 +81,44 @@ fn sheet(builder: &mut VisualBufferBuilder, is_skinned: bool, levels: u32) -> Vi
     })
     .collect();
 
-  VisualGeometry {
-    vertex_count: count,
-    index_count: indices.len() as u32,
-    positions: builder.push_f32_section(positions.as_flattened()),
-    normals: builder.push_f32_section(&directions),
-    tangents: builder.push_f32_section(&directions),
-    binormals: builder.push_f32_section(&directions),
-    uvs: builder.push_f32_section(&uvs),
-    indices: builder.push_u16_section(&indices),
-    skin: is_skinned.then(|| VisualSkin {
-      indices: builder.push_u16_section(
-        &(0..count)
-          .flat_map(|vertex| [vertex % BONES, (vertex + 1) % BONES, 0, 0].map(|bone| bone as u16))
-          .collect::<Vec<u16>>(),
-      ),
-      weights: builder.push_f32_section(&(0..count).flat_map(|_| [0.75, 0.25, 0.0, 0.0]).collect::<Vec<f32>>()),
-    }),
-    detail_levels: levels,
-    bounds: bounds(),
-  }
+  (
+    VisualGeometry {
+      vertex_count: count,
+      index_count: indices.len() as u32,
+      is_skinned,
+      detail_levels: levels,
+      bounds: bounds(),
+    },
+    VisualMesh {
+      positions,
+      normals: directions.clone(),
+      tangents: directions.clone(),
+      binormals: directions,
+      uvs,
+      skin: is_skinned.then(|| MeshSkin {
+        bones: (0..count)
+          .map(|vertex| [vertex % BONES, (vertex + 1) % BONES, 0, 0].map(|bone| bone as u16))
+          .collect(),
+        weights: vec![[0.75, 0.25, 0.0, 0.0]; count as usize],
+      }),
+      indices,
+    },
+  )
 }
 
 fn visual(is_skinned: bool, levels: u32) -> VisualPackage {
-  let mut builder: VisualBufferBuilder = VisualBufferBuilder::new();
+  // Each part has arrays of its own, as those of a real model do.
+  let (geometries, meshes): (Vec<VisualGeometry>, Vec<VisualMesh>) =
+    (0..SUBMESHES).map(|_| sheet(is_skinned, levels)).unzip();
   let submeshes: Vec<VisualSubmesh> = (0..SUBMESHES)
-    .map(|index| VisualSubmesh {
+    .zip(geometries)
+    .map(|(index, geometry)| VisualSubmesh {
       index,
       model_type: 5,
       model_type_label: String::new(),
       texture_name: Some(format!("act\\act_{index}")),
       shader_name: Some(String::from("models\\model")),
-      content: sheet(&mut builder, is_skinned, levels).into(),
+      content: geometry.into(),
     })
     .collect();
 
@@ -128,9 +135,8 @@ fn visual(is_skinned: bool, levels: u32) -> VisualPackage {
       bones: bones(),
       motion_refs: Vec::new(),
       embedded_motions: Vec::new(),
-      buffer_length: builder.length(),
     },
-    buffer: builder.into_buffer(),
+    meshes: meshes.into_iter().map(|it| Some(Arc::new(it))).collect(),
   }
 }
 

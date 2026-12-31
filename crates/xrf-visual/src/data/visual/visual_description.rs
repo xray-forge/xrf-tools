@@ -4,7 +4,7 @@ use crate::data::visual::bounds::visual_bounds::VisualBounds;
 use crate::data::visual::geometry::visual_submesh::VisualSubmesh;
 use crate::data::visual::skeleton::visual_bone::VisualBone;
 
-/// Contents of a packed visual, without the buffer itself.
+/// Contents of a packed visual, without its vertices and triangles.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -25,5 +25,4 @@ pub struct VisualDescription {
   pub motion_refs: Vec<String>,
   /// Names of the motions stored in the visual itself.
   pub embedded_motions: Vec<String>,
-  pub buffer_length: u32,
 }

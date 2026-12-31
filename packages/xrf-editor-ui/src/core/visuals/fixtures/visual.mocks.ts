@@ -9,7 +9,6 @@ import {
   VisualDescription,
   VisualGeometry,
   VisualMotionBake,
-  VisualSection,
   VisualSubmesh,
   VisualTextureDependency,
   VisualTransform,
@@ -20,43 +19,6 @@ import { mockHeldSessionRoot } from "@/core/session/fixtures/session-root.mocks"
 import { MOTION_DEFAULT_SPEED, MOTION_SAMPLE_FPS } from "@/core/visuals/lib/visual-motion";
 import { IVisualModelViews } from "@/core/visuals/lib/visual-views";
 import { VisualLoadService } from "@/core/visuals/services/visual-load";
-
-const ALIGNMENT: number = 4;
-
-/**
- * Buffer that lays out sections as the Rust builder does, each padded to a four byte boundary for typed array views.
- */
-export class MockVisualBuffer {
-  private length: number = 0;
-
-  public pushFloats(values: Array<number>): VisualSection {
-    const bytes: Uint8Array = new Uint8Array(new Float32Array(values).buffer);
-
-    return this.push(bytes);
-  }
-
-  public pushIndices(values: Array<number>): VisualSection {
-    const bytes: Uint8Array = new Uint8Array(new Uint16Array(values).buffer);
-
-    return this.push(bytes);
-  }
-
-  public get byteLength(): number {
-    return this.length;
-  }
-
-  private push(bytes: Uint8Array): VisualSection {
-    const padding: number = this.length % ALIGNMENT === 0 ? 0 : ALIGNMENT - (this.length % ALIGNMENT);
-
-    this.length += padding;
-
-    const section: VisualSection = { byteOffset: this.length, byteLength: bytes.byteLength };
-
-    this.length += bytes.byteLength;
-
-    return section;
-  }
-}
 
 /**
  * Creates a visual bounds fixture.
@@ -73,25 +35,16 @@ export function mockVisualBounds(overrides: Partial<VisualBounds> = {}): VisualB
 }
 
 /**
- * Creates a packed submesh fixture and appends its attributes to a buffer.
+ * Creates a packed submesh fixture of one triangle.
  *
- * @param buffer - Buffer that receives the attributes.
  * @param overrides - Submesh field values to override.
  * @param geometryOverrides - Geometry field values to override, such as the draw range.
- * @returns Submesh whose sections address the buffer.
+ * @returns Submesh fixture.
  */
 export function mockPackedSubmesh(
-  buffer: MockVisualBuffer,
   overrides: Partial<Omit<VisualSubmesh, "content">> = {},
   geometryOverrides: Partial<VisualGeometry> = {}
 ): VisualSubmesh {
-  const positions: VisualSection = buffer.pushFloats([0, 0, 0, 1, 0, 0, 0, 1, 0]);
-  const normals: VisualSection = buffer.pushFloats([0, 0, 1, 0, 0, 1, 0, 0, 1]);
-  const tangents: VisualSection = buffer.pushFloats([1, 0, 0, 1, 0, 0, 1, 0, 0]);
-  const binormals: VisualSection = buffer.pushFloats([0, 1, 0, 0, 1, 0, 0, 1, 0]);
-  const uvs: VisualSection = buffer.pushFloats([0, 0, 1, 0, 0, 1]);
-  const indices: VisualSection = buffer.pushIndices([0, 1, 2]);
-
   return {
     index: 0,
     modelType: 5,
@@ -104,13 +57,7 @@ export function mockPackedSubmesh(
       geometry: {
         vertexCount: 3,
         indexCount: 3,
-        positions,
-        normals,
-        tangents,
-        binormals,
-        uvs,
-        indices,
-        skin: null,
+        isSkinned: false,
         detailLevels: [{ start: 0, count: 3 }],
         bounds: mockVisualBounds(),
         ...geometryOverrides,
@@ -120,7 +67,7 @@ export function mockPackedSubmesh(
 }
 
 /**
- * Creates a skipped submesh fixture, which packs no bytes.
+ * Creates a skipped submesh fixture, which has nothing to draw.
  *
  * @param overrides - Field values to override.
  * @returns Submesh with the reason it has no geometry.
@@ -156,7 +103,6 @@ export function mockVisualDescription(overrides: Partial<VisualDescription> = {}
     bones: [],
     motionRefs: [],
     embeddedMotions: [],
-    bufferLength: 0,
     ...overrides,
   };
 }

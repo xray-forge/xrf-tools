@@ -17,8 +17,7 @@ use xrf_skeleton::{Bone, Skeleton};
 use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_visual::{
   AnimatedSkeleton, HemiEstimator, LightDescription, LightSource, SectorPackage, SectorSize, VisualBounds,
-  VisualDescription, VisualDrawRange, VisualGeometry, VisualPackage, VisualSection, VisualSkin, VisualSubmesh,
-  VisualSubmeshContent,
+  VisualDescription, VisualDrawRange, VisualGeometry, VisualPackage, VisualSubmesh, VisualSubmeshContent,
 };
 
 use crate::contract::world_viewport_event::WorldViewportEvent;
@@ -141,14 +140,8 @@ impl TestLevelSource {
     XrfError::not_found("nothing")
   }
 
-  /// Creates an empty visual `name` with one-metre spheres at the origin.
   /// Creates a submesh without a triangle that makes its model a skinned one.
   fn create_skinned_submesh() -> VisualSubmesh {
-    let empty: VisualSection = VisualSection {
-      byte_offset: 0,
-      byte_length: 0,
-    };
-
     VisualSubmesh {
       index: 0,
       model_type: 0,
@@ -159,16 +152,7 @@ impl TestLevelSource {
         geometry: VisualGeometry {
           vertex_count: 0,
           index_count: 0,
-          positions: empty,
-          normals: empty,
-          tangents: empty,
-          binormals: empty,
-          uvs: empty,
-          indices: empty,
-          skin: Some(VisualSkin {
-            indices: empty,
-            weights: empty,
-          }),
+          is_skinned: true,
           detail_levels: vec![VisualDrawRange { start: 0, count: 0 }],
           bounds: Self::create_bounds(),
         },
@@ -189,6 +173,7 @@ impl TestLevelSource {
     }
   }
 
+  /// Creates an empty visual `name` with one-metre spheres at the origin.
   fn create_model(name: &str) -> RenderSpawnModel {
     RenderSpawnModel {
       name: name.to_owned(),
@@ -205,9 +190,8 @@ impl TestLevelSource {
           bones: Vec::new(),
           motion_refs: Vec::new(),
           embedded_motions: Vec::new(),
-          buffer_length: 0,
         },
-        buffer: Vec::new(),
+        meshes: Vec::new(),
       },
       surfaces: Vec::new(),
       skeleton: None,
@@ -336,6 +320,7 @@ impl WorldLevelSource for TestLevelSource {
       .filter(|model| self.skeletons.contains_key(&model.name))
     {
       model.package.description.submeshes = vec![Self::create_skinned_submesh()];
+      model.package.meshes = vec![Some(Arc::default())];
       model.skeleton = Some(RenderModelSkeleton {
         binds: vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
         pairs: vec![(0, 0)],

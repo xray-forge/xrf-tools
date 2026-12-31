@@ -49,7 +49,7 @@ impl VisualClusterTable {
   }
 
   /// Writes the table into the buffer and returns its sections.
-  pub fn write_into(&self, builder: &mut VisualBufferBuilder) -> VisualClusters {
+  pub(crate) fn write_into(&self, builder: &mut VisualBufferBuilder) -> VisualClusters {
     VisualClusters {
       ranges: builder.push_u32_section(&self.ranges),
       spheres: builder.push_f32_section(&self.spheres),

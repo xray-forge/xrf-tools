@@ -9,7 +9,7 @@ rust-version.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
-bytemuck = { workspace = true, features = ["derive", "extern_crate_alloc"] }
+bytemuck = { workspace = true, features = ["derive"] }
 jiff = { workspace = true }
 serde = { workspace = true }
 xray-chunk = { workspace = true, optional = true }
@@ -27,6 +27,7 @@ xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-schema = { workspace = true }
 xrf-math = { workspace = true }
+xrf-mesh = { workspace = true }
 xrf-mesh-xray-import = { workspace = true }
 xrf-model-definition = { workspace = true }
 xrf-vfs = { workspace = true }

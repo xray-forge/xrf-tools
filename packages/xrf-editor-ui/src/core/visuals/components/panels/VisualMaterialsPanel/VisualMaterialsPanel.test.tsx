@@ -12,7 +12,6 @@ import {
   mockPackedSubmesh,
   mockSelectedVisual,
   mockTextureDependency,
-  MockVisualBuffer,
   mockVisualDescription,
 } from "@/core/visuals/fixtures/visual.mocks";
 import { VisualLoadService } from "@/core/visuals/services/visual-load";
@@ -23,11 +22,9 @@ import { renderWithProviders } from "@/fixtures/utils/render";
 import { VisualMaterialsPanel } from "./VisualMaterialsPanel";
 
 async function renderPanel(overrides: Partial<SelectedVisualDescription>): Promise<RenderResult> {
-  const buffer: MockVisualBuffer = new MockVisualBuffer();
   const selected: SelectedVisualDescription = mockSelectedVisual({
     description: mockVisualDescription({
-      submeshes: [mockPackedSubmesh(buffer, { textureName: "wpn\\wpn_ak74" })],
-      bufferLength: buffer.byteLength,
+      submeshes: [mockPackedSubmesh({ textureName: "wpn\\wpn_ak74" })],
     }),
     dependencies: { motions: [], textures: [mockTextureDependency({ submeshIndex: 0 })] },
     ...overrides,

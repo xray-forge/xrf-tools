@@ -11,7 +11,6 @@ import {
   mockPackedSubmesh,
   mockSelectedVisual,
   mockVisualBone,
-  MockVisualBuffer,
   mockVisualDescription,
 } from "@/core/visuals/fixtures/visual.mocks";
 import { VisualLoadService } from "@/core/visuals/services/visual-load";
@@ -22,11 +21,9 @@ import { renderWithProviders } from "@/fixtures/utils/render";
 import { VisualsService } from "@/tools/xray-visuals-explorer/services/visuals";
 
 async function renderPanel(): Promise<{ render: RenderResult; service: VisualsService }> {
-  const buffer: MockVisualBuffer = new MockVisualBuffer();
   const selected: SelectedVisualDescription = mockSelectedVisual({
     description: mockVisualDescription({
-      submeshes: [mockPackedSubmesh(buffer)],
-      bufferLength: buffer.byteLength,
+      submeshes: [mockPackedSubmesh()],
       bones: [
         mockVisualBone({ name: "wpn_body", parent: "" }),
         mockVisualBone({ name: "wpn_scope", parent: "wpn_body" }),

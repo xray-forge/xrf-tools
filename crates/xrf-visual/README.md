@@ -1,8 +1,8 @@
 # xrf-visual
 
-Packs parsed X-Ray geometry for a renderer, as a serializable description and one binary buffer of attribute arrays.
+Prepares models and X-Ray levels for a renderer, each with a serializable description.
 
-- Packs OGF models, a level's sectors, its grass and its lights.
+- Converts models to renderer space, and packs a level's sectors, its grass and its lights.
 - Bakes skeletal motions.
 - Resolves a model's texture and motion dependencies.
 
@@ -19,20 +19,18 @@ fn main() -> xrf_error::XrfResult {
   let file = OgfFile::read_from_path(&"gamedata/meshes/example.ogf")?;
   let package = VisualPacker::pack(&file);
 
-  assert_eq!(package.description.buffer_length as usize, package.buffer.len());
+  for part in package.list_drawn() {
+    let level = part.geometry.get_default_level();
 
-  println!(
-    "{} submeshes, {} bones",
-    package.description.submeshes.len(),
-    package.description.bones.len()
-  );
+    println!("{:?}: {} of {} indices", part.submesh.texture_name, level.count, part.geometry.index_count);
+  }
 
   Ok(())
 }
 ```
 
-- A `VisualPackage` pairs one `VisualDescription` with one byte buffer. Keep them together: the description's
-  `VisualSection`s are little-endian byte ranges into that buffer, not separate arrays or file offsets.
+- A `VisualPackage` pairs one `VisualDescription` with a `VisualMesh` for each submesh that can be drawn. Clones of a
+  package share its meshes, so copying one is cheap.
 - `VisualPacker::pack_model` packs the meshes of [xrf-mesh](../xrf-mesh/README.md) the same way, with the skeleton that
   moves them. `VisualPacker::pack_meshes` does so for rigid ones, such as those of `VisualShape`. An OGF's
   parts are read into the same type before they are packed.
@@ -47,7 +45,8 @@ with a `VisualSkipCause` (`Unsupported` storage or `Malformed` geometry) and a r
 hold parts that cannot be drawn. `VisualPacker::pack` packs skinned vertices only, and `VisualPacker::pack_static` the
 static ones of a rigid object.
 
-**Geometry.** `VisualGeometry` describes positions, normals, tangents, binormals, UVs, indices and optional skinning.
+**Geometry.** A `VisualMesh` holds positions, normals, tangents, binormals, UVs, indices and an optional skin. Its
+`VisualGeometry` holds what is known of it without reading it: counts, detail levels and bounds.
 
 - `detail_levels` lists every range that can be drawn, finest first and never empty; `get_default_level` returns the
   finest.
@@ -56,8 +55,8 @@ static ones of a rigid object.
 **Bounds.** The description keeps both the declared bounds (converted) and the computed bounds of the packed geometry.
 Computed bounds are absent when no submesh produced geometry.
 
-**Skinning.** Skinning indices address the model's bone list, with `VisualSkin::LINKS` links per vertex.
-`VisualPoser::pose` freezes a skinned package in a rest pose as static geometry.
+**Skinning.** A skin binds each vertex to bones of the model's list. `VisualPoser::pose` freezes a skinned package in a
+rest pose as static geometry; parts without a skin stay shared with the package.
 
 ## Resolve external assets
 
@@ -119,6 +118,7 @@ again. It returns `None` for a visual without a bind pose. `VisualMotions::of_sk
 - `SectorPacker` packs everything one sector reaches into one buffer: baked geometry, instance groups of placed visuals
   with their detail bands, and impostors. An unreadable visual is recorded as a `SectorSkip` and does not fail the
   sector.
+- Sectors and grass are packed into one byte buffer each. A `VisualSection` is a little-endian byte range of it.
 - `DetailsPacker` packs a level's grass: its detail models, and each planted slot with the collision triangles under it.
 - `LightsPacker` collects a level's lights: hanging lamps on their bones, idle lights of zones, trail lights of
   artefacts, and the level file's own lights except the sun. `describe_own_light` gives the light of one object
@@ -130,4 +130,4 @@ again. It returns `None` for a visual without a bind pose. `VisualMotions::of_sk
 
 Run `cargo test --locked -p xrf-visual` from the repository root.
 
-The optional `typescript-bindings` feature derives frontend types for the descriptions; the buffer is sent separately.
+The optional `typescript-bindings` feature derives frontend types for the descriptions. Meshes and buffers stay in Rust.

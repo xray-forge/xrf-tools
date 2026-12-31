@@ -1,9 +1,11 @@
+use bytemuck::cast_slice;
 use serde::Serialize;
 use xrf_error::{XrfError, XrfResult};
 use xrf_hash::ContentKey;
 use xrf_item::ItemCells;
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_renderer_host::TextureResolver;
+use xrf_visual::VisualMesh;
 
 use crate::scene::{IconModel, SceneModel};
 use crate::settings::IconSettings;
@@ -34,9 +36,10 @@ impl IconFingerprint {
       Self::hash(&settings.quality.texture_quality)?,
       Self::hash(&model.get_hidden_bones())?,
       Self::hash(&scene.package.description)?,
-      ContentKey::of(&scene.package.buffer),
       Self::hash(&scene.surfaces)?,
     ];
+
+    parts.extend(scene.package.meshes.iter().flatten().map(|mesh| Self::hash_mesh(mesh)));
 
     for reference in scene.surfaces.iter().flat_map(XraySurfaceDescriptor::list_textures) {
       // A missing texture is hashed as empty.
@@ -46,6 +49,40 @@ impl IconFingerprint {
     }
 
     Ok(ContentKey::of(&parts.concat()))
+  }
+
+  /// Hashes the vertices and triangles of a mesh.
+  fn hash_mesh(mesh: &VisualMesh) -> [u8; 16] {
+    // Names every list, so that a new one cannot be left out.
+    let VisualMesh {
+      positions,
+      normals,
+      tangents,
+      binormals,
+      uvs,
+      skin,
+      indices,
+    } = mesh;
+    let mut lists: Vec<&[u8]> = vec![
+      cast_slice(positions),
+      cast_slice(normals),
+      cast_slice(tangents),
+      cast_slice(binormals),
+      cast_slice(uvs),
+      cast_slice(indices),
+    ];
+
+    if let Some(skin) = skin {
+      lists.extend([cast_slice(&skin.bones), cast_slice(&skin.weights)]);
+    }
+
+    ContentKey::of(
+      &lists
+        .into_iter()
+        .map(ContentKey::of)
+        .collect::<Vec<[u8; 16]>>()
+        .concat(),
+    )
   }
 
   fn hash(value: &impl Serialize) -> XrfResult<[u8; 16]> {

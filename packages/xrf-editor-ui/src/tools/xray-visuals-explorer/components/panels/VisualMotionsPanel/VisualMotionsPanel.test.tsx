@@ -9,7 +9,6 @@ import { VisualMotionBake, VisualMotionDependency } from "@xrf/ipc/types/xrf-vis
 import {
   mockPackedSubmesh,
   mockSelectedVisual,
-  MockVisualBuffer,
   mockVisualDescription,
   mockVisualMotionBake,
 } from "@/core/visuals/fixtures/visual.mocks";
@@ -37,12 +36,10 @@ async function renderPanel(
   motions: Array<VisualMotionDependency>,
   names: Array<string> = []
 ): Promise<{ render: RenderResult; container: Container; listCalls: () => number }> {
-  const buffer: MockVisualBuffer = new MockVisualBuffer();
   const selected: SelectedVisualDescription = mockSelectedVisual({
     dependencies: { motions, textures: [] },
     description: mockVisualDescription({
-      submeshes: [mockPackedSubmesh(buffer)],
-      bufferLength: buffer.byteLength,
+      submeshes: [mockPackedSubmesh()],
       embeddedMotions: [],
     }),
   });
@@ -165,15 +162,12 @@ describe("VisualMotionsPanel listing", () => {
   it("says it is reading, rather than claiming the visual plays nothing", async () => {
     resetMockInvoke();
 
-    const buffer: MockVisualBuffer = new MockVisualBuffer();
-
     mockIpcCommands({
       [EVisualsCommand.OPEN_MODEL]: mockSessionResponse(
         mockSelectedVisual({
           dependencies: { motions: [mockMotionRef()], textures: [] },
           description: mockVisualDescription({
-            submeshes: [mockPackedSubmesh(buffer)],
-            bufferLength: buffer.byteLength,
+            submeshes: [mockPackedSubmesh()],
           }),
         })
       ),

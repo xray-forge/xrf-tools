@@ -26,7 +26,7 @@ use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_vfs::{XraySearch, XrayVfsHost};
 use xrf_visual::{
   AnimatedSkeleton, HemiEstimator, LightDescription, SectorAttributes, SectorPackage, SectorPacker, SectorSize,
-  VisualPackage, VisualPoser,
+  VisualPoser,
 };
 use xrf_world::{
   WorldLevelRead, WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldObjectLight, WorldSound,
@@ -683,10 +683,7 @@ impl LevelRenderSource {
             name: (*name).to_owned(),
             // The renderer poses a skinned package; one without a skeleton is baked into its rest pose.
             package: if skeleton.is_some() {
-              VisualPackage {
-                description: visual.package.description.clone(),
-                buffer: visual.package.buffer.clone(),
-              }
+              visual.package.clone()
             } else {
               VisualPoser::pose(&visual.package, visual.rest.as_deref())
             },
