@@ -1,7 +1,7 @@
 use xray_sound::{SoundFile, SoundMetadata, XraySoundGameType, XraySoundParameters};
 use xray_thm::ThmSoundFile;
 use xrf_error::{XrfError, XrfResult};
-use xrf_sound_definition::SoundMask;
+use xrf_sound_definition::{SoundMask, SoundSettings};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::imported_sound::ImportedSound;
@@ -10,6 +10,9 @@ use crate::imported_sound::ImportedSound;
 pub struct XraySoundImport;
 
 impl XraySoundImport {
+  /// Bytes that [`Self::read_ogg_head`] needs from a sound's start.
+  pub const OGG_HEAD_SIZE: usize = SoundFile::PARAMETERS_HEAD_SIZE;
+
   /// Returns the name of the sound in the file at `path` under `sounds`: the path in lower case, without the extension.
   ///
   /// # Errors
@@ -40,6 +43,15 @@ impl XraySoundImport {
       SoundMetadata::EngineDefaults => ImportedSound::read(None),
       SoundMetadata::XRay { parameters, .. } => ImportedSound::read(Some(&parameters)),
     }
+  }
+
+  /// Reads the settings of the game's sound from its first [`Self::OGG_HEAD_SIZE`] bytes, or from all of a shorter one.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error as [`Self::read_ogg`] does, though what follows the comment is not checked.
+  pub fn read_ogg_head(head: &[u8]) -> XrfResult<SoundSettings> {
+    Ok(ImportedSound::read(Some(&SoundFile::read_parameters_from_head(head)?))?.settings)
   }
 
   /// Reads the `thumbnail` of the SDK's `.wav`, the `.thm` beside it. A sound without one has X-Ray's defaults, as in

@@ -27,7 +27,6 @@ uuid = { workspace = true, features = ["serde"] }
 xray-chunk = { workspace = true }
 xray-gamemtl = { workspace = true }
 xray-level = { workspace = true }
-xray-sound = { workspace = true }
 xrf-build-info = { workspace = true }
 xrf-cache = { workspace = true }
 xrf-character = { workspace = true }
@@ -85,6 +84,7 @@ xrf-random = { workspace = true }
 xrf-report = { workspace = true }
 xrf-session = { workspace = true }
 xrf-sound-definition = { workspace = true }
+xrf-sound-xray-import = { workspace = true }
 xrf-streaming = { workspace = true }
 xrf-testing = { workspace = true, optional = true }
 xrf-text = { workspace = true }
@@ -95,7 +95,7 @@ xrf-visual = { workspace = true }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true, features = ["testing"] }
 xrf-logging = { workspace = true, features = ["fixtures"] }
-xrf-sound = { workspace = true, features = ["fixtures"] }
+xrf-sound-xray-import = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 [lints]

@@ -24,7 +24,7 @@ pub(crate) struct GameDefinitionFiles<T> {
 
 impl GameDefinitionFiles<GameDefinitions> {
   /// Reads the definitions of `files` for the sections of `system`, the tree's `system.ltx`; `None` when it does not
-  /// resolve. The issues are also those of the definitions of sounds.
+  /// resolve.
   ///
   /// # Errors
   ///
@@ -34,10 +34,26 @@ impl GameDefinitionFiles<GameDefinitions> {
     let mut loader: DefinitionLoader =
       DefinitionLoader::new(GameDefinitions::list_kinds(), &[files.read_definitions()?]);
     let definitions: GameDefinitions = GameDefinitions::read(&mut loader, system);
-    let mut issues: DefinitionIssues = loader.finish();
 
-    // Each level reads them again to play its sounds, so only the issues are kept.
-    SoundDefinitions::read(&[files.read_sound_definitions()?], &mut issues);
+    Ok(Self {
+      definitions,
+      issues: loader.finish(),
+      elapsed: started.elapsed(),
+    })
+  }
+}
+
+impl GameDefinitionFiles<SoundDefinitions> {
+  /// Reads the definitions of the sounds in `files`, which declare nothing when one of the issues is a failure.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a file cannot be read.
+  pub(crate) fn read_sounds(files: &GameFileSystem) -> XrfResult<Self> {
+    let started: Instant = Instant::now();
+    let mut issues: DefinitionIssues = DefinitionIssues::default();
+    let definitions: SoundDefinitions =
+      SoundDefinitions::read(&[files.read_sound_definitions()?], &mut issues).unwrap_or_default();
 
     Ok(Self {
       definitions,

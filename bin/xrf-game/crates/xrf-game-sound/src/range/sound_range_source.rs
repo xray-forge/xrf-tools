@@ -2,8 +2,8 @@ use xrf_error::XrfResult;
 
 /// Source of the distance at which creatures hear a sound, by its reference. Any thread may call it.
 pub trait SoundRangeSource: Send + Sync {
-  /// Returns the distance in metres beyond which no creature hears sound `reference` (`max_ai_distance`), a path
-  /// relative to `sounds\` without extension.
+  /// Returns the distance in metres beyond which no creature hears sound `reference`, a path relative to
+  /// `sounds\` without extension.
   ///
   /// # Errors
   ///

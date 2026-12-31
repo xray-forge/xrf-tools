@@ -3,6 +3,7 @@ use std::sync::Arc;
 use xray_gamemtl::GameMtlFile;
 use xrf_cache::DerivedDataCache;
 use xrf_game_state::GameDefinitions;
+use xrf_sound_definition::SoundDefinitions;
 
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
@@ -13,6 +14,7 @@ pub struct GameHost {
   tree: GameFileSystem,
   configs: Arc<GameConfigs>,
   definitions: GameDefinitions,
+  sound_definitions: SoundDefinitions,
   materials: Arc<GameMtlFile>,
   /// Cache of data derived from level files, such as built collision, kept between runs; `None` derives it anew each
   /// run.
@@ -28,6 +30,7 @@ impl GameHost {
       tree,
       configs: Arc::new(configs),
       definitions: GameDefinitions::default(),
+      sound_definitions: SoundDefinitions::default(),
       materials: Arc::new(materials),
       derived_data: None,
       levels: GameLevelRegistry::default(),
@@ -37,6 +40,12 @@ impl GameHost {
   /// Sets the tree's `definitions`.
   pub(crate) fn with_definitions(mut self, definitions: GameDefinitions) -> Self {
     self.definitions = definitions;
+    self
+  }
+
+  /// Sets the tree's `definitions` of sounds.
+  pub(crate) fn with_sound_definitions(mut self, definitions: SoundDefinitions) -> Self {
+    self.sound_definitions = definitions;
     self
   }
 
@@ -56,6 +65,10 @@ impl GameHost {
 
   pub fn get_definitions(&self) -> &GameDefinitions {
     &self.definitions
+  }
+
+  pub(crate) fn get_sound_definitions(&self) -> &SoundDefinitions {
+    &self.sound_definitions
   }
 
   pub(crate) fn get_materials(&self) -> &Arc<GameMtlFile> {

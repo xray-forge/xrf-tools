@@ -6,6 +6,7 @@ use xrf_error::XrfResult;
 use xrf_game_config::ConfigSource;
 use xrf_game_state::GameDefinitions;
 use xrf_job::parallel::ThreadPool;
+use xrf_sound_definition::SoundDefinitions;
 
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_definition_files::GameDefinitionFiles;
@@ -39,8 +40,13 @@ impl<P: GameLoadParts> GameRunHost<P> {
     let tree: GameFileSystem = progress.run(GameLoadStage::Tree, || pool.install(|| GameFileSystem::mount(root)))?;
     // Read first, so an invalid definition fails the load early.
     let configs: GameConfigs = tree.open_configs()?;
-    let definitions: GameDefinitions =
-      GameDefinitionFiles::read(&tree, Some(configs.get_system()))?.into_definitions()?;
+    let mut game: GameDefinitionFiles<GameDefinitions> = GameDefinitionFiles::read(&tree, Some(configs.get_system()))?;
+    let sounds: GameDefinitionFiles<SoundDefinitions> = GameDefinitionFiles::read_sounds(&tree)?;
+
+    // A refusal names the failures of both.
+    game.issues.append(sounds.issues);
+
+    let definitions: GameDefinitions = game.into_definitions()?;
     let ((materials, parts), beside) = pool.join(
       || {
         xrf_profiler::scope!("load host");
@@ -53,6 +59,7 @@ impl<P: GameLoadParts> GameRunHost<P> {
       game: Arc::new(
         GameHost::new(tree, configs, materials?)
           .with_definitions(definitions)
+          .with_sound_definitions(sounds.definitions)
           .with_derived_data(derived_data),
       ),
     };

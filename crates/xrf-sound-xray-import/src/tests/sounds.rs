@@ -33,7 +33,10 @@ fn a_comment_and_a_thumbnail_give_the_same_settings() -> XrfResult {
     quality: None,
   };
 
-  assert_eq!(XraySoundImport::read_ogg(&create_shot().render_ogg()?)?, imported);
+  let ogg: Vec<u8> = create_shot().render_ogg()?;
+
+  assert_eq!(XraySoundImport::read_ogg(&ogg)?, imported);
+  assert_eq!(XraySoundImport::read_ogg_head(&ogg)?, imported.settings);
   assert_eq!(
     XraySoundImport::read_wave(Some(create_shot().render_thumbnail(0.5)?))?,
     ImportedSound {

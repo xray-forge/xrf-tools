@@ -26,9 +26,10 @@ list is silence.
 
 ## Sound ranges
 
-`SoundRangeCache` maps a sound reference to the distance at which creatures hear it, the file's `max_ai_distance`.
+`SoundRangeCache` maps a sound reference to the distance at which creatures hear it, its `noise_distance`.
 
-- It reads through a `SoundRangeSource`, which the server implements by reading the start of the file.
+- It reads through a `SoundRangeSource`, which the server implements by the settings that
+  [xrf-sound-definition](../../../../crates/xrf-sound-definition/README.md) finds in the tree.
 - A new game reads every sound its configs and materials name before the first step. Any other sound is read when it
   is first played. A step gets the same result either way.
 - A sound that does not read logs one warning, and no creature hears it.

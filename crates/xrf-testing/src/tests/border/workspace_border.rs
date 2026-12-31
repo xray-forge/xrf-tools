@@ -75,7 +75,7 @@ impl CrateBorder {
       },
       BorderException {
         name: "xrf-game-server",
-        uses: &["xray-chunk", "xray-gamemtl", "xray-level", "xray-sound"],
+        uses: &["xray-chunk", "xray-gamemtl", "xray-level"],
       },
       BorderException {
         name: "xrf-game-sound",
