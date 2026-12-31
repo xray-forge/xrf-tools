@@ -1,5 +1,6 @@
 use xrf_collections::BTreeMap;
 use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
+use xrf_error::XrfError;
 
 use crate::definition::{SoundDefinitionWriter, SoundDefinitions};
 use crate::rule::{SoundDirectory, SoundMask, SoundRule, SoundRuleScope};
@@ -58,7 +59,7 @@ fn presets_and_rules_give_a_sound_its_settings() {
     is_occluded: false,
     ..SoundSettings::default()
   };
-  let resolve = |sound: &str| definitions.table.resolve(sound, None).unwrap();
+  let resolve = |sound: &str| definitions.table.resolve(sound).unwrap();
 
   assert_eq!(resolve("weapons\\ak74\\shot"), gunshot);
   assert_eq!(
@@ -70,12 +71,43 @@ fn presets_and_rules_give_a_sound_its_settings() {
 }
 
 #[test]
+fn a_recordings_own_settings_count_until_there_is_a_rule() {
+  let own: SoundSettings = SoundSettings {
+    volume: 0.5,
+    noise_distance: 30.0,
+    ..SoundSettings::default()
+  };
+  let sound: &str = "[sound.shot]\nfiles = sounds\\shot.ogg\npreset = gunshot\n";
+  let without_rules: SoundDefinitions = read_valid(&[&format!("{GUNSHOT}\n{sound}")]);
+  let with_rules: SoundDefinitions = read_valid(&["[sound_rule.music]\ndirectory = music\n"]);
+
+  assert_eq!(without_rules.resolve("shot", || Ok(own)).unwrap(), own);
+  assert_eq!(
+    with_rules.resolve("shot", || Ok(own)).unwrap(),
+    SoundSettings::default()
+  );
+}
+
+#[test]
+fn a_recording_that_does_not_read_matters_only_without_rules() {
+  let read_own = || Err(XrfError::invalid("no comment"));
+
+  assert!(read_valid(&[GUNSHOT]).resolve("shot", read_own).is_err());
+  assert_eq!(
+    read_valid(&["[sound_rule.music]\ndirectory = music\n"])
+      .resolve("shot", read_own)
+      .unwrap(),
+    SoundSettings::default()
+  );
+}
+
+#[test]
 fn a_later_layer_changes_a_rule() {
   let definitions: SoundDefinitions = read_valid(&[
     "[sound_rule.ak74]\ndirectory = weapons\\ak74\nvolume = 0.5\nmin_distance = 2\n",
     "![sound_rule.ak74]\nvolume = 0.7\n",
   ]);
-  let settings: SoundSettings = definitions.table.resolve("weapons\\ak74\\shot", None).unwrap();
+  let settings: SoundSettings = definitions.table.resolve("weapons\\ak74\\shot").unwrap();
 
   assert_eq!((settings.volume, settings.min_distance), (0.7, 2.0));
 }
@@ -158,40 +190,6 @@ fn a_kind_that_is_no_sound_and_a_missing_preset_are_refused() {
 }
 
 #[test]
-fn the_file_beside_a_sound_takes_settings_and_a_preset_alone() {
-  let definitions: SoundDefinitions = read_valid(&[GUNSHOT]);
-  let read_sidecar = |text: &str| {
-    let mut issues: DefinitionIssues = DefinitionIssues::default();
-    let settings: Option<SoundSettingsOverride> = definitions.read_sidecar(&source("shot.ltx", text), &mut issues);
-
-    (settings, issues.iter().map(ToString::to_string).collect::<Vec<_>>())
-  };
-
-  assert_eq!(
-    read_sidecar("preset = gunshot\nvolume = 0.8\n"),
-    (
-      Some(SoundSettingsOverride {
-        preset: Some(String::from("gunshot")),
-        volume: Some(0.8),
-        ..SoundSettingsOverride::default()
-      }),
-      Vec::new()
-    )
-  );
-
-  let (settings, issues) = read_sidecar("preset = cannon\n");
-
-  assert_eq!(settings, None);
-  assert!(issues[0].starts_with("shot.ltx:1: failure: preset: "), "{issues:?}");
-  assert_eq!(read_sidecar("volume = -1\n").0, None);
-  assert_eq!(read_sidecar("[sound_rule.a]\nvolume = 1\n").0, None);
-
-  let (_, issues) = read_sidecar("directory = weapons\n");
-
-  assert!(issues[0].starts_with("shot.ltx:1: warning: directory: "), "{issues:?}");
-}
-
-#[test]
 fn what_is_written_reads_back_exactly() {
   // Neither has a short decimal form, and the first is lost when rounded to four decimals.
   let cannon: SoundSettings = SoundSettings {
@@ -238,7 +236,7 @@ fn what_is_written_reads_back_exactly() {
   let definitions: SoundDefinitions = read_valid(&[&text]);
 
   assert_eq!(
-    definitions.table.resolve("weapons\\big guns; old\\shot", None).unwrap(),
+    definitions.table.resolve("weapons\\big guns; old\\shot").unwrap(),
     cannon,
     "{text}"
   );
@@ -247,19 +245,11 @@ fn what_is_written_reads_back_exactly() {
     let sound: String = mask.as_str().replace('*', "1");
 
     assert_eq!(
-      Some(definitions.table.resolve(&sound, None).unwrap().volume),
+      Some(definitions.table.resolve(&sound).unwrap().volume),
       settings.volume,
       "{text}"
     );
   }
-
-  let mut issues: DefinitionIssues = DefinitionIssues::default();
-  let sidecar: String = SoundDefinitionWriter::write_sidecar(&settings);
-
-  assert_eq!(
-    definitions.read_sidecar(&source("shot.ltx", &sidecar), &mut issues),
-    Some(settings)
-  );
 }
 
 #[test]

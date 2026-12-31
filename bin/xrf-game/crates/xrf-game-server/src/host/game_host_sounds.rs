@@ -1,4 +1,3 @@
-use xrf_definition::DefinitionIssues;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_sound::SoundRangeSource;
 use xrf_sound_definition::{SoundDefinition, SoundPaths, SoundSettings};
@@ -55,15 +54,10 @@ impl SoundRangeSource for GameHost {
     let asset: XrayAsset = SoundPaths::new(path)?
       .find(&search)
       .ok_or_else(|| XrfError::not_found("the tree holds no such file"))?;
-    let mut issues: DefinitionIssues = DefinitionIssues::default();
-    let settings: XrfResult<SoundSettings> = self.get_sound_definitions().resolve(&search, path, &mut issues, || {
-      XraySoundImport::read_settings(&search, &asset)
-    });
+    let settings: SoundSettings = self
+      .get_sound_definitions()
+      .resolve(path, || XraySoundImport::read_settings(&search, &asset))?;
 
-    for issue in &issues {
-      log::warn!("Definitions of sounds: {issue}");
-    }
-
-    Ok(settings?.noise_distance)
+    Ok(settings.noise_distance)
   }
 }

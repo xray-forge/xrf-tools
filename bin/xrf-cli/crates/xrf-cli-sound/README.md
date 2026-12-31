@@ -31,8 +31,7 @@ beside it, which is not copied.
   file of `sound` definitions alone stays, unless the rules go to its path.
 - What stays must read beside the new rules. Where it does not, as with a file that does not parse or a preset that would
   go, nothing is written, and the error names each failure.
-- A sound at the destination that the import does not write stays, and a warning names it. The `.ltx` beside a sound
-  stays too, and still overrules the rules.
+- A sound at the destination that the import does not write stays, and a warning names it.
 
 [xrf-sound-xray-import](../../../../crates/xrf-sound-xray-import/README.md) reads the settings and makes the rules. This
 crate owns the arguments, the sweep, what it writes and the report.

@@ -1,13 +1,11 @@
 use xrf_audio::SoundChannels;
-use xrf_definition::DefinitionIssues;
 use xrf_error::{XrfError, XrfResult};
 use xrf_sound::SoundHeader;
-use xrf_sound_definition::{SoundDefinitions, SoundPaths, SoundSettings};
+use xrf_sound_definition::{SoundPaths, SoundSettings};
 use xrf_sound_xray_import::XraySoundImport;
 use xrf_vfs::{XrayAsset, XrayInputAnswer, XraySearch};
 use xrf_world::{WorldSound, WorldSoundInfo};
 
-use crate::report::LevelPresentationReport;
 use crate::sound::{LevelSoundFileCache, LevelSoundFileEntry};
 
 /// Reader of a level's sound files for length, channels and settings, each read once per snapshot.
@@ -27,27 +25,15 @@ impl<'a> LevelSoundFiles<'a> {
 
   /// Returns the sound `reference` names, without info when missing or not loadable.
   ///
-  /// A kept result is reused only when this snapshot finds the sound and the file beside it at the same source and
-  /// revision.
+  /// A kept result is reused only when this snapshot finds the sound at the same source and revision.
   pub(crate) fn get(&self, reference: &str) -> WorldSound {
     let reference: &str = reference.trim();
     let answers: Option<Vec<XrayInputAnswer>> = SoundPaths::new(reference).ok().map(|paths| paths.answer(self.search));
-    let sidecar: Option<XrayInputAnswer> = if SoundPaths::is_file(reference) {
-      None
-    } else {
-      self
-        .search
-        .answer_file(&SoundDefinitions::format_sidecar_path(reference))
-    };
-    let kept: Option<LevelSoundFileEntry> = self
-      .cache
-      .get(reference)
-      .filter(|kept| kept.answers == answers && kept.sidecar == sidecar);
+    let kept: Option<LevelSoundFileEntry> = self.cache.get(reference).filter(|kept| kept.answers == answers);
     // Read outside the cache's lock, so one read blocks no other; racing reads of a file give the same result.
     let entry: LevelSoundFileEntry = kept.unwrap_or_else(|| {
       let entry: LevelSoundFileEntry = LevelSoundFileEntry {
         answers,
-        sidecar,
         info: self
           .read_info(reference)
           .inspect_err(|error| log::warn!("The sound '{reference}' does not load: {error}"))
@@ -89,14 +75,9 @@ impl<'a> LevelSoundFiles<'a> {
       return Ok(SoundSettings::default());
     }
 
-    let mut issues: DefinitionIssues = DefinitionIssues::default();
-    let settings: XrfResult<SoundSettings> =
-      self.cache.definitions.resolve(self.search, reference, &mut issues, || {
-        XraySoundImport::read_settings(self.search, asset)
-      });
-
-    LevelPresentationReport::sound_definition_issues(&issues);
-
-    settings
+    self
+      .cache
+      .definitions
+      .resolve(reference, || XraySoundImport::read_settings(self.search, asset))
   }
 }

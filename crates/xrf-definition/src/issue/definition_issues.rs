@@ -21,17 +21,6 @@ impl DefinitionIssues {
     self.issues.extend(others.issues);
   }
 
-  /// Returns the issues without the definitions they are in, for a file whose definition has no name.
-  pub(crate) fn into_keyless(self) -> Self {
-    Self {
-      issues: self
-        .issues
-        .into_iter()
-        .map(|issue| DefinitionIssue { key: None, ..issue })
-        .collect(),
-    }
-  }
-
   /// Sorts the issues by file, then by line.
   pub fn sort(&mut self) {
     self.issues.sort_by(|left, right| left.location.cmp(&right.location));

@@ -20,7 +20,7 @@ impl SoundSettingsCheck {
     let mut count: usize = 0;
 
     for (sound, own) in sounds {
-      let found: SoundSettings = table.resolve(sound, None)?;
+      let found: SoundSettings = table.resolve(sound)?;
 
       if found != *own {
         count += 1;

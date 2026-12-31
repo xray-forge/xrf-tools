@@ -10,16 +10,12 @@ use crate::rule::sound_rule::SoundRule;
 use crate::settings::sound_settings::SoundSettings;
 use crate::sound::sound_definition::SoundDefinition;
 
-/// Schemas of the kinds `sound`, `sound_preset` and `sound_rule`, and of the file beside a sound.
+/// Schemas of the kinds `sound`, `sound_preset` and `sound_rule`.
 pub struct SoundSchemas;
 
 impl SoundSchemas {
-  /// Name of the schema of the file beside a sound. It governs no kind, since that file has no header.
-  pub const SIDECAR: &'static str = "sound_sidecar";
   /// Name of the schema of a sound's layer.
   const LAYER: &'static str = "sound_layer";
-  const RULE_PRESET: &'static str =
-    "Preset that has every setting left out here. Without one, they come from the next rule that fits.";
 
   /// Creates the schemas. `LtxSchemaWriter` of `xrf-ltx-schema` writes them as a file.
   pub fn create() -> LtxSchemaSet {
@@ -29,7 +25,6 @@ impl SoundSchemas {
     schemas.insert(Self::LAYER, Self::describe_layer());
     schemas.insert(SoundSettings::PRESET_KIND, Self::describe_preset());
     schemas.insert(SoundRule::KIND, Self::describe_rule());
-    schemas.insert(Self::SIDECAR, Self::describe_sidecar());
 
     schemas
   }
@@ -122,20 +117,14 @@ impl SoundSchemas {
       ),
     ]);
 
-    fields.extend(Self::describe_override(Self::RULE_PRESET));
+    fields.extend(Self::describe_override(
+      "Preset that has every setting left out here. Without one, they come from the next rule that fits.",
+    ));
 
     LtxSchema {
       kind: Some(String::from(SoundRule::KIND)),
       description: String::from("Settings of the sounds that a path fits. The closest fit wins for each setting."),
       fields,
-      ..LtxSchema::default()
-    }
-  }
-
-  fn describe_sidecar() -> LtxSchema {
-    LtxSchema {
-      description: String::from("Settings of the sound that the file stands beside, before those of any rule."),
-      fields: Self::describe_override(Self::RULE_PRESET),
       ..LtxSchema::default()
     }
   }

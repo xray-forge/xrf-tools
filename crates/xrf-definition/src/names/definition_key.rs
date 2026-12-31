@@ -11,12 +11,6 @@ pub struct DefinitionKey {
 }
 
 impl DefinitionKey {
-  /// Key of the definition in a file with no header.
-  pub(crate) const UNNAMED: Self = Self {
-    kind: String::new(),
-    name: String::new(),
-  };
-
   /// Greatest number of names in one dotted path, so a hostile file cannot exhaust the stack.
   pub(crate) const MAX_NAMES: usize = 32;
 

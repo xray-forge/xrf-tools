@@ -12137,7 +12137,6 @@ dependencies = [
  "xrf-definition",
  "xrf-error",
  "xrf-extension",
- "xrf-fs",
  "xrf-job",
  "xrf-ltx",
  "xrf-ltx-schema",

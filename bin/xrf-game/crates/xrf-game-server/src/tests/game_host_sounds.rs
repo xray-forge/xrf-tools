@@ -90,29 +90,6 @@ fn a_tree_with_rules_is_heard_by_them_and_a_sound_it_lacks_is_not() {
 }
 
 #[test]
-fn the_file_beside_a_sound_has_the_last_word() {
-  const BESIDE: (&str, &str) = ("sounds/weapons/shot.ltx", "noise_distance = 30\n");
-
-  let without_rules: XrfResult<Arc<GameHost>> = open_host("beside-comment", &[BESIDE]);
-  let with_rules: XrfResult<Arc<GameHost>> = open_host(
-    "beside-rule",
-    &[
-      BESIDE,
-      (
-        "definitions/sounds/weapons.ltx",
-        "[sound_rule.weapons]\ndirectory = weapons\n",
-      ),
-    ],
-  );
-
-  for host in [without_rules, with_rules] {
-    let host: Arc<GameHost> = host.expect("the tree opens");
-
-    assert_eq!(host.read_path_range("weapons\\shot").expect("the sound reads"), 30.0);
-  }
-}
-
-#[test]
 fn a_defined_sound_is_heard_by_its_definition_when_the_tree_has_one_of_its_recordings() {
   let host: Arc<GameHost> = open_host(
     "definitions",

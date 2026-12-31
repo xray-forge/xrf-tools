@@ -77,15 +77,6 @@ impl SoundDefinitionWriter {
     writer.text
   }
 
-  /// Writes the file beside a sound that sets `settings`.
-  pub fn write_sidecar(settings: &SoundSettingsOverride) -> String {
-    let mut writer: Self = Self::default();
-
-    writer.push_settings(settings);
-
-    writer.text
-  }
-
   fn push_header(&mut self, kind: &str, name: &str) {
     if !self.text.is_empty() {
       self.text.push('\n');

@@ -11,7 +11,7 @@ use crate::names::definition_key::DefinitionKey;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DefinitionIssue {
   pub location: DefinitionLocation,
-  /// Definition the issue is in; `None` for a file that does not parse, or that has no header.
+  /// Definition the issue is in; `None` for a file that does not parse.
   pub key: Option<DefinitionKey>,
   /// Path of the field inside the definition, such as `fire.rate`; `None` for an issue of the whole definition.
   pub field: Option<String>,

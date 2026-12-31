@@ -193,8 +193,6 @@ fn describes_a_kind_that_only_a_schema_declares() {
 
   assert!(names.is_sorted(), "{names:?}");
   assert!(names.contains(&"sound_preset"));
-  // The file beside a sound is no definition of a kind.
-  assert!(!names.contains(&"sound_sidecar"));
   assert!(matches!(&find("files").shape, GameFieldShape::List { value } if value.schema["type"] == "string"));
   assert!(
     matches!(&find("preset").shape, GameFieldShape::Value { value } if value.reference.as_deref() == Some("sound_preset"))

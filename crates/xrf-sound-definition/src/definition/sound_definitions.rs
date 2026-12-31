@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
 use xrf_definition::{
-  DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionKindParts, DefinitionLayer, DefinitionLocation,
-  DefinitionNames, DefinitionSource, DefinitionTree, DefinitionTreeChecker, HeaderlessDefinitionReader,
+  DefinitionIssues, DefinitionKey, DefinitionKindParts, DefinitionLayer, DefinitionNames, DefinitionSource,
+  DefinitionTree, DefinitionTreeChecker,
 };
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
@@ -20,13 +20,12 @@ use crate::settings::sound_settings_table::SoundSettingsTable;
 use crate::sound::sound_definition::SoundDefinition;
 
 /// Definitions of a game's sounds, read from its files.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct SoundDefinitions {
   /// Sounds by the names that other definitions use.
   pub sounds: BTreeMap<String, SoundDefinition>,
   /// Settings of the sounds named by path.
   pub table: SoundSettingsTable,
-  schemas: LtxSchemaSet,
   /// Names of the definitions, those that are refused among them.
   names: DefinitionNames,
 }
@@ -111,12 +110,7 @@ impl SoundDefinitions {
 
     // The check of the tree has found every preset that a rule names.
     match SoundSettingsTable::new(presets, rules) {
-      Ok(table) if !is_refused => Self {
-        sounds,
-        table,
-        schemas,
-        names,
-      },
+      Ok(table) if !is_refused => Self { sounds, table, names },
       _ => Self {
         names,
         ..Self::default()
@@ -144,57 +138,17 @@ impl SoundDefinitions {
     })
   }
 
-  /// Returns the path of the file beside `sound`, whether there is one or not.
-  pub fn format_sidecar_path(sound: &str) -> String {
-    format!("sounds\\{sound}.{}", XrayExtension::Ltx)
-  }
-
-  /// Returns the settings of the sound at the path `sound` in the tree of `search`.
-  ///
-  /// The file beside the sound has the last word. The rules set the rest, or `read_own` when there are none: the
-  /// settings that the recording itself holds. Every problem of the file beside the sound is added to
-  /// `issues`, and one that is refused or cannot be read sets nothing.
+  /// Returns the settings of the sound at the path `sound`: those of the rules, or from `read_own` when there are none,
+  /// which reads what the recording itself holds.
   ///
   /// # Errors
   ///
-  /// Returns an error when `sound` is no path, or `read_own` fails.
-  pub fn resolve(
-    &self,
-    search: &XraySearch,
-    sound: &str,
-    issues: &mut DefinitionIssues,
-    read_own: impl FnOnce() -> XrfResult<SoundSettings>,
-  ) -> XrfResult<SoundSettings> {
-    let beside: Option<SoundSettingsOverride> = search
-      .find(&Self::format_sidecar_path(sound))?
-      .and_then(|asset| match Self::read_source(search, &asset) {
-        Ok(source) => self.read_sidecar(&source, issues),
-        Err(error) => {
-          let location: DefinitionLocation = DefinitionLocation {
-            file: Arc::from(asset.get_logical_path().as_str()),
-            line: 1,
-          };
-
-          issues.push(DefinitionIssue::of_file(location, format!("cannot be read: {error}")));
-
-          None
-        }
-      })
-      // Files with a failure give no preset, though the file beside the sound may name one of theirs.
-      .filter(|beside| {
-        beside
-          .preset
-          .as_deref()
-          .is_none_or(|preset| self.table.has_preset(preset))
-      });
-
-    // A preset is complete, so nothing of the recording's own is left to look at.
-    if self.has_rules() || beside.as_ref().is_some_and(|it| it.preset.is_some()) {
-      self.table.resolve(sound, beside.as_ref())
+  /// Returns an error when there are rules and `sound` is no path, or `read_own` fails.
+  pub fn resolve(&self, sound: &str, read_own: impl FnOnce() -> XrfResult<SoundSettings>) -> XrfResult<SoundSettings> {
+    if self.has_rules() {
+      self.table.resolve(sound)
     } else {
-      let own: SoundSettings = read_own()?;
-
-      Ok(beside.map_or(own, |it| it.apply_to(&own)))
+      read_own()
     }
   }
 
@@ -213,33 +167,5 @@ impl SoundDefinitions {
       path: String::from(asset.get_logical_path().as_str()),
       bytes: text.to_vec(),
     })
-  }
-
-  /// Reads `source`, the file beside a sound. Every problem is added to `issues`; `None` when one of them is a failure.
-  pub fn read_sidecar(
-    &self,
-    source: &DefinitionSource,
-    issues: &mut DefinitionIssues,
-  ) -> Option<SoundSettingsOverride> {
-    let entry = HeaderlessDefinitionReader {
-      schemas: &self.schemas,
-      schema: self.schemas.get(SoundSchemas::SIDECAR)?,
-      names: &self.names,
-    }
-    .read(source, issues)?;
-
-    Some(SoundDefinitionFields { entry: &entry }.read_settings())
-  }
-}
-
-/// Declares nothing.
-impl Default for SoundDefinitions {
-  fn default() -> Self {
-    Self {
-      sounds: BTreeMap::new(),
-      table: SoundSettingsTable::default(),
-      schemas: SoundSchemas::create(),
-      names: DefinitionNames::default(),
-    }
   }
 }

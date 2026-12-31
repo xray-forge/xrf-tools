@@ -158,7 +158,7 @@ impl LevelPresentationReport {
     );
   }
 
-  /// Logs each issue of the definitions of sounds, or of the file beside one.
+  /// Logs each issue of the definitions of sounds.
   pub(crate) fn sound_definition_issues(issues: &DefinitionIssues) {
     for issue in issues {
       log::warn!("Definitions of sounds: {issue}");

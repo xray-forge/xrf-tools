@@ -83,37 +83,27 @@ impl SoundSettingsTable {
     self.presets.len()
   }
 
-  pub fn has_preset(&self, name: &str) -> bool {
-    self.presets.contains_key(name)
-  }
-
   pub fn count_rules(&self) -> usize {
     self.rules.len()
   }
 
-  /// Returns the settings of `sound`, its path under `sounds` without the extension. `beside` is what the file beside
-  /// the sound sets.
+  /// Returns the settings of `sound`, its path under `sounds` without the extension.
   ///
-  /// Each setting comes from the first that sets it: `beside`, a rule with the exact path, a mask, the nearest
-  /// directory, those around it, then the defaults. Whatever names a preset sets everything, so the search ends there.
+  /// Each setting comes from the first that sets it: a rule with the exact path, a mask, the nearest directory, those
+  /// around it, then the defaults. A rule that names a preset sets everything, so the search ends there.
   ///
   /// # Errors
   ///
-  /// Returns an error when `sound` is no path, or `beside` names a preset that does not exist.
-  pub fn resolve(&self, sound: &str, beside: Option<&SoundSettingsOverride>) -> XrfResult<SoundSettings> {
+  /// Returns an error when `sound` is no path.
+  pub fn resolve(&self, sound: &str) -> XrfResult<SoundSettings> {
     let sound: String = XrayLogicalPath::normalize(sound)?;
-    let rules = self.find_rules(&sound).map(|it| &it.settings);
     let mut resolved: SoundSettingsOverride = SoundSettingsOverride::default();
 
-    for settings in beside.into_iter().chain(rules) {
+    for SoundRule { settings, .. } in self.find_rules(&sound) {
       resolved.fill_from(settings);
 
-      if let Some(name) = &settings.preset {
-        let preset: &SoundSettings = self
-          .presets
-          .get(name)
-          .ok_or_else(|| XrfError::invalid(format!("the sound preset '{name}' does not exist")))?;
-
+      // `new` refuses a rule whose preset is missing.
+      if let Some(preset) = settings.preset.as_ref().and_then(|name| self.presets.get(name)) {
         return Ok(resolved.apply_to(preset));
       }
     }
@@ -121,8 +111,8 @@ impl SoundSettingsTable {
     Ok(resolved.apply_to(&SoundSettings::default()))
   }
 
-  /// Returns the rules that fit `sound`, each once, the closest first. The first that sets a setting or names a preset is the one
-  /// that [`Self::resolve`] takes the setting from.
+  /// Returns the rules that fit `sound`, each once, the closest first. The first that sets a setting or names a
+  /// preset is the one that [`Self::resolve`] takes the setting from.
   ///
   /// # Errors
   ///

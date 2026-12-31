@@ -9,7 +9,7 @@ use xrf_level_source::{LevelSource, SelectedLevel};
 use xrf_ltx::LtxStandardDialect;
 use xrf_session::{SessionId, SessionPart, SessionSnapshot};
 use xrf_sound::fixtures::WaveFixture;
-use xrf_sound_definition::{SoundDefinitions, SoundPaths, SoundSettings};
+use xrf_sound_definition::{SoundPaths, SoundSettings};
 use xrf_sound_xray_import::fixtures::SoundFixture;
 use xrf_testing::GeneratedTree;
 use xrf_vfs::{
@@ -124,7 +124,7 @@ fn level() -> LevelSource {
 }
 
 // No root holds the file, so a sound with info came from the kept entry.
-fn read_with_kept(answers: [XrayInputAnswer; 2], sidecar: XrayInputAnswer) -> WorldSound {
+fn read_with_kept(answers: [XrayInputAnswer; 2]) -> WorldSound {
   let search: XraySearch = XraySearch::new(Arc::new(XrayVfs::new()));
   let cache: LevelSoundFileCache = LevelSoundFileCache::default();
 
@@ -132,7 +132,6 @@ fn read_with_kept(answers: [XrayInputAnswer; 2], sidecar: XrayInputAnswer) -> Wo
     "ambient\\drip",
     LevelSoundFileEntry {
       answers: Some(answers.to_vec()),
-      sidecar: Some(sidecar),
       info: Some(KEPT),
     },
   );
@@ -149,9 +148,6 @@ fn takes_what_was_kept_only_of_files_its_snapshot_answers_alike() {
     .answer(&search)
     .try_into()
     .expect("a WAV and an Ogg");
-  let sidecar: XrayInputAnswer = search
-    .answer_file(&SoundDefinitions::format_sidecar_path("ambient\\drip"))
-    .expect("a logical path");
   let older = |answer: XrayInputAnswer| XrayInputAnswer {
     source: answer.source,
     revision: if answer.revision == XrayRevision::MOUNTED {
@@ -161,14 +157,9 @@ fn takes_what_was_kept_only_of_files_its_snapshot_answers_alike() {
     },
   };
 
-  assert_eq!(read_with_kept([wave, ogg], sidecar).info, Some(KEPT));
-  assert_eq!(read_with_kept([older(wave), ogg], sidecar).info, None, "another WAV");
-  assert_eq!(read_with_kept([wave, older(ogg)], sidecar).info, None, "another Ogg");
-  assert_eq!(
-    read_with_kept([wave, ogg], older(sidecar)).info,
-    None,
-    "another file beside it"
-  );
+  assert_eq!(read_with_kept([wave, ogg]).info, Some(KEPT));
+  assert_eq!(read_with_kept([older(wave), ogg]).info, None, "another WAV");
+  assert_eq!(read_with_kept([wave, older(ogg)]).info, None, "another Ogg");
 }
 
 #[test]
@@ -213,24 +204,13 @@ fn plays_by_the_comments_when_a_definition_is_refused() {
 }
 
 #[test]
-fn hears_a_change_of_the_file_beside_a_sound_and_of_the_definitions() {
+fn hears_a_change_of_the_definitions() {
   let tree: SoundTree = SoundTree::new("changed", &[]);
   let record: XrayInputRecord = XrayInputRecord::new();
-  let cache: LevelSoundFileCache = LevelSoundFileCache::read(&level(), &tree.search().with_recording(&record));
 
-  assert_eq!(tree.read_distance(&cache, "ambient\\drip"), Some(40.0));
+  LevelSoundFileCache::read(&level(), &tree.search().with_recording(&record));
 
-  tree.write("sounds\\ambient\\drip.ltx", "max_distance = 7\n");
-
-  assert_eq!(tree.read_distance(&cache, "ambient\\drip"), Some(7.0));
-
-  tree.write_outside("sounds\\ambient\\drip.ltx", "max_distance = 12\n");
-
-  assert_eq!(tree.read_distance(&cache, "ambient\\drip"), Some(12.0));
-  assert!(
-    record.is_current_in(tree.search().get_vfs()),
-    "the definitions are the same"
-  );
+  assert!(record.is_current_in(tree.search().get_vfs()), "nothing is changed");
 
   tree.write("definitions\\sounds\\ambient.ltx", RULES);
 
@@ -308,7 +288,6 @@ fn an_open_level_lets_go_of_its_sounds_when_what_sets_them_changes() {
   let tree: SoundTree = SoundTree::new("session", &[("definitions/sounds/ambient.ltx", RULES)]);
 
   for (path, bytes) in [
-    ("sounds\\ambient\\drip.ltx", b"max_distance = 7\n".to_vec()),
     ("sounds\\ambient\\drip.wav", WaveFixture::sound(8_000, 1, &[0; 800])),
     (
       "definitions\\sounds\\ambient.ltx",
@@ -337,16 +316,10 @@ fn an_open_level_lets_go_of_its_sounds_when_what_sets_them_changes() {
 
 #[test]
 fn a_full_path_plays_that_file_with_no_settings_of_the_tree() {
-  let tree: SoundTree = SoundTree::new(
-    "full_path",
-    &[
-      ("definitions/sounds/ambient.ltx", RULES),
-      ("sounds/ambient/drip.ltx", "max_distance = 7\n"),
-    ],
-  );
+  let tree: SoundTree = SoundTree::new("full_path", &[("definitions/sounds/ambient.ltx", RULES)]);
   let cache: LevelSoundFileCache = tree.read_cache();
 
-  assert_eq!(tree.read_distance(&cache, "ambient\\drip"), Some(7.0));
+  assert_eq!(tree.read_distance(&cache, "ambient\\drip"), Some(20.0));
   assert_eq!(
     tree.read_distance(&cache, "sounds\\ambient\\drip.ogg"),
     Some(SoundSettings::default().max_distance)

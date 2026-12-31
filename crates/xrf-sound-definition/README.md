@@ -28,8 +28,8 @@ let rule = SoundRule {
 };
 let table = SoundSettingsTable::new(BTreeMap::from([(String::from("gunshot"), gunshot)]), vec![rule])?;
 
-assert_eq!(table.resolve("weapons\\ak74\\ak74_shoot", None)?, gunshot);
-assert_eq!(table.resolve("music\\outro", None)?, SoundSettings::default());
+assert_eq!(table.resolve("weapons\\ak74\\ak74_shoot")?, gunshot);
+assert_eq!(table.resolve("music\\outro")?, SoundSettings::default());
 # xrf_error::XrfResult::Ok(())
 ```
 
@@ -95,11 +95,10 @@ noise_distance = 2
 - A rule has one of two. `directory` is for every sound in it and below it. `files` lists sounds, where `*` stands for
   any characters but a `\`.
 - Each setting comes from the first that sets it:
-  1. the file beside the sound
-  2. a rule with the sound's exact path
-  3. a mask, the one with the most characters besides `*` first
-  4. the nearest directory, then those around it
-  5. the defaults
+  1. a rule with the sound's exact path
+  2. a mask, the one with the most characters besides `*` first
+  3. the nearest directory, then those around it
+  4. the defaults
 - **A preset is complete.** What names one sets every setting, so nothing after it is looked at.
 - Of rules that fit equally well, the first by name wins, whichever mod it is from. So a mod changes a rule with a
   patch, `![sound_rule.ak74]`, and not with a second rule for the same directory.
@@ -114,22 +113,14 @@ noise_distance = 2
 them as layers, one for the base game and one for each mod. After any failure it declares nothing but the
 names, by which others are checked, and each is reported at its line. That directory holds no other kind of definition.
 
-The file beside a sound has its name, `sounds\weapons\ak74\ak74_shoot.ltx`. It holds settings or a `preset` with no
-header, and `SoundDefinitions::read_sidecar` reads it:
-
-```ltx
-preset = gunshot
-volume = 0.8
-```
-
-`SoundDefinitions::resolve` gives a path its settings in a tree, with the file beside the sound. In a tree that declares
-no rule, the settings that the recording itself holds stand in, such as those of an X-Ray comment. One rule anywhere is
-enough for every other path to have the defaults instead.
+`SoundDefinitions::resolve` gives a path its settings. In a tree that declares no rule, the settings that the recording
+itself holds stand in, such as those of an X-Ray comment. One rule anywhere is enough for every other path to have the
+defaults instead.
 
 `SoundPaths` finds the file that plays as a sound. A full path is that file alone. A name of X-Ray's is a WAV or an Ogg
 of that name: the WAV wins in one root, and a mod's file over the game's in any format.
 
-`SoundDefinitionWriter` writes sounds, presets with rules, and the file beside a sound. Every number reads back exactly.
+`SoundDefinitionWriter` writes sounds, and presets with rules. Every number reads back exactly.
 
 ## Checks
 

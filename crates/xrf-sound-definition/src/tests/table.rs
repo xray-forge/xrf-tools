@@ -55,14 +55,10 @@ fn the_closest_fit_wins() {
     directory("weapons\\ak74", volume(0.2)),
     directory("weapons", volume(0.1)),
   ];
-  let get_volume = |rules: &[SoundRule], beside: Option<&SoundSettingsOverride>| {
-    create_table(rules.to_vec()).resolve(SHOT, beside).unwrap().volume
-  };
-
-  assert_eq!(get_volume(&rules, Some(&volume(0.6))), 0.6);
+  let get_volume = |rules: &[SoundRule]| create_table(rules.to_vec()).resolve(SHOT).unwrap().volume;
 
   for expected in [0.5, 0.4, 0.3, 0.2, 0.1] {
-    assert_eq!(get_volume(&rules, None), expected);
+    assert_eq!(get_volume(&rules), expected);
     assert_eq!(
       create_table(rules.clone()).list_rules(SHOT).unwrap()[0].name,
       rules[0].name
@@ -71,13 +67,20 @@ fn the_closest_fit_wins() {
     rules.remove(0);
   }
 
-  assert_eq!(get_volume(&rules, None), SoundSettings::default().volume);
+  assert_eq!(get_volume(&rules), SoundSettings::default().volume);
 }
 
 #[test]
 fn a_setting_left_out_comes_from_the_next_that_fits() {
   let table: SoundSettingsTable = create_table(vec![
-    files("exact", &[SHOT], volume(0.5)),
+    files(
+      "exact",
+      &[SHOT],
+      SoundSettingsOverride {
+        noise_distance: Some(70.0),
+        ..volume(0.5)
+      },
+    ),
     directory(
       "weapons\\ak74",
       SoundSettingsOverride {
@@ -95,13 +98,9 @@ fn a_setting_left_out_comes_from_the_next_that_fits() {
       },
     ),
   ]);
-  let beside: SoundSettingsOverride = SoundSettingsOverride {
-    noise_distance: Some(70.0),
-    ..SoundSettingsOverride::default()
-  };
 
   assert_eq!(
-    table.resolve(SHOT, Some(&beside)).unwrap(),
+    table.resolve(SHOT).unwrap(),
     SoundSettings {
       min_distance: 2.0,
       max_distance: 200.0,
@@ -134,7 +133,7 @@ fn a_preset_sets_everything_the_closer_ones_leave_out() {
   ]);
 
   assert_eq!(
-    table.resolve(SHOT, None).unwrap(),
+    table.resolve(SHOT).unwrap(),
     SoundSettings {
       min_distance: 5.0,
       max_distance: 300.0,
@@ -152,24 +151,24 @@ fn the_first_rule_by_name_wins_a_tie() {
     files("a", &["weapons\\ak74\\shot_*"], volume(0.1)),
   ]);
 
-  assert_eq!(table.resolve(SHOT, None).unwrap().volume, 0.1);
+  assert_eq!(table.resolve(SHOT).unwrap().volume, 0.1);
 }
 
 #[test]
 fn a_directory_is_not_one_whose_name_goes_on() {
   let table: SoundSettingsTable = create_table(vec![directory("weapons\\ak", volume(0.5))]);
 
-  assert_eq!(table.resolve(SHOT, None).unwrap(), SoundSettings::default());
-  assert_eq!(table.resolve("weapons\\ak\\shot_1", None).unwrap().volume, 0.5);
+  assert_eq!(table.resolve(SHOT).unwrap(), SoundSettings::default());
+  assert_eq!(table.resolve("weapons\\ak\\shot_1").unwrap().volume, 0.5);
 }
 
 #[test]
 fn a_rule_and_a_sound_take_either_slash_and_any_case() {
   let table: SoundSettingsTable = create_table(vec![directory("Weapons/AK74", volume(0.5))]);
 
-  assert_eq!(table.resolve(SHOT, None).unwrap().volume, 0.5);
-  assert_eq!(table.resolve("weapons/ak74/SHOT_1", None).unwrap().volume, 0.5);
-  assert!(table.resolve("weapons\\\\shot_1", None).is_err());
+  assert_eq!(table.resolve(SHOT).unwrap().volume, 0.5);
+  assert_eq!(table.resolve("weapons/ak74/SHOT_1").unwrap().volume, 0.5);
+  assert!(table.resolve("weapons\\\\shot_1").is_err());
 }
 
 #[test]
@@ -181,12 +180,5 @@ fn an_unknown_preset_is_refused() {
       .unwrap_err()
       .to_string(),
     "Invalid error: the sound rule 'weapons' names the preset 'cannon', which does not exist"
-  );
-  assert_eq!(
-    create_table(Vec::new())
-      .resolve(SHOT, Some(&preset("cannon")))
-      .unwrap_err()
-      .to_string(),
-    "Invalid error: the sound preset 'cannon' does not exist"
   );
 }

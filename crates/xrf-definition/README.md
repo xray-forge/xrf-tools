@@ -126,12 +126,6 @@ A part takes a header of its own only when the kind's schema declares its field 
 The check also reports each reference to what no definition declares. A kind's schema lists the names that exist
 without a definition as `@built_in`.
 
-## A file without a header
-
-A file that describes another one, such as the settings beside a sound, holds the fields of one definition and no
-header, since its path is its name. `HeaderlessDefinitionReader` reads it and checks it against a schema given to it. It
-has no layers, so nothing in it is a patch.
-
 ## Threads
 
 Files are parsed, and definitions merged and checked, in parallel on the pool installed around the caller. Issues keep
