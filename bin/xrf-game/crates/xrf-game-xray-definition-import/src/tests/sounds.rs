@@ -144,8 +144,8 @@ fn defines_what_items_and_weapons_play_by_the_settings_of_the_recordings() -> Xr
     sound.parameters.max_ai_distance = max_ai_distance;
     sound.render_ogg()
   };
-  let odd: Vec<u8> = render(5.0, 2.0, 150.0)?;
-  let usual: Vec<u8> = render(14.0, 0.5, 70.0)?;
+  let loud: Vec<u8> = render(5.0, 2.0, 150.0)?;
+  let quiet: Vec<u8> = render(14.0, 0.5, 70.0)?;
   let import: XrayDefinitionImport = import_config(
     "definitions",
     "[water]\nclass = S_FOOD\nuse_sound = Weapons\\Shot_1\n\n\
@@ -154,10 +154,10 @@ fn defines_what_items_and_weapons_play_by_the_settings_of_the_recordings() -> Xr
      [pm_layers]\nsnd_1_layer = weapons\\shot\nsnd_1_layer1 = weapons\\shot_1\nsnd_1_layer2 = weapons\\shot_2\n\
      snd_2_layer = weapons\\_far\\shot_1, 2\nsnd_3_layer = weapons\\shot_2\n",
     &[
-      ("sounds/weapons/shot.ogg", &odd),
-      ("sounds/weapons/shot_1.ogg", &usual),
-      ("sounds/weapons/shot_2.ogg", &usual),
-      ("sounds/weapons/_far/shot_1.ogg", &odd),
+      ("sounds/weapons/shot.ogg", &loud),
+      ("sounds/weapons/shot_1.ogg", &quiet),
+      ("sounds/weapons/shot_2.ogg", &quiet),
+      ("sounds/weapons/_far/shot_1.ogg", &loud),
     ],
   )?;
   let read = |path: &str| {
@@ -177,9 +177,9 @@ files = sounds\\weapons\\lost.ogg
 
 [sound.weapons.shot]
 files = sounds\\weapons\\shot.ogg, sounds\\weapons\\shot_1.ogg, sounds\\weapons\\shot_2.ogg
-min_distance = 14
+min_distance = 5
 max_distance = 200
-volume = 0.5
+volume = 2
 layers.far = { files = [sounds\\weapons\\_far\\shot_1.ogg], min_distance = 5, max_distance = 200, volume = 4 }
 layers.shot_2 = { files = [sounds\\weapons\\shot_2.ogg], min_distance = 14, max_distance = 200, volume = 0.5 }
 noise_distance = 150
@@ -215,8 +215,10 @@ noise_distance = 75
 
   for note in [
     "[wpn_pm] snd_draw: plays 'weapons\\lost', which the tree does not have or cannot read",
-    "[wpn_pm] snd_shoot: plays 'weapons\\shot' as the others of its layer, at volume 0.5 from 14 to 200 m; its own are 2 \
-     and 5 to 200 m",
+    "[wpn_pm] snd_shoot: plays 'weapons\\shot_1' as the first of its layer, at volume 2 from 5 to 200 m; its own are 0.5 \
+     and 14 to 200 m",
+    "[wpn_pm] snd_shoot: plays 'weapons\\shot_2' as the first of its layer, at volume 2 from 5 to 200 m; its own are 0.5 \
+     and 14 to 200 m",
   ] {
     assert!(notes.iter().any(|it| it == note), "{note}: {notes:#?}");
   }

@@ -156,10 +156,10 @@ impl SoundDefinitionImport {
     read
   }
 
-  /// Returns the settings of a layer of `files`, those that most of them have. Of a tie the first counts. A layer
-  /// without any recording of the tree has the defaults.
+  /// Returns the settings of a layer of `files`: those of the first recording that the tree has, or the defaults
+  /// without any.
   fn choose_settings(&self, files: &[String], note: &mut impl FnMut(String)) -> SoundSettings {
-    let mut counts: Vec<(SoundSettings, usize)> = Vec::new();
+    let mut chosen: Option<SoundSettings> = None;
 
     for file in files {
       let Some(settings) = self.recordings.get(file) else {
@@ -169,27 +169,14 @@ impl SoundDefinitionImport {
 
         continue;
       };
+      let first: &SoundSettings = chosen.get_or_insert(*settings);
 
-      match counts.iter_mut().find(|(other, _)| Self::play_alike(other, settings)) {
-        Some((_, count)) => *count += 1,
-        None => counts.push((*settings, 1)),
-      }
-    }
-
-    let most: usize = counts.iter().map(|(_, count)| *count).max().unwrap_or_default();
-    let chosen: SoundSettings = counts
-      .iter()
-      .find(|(_, count)| *count == most)
-      .map(|(settings, _)| *settings)
-      .unwrap_or_default();
-
-    for (file, settings) in files.iter().filter_map(|file| Some((file, self.recordings.get(file)?))) {
-      if !Self::play_alike(settings, &chosen) {
+      if !Self::play_alike(settings, first) {
         note(format!(
-          "plays '{file}' as the others of its layer, at volume {} from {} to {} m; its own are {} and {} to {} m",
-          chosen.volume,
-          chosen.min_distance,
-          chosen.max_distance,
+          "plays '{file}' as the first of its layer, at volume {} from {} to {} m; its own are {} and {} to {} m",
+          first.volume,
+          first.min_distance,
+          first.max_distance,
           settings.volume,
           settings.min_distance,
           settings.max_distance,
@@ -197,7 +184,7 @@ impl SoundDefinitionImport {
       }
     }
 
-    chosen
+    chosen.unwrap_or_default()
   }
 
   /// Returns whether both settings play a recording alike, however far creatures hear it.
