@@ -25,6 +25,7 @@ fn weighs_each_sound_by_the_factor_of_what_makes_it() {
     (SoundKind::WeaponEmptyClick, 2.0),
     (SoundKind::WeaponReload, 2.0),
     (SoundKind::ItemUse, 3.0),
+    (SoundKind::Explosion, 2.0),
   ] {
     assert_eq!(hearing.weigh(kind, 500.0, 0.5), Some(0.5 * factor), "{kind:?}");
   }
@@ -51,7 +52,7 @@ fn notices_a_sound_at_the_threshold_and_none_under_it() {
 }
 
 #[test]
-fn hears_a_shot_whole_where_told_to_and_nothing_past_its_distance() {
+fn hears_a_shot_and_an_explosion_whole_where_told_to_and_nothing_past_its_distance() {
   let hearing: CreatureHearing = CreatureHearing {
     threshold: 0.5,
     max_distance: Some(10.0),
@@ -60,6 +61,7 @@ fn hears_a_shot_whole_where_told_to_and_nothing_past_its_distance() {
   };
 
   assert_eq!(hearing.weigh(SoundKind::WeaponShot, 10.0, 0.01), Some(1.0));
+  assert_eq!(hearing.weigh(SoundKind::Explosion, 10.0, 0.01), Some(1.0));
   assert_eq!(hearing.weigh(SoundKind::WeaponShot, 10.1, 0.9), None);
   assert_eq!(hearing.weigh(SoundKind::WeaponReload, 10.0, 0.6), Some(0.6));
   assert_eq!(hearing.weigh(SoundKind::Step, 10.1, 0.9), None);

@@ -1,4 +1,4 @@
-use xrf_game_contract::{DamageTypes, Hit};
+use xrf_game_contract::{DamageTypes, Hit, SoundCue};
 use xrf_game_world::RandomStreams;
 use xrf_physics::PhysicsWorld;
 
@@ -8,7 +8,8 @@ use crate::explosion::explosion::Explosion;
 use crate::explosion::explosion_definitions::ExplosionDefinitions;
 use crate::flight::bullet::Bullet;
 
-/// Inputs of an explosion step, the explosions to set off, and the hits and bullets it writes.
+/// Inputs of an explosion step, the explosions to set off, and what it writes: hits, bullets, sounds and the
+/// explosions that went off.
 pub struct ExplosionContext<'a> {
   pub definitions: &'a ExplosionDefinitions,
   /// Damage types of the game, one of which each blast names.
@@ -27,4 +28,8 @@ pub struct ExplosionContext<'a> {
   pub hits: &'a mut Vec<Hit>,
   /// Bullets in flight, which the fragments join.
   pub bullets: &'a mut Vec<Bullet>,
+  /// Sounds of the explosions.
+  pub cues: &'a mut Vec<SoundCue>,
+  /// Explosions that went off.
+  pub exploded: &'a mut Vec<Explosion>,
 }

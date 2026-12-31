@@ -19,6 +19,8 @@ impl GameState {
       cues,
       bullet_hits,
       blast_hits,
+      explosions,
+      explosion_cues,
       item_uses,
       use_cues,
       attribute_changes,
@@ -37,6 +39,8 @@ impl GameState {
     events.extend(weapon_events.take().into_iter().map(GameEvent::Weapon));
     events.extend(shots.take().into_iter().map(GameEvent::Shot));
     events.extend(cues.take().into_iter().map(GameEvent::Sound));
+    events.extend(explosions.take().into_iter().map(GameEvent::Explosion));
+    events.extend(explosion_cues.take().into_iter().map(GameEvent::Sound));
     events.extend(bullet_hits.take().into_iter().map(GameEvent::Bullet));
     events.extend(effect_events.take().into_iter().map(GameEvent::Effect));
     events.extend(item_uses.take().into_iter().map(GameEvent::Use));

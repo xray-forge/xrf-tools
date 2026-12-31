@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_game_ballistics::ExplosionDefinitions;
 use xrf_game_contract::MovementHeading;
 use xrf_game_graph::WorldGraph;
 use xrf_game_weapons::WeaponConfigs;
@@ -18,6 +19,7 @@ pub struct GameServerOpened<P: GameLoadParts> {
   /// Heading of the player at the start.
   pub heading: MovementHeading,
   pub weapons: Arc<WeaponConfigs>,
+  pub explosions: Arc<ExplosionDefinitions>,
   /// Game graph, for routes to other levels.
   pub graph: Arc<WorldGraph>,
 }

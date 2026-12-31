@@ -3,6 +3,7 @@
 use xrf_game_ballistics::BulletSource;
 use xrf_game_behaviour::{AttackJump, AttackOrder};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
+use xrf_game_contract::{SoundCue, SoundKind};
 use xrf_game_graph::LevelId;
 use xrf_game_movement::{
   Knockdown, MovementCamera, MovementEvent, MovementMode, Mover, MoverEvent, WalkMode, WalkStance,
@@ -38,7 +39,7 @@ const CREATURES: &str = "\
 [creature.dog]\ntype = monster\nbody = dog\nattack = dog\n[creature_body.dog]\nheight = 0.8\nradius = 0.3\nmass = 40\n\
 [creature_attack.dog.jump]\ndelay = 5\nspeed_factor = 1.5\nmin_distance = 2\nmax_distance = 7\nmax_angle = 0.6\n\
 max_height = 2\nstrike_distance = 1.7\nhit.damage_type = cut\nhit.power = 0.1\nhit.impulse = 100\nhit.direction = 0, 0, 1\n\
-[entity.gas]\nexplosion = gas\n[explosion.gas.blast]\nradius = 6\npower = 1\nimpulse = 1500\nup_throw = 1\ndamage_type = explosion\n\
+[entity.gas]\nexplosion = gas\n[explosion.gas]\nsound = shot\n[explosion.gas.blast]\nradius = 6\npower = 1\nimpulse = 1500\nup_throw = 1\ndamage_type = explosion\n\
 [entity.nails]\nexplosion = nails\n[explosion.nails.fragments]\ncount = 300\nspeed = 100\nrange = 10\npower = 0.001\ndamage_type = bullet\n";
 
 /// The monster stands `distance` in front of the player and faces it.
@@ -335,6 +336,36 @@ fn a_blast_beside_a_leaping_dog_throws_it_and_the_player() {
   assert_eq!(mode(&stepper, dog), Some(MovementMode::Falling));
   stepper.run([], 90);
   assert!(feet(&stepper, player_id()).z < PLAYER.z - 0.5);
+}
+
+#[test]
+fn an_explosion_is_shown_and_heard_once_where_it_goes_off() {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| embodied_state("boar", 20.0).0);
+  let position: Vec3 = PLAYER + Vec3::new(0.0, 1.0, 2.0);
+
+  stepper.step([]);
+
+  let explode: GameCommand = world_command(GameWorldCommand::Explode(GameExplodeCommand {
+    entity: EntityName::new("gas"),
+    position,
+  }));
+  let mut seen: Vec<Vec3> = Vec::new();
+  let mut heard: Vec<SoundCue> = Vec::new();
+
+  for commands in [vec![explode], Vec::new(), Vec::new()] {
+    for event in stepper.step(commands) {
+      match event {
+        GameEvent::Explosion(explosion) => seen.push(explosion.position),
+        GameEvent::Sound(cue) if cue.kind == SoundKind::Explosion => heard.push(cue),
+        _ => {}
+      }
+    }
+  }
+
+  assert_eq!(seen, [position]);
+  assert_eq!(heard.len(), 1);
+  assert_eq!(heard[0].object, player_id());
+  assert!(heard[0].position.distance(position) < 0.2, "{heard:?}");
 }
 
 #[test]

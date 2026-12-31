@@ -75,7 +75,7 @@ pub struct GameStaticData {
   /// Materials of the level as bullets meet them.
   pub(crate) bullet_materials: BulletMaterials,
   /// Explosion of each entity that has one.
-  pub(crate) explosions: Arc<ExplosionDefinitions>,
+  pub explosions: Arc<ExplosionDefinitions>,
   /// Flight of each entity that can be thrown or launched.
   pub projectiles: Arc<ProjectileDefinitions>,
   /// Body attacks of creatures, by entity.

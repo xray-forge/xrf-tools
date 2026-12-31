@@ -54,6 +54,8 @@ impl GameState {
             targets: &blast_targets,
             hits: self.channels.blast_hits.write(&phase),
             bullets: &mut self.world.stores.bullets,
+            cues: self.channels.explosion_cues.write(&phase),
+            exploded: self.channels.explosions.write(&phase),
           },
         )?;
         self.world.stores.detonate_projectiles(

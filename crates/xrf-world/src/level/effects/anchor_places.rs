@@ -1,43 +1,59 @@
 use std::sync::Arc;
 
-use xrf_math::glam::Mat4;
+use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::CameraFrame;
 
+use crate::host::object::world_host_anchor::WorldHostAnchor;
 use crate::host::object::world_host_socket::WorldHostSocket;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
-use crate::level::effects::socket_place::SocketPlace;
+use crate::level::effects::anchor_place::AnchorPlace;
 use crate::level::streaming::objects::level_objects::LevelObjects;
 use crate::level::streaming::objects::wanted_object::WantedObject;
 
-/// Finder of socket places this frame, used after the scene's objects are posed.
-pub(crate) struct SocketPlaces<'a> {
+/// Finder of anchors' places this frame, used after the scene's objects are posed.
+pub(crate) struct AnchorPlaces<'a> {
   pub objects: &'a LevelObjects,
   pub animation: &'a mut LevelAnimation,
   pub source: &'a Arc<dyn WorldLevelSource>,
   pub camera: CameraFrame,
 }
 
-impl SocketPlaces<'_> {
+impl AnchorPlaces<'_> {
+  /// Finds the place of `anchor`; `None` for a socket that [`Self::find_socket`] does not find.
+  pub(crate) fn find(&mut self, anchor: &WorldHostAnchor) -> Option<AnchorPlace> {
+    match anchor {
+      WorldHostAnchor::Socket(socket) => self.find_socket(socket),
+      WorldHostAnchor::Position(position) => Some(Self::place(Mat4::from_translation(*position))),
+    }
+  }
+
   /// Finds the place of `socket`; `None` when its object or bone is missing, or for a first-person object when the
   /// camera has no first-person lens.
-  pub(crate) fn find(&mut self, socket: &WorldHostSocket) -> Option<SocketPlace> {
+  pub(crate) fn find_socket(&mut self, socket: &WorldHostSocket) -> Option<AnchorPlace> {
     let object: &WantedObject = self.objects.find_object(socket.object)?;
     let bone: Mat4 = self.animation.find_bone(object.standing?, &socket.bone, self.source)?;
     let place: Mat4 = bone * Mat4::from_translation(socket.offset);
 
     Some(if object.is_first_person() {
-      SocketPlace {
+      AnchorPlace {
         transform: self.camera.view.inverse() * place,
         shown: self.camera.place_first_person(place.w_axis.truncate())?,
         is_first_person: true,
       }
     } else {
-      SocketPlace {
-        transform: place,
-        shown: place.w_axis.truncate(),
-        is_first_person: false,
-      }
+      Self::place(place)
     })
+  }
+
+  /// Returns the place at `transform` in the world.
+  fn place(transform: Mat4) -> AnchorPlace {
+    let shown: Vec3 = transform.w_axis.truncate();
+
+    AnchorPlace {
+      transform,
+      shown,
+      is_first_person: false,
+    }
   }
 }

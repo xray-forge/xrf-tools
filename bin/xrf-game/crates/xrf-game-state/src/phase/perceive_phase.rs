@@ -20,6 +20,7 @@ impl GameState {
       .cues
       .get()
       .iter()
+      .chain(self.channels.explosion_cues.get())
       .chain(self.channels.use_cues.get())
       .chain(self.channels.contact_cues.get())
       .collect();

@@ -15,8 +15,9 @@ use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponAction, WeaponConfigs, W
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::EngineSpace;
 use xrf_world::{
-  WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostObject, WorldHostSocket,
-  WorldHostSocketLight, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectModel, WorldViewProvider,
+  WorldHostAnchor, WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostLight,
+  WorldHostObject, WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectModel,
+  WorldViewProvider,
 };
 
 use crate::hud::game_hud_part::GameHudPart;
@@ -349,12 +350,12 @@ fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
   let start: Duration = Duration::from_secs(3);
   let frame: GameFrame = drawn(0, false);
   let mut effects: Vec<WorldHostEffect> = Vec::new();
-  let mut lights: Vec<WorldHostSocketLight> = Vec::new();
-  let socket: WorldHostSocket = WorldHostSocket {
+  let mut lights: Vec<WorldHostLight> = Vec::new();
+  let anchor: WorldHostAnchor = WorldHostAnchor::Socket(WorldHostSocket {
     object: WorldObjectKey::new(u64::MAX),
     bone: Arc::from("wpn_body"),
     offset: Vec3::new(0.0, 0.042, -0.684),
-  };
+  });
 
   hud.append_lights(&frame, start, &mut lights);
   assert!(lights.is_empty(), "no flash before a shot");
@@ -367,12 +368,12 @@ fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
     effects,
     [
       WorldHostEffect {
-        socket: socket.clone(),
+        anchor: anchor.clone(),
         particles: Arc::from("weapons\\generic_weapon05"),
         is_following: true,
       },
       WorldHostEffect {
-        socket: socket.clone(),
+        anchor: anchor.clone(),
         particles: Arc::from("weapons\\generic_shoot_00"),
         is_following: false,
       },
@@ -385,7 +386,7 @@ fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
   hud.append_lights(&fixture_states::latest_frame(1).state, start, &mut lights);
 
   assert_eq!(lights.len(), 2, "faded at its time, none undrawn: {lights:?}");
-  assert_eq!(lights[0].socket, socket);
+  assert_eq!(lights[0].anchor, anchor);
 
   let base: Vec3 = Vec3::new(0.6, 0.5, 0.3);
 
@@ -405,7 +406,7 @@ fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
 fn a_suppressed_shot_has_the_muzzle_effects_of_its_own() {
   let hud: GamePlayerHud = player_hud();
   let mut effects: Vec<WorldHostEffect> = Vec::new();
-  let mut lights: Vec<WorldHostSocketLight> = Vec::new();
+  let mut lights: Vec<WorldHostLight> = Vec::new();
 
   hud.shoot(&EntityName::new("wpn_ak74"), 7, true, Duration::ZERO);
   hud.take_effects(&mut effects);
@@ -446,7 +447,7 @@ fn forgets_the_shots_no_level_took() {
   let frame: GameFrame = drawn(0, false);
   let mut effects: Vec<WorldHostEffect> = Vec::new();
   let mut shots: Vec<WorldHostGrassShot> = Vec::new();
-  let mut lights: Vec<WorldHostSocketLight> = Vec::new();
+  let mut lights: Vec<WorldHostLight> = Vec::new();
 
   hud.shoot(&EntityName::new("wpn_ak74"), 7, false, Duration::ZERO);
   hud.forget_shots();

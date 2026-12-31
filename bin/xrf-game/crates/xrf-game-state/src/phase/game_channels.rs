@@ -1,6 +1,6 @@
 use xrf_game_alife::AlifeEvent;
 use xrf_game_attributes::CreatureAttributeChange;
-use xrf_game_ballistics::BulletHit;
+use xrf_game_ballistics::{BulletHit, Explosion};
 use xrf_game_contract::{Hit, ProjectileLaunch, Shot, SoundCue, StaminaExertion};
 use xrf_game_effects::EffectEvent;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
@@ -41,6 +41,10 @@ pub(crate) struct GameChannels {
   pub(crate) bullet_hits: TickChannel<BulletHit, ResolvePhase>,
   /// Hits of explosions' blasts on the bodies they reach.
   pub(crate) blast_hits: TickChannel<Hit, ResolvePhase>,
+  /// Explosions that went off.
+  pub(crate) explosions: TickChannel<Explosion, ResolvePhase>,
+  /// Sounds of the explosions.
+  pub(crate) explosion_cues: TickChannel<SoundCue, ResolvePhase>,
   /// All hits on creatures this tick: crashes, creatures' strikes, bullets, fragments and blasts.
   pub(crate) hits: TickChannel<Hit, ResolvePhase>,
   /// Items creatures used.
@@ -80,6 +84,8 @@ impl GameChannels {
       cues,
       bullet_hits,
       blast_hits,
+      explosions,
+      explosion_cues,
       item_uses,
       use_cues,
       attribute_changes,
@@ -103,6 +109,8 @@ impl GameChannels {
       && cues.is_empty()
       && bullet_hits.is_empty()
       && blast_hits.is_empty()
+      && explosions.is_empty()
+      && explosion_cues.is_empty()
       && item_uses.is_empty()
       && use_cues.is_empty()
       && attribute_changes.is_empty()

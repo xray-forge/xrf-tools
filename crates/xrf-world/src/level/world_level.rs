@@ -26,10 +26,10 @@ use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::level::ambient::started_effect::StartedEffect;
 use crate::level::animation::level_animation::LevelAnimation;
+use crate::level::effects::anchor_places::AnchorPlaces;
 use crate::level::effects::effect_clocks::EffectClocks;
 use crate::level::effects::effects_frame::EffectsFrame;
 use crate::level::effects::level_effects::LevelEffects;
-use crate::level::effects::socket_places::SocketPlaces;
 use crate::level::engine_clock::EngineClock;
 use crate::level::grass::grass_view::GrassView;
 use crate::level::grass::level_grass_benders::LevelGrassBenders;
@@ -60,7 +60,7 @@ pub(crate) struct WorldLevel {
   weather: LoaderSlot<Arc<WorldLevelWeather>>,
   sound: LevelSound,
   grass_benders: LevelGrassBenders,
-  /// Handles of the lights placed beside the level's own: those that objects give, and those at sockets.
+  /// Handles of the lights placed beside the level's own: those that objects give, and those a host lists.
   light_handles: ProxyAllocator<RenderPlacedLight>,
   clock: LevelClock,
   /// Engine clock of the effects and particles, which never jumps as the level's clock may.
@@ -273,17 +273,17 @@ impl WorldLevel {
       .animation
       .pose(&mut updates, self.streaming.get_source(), self.engine_clock.get_step());
 
-    let mut places: SocketPlaces<'_> = SocketPlaces {
+    let mut places: AnchorPlaces<'_> = AnchorPlaces {
       objects: self.streaming.get_objects(),
       animation: &mut self.animation,
       source: self.streaming.get_source(),
       camera: context.camera,
     };
 
-    self.effects.play_sockets(
+    self.effects.play_hosted(
       &mut updates,
       context.options,
-      self.streaming.get_objects().list_sockets(),
+      self.streaming.get_objects().list_effects(),
       &mut places,
       &mut self.light_handles,
     );

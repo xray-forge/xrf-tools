@@ -144,7 +144,9 @@ Noted: a missing key that X-Ray requires, written as nothing, or as 1 for a hit 
   projectile instead.
 - `[explosion.<section>]` in `weapons/explosions.ltx`: the explosion of each entity with a blast (`blast_r` above 0) or
   fragments (`frags` above 0), unlike a smoke grenade. A part without a hit type that X-Ray knows is noted and left out,
-  as are fragments without a speed or range. They pierce at 1, as X-Ray's code gives them.
+  as are fragments without a speed or range. They pierce at 1, as X-Ray's code gives them. `explode_particles`,
+  `snd_explode` and the `light_` keys give its particles, sound and light. A light without a range or time is noted and
+  left out.
 - `[projectile.<section>]` in `weapons/projectiles.ltx`: the flight of each grenade and bolt, with a fuse of its
   `destroy_time`, and a `detonation_power` of its `detonation_threshold_hit`. One without a `destroy_time` is noted and
   left out. Radius, bounciness, friction and spin are the same for all, as X-Ray keeps them in physics shells, materials

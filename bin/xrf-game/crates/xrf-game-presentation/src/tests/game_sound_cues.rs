@@ -87,13 +87,18 @@ fn places_steps_where_the_loop_did_while_the_listener_is_elsewhere() {
 }
 
 #[test]
-fn places_the_heard_actors_impacts_in_the_level() {
-  let heard: WorldOneShotSound = hear(&cue(SoundKind::Collision), Some(actor()));
+fn places_the_heard_actors_impacts_and_explosions_in_the_level() {
+  for (kind, played) in [
+    (SoundKind::Collision, WorldSoundKind::Impact),
+    (SoundKind::Explosion, WorldSoundKind::Explosion),
+  ] {
+    let heard: WorldOneShotSound = hear(&cue(kind), Some(actor()));
 
-  assert!(!heard.is_2d);
-  assert_eq!(heard.kind, WorldSoundKind::Impact);
-  assert_eq!(heard.position, [42.0, 0.5, 0.0]);
-  assert_eq!(heard.volume, 0.9);
+    assert!(!heard.is_2d, "{kind:?}");
+    assert_eq!(heard.kind, played);
+    assert_eq!(heard.position, [42.0, 0.5, 0.0], "{kind:?}");
+    assert_eq!(heard.volume, 0.9, "{kind:?}");
+  }
 }
 
 #[test]

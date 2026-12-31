@@ -27,6 +27,7 @@ impl Sense {
       Self::Sound(SoundKind::WeaponEmptyClick) => "weaponEmptyClick",
       Self::Sound(SoundKind::WeaponReload) => "weaponReload",
       Self::Sound(SoundKind::ItemUse) => "itemUse",
+      Self::Sound(SoundKind::Explosion) => "explosion",
     }
   }
 

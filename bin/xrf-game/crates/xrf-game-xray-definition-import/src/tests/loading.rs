@@ -378,6 +378,9 @@ fn reads_every_field_of_an_explosion_an_import_writes() {
   assert_eq!(
     definitions.explosions.get(&EntityName::new("grenade.f1")),
     Some(&ExplosionDefinition {
+      particles: None,
+      sound: None,
+      light: None,
       blast: Some(ExplosionBlast {
         radius: 6.0,
         power: 3.0,

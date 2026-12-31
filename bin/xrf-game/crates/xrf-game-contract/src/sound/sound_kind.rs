@@ -33,4 +33,7 @@ pub enum SoundKind {
   /// Item used (`SOUND_TYPE_ITEM_USING`).
   #[state(tag = 7)]
   ItemUse,
+  /// Explosion (`SOUND_TYPE_WEAPON_SHOOTING`, which X-Ray's explosions share with shots).
+  #[state(tag = 8)]
+  Explosion,
 }

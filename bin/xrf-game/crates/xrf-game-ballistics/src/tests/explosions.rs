@@ -2,10 +2,11 @@
 
 use std::time::Duration;
 
-use xrf_definition::{DefinitionLayer, DefinitionSource};
-use xrf_game_contract::Hit;
-use xrf_game_contract::fixtures::damage_type_fixtures::{damage_type, damage_type_names, damage_types};
+use xrf_definition::{DefinitionLayer, DefinitionNames, DefinitionSource};
+use xrf_game_contract::fixtures::damage_type_fixtures::{damage_type, damage_types};
 use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
+use xrf_game_contract::fixtures::sound_fixtures::sound;
+use xrf_game_contract::{Hit, SoundCue, SoundKind, SoundReference};
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionReference, DefinitionValue};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{EntityName, ObjectId};
@@ -20,6 +21,7 @@ use crate::explosion::explosion_context::ExplosionContext;
 use crate::explosion::explosion_definition::ExplosionDefinition;
 use crate::explosion::explosion_definitions::ExplosionDefinitions;
 use crate::explosion::explosion_fragments::ExplosionFragments;
+use crate::explosion::explosion_light::ExplosionLight;
 use crate::explosion::explosions::Explosions;
 use crate::flight::bullet::Bullet;
 use crate::flight::bullet_source::BulletSource;
@@ -27,6 +29,11 @@ use crate::tests::fixtures::{BUSH, Level, PLANK, STONE, Scene, SphereBody, mater
 
 const EXPLOSIONS: &str = "\
 [explosion.grenade]
+particles = explosions\\explosion_01
+sound = boom
+light.color = 1.9, 1.4, 0.5
+light.range = 14
+light.time = 0.85
 blast.radius = 6
 blast.power = 3
 blast.impulse = 150
@@ -43,6 +50,26 @@ fragments.armor_piercing = 1
 fragments.damage_type = bullet
 ";
 
+/// Returns the names that explosions may refer to: the damage types and the sound `boom`.
+fn names() -> DefinitionNames {
+  let headers: String = damage_types()
+    .iter()
+    .map(|(_, name)| format!("[damage_type.{name}]\n"))
+    .chain([String::from("[sound.boom]\n")])
+    .collect();
+
+  DefinitionLoader::new(
+    DefinitionKinds::default(),
+    &[DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("names.ltx"),
+        bytes: headers.into_bytes(),
+      }],
+    }],
+  )
+  .collect_names()
+}
+
 fn read(definitions: &str) -> (ExplosionDefinitions, Vec<String>) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(
     DefinitionKinds::default().with::<ExplosionDefinition>(),
@@ -53,7 +80,7 @@ fn read(definitions: &str) -> (ExplosionDefinitions, Vec<String>) {
       }],
     }],
   )
-  .with_others(damage_type_names());
+  .with_others(names());
   let explosions: ExplosionDefinitions = ExplosionDefinitions::read(&mut loader, &refer_to_all(definitions));
 
   (explosions, loader.finish().iter().map(ToString::to_string).collect())
@@ -78,7 +105,9 @@ fn set_off(entity: &str, level: &Level, feet: &[Vec3]) -> (Vec<Hit>, Vec<Bullet>
     position: Vec3::ZERO,
     owner: ObjectId::of_index(0),
   };
-  let mut explosions: Vec<Explosion> = vec![explosion];
+  let mut explosions: Vec<Explosion> = vec![explosion.clone()];
+  let mut cues: Vec<SoundCue> = Vec::new();
+  let mut exploded: Vec<Explosion> = Vec::new();
 
   Explosions::step(
     &LoopTime::new(Duration::from_millis(10)),
@@ -92,11 +121,28 @@ fn set_off(entity: &str, level: &Level, feet: &[Vec3]) -> (Vec<Hit>, Vec<Bullet>
       targets: &targets,
       hits: &mut hits,
       bullets: &mut bullets,
+      cues: &mut cues,
+      exploded: &mut exploded,
     },
   )
   .expect("an explosion in range");
 
   assert!(explosions.is_empty());
+  assert_eq!(exploded, std::slice::from_ref(&explosion));
+  assert_eq!(
+    cues,
+    if entity == "grenade" {
+      vec![SoundCue {
+        kind: SoundKind::Explosion,
+        reference: SoundReference::Definition(String::from("boom")),
+        object: explosion.owner,
+        position: explosion.get_source(),
+        volume: 1.0,
+      }]
+    } else {
+      Vec::new()
+    }
+  );
 
   (hits, bullets)
 }
@@ -117,6 +163,13 @@ fn reads_the_explosion_of_each_entity_that_names_one_and_refuses_one_that_does_n
   assert_eq!(
     explosions.get(&EntityName::new("grenade")),
     Some(&ExplosionDefinition {
+      particles: Some(String::from("explosions\\explosion_01")),
+      sound: sound("boom"),
+      light: Some(ExplosionLight {
+        color: Vec3::new(1.9, 1.4, 0.5),
+        range: 14.0,
+        time: 0.85,
+      }),
       blast: Some(ExplosionBlast {
         radius: 6.0,
         power: 3.0,
@@ -130,6 +183,9 @@ fn reads_the_explosion_of_each_entity_that_names_one_and_refuses_one_that_does_n
   assert_eq!(
     explosions.get(&EntityName::new("nail_bomb")),
     Some(&ExplosionDefinition {
+      particles: None,
+      sound: None,
+      light: None,
       blast: None,
       fragments: Some(ExplosionFragments {
         count: 400,

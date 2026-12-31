@@ -699,6 +699,7 @@ impl<P: GameLoadParts> GameServer<P> {
       environment,
       heading: session.state.get_player_heading(),
       weapons: Arc::clone(&session.state.static_data.weapons),
+      explosions: Arc::clone(&session.state.static_data.explosions),
       graph: Arc::clone(&session.state.static_data.graph),
     };
 

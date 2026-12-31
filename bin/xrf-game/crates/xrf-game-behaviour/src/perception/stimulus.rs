@@ -15,7 +15,7 @@ pub struct Stimulus {
   #[state(required)]
   pub sense: Sense,
   pub tick: u64,
-  /// Position of the subject at that tick.
+  /// Position of the subject at that tick; that of the explosion for the sound of one.
   pub position: Vec3,
   /// Strength in the measure of its sense.
   ///

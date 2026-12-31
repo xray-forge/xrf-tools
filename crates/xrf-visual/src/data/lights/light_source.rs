@@ -28,6 +28,8 @@ pub enum LightSource {
   },
   /// Shot flash of a weapon (`CShootingObject::Light_Start`), placed at the barrel.
   Shot,
+  /// Light of an explosion (`CExplosive::StartLight`).
+  Explosion,
 }
 
 impl LightSource {

@@ -55,11 +55,12 @@ impl GameSoundCues {
   /// that makes it.
   ///
   /// A 2D step or weapon sound is scaled by its first-person factor. An item's use is not scaled, as X-Ray plays
-  /// `use_sound` for the viewed actor. A collision always plays in the level.
+  /// `use_sound` for the viewed actor. A collision or an explosion always plays in the level.
   pub(crate) fn hear(&mut self, cue: &SoundCue, listener: Option<ObjectId>) -> Vec<WorldOneShotSound> {
     let (kind, own_volume): (WorldSoundKind, Option<f32>) = match cue.kind {
       SoundKind::Step => (WorldSoundKind::Footstep, Some(self.step_volume)),
       SoundKind::Collision => (WorldSoundKind::Impact, None),
+      SoundKind::Explosion => (WorldSoundKind::Explosion, None),
       SoundKind::WeaponDraw
       | SoundKind::WeaponHolster
       | SoundKind::WeaponShot

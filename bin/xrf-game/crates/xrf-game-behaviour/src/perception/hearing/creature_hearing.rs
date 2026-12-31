@@ -14,7 +14,7 @@ pub struct CreatureHearing {
   /// Greatest distance at which the creature hears; without it, as far as each sound carries.
   #[field(min = 0, unit = "metres")]
   pub max_distance: Option<f32>,
-  /// Whether a shot the creature can hear arrives at full strength from any distance.
+  /// Whether a shot or an explosion the creature can hear arrives at full strength from any distance.
   #[field(default = false)]
   pub is_shot_whole: bool,
   /// Factors on the strength of each sound, by its source.
@@ -41,7 +41,7 @@ impl CreatureHearing {
       return None;
     }
 
-    let strength: f32 = if self.is_shot_whole && kind == SoundKind::WeaponShot {
+    let strength: f32 = if self.is_shot_whole && matches!(kind, SoundKind::WeaponShot | SoundKind::Explosion) {
       1.0
     } else {
       strength * self.factors.get(kind)

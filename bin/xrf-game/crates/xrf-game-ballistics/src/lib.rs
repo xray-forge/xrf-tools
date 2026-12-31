@@ -22,6 +22,7 @@ pub use crate::explosion::explosion_definition::ExplosionDefinition;
 pub use crate::explosion::explosion_definitions::ExplosionDefinitions;
 pub use crate::explosion::explosion_fragments::ExplosionFragments;
 pub use crate::explosion::explosion_kind::ExplosionKind;
+pub use crate::explosion::explosion_light::ExplosionLight;
 pub use crate::explosion::explosions::Explosions;
 pub use crate::flight::bullet::Bullet;
 pub use crate::flight::bullet_density::BulletDensity;

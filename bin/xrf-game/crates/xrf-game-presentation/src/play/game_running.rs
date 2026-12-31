@@ -37,6 +37,7 @@ use crate::view::camera_effects::game_camera_effects::GameCameraEffects;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_view_provider::GameViewProvider;
 use crate::view::game_view_target::GameViewTarget;
+use crate::visual::game_explosions::GameExplosions;
 use crate::visual::game_object_provider::GameObjectProvider;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_player_hud::GamePlayerHud;
@@ -64,6 +65,7 @@ pub struct GameRunning {
   object_visuals: Arc<GameObjectVisuals>,
   /// First-person hands and weapon, shared with the world's providers.
   player_hud: Arc<GamePlayerHud>,
+  explosions: Arc<GameExplosions>,
   /// Visible parts of the HUD, by which the view provider hides the hands.
   hud_visibility: Arc<GameHudVisibility>,
   /// HUD and the screen open over the game.
@@ -109,6 +111,7 @@ impl GameRunning {
       environment,
       heading,
       weapons,
+      explosions,
       graph,
     } = opened;
 
@@ -135,6 +138,7 @@ impl GameRunning {
           owner: simulation.get_player(),
         })),
       ),
+      explosions: Arc::new(GameExplosions::new(explosions)),
       hud_visibility: Arc::clone(hud_visibility),
       screens,
       objects: None,
@@ -190,14 +194,15 @@ impl GameRunning {
     source: Arc<dyn WorldLevelSource>,
     environment: Option<&LevelEnvironment>,
   ) {
-    // Shots not drawn before the level change do not belong to the new level.
-    self.player_hud.forget_shots();
+    // Shots and explosions not drawn before the level change do not belong to the new level.
+    self.forget_effects();
 
     let mut objects: GameObjectProvider = GameObjectProvider::new(
       Arc::clone(simulation.get_loop().get_snapshots()),
       Arc::clone(&self.object_visuals),
     )
-    .with_player_hud(Arc::clone(&self.player_hud));
+    .with_player_hud(Arc::clone(&self.player_hud))
+    .with_explosions(Arc::clone(&self.explosions));
 
     if let Some(before) = &self.objects {
       objects = objects.following(before);
@@ -364,10 +369,17 @@ impl GameRunning {
     wanted
   }
 
-  /// Continues from a save the loop restored in place: faces the loaded player's `heading` and forgets earlier shots.
+  /// Continues from a save the loop restored in place: faces the loaded player's `heading` and forgets earlier
+  /// shots and explosions.
   pub(crate) fn take_restored(&self, heading: MovementHeading) {
     self.camera_manager.get_control_rotation().face(heading);
+    self.forget_effects();
+  }
+
+  /// Forgets the shots and explosions that the world has not shown.
+  fn forget_effects(&self) {
     self.player_hud.forget_shots();
+    self.explosions.forget();
   }
 
   /// Returns the press of `event` under the bindings, or `None` when no binding reads it.
@@ -438,17 +450,18 @@ impl GameRunning {
 
   /// Plays `events` of `simulation`'s loop, in order.
   ///
-  /// It opens the search window for the player's use of a holder, plays the sounds the loop chose, and shows the
-  /// player's shots with their recoil. The player's own steps are heard from the actor's eyes only while the view is on
-  /// the actor.
+  /// It opens the search window for the player's use of a holder, plays the sounds the loop chose, and shows explosions
+  /// and the player's shots with their recoil. The player's own steps are heard from the actor's eyes only while the
+  /// view is on the actor.
   ///
-  /// Replayed ticks open no window, and ticks of a fast-forwarded replay also play no sound and show no shot.
+  /// Replayed ticks open no window, and ticks of a fast-forwarded replay also play no sound and show no shot or
+  /// explosion.
   pub(crate) fn play_events(&mut self, events: Vec<LoopEvent<GameEvent>>, simulation: &GameSimulation) {
     let player: ObjectId = simulation.get_player();
     let listener: Option<ObjectId> = (self.camera_manager.get_view_target() == GameViewTarget::Actor).then_some(player);
 
     for told in events {
-      // Many fast-forwarded ticks pass in one frame, so their sounds and shots are skipped.
+      // Many fast-forwarded ticks pass in one frame, so their sounds, shots and explosions are skipped.
       let is_present: bool = !simulation.get_loop().is_fast_forwarded(told.tick);
 
       // The recording already holds the commands of the search window, so only live play opens one.
@@ -464,6 +477,9 @@ impl GameRunning {
             }
           }
         }
+        GameEvent::Explosion(explosion) if is_present => self
+          .explosions
+          .show(&explosion, simulation.get_loop().get_snapshots().get_time_of(told.tick)),
         GameEvent::Weapon(event)
           if is_present
             && event.owner == player

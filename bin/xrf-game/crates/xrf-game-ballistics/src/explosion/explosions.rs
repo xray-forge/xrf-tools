@@ -1,4 +1,5 @@
 use xrf_error::XrfResult;
+use xrf_game_contract::{SoundCue, SoundKind, SoundReference};
 use xrf_game_loop::LoopTime;
 use xrf_math::glam::Vec3;
 
@@ -13,11 +14,8 @@ use crate::explosion::explosion_definition::ExplosionDefinition;
 pub struct Explosions;
 
 impl Explosions {
-  /// Height in metres over its place at which an explosion goes off, clear of the ground (`CExplosive::ExplodeParams`).
-  const LIFT: f32 = 0.1;
-
-  /// Sets off every explosion of the context in order: writes a hit for each body its blast reaches, then adds its
-  /// fragments to the bullets.
+  /// Sets off every explosion of the context in order: writes a hit for each body its blast reaches, adds its
+  /// fragments to the bullets, and tells its sound and that it went off.
   ///
   /// # Errors
   ///
@@ -25,12 +23,19 @@ impl Explosions {
   pub fn step(time: &LoopTime, context: &mut ExplosionContext<'_>) -> XrfResult<()> {
     for explosion in std::mem::take(context.explosions) {
       let Explosion { entity, position, .. } = &explosion;
-      let Some(ExplosionDefinition { blast, fragments }) = context.definitions.get(entity) else {
+      let Some(ExplosionDefinition {
+        sound,
+        blast,
+        fragments,
+        particles: _,
+        light: _,
+      }) = context.definitions.get(entity)
+      else {
         log::warn!("The entity {entity} does not explode, so its explosion at {position} is dropped");
 
         continue;
       };
-      let source: Vec3 = *position + Vec3::Y * Self::LIFT;
+      let source: Vec3 = explosion.get_source();
       let reached: usize = match blast {
         Some(blast) => Self::blast(blast, &explosion, source, context)?,
         None => 0,
@@ -41,6 +46,18 @@ impl Explosions {
       }
 
       log::debug!("{entity} exploded at {position}, its blast reaching {reached} bodies");
+
+      if let Some(sound) = sound {
+        context.cues.push(SoundCue {
+          kind: SoundKind::Explosion,
+          reference: SoundReference::Definition(String::from(sound.get_name())),
+          object: explosion.owner,
+          position: source,
+          volume: 1.0,
+        });
+      }
+
+      context.exploded.push(explosion);
     }
 
     Ok(())

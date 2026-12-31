@@ -37,6 +37,18 @@ fn remembers_who_made_a_sound_where_it_stood_and_how_strong_it_came() {
   );
 }
 
+#[test]
+fn remembers_an_explosion_where_it_went_off_and_not_where_whoever_set_it_off_stood() {
+  let mut scene: Scene = Scene::new();
+
+  scene.step_sounds(7, &[Scene::cue(3, SoundKind::Explosion, Scene::SOUND, 1.0)]);
+
+  let memory: &CreatureMemory = scene.memories.get(ObjectId::of_index(1)).expect("it heard");
+
+  assert_eq!(memory.stimuli[0].subject, ObjectId::of_index(3));
+  assert_eq!(memory.stimuli[0].position, Vec3::X * 2.0);
+}
+
 /// The sound stands 2 m along and carries 4 m, so the creatures stand 1, 0, 1, 2 and 3 m from it.
 #[test]
 fn fades_a_sound_evenly_to_its_range_and_by_its_volume() {

@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_collections::BTreeMap;
 use xrf_game_contract::EntityReferences;
-use xrf_game_definition::DefinitionLoader;
+use xrf_game_definition::{DefinitionLoader, DefinitionReference};
 use xrf_game_objects::EntityName;
 
 use crate::explosion::explosion_definition::ExplosionDefinition;
@@ -35,6 +35,15 @@ impl ExplosionDefinitions {
     Self {
       explosions: references.key_by_entity(&explosions),
     }
+  }
+
+  /// Returns the name of the sound of every explosion that has one. A sound named several times is repeated.
+  pub fn list_sounds(&self) -> impl Iterator<Item = &str> {
+    self
+      .explosions
+      .values()
+      .filter_map(|explosion| explosion.sound.as_ref())
+      .map(DefinitionReference::get_name)
   }
 
   /// Returns the explosion of `entity`, or `None` for one that does not explode.

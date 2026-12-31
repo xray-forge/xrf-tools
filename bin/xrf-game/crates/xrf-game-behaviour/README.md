@@ -126,8 +126,10 @@ the maker hears a cue within its range times its volume, with volume capped at 1
 
 - Nothing beyond its `max_distance` is heard.
 - The strength is multiplied by the factor for the source of the sound: `weapon`, `item`, `creature` or `world`. A draw
-  or holster takes both `weapon` and `item`. With `is_shot_whole`, a shot has full strength instead.
-- A sound at the `threshold` or above is remembered.
+  or holster takes both `weapon` and `item`, and an explosion takes `weapon`. With `is_shot_whole`, a shot or an
+  explosion has full strength instead.
+- A sound at the `threshold` or above is remembered, with the place of its maker. An explosion is remembered where it
+  went off.
 
 Walls do not muffle sound, and the sounds of friends are heard too.
 
@@ -154,7 +156,7 @@ sounds = 32
 - `memory` limits the creatures whose hits are remembered, and all remembered sounds together. At a limit, the oldest
   stimulus counted toward it is dropped.
 - These fields express both kinds of X-Ray hearing. A stalker weighs each family of sounds. A monster hears up to a
-  distance, and any shot at full strength.
+  distance, and any shot or explosion at full strength.
 
 ## Checks
 

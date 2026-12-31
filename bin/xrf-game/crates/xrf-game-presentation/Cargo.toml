@@ -39,6 +39,7 @@ xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-game-alife = { workspace = true }
 xrf-game-animation = { workspace = true }
+xrf-game-ballistics = { workspace = true }
 xrf-game-command = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-console = { workspace = true }
@@ -88,6 +89,7 @@ xrf-world = { workspace = true }
 
 [dev-dependencies]
 xrf-definition = { workspace = true }
+xrf-game-contract = { workspace = true, features = ["fixtures"] }
 xrf-game-navigation = { workspace = true }
 xrf-game-server = { workspace = true, features = ["fixtures"] }
 xrf-game-state = { workspace = true, features = ["fixtures"] }

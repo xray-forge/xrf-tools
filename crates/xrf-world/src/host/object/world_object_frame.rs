@@ -2,10 +2,10 @@ use crate::host::object::world_host_cycle::WorldHostCycle;
 use crate::host::object::world_host_effect::WorldHostEffect;
 use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
 use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
+use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_object_light::WorldHostObjectLight;
 use crate::host::object::world_host_pose::WorldHostPose;
-use crate::host::object::world_host_socket_light::WorldHostSocketLight;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_model::WorldObjectModel;
 
@@ -35,8 +35,8 @@ pub struct WorldObjectFrame {
   pub poses: Vec<WorldHostPose>,
   /// Effects started since the last read, each played once.
   pub effects: Vec<WorldHostEffect>,
-  /// Lights at sockets that exist this frame; one that is not listed is removed.
-  pub socket_lights: Vec<WorldHostSocketLight>,
+  /// Lights beside those of the objects that exist this frame; one that is not listed is removed.
+  pub lights: Vec<WorldHostLight>,
   /// Creatures bending the grass this frame; one that is not listed stops bending it.
   pub grass_benders: Vec<WorldHostGrassBender>,
   /// Shots fired since the last read, each pushing the grass once.
@@ -54,7 +54,7 @@ impl WorldObjectFrame {
       cycles,
       poses,
       effects,
-      socket_lights,
+      lights,
       grass_benders,
       grass_shots,
     } = self;
@@ -66,7 +66,7 @@ impl WorldObjectFrame {
     cycles.clear();
     poses.clear();
     effects.clear();
-    socket_lights.clear();
+    lights.clear();
     grass_benders.clear();
     grass_shots.clear();
   }

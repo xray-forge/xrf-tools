@@ -1,5 +1,5 @@
 use xrf_game_alife::AlifeEvent;
-use xrf_game_ballistics::BulletHit;
+use xrf_game_ballistics::{BulletHit, Explosion};
 use xrf_game_contract::{Shot, SoundCue};
 use xrf_game_effects::EffectEvent;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
@@ -18,6 +18,8 @@ pub enum GameEvent {
   Weapon(WeaponEvent),
   /// Round fired by a holder's firearm; ballistics simulates its bullets.
   Shot(Shot),
+  /// Explosion that went off.
+  Explosion(Explosion),
   /// Bullet hit on a level face or a body's bone.
   Bullet(BulletHit),
   /// Effect put on, replaced, run out or removed on a creature.

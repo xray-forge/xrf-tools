@@ -58,6 +58,15 @@ grenades, barrels, gas tanks. `ExplosionDefinitions` holds them by entity.
 [entity.grenade_f1]
 explosion = grenade_f1
 
+[explosion.grenade_f1]
+particles = explosions\explosion_01
+sound = weapons.t_rgd5_explosion
+
+[explosion.grenade_f1.light]
+color = 1.9, 1.4, 0.5
+range = 25
+time = 0.85
+
 [explosion.grenade_f1.blast]
 radius = 6
 power = 3
@@ -98,7 +107,13 @@ which the game must declare.
 - It hits whoever set off the explosion too, and the player without fail. X-Ray's fragments pass through the thrower for
   their first 3 m.
 
-Light, particles and sound are not built.
+### Look and sound
+
+- `particles` play once where the explosion went off, and `light` fades out over its `time`. The step only reports each
+  explosion that went off, and presentation shows it by the definition.
+- `sound` becomes a `SoundCue` of the kind `Explosion`, credited to whoever set it off, so creatures hear it.
+
+Decals and the shake of the camera are not built.
 
 ## Projectiles
 

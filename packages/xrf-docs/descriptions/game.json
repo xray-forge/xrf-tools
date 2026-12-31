@@ -11221,7 +11221,7 @@
             },
             {
               "name": "is_shot_whole",
-              "about": "Whether a shot the creature can hear arrives at full strength from any distance.",
+              "about": "Whether a shot or an explosion the creature can hear arrives at full strength from any distance.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -12826,8 +12826,47 @@
             ""
           ],
           "container": "single",
-          "about": "Explosion of a grenade, a gas tank and the like (`CExplosive::Load`). It has at least one of its parts.",
+          "about": "Explosion of a grenade, a gas tank and the like (`CExplosive::Load`). It has at least a blast or fragments.",
           "fields": [
+            {
+              "name": "particles",
+              "about": "Particles of the explosion, which stay where it went off.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "sound",
+              "about": "Sound of the explosion, which creatures hear as they hear a shot.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "sound",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "light",
+              "about": "Light of the explosion; without it, none.",
+              "shape": "part",
+              "part": "light",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
             {
               "name": "blast",
               "about": "Blast wave, which hits every body in reach at once; without it, none.",
@@ -12845,6 +12884,69 @@
               "optional": true,
               "default": null,
               "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "light"
+          ],
+          "container": "single",
+          "about": "Light of an explosion, which fades out over `time`.",
+          "fields": [
+            {
+              "name": "color",
+              "about": "Red, green and blue of the light. Values above 1 are brighter than white.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "items": {
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "range",
+              "about": "Range of the light.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "metres",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "time",
+              "about": "Time the light takes to fade.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
             }
           ],
           "variants": null

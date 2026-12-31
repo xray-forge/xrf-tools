@@ -90,7 +90,10 @@ impl GameState {
     .log(&weapon_issues);
 
     let sound_ranges: SoundRangeCache = Self::read_sound_ranges(
-      weapons.list_sounds().chain(start.items.list_sounds()),
+      weapons
+        .list_sounds()
+        .chain(start.items.list_sounds())
+        .chain(start.explosions.list_sounds()),
       sound_table.list_sounds(),
       sounds,
       pool,

@@ -13,16 +13,17 @@ use xrf_game_weapons::{
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_math::{Affine3d, Vector3d};
 use xrf_renderer_contract::EngineSpace;
+use xrf_visual::LightSource;
 use xrf_world::{
-  WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostObject, WorldHostSocket,
-  WorldHostSocketLight, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectModel,
+  WorldHostAnchor, WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostLight,
+  WorldHostObject, WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectModel,
 };
 
+use crate::visual::game_fading_light::GameFadingLight;
 use crate::visual::game_hands::GameHands;
 use crate::visual::game_hud_offset::GameHudOffset;
 use crate::visual::game_item_look::GameItemLook;
 use crate::visual::game_muzzle::GameMuzzle;
-use crate::visual::game_shot_light::GameShotLight;
 
 /// First-person hands and their firearm, as X-Ray's `player_hud` draws them.
 ///
@@ -54,6 +55,9 @@ impl GamePlayerHud {
 
   /// Key of the shot's flash, the HUD's only light.
   const SHOT_LIGHT_KEY: u64 = 0;
+
+  /// Smallest range of a flash in metres, however far it has faded.
+  const LEAST_FLASH_RANGE: f32 = 0.1;
 
   /// Motion played when a weapon lacks the one of its state, as in `attachable_hud_item::anim_play`.
   const ITEM_FALLBACK_MOTION: &'static str = "idle";
@@ -168,13 +172,13 @@ impl GamePlayerHud {
       return;
     };
     let effects: &WeaponMuzzle = config.get_muzzle(is_suppressed);
-    let socket: WorldHostSocket = Self::get_socket(fire_point);
+    let anchor: WorldHostAnchor = WorldHostAnchor::Socket(Self::get_socket(fire_point));
     let mut muzzle: MutexGuard<'_, GameMuzzle> = self.muzzle.lock().unwrap_or_else(PoisonError::into_inner);
 
     for (particles, is_following) in [(&effects.flame, true), (&effects.smoke, false)] {
       if let Some(particles) = particles {
         muzzle.started.push(WorldHostEffect {
-          socket: socket.clone(),
+          anchor: anchor.clone(),
           particles: Arc::from(particles.as_str()),
           is_following,
         });
@@ -189,7 +193,7 @@ impl GamePlayerHud {
       );
       let range: f32 = muzzle.vary(light.range_spread, light.range);
 
-      muzzle.light = Some(GameShotLight {
+      muzzle.light = Some(GameFadingLight {
         lit: at,
         color,
         range,
@@ -226,25 +230,27 @@ impl GamePlayerHud {
   }
 
   /// Appends the last shot's flash at the fire point of `frame`'s weapon, unless it has faded by the loop's time `now`.
-  pub(crate) fn append_lights(&self, frame: &GameFrame, now: Duration, lights: &mut Vec<WorldHostSocketLight>) {
+  pub(crate) fn append_lights(&self, frame: &GameFrame, now: Duration, lights: &mut Vec<WorldHostLight>) {
     let Some(fire_point) = self.find_drawn(frame).and_then(|(_, _, hud)| hud.fire_point.as_ref()) else {
       return;
     };
-    let Some((color, range)) = self
+    let Some((light, share)) = self
       .muzzle
       .lock()
       .unwrap_or_else(PoisonError::into_inner)
       .light
-      .and_then(|light| light.get_at(now))
+      .and_then(|light| Some((light, light.get_share(now)?)))
     else {
       return;
     };
 
-    lights.push(WorldHostSocketLight {
+    lights.push(WorldHostLight {
       key: Self::SHOT_LIGHT_KEY,
-      socket: Self::get_socket(fire_point),
-      color,
-      range,
+      anchor: WorldHostAnchor::Socket(Self::get_socket(fire_point)),
+      source: LightSource::Shot,
+      color: light.color * share,
+      range: (light.range * share).max(Self::LEAST_FLASH_RANGE),
+      is_shadowed: false,
     });
   }
 

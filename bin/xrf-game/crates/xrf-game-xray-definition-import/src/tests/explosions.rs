@@ -8,6 +8,11 @@ const SYSTEM: &str = "\
 $spawn = weapons\\f1
 class = G_F1_S
 destroy_time = 2500
+explode_particles = explosions\\explosion_01
+snd_explode = weapons\\f1_explode
+light_color = 1.9,1.4,0.5
+light_range = 25.0
+light_time = 0.85
 blast = 3
 blast_r = 6
 blast_impulse = 150
@@ -32,6 +37,8 @@ frags = 0
 [gas.tank]
 $spawn = physics\\tank
 class = O_PHYS_S
+light_color = 1.9,1.4,0.5
+light_range = 10
 blast = 1
 blast_r = 3
 blast_impulse = 1OO
@@ -83,6 +90,15 @@ fn gives_an_explosion_to_each_entity_with_a_blast_or_fragments_of_a_hit_type_of_
   assert_eq!(
     text,
     "\
+[explosion.grenade_f1]
+particles = explosions\\explosion_01
+sound = weapons.f1_explode
+
+[explosion.grenade_f1.light]
+color = 1.9, 1.4, 0.5
+range = 25
+time = 0.85
+
 [explosion.grenade_f1.blast]
 radius = 6
 power = 3
@@ -130,8 +146,10 @@ damage_type = cut
   assert_eq!(
     import.notes.iter().map(ToString::to_string).collect::<Vec<String>>(),
     [
-      "[gas.tank] up_throw_factor: is missing, so it is written as 0",
       "[gas.tank] fragment_speed: is not above 0, so it throws no fragments",
+      "[gas.tank] light_color: has no whole colour, or no range and time above 0 beside it, so its explosion gives no \
+       light",
+      "[gas.tank] up_throw_factor: is missing, so it is written as 0",
       "[nail.bomb] frag_hit_impulse: is missing, so it is written as 0",
       "[dud] hit_type_blast: is no hit type, so its explosion has no blast",
       "[dud] hit_type_frag: is missing, so its explosion has no fragments",

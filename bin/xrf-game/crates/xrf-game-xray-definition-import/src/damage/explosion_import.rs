@@ -7,8 +7,10 @@ use crate::entity::entity_sections::EntitySections;
 use crate::entity::imported_references::ImportedReferences;
 use crate::import::config_reader::ConfigReader;
 use crate::import::config_section::ConfigSection;
+use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
+use crate::sound::sound_line_import::SoundLineImport;
 
 /// Import of the explosion of each section that has one (`CExplosive::Load`).
 pub(crate) struct ExplosionImport;
@@ -16,6 +18,16 @@ pub(crate) struct ExplosionImport;
 impl ExplosionImport {
   /// File for explosions, under a tree's `definitions`.
   const PATH: &'static str = "weapons/explosions.ltx";
+
+  const PARTICLES_KEY: &'static str = "explode_particles";
+
+  const SOUND_KEY: &'static str = "snd_explode";
+
+  const LIGHT_COLOR_KEY: &'static str = "light_color";
+
+  const LIGHT_RANGE_KEY: &'static str = "light_range";
+
+  const LIGHT_TIME_KEY: &'static str = "light_time";
 
   const RADIUS_KEY: &'static str = "blast_r";
 
@@ -45,7 +57,12 @@ impl ExplosionImport {
   const FRAGMENT_PIERCING: f32 = 1.0;
 
   /// Keys of an explosion, which the import of items counts as read.
-  pub(crate) const KEYS: [&'static str; 11] = [
+  pub(crate) const KEYS: [&'static str; 16] = [
+    Self::PARTICLES_KEY,
+    Self::SOUND_KEY,
+    Self::LIGHT_COLOR_KEY,
+    Self::LIGHT_RANGE_KEY,
+    Self::LIGHT_TIME_KEY,
     Self::RADIUS_KEY,
     Self::BLAST_TYPE_KEY,
     Self::COUNT_KEY,
@@ -81,10 +98,37 @@ impl ExplosionImport {
       // The section is not opened, so what else a prop's says is not noted.
       let section: ConfigSection<'_> = ConfigSection::new(config, name, section);
       let mut explosion: DefinitionWriter = DefinitionWriter::new::<ExplosionDefinition>();
-      let has_blast: bool = Self::write_blast(section, &mut explosion, notes);
-      let has_fragments: bool = Self::write_fragments(section, &mut explosion, notes);
+      let blast: Option<(f32, &str)> = Self::find_blast(section, notes);
+      let fragments: Option<(f32, &str)> = Self::find_fragments(section, notes);
 
-      if has_blast || has_fragments {
+      if blast.is_some() || fragments.is_some() {
+        let lines: SoundLineImport<'_> = SoundLineImport { name, section, config };
+
+        if let Some(particles) = section.get(Self::PARTICLES_KEY).filter(|name| !name.trim().is_empty()) {
+          explosion.write("particles", particles.trim());
+        }
+
+        if let Some(sound) = lines.add(Self::SOUND_KEY, &mut references.sounds, notes) {
+          explosion.write("sound", sound);
+        }
+
+        Self::write_light(section, &mut explosion, notes);
+
+        if let Some((radius, damage_type)) = blast {
+          explosion.start_part("blast");
+          explosion.write("radius", radius);
+          Self::write_numbers(section, &Self::BLAST_NUMBERS, &mut explosion, notes);
+          explosion.write("damage_type", damage_type);
+        }
+
+        if let Some((count, damage_type)) = fragments {
+          explosion.start_part("fragments");
+          explosion.write("count", count.trunc());
+          Self::write_numbers(section, &Self::FRAGMENT_NUMBERS, &mut explosion, notes);
+          explosion.write("armor_piercing", Self::FRAGMENT_PIERCING);
+          explosion.write("damage_type", damage_type);
+        }
+
         references.add(definition_name, "explosion", definition_name);
         text.push(definition_name, &explosion.finish());
       }
@@ -93,36 +137,44 @@ impl ExplosionImport {
     text
   }
 
-  /// Writes the blast of `section`, one with a radius above 0, and returns whether it has any.
-  fn write_blast(
-    section: ConfigSection<'_>,
-    explosion: &mut DefinitionWriter,
-    notes: &mut Vec<DefinitionImportNote>,
-  ) -> bool {
-    let Some(radius) = section.get_f32(Self::RADIUS_KEY).filter(|radius| *radius > 0.0) else {
-      return false;
-    };
-    let Some(damage_type) = Self::read_damage_type(section, Self::BLAST_TYPE_KEY, "blast", notes) else {
-      return false;
+  /// Writes the light of `section`, one of a colour, range and time above 0. A light without one of them is noted.
+  fn write_light(section: ConfigSection<'_>, explosion: &mut DefinitionWriter, notes: &mut Vec<DefinitionImportNote>) {
+    let color: Option<ConfigVector> = ConfigVector::read(section, Self::LIGHT_COLOR_KEY);
+    let [range, time]: [Option<f32>; 2] =
+      [Self::LIGHT_RANGE_KEY, Self::LIGHT_TIME_KEY].map(|key| section.get_f32(key).filter(|number| *number > 0.0));
+
+    let (Some(color), Some(range), Some(time)) = (color, range, time) else {
+      if section.get(Self::LIGHT_COLOR_KEY).is_some() {
+        notes.push(DefinitionImportNote::of_key(
+          section.get_name(),
+          Self::LIGHT_COLOR_KEY,
+          "has no whole colour, or no range and time above 0 beside it, so its explosion gives no light",
+        ));
+      }
+
+      return;
     };
 
-    explosion.start_part("blast");
-    explosion.write("radius", radius);
-    Self::write_numbers(section, &Self::BLAST_NUMBERS, explosion, notes);
-    explosion.write("damage_type", damage_type);
-
-    true
+    explosion.start_part("light");
+    explosion.write("color", color);
+    explosion.write("range", range);
+    explosion.write("time", time);
   }
 
-  /// Writes the fragments of `section`, those of a count, speed and range above 0, and returns whether it has any.
-  fn write_fragments(
-    section: ConfigSection<'_>,
-    explosion: &mut DefinitionWriter,
-    notes: &mut Vec<DefinitionImportNote>,
-  ) -> bool {
-    let Some(count) = section.get_f32(Self::COUNT_KEY).filter(|count| *count >= 1.0) else {
-      return false;
-    };
+  /// Returns the radius and damage type of the blast of `section`, `None` without a radius above 0 or a hit type.
+  fn find_blast(section: ConfigSection<'_>, notes: &mut Vec<DefinitionImportNote>) -> Option<(f32, &'static str)> {
+    let radius: f32 = section.get_f32(Self::RADIUS_KEY).filter(|radius| *radius > 0.0)?;
+
+    Some((
+      radius,
+      Self::read_damage_type(section, Self::BLAST_TYPE_KEY, "blast", notes)?,
+    ))
+  }
+
+  /// Returns the count and damage type of the fragments of `section`, `None` without a count, speed and range above 0
+  /// or a hit type.
+  fn find_fragments(section: ConfigSection<'_>, notes: &mut Vec<DefinitionImportNote>) -> Option<(f32, &'static str)> {
+    let count: f32 = section.get_f32(Self::COUNT_KEY).filter(|count| *count >= 1.0)?;
 
     for (_, key) in &Self::FRAGMENT_NUMBERS[..2] {
       if section.get_f32(key).is_none_or(|number| number <= 0.0) {
@@ -132,21 +184,14 @@ impl ExplosionImport {
           "is not above 0, so it throws no fragments",
         ));
 
-        return false;
+        return None;
       }
     }
 
-    let Some(damage_type) = Self::read_damage_type(section, Self::FRAGMENT_TYPE_KEY, "fragments", notes) else {
-      return false;
-    };
-
-    explosion.start_part("fragments");
-    explosion.write("count", count.trunc());
-    Self::write_numbers(section, &Self::FRAGMENT_NUMBERS, explosion, notes);
-    explosion.write("armor_piercing", Self::FRAGMENT_PIERCING);
-    explosion.write("damage_type", damage_type);
-
-    true
+    Some((
+      count,
+      Self::read_damage_type(section, Self::FRAGMENT_TYPE_KEY, "fragments", notes)?,
+    ))
   }
 
   /// Writes the field of each of `numbers`. A missing one is noted and written as 0.

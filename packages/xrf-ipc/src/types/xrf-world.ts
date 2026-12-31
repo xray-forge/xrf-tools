@@ -289,6 +289,8 @@ export enum EWorldSoundKind {
   WEAPON = "weapon",
   /** Item used, from its section's `use_sound`. */
   ITEM = "item",
+  /** Explosion of a grenade, a rocket or a gas tank, from its section's `snd_explode`. */
+  EXPLOSION = "explosion",
 }
 
 /** Every `EWorldSoundKind` as the spelling it crosses IPC as, for a value no member has narrowed. */

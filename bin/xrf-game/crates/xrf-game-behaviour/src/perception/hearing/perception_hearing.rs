@@ -1,3 +1,4 @@
+use xrf_game_contract::SoundKind;
 use xrf_game_objects::ObjectRecord;
 use xrf_game_world::{Online, Store};
 
@@ -61,7 +62,11 @@ impl Perception {
               subject: cue.object,
               sense: Sense::Sound(cue.kind),
               tick,
-              position: maker.position,
+              // An explosion is heard where it goes off, which does not tell where whoever set it off stands.
+              position: match cue.kind {
+                SoundKind::Explosion => cue.position,
+                _ => maker.position,
+              },
               strength,
             },
           });

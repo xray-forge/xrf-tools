@@ -5,28 +5,30 @@ use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{EngineSpace, PlacedEffect, RenderEmitter, RenderPlacedLight, RenderSceneUpdate};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
-use xrf_visual::{LightDescription, LightKind, LightSource};
+use xrf_visual::{LightDescription, LightKind};
 
+use crate::host::object::world_host_anchor::WorldHostAnchor;
 use crate::host::object::world_host_effect::WorldHostEffect;
-use crate::host::object::world_host_socket_light::WorldHostSocketLight;
-use crate::level::effects::hosted_sockets::HostedSockets;
-use crate::level::effects::socket_effect::SocketEffect;
-use crate::level::effects::socket_place::SocketPlace;
-use crate::level::effects::socket_places::SocketPlaces;
-use crate::level::effects::socket_systems::SocketSystems;
+use crate::host::object::world_host_light::WorldHostLight;
+use crate::level::effects::anchor_place::AnchorPlace;
+use crate::level::effects::anchor_places::AnchorPlaces;
+use crate::level::effects::host_effect_systems::HostEffectSystems;
+use crate::level::effects::hosted_effects::HostedEffects;
+use crate::level::effects::playing_host_effect::PlayingHostEffect;
 
-/// First seed of the socket effects' simulations, clear of the seeds of placed systems and ambient effects.
+/// First seed of the simulations of a host's effects, clear of the seeds of placed systems and ambient effects.
 const FIRST_EFFECT_SEED: i32 = 1 << 25;
 
-/// Effects and lights a host plays at its objects' sockets, such as a weapon's shot at its fire point.
+/// Player of a host's effects and lights, such as those of a weapon's shot at its fire point and of an explosion at its
+/// place.
 ///
 /// Each effect plays once at its own emitter, placed in engine space, following its socket if asked, and is removed
 /// once its particles have died. Each light exists in the scene only while its host lists it.
 ///
 /// At a first-person socket an effect keeps its true place, since its particles are drawn through the first-person
 /// lens. A light is placed where the lens shows the socket, since it lights the world around it.
-pub(crate) struct SocketEffects {
-  playing: Vec<SocketEffect>,
+pub(crate) struct HostEffectPlayer {
+  playing: Vec<PlayingHostEffect>,
   /// Placed lights by their host's keys, and the buffer the next frame's are collected in.
   lights: HashMap<u64, ProxyHandle<RenderPlacedLight>>,
   standing: HashMap<u64, ProxyHandle<RenderPlacedLight>>,
@@ -35,7 +37,7 @@ pub(crate) struct SocketEffects {
   unknown: HashSet<Arc<str>>,
 }
 
-impl SocketEffects {
+impl HostEffectPlayer {
   pub(crate) fn new() -> Self {
     Self {
       playing: Vec::new(),
@@ -49,13 +51,13 @@ impl SocketEffects {
   /// Removes effects whose particles died, moves the following ones, starts the effects of `hosted`, and updates its
   /// lights.
   ///
-  /// An effect starts, and a light exists, only when `places` finds the socket.
+  /// An effect starts, and a light exists, only when `places` finds its anchor.
   pub(crate) fn advance(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
-    mut systems: SocketSystems<'_>,
-    hosted: HostedSockets<'_>,
-    places: &mut SocketPlaces<'_>,
+    mut systems: HostEffectSystems<'_>,
+    hosted: HostedEffects<'_>,
+    places: &mut AnchorPlaces<'_>,
   ) {
     self.playing.retain(|effect| {
       let is_finished: bool = systems.finished.contains(&effect.emitter);
@@ -69,7 +71,7 @@ impl SocketEffects {
     });
 
     for effect in &self.playing {
-      if let Some(place) = effect.following.as_ref().and_then(|socket| places.find(socket)) {
+      if let Some(place) = effect.following.as_ref().and_then(|socket| places.find_socket(socket)) {
         updates.push(RenderSceneUpdate::MoveEmitter {
           handle: effect.emitter,
           transform: EngineSpace::mirror_transform(place.transform),
@@ -93,13 +95,13 @@ impl SocketEffects {
     }
   }
 
-  /// Plays `effect` at its own emitter at its socket; nothing plays without a library or when it lacks the effect.
+  /// Plays `effect` at its own emitter at its anchor; nothing plays without a library or when it lacks the effect.
   fn start(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
-    systems: &mut SocketSystems<'_>,
+    systems: &mut HostEffectSystems<'_>,
     effect: &WorldHostEffect,
-    places: &mut SocketPlaces<'_>,
+    places: &mut AnchorPlaces<'_>,
   ) {
     let Some(library) = systems.library else {
       return;
@@ -108,7 +110,7 @@ impl SocketEffects {
     if library.get_effect(&effect.particles).is_none() && library.get_group(&effect.particles).is_none() {
       if self.unknown.insert(Arc::clone(&effect.particles)) {
         log::warn!(
-          "A socket effect plays '{}', which no effect or group is",
+          "A host's effect plays '{}', which no effect or group is",
           effect.particles
         );
       }
@@ -116,11 +118,11 @@ impl SocketEffects {
       return;
     }
 
-    let Some(SocketPlace {
+    let Some(AnchorPlace {
       transform,
       is_first_person,
       ..
-    }) = places.find(&effect.socket)
+    }) = places.find(&effect.anchor)
     else {
       return;
     };
@@ -138,24 +140,27 @@ impl SocketEffects {
       effect: PlacedEffect::Idle,
       name: effect.particles.to_string(),
     });
-    self.playing.push(SocketEffect {
+    self.playing.push(PlayingHostEffect {
       emitter,
-      following: effect.is_following.then(|| effect.socket.clone()),
+      following: match &effect.anchor {
+        WorldHostAnchor::Socket(socket) if effect.is_following => Some(socket.clone()),
+        WorldHostAnchor::Socket(_) | WorldHostAnchor::Position(_) => None,
+      },
     });
   }
 
-  /// Places each of `lights` where its socket is shown, and removes the earlier lights that are not among them.
+  /// Places each of `lights` where its anchor is shown, and removes the earlier lights that are not among them.
   fn stand(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     handles: &mut ProxyAllocator<RenderPlacedLight>,
-    lights: &[WorldHostSocketLight],
-    places: &mut SocketPlaces<'_>,
+    lights: &[WorldHostLight],
+    places: &mut AnchorPlaces<'_>,
   ) {
     self.standing.clear();
 
     for light in lights {
-      let Some(SocketPlace { shown, .. }) = places.find(&light.socket) else {
+      let Some(AnchorPlace { shown, .. }) = places.find(&light.anchor) else {
         continue;
       };
       let handle: ProxyHandle<RenderPlacedLight> = match self.lights.remove(&light.key) {
@@ -178,8 +183,8 @@ impl SocketEffects {
     std::mem::swap(&mut self.lights, &mut self.standing);
   }
 
-  /// Creates the scene light of a host's light at `position`: a point light without shadow or animation.
-  fn describe(light: &WorldHostSocketLight, position: Vec3) -> LightDescription {
+  /// Creates the scene light of a host's light at `position`: a point light without animation.
+  fn describe(light: &WorldHostLight, position: Vec3) -> LightDescription {
     LightDescription {
       kind: LightKind::Point,
       position: Vector3d::from(position),
@@ -193,8 +198,8 @@ impl SocketEffects {
       projector: None,
       animator: None,
       animator_scale: 0.0,
-      is_shadowed: false,
-      source: LightSource::Shot,
+      is_shadowed: light.is_shadowed,
+      source: light.source.clone(),
       volumetric: None,
     }
   }

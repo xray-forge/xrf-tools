@@ -204,11 +204,12 @@ impl GameSimulation {
         }
         GameEvent::Use(used) => log::debug!("Use at tick {}: {used:?}", told.tick),
         GameEvent::Alife(event) => self.histories.alife.keep(told.tick, *event),
-        // Steps are heard through sound cues; sounds and shots are only shown.
+        // Steps are heard through sound cues; explosions, sounds and shots are only shown.
         GameEvent::Movement(MoverEvent {
           event: MovementEvent::Step(_),
           ..
         })
+        | GameEvent::Explosion(_)
         | GameEvent::Sound(_)
         | GameEvent::Shot(_) => {}
       }

@@ -24,7 +24,7 @@ use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::attachment_bone::AttachmentBone;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::animation::skinned_object::SkinnedObject;
-use crate::level::effects::hosted_sockets::HostedSockets;
+use crate::level::effects::hosted_effects::HostedEffects;
 use crate::level::grass::hosted_grass::HostedGrass;
 use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;
 use crate::level::streaming::objects::lighting::lighting_blend::LightingBlend;
@@ -381,14 +381,14 @@ impl LevelObjects {
     }
   }
 
-  /// Returns the provider's socket effects and lights this frame; empty for the level's spawn.
-  pub(crate) fn list_sockets(&self) -> HostedSockets<'_> {
+  /// Returns the provider's effects and lights this frame; empty for the level's spawn.
+  pub(crate) fn list_effects(&self) -> HostedEffects<'_> {
     match &self.origin {
-      ObjectOrigin::Host { frame, .. } => HostedSockets {
+      ObjectOrigin::Host { frame, .. } => HostedEffects {
         effects: &frame.effects,
-        lights: &frame.socket_lights,
+        lights: &frame.lights,
       },
-      ObjectOrigin::Unread | ObjectOrigin::Spawn(_) => HostedSockets::default(),
+      ObjectOrigin::Unread | ObjectOrigin::Spawn(_) => HostedEffects::default(),
     }
   }
 

@@ -19,6 +19,7 @@ use xrf_world::{
 };
 
 use crate::visual::game_creature_cycles::GameCreatureCycles;
+use crate::visual::game_explosions::GameExplosions;
 use crate::visual::game_fallen_poses::GameFallenPoses;
 use crate::visual::game_item_look::GameItemLook;
 use crate::visual::game_object_visual::GameObjectVisual;
@@ -27,10 +28,10 @@ use crate::visual::game_player_hud::GamePlayerHud;
 
 /// Provides the online A-Life objects of one level to the world from the loop's frames.
 ///
-/// It draws every object that is not held and has a visual (`GameObjectVisuals`), except the player, and a player HUD's
-/// hands, weapon and shot effects. It lists the light of every object that is not held, with a visual or without.
-/// Movable objects are interpolated between the two latest ticks. Walking creatures play the loop's cycle, and fallen
-/// ones are posed by their bones.
+/// It draws every object that is not held and has a visual (`GameObjectVisuals`), except the player, a player HUD's
+/// hands, weapon and shot effects, and the explosions. It lists the light of every object that is not held, with a
+/// visual or without. Movable objects are interpolated between the two latest ticks. Walking creatures play the loop's
+/// cycle, and fallen ones are posed by their bones.
 ///
 /// The world merges the objects again only when the revision changes (`get_revision`). Frames of another level are not
 /// answered, so a released scene keeps its objects.
@@ -40,6 +41,8 @@ pub(crate) struct GameObjectProvider {
   cycles: GameCreatureCycles,
   /// First-person hands and weapon; `None` draws none.
   player_hud: Option<Arc<GamePlayerHud>>,
+  /// Explosions that go off; `None` draws none.
+  explosions: Option<Arc<GameExplosions>>,
   /// Tick of the last computed revision, `u64::MAX` before any, and the revision itself.
   ///
   /// Only the render thread reads the snapshots, so the two are always written together.
@@ -67,6 +70,7 @@ impl GameObjectProvider {
       object_visuals,
       cycles: GameCreatureCycles::new(),
       player_hud: None,
+      explosions: None,
       seen_tick: AtomicU64::new(u64::MAX),
       seen_revision: AtomicU64::new(0),
       drawn: Mutex::new(None),
@@ -96,6 +100,14 @@ impl GameObjectProvider {
   pub(crate) fn with_player_hud(self, player_hud: Arc<GamePlayerHud>) -> Self {
     Self {
       player_hud: Some(player_hud),
+      ..self
+    }
+  }
+
+  /// Adds the particles and lights of `explosions`.
+  pub(crate) fn with_explosions(self, explosions: Arc<GameExplosions>) -> Self {
+    Self {
+      explosions: Some(explosions),
       ..self
     }
   }
@@ -397,8 +409,13 @@ impl WorldObjectProvider for GameObjectProvider {
 
     if let Some(hud) = &self.player_hud {
       hud.take_effects(&mut frame.effects);
-      hud.append_lights(&read.latest.state, read.drawn_time, &mut frame.socket_lights);
+      hud.append_lights(&read.latest.state, read.drawn_time, &mut frame.lights);
       hud.take_grass_shots(&read.latest.state, &mut frame.grass_shots);
+    }
+
+    if let Some(explosions) = &self.explosions {
+      explosions.take_effects(&mut frame.effects);
+      explosions.append_lights(read.drawn_time, &mut frame.lights);
     }
 
     answer

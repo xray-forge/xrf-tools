@@ -1,4 +1,5 @@
-//! Places of emitters and lights at a hosted object's sockets, in the world and before the eye.
+//! Places of a host's emitters and lights: at its objects' sockets, in the world and before the eye, and at a fixed
+//! place.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -10,18 +11,20 @@ use xrf_renderer_contract::{
   CameraFrame, EngineSpace, RenderEmitter, RenderModelSkeleton, RenderObject, RenderPlacedLight, RenderSceneUpdate,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_visual::LightSource;
 
+use crate::host::object::world_host_anchor::WorldHostAnchor;
 use crate::host::object::world_host_effect::WorldHostEffect;
+use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_socket::WorldHostSocket;
-use crate::host::object::world_host_socket_light::WorldHostSocketLight;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::skinned_object::SkinnedObject;
-use crate::level::effects::hosted_sockets::HostedSockets;
-use crate::level::effects::socket_effects::SocketEffects;
-use crate::level::effects::socket_places::SocketPlaces;
-use crate::level::effects::socket_systems::SocketSystems;
+use crate::level::effects::anchor_places::AnchorPlaces;
+use crate::level::effects::host_effect_player::HostEffectPlayer;
+use crate::level::effects::host_effect_systems::HostEffectSystems;
+use crate::level::effects::hosted_effects::HostedEffects;
 use crate::tests::fixtures::TestLevelSource;
 use crate::tests::level::effects::ambient_effects::library;
 use crate::tests::level::level_objects::{Streamed, first_person, movable};
@@ -49,8 +52,8 @@ struct SocketScene {
   library: ParticleLibrary,
   emitters: ProxyAllocator<RenderEmitter>,
   light_handles: ProxyAllocator<RenderPlacedLight>,
-  effects: SocketEffects,
-  socket: WorldHostSocket,
+  effects: HostEffectPlayer,
+  anchor: WorldHostAnchor,
 }
 
 impl SocketScene {
@@ -92,38 +95,40 @@ impl SocketScene {
       library: library(&[FLAME]),
       emitters: ProxyAllocator::new(),
       light_handles: ProxyAllocator::new(),
-      effects: SocketEffects::new(),
-      socket,
+      effects: HostEffectPlayer::new(),
+      anchor: WorldHostAnchor::Socket(socket),
     }
   }
 
   fn advance(&mut self, camera: CameraFrame, is_starting: bool) -> SocketPosts {
     let mut updates: Vec<RenderSceneUpdate> = Vec::new();
     let flame: WorldHostEffect = WorldHostEffect {
-      socket: self.socket.clone(),
+      anchor: self.anchor.clone(),
       particles: Arc::from(FLAME),
       is_following: true,
     };
-    let light: WorldHostSocketLight = WorldHostSocketLight {
+    let light: WorldHostLight = WorldHostLight {
       key: 1,
-      socket: self.socket.clone(),
+      anchor: self.anchor.clone(),
+      source: LightSource::Shot,
       color: Vec3::ONE,
       range: 5.0,
+      is_shadowed: false,
     };
 
     self.effects.advance(
       &mut updates,
-      SocketSystems {
+      HostEffectSystems {
         emitters: &mut self.emitters,
         light_handles: &mut self.light_handles,
         finished: &[],
         library: Some(&self.library),
       },
-      HostedSockets {
+      HostedEffects {
         effects: if is_starting { std::slice::from_ref(&flame) } else { &[] },
         lights: std::slice::from_ref(&light),
       },
-      &mut SocketPlaces {
+      &mut AnchorPlaces {
         objects: &self.streamed.objects,
         animation: &mut self.streamed.animation,
         source: &self.source,
@@ -211,4 +216,21 @@ fn stands_a_world_socket_s_effect_and_light_at_one_place_whatever_the_lens() {
     );
     assert!(light.abs_diff_eq(OBJECT + OFFSET, 1e-5), "{lens:?}: {light}");
   }
+}
+
+#[test]
+fn stands_an_effect_and_light_at_a_fixed_place_without_any_object() {
+  let mut scene: SocketScene = SocketScene::start(movable(1, &Arc::from(VISUAL), 0.0));
+  let place: Vec3 = Vec3::new(4.0, 1.0, 7.0);
+
+  scene.anchor = WorldHostAnchor::Position(place);
+
+  let posts: SocketPosts = scene.advance(stand(Vec3::ZERO, Some(60.0)), true);
+
+  assert_eq!(posts.added, Some((Mat4::from_translation(place), false)));
+  assert_eq!(posts.light, Some(place));
+
+  let posts: SocketPosts = scene.advance(stand(Vec3::X, Some(60.0)), false);
+
+  assert!(posts.moved.is_none(), "it follows nothing: {posts:?}");
 }

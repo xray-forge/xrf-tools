@@ -18,25 +18,25 @@ use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::ambient::ambient_systems::AmbientSystems;
 use crate::level::ambient::level_ambient_effects::LevelAmbientEffects;
+use crate::level::effects::anchor_places::AnchorPlaces;
 use crate::level::effects::camera_hemi::CameraHemi;
 use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::campfire_state::CampfireState;
 use crate::level::effects::effect_clocks::EffectClocks;
 use crate::level::effects::effects_frame::EffectsFrame;
-use crate::level::effects::hosted_sockets::HostedSockets;
+use crate::level::effects::host_effect_player::HostEffectPlayer;
+use crate::level::effects::host_effect_systems::HostEffectSystems;
+use crate::level::effects::hosted_effects::HostedEffects;
 use crate::level::effects::level_campfires::LevelCampfires;
 use crate::level::effects::level_object_motions::LevelObjectMotions;
 use crate::level::effects::placed_emitter::PlacedEmitter;
 use crate::level::effects::placed_world::PlacedWorld;
-use crate::level::effects::socket_effects::SocketEffects;
-use crate::level::effects::socket_places::SocketPlaces;
-use crate::level::effects::socket_systems::SocketSystems;
 use crate::level::effects::zone_fast_modes::ZoneFastModes;
 use crate::level::level_update_context::LevelUpdateContext;
 use crate::level::loading::loader_once::LoaderOnce;
 use crate::sound::schedule::zone_states::ZoneStates;
 
-/// Effects of a level: placed particles, the weather's ambient effects and wind, a host's socket effects, campfires,
+/// Effects of a level: placed particles, the weather's ambient effects and wind, a host's effects, campfires,
 /// zone fast modes, and the object motions of moving zones.
 ///
 /// Its updates tell the scene what plays where; the scene simulates and draws it, and reports which effects finished.
@@ -49,8 +49,8 @@ pub(crate) struct LevelEffects {
   /// Emitters with finished effects, not yet reported to the ambient effects.
   finished: Vec<ProxyHandle<RenderEmitter>>,
   ambient: LevelAmbientEffects,
-  /// Effects and lights a host plays at its objects' sockets.
-  sockets: SocketEffects,
+  /// Effects and lights a host plays.
+  hosted: HostEffectPlayer,
   campfires: LevelCampfires,
   zones: ZoneFastModes,
   motions: LevelObjectMotions,
@@ -75,7 +75,7 @@ impl LevelEffects {
       emitters: ProxyAllocator::new(),
       finished: Vec::new(),
       ambient: LevelAmbientEffects::default(),
-      sockets: SocketEffects::new(),
+      hosted: HostEffectPlayer::new(),
       campfires: LevelCampfires::new(),
       zones: ZoneFastModes::start(source, workers),
       motions: LevelObjectMotions::new(source, workers),
@@ -110,8 +110,8 @@ impl LevelEffects {
 
   /// Reads the particles again from `source`.
   ///
-  /// Every placement, the ambient effect and the socket effects leave the scene, and the new placements start afresh.
-  /// The wind, campfires, object motions and socket lights continue.
+  /// Every placement, the ambient effect and a host's effects leave the scene, and the new placements start afresh.
+  /// The wind, campfires, object motions and a host's lights continue.
   pub(crate) fn reload(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -119,7 +119,7 @@ impl LevelEffects {
     workers: &LoadWorkers,
   ) {
     self.ambient.release(updates, &mut self.emitters);
-    self.sockets.release(updates, &mut self.emitters);
+    self.hosted.release(updates, &mut self.emitters);
 
     for emitter in self.systems.take().into_iter().flat_map(|systems| systems.placed) {
       self.emitters.free(emitter.handle);
@@ -176,16 +176,16 @@ impl LevelEffects {
     options.show.is_particled && options.mode.is_lit
   }
 
-  /// Plays a host's socket effects and lights this frame, at the places `places` finds.
+  /// Plays a host's effects and lights this frame, at the places `places` finds.
   ///
   /// Effects start only when particles are read and drawn under `options`. Call it before `advance`, which hands the
   /// finished effects to the ambient effects.
-  pub(crate) fn play_sockets(
+  pub(crate) fn play_hosted(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     options: &RenderViewOptions,
-    hosted: HostedSockets<'_>,
-    places: &mut SocketPlaces<'_>,
+    hosted: HostedEffects<'_>,
+    places: &mut AnchorPlaces<'_>,
     light_handles: &mut ProxyAllocator<RenderPlacedLight>,
   ) {
     let library: Option<&ParticleLibrary> = self
@@ -194,9 +194,9 @@ impl LevelEffects {
       .filter(|_| Self::is_playing(options))
       .map(|systems| &*systems.library);
 
-    self.sockets.advance(
+    self.hosted.advance(
       updates,
-      SocketSystems {
+      HostEffectSystems {
         emitters: &mut self.emitters,
         light_handles,
         finished: &self.finished,

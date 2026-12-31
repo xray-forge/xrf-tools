@@ -1,6 +1,6 @@
 use xrf_world::WorldHostEffect;
 
-use crate::visual::game_shot_light::GameShotLight;
+use crate::visual::game_fading_light::GameFadingLight;
 
 /// Effects of the player's shots at the muzzle, kept by presentation until the world takes them.
 ///
@@ -8,7 +8,7 @@ use crate::visual::game_shot_light::GameShotLight;
 /// flashes.
 #[derive(Debug)]
 pub(crate) struct GameMuzzle {
-  pub(crate) light: Option<GameShotLight>,
+  pub(crate) light: Option<GameFadingLight>,
   pub(crate) started: Vec<WorldHostEffect>,
   /// Key of the fired weapon, once per shot.
   pub(crate) grass_shots: Vec<u64>,
