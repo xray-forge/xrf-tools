@@ -1601,7 +1601,7 @@
             {
               "id": "path",
               "display": "<path>",
-              "help": "Path to the model (.ogf) to draw",
+              "help": "Path to the model (.glb, .gltf or .ogf) to draw",
               "isPositional": true,
               "isRequired": true,
               "defaultValue": null,

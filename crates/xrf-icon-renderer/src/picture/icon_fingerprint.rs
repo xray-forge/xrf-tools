@@ -1,10 +1,13 @@
 use bytemuck::cast_slice;
 use serde::Serialize;
+use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_hash::ContentKey;
 use xrf_item::ItemCells;
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
+use xrf_model_gltf_import::ModelImageReference;
 use xrf_renderer_host::TextureResolver;
+use xrf_vfs::XraySearch;
 use xrf_visual::VisualMesh;
 
 use crate::scene::{IconModel, SceneModel};
@@ -46,6 +49,20 @@ impl IconFingerprint {
       parts.push(ContentKey::of(
         &textures.read(model.get_vfs(), reference)?.unwrap_or_default(),
       ));
+    }
+
+    // Parts of a model often share a picture that it brings.
+    let images: BTreeSet<&str> = scene
+      .package
+      .description
+      .submeshes
+      .iter()
+      .filter_map(|submesh| submesh.texture_name.as_deref())
+      .collect();
+    let search: XraySearch = model.get_vfs().search(&scene.roots)?;
+
+    for image in images.into_iter().filter_map(ModelImageReference::parse) {
+      parts.push(ContentKey::of(&image.read_bytes(&search)?));
     }
 
     Ok(ContentKey::of(&parts.concat()))

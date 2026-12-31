@@ -12,6 +12,10 @@ The `icon` commands of `xrf-cli`, which draw inventory icons from item models. A
 read rendered icons from `textures\ui\item_icons` of a tree. `render-sheet` writes the sheet every X-Ray engine reads.
 `--force` replaces existing output; `--strict` writes nothing when an item cannot be drawn, instead of skipping it.
 
+`render` takes a `.glb`, a `.gltf` or an `.ogf`, and draws that file alone: a glTF file has its own materials, not those
+that a definition puts in their place. Textures of either are looked up in the game data that holds the
+model, then in `--gamedata`, then in the installation around it.
+
 An icon's settings come from three sources, each overriding the next:
 
 1. The given flags.

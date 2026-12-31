@@ -1,9 +1,7 @@
-use std::sync::Arc;
-
-use xray_ogf::OgfHeaderChunk;
 use xrf_math::{Aabb, Vector3d};
-use xrf_vfs::{XrayLogicalPath, XraySearch};
+use xrf_vfs::{XrayAssetType, XrayLogicalPath};
 
+use crate::scene::ModelFiles;
 use crate::settings::{ModelAxis, ModelRest};
 
 /// Size of a model along each axis, from which an icon's view takes its resting position and long axis.
@@ -39,18 +37,16 @@ impl ModelShape {
     }
   }
 
-  /// Reads the shape of the model at `path` from the bounds in its header.
+  /// Reads the shape of the model that the game draws for the visual at `path`, from the bounds in the header of an
+  /// `.ogf` or around the vertices of a glTF model.
   ///
-  /// Returns a zero size when there is no header to read, because drawing the model reports the error.
-  pub fn find(path: &XrayLogicalPath, search: &XraySearch) -> Self {
-    let header: Option<Arc<OgfHeaderChunk>> = search
-      .find(path.as_str())
-      .ok()
-      .flatten()
-      .and_then(|asset| search.read_parsed(&asset, OgfHeaderChunk::read_from_bytes).ok());
-
-    header
-      .map(|header| Self::of_bounds(&header.bounding_box))
+  /// Returns a zero size when they do not read, because drawing the model reports the error.
+  pub fn find(path: &XrayLogicalPath, files: &ModelFiles) -> Self {
+    XrayAssetType::Ogf
+      .get_rules()
+      .and_then(|rules| rules.to_reference(path))
+      .and_then(|name| files.get_visuals().read_bind_pose_bounds(&name).ok())
+      .map(|bounds| Self::of_bounds(&bounds))
       .unwrap_or_default()
   }
 

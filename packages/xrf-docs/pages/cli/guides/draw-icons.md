@@ -10,6 +10,8 @@ xrf-cli icon render ./gamedata/meshes/dynamics/weapons/wpn_ak74/wpn_ak74.ogf `
   --columns 5 --rows 2 --dest ./wpn_ak74.png
 ```
 
+The model is an `.ogf` or a glTF file, `.glb` or `.gltf`.
+
 `--columns` and `--rows` are the size of the icon in cells of the inventory. The background is transparent. An ending of
 `.dds` writes a texture for the game instead of a picture.
 
@@ -24,7 +26,8 @@ If a file exists, the commands on this page stop. `--force` replaces it.
 | Change the number of pixels       | [`--density`](/cli/icon/render#density), 200 for each cell by default                           |
 | Change one setting of the light   | [`--set`](/cli/icon/render#set), with a [name from below](#settings), such as `rim_intensity=5` |
 
-[`xray-ogf info`](/cli/guides/repair-models#see-what-a-model-uses) lists the bones of a model.
+[`xray-ogf info`](/cli/guides/repair-models#see-what-a-model-uses) lists the bones of an `.ogf`, and
+[`model info`](/cli/model/info) those of a glTF file.
 
 ## Draw the items of a game
 

@@ -170,6 +170,10 @@ impl WorldLevelSource for ModelScene {
   }
 
   fn read_animations(&self, _: &str) -> XrfResult<Arc<AnimatedSkeleton>> {
+    if let Some(skeleton) = &self.model.skeleton {
+      return Ok(Arc::clone(skeleton));
+    }
+
     let Some(motions) = self.model.motions.as_ref() else {
       return Err(XrfError::not_found("The model carries no bind pose to animate"));
     };

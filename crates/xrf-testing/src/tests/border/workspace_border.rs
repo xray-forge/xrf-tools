@@ -87,7 +87,7 @@ impl CrateBorder {
       },
       BorderException {
         name: "xrf-icon-renderer",
-        uses: &["xray-chunk", "xray-ogf"],
+        uses: &["xray-ogf"],
       },
       BorderException {
         name: "xrf-level-presentation",

@@ -112,6 +112,18 @@ impl VisualMotions {
     ))
   }
 
+  /// Creates the skeleton without motions, which stays in its bind pose.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the bind records do not match the bones.
+  pub fn create_bind_skeleton(&self) -> XrfResult<AnimatedSkeleton> {
+    Ok(AnimatedSkeleton::new(
+      XraySkeletonImport::read(&self.bones, &self.binds)?,
+      Vec::new(),
+    ))
+  }
+
   /// Returns every playable motion name once, embedded ones first; unreadable files are left out.
   pub fn list_names(&self, search: &XraySearch, dependencies: &VisualDependencies) -> Vec<String> {
     let mut names: Vec<String> = self

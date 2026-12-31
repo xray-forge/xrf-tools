@@ -5,7 +5,7 @@ use xrf_model_definition::ModelName;
 use xrf_vfs::XrayRootProbe;
 
 /// Root of the game data tree that a file of a model is in.
-pub(crate) struct ModelTreeRoot;
+pub struct ModelTreeRoot;
 
 impl ModelTreeRoot {
   /// Directory of every definition.
@@ -16,7 +16,7 @@ impl ModelTreeRoot {
   const TEXTURES: &'static str = "textures";
 
   /// Finds the root for `file`, a glTF file or an `.ltx`.
-  pub(crate) fn find(file: &Path) -> Option<PathBuf> {
+  pub fn find(file: &Path) -> Option<PathBuf> {
     Self::find_shown(file)
       .or_else(|| Self::find_likely(file))
       .or_else(|| XrayRootProbe::implied_root(file))
@@ -24,7 +24,7 @@ impl ModelTreeRoot {
 
   /// Finds the nearest root that directories show: the file is below its definitions, or below its models or levels
   /// when textures or definitions are beside them.
-  pub(crate) fn find_shown(file: &Path) -> Option<PathBuf> {
+  pub fn find_shown(file: &Path) -> Option<PathBuf> {
     Self::find_by(file, |root, directory| {
       Self::is_named(directory, Self::DEFINITIONS)
         || [ModelName::DIRECTORY, Self::LEVELS]

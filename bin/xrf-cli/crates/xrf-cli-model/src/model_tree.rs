@@ -5,10 +5,10 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::format_path;
 use xrf_gltf::GltfFormat;
+use xrf_model_gltf_import::ModelTreeRoot;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::model_file::ModelFile;
-use crate::model_tree_root::ModelTreeRoot;
 
 /// glTF files that a command was given, with the root of their game data tree.
 pub(crate) struct ModelTree {

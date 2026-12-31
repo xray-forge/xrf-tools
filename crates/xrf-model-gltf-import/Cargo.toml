@@ -27,7 +27,9 @@ fixtures = []
 [dev-dependencies]
 xrf-bench = { workspace = true }
 xrf-definition = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-model-gltf-import = { workspace = true, features = ["fixtures"] }
+xrf-testing = { workspace = true }
 
 # Reading the keys of one clip of 30 seconds.
 [[bench]]

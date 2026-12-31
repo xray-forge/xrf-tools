@@ -43,6 +43,14 @@ The first icon waits for the pipelines to compile: seconds on a machine with a w
 without. A renderer captures one picture at a time, so hosts drawing icons from several places share one lock through
 `IconRenderer::with_turn`.
 
+## Which model an item is drawn from
+
+An item names its model as X-Ray does, and `SceneModel::read` takes the one that the game draws for that name
+(`SpawnVisualReader` of [xrf-level-source](../xrf-level-source/README.md)): our glTF model, with the materials that its
+definition replaces and the pictures that it brings, or X-Ray's `.ogf`. Its clips are not read. A model that is refused
+is an error here, where a level draws a box for it. `SceneModel::read_gltf` reads one glTF file, whatever a definition
+tells of it.
+
 ## How configs draw an item
 
 An item starts from its category's view and look in code (`IconRenderConfig::of_item`):

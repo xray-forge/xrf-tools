@@ -21,7 +21,7 @@ use xrf_vfs::{
 use xrf_visual::{AnimatedSkeleton, AnimationClip, VisualSubmesh};
 
 use crate::fixtures::mount_search;
-use crate::visuals::{SpawnVisual, SpawnVisualReader, SpawnVisuals};
+use crate::visuals::{BindPoseVisual, SpawnVisual, SpawnVisualReader, SpawnVisuals};
 
 const NAME: &str = "dynamics\\box\\plank";
 const VARIANT: &str = "dynamics\\box\\mossy_plank";
@@ -280,6 +280,55 @@ fn refuses_a_model_for_a_clip_that_only_one_with_bones_plays() -> XrfResult {
 
   assert!(reader.get(NAME)?.refusal.is_some());
   assert!(reader.read_skeleton(NAME).is_err());
+
+  Ok(())
+}
+
+#[test]
+fn reads_a_picture_of_a_model_whatever_is_wrong_with_its_clips() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_bind_pose");
+  let model: GltfRiggedFixture = GltfRiggedFixture {
+    // A clip needs a name, so the model is refused as a visual.
+    clips: vec![GltfClipFixture {
+      name: None,
+      tracks: vec![GltfTrackFixture::default()],
+    }],
+    ..GltfRiggedFixture::default()
+  };
+
+  write_content(&tree, model.write(GltfFormat::Binary, "plank")?, GltfFormat::Binary)?;
+  write_definitions(&tree, "planks.ltx")?;
+
+  let get_texture = |visual: &BindPoseVisual| visual.package.description.submeshes[0].texture_name.clone();
+  let visual: BindPoseVisual = open(&tree).read_bind_pose(VARIANT)?;
+  let skeleton: &AnimatedSkeleton = visual.skeleton.as_deref().expect("bones");
+
+  assert_eq!(skeleton.count_bones(), 2);
+  assert!(skeleton.list_motions().is_empty());
+  assert_eq!(get_texture(&visual).as_deref(), Some("wood\\moss"));
+  // The box that stands for a refused visual has other bounds.
+  assert_ne!(open(&tree).read_bind_pose_bounds(NAME)?, open(&tree).read_bounds(NAME)?);
+
+  // The file alone has the material that it names.
+  let path: XrayLogicalPath = XrayLogicalPath::new("models\\dynamics\\box\\plank.glb")?;
+
+  assert_eq!(
+    get_texture(&open(&tree).read_gltf_bind_pose(&path)?).as_deref(),
+    Some("wood\\wood_planks")
+  );
+
+  write(
+    &tree,
+    GltfPartFixture {
+      mode: Mode::Lines,
+      ..GltfPartFixture::default()
+    },
+    GltfFormat::Binary,
+  )?;
+
+  assert!(open(&tree).read_bind_pose(NAME).is_err());
+  assert!(open(&tree).read_bind_pose_bounds(NAME).is_err());
+  assert!(open(&tree).read_gltf_bind_pose(&path).is_err());
 
   Ok(())
 }

@@ -11,7 +11,6 @@ log = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 specta = { workspace = true, optional = true }
-xray-chunk = { workspace = true }
 xray-ogf = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
@@ -22,11 +21,13 @@ xrf-hash = { workspace = true }
 xrf-image = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-item = { workspace = true }
+xrf-level-source = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-material = { workspace = true }
 xrf-material-xray-import = { workspace = true }
 xrf-math = { workspace = true }
+xrf-model-gltf-import = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
@@ -41,6 +42,8 @@ xrf-world = { workspace = true }
 
 [dev-dependencies]
 xrf-fs = { workspace = true }
+xrf-gltf = { workspace = true }
+xrf-model-gltf-import = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]

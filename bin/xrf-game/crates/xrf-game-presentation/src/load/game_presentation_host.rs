@@ -4,6 +4,7 @@ use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_game_server::{GameConfigs, GameFileSystem};
 use xrf_game_state::GameDefinitions;
+use xrf_icon_renderer::ModelFiles;
 use xrf_level_presentation::LevelAudio;
 use xrf_renderer::EmbeddedShaders;
 use xrf_renderer_host::ShaderOverrides;
@@ -34,9 +35,8 @@ impl GamePresentationHost {
     });
     let catalog: GameItemCatalog = {
       xrf_profiler::scope!("load item catalog");
-      tree
-        .search()
-        .map(|search| GameItemCatalog::read(configs, definitions, &search))
+      ModelFiles::open(Arc::clone(tree.get_host()), tree.get_roots().clone())
+        .map(|files| GameItemCatalog::read(configs, definitions, &files))
         .unwrap_or_else(|error| {
           log::warn!("The tree's items cannot be listed, so screens show none: {error}");
           GameItemCatalog::default()

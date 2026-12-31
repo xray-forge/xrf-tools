@@ -1,3 +1,4 @@
+mod authored_models;
 mod fixtures;
 mod icon_fingerprint;
 mod icon_picture;

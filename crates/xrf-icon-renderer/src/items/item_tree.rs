@@ -61,6 +61,6 @@ impl ItemTree {
 
   /// Finds the shape of the model at `path`, which decides the view of an outfit, a helmet or a long model.
   pub fn find_shape(&self, path: &XrayLogicalPath) -> ModelShape {
-    ModelShape::find(path, self.files.get_search())
+    ModelShape::find(path, &self.files)
   }
 }

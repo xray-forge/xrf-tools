@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
+use xrf_level_source::{SpawnVisualReader, SpawnVisuals};
+use xrf_material::XrayTextureScope;
 use xrf_vfs::{XrayInputRecord, XrayRoots, XraySearch, XrayVfsHost};
 
 /// File tree that models are read from, as it was when opened.
@@ -9,6 +11,8 @@ pub struct ModelFiles {
   vfs: Arc<XrayVfsHost>,
   roots: XrayRoots,
   search: XraySearch,
+  /// Reader that finds a visual as the game does, over `search`.
+  visuals: Arc<SpawnVisualReader>,
 }
 
 impl ModelFiles {
@@ -18,8 +22,11 @@ impl ModelFiles {
   ///
   /// Returns an error when the roots cannot be opened.
   pub fn open(vfs: Arc<XrayVfsHost>, roots: XrayRoots) -> XrfResult<Self> {
+    let search: XraySearch = vfs.search(&roots)?;
+
     Ok(Self {
-      search: vfs.search(&roots)?,
+      visuals: Self::create_reader(&search),
+      search,
       roots,
       vfs,
     })
@@ -29,6 +36,7 @@ impl ModelFiles {
   /// has changed.
   pub fn with_recording(mut self, record: &XrayInputRecord) -> Self {
     self.search = self.search.with_recording(record);
+    self.visuals = Self::create_reader(&self.search);
 
     self
   }
@@ -43,5 +51,17 @@ impl ModelFiles {
 
   pub fn get_search(&self) -> &XraySearch {
     &self.search
+  }
+
+  pub(crate) fn get_visuals(&self) -> &SpawnVisualReader {
+    &self.visuals
+  }
+
+  fn create_reader(search: &XraySearch) -> Arc<SpawnVisualReader> {
+    Arc::new(SpawnVisualReader::new(
+      Arc::new(SpawnVisuals::new()),
+      search.clone(),
+      XrayTextureScope::shared(),
+    ))
   }
 }

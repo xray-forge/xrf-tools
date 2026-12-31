@@ -56,6 +56,8 @@ model brings itself, inside the file or beside it. `ModelImageReference` names i
   game data's texture, which the material's name tells.
 - A picture that is written as text in the document is not read.
 
+`ModelTreeRoot::find` finds the root of the game data that a file on disk is in, from the directories around it.
+
 A file is refused whole, with the node or the clip that is at fault:
 
 - a part that is no list of triangles, or lacks normals or texture coordinates;

@@ -1,11 +1,15 @@
+use std::sync::Arc;
+
 use xray_ogf::OgfFile;
 use xrf_error::{XrfError, XrfResult};
+use xrf_level_source::BindPoseVisual;
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_material_xray_import::XraySurfaceResolver;
 use xrf_math::Sphere;
-use xrf_vfs::{XrayLogicalPath, XrayRoots, XraySearch};
+use xrf_vfs::{XrayAssetType, XrayLogicalPath, XrayRoots, XraySearch};
 use xrf_visual::{
-  VisualBone, VisualDependencies, VisualExtent, VisualMotions, VisualPackage, VisualPacker, VisualRestPose,
+  AnimatedSkeleton, VisualBone, VisualDependencies, VisualExtent, VisualMotions, VisualPackage, VisualPacker,
+  VisualRestPose,
 };
 
 use crate::scene::ModelFiles;
@@ -18,25 +22,62 @@ pub struct SceneModel {
   pub roots: XrayRoots,
   pub package: VisualPackage,
   pub surfaces: Vec<XraySurfaceDescriptor>,
-  /// Motions and skeleton, or `None` when the model has no bind pose.
+  /// Motions and skeleton, or `None` when the model has no bind pose or is read for a still picture.
   pub motions: Option<VisualMotions>,
+  /// Bones without motions of a model read for a still picture, by which some of it is hidden.
+  pub(crate) skeleton: Option<Arc<AnimatedSkeleton>>,
   pub dependencies: VisualDependencies,
 }
 
 impl SceneModel {
-  /// Reads the model at `path` from `files`.
+  /// Reads the model that the game draws for the visual at `path`, for a still picture of it. That is the `.ogf` there,
+  /// or the glTF model of the same name.
   ///
   /// # Errors
   ///
   /// Returns an error when the tree has no such model or it cannot be read.
   pub fn read(path: &XrayLogicalPath, files: &ModelFiles) -> XrfResult<Self> {
-    let search: &XraySearch = files.get_search();
-    let asset = search
-      .find(path.as_str())?
-      .ok_or_else(|| XrfError::not_found(format!("The tree holds no model '{path}'")))?;
-    let file = search.read_parsed(&asset, OgfFile::read_from_bytes)?;
+    let name: String = XrayAssetType::Ogf
+      .get_rules()
+      .and_then(|rules| rules.to_reference(path))
+      .ok_or_else(|| XrfError::invalid(format!("'{path}' is no place of a visual")))?;
 
-    Ok(Self::of_file(path.as_str(), &file, search, files.get_roots()))
+    Ok(Self::of_bind_pose(
+      path,
+      files.get_visuals().read_bind_pose(&name)?,
+      files,
+    ))
+  }
+
+  /// Reads the glTF file at `path` of the tree, for a still picture of it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the tree has no such file or it cannot be read.
+  pub fn read_gltf(path: &XrayLogicalPath, files: &ModelFiles) -> XrfResult<Self> {
+    Ok(Self::of_bind_pose(
+      path,
+      files.get_visuals().read_gltf_bind_pose(path)?,
+      files,
+    ))
+  }
+
+  fn of_bind_pose(path: &XrayLogicalPath, visual: BindPoseVisual, files: &ModelFiles) -> Self {
+    let BindPoseVisual {
+      package,
+      surfaces,
+      skeleton,
+    } = visual;
+
+    Self {
+      label: String::from(path.as_str()),
+      roots: files.get_roots().clone(),
+      dependencies: VisualDependencies::resolve(&package.description, files.get_search()),
+      package,
+      surfaces,
+      motions: None,
+      skeleton,
+    }
   }
 
   /// Creates the model of a parsed `file`, resolving its references through `search`, a search of `roots`.
@@ -66,6 +107,7 @@ impl SceneModel {
       dependencies: VisualDependencies::resolve(&package.description, search),
       package,
       motions,
+      skeleton: None,
     }
   }
 

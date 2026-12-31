@@ -15,11 +15,13 @@ xrf-cli-core = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-gltf = { workspace = true }
 xrf-icon-renderer = { workspace = true }
 xrf-image = { workspace = true }
 xrf-item = { workspace = true }
 xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
+xrf-model-gltf-import = { workspace = true }
 xrf-output = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
@@ -28,6 +30,10 @@ xrf-sprite = { workspace = true }
 xrf-streaming = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
+
+[dev-dependencies]
+xrf-model-gltf-import = { workspace = true, features = ["fixtures"] }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true

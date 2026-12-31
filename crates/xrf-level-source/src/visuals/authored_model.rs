@@ -28,6 +28,27 @@ impl AuthoredModel {
   ///
   /// Returns the first reason that the file is refused for.
   pub(crate) fn read(authored: &AuthoredFile, clips: &AuthoredClips<'_>) -> XrfResult<Self> {
+    Self::read_with(authored, clips, |file, skeleton| {
+      clips.animate(authored, file, skeleton)
+    })
+  }
+
+  /// Reads the model as [`Self::read`] does, without the clips it plays: a fault in one is not found.
+  ///
+  /// # Errors
+  ///
+  /// Returns the first reason that the file is refused for.
+  pub(crate) fn read_bind_pose(authored: &AuthoredFile, clips: &AuthoredClips<'_>) -> XrfResult<Self> {
+    Self::read_with(authored, clips, |_, skeleton| {
+      Ok(AnimatedSkeleton::new(skeleton, Vec::new()))
+    })
+  }
+
+  fn read_with(
+    authored: &AuthoredFile,
+    clips: &AuthoredClips<'_>,
+    animate: impl FnOnce(GltfFile, Skeleton) -> XrfResult<AnimatedSkeleton>,
+  ) -> XrfResult<Self> {
     let source: GltfModelSource<'_> = GltfModelSource::new(clips.search, &authored.path)?;
     let file: GltfFile = source.read()?;
     let model: GltfModelImport<'_> = GltfModelImport::new(&file)?
@@ -59,7 +80,7 @@ impl AuthoredModel {
       images,
       bounds,
       unused_materials,
-      skeleton: clips.animate(authored, file, skeleton)?,
+      skeleton: animate(file, skeleton)?,
     })
   }
 

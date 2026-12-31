@@ -6,7 +6,7 @@ use xrf_game_inventory::{ItemDefinition, ItemPicture, ItemPicturePlace};
 use xrf_game_objects::EntityName;
 use xrf_game_server::GameConfigs;
 use xrf_game_state::GameDefinitions;
-use xrf_icon_renderer::{IconRenderConfig, ModelShape};
+use xrf_icon_renderer::{IconRenderConfig, ModelFiles, ModelShape};
 use xrf_item::{Item, ItemCells, ItemIcon, ItemIconDeclaration, ItemIconRender, ItemIconSheet, ItemIconSource};
 use xrf_ltx::Ltx;
 use xrf_math::Rect;
@@ -44,7 +44,8 @@ impl GameItemCatalog {
   ///
   /// A string table that does not read is logged and leaves names untranslated. A sheet layout that does not read is
   /// logged and replaced by X-Ray's.
-  pub(crate) fn read(configs: &GameConfigs, definitions: &GameDefinitions, search: &XraySearch) -> Self {
+  pub(crate) fn read(configs: &GameConfigs, definitions: &GameDefinitions, files: &ModelFiles) -> Self {
+    let search: &XraySearch = files.get_search();
     let started: Instant = Instant::now();
     let system: &ConfigFile = configs.get_system();
     let language: String = Self::read_language(system);
@@ -61,7 +62,7 @@ impl GameItemCatalog {
       system.get_ltx(),
       &strings,
       &|path| search.find(path.as_str()).is_ok_and(|asset| asset.is_some()),
-      &|path| ModelShape::find(path, search),
+      &|path| ModelShape::find(path, files),
     );
 
     if let Err(error) = ItemIconRender::require_defaults(system.get_ltx()) {

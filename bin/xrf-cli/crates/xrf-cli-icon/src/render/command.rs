@@ -3,22 +3,21 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use xray_ogf::OgfFile;
 use xrf_cli_core::arguments::{InputArgument, XrayRootsArguments};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::XrfError;
 use xrf_fs::{StagedFile, WrittenFiles, format_path};
 use xrf_icon_renderer::{
-  IconModel, IconPicture, IconQuality, IconRenderConfig, IconSettings, IconView, ModelFiles, OffscreenRenderer,
-  SceneModel,
+  IconModel, IconPicture, IconQuality, IconRenderConfig, IconSettings, IconView, OffscreenRenderer,
 };
 use xrf_image::RgbaImage;
 use xrf_item::ItemCells;
 use xrf_output::OutputOptions;
-use xrf_vfs::{XrayMountMode, XrayRoots, XrayVfsHost};
+use xrf_vfs::{XrayMountMode, XrayRoot};
 
 use crate::arguments::{IconPictureArguments, IconViewArguments};
 use crate::icon_rendering::IconRendering;
+use crate::render::given_model::GivenModel;
 use crate::render::report::IconRenderReport;
 
 #[derive(Default)]
@@ -43,7 +42,7 @@ impl GenericCommand for RenderCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to the model (.ogf) to draw")
+    CommandInput::path("Path to the model (.glb, .gltf or .ogf) to draw")
   }
 
   fn declare(&self, command: Command) -> Command {
@@ -124,24 +123,17 @@ impl GenericCommand for RenderCommand {
 
     WrittenFiles::of_path(destination).ensure_free(matches.get_flag("force"))?;
 
-    let files: ModelFiles = ModelFiles::open(
-      Arc::new(XrayVfsHost::default()),
-      XrayRoots::from_paths(
-        matches.get_one::<PathBuf>("gamedata").cloned(),
-        XrayRootsArguments::source_of(matches)?,
-      )
-      .centred_on(Some(source)),
+    let mode: XrayMountMode = XrayRootsArguments::source_of(matches)?;
+    let GivenModel { scene, files } = GivenModel::read(
+      source,
+      matches
+        .get_one::<PathBuf>("gamedata")
+        .map(|path| XrayRoot::new(path.clone(), mode)),
     )?;
-    let model: Arc<SceneModel> = Arc::new(SceneModel::of_file(
-      &format_path(source).to_string(),
-      &OgfFile::read_from_path(source)?,
-      files.get_search(),
-      files.get_roots(),
-    ));
 
-    model.require_bones(&config.hidden_bones)?;
+    scene.require_bones(&config.hidden_bones)?;
 
-    let model: IconModel = IconModel::new(model, Arc::clone(files.get_vfs()), |bone| {
+    let model: IconModel = IconModel::new(Arc::new(scene), Arc::clone(files.get_vfs()), |bone| {
       config.hidden_bones.iter().any(|it| it == bone)
     })?;
     let settings: IconSettings =

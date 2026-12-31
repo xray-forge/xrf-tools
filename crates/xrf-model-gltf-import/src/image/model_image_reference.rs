@@ -57,10 +57,19 @@ impl ModelImageReference {
   ///
   /// Returns an error when the file does not read or has no such picture, or for the reasons of [`Self::decode`].
   pub fn read(&self, search: &XraySearch) -> XrfResult<RgbaImage> {
-    Self::decode(&match self.index {
-      Some(index) => GltfModelSource::new(search, self.file.as_str())?.read_image(index)?,
-      None => search.read(self.file.as_str())?,
-    })
+    Self::decode(&self.read_bytes(search)?)
+  }
+
+  /// Reads the PNG or JPEG bytes of the picture, without decoding them.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file does not read or has no such picture.
+  pub fn read_bytes(&self, search: &XraySearch) -> XrfResult<Vec<u8>> {
+    match self.index {
+      Some(index) => GltfModelSource::new(search, self.file.as_str())?.read_image(index),
+      None => search.read(self.file.as_str()),
+    }
   }
 
   /// Decodes a picture as the game does.

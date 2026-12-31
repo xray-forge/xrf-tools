@@ -38,6 +38,8 @@ changes.
   out. The bones have the surfaces, masses and joints of the rig that the definition names. A picture that the model
   brings for a material is drawn in place of the material's texture. A model that does not read is refused whole: a box
   half a metre wide is drawn for it, `SpawnVisual::refusal` tells why, and a prop without bones collides as that box.
+  For a picture of a model alone, `SpawnVisualReader::read_bind_pose` finds it the same way and returns a
+  `BindPoseVisual`: no clip is read, nothing is kept, and a refused model is an error.
 - `report`: log messages for reading levels (`LevelReport`).
 
 ## Errors
