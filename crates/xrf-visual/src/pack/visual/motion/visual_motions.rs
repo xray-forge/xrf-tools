@@ -180,7 +180,7 @@ impl VisualMotions {
     )))
   }
 
-  /// Reads one animation file, parsed once and shared through the search's cache.
+  /// Reads one animation file, parsed once where the search's cache retains animation files.
   fn read_file(search: &XraySearch, asset: &XrayAsset) -> XrfResult<Arc<MotionFile>> {
     search.read_parsed(asset, MotionFile::read_from_bytes)
   }

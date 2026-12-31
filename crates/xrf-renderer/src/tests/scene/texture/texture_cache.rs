@@ -30,6 +30,12 @@ use crate::tests::support::test_workers::{create_single_worker, create_workers};
 /// Longer than any load should take, even with several suites on the machine, so a hung load fails the test.
 const WAIT: Duration = Duration::from_secs(30);
 
+/// Footprint of a view that needs every mip of a detailed texture.
+const NEAR: TextureFootprint = TextureFootprint {
+  load: Vec2::splat(1.0 / 1024.0),
+  keep: Vec2::splat(1.0 / 1024.0),
+};
+
 struct GatedSource {
   gate: Mutex<Receiver<()>>,
 }
@@ -794,13 +800,9 @@ fn a_streamed_texture_is_first_read_with_the_mips_its_views_need() {
     is_read: AtomicBool::new(false),
   });
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
-  let near: TextureFootprint = TextureFootprint {
-    load: Vec2::splat(1.0 / 1024.0),
-    keep: Vec2::splat(1.0 / 1024.0),
-  };
 
   cache.set_quality(RenderTextureQuality::Full, true);
-  cache.set_footprints(Arc::new(HashMap::from_iter([(1, near)])));
+  cache.set_footprints(Arc::new(HashMap::from_iter([(1, NEAR)])));
 
   let slot: u32 = cache.request_streamed("wall", TextureRole::Base, &source, &mut BTreeSet::new());
 
@@ -815,6 +817,41 @@ fn a_streamed_texture_is_first_read_with_the_mips_its_views_need() {
     "chosen, so the streamer loads nothing more"
   );
   assert!(cache.has_settled_mips());
+}
+
+// A level's textures may wait for seconds, in which the player can change the settings. Without streaming, nothing else
+// would choose the mips again.
+#[test]
+fn a_first_read_keeps_to_a_quality_set_while_it_waited() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let source: Arc<dyn RenderAssetSource> = Arc::new(DetailedSource { quality: None });
+  let workers: LoadWorkers = create_single_worker();
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &workers);
+  let gate: Sender<()> = hold(&workers);
+
+  cache.set_quality(RenderTextureQuality::Full, true);
+  cache.set_footprints(Arc::new(HashMap::from_iter([(1, NEAR)])));
+
+  let slot: u32 = cache.request_streamed("wall", TextureRole::Base, &source, &mut BTreeSet::new());
+
+  cache.set_quality(RenderTextureQuality::Low, false);
+  drop(gate);
+  settle(&mut cache, &context, slot);
+
+  let started: Instant = Instant::now();
+
+  while !cache.has_settled_mips() {
+    assert!(started.elapsed() < WAIT, "the mips settle");
+    update_textures(&mut cache, &context);
+    std::thread::sleep(Duration::from_millis(5));
+  }
+
+  assert!(matches!(
+    settle(&mut cache, &context, slot),
+    RenderTextureState::Loaded { width: 512, .. }
+  ));
 }
 
 /// Source of a detailed texture that can be read only once.

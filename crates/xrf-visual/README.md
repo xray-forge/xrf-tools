@@ -106,7 +106,7 @@ again. It returns `None` for a visual without a bind pose. `VisualMotions::of_sk
 `OgfSkeleton`; `VisualDependencies::resolve_motions` then locates only the animation files.
 
 - `bake_named` and `describe_named` find a motion by name in the visual's own motions first, then in its OMF files,
-  which are parsed once and shared through the search's cache.
+  which are parsed once where the search's cache retains them.
 - `list_names` returns every playable motion, in that order.
 - `read_skeleton` returns an `AnimatedSkeleton` with all of them.
 

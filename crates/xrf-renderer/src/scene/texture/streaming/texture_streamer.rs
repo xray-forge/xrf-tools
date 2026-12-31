@@ -170,6 +170,12 @@ impl TextureStreamer {
     let budget: u64 = self.budget.map_or(u64::MAX, |budget| {
       budget.saturating_sub(textures.count_used().saturating_sub(resident))
     });
+    let estimate_bytes = |step: u32| -> u64 {
+      streamed
+        .iter()
+        .map(|texture| texture.estimate_bytes(self.choose_mip(texture, step)))
+        .sum()
+    };
     let is_fitting = |step: u32| {
       let limit: u64 = if step < self.budget_step {
         budget / 100 * Self::RECOVERY_PERCENT
@@ -177,15 +183,14 @@ impl TextureStreamer {
         budget
       };
 
-      streamed
-        .iter()
-        .map(|texture| texture.estimate_bytes(self.choose_mip(texture, step)))
-        .sum::<u64>()
-        <= limit
+      estimate_bytes(step) <= limit
     };
     let step: u32 = (0..Self::BUDGET_STEPS)
       .find(|step| is_fitting(*step))
       .unwrap_or(Self::BUDGET_STEPS);
+    // First reads on their way are not among the streamed textures yet, so the budget must have room for as many as are
+    // staged at once. Without it a texture is first read at its least size, and grows once it fits.
+    let has_room: bool = step == 0 && estimate_bytes(0).saturating_add(LoadWorkers::STAGING_BUDGET) <= budget;
 
     if step > 1 && !self.has_warned {
       log::warn!(
@@ -196,10 +201,10 @@ impl TextureStreamer {
 
     self.has_warned = step > 0 && (self.has_warned || step > 1);
     self.budget_step = step;
-    // Over the budget, a texture is first read at its least size, and grows once it fits.
-    textures.set_footprints(match step {
-      0 => Arc::clone(&self.footprints),
-      _ => Arc::default(),
+    textures.set_footprints(if has_room {
+      Arc::clone(&self.footprints)
+    } else {
+      Arc::default()
     });
 
     for texture in &streamed {

@@ -121,7 +121,8 @@ impl TextureSlot {
     }
   }
 
-  /// Counts the mips its first read kept past its least size as chosen (`StreamedTextureRead`).
+  /// Counts the mips it kept past the size asked for as chosen: those a first read found its views need
+  /// (`StreamedTextureRead`), or a file without smaller ones.
   pub(super) fn adopt_mips(&mut self) {
     if let Some(chain) = self.chain
       && chain.get_size(chain.first_mip) > self.max_size

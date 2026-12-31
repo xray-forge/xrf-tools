@@ -149,6 +149,9 @@ impl TextureCache {
       Some(played) => self.sequences.insert(slot, played),
       None => self.sequences.remove(&slot),
     };
+
+    // The quality may have changed since a first read took its limit.
+    self.update_mips(slot);
   }
 
   /// Binds a fallback for a texture that could not be loaded: a visible checker for a base texture, else its role's

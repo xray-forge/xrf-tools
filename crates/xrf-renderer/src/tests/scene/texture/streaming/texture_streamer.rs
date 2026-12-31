@@ -187,9 +187,17 @@ fn a_texture_past_the_budget_gives_up_its_largest_mips_and_gets_them_back() {
 
   assert_eq!(level.show_from(3.0), 1024);
 
+  let slot: u32 = level.textures.list_streamed().next().unwrap().slot;
+
   level.streamer.set_budget(1);
   assert_eq!(level.show_from(3.0), TextureCache::MIN_STREAMED_SIZE);
 
+  // First reads on their way are not counted yet, so they need room of their own.
+  level.streamer.set_budget(LoadWorkers::STAGING_BUDGET);
+  assert_eq!(level.show_from(3.0), 1024);
+  assert!(level.textures.find_footprint(slot).is_none());
+
   level.streamer.set_budget(u64::MAX);
   assert_eq!(level.show_from(3.0), 1024);
+  assert!(level.textures.find_footprint(slot).is_some());
 }

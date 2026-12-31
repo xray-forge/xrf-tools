@@ -67,6 +67,12 @@ impl TextureCache {
     self.footprints.set(footprints);
   }
 
+  /// Returns the footprint by which a first read of `slot` would choose its mips.
+  #[cfg(test)]
+  pub(crate) fn find_footprint(&self, slot: u32) -> Option<TextureFootprint> {
+    self.footprints.find(slot)
+  }
+
   /// Sets the size the views need of a streamed slot, and loads it again when that changes its mips.
   pub(crate) fn stream(&mut self, slot: u32, size: u32) {
     self.slots[slot as usize].streamed_size = size;
