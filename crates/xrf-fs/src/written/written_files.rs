@@ -94,7 +94,18 @@ impl WrittenFiles {
       return Ok(());
     }
 
-    let found: Vec<PathBuf> = self.find_existing()?;
+    let mut found: Vec<PathBuf> = self.find_existing()?;
+
+    if found.is_empty() {
+      // The disk may take a name for one that it lists otherwise: composed for decomposed, or with a dot at the end.
+      found.extend(
+        self
+          .files
+          .iter()
+          .map(|file| self.directory.join(file.iter().collect::<PathBuf>()))
+          .filter(|path| fs::symlink_metadata(path).is_ok()),
+      );
+    }
 
     if found.is_empty() {
       return Ok(());

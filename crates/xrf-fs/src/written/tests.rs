@@ -67,6 +67,25 @@ fn refuses_unforced_a_file_there_in_any_case_and_names_it() -> XrfResult {
   Ok(())
 }
 
+#[cfg(windows)]
+#[test]
+fn refuses_unforced_a_file_that_the_disk_finds_by_another_name() -> XrfResult {
+  let directory: PathBuf = holding("other_name", &["out.dds"])?;
+
+  assert!(
+    WrittenFiles::of_path(&directory.join("out.dds."))
+      .ensure_free(false)
+      .is_err()
+  );
+  assert!(
+    WrittenFiles::of_path(&directory.join("other.dds."))
+      .ensure_free(false)
+      .is_ok()
+  );
+
+  Ok(())
+}
+
 #[test]
 fn owns_the_one_file_or_directory_a_path_names() -> XrfResult {
   let directory: PathBuf = holding("one_path", &["All.spawn", "unpacked/header.bin"])?;

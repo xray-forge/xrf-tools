@@ -94,13 +94,21 @@ impl GenericCommand for ConvertCommand {
       );
     }
 
+    if base.width().max(base.height()) > Self::MAX_SIDE {
+      xrf_output::warning!(
+        output,
+        "{}x{} has a side over {} pixels, the most that Direct3D 11 takes, so a renderer may refuse the texture",
+        base.width(),
+        base.height(),
+        Self::MAX_SIDE
+      );
+    }
+
     let chain: DdsMipChain = DdsMipChain::build(base, Self::get_mipmaps(matches))?;
     let levels: usize = chain.levels().len();
 
     let (written, compared): (DdsEncodeAttempt, Vec<DdsEncodeAttempt>) = if matches.get_flag("compare") {
       let written: DdsEncodeAttempt = DdsEncodeAttempt::measure(&chain, candidate, quality)?;
-
-      written.file.write_to_path(destination)?;
 
       // The other candidates are encoded only for their figures.
       let compared: Vec<DdsEncodeAttempt> = DdsEncodeCandidate::ALL
@@ -111,12 +119,11 @@ impl GenericCommand for ConvertCommand {
 
       (written, compared)
     } else {
-      let written: DdsEncodeAttempt = DdsEncodeAttempt::measure_last(chain, candidate, quality)?;
-
-      written.file.write_to_path(destination)?;
-
-      (written, Vec::new())
+      (DdsEncodeAttempt::measure_last(chain, candidate, quality)?, Vec::new())
     };
+
+    // Last, so that a run which fails leaves nothing.
+    written.file.write_to_path(destination)?;
 
     xrf_output::success!(
       output,
@@ -135,6 +142,9 @@ impl GenericCommand for ConvertCommand {
 }
 
 impl ConvertCommand {
+  /// Longest side of a texture that Direct3D 11 takes, in pixels.
+  const MAX_SIDE: u32 = 16_384;
+
   /// Refuses a destination whose extension names another format, such as the source picture itself.
   fn ensure_dds(destination: &Path) -> XrfResult {
     if XrayExtension::Dds.matches_path(destination) {
