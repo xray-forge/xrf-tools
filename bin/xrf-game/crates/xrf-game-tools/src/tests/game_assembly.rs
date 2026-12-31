@@ -108,10 +108,9 @@ fn shares_the_tools_state_between_their_console_and_overlay_whatever_the_runs_le
     "the line's change, read by the overlay"
   );
 
-  let mut release: Played = Played {
-    is_release: true,
-    ..Played::new(GameSettings::default(), Vec::new())
-  };
+  let mut release: Played = Played::new(GameSettings::default(), Vec::new());
+
+  release.is_release = true;
 
   assert_eq!(
     release.console.find_availability("tools on"),

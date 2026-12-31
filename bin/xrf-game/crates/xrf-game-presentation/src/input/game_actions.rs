@@ -9,14 +9,14 @@ use crate::input::game_bound_action::GameBoundAction;
 
 /// Every bindable action by name: the game's own, and those that its definitions declare.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct GameActions {
+pub(crate) struct GameActions {
   /// Slots of each action that the definitions declare.
   slots: BTreeMap<String, Vec<String>>,
 }
 
 impl GameActions {
   /// Collects the actions of `definitions`. One with the name of an action of the game's own is left out.
-  pub fn new(definitions: &InputActionDefinitions) -> Self {
+  pub(crate) fn new(definitions: &InputActionDefinitions) -> Self {
     Self {
       slots: definitions
         .iter()

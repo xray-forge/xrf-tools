@@ -65,7 +65,7 @@ pub struct GamePlayedFixture<A: GamePlayedAssembly> {
   pub source: GameConsoleSource,
   pub is_release: bool,
   /// Actions that keys may be bound to.
-  pub actions: GameActions,
+  pub(crate) actions: GameActions,
   pub assembly: A,
 }
 

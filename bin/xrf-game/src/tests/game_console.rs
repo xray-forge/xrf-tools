@@ -264,10 +264,10 @@ fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_i
 #[test]
 fn lists_every_command_in_a_release_runs_help_marking_the_development_ones_and_runs_none_of_them() {
   let mut development: Played = Played::new(GameSettings::default(), Vec::new());
-  let mut release: Played = Played {
-    is_release: true,
-    ..Played::new(GameSettings::default(), Vec::new())
-  };
+  let mut release: Played = Played::new(GameSettings::default(), Vec::new());
+
+  release.is_release = true;
+
   let listed: Vec<String> = development.run("help").lines;
   let marked: Vec<String> = release.run("help").lines;
   let mut count: usize = 0;
@@ -341,10 +341,9 @@ fn lists_every_command_in_a_release_runs_help_marking_the_development_ones_and_r
     "a release command runs, here to say no game runs"
   );
 
-  let mut playing: Played = Played {
-    is_release: true,
-    ..Played::running(LoopSession::default())
-  };
+  let mut playing: Played = Played::running(LoopSession::default());
+
+  playing.is_release = true;
 
   assert_eq!(
     playing.run("noclip"),
