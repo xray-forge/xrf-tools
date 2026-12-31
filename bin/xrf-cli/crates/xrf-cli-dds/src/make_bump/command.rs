@@ -1,11 +1,11 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use clap::builder::{PossibleValuesParser, TypedValueParser};
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::{WrittenFiles, format_path};
 use xrf_image::ImageFileReader;
 use xrf_job::JobHandle;
 use xrf_output::OutputOptions;
@@ -93,6 +93,13 @@ impl GenericCommand for MakeBumpCommand {
             ),
           ),
       )
+      .arg(
+        Arg::new("force")
+          .help("Overwrite an existing pair. Without it, either existing file stops the run before a picture is read")
+          .short('f')
+          .long("force")
+          .action(ArgAction::SetTrue),
+      )
   }
 
   /// Generates the bump pair and reports the result.
@@ -106,6 +113,9 @@ impl GenericCommand for MakeBumpCommand {
     let format: GenerateBumpFormat = *matches
       .get_one::<GenerateBumpFormat>("format")
       .expect("Expected the format to have a default");
+    let bump: PathBuf = GenerateBumpProcessor::bump_of(destination);
+
+    Self::list_written(&bump).ensure_free(matches.get_flag("force"))?;
 
     // Printed before anything is written, so the user knows which renderers cannot load the pair.
     if format.to_candidate().is_refused_anywhere() {
@@ -119,7 +129,7 @@ impl GenericCommand for MakeBumpCommand {
 
     let options: GenerateBumpOptions = GenerateBumpOptions {
       job: JobHandle::inert(),
-      bump: GenerateBumpProcessor::bump_of(destination),
+      bump,
       height: ImageFileReader::read_rgba(height)?,
       gloss: Self::get_gloss(matches)?,
       normal_map: match matches.get_one::<PathBuf>("normal-map") {
@@ -160,6 +170,17 @@ impl GenericCommand for MakeBumpCommand {
 }
 
 impl MakeBumpCommand {
+  /// Returns both halves of the pair, which lie in one directory.
+  fn list_written(bump: &Path) -> WrittenFiles {
+    GenerateBumpProcessor::pair_paths(bump)
+      .iter()
+      .filter_map(|path| path.file_name())
+      .fold(
+        WrittenFiles::new(bump.parent().unwrap_or_else(|| Path::new(""))),
+        |files, name| files.with_file(&name.to_string_lossy()),
+      )
+  }
+
   /// Reads the gloss of the pair: the height's alpha, a mask, or one constant level.
   fn get_gloss(matches: &ArgMatches) -> XrfResult<GenerateBumpGloss> {
     if matches.get_flag("gloss-alpha") {

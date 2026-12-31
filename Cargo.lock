@@ -9053,6 +9053,7 @@ dependencies = [
  "xrf-cli-core",
  "xrf-dds",
  "xrf-error",
+ "xrf-extension",
  "xrf-fs",
  "xrf-image",
  "xrf-job",

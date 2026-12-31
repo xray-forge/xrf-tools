@@ -40,13 +40,19 @@ size and the error of every format. Only the one you chose is written.
 The smaller versions of the texture, its mipmaps, are made again. A texture of the interface does not need them:
 [`--no-mipmaps`](/cli/dds/convert#no-mipmaps) leaves them out.
 
-::: warning
+If the file at `--dest` exists, the command stops; [`--force`](/cli/dds/convert#force) replaces it. The result is always
+a DDS file, so `--dest` must end in `.dds`.
 
-The command replaces the file at `--dest` without asking.
+## Make a texture from a picture
 
-:::
+The source can be a `.png`, `.tga`, `.jpg` or `.bmp` picture too:
 
-The source must be a `.dds` file, and the result is always one, whatever the ending of `--dest`.
+```powershell
+xrf-cli dds convert ./map_zaton.png --dest ./gamedata/textures/map/map_zaton.dds --format bc3
+```
+
+The texture keeps the size of the picture. Every format but `rgba8` stores blocks of 4 by 4 pixels, so make both sides
+multiples of 4. The command warns when they are not, because a renderer may refuse such a texture.
 
 ## Crop a part
 

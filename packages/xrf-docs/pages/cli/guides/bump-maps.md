@@ -15,7 +15,8 @@ xrf-cli dds make-bump ./wall_height.png --dest ./gamedata/textures/wall/wall
 Generated ./gamedata/textures/wall/wall_bump.dds and ./gamedata/textures/wall/wall_bump#.dds from ./wall_height.png
 ```
 
-`--dest` is the texture that gets the relief, without `_bump` and without an ending.
+`--dest` is the texture that gets the relief, without `_bump` and without an ending. If it has a bump map already, the
+command stops; [`--force`](/cli/dds/make-bump#force) replaces both textures.
 
 | To                                     | Use                                                                                           |
 | -------------------------------------- | --------------------------------------------------------------------------------------------- |

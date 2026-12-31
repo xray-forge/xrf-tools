@@ -1,12 +1,12 @@
 //! Tests what `dds convert` writes and reports.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::run_command_for_result;
 use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, Quality};
-use xrf_image::{Rgba, RgbaImage};
+use xrf_image::{ImageFileReader, Rgba, RgbaImage};
 use xrf_testing::GeneratedResources;
 
 use crate::convert::command::ConvertCommand;
@@ -27,8 +27,25 @@ fn source(case: &str) -> CommandResult<PathBuf> {
   Ok(path)
 }
 
+fn picture(case: &str, name: &str, width: u32, height: u32) -> CommandResult<PathBuf> {
+  let path: PathBuf = GeneratedResources::path(&format!("dds_convert/{case}/{name}"));
+
+  xrf_fs::create_dir_all(path.parent().expect("case directory"))?;
+
+  RgbaImage::from_fn(width, height, |x, y| {
+    Rgba([(x * 7) as u8, (y * 13) as u8, (x * 3 + y * 5) as u8, u8::MAX])
+  })
+  .save(&path)
+  .expect("Expect the picture to be written");
+
+  Ok(path)
+}
+
 fn run(case: &str, arguments: &[&str]) -> CommandResult<(PathBuf, Value)> {
-  let source: PathBuf = source(case)?;
+  convert(&source(case)?, arguments)
+}
+
+fn convert(source: &Path, arguments: &[&str]) -> CommandResult<(PathBuf, Value)> {
   let destination: PathBuf = source.with_file_name("out.dds");
 
   let mut command: Vec<String> = vec![
@@ -39,7 +56,7 @@ fn run(case: &str, arguments: &[&str]) -> CommandResult<(PathBuf, Value)> {
   ];
 
   command.extend(arguments.iter().map(|it| (*it).to_owned()));
-  command.push(String::from("--json"));
+  command.extend([String::from("--force"), String::from("--json")]);
 
   let result: Value = run_command_for_result(&ConvertCommand, &command)?.expect("Expect a reported result");
 
@@ -116,6 +133,109 @@ fn every_candidate_says_which_renderer_paths_load_it() -> CommandResult {
   assert_eq!(compatibility[0]["support"], "unsupported");
   assert_eq!(compatibility[1]["support"], "supported");
   assert_eq!(compatibility[2]["support"], "unverified");
+
+  Ok(())
+}
+
+#[test]
+fn encodes_a_picture_by_its_extension() -> CommandResult {
+  for name in ["map.png", "map.TGA", "map.bmp"] {
+    let source: PathBuf = picture("picture", name, 16, 8)?;
+    let (destination, report) = convert(&source, &["--format", "rgba8"])?;
+
+    assert_eq!(report["mipmapLevels"], 5, "{name}");
+    assert_eq!(
+      DdsFile::read_from_path(&destination)?.decode_rgba(0)?,
+      ImageFileReader::read_rgba(&source)?,
+      "expect an uncompressed texture to hold the pixels of {name}"
+    );
+  }
+
+  Ok(())
+}
+
+#[test]
+fn keeps_the_size_of_a_picture_that_ends_inside_a_block() -> CommandResult {
+  let source: PathBuf = picture("cut", "map.png", 30, 17)?;
+  let (destination, _) = convert(&source, &["--format", "bc7", "--quality", "fast"])?;
+
+  assert_eq!(
+    DdsFile::read_from_path(&destination)?.decode_rgba(0)?.dimensions(),
+    (30, 17)
+  );
+
+  Ok(())
+}
+
+#[test]
+fn refuses_a_source_whose_extension_names_no_picture() -> CommandResult {
+  let source: PathBuf = picture("unknown", "map.png", 8, 8)?;
+  let renamed: PathBuf = source.with_extension("webp");
+
+  xrf_fs::copy(&source, &renamed)?;
+
+  let error: String = convert(&renamed, &["--format", "bc1"])
+    .expect_err("Expect no decoder for WebP")
+    .to_string();
+
+  assert!(error.contains("map.webp"), "got: {error}");
+
+  Ok(())
+}
+
+#[test]
+fn refuses_to_write_over_the_picture_it_reads_even_when_forced() -> CommandResult {
+  let source: PathBuf = picture("itself", "map.png", 8, 8)?;
+  let before: Vec<u8> = xrf_fs::read(&source)?;
+
+  assert!(
+    run_command_for_result(
+      &ConvertCommand,
+      &[
+        String::from("convert"),
+        source.display().to_string(),
+        String::from("-d"),
+        source.display().to_string(),
+        String::from("--format"),
+        String::from("bc1"),
+        String::from("--force"),
+      ],
+    )
+    .is_err()
+  );
+  assert_eq!(xrf_fs::read(&source)?, before);
+
+  Ok(())
+}
+
+#[test]
+fn replaces_an_existing_file_only_when_forced() -> CommandResult {
+  let source: PathBuf = source("existing")?;
+  let destination: PathBuf = source.with_file_name("out.dds");
+
+  xrf_fs::write(&destination, b"kept")?;
+
+  // The source is missing, so this refusal comes before it is read.
+  let error: String = run_command_for_result(
+    &ConvertCommand,
+    &[
+      String::from("convert"),
+      source.with_file_name("missing.dds").display().to_string(),
+      String::from("-d"),
+      destination.display().to_string(),
+      String::from("--format"),
+      String::from("bc1"),
+    ],
+  )
+  .expect_err("Expect the existing file to stop the run")
+  .to_string();
+
+  assert!(error.contains("already holds what this run writes"), "got: {error}");
+  assert_eq!(xrf_fs::read(&destination)?, b"kept");
+
+  convert(&source, &["--format", "bc1"])?;
+
+  assert_eq!(DdsFile::read_from_path(&destination)?.metadata().width, 32);
 
   Ok(())
 }

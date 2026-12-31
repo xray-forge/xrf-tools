@@ -39,7 +39,7 @@ fn run(case: &str, arguments: &[&str]) -> CommandResult<(PathBuf, Value)> {
   ];
 
   command.extend(arguments.iter().map(|it| (*it).to_owned()));
-  command.push(String::from("--json"));
+  command.extend([String::from("--force"), String::from("--json")]);
 
   let result: Value = run_command_for_result(&MakeBumpCommand, &command)?.expect("Expect a reported result");
 
@@ -97,6 +97,48 @@ fn writes_a_bc7_pair_and_says_dx9_cannot_load_it() -> CommandResult {
   assert_eq!(compatibility[0]["support"], "unsupported");
   assert_eq!(compatibility[1]["support"], "supported");
   assert_eq!(compatibility[2]["support"], "unverified");
+
+  Ok(())
+}
+
+#[test]
+fn replaces_either_half_only_when_forced() -> CommandResult {
+  for (case, half) in [
+    ("existing_bump", "act_wall_bump.dds"),
+    ("existing_companion", "act_wall_bump#.dds"),
+  ] {
+    let directory: PathBuf = GeneratedResources::path(&format!("dds_make_bump/{case}"));
+
+    // The other half may be left by an earlier run.
+    if directory.exists() {
+      xrf_fs::remove_dir_all(&directory)?;
+    }
+
+    let source: PathBuf = height(case)?;
+    let kept: PathBuf = source.with_file_name(half);
+
+    xrf_fs::write(&kept, b"kept")?;
+
+    // The height map is missing, so this refusal comes before it is read.
+    let error: String = run_command_for_result(
+      &MakeBumpCommand,
+      &[
+        String::from("make-bump"),
+        source.with_file_name("missing.png").display().to_string(),
+        String::from("-d"),
+        source.with_file_name("act_wall").display().to_string(),
+      ],
+    )
+    .expect_err("Expect the existing half to stop the run")
+    .to_string();
+
+    assert!(error.contains("already holds what this run writes"), "got: {error}");
+    assert_eq!(xrf_fs::read(&kept)?, b"kept", "{half}");
+
+    run(case, &[])?;
+
+    assert_eq!(DdsFile::read_from_path(&kept)?.metadata().width, 16, "{half}");
+  }
 
   Ok(())
 }

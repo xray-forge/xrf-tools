@@ -1,13 +1,14 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
-use xrf_dds::{DdsEncodeAttempt, DdsEncodeCandidate, DdsFile, DdsMipChain, DdsMipmaps, Quality};
-use xrf_error::XrfResult;
-use xrf_fs::format_path;
-use xrf_image::RgbaImage;
+use xrf_dds::{DdsEncodeAttempt, DdsEncodeCandidate, DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, Quality};
+use xrf_error::{XrfError, XrfResult};
+use xrf_extension::XrayExtension;
+use xrf_fs::{WrittenFiles, format_path};
+use xrf_image::{ImageFileReader, RgbaImage};
 use xrf_output::OutputOptions;
 
 use super::report::DdsConvertReport;
@@ -22,15 +23,15 @@ impl GenericCommand for ConvertCommand {
   }
 
   fn input(&self) -> CommandInput {
-    CommandInput::path("Path to the DDS file to read")
+    CommandInput::path("Path to the DDS, PNG, TGA, JPEG or BMP file to read, told apart by its extension")
   }
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Re-encode a DDS file into another format and rebuild its mip chain")
+      .about("Convert a picture or a DDS file into a DDS file of another format and build its mip chain")
       .arg(
         Arg::new("dest")
-          .help("Path of the DDS file to write")
+          .help("Path of the DDS file to write, ending in .dds")
           .short('d')
           .long("dest")
           .required(true)
@@ -57,9 +58,16 @@ impl GenericCommand for ConvertCommand {
           .long("compare")
           .action(ArgAction::SetTrue),
       )
+      .arg(
+        Arg::new("force")
+          .help("Overwrite an existing DDS file. Without it, an existing file stops the run before the source is read")
+          .short('f')
+          .long("force")
+          .action(ArgAction::SetTrue),
+      )
   }
 
-  /// Re-encodes one texture and reports the cost of the format.
+  /// Encodes one picture or texture and reports the cost of the format.
   ///
   /// The source is decoded and reduced once, and every candidate is encoded from the same levels, so a comparison
   /// differs only by format.
@@ -70,7 +78,22 @@ impl GenericCommand for ConvertCommand {
     let quality: Quality = DdsEncodeArguments::quality_of(matches);
     let output: OutputOptions = context.get_output().clone();
 
-    let base: RgbaImage = DdsFile::read_from_path(source)?.decode_rgba(0)?;
+    Self::ensure_dds(destination)?;
+    WrittenFiles::of_path(destination).ensure_free(matches.get_flag("force"))?;
+
+    let base: RgbaImage = Self::read_base(source)?;
+
+    if Self::is_cutting_blocks(&base, candidate) {
+      xrf_output::warning!(
+        output,
+        "{}x{} is not a whole number of the {block}x{block} blocks of {}, so a renderer may refuse the texture",
+        base.width(),
+        base.height(),
+        candidate.label(),
+        block = DdsEncoding::BLOCK_SIZE
+      );
+    }
+
     let chain: DdsMipChain = DdsMipChain::build(base, Self::get_mipmaps(matches))?;
     let levels: usize = chain.levels().len();
 
@@ -112,6 +135,35 @@ impl GenericCommand for ConvertCommand {
 }
 
 impl ConvertCommand {
+  /// Refuses a destination whose extension names another format, such as the source picture itself.
+  fn ensure_dds(destination: &Path) -> XrfResult {
+    if XrayExtension::Dds.matches_path(destination) {
+      return Ok(());
+    }
+
+    Err(XrfError::invalid(format!(
+      "A texture is written as .dds, not '{}'",
+      format_path(destination)
+    )))
+  }
+
+  /// Reads the base level of a DDS file, or a picture in the format its extension names.
+  fn read_base(source: &Path) -> XrfResult<RgbaImage> {
+    if XrayExtension::Dds.matches_path(source) {
+      return DdsFile::read_from_path(source)?.decode_rgba(0);
+    }
+
+    ImageFileReader::read_rgba(source)
+  }
+
+  /// Returns whether `candidate` is stored in blocks and a side of `base` ends inside one.
+  fn is_cutting_blocks(base: &RgbaImage, candidate: DdsEncodeCandidate) -> bool {
+    candidate != DdsEncodeCandidate::Rgba8
+      && [base.width(), base.height()]
+        .into_iter()
+        .any(|side| !side.is_multiple_of(DdsEncoding::BLOCK_SIZE))
+  }
+
   fn get_candidate(matches: &ArgMatches) -> XrfResult<DdsEncodeCandidate> {
     DdsEncodeCandidate::from_str(
       matches

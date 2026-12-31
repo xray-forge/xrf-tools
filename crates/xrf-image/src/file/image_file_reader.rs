@@ -1,7 +1,7 @@
 use std::io::Cursor;
 use std::path::Path;
 
-use image::{DynamicImage, ImageFormat, ImageReader, ImageResult, RgbaImage};
+use image::{DynamicImage, ImageFormat, ImageReader, ImageResult, Limits, RgbaImage};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_fs::format_path;
 
@@ -9,12 +9,16 @@ use xrf_fs::format_path;
 pub struct ImageFileReader;
 
 impl ImageFileReader {
+  /// Most bytes a decoded file may take: 16384 by 16384 pixels, the largest texture of Direct3D 11, at 16 bits a
+  /// channel, and half as much again for the decoder. `image` stops at 512 MiB by default, below a large level map.
+  const MAX_DECODED_BYTES: u64 = 3 << 30;
+
   /// Reads a BMP, DDS, JPEG, PNG or TGA image as RGBA, in the format its extension names.
   ///
   /// # Errors
   ///
-  /// Returns an error naming the path when the file cannot be read or decoded, or its extension names no supported
-  /// format.
+  /// Returns an error naming the path when the file cannot be read or decoded, takes over 3 GiB decoded, or its
+  /// extension names no supported format.
   pub fn read_rgba<P: AsRef<Path>>(path: P) -> XrfResult<RgbaImage> {
     Ok(
       Self::open(path.as_ref())
@@ -63,8 +67,13 @@ impl ImageFileReader {
   /// each codec again for every reader type.
   fn open(path: &Path) -> ImageResult<DynamicImage> {
     let format: ImageFormat = ImageFormat::from_path(path)?;
+    let bytes: Vec<u8> = xrf_fs::read(path)?;
+    let mut reader = ImageReader::with_format(Cursor::new(bytes.as_slice()), format);
+    let mut limits: Limits = Limits::default();
 
-    image::load_from_memory_with_format(&xrf_fs::read(path)?, format)
+    limits.max_alloc = Some(Self::MAX_DECODED_BYTES);
+    reader.limits(limits);
+    reader.decode()
   }
 }
 

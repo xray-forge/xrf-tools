@@ -727,7 +727,7 @@
         {
           "name": "convert",
           "fullName": "xrf-cli dds convert",
-          "about": "Re-encode a DDS file into another format and rebuild its mip chain",
+          "about": "Convert a picture or a DDS file into a DDS file of another format and build its mip chain",
           "usage": "xrf-cli dds convert [OPTIONS] --dest <dest> --format <format> <path>",
           "examples": [],
           "requiredChoices": [],
@@ -735,7 +735,7 @@
             {
               "id": "path",
               "display": "<path>",
-              "help": "Path to the DDS file to read",
+              "help": "Path to the DDS, PNG, TGA, JPEG or BMP file to read, told apart by its extension",
               "isPositional": true,
               "isRequired": true,
               "defaultValue": null,
@@ -744,7 +744,7 @@
             {
               "id": "dest",
               "display": "-d, --dest <dest>",
-              "help": "Path of the DDS file to write",
+              "help": "Path of the DDS file to write, ending in .dds",
               "isPositional": false,
               "isRequired": true,
               "defaultValue": null,
@@ -881,6 +881,15 @@
               "id": "compare",
               "display": "--compare",
               "help": "Also report the cost of every other candidate format, which takes four more encodes",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Overwrite an existing DDS file. Without it, an existing file stops the run before the source is read",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,
@@ -1174,6 +1183,15 @@
                   "help": null
                 }
               ]
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Overwrite an existing pair. Without it, either existing file stops the run before a picture is read",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
             }
           ]
         }
