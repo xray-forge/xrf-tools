@@ -39,6 +39,9 @@ impl<'a> WeaponStrikeImport<'a> {
   /// Angle to each side, up and down of a strike that X-Ray makes by one bullet, in radians.
   const STRAIGHT_ANGLE: f32 = 0.1;
 
+  /// Most targets of one strike that a definition holds.
+  const MOST_TARGETS: f32 = u8::MAX as f32;
+
   /// Returns whether sections of `class` are knives.
   pub(crate) fn is_knife(class: &ClsId) -> bool {
     matches!(class, ClsId::WpKnife)
@@ -137,7 +140,15 @@ impl<'a> WeaponStrikeImport<'a> {
 
     self.write_hit(weapon, "", hits);
     reach.write(weapon, "reach");
-    weapon.write("max_targets", targets);
+    if targets > Self::MOST_TARGETS {
+      self.notes.push(DefinitionImportNote::of_key(
+        self.name,
+        "splash1_hits_count",
+        format!("strikes {targets} at once, and {} are written", Self::MOST_TARGETS),
+      ));
+    }
+
+    weapon.write("max_targets", targets.min(Self::MOST_TARGETS));
     weapon.write(
       "next_target_share",
       self

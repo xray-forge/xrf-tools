@@ -400,13 +400,22 @@ impl<'a> WeaponHudImport<'a> {
     }
 
     for (part, index, default) in [("speed", 2, 1.0), ("early_end", 3, 0.0)] {
-      let number: Option<f32> = items.get(index).and_then(|number| number.parse().ok());
+      let number: f32 = items
+        .get(index)
+        .filter(|number| !number.is_empty())
+        .map_or(0.0, |number| self.section.read_item_f32(key, number));
+
+      if number < 0.0 {
+        self.note(
+          key,
+          format!("has a `{part}` of {number}, below 0, so it is written as {default}"),
+        );
+      }
 
       // 0 means the default, for the speed and the early end alike.
-      self.hud.write(
-        &format!("{field}.{part}"),
-        number.filter(|number| *number != 0.0).unwrap_or(default),
-      );
+      self
+        .hud
+        .write(&format!("{field}.{part}"), if number > 0.0 { number } else { default });
     }
   }
 

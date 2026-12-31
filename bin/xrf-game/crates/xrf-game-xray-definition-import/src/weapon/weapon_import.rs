@@ -543,9 +543,14 @@ impl WeaponImport<'_> {
 
       return 0.0;
     };
+    let line: &str = line.trim_end();
+    // X-Ray counts no item after a last comma.
     let powers: Vec<f32> = line
+      .strip_suffix(',')
+      .unwrap_or(line)
       .split(',')
-      .map(|power| power.trim().parse::<f32>().unwrap_or(0.0))
+      .map(str::trim)
+      .map(|power| section.read_item_f32(key, power))
       .collect();
     let power: f32 = powers.first().copied().unwrap_or(0.0);
 

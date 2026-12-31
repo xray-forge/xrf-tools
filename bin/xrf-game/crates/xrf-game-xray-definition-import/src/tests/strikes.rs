@@ -37,7 +37,7 @@ class = W_KNIFE
 fire_distance = 1.8
 spash1_dist = 1
 splash1_hits_count = 3
-hit_power = 0.5
+hit_power = 0.5f,
 hit_type = unknown
 hud = axe_hud
 
@@ -60,7 +60,7 @@ hands_position = 0, 0, 0
 hands_orientation = 0, 0, 0
 item_position = 0, 0, 0
 item_orientation = 0, 0, 0
-anm_attack = axe_blow
+anm_attack = axe_blow, , -1, 0.2s
 anm_attack_end = axe_end
 anm_attack_e = axe_unused
 ";
@@ -146,6 +146,9 @@ reach.max_pitch = 0.1
 
   for note in [
     "[wpn_knife] hit_power: differs by difficulty, and the hardest one's 1 is written for all",
+    "[wpn_axe] hit_power: '0.5f' is no number, and is imported as 0.5, which X-Ray reads of it",
+    "[axe_hud] anm_attack: has a `speed` of -1, below 0, so it is written as 1",
+    "[axe_hud] anm_attack: '0.2s' is no number, and is imported as 0.2, which X-Ray reads of it",
     "[wpn_axe] hit_type: names no hit type, so it is written as cut",
     "[wpn_axe] hit_impulse: is missing, so it pushes nobody",
     "[wpn_axe] spash1_radius: is missing, so the strike reaches straight ahead over the `fire_distance`",
@@ -183,7 +186,11 @@ fn a_knifes_hud_has_the_motions_of_both_strikes_and_of_the_knife_drawn_back() {
   );
   assert_eq!(
     motions("axe_hud"),
-    ["strike.motion = axe_blow", "strike_end.motion = axe_end"],
+    [
+      "strike.motion = axe_blow",
+      "strike.early_end = 0.2",
+      "strike_end.motion = axe_end",
+    ],
     "the key that X-Ray plays comes first"
   );
 }

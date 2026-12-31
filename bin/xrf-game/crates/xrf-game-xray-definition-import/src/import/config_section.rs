@@ -1,4 +1,4 @@
-use xrf_ltx::{LtxSectionRead, Section};
+use xrf_ltx::{LtxSectionRead, Section, read_engine_float};
 
 use crate::import::config_reader::ConfigReader;
 
@@ -39,13 +39,28 @@ impl<'a> ConfigSection<'a> {
     let text: &str = self.get(key)?;
     let number: f32 = self.section.get_f32(key)?;
 
+    self.note_number(key, text, number);
+
+    Some(number)
+  }
+
+  /// Returns the number that `item` of the list at `key` is as X-Ray reads it, and notes one that is not wholly a
+  /// number.
+  pub(crate) fn read_item_f32(self, key: &str, item: &str) -> f32 {
+    let number: f32 = read_engine_float(item);
+
+    self.note_number(key, item, number);
+
+    number
+  }
+
+  /// Notes that `text` at `key` is not wholly a number, if so, and is read as `number`.
+  fn note_number(self, key: &str, text: &str, number: f32) {
     if text.trim().parse::<f32>().is_err() {
       let message: String = format!("'{text}' is no number, and is imported as {number}, which X-Ray reads of it");
 
       self.reader.note_malformed(self.name, key, message);
     }
-
-    Some(number)
   }
 
   /// Returns the switch of `key` as X-Ray reads it, and notes a word that is none of its own.
