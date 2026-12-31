@@ -4,6 +4,7 @@ use xrf_gltf::json::validation::Checked;
 use xrf_gltf::json::{Accessor, Index, Mesh, Node, Skin};
 use xrf_gltf::{GltfBuilder, GltfContent, GltfFormat};
 
+use crate::fixtures::gltf_clip_fixture::GltfClipFixture;
 use crate::fixtures::gltf_part_fixture::GltfPartFixture;
 
 /// Model of a part on two bones: `body`, and `lid` a metre above it. Its skin lists the lid first.
@@ -17,6 +18,7 @@ pub struct GltfRiggedFixture {
   pub inverse_binds: [[f32; 16]; 2],
   /// Hit shapes on the lid, each a mesh of 2 by 4 by 6 metres.
   pub shapes: Vec<Node>,
+  pub clips: Vec<GltfClipFixture>,
 }
 
 impl Default for GltfRiggedFixture {
@@ -41,6 +43,7 @@ impl Default for GltfRiggedFixture {
       },
       inverse_binds: [Self::invert_bind(1.0, 1.0), Self::invert_bind(1.0, 0.0)],
       shapes: Vec::new(),
+      clips: Vec::new(),
     }
   }
 }
@@ -102,6 +105,10 @@ impl GltfRiggedFixture {
       ..self.part
     }
     .push_into(builder);
+
+    for clip in self.clips {
+      clip.push_into(builder, &[body, lid, part]);
+    }
 
     builder.push(Node {
       children: Some(vec![part, body]),

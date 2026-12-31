@@ -1,5 +1,6 @@
 use xrf_collections::BTreeSet;
 use xrf_definition::DefinitionEntry;
+use xrf_model_definition::ClipSetDefinition;
 
 use crate::verify::model_definitions::ModelDefinitions;
 
@@ -14,9 +15,6 @@ pub(crate) struct ClipSetUse<'a> {
 }
 
 impl<'a> ClipSetUse<'a> {
-  /// Keys a second of a set that does not say.
-  pub(crate) const DEFAULT_RATE: f32 = 30.0;
-
   pub(crate) fn new(name: &'a str, entry: &'a DefinitionEntry) -> Self {
     Self {
       name,
@@ -26,7 +24,7 @@ impl<'a> ClipSetUse<'a> {
       rate: ModelDefinitions::get_text(entry, "rate")
         .and_then(|it| it.parse().ok())
         .filter(|it| *it > 0.0)
-        .unwrap_or(Self::DEFAULT_RATE),
+        .unwrap_or(ClipSetDefinition::DEFAULT_RATE),
     }
   }
 

@@ -1,5 +1,5 @@
-use xrf_math::Affine3d;
-use xrf_math::glam::{DAffine3, DVec3};
+use xrf_math::glam::{DAffine3, DQuat, DVec3};
+use xrf_math::{Affine3d, Quaternion};
 
 /// Space of the game's models, a mirror image of glTF's along X: left-handed, and facing +Z as glTF's is.
 pub(crate) struct GameSpace;
@@ -9,6 +9,13 @@ impl GameSpace {
   pub(crate) fn mirror_vector(vector: DVec3) -> [f32; 3] {
     // Subtracted rather than negated, so that no zero gets a sign.
     [(0.0 - vector.x) as f32, vector.y as f32, vector.z as f32]
+  }
+
+  /// Takes a rotation out of glTF's space. The game's quaternion turns the other way round.
+  pub(crate) fn mirror_rotation(rotation: DQuat) -> Quaternion {
+    let [x, y, z, w]: [f32; 4] = rotation.as_quat().to_array();
+
+    Quaternion { x: 0.0 - x, y, z, w }
   }
 
   /// Takes a transform out of glTF's space, so that it does in the game's what it did there.

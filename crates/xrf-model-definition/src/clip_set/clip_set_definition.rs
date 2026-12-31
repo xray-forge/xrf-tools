@@ -25,6 +25,8 @@ pub struct ClipSetDefinition {
 impl ClipSetDefinition {
   /// Kind in the header of the definition.
   pub const KIND: &'static str = "clip_set";
+  /// Keys a second of a set that does not say.
+  pub const DEFAULT_RATE: f32 = 30.0;
   /// Part with the clips that differ from their set.
   const CLIPS: &'static str = "clips";
 
@@ -48,7 +50,7 @@ impl ClipSetDefinition {
       "rate",
       SchemaField::defaulted(
         SchemaField::number(SchemaField::ABOVE_ZERO, Some("keys a second")),
-        "30",
+        &Self::DEFAULT_RATE.to_string(),
       ),
       "Rate the clips are keyed at. Every key of a moving bone falls on it.",
     );

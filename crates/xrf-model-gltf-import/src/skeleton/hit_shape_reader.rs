@@ -6,7 +6,7 @@ use xrf_model_definition::HitShapeKind;
 use xrf_skeleton::HitShape;
 
 use crate::game_space::GameSpace;
-use crate::part_arrays::PartArrays;
+use crate::mesh::part_arrays::PartArrays;
 use crate::placed_node::PlacedNode;
 
 /// Reads hit shapes from the meshes that show them. An error is phrased with the shape's node as the subject.

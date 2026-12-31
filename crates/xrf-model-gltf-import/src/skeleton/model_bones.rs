@@ -5,8 +5,8 @@ use xrf_math::glam::{DAffine3, DMat3, DVec3};
 use xrf_skeleton::{Bone, Skeleton};
 
 use crate::game_space::GameSpace;
-use crate::model_bone::ModelBone;
 use crate::placed_node::PlacedNode;
+use crate::skeleton::model_bone::ModelBone;
 
 /// Bones that move a glTF model, in the order of the scene's nodes, so that a parent comes before its children.
 #[derive(Default)]
@@ -71,6 +71,16 @@ impl<'a> ModelBones<'a> {
     &self.list[bone]
   }
 
+  /// Returns the place in the list of each node that is a bone, by the node's index in the file.
+  pub(crate) fn get_nodes(&self) -> &HashMap<usize, usize> {
+    &self.by_node
+  }
+
+  /// Returns the name of each bone.
+  pub(crate) fn list_names(&self) -> impl Iterator<Item = &'a str> {
+    self.list.iter().map(|it| it.name)
+  }
+
   /// Finds the bone that a node of the file is.
   pub(crate) fn find(&self, node: usize) -> Option<usize> {
     self.by_node.get(&node).copied()
@@ -99,14 +109,17 @@ impl<'a> ModelBones<'a> {
     }
   }
 
+  /// Returns whether a matrix is a rotation: neither scaled, nor sheared, nor mirrored.
+  pub(crate) fn is_turn(matrix: &DMat3) -> bool {
+    (matrix.transpose() * *matrix).abs_diff_eq(DMat3::IDENTITY, Self::AXIS_TOLERANCE) && matrix.determinant() > 0.0
+  }
+
   /// Returns the rotation and translation of a bone's place. A scale changes nothing at rest, where the skin undoes it.
   fn read_rest(place: &DAffine3) -> Option<DAffine3> {
     let [x, y, z]: [DVec3; 3] = [place.matrix3.x_axis, place.matrix3.y_axis, place.matrix3.z_axis];
     let turn: DMat3 = DMat3::from_cols(x.try_normalize()?, y.try_normalize()?, z.try_normalize()?);
-    let is_turn: bool =
-      (turn.transpose() * turn).abs_diff_eq(DMat3::IDENTITY, Self::AXIS_TOLERANCE) && turn.determinant() > 0.0;
 
-    (is_turn && place.translation.is_finite()).then_some(DAffine3 {
+    (Self::is_turn(&turn) && place.translation.is_finite()).then_some(DAffine3 {
       matrix3: turn,
       translation: place.translation,
     })

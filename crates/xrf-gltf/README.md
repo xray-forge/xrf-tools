@@ -63,6 +63,7 @@ the path it is given. A document that breaks the format is refused. So are array
 or outside the directory of the glTF file.
 
 - `get_document` returns the document with its references followed.
+- `check_array` tells whether an array can be read, without reading it.
 - `read_numbers` returns an array as `f32`, whatever its component type and layout. It refuses a sparse array, and one
   that passes the end of the file.
 - `read_indices` returns the vertices or the bones that an array names, as whole numbers.

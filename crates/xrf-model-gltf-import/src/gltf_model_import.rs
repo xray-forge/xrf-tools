@@ -9,25 +9,25 @@ use xrf_mesh::{Mesh, MeshSkin};
 use xrf_skeleton::Skeleton;
 
 use crate::game_space::GameSpace;
-use crate::gltf_material_name::GltfMaterialName;
-use crate::hit_shape_reader::HitShapeReader;
-use crate::model_bones::ModelBones;
-use crate::model_skin::ModelSkin;
-use crate::part_arrays::PartArrays;
+use crate::mesh::gltf_material_name::GltfMaterialName;
+use crate::mesh::model_skin::ModelSkin;
+use crate::mesh::part_arrays::PartArrays;
 use crate::placed_node::PlacedNode;
+use crate::skeleton::hit_shape_reader::HitShapeReader;
+use crate::skeleton::model_bones::ModelBones;
 
 /// Reads the model of a glTF file into the types the game draws it from.
 pub struct GltfModelImport<'a> {
   file: &'a GltfFile,
   /// Nodes of the scene, a parent before its children.
-  nodes: Vec<PlacedNode<'a>>,
-  bones: ModelBones<'a>,
+  pub(crate) nodes: Vec<PlacedNode<'a>>,
+  pub(crate) bones: ModelBones<'a>,
 }
 
 impl<'a> GltfModelImport<'a> {
   /// Most array elements that a model may have: over a million triangles, and a few hundred megabytes once read. Nodes
   /// may share a mesh, so a small file could otherwise ask for any amount of memory and time.
-  const MAX_ELEMENTS: usize = 1 << 23;
+  pub(crate) const MAX_ELEMENTS: usize = 1 << 23;
 
   /// Finds the nodes and the bones of the model in `file`.
   ///

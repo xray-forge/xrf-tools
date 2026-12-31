@@ -121,6 +121,15 @@ impl GltfFile {
     Ok(images)
   }
 
+  /// Checks that an array can be read, without reading it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the array is sparse, has no data, or passes the end of the file's buffer.
+  pub fn check_array(&self, accessor: &Accessor<'_>) -> XrfResult {
+    self.list_elements(accessor).map(drop)
+  }
+
   /// Reads the numbers of an array, element after element, with normalized integers as fractions.
   ///
   /// # Errors

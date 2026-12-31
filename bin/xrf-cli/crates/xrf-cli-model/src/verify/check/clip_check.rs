@@ -1,7 +1,7 @@
 use xrf_collections::{BTreeSet, HashSet};
 use xrf_error::XrfResult;
 use xrf_gltf::Animation;
-use xrf_gltf::animation::{Interpolation, Property};
+use xrf_model_definition::ClipSetDefinition;
 use xrf_report::Finding;
 
 use crate::verify::check::checked_model::CheckedModel;
@@ -18,8 +18,6 @@ pub(crate) struct ClipCheck {
   uneven: Vec<UnevenClips>,
   /// Clips whose first key is after their start.
   late: Vec<String>,
-  /// Clips that change the scale of a bone.
-  scaled: Vec<String>,
   /// Nodes that are moved and are no bones.
   moved: BTreeSet<String>,
 }
@@ -27,8 +25,6 @@ pub(crate) struct ClipCheck {
 impl ClipCheck {
   /// Largest distance of a key from its frame, in frames.
   const KEY_TOLERANCE: f32 = 0.01;
-  /// Largest change of a bone's scale that is none.
-  const SCALE_TOLERANCE: f32 = 0.001;
 
   /// Reports what an export did to the clips of `model`, and what `sets` say of clips and bones it does not have.
   ///
@@ -57,7 +53,9 @@ impl ClipCheck {
       check.read_clip(
         model,
         &clip,
-        set.or(sets.first()).map_or(ClipSetUse::DEFAULT_RATE, |it| it.rate),
+        set
+          .or(sets.first())
+          .map_or(ClipSetDefinition::DEFAULT_RATE, |it| it.rate),
       )?;
     }
 
@@ -85,7 +83,6 @@ impl ClipCheck {
     let mut read: HashSet<usize> = HashSet::default();
     let mut start: f32 = f32::INFINITY;
     let mut uneven_times: Vec<Vec<f32>> = Vec::new();
-    let mut is_scaled: bool = false;
 
     for channel in clip.channels() {
       let sampler = channel.sampler();
@@ -93,23 +90,6 @@ impl ClipCheck {
 
       if !model.is_bone(&node) {
         self.moved.insert(String::from(CheckedModel::get_name(&node)));
-      }
-
-      if channel.target().property() == Property::Scale && !is_scaled {
-        let numbers: Vec<f32> = model.file.read_numbers(&sampler.output())?;
-        let is_changed = |it: &f32| (it - 1.0).abs() > Self::SCALE_TOLERANCE;
-
-        is_scaled = if sampler.interpolation() == Interpolation::CubicSpline {
-          // Each key has a tangent, its three numbers and another tangent.
-          numbers
-            .as_chunks::<9>()
-            .0
-            .iter()
-            .flat_map(|it| &it[3..6])
-            .any(is_changed)
-        } else {
-          numbers.iter().any(is_changed)
-        };
       }
 
       if !read.insert(sampler.input().index()) {
@@ -140,10 +120,6 @@ impl ClipCheck {
 
     if start.is_finite() && start * rate > 0.5 {
       self.late.push(String::from(name));
-    }
-
-    if is_scaled {
-      self.scaled.push(String::from(name));
     }
 
     Ok(())
@@ -182,14 +158,6 @@ impl ClipCheck {
         "{} clip(s) have no key at their start, which is frame 0: {}",
         self.late.len(),
         NameList(&self.late)
-      )));
-    }
-
-    if !self.scaled.is_empty() {
-      findings.push(ModelRule::ClipTarget.report(format!(
-        "{} clip(s) scale bones, which the game does not play: {}",
-        self.scaled.len(),
-        NameList(&self.scaled)
       )));
     }
 

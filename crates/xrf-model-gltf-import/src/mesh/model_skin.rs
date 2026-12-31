@@ -6,8 +6,8 @@ use xrf_gltf::{Accessor, GltfFile, Skin};
 use xrf_math::glam::{DAffine3, DMat3, DVec3};
 use xrf_mesh::MeshSkin;
 
-use crate::model_bones::ModelBones;
-use crate::part_arrays::PartArrays;
+use crate::mesh::part_arrays::PartArrays;
+use crate::skeleton::model_bones::ModelBones;
 
 /// Skin of a glTF node, which binds its mesh to bones. An error is phrased with the node as the subject.
 pub(crate) struct ModelSkin {

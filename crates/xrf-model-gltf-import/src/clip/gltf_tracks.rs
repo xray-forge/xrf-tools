@@ -1,0 +1,102 @@
+use xrf_collections::HashMap;
+use xrf_error::{XrfError, XrfResult};
+use xrf_gltf::GltfFile;
+use xrf_gltf::animation::Property;
+use xrf_math::glam::{DQuat, DVec3, DVec4, Vec4Swizzles};
+use xrf_math::{Quaternion, Vector3d};
+use xrf_skeleton::{ClipTrack, ClipTrackSource};
+
+use crate::clip::bone_space::BoneSpace;
+use crate::clip::key_curve::KeyCurve;
+
+/// Keys of the clips of a glTF file, sampled a clip at a time at each frame.
+pub(crate) struct GltfTracks {
+  pub(crate) file: GltfFile,
+  /// Frames a second.
+  pub(crate) rate: f32,
+  /// Number of frames of each clip.
+  pub(crate) frame_counts: Vec<u32>,
+  /// Space of each bone, or `None` for one that cannot be moved.
+  pub(crate) spaces: Vec<Option<BoneSpace>>,
+  /// Place in the list of each node that is a bone, by the node's index in the file.
+  pub(crate) nodes: HashMap<usize, usize>,
+}
+
+impl GltfTracks {
+  /// Largest difference of a scale from one that is none.
+  const SCALE_TOLERANCE: f32 = 1e-4;
+
+  /// Returns the rotations that sampled quaternions are, none of which has to be of unit length.
+  fn read_rotations(values: Vec<DVec4>, space: &BoneSpace) -> XrfResult<Vec<Quaternion>> {
+    values
+      .into_iter()
+      .map(|it| {
+        it.try_normalize()
+          .map(|it| space.turn(DQuat::from_vec4(it)))
+          .ok_or_else(|| XrfError::invalid("it has a key that is no rotation"))
+      })
+      .collect()
+  }
+
+  /// Returns the vectors that `convert` makes of sampled ones.
+  fn read_vectors(values: Vec<DVec4>, convert: impl Fn(DVec3) -> Vector3d) -> XrfResult<Vec<Vector3d>> {
+    values
+      .into_iter()
+      .map(|it| convert(it.xyz()))
+      .map(|it| {
+        it.to_array()
+          .iter()
+          .all(|it| it.is_finite())
+          .then_some(it)
+          .ok_or_else(|| XrfError::invalid("it has a key that is no number"))
+      })
+      .collect()
+  }
+}
+
+impl ClipTrackSource for GltfTracks {
+  fn read_tracks(&self, clip: usize) -> XrfResult<Vec<ClipTrack>> {
+    let (Some(animation), Some(count)) = (
+      self.file.get_document().animations().nth(clip),
+      self.frame_counts.get(clip),
+    ) else {
+      return Err(XrfError::not_found(format!("Clip {clip} has no tracks")));
+    };
+    let mut tracks: Vec<ClipTrack> = vec![ClipTrack::default(); self.spaces.len()];
+
+    for channel in animation.channels() {
+      let Some((bone, space)) = self
+        .nodes
+        .get(&channel.target().node().index())
+        .and_then(|it| Some((*it, self.spaces[*it].as_ref()?)))
+      else {
+        continue;
+      };
+      let track: &mut ClipTrack = &mut tracks[bone];
+      let sample =
+        || -> XrfResult<Vec<DVec4>> { Ok(KeyCurve::read(&self.file, &channel.sampler(), self.rate)?.sample(*count)) };
+
+      match channel.target().property() {
+        Property::Rotation => track.rotations = Self::read_rotations(sample()?, space)?,
+        Property::Translation => track.translations = Self::read_vectors(sample()?, |it| space.place(it))?,
+        Property::Scale => {
+          track.scales = Self::read_vectors(sample()?, |it| space.resize(it))?;
+
+          // Editors write the scale of every bone, though few clips change one.
+          if track
+            .scales
+            .iter()
+            .all(|it| it.distance(&Vector3d::ONE) <= Self::SCALE_TOLERANCE)
+          {
+            track.scales.clear();
+          }
+        }
+        Property::MorphTargetWeights => continue,
+      }
+
+      space.complete(track);
+    }
+
+    Ok(tracks)
+  }
+}

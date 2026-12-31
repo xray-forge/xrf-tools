@@ -112,7 +112,7 @@ A warning is a likely mistake:
 | `model.embedded-image`   | An export put pictures into the file or beside it, which `link-textures` replaces               |
 | `model.doubled-shape`    | A bone has two hit shapes, as a copy leaves                                                     |
 | `model.late-clip`        | A clip has no key at its start                                                                  |
-| `model.clip-target`      | A clip scales a bone, or moves what is no bone                                                  |
+| `model.clip-target`      | A clip moves what is no bone                                                                    |
 | `model.missing-clip-set` | A model plays a clip set that nothing declares                                                  |
 | `model.unchecked-names`  | A definition of another file does not read, so the names between definitions were not looked up |
 

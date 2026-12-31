@@ -10,12 +10,12 @@ use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_material_xray_import::XraySurfaceResolver;
 use xrf_math::{Aabb, Vector3d};
 use xrf_mesh::Mesh;
-use xrf_model_gltf_import::GltfModelImport;
-use xrf_skeleton::Skeleton;
+use xrf_model_gltf_import::{GltfClipImport, GltfModelImport};
+use xrf_skeleton::{ClipSet, Skeleton};
 use xrf_vfs::{XrayAsset, XrayAssetRules, XrayAssetType, XrayLogicalPath, XraySearch};
 use xrf_visual::{
-  AnimatedSkeleton, VisualDependencies, VisualDescription, VisualMotions, VisualPackage, VisualPacker, VisualRestPose,
-  VisualSkeleton,
+  AnimatedSkeleton, AnimationLibrary, VisualDependencies, VisualDescription, VisualMotions, VisualPackage,
+  VisualPacker, VisualRestPose, VisualSkeleton,
 };
 
 use crate::parts::LevelTextureReference;
@@ -84,8 +84,8 @@ impl SpawnVisualReader {
     })
   }
 
-  /// Returns the skeleton `name` plays motions on. The animation files it names are parsed once through the search's
-  /// cache.
+  /// Returns the skeleton `name` plays motions on: those of the animation files an `.ogf` names, parsed once through the
+  /// search's cache, or the clips in a glTF model's own file.
   ///
   /// # Errors
   ///
@@ -94,16 +94,16 @@ impl SpawnVisualReader {
     let asset: XrayAsset = self.find_asset(name).map_err(|error| Self::refuse(name, &error))?;
 
     if Self::is_gltf(&asset) {
-      let skeleton: Skeleton = self
+      let skeleton: AnimatedSkeleton = self
         .read_gltf(&asset)
-        .and_then(|file| GltfModelImport::new(&file)?.read_skeleton())
+        .and_then(Self::animate_gltf)
         .map_err(|error| Self::refuse(name, &error))?;
 
-      if skeleton.bones.is_empty() {
+      if skeleton.count_bones() == 0 {
         return Err(Self::refuse(name, &"it carries no bones to animate"));
       }
 
-      return Ok(AnimatedSkeleton::new(skeleton, Vec::new()));
+      return Ok(skeleton);
     }
 
     // Reads only the skeleton's chunks, since parsing the meshes too is far slower.
@@ -128,7 +128,14 @@ impl SpawnVisualReader {
   pub fn is_drawable(&self, name: &str) -> bool {
     self.find_asset(name).is_ok_and(|asset| {
       if Self::is_gltf(&asset) {
-        self.pack_gltf(&asset).is_ok()
+        self
+          .read_gltf(&asset)
+          .and_then(|file| {
+            Self::pack_gltf(&file)?;
+
+            Self::animate_gltf(file)
+          })
+          .is_ok()
       } else {
         self
           .read_file(&asset)
@@ -141,9 +148,14 @@ impl SpawnVisualReader {
     let asset: XrayAsset = self.find_asset(name).map_err(|error| Self::refuse(name, &error))?;
 
     if Self::is_gltf(&asset) {
-      let package: VisualPackage = self.pack_gltf(&asset).map_err(|error| Self::refuse(name, &error))?;
-
-      let rest: Option<VisualRestPose> = VisualSkeleton::get_rest_pose(&package.description.bones);
+      let refuse = |error: XrfError| Self::refuse(name, &error);
+      let file: GltfFile = self.read_gltf(&asset).map_err(refuse)?;
+      let package: VisualPackage = Self::pack_gltf(&file).map_err(refuse)?;
+      let skeleton: AnimatedSkeleton = Self::animate_gltf(file).map_err(refuse)?;
+      let rest: Option<VisualRestPose> = skeleton.pose_start(motion).or_else(|| {
+        VisualSkeleton::get_rest_pose(&package.description.bones)
+          .inspect(|_| LevelReport::empty_rest_motion(name, motion))
+      });
 
       return Ok(self.dress(package, rest));
     }
@@ -234,10 +246,9 @@ impl SpawnVisualReader {
     })
   }
 
-  /// Reads and packs a glTF model whole. Its author can mend the file, so a part that does not draw is an error.
-  fn pack_gltf(&self, asset: &XrayAsset) -> XrfResult<VisualPackage> {
-    let file: GltfFile = self.read_gltf(asset)?;
-    let model: GltfModelImport<'_> = GltfModelImport::new(&file)?;
+  /// Packs a glTF model whole. Its author can mend the file, so a part that does not draw is an error.
+  fn pack_gltf(file: &GltfFile) -> XrfResult<VisualPackage> {
+    let model: GltfModelImport<'_> = GltfModelImport::new(file)?;
     let package: VisualPackage = VisualPacker::pack_model(model.read_meshes()?, &model.read_skeleton()?);
 
     if package.description.submeshes.iter().any(|it| it.skipped().is_some()) {
@@ -245,6 +256,23 @@ impl SpawnVisualReader {
     }
 
     Ok(package)
+  }
+
+  /// Reads the skeleton of a glTF model with the clips in its file. Nothing plays those of a rigid model, so they are not
+  /// read.
+  fn animate_gltf(file: GltfFile) -> XrfResult<AnimatedSkeleton> {
+    let skeleton: Skeleton = GltfModelImport::new(&file)?.read_skeleton()?;
+    let clips: Option<ClipSet> = if skeleton.bones.is_empty() {
+      None
+    } else {
+      // A set keeps the whole file in memory, which one without clips has no need of.
+      Some(GltfClipImport::read(file)?).filter(|it| !it.clips.is_empty())
+    };
+
+    Ok(AnimatedSkeleton::new(
+      skeleton,
+      clips.map(AnimationLibrary::new).map(Arc::new).into_iter().collect(),
+    ))
   }
 
   /// Returns whether a visual's file is an authored glTF one.

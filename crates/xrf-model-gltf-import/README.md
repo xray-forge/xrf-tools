@@ -1,7 +1,7 @@
 # xrf-model-gltf-import
 
-Reads the models of glTF files into the types the game draws them from, the meshes of [xrf-mesh](../xrf-mesh/README.md)
-and the skeleton of [xrf-skeleton](../xrf-skeleton/README.md).
+Reads the models of glTF files into the types the game draws them from: the meshes of
+[xrf-mesh](../xrf-mesh/README.md), and the skeleton and the clips of [xrf-skeleton](../xrf-skeleton/README.md).
 Any tool may have written the file. [xrf-gltf](../xrf-gltf/README.md) knows the format;
 [xrf-model-xray-import](../xrf-model-xray-import/README.md) goes the other way and writes X-Ray's models as such files.
 
@@ -22,17 +22,33 @@ Any tool may have written the file. [xrf-gltf](../xrf-gltf/README.md) knows the 
 - Its hit shape is the node on it named `hit_box_`, `hit_sphere_` or `hit_cylinder_`, as large as that node's mesh.
 - Its surface, mass and joint are not in the file, so they are left as `Bone::new` has them.
 
-A file is refused whole, with the node that is at fault:
+`GltfClipImport::read` returns the clips of a file, of a model or of nothing but its bones:
+
+- A clip has a pose for each frame, 30 a second, whatever keys the file has and however it goes from one to the next.
+  The keys are sampled when the clip first plays.
+- A frame is against the bone above, as the bind pose is: the root takes in how the nodes above it stand, and every bone
+  the scale that was taken off the one above. A bone may also change its scale.
+- What a clip does not move of a bone it moves stays as at rest, and what it moves that is no bone is passed over.
+- How a clip plays is not in the file, so each plays once, on the whole body, and has no marks.
+
+A file is refused whole, with the node or the clip that is at fault:
 
 - a part that is no list of triangles, or lacks normals or texture coordinates;
-- a number that is not finite, or a node scaled to nothing or placed too far away for a number to tell;
+- a number of a mesh or a node that is not finite, or a node scaled to nothing or placed too far away for a number to
+  tell;
 - a node that is in the scene twice;
 - a model bound in another pose than its bones stand in, or a vertex that more than four of them move;
 - two bones of one name, whatever its case, or one that is sheared or mirrored;
 - a part that is on no bone, in a model that has some;
 - a hit shape that is on no bone, even in a rigid model, or a second one on a bone;
 - arrays of over eight million elements in all, counted once for each node that shows them;
-- a scene that draws nothing.
+- a scene that draws nothing;
+- a clip without a name, or two of one name, whatever its case;
+- a clip whose times go back, has another number of keys than of times or keys that
+  are not in the file, or is too long;
+- a clip that moves a bone under an uneven or mirroring scale, which would shear it.
+
+A key that is no rotation or not finite is found when its clip first plays, and only that clip is lost.
 
 ```rust
 use xrf_error::XrfError;

@@ -8,6 +8,7 @@ use crate::animation::animation_library::AnimationLibrary;
 use crate::animation::bone_key::BoneKey;
 use crate::animation::bone_visibility::BoneVisibility;
 use crate::data::visual::skeleton::bind_transform::BindTransform;
+use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 
 /// Track that drives each bone of a skeleton in one library, or `None`.
@@ -196,6 +197,17 @@ impl AnimatedSkeleton {
     let locals: Vec<Option<BoneKey>> = (0..self.count_bones()).map(|bone| clip.sample(bone, time)).collect();
 
     self.compose(&locals)
+  }
+
+  /// Returns the first frame of a motion, found whatever the case of its name; `None` when it cannot be played or there
+  /// are no bones.
+  pub fn pose_start(&self, name: &str) -> Option<VisualRestPose> {
+    let clip: AnimationClip = self.find_clip(&name.to_lowercase())?;
+
+    VisualRestPose::of_floats(
+      self.skeleton.bones.iter().map(|it| it.name.clone()).collect(),
+      &self.pose_clip(&clip, 0.0),
+    )
   }
 
   /// Returns a pose with one clip per partition and no blending.

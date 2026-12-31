@@ -5,11 +5,11 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_gltf::json::Node;
 use xrf_gltf::json::mesh::Mode;
-use xrf_gltf::{GltfContent, GltfFormat};
+use xrf_gltf::{GltfBuilder, GltfContent, GltfFormat};
 use xrf_material::XrayTextureScope;
 use xrf_material_xray_import::fixtures::FixtureTree;
 use xrf_math::{Aabb, Vector3d};
-use xrf_model_gltf_import::fixtures::{GltfPartFixture, GltfRiggedFixture};
+use xrf_model_gltf_import::fixtures::{GltfClipFixture, GltfPartFixture, GltfRiggedFixture, GltfTrackFixture};
 use xrf_vfs::XrayLogicalPath;
 use xrf_visual::{AnimatedSkeleton, VisualSubmesh};
 
@@ -99,6 +99,79 @@ fn reads_the_bones_of_an_authored_model() -> XrfResult {
   );
   assert!(skeleton.get_bones()[1].shape.is_some());
   assert!(skeleton.list_motions().is_empty());
+
+  Ok(())
+}
+
+#[test]
+fn plays_the_clips_of_an_authored_model_and_stands_it_as_one_starts() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_clips");
+  let model: GltfRiggedFixture = GltfRiggedFixture {
+    clips: vec![GltfClipFixture {
+      name: Some("Idle"),
+      tracks: vec![GltfTrackFixture {
+        values: vec![[0.0, 3.0, 0.0, 0.0], [0.0, 2.0, 0.0, 0.0]],
+        ..GltfTrackFixture::default()
+      }],
+    }],
+    ..GltfRiggedFixture::default()
+  };
+
+  write_content(&tree, model.write(GltfFormat::Binary, "plank")?, GltfFormat::Binary)?;
+
+  let reader: SpawnVisualReader = open(&tree);
+  let find_lid = |visual: &SpawnVisual| visual.rest.as_ref()?.find("lid").map(|it| it.c);
+
+  assert_eq!(reader.read_skeleton(NAME)?.list_motions(), ["Idle"]);
+  assert_eq!(find_lid(&*reader.get(NAME)?), Some(Vector3d::new(0.0, 3.0, 0.0)));
+  // Without the clip, it stands in its bind pose.
+  assert_eq!(
+    find_lid(&*reader.get_posed(NAME, "open")?),
+    Some(Vector3d::new(0.0, 1.0, 0.0))
+  );
+
+  Ok(())
+}
+
+#[test]
+fn refuses_a_model_for_a_clip_that_only_one_with_bones_plays() -> XrfResult {
+  // The format lets a clip have no name, and the game cannot find such a one.
+  let nameless = || GltfClipFixture {
+    name: None,
+    tracks: vec![GltfTrackFixture {
+      node: 0,
+      ..GltfTrackFixture::default()
+    }],
+  };
+  let rigid: FixtureTree = FixtureTree::new("authored_visual_rigid_clip");
+  let mut builder: GltfBuilder = GltfBuilder::new("test");
+  let part = GltfPartFixture::default().push_into(&mut builder);
+
+  nameless().push_into(&mut builder, &[part]);
+  write_content(
+    &rigid,
+    builder.into_content(part, GltfFormat::Binary, "plank")?,
+    GltfFormat::Binary,
+  )?;
+
+  let reader: SpawnVisualReader = open(&rigid);
+
+  assert!(reader.is_drawable(NAME));
+  assert!(reader.get(NAME)?.rest.is_none());
+
+  let boned: FixtureTree = FixtureTree::new("authored_visual_boned_clip");
+  let model: GltfRiggedFixture = GltfRiggedFixture {
+    clips: vec![nameless()],
+    ..GltfRiggedFixture::default()
+  };
+
+  write_content(&boned, model.write(GltfFormat::Binary, "plank")?, GltfFormat::Binary)?;
+
+  let reader: SpawnVisualReader = open(&boned);
+
+  assert!(!reader.is_drawable(NAME));
+  assert!(reader.get(NAME).is_err());
+  assert!(reader.read_skeleton(NAME).is_err());
 
   Ok(())
 }
