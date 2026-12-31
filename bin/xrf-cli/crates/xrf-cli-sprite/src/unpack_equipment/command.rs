@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use clap::{Arg, ArgMatches, Command, value_parser};
+use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::{InputArgument, LinkPolicyArgument, LtxDialectArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
@@ -42,6 +42,13 @@ impl GenericCommand for UnpackEquipmentCommand {
           .long("dest")
           .required(true)
           .value_parser(value_parser!(PathBuf)),
+      )
+      .arg(
+        Arg::new("force")
+          .help("Overwrite existing icons. Without it, an existing one stops the run before the sheet is read")
+          .short('f')
+          .long("force")
+          .action(ArgAction::SetTrue),
       );
 
     LinkPolicyArgument::declare(LtxDialectArgument::declare(command))
@@ -61,6 +68,11 @@ impl GenericCommand for UnpackEquipmentCommand {
     let output_options: OutputOptions = context.get_output().clone();
 
     let started_at: Instant = Instant::now();
+    let is_forced: bool = matches.get_flag("force");
+
+    let system_ltx: Ltx = Ltx::read_from_file_with_dialect(system_ltx_path, LtxDialectArgument::of(matches).as_ref())?;
+
+    EquipmentSpriteUnpacker::ensure_free(&system_ltx, output, is_forced)?;
 
     xrf_output::info!(output_options, "Opening DDS file: {}", format_path(source));
 
@@ -77,7 +89,6 @@ impl GenericCommand for UnpackEquipmentCommand {
     );
 
     let source_dds = source_file.decode_rgba(0)?;
-    let system_ltx: Ltx = Ltx::read_from_file_with_dialect(system_ltx_path, LtxDialectArgument::of(matches).as_ref())?;
 
     xrf_output::info!(
       output_options,
@@ -95,6 +106,7 @@ impl GenericCommand for UnpackEquipmentCommand {
       output_path: output.into(),
       dds_compression_format: ImageFormat::BC3RgbaUnorm,
       link_policy: LinkPolicyArgument::of(matches),
+      is_forced,
     })?;
 
     SpriteRunPrinter::print_equipment_unpack(unpacked, &output_options);

@@ -19,6 +19,7 @@ fn options(output_directory: PathBuf) -> TranslationBuildOptions {
     language: TranslationLanguage::English,
     output_directory,
     link_policy: Default::default(),
+    is_forced: false,
   }
 }
 
@@ -223,6 +224,37 @@ fn builds_reject_two_sources_that_differ_only_in_case() -> XrfResult {
   .unwrap_err();
 
   assert!(error.to_string().contains("both build to"));
+
+  Ok(())
+}
+
+#[test]
+fn builds_replace_an_existing_table_only_when_forced() -> XrfResult {
+  let root: PathBuf = GeneratedResources::create_dir("translation-build-existing")?;
+  let table: PathBuf = root.join("output").join("eng").join("ST_Test.xml");
+
+  xrf_fs::create_dir_all(root.join("input"))?;
+  xrf_fs::create_dir_all(root.join("output").join("eng"))?;
+  xrf_fs::write(root.join("input").join("st_test.json"), SOURCE_JSON)?;
+  xrf_fs::write(&table, b"kept")?;
+
+  let mut options: TranslationBuildOptions = options(root.join("output"));
+  let sources: XrayRoots = roots("translation-build-existing/input");
+  let source: PathBuf = root.join("input").join("st_test.json");
+
+  // Both ways in refuse, whichever case the table is spelled in.
+  for error in [
+    TranslationBuilder::build_roots(&sources, None, &options).expect_err("the roots to be refused"),
+    TranslationBuilder::build_file(&source, &options).expect_err("the file to be refused"),
+  ] {
+    assert!(error.to_string().contains("ST_Test.xml"), "{error}");
+  }
+
+  assert_eq!(xrf_fs::read(&table)?, b"kept");
+
+  options.is_forced = true;
+
+  assert_eq!(TranslationBuilder::build_roots(&sources, None, &options)?.files, 1);
 
   Ok(())
 }

@@ -100,8 +100,14 @@ impl WrittenFiles {
       return Ok(());
     }
 
+    let holder: &Path = if self.directory.as_os_str().is_empty() {
+      Path::new(".")
+    } else {
+      &self.directory
+    };
+
     Err(Self::new_replace_refusal(
-      &format_path(&self.directory).to_string(),
+      &format_path(holder).to_string(),
       &found
         .iter()
         .map(|path| format_path(path.strip_prefix(&self.directory).unwrap_or(path)).to_string())

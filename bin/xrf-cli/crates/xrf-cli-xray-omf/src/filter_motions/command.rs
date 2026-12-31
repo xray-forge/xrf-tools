@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgAction, ArgGroup, ArgMatches, Command, value_parser};
 use xray_omf::OmfFile;
-use xrf_cli_core::arguments::InputArgument;
+use xrf_cli_core::arguments::{EditForceArgument, InputArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::XrfError;
 use xrf_fs::format_path;
@@ -23,7 +23,7 @@ impl GenericCommand for FilterMotionsCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    command
+    let command: Command = command
       .about("Keep only the selected motions of an OMF file")
       .arg(
         Arg::new("dest")
@@ -60,7 +60,9 @@ impl GenericCommand for FilterMotionsCommand {
           .help("Validate the change and report the result without writing any file")
           .long("dry-run")
           .action(ArgAction::SetTrue),
-      )
+      );
+
+    EditForceArgument::declare(command)
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
@@ -69,6 +71,8 @@ impl GenericCommand for FilterMotionsCommand {
     let destination: &PathBuf = matches
       .get_one::<PathBuf>("dest")
       .expect("Expected valid output path to be provided");
+
+    EditForceArgument::ensure_free(matches, path, destination)?;
 
     let names: Vec<String> = Self::collect_values(matches, "keep");
     let prefixes: Vec<String> = Self::collect_values(matches, "keep-prefix");

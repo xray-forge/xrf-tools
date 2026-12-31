@@ -4,9 +4,12 @@ use clap::{ArgMatches, Command};
 use xrf_fs::HostLinkPolicy;
 use xrf_job::{ExecutionOrigin, ExecutionRequest};
 use xrf_output::OutputVerbosity;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRoots};
 
-use crate::arguments::{InputArgument, JobsArgument, LinkPolicyArgument, ReportingArguments, XrayRootsArguments};
+use crate::arguments::{
+  EditForceArgument, InputArgument, JobsArgument, LinkPolicyArgument, ReportingArguments, XrayRootsArguments,
+};
 use crate::report::{ReportDestination, ReportingOptions};
 
 fn parse_reporting(arguments: &[&str]) -> Result<ArgMatches, clap::Error> {
@@ -24,6 +27,45 @@ fn parse_nested(root: &[&str], operation: &[&str]) -> ArgMatches {
     .subcommand_matches("info")
     .expect("the operation to have matched")
     .clone()
+}
+
+#[test]
+fn an_edit_replaces_another_file_only_when_forced() {
+  let root: PathBuf = GeneratedResources::create_dir("cli-core/edit-force").expect("test root");
+  let (source, other): (PathBuf, PathBuf) = (root.join("source.omf"), root.join("other.omf"));
+  let parse = |arguments: &[&str]| -> ArgMatches {
+    EditForceArgument::declare(Command::new("edit").no_binary_name(true))
+      .try_get_matches_from(arguments)
+      .expect("the flag parses")
+  };
+  let (unforced, forced): (ArgMatches, ArgMatches) = (parse(&[]), parse(&["--force"]));
+
+  xrf_fs::write(&source, b"source").expect("source");
+  xrf_fs::write(&other, b"other").expect("other");
+
+  assert!(
+    EditForceArgument::ensure_free(&unforced, &source, &other)
+      .expect_err("another file is kept")
+      .to_string()
+      .contains("(other.omf)")
+  );
+  assert!(EditForceArgument::ensure_free(&forced, &source, &other).is_ok());
+  assert!(EditForceArgument::ensure_free(&unforced, &source, &root.join("new.omf")).is_ok());
+
+  // The source is free to edit under any spelling of its path.
+  let climbing: PathBuf = root
+    .join("..")
+    .join(root.file_name().expect("root name"))
+    .join("source.omf");
+
+  assert_ne!(climbing, source);
+
+  for spelled in [source.clone(), climbing] {
+    assert!(
+      EditForceArgument::ensure_free(&unforced, &source, &spelled).is_ok(),
+      "{spelled:?}"
+    );
+  }
 }
 
 #[test]

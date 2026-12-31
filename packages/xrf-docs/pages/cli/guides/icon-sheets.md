@@ -13,12 +13,13 @@ xrf-cli sprite unpack-equipment ./gamedata/textures/ui/ui_icon_equipment.dds `
   --system-ltx ./gamedata/configs/system.ltx --dest ./icons
 ```
 
-Each icon is written to a file named after the section of its item, such as `wpn_ak74.dds`. Files from an earlier run
-are replaced without asking, so do not run it again over your changes. After them, put the icons together:
+Each icon is written to a file named after the section of its item, such as `wpn_ak74.dds`. If one is there already, the
+command stops, so your changes are safe; [`--force`](/cli/sprite/unpack-equipment#force) replaces them. After your
+changes, put the icons together:
 
 ```powershell
 xrf-cli sprite pack-equipment ./icons --system-ltx ./gamedata/configs/system.ltx `
-  --dest ./gamedata/textures/ui/ui_icon_equipment.dds --strict
+  --dest ./gamedata/textures/ui/ui_icon_equipment.dds --strict --force
 ```
 
 - You can save an icon as `.png`. If there is a `.png` and a `.dds` of the same name, the `.png` is used.
@@ -26,8 +27,9 @@ xrf-cli sprite pack-equipment ./icons --system-ltx ./gamedata/configs/system.ltx
 - With `--strict`, nothing is written if an icon is missing. Without it, the place of a missing icon stays as it was.
 - If a warning says that two items claim a slot with different icons, they share one place. Change the icons of both.
 
-If there is a sheet at `--dest`, the icons are drawn over it and everything else on it stays. So you can
-[mark](#mark-the-items) only the items that you want to change. Keep a copy of the sheet, as the old icons are replaced.
+If there is a sheet at `--dest`, the command stops without `--force`. With it, the icons are drawn over the sheet and
+everything else on it stays. So you can [mark](#mark-the-items) only the items that you want to change. Keep a copy of
+the sheet, as the old icons are replaced.
 
 If there is no sheet at `--dest`, the new one has only the marked items. A warning then says how many places are empty.
 After you move many icons, start with a new sheet like this, so that no old pictures are left at their former places.
@@ -77,12 +79,13 @@ After your changes:
 
 ```powershell
 xrf-cli sprite pack-description ./gamedata/configs/ui/textures_descr/ui_actor_upgrades.xml `
-  --base ./pictures --dest ./gamedata/textures --strict
+  --base ./pictures --dest ./gamedata/textures --strict --force
 ```
 
 - Here a picture must be a `.dds` file with exactly the size of its place. To scale one,
   [crop it to fit](/cli/guides/convert-textures#crop-a-part).
 - `--base` is the `textures` directory. If it is wrong, the first command reports `Unpacked 0 sprite(s)`.
-- `pack-description` replaces the sheets, so keep a copy of them.
+- `--force` replaces sheets or pictures that are there already, so keep a copy of the sheets. Without it, both commands
+  stop.
 - Name `--dest` in both commands. Without it, they write to the directory they read from.
 - To work on one sheet only, add `--file` with its name, such as `ui_actor_weapons`.

@@ -7,7 +7,7 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_cli_core::terminal::CliJob;
 use xrf_dds::ImageFormat;
 use xrf_error::XrfError;
-use xrf_fs::format_path;
+use xrf_fs::{WrittenFiles, format_path};
 use xrf_ltx::Ltx;
 use xrf_output::OutputOptions;
 use xrf_sprite::{
@@ -38,10 +38,7 @@ impl GenericCommand for PackEquipmentCommand {
       )
       .arg(
         Arg::new("dest")
-          .help(
-            "Path of the equipment sprite DDS file to write. If it exists, the icons are drawn over it and the rest of \
-              it is kept",
-          )
+          .help("Path of the equipment sprite DDS file to write")
           .short('d')
           .long("dest")
           .required(true)
@@ -57,6 +54,16 @@ impl GenericCommand for PackEquipmentCommand {
         Arg::new("strict")
           .help("Fail if an icon cannot be read or placed, instead of skipping it")
           .long("strict")
+          .action(ArgAction::SetTrue),
+      )
+      .arg(
+        Arg::new("force")
+          .help(
+            "Draw the icons over an existing sprite and keep the rest of it. Without it, an existing sprite stops the \
+              run before anything is read",
+          )
+          .short('f')
+          .long("force")
           .action(ArgAction::SetTrue),
       );
 
@@ -75,6 +82,8 @@ impl GenericCommand for PackEquipmentCommand {
     let output: &PathBuf = matches
       .get_one::<PathBuf>("dest")
       .expect("Expected valid output path to be provided");
+
+    WrittenFiles::of_path(output).ensure_free(matches.get_flag("force"))?;
 
     let is_strict: bool = matches.get_flag("strict");
 

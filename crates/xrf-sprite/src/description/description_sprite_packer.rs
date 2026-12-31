@@ -3,8 +3,7 @@ use std::path::PathBuf;
 
 use xrf_dds::DdsFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
-use xrf_extension::XrayExtension;
-use xrf_fs::{HostDestination, HostRelativePath, StagedTree, format_path};
+use xrf_fs::{HostDestination, HostRelativePath, StagedTree, WrittenFiles, format_path};
 use xrf_image::{GenericImage, RgbaImage};
 use xrf_texture::ImageFileWriter;
 
@@ -24,19 +23,23 @@ impl DescriptionSpritePacker {
   ///
   /// # Errors
   ///
-  /// Returns an error when a description, a name or a sheet's size is refused, all before the first sheet is written;
-  /// when a sprite is not of the described size, or cannot be read in strict mode; or when a sheet cannot be written.
+  /// Returns an error when a description, a name or a sheet's size is refused, or a sheet already exists unforced, all
+  /// before the first sheet is written; when a sprite is not of the described size, or cannot be read in strict mode;
+  /// or when a sheet cannot be written.
   pub fn pack_xml_descriptions(options: &DescriptionSpriteOptions) -> XrfResult<DescriptionSpriteResult> {
     DescriptionSpriteRun::run(
       options,
       SPRITE_PHASE_PACK_DESCRIPTIONS,
       |selected| {
+        let mut written: WrittenFiles = WrittenFiles::new(&options.output_path);
+
         for file in selected {
           file.to_sprite_paths()?;
           SpriteSheet::measure(file.list_rects())?;
+          written = written.with_file(&file.to_sheet_path()?.to_string());
         }
 
-        Ok(())
+        written.ensure_free(options.is_forced)
       },
       |file, outputs, notices| Self::pack_xml_description(options, file, outputs, notices),
     )
@@ -51,7 +54,7 @@ impl DescriptionSpritePacker {
     outputs: &StagedTree,
     notices: &mut Vec<SpriteNotice>,
   ) -> XrfResult<DescriptionSpriteResult> {
-    let relative_path: HostRelativePath = file.to_host_relative_path()?;
+    let sheet_path: HostRelativePath = file.to_sheet_path()?;
     let sprite_paths: Vec<HostRelativePath> = file.to_sprite_paths()?;
 
     let mut result: RgbaImage = SpriteSheet::create(file.list_rects())?;
@@ -104,7 +107,6 @@ impl DescriptionSpritePacker {
     }
 
     let (width, height): (u32, u32) = result.dimensions();
-    let sheet_path: HostRelativePath = relative_path.with_extension(XrayExtension::Dds.as_str());
     let destination: PathBuf =
       HostDestination::new(&options.output_path, options.link_policy).resolve_file(&sheet_path)?;
 
@@ -211,6 +213,7 @@ mod tests {
 
     write_sprite(&sheet, 8, RED);
     options.listener = recorder.new_listener();
+    options.is_forced = true;
 
     let before: Vec<u8> = xrf_fs::read(&sheet).expect("the sheet");
     let result: DescriptionSpriteResult = DescriptionSpritePacker::pack_xml_descriptions(&options).expect("pack");
@@ -229,6 +232,38 @@ mod tests {
       recorder.list_notices().as_slice(),
       [SpriteNotice::SpriteUnreadable { .. }, SpriteNotice::SheetWithoutSprites { name }] if name == "sheet"
     ));
+  }
+
+  #[test]
+  fn replaces_an_existing_sheet_only_when_forced() {
+    let mut options: DescriptionSpriteOptions = options_for(
+      "existing",
+      "<file name=\"new\"><texture id=\"red\" x=\"0\" y=\"0\" width=\"4\" height=\"4\" /></file>\
+       <file name=\"old\"><texture id=\"red\" x=\"0\" y=\"0\" width=\"4\" height=\"4\" /></file>",
+    );
+    let old: PathBuf = options.output_path.join("old.dds");
+
+    write_sprite(&options.base.join("new/red.dds"), 4, RED);
+    write_sprite(&options.base.join("old/red.dds"), 4, RED);
+    write_sprite(&old, 4, GREEN);
+
+    let before: Vec<u8> = xrf_fs::read(&old).expect("the earlier sheet");
+    let error: String = DescriptionSpritePacker::pack_xml_descriptions(&options)
+      .expect_err("an earlier sheet is refused")
+      .to_string();
+
+    assert!(error.contains("(old.dds)"), "{error}");
+    assert_eq!(xrf_fs::read(&old).expect("the earlier sheet"), before);
+    assert!(!options.output_path.join("new.dds").exists());
+
+    options.is_forced = true;
+
+    assert_eq!(
+      DescriptionSpritePacker::pack_xml_descriptions(&options)
+        .expect("forced, it writes over")
+        .files,
+      2
+    );
   }
 
   #[test]

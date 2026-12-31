@@ -4,6 +4,8 @@ use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_dds::{DdsMipmaps, ImageFormat};
+use xrf_error::XrfError;
+use xrf_extension::XrayExtension;
 use xrf_fs::{WrittenFiles, format_path};
 use xrf_output::OutputOptions;
 use xrf_texture::{CropTextureOptions, CropTextureProcessor, CropTextureResult};
@@ -24,10 +26,10 @@ impl GenericCommand for CropCommand {
 
   fn declare(&self, command: Command) -> Command {
     command
-      .about("Crop a rectangular region of a DDS file into a new DDS file")
+      .about("Crop a rectangular region of a DDS file into a new DDS or PNG file")
       .arg(
         Arg::new("dest")
-          .help("Path of the DDS file to write")
+          .help("Path of the file to write, ending in .dds or .png")
           .short('d')
           .long("dest")
           .required(true)
@@ -77,7 +79,7 @@ impl GenericCommand for CropCommand {
       )
       .arg(
         Arg::new("force")
-          .help("Overwrite an existing DDS file. Without it, an existing file stops the run before the source is read")
+          .help("Overwrite an existing file. Without it, an existing file stops the run before the source is read")
           .short('f')
           .long("force")
           .action(ArgAction::SetTrue),
@@ -96,6 +98,16 @@ impl GenericCommand for CropCommand {
     let height: u32 = *matches.get_one::<u32>("height").expect("Expected valid height");
 
     let output: OutputOptions = context.get_output().clone();
+
+    if !XrayExtension::Dds.matches_path(output_path) && !XrayExtension::Png.matches_path(output_path) {
+      return Err(
+        XrfError::invalid(format!(
+          "A region is written as .dds or .png, not '{}'",
+          format_path(output_path)
+        ))
+        .into(),
+      );
+    }
 
     WrittenFiles::of_path(output_path).ensure_free(matches.get_flag("force"))?;
 

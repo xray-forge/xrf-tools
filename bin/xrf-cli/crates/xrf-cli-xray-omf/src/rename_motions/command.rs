@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xray_omf::OmfFile;
-use xrf_cli_core::arguments::InputArgument;
+use xrf_cli_core::arguments::{EditForceArgument, InputArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
@@ -24,7 +24,7 @@ impl GenericCommand for RenameMotionsCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    command
+    let command: Command = command
       .about("Rename the motions of an OMF file")
       .arg(
         Arg::new("dest")
@@ -53,7 +53,9 @@ impl GenericCommand for RenameMotionsCommand {
           .help("Validate the change and report the result without writing any file")
           .long("dry-run")
           .action(ArgAction::SetTrue),
-      )
+      );
+
+    EditForceArgument::declare(command)
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
@@ -66,6 +68,8 @@ impl GenericCommand for RenameMotionsCommand {
     let destination: &PathBuf = matches
       .get_one::<PathBuf>("dest")
       .expect("Expected valid output path to be provided");
+
+    EditForceArgument::ensure_free(matches, path, destination)?;
 
     Self::rename_file(
       context,

@@ -900,7 +900,7 @@
         {
           "name": "crop",
           "fullName": "xrf-cli dds crop",
-          "about": "Crop a rectangular region of a DDS file into a new DDS file",
+          "about": "Crop a rectangular region of a DDS file into a new DDS or PNG file",
           "usage": "xrf-cli dds crop [OPTIONS] --dest <dest> --x <x> --y <y> --width <width> --height <height> <path>",
           "examples": [],
           "requiredChoices": [],
@@ -917,7 +917,7 @@
             {
               "id": "dest",
               "display": "-d, --dest <dest>",
-              "help": "Path of the DDS file to write",
+              "help": "Path of the file to write, ending in .dds or .png",
               "isPositional": false,
               "isRequired": true,
               "defaultValue": null,
@@ -980,7 +980,7 @@
             {
               "id": "force",
               "display": "-f, --force",
-              "help": "Overwrite an existing DDS file. Without it, an existing file stops the run before the source is read",
+              "help": "Overwrite an existing file. Without it, an existing file stops the run before the source is read",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,
@@ -1543,7 +1543,7 @@
             {
               "id": "dest",
               "display": "-d, --dest <dest>",
-              "help": "File to create or replace, or to verify with --check",
+              "help": "File to write, or to verify with --check",
               "isPositional": false,
               "isRequired": true,
               "defaultValue": null,
@@ -1597,6 +1597,15 @@
                   "help": null
                 }
               ]
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Overwrite an existing file. Without it, an existing file stops the run before a declaration is read",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
             }
           ]
         }
@@ -3078,6 +3087,15 @@
               "values": []
             },
             {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Overwrite existing sheets. Without it, an existing one stops the run before anything is written",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
               "id": "jobs",
               "display": "-j, --jobs <JOBS>",
               "help": "Number of parallel workers: 'auto', a count, or a share of the machine such as '50%'",
@@ -3126,7 +3144,7 @@
             {
               "id": "dest",
               "display": "-d, --dest <dest>",
-              "help": "Path of the equipment sprite DDS file to write. If it exists, the icons are drawn over it and the rest of it is kept",
+              "help": "Path of the equipment sprite DDS file to write",
               "isPositional": false,
               "isRequired": true,
               "defaultValue": null,
@@ -3145,6 +3163,15 @@
               "id": "strict",
               "display": "--strict",
               "help": "Fail if an icon cannot be read or placed, instead of skipping it",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Draw the icons over an existing sprite and keep the rest of it. Without it, an existing sprite stops the run before anything is read",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,
@@ -3275,6 +3302,15 @@
               "help": "Directory to write the icons into",
               "isPositional": false,
               "isRequired": true,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Overwrite existing icons. Without it, an existing one stops the run before the sheet is read",
+              "isPositional": false,
+              "isRequired": false,
               "defaultValue": null,
               "values": []
             },
@@ -3412,6 +3448,15 @@
               "id": "no-sort",
               "display": "--no-sort",
               "help": "Keep the source order instead of sorting dynamic translation files",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Overwrite existing string tables. Without it, an existing one stops the build before it writes any",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,
@@ -5057,6 +5102,15 @@
               "values": []
             },
             {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Overwrite an existing file at --dest. Not needed when that is the source file itself",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
               "id": "jobs",
               "display": "-j, --jobs <JOBS>",
               "help": "Number of parallel workers: 'auto', a count, or a share of the machine such as '50%'",
@@ -5129,6 +5183,15 @@
               "isRequired": false,
               "defaultValue": null,
               "values": []
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Overwrite an existing file at --dest. Not needed when that is the source file itself",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
             }
           ]
         },
@@ -5180,6 +5243,15 @@
               "id": "dry-run",
               "display": "--dry-run",
               "help": "Validate the change and report the result without writing any file",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Overwrite an existing file at --dest. Not needed when that is the source file itself",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,
@@ -5284,6 +5356,15 @@
               "isRequired": false,
               "defaultValue": null,
               "values": []
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Overwrite an existing file at --dest. Not needed when that is the source file itself",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
             }
           ]
         },
@@ -5343,6 +5424,15 @@
               "id": "dry-run",
               "display": "--dry-run",
               "help": "Validate the change and report the result without writing any file",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Overwrite an existing file at --dest. Not needed when that is the source file itself",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,
@@ -5421,6 +5511,15 @@
               "isRequired": false,
               "defaultValue": null,
               "values": []
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Overwrite an existing file at --dest. Not needed when that is the source file itself",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
             }
           ]
         },
@@ -5454,6 +5553,15 @@
               "id": "verify",
               "display": "--verify",
               "help": "Compare the repacked bytes with the source instead of writing them",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Overwrite an existing file at --dest. Not needed when that is the source file itself",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,
@@ -6248,6 +6356,15 @@
               "id": "dry-run",
               "display": "--dry-run",
               "help": "Validate the change and report the result without writing any file",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
+              "id": "force",
+              "display": "-f, --force",
+              "help": "Overwrite an existing file at --dest. Not needed when that is the source file itself",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,

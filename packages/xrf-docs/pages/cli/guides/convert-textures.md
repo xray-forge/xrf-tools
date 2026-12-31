@@ -66,12 +66,12 @@ multiply the `inv_grid_x`, `inv_grid_y`, `inv_grid_width` and `inv_grid_height` 
 [Inspect its section](/cli/guides/inspect-configs) to see them.
 
 If the file exists, the command stops; [`--force`](/cli/dds/crop#force) replaces it. Write a `.png` to edit the part
-further: it keeps the pixels exactly. Any other ending writes a compressed `.dds`.
+further: it keeps the pixels exactly. A `.dds` is compressed. No other ending is accepted.
 
 To make the part fit a place of another size, name that size too:
 
 ```powershell
-xrf-cli dds crop ./ui_actor_weapons.dds --dest ./icon.png --x 0 --y 400 --width 300 --height 100 `
+xrf-cli dds crop ./ui_actor_weapons.dds --dest ./weapon.png --x 0 --y 400 --width 300 --height 100 `
   --fit-width 295 --fit-height 110
 ```
 

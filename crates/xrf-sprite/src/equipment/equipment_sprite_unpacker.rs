@@ -1,8 +1,11 @@
+use std::path::Path;
+
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
-use xrf_fs::{HostDestination, StagedTree};
+use xrf_fs::{HostDestination, StagedTree, WrittenFiles};
 use xrf_item::ItemIconSheet;
 use xrf_job::JobScope;
+use xrf_ltx::Ltx;
 use xrf_math::Rect;
 
 use crate::equipment::{EquipmentSprite, EquipmentSpriteUnpackOptions};
@@ -19,17 +22,15 @@ impl EquipmentSpriteUnpacker {
   ///
   /// # Errors
   ///
-  /// Returns an error when the config has no usable cell size, a section is not a file name, or an icon cannot be
-  /// encoded or written.
+  /// Returns an error when the config has no usable cell size, a section is not a file name, an icon already exists
+  /// unforced, or an icon cannot be encoded or written.
   pub fn unpack_sprites(options: EquipmentSpriteUnpackOptions) -> XrfResult<u32> {
     let mut count: u32 = 0;
     let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_declared_list_from_ltx(&options.ltx);
     let sheet: ItemIconSheet = ItemIconSheet::read(&options.ltx)?;
 
     // Every name is checked before the first icon is written, so a refused one leaves no partial output.
-    for sprite in &sprites {
-      sprite.to_host_file_name(XrayExtension::Dds)?;
-    }
+    Self::ensure_free(&options.ltx, &options.output_path, options.is_forced)?;
 
     let outputs: StagedTree = StagedTree::open(&HostDestination::new(&options.output_path, options.link_policy))?;
     let cutter: SpriteCutter<'_> = SpriteCutter {
@@ -56,6 +57,23 @@ impl EquipmentSpriteUnpacker {
     outputs.publish()?;
 
     Ok(count)
+  }
+
+  /// Refuses an unforced run when an icon it writes is already below `output_path`. [`Self::unpack_sprites`] checks
+  /// this too; a caller asks first to be refused before it decodes the sheet.
+  ///
+  /// # Errors
+  ///
+  /// Returns an already-exists error naming the icons found, or an error when a section is not a file name or the
+  /// directory cannot be listed.
+  pub fn ensure_free(ltx: &Ltx, output_path: &Path, is_forced: bool) -> XrfResult {
+    let mut written: WrittenFiles = WrittenFiles::new(output_path);
+
+    for sprite in EquipmentSprite::new_declared_list_from_ltx(ltx) {
+      written = written.with_file(sprite.to_host_file_name(XrayExtension::Dds)?.as_str());
+    }
+
+    written.ensure_free(is_forced)
   }
 
   /// Cuts one icon out of `rect` and returns whether it did; one outside the sheet is skipped with a notice.

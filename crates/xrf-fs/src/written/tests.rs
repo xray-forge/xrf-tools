@@ -120,7 +120,13 @@ fn owns_a_bare_file_name_in_the_working_directory() -> XrfResult {
   let outputs: WrittenFiles = WrittenFiles::of_path(Path::new("cargo.toml"));
 
   assert_eq!(outputs.find_existing()?, [PathBuf::from("Cargo.toml")]);
-  assert!(outputs.ensure_free(false).is_err());
+  assert!(
+    outputs
+      .ensure_free(false)
+      .expect_err("the manifest is there")
+      .to_string()
+      .contains(". already holds what this run writes (Cargo.toml)")
+  );
 
   Ok(())
 }

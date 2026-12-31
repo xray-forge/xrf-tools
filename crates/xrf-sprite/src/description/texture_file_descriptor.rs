@@ -30,6 +30,19 @@ impl TextureFileDescriptor {
     HostRelativePath::new(XrayLogicalPath::new(&self.name)?.as_str(), "Texture sheet name")
   }
 
+  /// Returns the path of the sheet's DDS below a host root.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when [`Self::to_host_relative_path`] does.
+  pub(crate) fn to_sheet_path(&self) -> XrfResult<HostRelativePath> {
+    Ok(
+      self
+        .to_host_relative_path()?
+        .with_extension(XrayExtension::Dds.as_str()),
+    )
+  }
+
   /// Returns the path of each sprite's own DDS below a host root, inside the sheet's directory, in sprite order.
   ///
   /// # Errors

@@ -29,8 +29,8 @@ impl TranslationBuilder {
   ///
   /// # Errors
   ///
-  /// Returns an error for colliding targets, for output inside a source root, or when a source cannot be read, compiled
-  /// or written.
+  /// Returns an error for colliding targets, for output inside a source root, for a table that exists unforced, or when
+  /// a source cannot be read, compiled or written.
   pub fn build_roots(
     roots: &XrayRoots,
     prefix: Option<&str>,
@@ -45,7 +45,8 @@ impl TranslationBuilder {
   ///
   /// # Errors
   ///
-  /// Returns an error for colliding targets, or when a source cannot be read, compiled or written.
+  /// Returns an error for colliding targets, for a table that exists unforced, or when a source cannot be read,
+  /// compiled or written.
   pub fn build_roots_in(
     search: &XraySearch,
     prefix: Option<&str>,
@@ -69,6 +70,7 @@ impl TranslationBuilder {
       .collect();
 
     TranslationBuildTargets::validate(&names, options)?;
+    TranslationBuildTargets::ensure_free(&names, options)?;
 
     let tables: StagedTree = StagedTree::open(&HostDestination::new(&options.output_directory, options.link_policy))?;
 
@@ -125,7 +127,7 @@ impl TranslationBuilder {
   ///
   /// # Errors
   ///
-  /// Returns an error when the source cannot be read, compiled or written.
+  /// Returns an error when a table exists unforced, or the source cannot be read, compiled or written.
   pub fn build_file<P: AsRef<Path>>(path: &P, options: &TranslationBuildOptions) -> XrfResult<TranslationBuildResult> {
     let started_at: Instant = Instant::now();
     let mut result: TranslationBuildResult = TranslationBuildResult::new();
@@ -140,7 +142,10 @@ impl TranslationBuilder {
         ))
       })?;
 
-      TranslationBuildTargets::validate(&[name.to_owned()], options)?;
+      let names: [String; 1] = [name.to_owned()];
+
+      TranslationBuildTargets::validate(&names, options)?;
+      TranslationBuildTargets::ensure_free(&names, options)?;
 
       let parsed: TranslationJson = TranslationJsonReader::read(path.as_ref())?;
       let tables: StagedTree = StagedTree::open(&HostDestination::new(&options.output_directory, options.link_policy))?;

@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgAction, ArgGroup, ArgMatches, Command, value_parser};
 use xray_thm::{ThmBumpChunk, ThmBumpMode, ThmFile, ThmTextureEdit};
-use xrf_cli_core::arguments::InputArgument;
+use xrf_cli_core::arguments::{EditForceArgument, InputArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, format_path};
@@ -23,7 +23,7 @@ impl GenericCommand for PatchBumpCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    command
+    let command: Command = command
       .about("Change the bump texture reference of a THM file")
       .arg(
         Arg::new("dest")
@@ -53,7 +53,9 @@ impl GenericCommand for PatchBumpCommand {
           .help("Validate the change and report the result without writing any file")
           .long("dry-run")
           .action(ArgAction::SetTrue),
-      )
+      );
+
+    EditForceArgument::declare(command)
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
@@ -62,6 +64,9 @@ impl GenericCommand for PatchBumpCommand {
     let destination: &Path = matches
       .get_one::<PathBuf>("dest")
       .map_or(path.as_path(), |it| it.as_path());
+
+    EditForceArgument::ensure_free(matches, path, destination)?;
+
     let is_dry_run: bool = matches.get_flag("dry-run");
     let output: OutputOptions = context.get_output().clone();
     let original: Vec<u8> = xrf_fs::read(path).map_err(|error| {

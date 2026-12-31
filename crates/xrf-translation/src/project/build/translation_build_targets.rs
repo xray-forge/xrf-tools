@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_fs::{HostFileName, HostRelativePath, format_path, format_portable_path, resolve_absolute_path};
+use xrf_fs::{HostFileName, HostRelativePath, WrittenFiles, format_path, format_portable_path, resolve_absolute_path};
 use xrf_vfs::XrayRoots;
 
 use crate::json::translation_source_name::TranslationSourceName;
@@ -57,6 +57,24 @@ impl TranslationBuildTargets {
       ))),
       None => Ok(()),
     }
+  }
+
+  /// Refuses an unforced build when a table it writes is already in the output directory.
+  ///
+  /// # Errors
+  ///
+  /// Returns an already-exists error naming the tables found, or an error when a source is not a relative path or a
+  /// directory cannot be listed.
+  pub(crate) fn ensure_free(sources: &[String], options: &TranslationBuildOptions) -> XrfResult {
+    let mut written: WrittenFiles = WrittenFiles::new(&options.output_directory);
+
+    for source in sources {
+      for language in Self::languages_for(source, options.language) {
+        written = written.with_file(&Self::target_path(source, language)?.to_string());
+      }
+    }
+
+    written.ensure_free(options.is_forced)
   }
 
   /// Finds the first two sources that write one table.

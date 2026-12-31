@@ -17,4 +17,6 @@ pub struct TranslationBuildOptions {
   pub language: TranslationLanguage,
   /// Treatment of a link already below `output_directory`.
   pub link_policy: HostLinkPolicy,
+  /// Whether existing string tables are replaced; otherwise one stops the build before it writes any.
+  pub is_forced: bool,
 }

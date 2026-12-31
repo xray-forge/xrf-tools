@@ -8,7 +8,7 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_cli_core::report::ReportVerdict;
 use xrf_error::XrfError;
 use xrf_externs::{ExternFormat, ExternManifestParser, ParsedExternManifest};
-use xrf_fs::format_path;
+use xrf_fs::{WrittenFiles, format_path};
 use xrf_output::OutputOptions;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId, Status};
 use xrf_text::LineEndings;
@@ -34,7 +34,7 @@ impl GenericCommand for ExportCommand {
       .about("Export TypeScript extern declarations as JSON, XML, or HTML")
       .arg(
         Arg::new("dest")
-          .help("File to create or replace, or to verify with --check")
+          .help("File to write, or to verify with --check")
           .short('d')
           .long("dest")
           .required(true)
@@ -59,6 +59,14 @@ impl GenericCommand for ExportCommand {
           .long("line-endings")
           .value_parser(["lf", "crlf"]),
       )
+      .arg(
+        Arg::new("force")
+          .help("Overwrite an existing file. Without it, an existing file stops the run before a declaration is read")
+          .short('f')
+          .long("force")
+          .conflicts_with("check")
+          .action(ArgAction::SetTrue),
+      )
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
@@ -76,6 +84,8 @@ impl GenericCommand for ExportCommand {
     if matches.get_flag("check") {
       return Self::check_artifact(context, declarations_root, path, format, line_endings);
     }
+
+    WrittenFiles::of_path(path).ensure_free(matches.get_flag("force"))?;
 
     // Writing judges nothing, so invalid declarations are an execution failure.
     let parsed: ParsedExternManifest = ExternManifestParser::parse_directory(declarations_root)?;

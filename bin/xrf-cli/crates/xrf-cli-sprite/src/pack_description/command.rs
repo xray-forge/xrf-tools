@@ -51,6 +51,13 @@ impl GenericCommand for PackDescriptionCommand {
           .help("Fail if a sprite cannot be read, instead of leaving its place empty")
           .long("strict")
           .action(ArgAction::SetTrue),
+      )
+      .arg(
+        Arg::new("force")
+          .help("Overwrite existing sheets. Without it, an existing one stops the run before anything is written")
+          .short('f')
+          .long("force")
+          .action(ArgAction::SetTrue),
       );
 
     LinkPolicyArgument::declare(JobsArgument::declare(command))
@@ -90,8 +97,7 @@ impl GenericCommand for PackDescriptionCommand {
       files,
       is_strict: matches.get_flag("strict"),
       link_policy: LinkPolicyArgument::of(matches),
-      // Only unpacking reads this flag.
-      is_forced: false,
+      is_forced: matches.get_flag("force"),
     };
 
     let result: DescriptionSpriteResult = DescriptionSpritePacker::pack_xml_descriptions(&options)?;

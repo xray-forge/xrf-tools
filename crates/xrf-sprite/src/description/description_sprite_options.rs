@@ -21,6 +21,7 @@ pub struct DescriptionSpriteOptions {
   pub is_strict: bool,
   /// Handling of a link already below `output_path`.
   pub link_policy: HostLinkPolicy,
-  /// Whether unpacking overwrites existing sprites under `output_path`; otherwise it refuses before cutting any.
+  /// Whether existing sheets or sprites under `output_path` are replaced; otherwise one stops the run before it writes
+  /// any.
   pub is_forced: bool,
 }

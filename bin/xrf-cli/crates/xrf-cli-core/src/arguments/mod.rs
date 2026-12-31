@@ -2,6 +2,7 @@
 //! [`ArgumentChoice`], a named value of a flag.
 
 mod argument_choice;
+mod edit_force_argument;
 mod engine_target_argument;
 mod further_roots_argument;
 mod input_argument;
@@ -15,6 +16,7 @@ mod tests;
 mod xray_roots_arguments;
 
 pub use argument_choice::ArgumentChoice;
+pub use edit_force_argument::EditForceArgument;
 pub use engine_target_argument::EngineTargetArgument;
 pub use further_roots_argument::FurtherRootsArgument;
 pub use input_argument::InputArgument;

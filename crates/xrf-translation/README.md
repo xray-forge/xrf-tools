@@ -73,6 +73,7 @@ fn main() -> xrf_error::XrfResult {
     output_directory: "output/text".into(),
     language: TranslationLanguage::English,
     link_policy: Default::default(),
+    is_forced: false,
   };
 
   let result = TranslationBuilder::build_roots(&roots, Some("translations"), &options)?;
@@ -91,6 +92,7 @@ This reads sources below `sources/translations` and writes `output/text/eng/<sou
 - Tables are written flat, whatever directory a source sits in: `CStringTable::Init` opens each table by bare name, so a
   nested one would stop the game with "Can't find specified xml file".
 - `TranslationLanguage::All` builds every supported language.
+- `is_forced` replaces existing tables; otherwise one stops the build before it writes any.
 - `is_sorted` orders entries naturally by id, as a formatted source does; otherwise they keep the source's order.
 - Missing translations build to the id itself, so run the verifier to learn whether every string is translated.
 

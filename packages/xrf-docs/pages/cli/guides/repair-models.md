@@ -73,8 +73,9 @@ The model must have such a list already; the command cannot add one.
 
 ::: tip The model is changed in place
 
-Both commands replace the file you name. Write to another one with `--dest`, or add `--dry-run` to see the result first.
-If anything other than the references would change, they write nothing.
+Both commands change the file you name. Write to another one with `--dest`; if that one exists already, add `--force` to
+replace it. Add `--dry-run` to see the result first. If anything other than the references would change, they write
+nothing.
 
 :::
 

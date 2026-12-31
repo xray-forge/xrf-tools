@@ -42,6 +42,7 @@ fn options_for(root: &Path, sections: &[&str]) -> EquipmentSpriteUnpackOptions {
     output_path: root.join("out"),
     dds_compression_format: ImageFormat::BC3RgbaUnorm,
     link_policy: Default::default(),
+    is_forced: false,
   }
 }
 
@@ -49,6 +50,32 @@ fn list_output(root: &Path) -> Vec<PathBuf> {
   xrf_fs::read_dir(root.join("out"))
     .map(|entries| entries.flatten().map(|entry| entry.path()).collect())
     .unwrap_or_default()
+}
+
+#[test]
+fn replaces_an_existing_icon_only_when_forced() {
+  let root: PathBuf = create_root("existing");
+  let existing: PathBuf = root.join("out").join("WPN_Old.dds");
+
+  xrf_fs::create_dir_all(root.join("out")).expect("destination");
+  xrf_fs::write(&existing, SENTINEL).expect("an earlier icon");
+
+  let mut options: EquipmentSpriteUnpackOptions = options_for(&root, &["wpn_new", "wpn_old"]);
+  let error: String = EquipmentSpriteUnpacker::unpack_sprites(options)
+    .expect_err("an earlier icon is refused")
+    .to_string();
+
+  assert!(error.contains("(WPN_Old.dds)"), "{error}");
+  assert_eq!(xrf_fs::read(&existing).expect("the earlier icon"), SENTINEL);
+  assert_eq!(list_output(&root).len(), 1);
+
+  options = options_for(&root, &["wpn_new", "wpn_old"]);
+  options.is_forced = true;
+
+  assert_eq!(
+    EquipmentSpriteUnpacker::unpack_sprites(options).expect("forced, it writes over"),
+    2
+  );
 }
 
 #[test]

@@ -54,6 +54,13 @@ impl GenericCommand for BuildCommand {
           .long("no-sort")
           .required(false)
           .action(ArgAction::SetFalse),
+      )
+      .arg(
+        Arg::new("force")
+          .help("Overwrite existing string tables. Without it, an existing one stops the build before it writes any")
+          .short('f')
+          .long("force")
+          .action(ArgAction::SetTrue),
       );
 
     LinkPolicyArgument::declare(command)
@@ -78,6 +85,7 @@ impl GenericCommand for BuildCommand {
       output_directory: output_directory.clone(),
       language: TranslationLanguage::from_str(language).map_err(XrfError::invalid)?,
       link_policy: LinkPolicyArgument::of(matches),
+      is_forced: matches.get_flag("force"),
     };
 
     let result: TranslationBuildResult = match XrayRootsArguments::single_file_of(matches) {

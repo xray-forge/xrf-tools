@@ -83,12 +83,12 @@ code 3. Add `--verbose` to see the files and texts of the last two:
 Name each language that you have translated:
 
 ```powershell
-xrf-cli translation build ./translations --dest ./gamedata/configs/text --language ukr
+xrf-cli translation build ./translations --dest ./gamedata/configs/text --language ukr --force
 ```
 
-This writes `configs/text/ukr/<file>.xml` for each JSON file and replaces files of the same name without asking. Without
-`--language`, it writes all eight languages, also those without a single text. `--dest` must be outside the directory
-with the JSON files.
+This writes `configs/text/ukr/<file>.xml` for each JSON file. [`--force`](/cli/translation/build#force) replaces files of
+the same name; without it, the command stops if there is one. Without `--language`, it writes all eight languages, also
+those without a single text. `--dest` must be outside the directory with the JSON files.
 
 - A text that is not translated is written as its name.
 - Directories inside `translations` are for your own order. The game looks for all files directly in the directory of

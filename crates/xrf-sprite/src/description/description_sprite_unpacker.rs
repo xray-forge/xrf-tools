@@ -2,7 +2,6 @@ use std::path::PathBuf;
 
 use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
-use xrf_extension::XrayExtension;
 use xrf_fs::{HostRelativePath, StagedTree, WrittenFiles, format_path};
 use xrf_image::RgbaImage;
 use xrf_math::Rect;
@@ -57,9 +56,7 @@ impl DescriptionSpriteUnpacker {
   ) -> XrfResult<DescriptionSpriteResult> {
     let relative_path: HostRelativePath = file.to_host_relative_path()?;
     let sprite_paths: Vec<HostRelativePath> = file.to_sprite_paths()?;
-    let full_name: PathBuf = options
-      .base
-      .join(relative_path.with_extension(XrayExtension::Dds.as_str()));
+    let full_name: PathBuf = options.base.join(file.to_sheet_path()?);
 
     let dds: RgbaImage = match DdsFile::read_from_path(&full_name).and_then(|dds| dds.decode_rgba(0)) {
       Ok(dds) => dds,

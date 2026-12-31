@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use xrf_cli_core::arguments::{InputArgument, JobsArgument};
+use xrf_cli_core::arguments::{EditForceArgument, InputArgument, JobsArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::XrfError;
 use xrf_output::OutputOptions;
@@ -39,13 +39,20 @@ impl GenericCommand for FixCommand {
           .action(ArgAction::SetTrue),
       );
 
-    JobsArgument::declare(command)
+    JobsArgument::declare(EditForceArgument::declare(command))
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let path: &PathBuf = InputArgument::of(matches);
     let destination: Option<&Path> = matches.get_one::<PathBuf>("dest").map(PathBuf::as_path);
     let is_dry_run: bool = matches.get_flag("dry-run");
+
+    // The fixer refuses any destination for a directory, which `--force` would not help.
+    if let Some(destination) = destination
+      && !path.is_dir()
+    {
+      EditForceArgument::ensure_free(matches, path, destination)?;
+    }
 
     let output: OutputOptions = context.get_output().clone();
 

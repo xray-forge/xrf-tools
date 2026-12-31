@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xray_omf::OmfFile;
 use xray_skeleton::{SkeletonMotion, SkeletonMotionFlag};
-use xrf_cli_core::arguments::InputArgument;
+use xrf_cli_core::arguments::{EditForceArgument, InputArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_fs::format_path;
 use xrf_output::OutputOptions;
@@ -23,7 +23,7 @@ impl GenericCommand for DuplicateMotionCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    command
+    let command: Command = command
       .about("Copy a motion of an OMF file under a new name")
       .arg(
         Arg::new("dest")
@@ -51,7 +51,9 @@ impl GenericCommand for DuplicateMotionCommand {
           .help("Validate the copy and report the result without writing any file")
           .long("dry-run")
           .action(ArgAction::SetTrue),
-      )
+      );
+
+    EditForceArgument::declare(command)
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
@@ -67,6 +69,8 @@ impl GenericCommand for DuplicateMotionCommand {
     let destination: &Path = matches
       .get_one::<PathBuf>("dest")
       .map_or(path.as_path(), |it| it.as_path());
+
+    EditForceArgument::ensure_free(matches, path, destination)?;
 
     let play_once: bool = matches.get_flag("play-once");
     let is_dry_run: bool = matches.get_flag("dry-run");

@@ -59,6 +59,8 @@ pub(crate) async fn translations_build_project(
             output_directory,
             language,
             link_policy: Default::default(),
+            // The page builds into the gamedata again after every change.
+            is_forced: true,
           },
         )
       },

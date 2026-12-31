@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xray_omf::OmfFile;
-use xrf_cli_core::arguments::InputArgument;
+use xrf_cli_core::arguments::{EditForceArgument, InputArgument};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::host_walk::HostWalk;
 use xrf_cli_core::report::ReportVerdict;
@@ -30,7 +30,7 @@ impl GenericCommand for RepackCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    command
+    let command: Command = command
       .about("Repack an OMF file, or verify that OMF files repack into the same bytes")
       .arg(
         Arg::new("dest")
@@ -46,7 +46,9 @@ impl GenericCommand for RepackCommand {
           .help("Compare the repacked bytes with the source instead of writing them")
           .long("verify")
           .action(ArgAction::SetTrue),
-      )
+      );
+
+    EditForceArgument::declare(command).mut_arg(EditForceArgument::NAME, |force| force.conflicts_with("verify"))
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
@@ -60,13 +62,13 @@ impl GenericCommand for RepackCommand {
       return Err(XrfError::invalid("A directory of omf files is only verified: pass --verify").into());
     }
 
-    Self::repack_file(
-      context,
-      path,
-      matches
-        .get_one::<PathBuf>("dest")
-        .expect("Expected a destination outside --verify"),
-    )
+    let destination: &PathBuf = matches
+      .get_one::<PathBuf>("dest")
+      .expect("Expected a destination outside --verify");
+
+    EditForceArgument::ensure_free(matches, path, destination)?;
+
+    Self::repack_file(context, path, destination)
   }
 }
 
