@@ -12,11 +12,7 @@ pub(crate) struct GameCreatureEquipment<'a> {
 impl<'a> GameCreatureEquipment<'a> {
   /// Creates the equipment reader over the inventory rows of `stores` and the configs of `static_data`.
   pub(crate) fn new(static_data: &'a GameStaticData, stores: &'a InventoryStores) -> Self {
-    Self::of_inventory(Inventory {
-      config: &static_data.inventory,
-      items: &static_data.items,
-      stores,
-    })
+    Self::of_inventory(static_data.get_inventory(stores))
   }
 
   /// Creates the equipment reader over `inventory`.

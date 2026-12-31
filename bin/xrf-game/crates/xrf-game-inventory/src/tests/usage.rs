@@ -7,12 +7,12 @@ use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRegistry};
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory_command::InventoryCommand;
 use crate::inventory::inventory_refusal::InventoryRefusal;
-use crate::item::item_usage::ItemUsage;
-use crate::item::item_use::ItemUse;
-use crate::item::item_use_ask::ItemUseAsk;
-use crate::item::item_uses::ItemUses;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{self, BREAD, FLASK, RIFLE, TestInventory, actor, inventory, item};
+use crate::usage::item_usage::ItemUsage;
+use crate::usage::item_use::ItemUse;
+use crate::usage::item_use_request::ItemUseRequest;
+use crate::usage::item_uses::ItemUses;
 
 fn holding(entity: &str) -> (ObjectRegistry, TestInventory, ObjectId, ObjectId) {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
@@ -144,7 +144,7 @@ fn a_use_command_is_only_checked() {
     inventory
       .edit()
       .apply(owner, command, fixtures::scene(&mut registry, &world)),
-    Ok(Some(ItemUseAsk { owner, item: bread }))
+    Ok(Some(ItemUseRequest { owner, item: bread }))
   );
   assert_eq!(
     inventory.get().get_uses_left(&registry, bread),

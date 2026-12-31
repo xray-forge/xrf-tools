@@ -877,12 +877,9 @@ pub fn characters(characters: &str, profiles: &str) -> Arc<Characters> {
 
 /// Returns `game`'s inventory for changes at its current tick, and the registry they write.
 pub fn edit_inventory(game: &mut GameState) -> (InventoryMut<'_>, &mut ObjectRegistry) {
-  let inventory: InventoryMut<'_> = InventoryMut {
-    config: &game.static_data.inventory,
-    items: &game.static_data.items,
-    stores: &mut game.world.stores.inventory,
-    tick: game.progress.time.get_tick(),
-  };
+  let inventory: InventoryMut<'_> = game
+    .static_data
+    .get_inventory_mut(&mut game.world.stores.inventory, game.progress.time.get_tick());
 
   (inventory, &mut game.world.objects)
 }

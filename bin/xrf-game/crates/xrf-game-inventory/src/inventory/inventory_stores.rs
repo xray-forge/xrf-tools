@@ -2,7 +2,7 @@ use xrf_game_objects::ObjectLifecycle;
 use xrf_game_serialization::StateSerialize;
 use xrf_game_world::{Persistent, Store};
 
-use crate::item::item_entry::ItemEntry;
+use crate::place::item_entry::ItemEntry;
 use crate::quick::quick_slots::QuickSlots;
 use crate::slot::slot_id::SlotId;
 

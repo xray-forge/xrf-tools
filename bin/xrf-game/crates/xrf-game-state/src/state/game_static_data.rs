@@ -18,7 +18,7 @@ use xrf_game_effects::EffectDefinitions;
 use xrf_game_facts::FactDefinitions;
 use xrf_game_graph::WorldGraph;
 use xrf_game_health::HealthConfigs;
-use xrf_game_inventory::{InventoryConfig, ItemDefinitions};
+use xrf_game_inventory::{Inventory, InventoryConfig, InventoryMut, InventoryStores, ItemDefinitions};
 use xrf_game_movement::{BodyBuild, MovementConfig};
 use xrf_game_navigation::NavigationConfig;
 use xrf_game_objects::EntityName;
@@ -145,6 +145,25 @@ impl GameStaticData {
       .with(self.world_rules.get_key_space())
       .with(self.state_machines.get_key_space())
       .with(&*self.graph)
+  }
+
+  /// Returns read access to the inventories of `stores`, by the game's definitions.
+  pub(crate) fn get_inventory<'a>(&'a self, stores: &'a InventoryStores) -> Inventory<'a> {
+    Inventory {
+      config: &self.inventory,
+      items: &self.items,
+      stores,
+    }
+  }
+
+  /// Returns the change of the inventories of `stores` at `tick`, by the game's definitions.
+  pub(crate) fn get_inventory_mut<'a>(&'a self, stores: &'a mut InventoryStores, tick: u64) -> InventoryMut<'a> {
+    InventoryMut {
+      config: &self.inventory,
+      items: &self.items,
+      stores,
+      tick,
+    }
   }
 
   /// Joins the values that `choices` give, by the game's definitions.

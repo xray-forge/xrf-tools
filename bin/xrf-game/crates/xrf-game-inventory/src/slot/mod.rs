@@ -6,4 +6,3 @@ pub(crate) mod slot_definition;
 pub(crate) mod slot_definitions;
 pub(crate) mod slot_id;
 pub(crate) mod slot_kind;
-pub(crate) mod worn_share;

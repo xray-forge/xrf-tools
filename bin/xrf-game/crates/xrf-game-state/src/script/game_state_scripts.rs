@@ -3,7 +3,6 @@ use std::time::Duration;
 
 use xrf_game_contract::Hit;
 use xrf_game_facts::FactValues;
-use xrf_game_inventory::InventoryMut;
 use xrf_game_movement::MoverEvent;
 use xrf_game_objects::{ObjectId, ObjectTransfer};
 use xrf_game_script::{
@@ -95,12 +94,7 @@ impl GameState {
       callbacks: &mut self.script_callbacks,
       hooks: &self.hooks.scripts,
       creature_types: &self.static_data.creature_types,
-      inventory: InventoryMut {
-        config: &self.static_data.inventory,
-        items: &self.static_data.items,
-        stores: &mut stores.inventory,
-        tick,
-      },
+      inventory: self.static_data.get_inventory_mut(&mut stores.inventory, tick),
       creature_spawner: Box::new(GameCreatureSpawner {
         static_data: &self.static_data,
         character_hooks: &self.hooks.characters,

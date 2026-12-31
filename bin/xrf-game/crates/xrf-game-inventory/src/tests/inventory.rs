@@ -12,13 +12,13 @@ use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_part::ItemPart;
-use crate::item::item_place::ItemPlace;
-use crate::item::worn_item::WornItem;
+use crate::place::item_place::ItemPlace;
 use crate::tests::fixtures::{
   AMMO, ARTEFACT, BACKPACK, BACKPACK_SLOT, BELT_SLOT, BOLT, BREAD, CLOSED_OUTFIT, FLASK, HELMET, HELMET_SLOT, OUTFIT,
   OUTFIT_SLOT, PDA, PRIMARY_SLOT, RIFLE, RIFLE_VISUAL, SECOND_RIFLE, SIDEARM_SLOT, STATUE, TestInventory, actor,
   create, inventory, item, items, refer, slot, slot_place, stalker,
 };
+use crate::worn::worn_item::WornItem;
 
 #[test]
 fn take_fills_the_slot_then_the_pack_and_takes_the_first_in_hand() {

@@ -1,5 +1,5 @@
 use xrf_game_attributes::{AttributeId, AttributeValues};
-use xrf_game_inventory::{Inventory, InventoryCommand, InventoryMut, InventoryRefusal, InventorySceneMut, ItemUseAsk};
+use xrf_game_inventory::{Inventory, InventoryCommand, InventoryRefusal, InventorySceneMut, ItemUseRequest};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_vitals::{StaminaLoad, WornPowerLoss};
 use xrf_game_world::GameWorld;
@@ -11,11 +11,7 @@ use crate::state::game_stores::GameStores;
 impl GameState {
   /// Returns a view of every owner's inventory.
   pub fn get_inventory(&self) -> Inventory<'_> {
-    Inventory {
-      config: &self.static_data.inventory,
-      items: &self.static_data.items,
-      stores: &self.world.stores.inventory,
-    }
+    self.static_data.get_inventory(&self.world.stores.inventory)
   }
 
   /// Applies the inventory `command` of `owner` at the current tick, with bodies' cameras as eyes, the level's solid
@@ -42,23 +38,20 @@ impl GameState {
       bodies: character_bodies,
       level: &self.level,
     };
-    let asked: Option<ItemUseAsk> = InventoryMut {
-      config: &self.static_data.inventory,
-      items: &self.static_data.items,
-      stores: inventory,
-      tick: self.progress.time.get_tick(),
-    }
-    .apply(
-      owner,
-      command,
-      InventorySceneMut {
-        registry: objects,
-        world: &world,
-        hooks: &self.hooks.inventory,
-      },
-    )?;
+    let asked: Option<ItemUseRequest> = self
+      .static_data
+      .get_inventory_mut(inventory, self.progress.time.get_tick())
+      .apply(
+        owner,
+        command,
+        InventorySceneMut {
+          registry: objects,
+          world: &world,
+          hooks: &self.hooks.inventory,
+        },
+      )?;
 
-    if let Some(ItemUseAsk { owner, item }) = asked {
+    if let Some(ItemUseRequest { owner, item }) = asked {
       let tick: u64 = self.progress.time.get_tick();
 
       self

@@ -5,9 +5,9 @@ use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRegistry};
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory_command::InventoryCommand;
 use crate::inventory::inventory_refusal::InventoryRefusal;
-use crate::item::item_use_ask::ItemUseAsk;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{self, FLASK, RIFLE, TestInventory, actor, inventory, item};
+use crate::usage::item_use_request::ItemUseRequest;
 
 const WORLD: FixtureWorld = FixtureWorld { eye: None };
 
@@ -55,7 +55,7 @@ fn a_quick_slot_uses_the_first_of_its_section_with_a_use_left_until_none_is() {
   for flask in [first, second] {
     assert_eq!(
       apply(&mut inventory, &mut registry, use_quick(2)),
-      Ok(Some(ItemUseAsk { owner, item: flask }))
+      Ok(Some(ItemUseRequest { owner, item: flask }))
     );
     inventory
       .edit()

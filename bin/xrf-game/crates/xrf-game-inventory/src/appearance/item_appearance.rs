@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::item::attached_model::AttachedModel;
+use crate::appearance::attached_model::AttachedModel;
 
 /// Appearance of an item's model by what is fitted to the item: the nodes it hides, and the models that hang on it.
 #[derive(Clone, Debug, Default, Eq, Hash, PartialEq)]

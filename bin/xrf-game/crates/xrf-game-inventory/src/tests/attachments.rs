@@ -7,11 +7,11 @@ use xrf_game_objects::{
   EntityName, ObjectCreature, ObjectId, ObjectLifecycle, ObjectMagazine, ObjectRegistry, ObjectVisual, ObjectWeapon,
 };
 
+use crate::appearance::attached_model::AttachedModel;
+use crate::appearance::item_appearance::ItemAppearance;
+use crate::appearance::item_mount::ItemMount;
 use crate::inventory::inventory_command::InventoryCommand;
 use crate::inventory::inventory_refusal::InventoryRefusal;
-use crate::item::attached_model::AttachedModel;
-use crate::item::item_appearance::ItemAppearance;
-use crate::item::item_mount::ItemMount;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{
   self, BREAD, FLASK, HELMET, PRIMARY_SLOT, RIFLE, SCOPE_MOUNT, TestInventory, actor, inventory, item, refer,

@@ -133,12 +133,7 @@ impl GameState {
             objects,
             random,
             inventory: &mut GameHolderInventory {
-              inventory: InventoryMut {
-                config: &self.static_data.inventory,
-                items: &self.static_data.items,
-                stores: inventory,
-                tick: time.tick,
-              },
+              inventory: self.static_data.get_inventory_mut(inventory, time.tick),
             },
             hooks: &self.hooks.weapons,
             events: self.channels.weapon_events.write(&phase),
@@ -169,12 +164,7 @@ impl GameState {
       },
       ..
     } = &mut self.world;
-    let mut inventory: InventoryMut<'_> = InventoryMut {
-      config: &self.static_data.inventory,
-      items: &self.static_data.items,
-      stores: inventory,
-      tick,
-    };
+    let mut inventory: InventoryMut<'_> = self.static_data.get_inventory_mut(inventory, tick);
 
     for (creature, item) in asked {
       if objects.is_alive(creature)
@@ -213,11 +203,7 @@ impl GameState {
       ..
     } = &mut self.world;
     let time_factor: f32 = self.progress.time.get_clock().factor;
-    let inventory: Inventory<'_> = Inventory {
-      config: &self.static_data.inventory,
-      items: &self.static_data.items,
-      stores: inventory,
-    };
+    let inventory: Inventory<'_> = self.static_data.get_inventory(inventory);
 
     let worn: [&dyn AttributeSource; 1] = [&inventory];
     let sources: AttributeSources<'_> = AttributeSources::new(&self.static_data.attributes, &worn);

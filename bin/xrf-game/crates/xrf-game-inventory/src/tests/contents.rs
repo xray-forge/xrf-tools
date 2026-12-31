@@ -7,8 +7,8 @@ use xrf_math::glam::Vec3;
 
 use crate::inventory::inventory_command::InventoryCommand;
 use crate::inventory::inventory_refusal::InventoryRefusal;
-use crate::item::item_place::ItemPlace;
 use crate::loadout::loadout_choice::LoadoutChoice;
+use crate::place::item_place::ItemPlace;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{
   self, AMMO, BACKPACK, BACKPACK_SLOT, BREAD, HELMET, HELMET_SLOT, PRIMARY_SLOT, RIFLE, STATUE, TestInventory, actor,

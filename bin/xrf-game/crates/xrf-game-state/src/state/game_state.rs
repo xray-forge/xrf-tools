@@ -663,12 +663,7 @@ impl LoopState for GameState {
     logic_trace.forget(&lifecycle);
     stores.place_movers(objects, navigation_mesh.as_deref(), &lifecycle, time.get_tick());
 
-    let mut inventory: InventoryMut<'_> = InventoryMut {
-      config: &static_data.inventory,
-      items: &static_data.items,
-      stores: &mut stores.inventory,
-      tick: time.get_tick(),
-    };
+    let mut inventory: InventoryMut<'_> = static_data.get_inventory_mut(&mut stores.inventory, time.get_tick());
 
     inventory.settle_released(objects, &lifecycle);
     inventory.place_online(objects, &lifecycle);

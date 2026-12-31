@@ -1,7 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_game_behaviour::{AttackContext, AttackController, HitReaction};
 use xrf_game_contract::{CreatureIntent, MoveInput, ShotAim};
-use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopTime;
 use xrf_game_movement::{MovementMode, Mover};
 use xrf_game_navigation::{
@@ -101,11 +100,7 @@ impl GameState {
             damage_types: self.static_data.damage_types.get_names(),
             orders: attacks,
             objects: &self.world.objects,
-            inventory: Inventory {
-              config: &self.static_data.inventory,
-              items: &self.static_data.items,
-              stores: inventory,
-            },
+            inventory: self.static_data.get_inventory(inventory),
             bodies: &GameAttackBodies {
               movers,
               staggers,

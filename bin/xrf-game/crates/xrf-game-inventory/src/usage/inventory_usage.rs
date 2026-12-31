@@ -2,7 +2,7 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_refusal::InventoryRefusal;
-use crate::item::item_usage::ItemUsage;
+use crate::usage::item_usage::ItemUsage;
 
 impl<'a> Inventory<'a> {
   /// Returns the usage of `item` if `owner` may use it now (`CInventory::Eat`). The owner must be alive and carry the
@@ -18,11 +18,7 @@ impl<'a> Inventory<'a> {
     owner: ObjectId,
     item: ObjectId,
   ) -> Result<&'a ItemUsage, InventoryRefusal> {
-    let usage: Option<&'a ItemUsage> = self
-      .find_definition(registry, item)
-      .ok_or(InventoryRefusal::NoItem)?
-      .usage
-      .as_ref();
+    let usage: Option<&'a ItemUsage> = self.require_definition(registry, item)?.usage.as_ref();
 
     self.require_inventory(registry, owner)?;
 

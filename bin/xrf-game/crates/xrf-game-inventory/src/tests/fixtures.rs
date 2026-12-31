@@ -18,16 +18,16 @@ use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_definition::ItemDefinition;
 use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_gear::ItemGear;
-use crate::item::item_place::ItemPlace;
-use crate::item::item_usage::ItemUsage;
-use crate::item::item_uses::ItemUses;
+use crate::place::item_place::ItemPlace;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::scene::inventory_world::InventoryWorld;
 use crate::slot::slot_definition::SlotDefinition;
 use crate::slot::slot_definitions::SlotDefinitions;
 use crate::slot::slot_id::SlotId;
 use crate::slot::slot_kind::SlotKind;
-use crate::slot::worn_share::WornShare;
+use crate::usage::item_usage::ItemUsage;
+use crate::usage::item_uses::ItemUses;
+use crate::worn::worn_share::WornShare;
 
 /// Rifle for `PRIMARY_SLOT`, taken in hand.
 pub(crate) const RIFLE: &str = "wpn_ak74";

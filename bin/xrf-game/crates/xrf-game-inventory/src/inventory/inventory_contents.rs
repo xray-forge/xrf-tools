@@ -4,7 +4,7 @@ use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::item::item_container::ItemContainer;
 use crate::item::item_definition::ItemDefinition;
-use crate::item::item_place::ItemPlace;
+use crate::place::item_place::ItemPlace;
 
 impl Inventory<'_> {
   /// Returns whether `item` is an item that can hold others, in its slots or loose ([`ItemDefinition::is_holder`]), or
@@ -32,7 +32,7 @@ impl Inventory<'_> {
       return Err(InventoryRefusal::InsideItself);
     }
 
-    let definition: &ItemDefinition = self.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
+    let definition: &ItemDefinition = self.require_definition(registry, item)?;
     let place: Option<ItemPlace> = self
       .config
       .slots

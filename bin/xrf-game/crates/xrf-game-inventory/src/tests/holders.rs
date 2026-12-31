@@ -12,7 +12,7 @@ use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_command::InventoryCommand;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::item::item_container::ItemContainer;
-use crate::item::item_place::ItemPlace;
+use crate::place::item_place::ItemPlace;
 use crate::quick::quick_slot_change::QuickSlotChange;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::search::holder_search::HolderSearch;

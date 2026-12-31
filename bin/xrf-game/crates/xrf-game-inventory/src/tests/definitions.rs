@@ -14,11 +14,11 @@ use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_gear::ItemGear;
 use crate::item::item_picture::ItemPicture;
 use crate::item::item_picture_place::ItemPicturePlace;
-use crate::item::item_usage::ItemUsage;
-use crate::item::item_uses::ItemUses;
 use crate::slot::equip_type_definition::EquipTypeDefinition;
 use crate::slot::slot_definition::SlotDefinition;
 use crate::slot::slot_definitions::SlotDefinitions;
+use crate::usage::item_usage::ItemUsage;
+use crate::usage::item_uses::ItemUses;
 
 /// Reads the items of `definitions`, each that of an entity of its name, and returns them with the text of each issue.
 fn read(definitions: &str) -> (ItemDefinitions, Vec<String>) {

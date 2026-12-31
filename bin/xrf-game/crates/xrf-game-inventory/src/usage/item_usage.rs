@@ -2,7 +2,7 @@ use serde::Serialize;
 use xrf_game_contract::{EffectKind, SoundDefinitionKind};
 use xrf_game_definition::{Definition, DefinitionReference};
 
-use crate::item::item_uses::ItemUses;
+use crate::usage::item_uses::ItemUses;
 
 /// Use of an item: its number of uses, the effects of each, and whether a spent item is removed. The uses left are the
 /// item's condition times its number of uses.

@@ -250,7 +250,7 @@ It can take, take all, put, move, drop, drop the item in hand, activate a slot, 
 slot. Giving an item is no inventory command and goes through `InventoryMut::give`.
 
 - `Take` picks an item up from the ground, or takes it out of the box, body or bag that holds it.
-- A use is only checked here and returned as an `ItemUseAsk`. The game makes it at its next tick.
+- A use is only checked here and returned as an `ItemUseRequest`. The game makes it at its next tick.
 - An owner with eyes takes only within `PICKUP_REACH` (2 m).
 - A drop leaves the item at the height of the hand, `DROP_AHEAD` (0.5 m) in front of the eye, or over the feet of an
   owner without eyes or against a nearer wall. The game then lets it

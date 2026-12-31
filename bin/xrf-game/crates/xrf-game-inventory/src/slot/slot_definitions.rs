@@ -4,7 +4,7 @@ use xrf_game_definition::{DefinitionLoader, DefinitionTable};
 use xrf_game_serialization::StateKeySpace;
 
 use crate::item::item_definition::ItemDefinition;
-use crate::item::item_place::ItemPlace;
+use crate::place::item_place::ItemPlace;
 use crate::slot::equip_type_definition::EquipTypeDefinition;
 use crate::slot::slot_definition::SlotDefinition;
 use crate::slot::slot_id::SlotId;

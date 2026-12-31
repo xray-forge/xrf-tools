@@ -15,7 +15,7 @@ use crate::item::item_definitions::ItemDefinitions;
 use crate::slot::equip_type_definition::EquipTypeDefinition;
 use crate::slot::slot_definition::SlotDefinition;
 use crate::slot::slot_definitions::SlotDefinitions;
-use crate::slot::worn_share::WornShare;
+use crate::worn::worn_share::WornShare;
 
 /// Definitions of a file, with the text of each issue.
 struct Loaded {

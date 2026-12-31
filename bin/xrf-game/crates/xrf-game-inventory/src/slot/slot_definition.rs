@@ -4,7 +4,7 @@ use xrf_game_definition::{Definition, DefinitionReference};
 use crate::item::item_definition::ItemDefinition;
 use crate::slot::equip_type_kind::EquipTypeKind;
 use crate::slot::slot_kind::SlotKind;
-use crate::slot::worn_share::WornShare;
+use crate::worn::worn_share::WornShare;
 
 /// Slot: a place for items on a creature or in another item, and what an item in it does. A creature inventory says
 /// which slots the creature has and how many places are in each, and an item definition says it of the item.

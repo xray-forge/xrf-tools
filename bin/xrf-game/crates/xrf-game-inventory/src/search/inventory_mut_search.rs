@@ -1,10 +1,9 @@
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::ObjectId;
 
-use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_mut::InventoryMut;
 use crate::inventory::inventory_refusal::InventoryRefusal;
-use crate::item::item_place::ItemPlace;
+use crate::place::item_place::ItemPlace;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::search::holder_search::HolderSearch;
 use crate::search::searched_holder::SearchedHolder;
@@ -32,7 +31,7 @@ impl InventoryMut<'_> {
       return Err(InventoryRefusal::NotHeld);
     }
 
-    self.take_out(scene.registry, search, item)
+    self.receive(scene.registry, search.owner, item)
   }
 
   /// Takes every item of the searched holder in the registry's order, each as [`Self::take_from`] does.
@@ -53,7 +52,7 @@ impl InventoryMut<'_> {
     let mut first_refusal: Option<InventoryRefusal> = None;
 
     for item in items {
-      match self.take_out(scene.registry, search, item) {
+      match self.receive(scene.registry, search.owner, item) {
         Ok(_) => is_any_taken = true,
         Err(refusal) => {
           first_refusal.get_or_insert(refusal);
@@ -92,9 +91,7 @@ impl InventoryMut<'_> {
 
     let read: Inventory<'_> = self.get();
 
-    read
-      .find_definition(scene.registry, item)
-      .ok_or(InventoryRefusal::NoItem)?;
+    read.require_definition(scene.registry, item)?;
 
     if scene.registry.get_parent(item) == Some(holder) {
       return Err(InventoryRefusal::AlreadyThere);
@@ -123,28 +120,5 @@ impl InventoryMut<'_> {
     }
 
     Ok(())
-  }
-
-  /// Moves `item` from a holder whose search was already checked to its owner, and returns its place as
-  /// [`Self::take_from`] does.
-  fn take_out(
-    &mut self,
-    registry: &mut ObjectRegistry,
-    search: HolderSearch,
-    item: ObjectId,
-  ) -> Result<Option<ItemPlace>, InventoryRefusal> {
-    let HolderSearch { owner, .. } = search;
-    let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
-
-    self.get().check_take(registry, owner, item)?;
-
-    self.leave_place(registry, item);
-    registry.transfer(item, Some(owner), self.tick);
-
-    Ok(
-      registry
-        .is_online(item)
-        .then(|| self.place(registry, owner, inventory, item)),
-    )
   }
 }

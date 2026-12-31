@@ -2,11 +2,11 @@ use std::sync::Arc;
 
 use xrf_game_objects::{ObjectId, ObjectMagazine, ObjectRegistry};
 
+use crate::appearance::attached_model::AttachedModel;
+use crate::appearance::item_appearance::ItemAppearance;
+use crate::appearance::item_mount::ItemMount;
 use crate::inventory::inventory::Inventory;
-use crate::item::attached_model::AttachedModel;
-use crate::item::item_appearance::ItemAppearance;
 use crate::item::item_definition::ItemDefinition;
-use crate::item::item_mount::ItemMount;
 
 impl Inventory<'_> {
   /// Returns what the model of `item` shows by what is in the item's own slots and which rounds are loaded, or `None`

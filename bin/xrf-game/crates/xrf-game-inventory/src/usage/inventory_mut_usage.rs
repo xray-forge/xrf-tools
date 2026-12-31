@@ -3,8 +3,8 @@ use xrf_game_objects::{EntityName, ObjectId, ObjectItem, ObjectRegistry};
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory_mut::InventoryMut;
 use crate::inventory::inventory_refusal::InventoryRefusal;
-use crate::item::item_usage::ItemUsage;
-use crate::item::item_use::ItemUse;
+use crate::usage::item_usage::ItemUsage;
+use crate::usage::item_use::ItemUse;
 
 impl InventoryMut<'_> {
   /// Takes one use of `item` by `owner`, if the `inventory.use` guard allows it (`CEatableItem::UseBy`).
@@ -30,11 +30,7 @@ impl InventoryMut<'_> {
     }
 
     let left: u8 = usage.take_use(self.get().get_uses_left(registry, item));
-    let entity: EntityName = registry
-      .get_records()
-      .get(item)
-      .map(|record| record.entity.clone())
-      .ok_or(InventoryRefusal::NoItem)?;
+    let entity: EntityName = registry.get_entity(item).cloned().ok_or(InventoryRefusal::NoItem)?;
     let is_spent: bool = left == 0;
 
     if is_spent && usage.is_removed_when_spent {

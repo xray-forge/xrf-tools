@@ -1,7 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_game_effects::Effects;
 use xrf_game_facts::FactId;
-use xrf_game_inventory::InventoryMut;
 use xrf_game_serialization::{
   StateEncoder, StateKeyChanges, StateKeys, StateReadMode, StateReadNote, StateReader, StateResources, StateSerialize,
 };
@@ -92,13 +91,9 @@ impl GameSaved {
     );
 
     dropped.extend(
-      InventoryMut {
-        config: &static_data.inventory,
-        items: &static_data.items,
-        stores: &mut self.world.stores.inventory,
-        tick,
-      }
-      .reconcile(&self.world.objects),
+      static_data
+        .get_inventory_mut(&mut self.world.stores.inventory, tick)
+        .reconcile(&self.world.objects),
     );
 
     let moved: usize = self.world.objects.reconcile(&static_data.graph, changes);

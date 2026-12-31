@@ -7,7 +7,7 @@ use xrf_game_objects::{ObjectCreature, ObjectId, ObjectLifecycle, ObjectPlace, O
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_command::InventoryCommand;
 use crate::inventory::inventory_refusal::InventoryRefusal;
-use crate::item::item_place::ItemPlace;
+use crate::place::item_place::ItemPlace;
 use crate::slot::slot_id::SlotId;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{

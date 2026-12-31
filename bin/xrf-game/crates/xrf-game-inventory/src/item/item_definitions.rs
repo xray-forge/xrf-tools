@@ -7,7 +7,7 @@ use xrf_game_contract::{EntityReferences, ItemKind, ItemType, ItemTypes};
 use xrf_game_definition::{DefinitionChoice, DefinitionLoader, DefinitionReference};
 use xrf_game_objects::EntityName;
 
-use crate::item::item_appearance::ItemAppearance;
+use crate::appearance::item_appearance::ItemAppearance;
 use crate::item::item_definition::ItemDefinition;
 use crate::item::item_gear::ItemGear;
 use crate::slot::slot_definitions::SlotDefinitions;

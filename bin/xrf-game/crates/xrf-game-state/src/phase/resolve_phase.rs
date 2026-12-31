@@ -125,11 +125,7 @@ impl GameState {
 
         self.channels.hits.write(&phase).extend(hits);
 
-        let inventory: Inventory<'_> = Inventory {
-          config: &self.static_data.inventory,
-          items: &self.static_data.items,
-          stores: &self.world.stores.inventory,
-        };
+        let inventory: Inventory<'_> = self.static_data.get_inventory(&self.world.stores.inventory);
         let worn: [&dyn AttributeSource; 1] = [&inventory];
         let sources: AttributeSources<'_> = AttributeSources::new(&self.static_data.attributes, &worn);
         let overrides: HealthOverrides<'_> = self.difficulty.get_health_overrides(self.world.player);
@@ -184,11 +180,7 @@ impl GameState {
           })
           .collect();
 
-        let inventory: Inventory<'_> = Inventory {
-          config: &self.static_data.inventory,
-          items: &self.static_data.items,
-          stores: &self.world.stores.inventory,
-        };
+        let inventory: Inventory<'_> = self.static_data.get_inventory(&self.world.stores.inventory);
 
         Vitals::step(VitalsContext {
           config: &self.static_data.stamina,

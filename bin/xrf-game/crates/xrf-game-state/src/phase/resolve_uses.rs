@@ -56,12 +56,7 @@ impl GameState {
       attributes,
       ..
     } = stores;
-    let mut held: InventoryMut<'_> = InventoryMut {
-      config: &static_data.inventory,
-      items: &static_data.items,
-      stores: inventory,
-      tick: time.tick,
-    };
+    let mut held: InventoryMut<'_> = static_data.get_inventory_mut(inventory, time.tick);
     let used: ItemUse = held.use_item(objects, &hooks.inventory, user, item)?;
     let put: Vec<EffectId> = static_data
       .items

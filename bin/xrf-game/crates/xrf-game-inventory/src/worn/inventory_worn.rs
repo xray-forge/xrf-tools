@@ -2,10 +2,10 @@ use xrf_game_attributes::{AttributeModifier, AttributeSource, SourcedModifier};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory::Inventory;
-use crate::item::item_entry::ItemEntry;
-use crate::item::item_place::ItemPlace;
-use crate::item::worn_item::WornItem;
-use crate::slot::worn_share::WornShare;
+use crate::place::item_entry::ItemEntry;
+use crate::place::item_place::ItemPlace;
+use crate::worn::worn_item::WornItem;
+use crate::worn::worn_share::WornShare;
 
 impl Inventory<'_> {
   /// Returns the items that `owner` wears, in the order of their slots, and in a slot in the order it was filled. The

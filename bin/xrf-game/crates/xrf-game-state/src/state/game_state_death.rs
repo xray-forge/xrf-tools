@@ -97,12 +97,9 @@ impl GameState {
       .get_records()
       .get(body)
       .map_or_else(String::new, |record: &ObjectRecord| record.name.clone());
-    let mut inventory: InventoryMut<'_> = InventoryMut {
-      config: &self.static_data.inventory,
-      items: &self.static_data.items,
-      stores: &mut self.world.stores.inventory,
-      tick,
-    };
+    let mut inventory: InventoryMut<'_> = self
+      .static_data
+      .get_inventory_mut(&mut self.world.stores.inventory, tick);
     let mut made: usize = 0;
 
     for item in &plan.released {

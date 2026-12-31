@@ -5,14 +5,14 @@ use xrf_game_contract::{ItemKind, ItemType};
 use xrf_game_definition::{Definition, DefinitionReference, DefinitionReferenceMap};
 use xrf_game_objects::ObjectId;
 
+use crate::appearance::item_mount::ItemMount;
 use crate::item::item_category::ItemCategory;
 use crate::item::item_container::ItemContainer;
 use crate::item::item_gear::ItemGear;
-use crate::item::item_mount::ItemMount;
 use crate::item::item_picture::ItemPicture;
-use crate::item::item_usage::ItemUsage;
 use crate::slot::equip_type_kind::EquipTypeKind;
 use crate::slot::slot_kind::SlotKind;
+use crate::usage::item_usage::ItemUsage;
 
 /// Inventory item: its weight, price, slots, changes to its wearer, use and picture. The weapon definition says how a
 /// weapon fires, and the armour definition what an outfit or helmet protects from.

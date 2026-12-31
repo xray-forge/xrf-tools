@@ -10,13 +10,13 @@ use crate::inventory::inventory_command::InventoryCommand;
 use crate::inventory::inventory_mut::InventoryMut;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::inventory::inventory_stores::InventoryStores;
-use crate::item::item_use_ask::ItemUseAsk;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{
   self, BOLT, BOLT_SLOT, PRIMARY_SLOT, RIFLE, SECOND_RIFLE, SIDEARM_SLOT, STATUE, TestInventory, actor, inventory,
   item, slot, slot_place,
 };
+use crate::usage::item_use_request::ItemUseRequest;
 
 fn put(registry: &mut ObjectRegistry, id: ObjectId, position: Vec3) {
   let place: ObjectPlace = ObjectPlace {
@@ -239,7 +239,7 @@ impl Kept {
     asked
   }
 
-  fn apply(&mut self, command: InventoryCommand) -> Result<Option<ItemUseAsk>, InventoryRefusal> {
+  fn apply(&mut self, command: InventoryCommand) -> Result<Option<ItemUseRequest>, InventoryRefusal> {
     let world: FixtureWorld = FixtureWorld { eye: None };
 
     self.inventory.edit().apply(
@@ -253,7 +253,7 @@ impl Kept {
     )
   }
 
-  fn drop_from(&mut self, name: &str) -> Result<Option<ItemUseAsk>, InventoryRefusal> {
+  fn drop_from(&mut self, name: &str) -> Result<Option<ItemUseRequest>, InventoryRefusal> {
     if self.inventory.get().get_active_slot(self.owner) != Some(slot(name)) {
       self
         .apply(InventoryCommand::Activate {
