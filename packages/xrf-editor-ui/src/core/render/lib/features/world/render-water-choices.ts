@@ -64,6 +64,7 @@ export function formatWaterDistortion(distortion: number): string {
 export const RENDER_WATER_MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderWaterMode>> = [
   { label: "Sky reflection", value: ERenderWaterMode.SKY_REFLECTION },
   { label: "Refractive", value: ERenderWaterMode.REFRACTIVE },
+  { label: "Flat colour", value: ERenderWaterMode.FLAT_COLOR },
 ];
 
 /**
@@ -74,7 +75,14 @@ function isUndrawnWater(water: TRenderWaterSettings): boolean {
 }
 
 /**
- * Control declarations of the settings both water modes share.
+ * Returns whether water has no waves, reflection or distortion to set: it is off or in a flat colour.
+ */
+function isStillWater(water: TRenderWaterSettings): boolean {
+  return isUndrawnWater(water) || water.mode === ERenderWaterMode.FLAT_COLOR;
+}
+
+/**
+ * Control declarations of the settings that the water modes share.
  */
 export const RENDER_WATER_SETTINGS: TRenderSettings<TRenderWaterSettings> = toRenderSettings(
   RENDER_FEATURE_SCHEMA.water,
@@ -83,14 +91,16 @@ export const RENDER_WATER_SETTINGS: TRenderSettings<TRenderWaterSettings> = toRe
       control: ERenderSettingControl.SLIDER,
       entryLabel: "Strength",
       format: formatWaterDistortion,
-      isInert: (water: TRenderWaterSettings) => isUndrawnWater(water) || !water.isDistorted,
+      // Particles and glass distort by the same strength, whatever the water.
+      isInert: (water: TRenderWaterSettings) =>
+        isUndrawnWater(water) || (water.mode !== ERenderWaterMode.FLAT_COLOR && !water.isDistorted),
       label: "Distortion strength",
       limits: toRenderLimits(RENDER_FEATURE_SCHEMA.water.distortion, 0.005),
     },
     refractive: { control: ERenderSettingControl.CUSTOM, label: "Refractive water" },
     isDistorted: {
       control: ERenderSettingControl.CHECKBOX,
-      isInert: isUndrawnWater,
+      isInert: isStillWater,
       label: "Distortion",
     },
     isEnabled: {
@@ -99,7 +109,7 @@ export const RENDER_WATER_SETTINGS: TRenderSettings<TRenderWaterSettings> = toRe
     },
     isSoft: {
       control: ERenderSettingControl.CHECKBOX,
-      isInert: isUndrawnWater,
+      isInert: isStillWater,
       label: "Soft water",
     },
     mode: {
@@ -112,12 +122,14 @@ export const RENDER_WATER_SETTINGS: TRenderSettings<TRenderWaterSettings> = toRe
       control: ERenderSettingControl.SLIDER,
       entryLabel: "Sky",
       format: formatWaterMultiple,
+      isInert: isStillWater,
       label: "Reflection",
       limits: toRenderLimits(RENDER_FEATURE_SCHEMA.water.reflection, 0.05),
     },
     ripple: {
       control: ERenderSettingControl.SLIDER,
       format: formatWaterMultiple,
+      isInert: isStillWater,
       label: "Ripple",
       limits: toRenderLimits(RENDER_FEATURE_SCHEMA.water.ripple, 0.05),
     },
@@ -125,6 +137,7 @@ export const RENDER_WATER_SETTINGS: TRenderSettings<TRenderWaterSettings> = toRe
       control: ERenderSettingControl.SLIDER,
       entryLabel: "Height",
       format: formatWaveHeight,
+      isInert: isStillWater,
       label: "Wave height",
       limits: toRenderLimits(RENDER_FEATURE_SCHEMA.water.waveHeight, 0.001),
     },
@@ -132,6 +145,7 @@ export const RENDER_WATER_SETTINGS: TRenderSettings<TRenderWaterSettings> = toRe
       control: ERenderSettingControl.SLIDER,
       entryLabel: "Speed",
       format: formatWaveSpeed,
+      isInert: isStillWater,
       label: "Wave speed",
       limits: toRenderLimits(RENDER_FEATURE_SCHEMA.water.waveSpeed, 1),
     },
@@ -139,7 +153,7 @@ export const RENDER_WATER_SETTINGS: TRenderSettings<TRenderWaterSettings> = toRe
 );
 
 /**
- * Creates the slider of a refractive water value, inert in the game's water.
+ * Creates the slider of a refractive water value, inert in any other water.
  */
 function toRefractiveWaterSlider(
   label: string,

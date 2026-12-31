@@ -2,8 +2,10 @@ use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::ArgumentChoice;
 use xrf_level_map_renderer::LevelMapLook;
 use xrf_level_source::LevelConsoleDefaults;
+use xrf_renderer_contract::RenderWaterMode;
 
-/// Flags of what a map shows and what lights it: `--weather`, `--time`, `--console`, `--show` and `--hide`.
+/// Flags of what a map shows and what lights it: `--weather`, `--time`, `--console`, `--water`, `--show`
+/// and `--hide`.
 pub(crate) struct LevelMapLookArguments;
 
 /// Thing that a map leaves out by default.
@@ -29,8 +31,22 @@ impl LevelMapLookArguments {
   const WEATHER: &'static str = "weather";
   const TIME: &'static str = "time";
   const CONSOLE: &'static str = "console";
+  const WATER: &'static str = "water";
   const SHOW: &'static str = "show";
   const HIDE: &'static str = "hide";
+
+  const WATERS: [ArgumentChoice<RenderWaterMode>; 2] = [
+    ArgumentChoice::explained(
+      "flat-color",
+      RenderWaterMode::FlatColor,
+      "The average colour of the water's texture",
+    ),
+    ArgumentChoice::explained(
+      "sky-reflection",
+      RenderWaterMode::SkyReflection,
+      "The engine's water, which reflects the sky and is nearly black from above",
+    ),
+  ];
 
   const SHOWN: [ArgumentChoice<ShownThing>; 5] = [
     ArgumentChoice::explained(
@@ -93,6 +109,13 @@ impl LevelMapLookArguments {
           .value_parser(Self::parse_console),
       )
       .arg(
+        Arg::new(Self::WATER)
+          .help("How water is drawn")
+          .long(Self::WATER)
+          .default_value("flat-color")
+          .value_parser(ArgumentChoice::parser(&Self::WATERS)),
+      )
+      .arg(
         Arg::new(Self::SHOW)
           .help("Thing to draw that a map leaves out. Repeatable")
           .long(Self::SHOW)
@@ -126,6 +149,9 @@ impl LevelMapLookArguments {
           command.clone().over(console)
         }),
       is_watered: !is_hidden(HiddenThing::Water),
+      water_mode: *matches
+        .get_one::<RenderWaterMode>(Self::WATER)
+        .expect("Expected a water"),
       is_shadowed: !is_hidden(HiddenThing::Shadows),
       is_lit: !is_hidden(HiddenThing::Lights),
       is_wallmarked: !is_hidden(HiddenThing::Wallmarks),

@@ -29,6 +29,11 @@ fn sky_cubes(direction: vec3<f32>) -> vec3<f32> {
   );
 }
 
+// Rate per metre at which the flat colour hides a deepening bottom, and the share of the colour that is left over the
+// dark of the deep: those of the engine's soft water seen from straight above.
+const FLAT_COLOR_DENSITY: f32 = 4.0;
+const FLAT_COLOR_SHARE: f32 = 0.75;
+
 // Index of the instance count in an indirect draw's words (`WaterIndirectArgs`).
 const DRAW_INSTANCES: u32 = 1u;
 
@@ -111,6 +116,36 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
     alpha,
   );
   out.distortion = write_distortion(fragment, water);
+  out.motion = camera_motion(in.world, in.previous);
+
+  return out;
+}
+
+// Draws water as a map shows it: the average colour of its base texture, whose repeats would tile a lake seen from
+// above, in the light of the engine's water, over a bottom that shows only at the shore. The average is the texture's
+// coarsest mip, so a texture without mips gives the colour of its middle instead.
+@fragment
+fn fs_water_flat_color(in: WaterVarying) -> WaterOutput {
+  let fragment: WaterFragment = read_water(in, water, lighting, depth_target, nearest_water);
+  let slot: u32 = surfaces[in.surface].textures[SLOT_BASE];
+  let coarsest: f32 = f32(textureNumLevels(textures[slot]) - 1u);
+  let average: vec3<f32> = textureSampleLevel(textures[slot], texture_sampler, vec2<f32>(0.5), coarsest).rgb;
+  let base: vec3<f32> = mix(fragment.base.rgb, average, camera.switches.x);
+  let lit: vec3<f32> = mix(vec3<f32>(water.intensity * 0.1), base * fragment.light * 2.0, FLAT_COLOR_SHARE);
+  let seen: f32 = 1.0 - fragment.fog;
+  let finished: vec3<f32> = mix(
+    lit,
+    fog_shown_toward(lighting, normalize(in.world - camera.position.xyz)),
+    fragment.fog,
+  );
+  var out: WaterOutput;
+
+  out.color = vec4<f32>(
+    scene_from_shown(picture_for_display(select(base, finished, lighting.params.y > 0.5), lighting.display)),
+    (1.0 - exp(-FLAT_COLOR_DENSITY * max(fragment.depth, 0.0))) * seen * seen,
+  );
+  // Blended in at zero, so what lies behind is not distorted.
+  out.distortion = vec4<f32>(0.0);
   out.motion = camera_motion(in.world, in.previous);
 
   return out;

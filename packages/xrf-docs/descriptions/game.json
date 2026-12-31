@@ -7957,7 +7957,7 @@
       },
       {
         "name": "view.water.is_distorted",
-        "about": "Whether water distorts what is seen through it.",
+        "about": "Whether X-Ray's water distorts what is seen through it; no other water does.",
         "schema": {
           "type": "boolean"
         },
@@ -7983,7 +7983,7 @@
       },
       {
         "name": "view.water.is_soft",
-        "about": "Whether the water fades and darkens with the depth behind it and lays foam in the shallows (`r2_soft_water`).",
+        "about": "Whether the water fades and darkens with the depth behind it and lays foam in the shallows (`r2_soft_water`). Flat colour water always fades at the shore, and has no foam.",
         "schema": {
           "type": "boolean"
         },
@@ -7996,11 +7996,12 @@
       },
       {
         "name": "view.water.mode",
-        "about": "Rendering method of water, either X-Ray's, which reflects the sky, or refractive water, which has settings of its own.",
+        "about": "Rendering method of water: X-Ray's, which reflects the sky, refractive water, which has settings of its own, or a flat colour.",
         "schema": {
           "enum": [
             "sky_reflection",
-            "refractive"
+            "refractive",
+            "flat_color"
           ],
           "type": "string"
         },
@@ -8012,6 +8013,10 @@
           {
             "name": "refractive",
             "about": "Water that refracts what lies under it, clouds with depth, reflects the scene and has soft edges."
+          },
+          {
+            "name": "flat_color",
+            "about": "Still water in the average colour of its base texture, lit by the weather, for a map seen from above."
           }
         ],
         "unset": null,
@@ -8262,7 +8267,7 @@
       },
       {
         "name": "view.water.wave_height",
-        "about": "Wave height of X-Ray's water, in metres (`W_POSITION_SHIFT_HEIGHT`). Refractive water has a flat surface and waves in its textures only.",
+        "about": "Wave height of X-Ray's water, in metres (`W_POSITION_SHIFT_HEIGHT`). Refractive water has a flat surface and waves in its textures only, and flat colour water has no waves.",
         "schema": {
           "maximum": 0.2,
           "minimum": 0.0,

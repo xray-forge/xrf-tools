@@ -1,10 +1,12 @@
 use xrf_level_source::LevelConsoleDefaults;
 use xrf_renderer_contract::{
   RenderExposureSettings, RenderImageCorrections, RenderLightScales, RenderViewFeatures, RenderViewOptions,
+  RenderWaterMode,
 };
 use xrf_world::WorldToggles;
 
-/// Choices of what a level map shows and of the weather that lights it. The default is the engine's own map at noon.
+/// Choices of what a level map shows and of the weather that lights it. The default is the engine's own map at noon,
+/// with its water in a flat colour.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LevelMapLook {
   /// Weather cycle; `None` for the engine's map weather, or the level's own where the game has none.
@@ -15,6 +17,8 @@ pub struct LevelMapLook {
   /// speed of the adaptation, since a map holds one exposure.
   pub console: LevelConsoleDefaults,
   pub is_watered: bool,
+  /// Rendering method of water. The engine's reflects the sky, which leaves it nearly black from above.
+  pub water_mode: RenderWaterMode,
   pub is_shadowed: bool,
   /// Whether lamps, campfires and the level's other local lights shine.
   pub is_lit: bool,
@@ -39,6 +43,7 @@ impl LevelMapLook {
 
     options.show.is_wallmarked = self.is_wallmarked;
     options.features.water.is_enabled = self.is_watered;
+    options.features.water.mode = self.water_mode;
     options.features.shadows.is_enabled = self.is_shadowed;
     options.features.lights.is_enabled = self.is_lit;
 
@@ -111,6 +116,7 @@ impl Default for LevelMapLook {
       time: Self::NOON,
       console: LevelConsoleDefaults::default(),
       is_watered: true,
+      water_mode: RenderWaterMode::FlatColor,
       is_shadowed: true,
       is_lit: true,
       is_wallmarked: true,

@@ -1,5 +1,5 @@
 use xrf_level_source::LevelConsoleDefaults;
-use xrf_renderer_contract::{RenderExposureSettings, RenderViewOptions};
+use xrf_renderer_contract::{RenderExposureSettings, RenderViewOptions, RenderWaterMode};
 use xrf_world::WorldToggles;
 
 use crate::renderer::LevelMapLook;
@@ -29,9 +29,13 @@ fn shows_no_spawned_object_by_default_and_each_group_asked_for() {
 
 #[test]
 fn hides_what_the_map_leaves_out_of_the_renderers_default_view() {
+  let mut whole: RenderViewOptions = RenderViewOptions::default();
+
+  whole.features.water.mode = RenderWaterMode::FlatColor;
+
   assert_eq!(
     LevelMapLook::default().to_view_options(LevelConsoleDefaults::default()),
-    RenderViewOptions::default(),
+    whole,
     "the default map leaves out nothing of the view"
   );
 

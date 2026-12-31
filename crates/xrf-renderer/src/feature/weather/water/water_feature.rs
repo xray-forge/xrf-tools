@@ -222,6 +222,11 @@ impl WaterFeature {
     self.is_drawn && self.settings.mode == RenderWaterMode::Refractive
   }
 
+  /// Returns whether the water is drawn in its flat colour.
+  pub(crate) fn is_flat_colored(&self) -> bool {
+    self.is_drawn && self.settings.mode == RenderWaterMode::FlatColor
+  }
+
   /// Returns whether the scene has refractive water, in the frustum or not. What it reads is kept by this, so water
   /// that returns to the frustum creates nothing anew.
   pub(crate) fn has_refractive(&self) -> bool {

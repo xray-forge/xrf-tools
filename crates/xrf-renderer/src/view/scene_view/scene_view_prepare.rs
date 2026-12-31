@@ -419,13 +419,14 @@ impl SceneView {
         && scene.statics.surfaces.is_distortion_blurring(textures))
   }
 
-  /// Returns whether water draws distortion this frame; refractive water refracts by itself and writes none.
+  /// Returns whether water draws distortion this frame. Only the engine's does: refractive water refracts by itself, and
+  /// flat colour water hides what lies under it.
   fn is_water_distorting(&self, options: &RenderViewOptions) -> bool {
     let water: &RenderWaterSettings = &options.features.water;
 
     self.features.water.is_drawn()
       && water.is_distorted
-      && water.mode != RenderWaterMode::Refractive
+      && water.mode == RenderWaterMode::SkyReflection
       && options.mode.is_lit
   }
 

@@ -38,6 +38,8 @@ height between them. With `--bottom` as well you get one floor.
 - `--show` adds things that a map leaves out: `props`, `items`, `weapons`, `lamps` or `grass`. Repeat it for each.
 - `--hide` removes `water`, `shadows`, `lights` or `wallmarks`. Without `lights`, no lamp or campfire leaves a bright
   spot on the ground, but an underground level is dark.
+- [`--water`](/cli/level/render-map#water) chooses the water. By default it is flat, in the average colour of its
+  texture. `sky-reflection` is the water of the engine, which is nearly black from above.
 - `--weather` and `--time` choose the light, such as `--weather default_clear --time 15:00`. By default it is the
   weather `map`, which the original games have for this purpose. It has no sun, so it is even and has no long shadows.
 
@@ -52,7 +54,7 @@ xrf-cli level render-map ./gamedata --source directory --level zaton --dest ./ma
 ```
 
 [`--console`](/cli/level/render-map#console) takes the game's own commands for light and colour, one each time. The
-maps still differ: those the games ship have land outside the level, sharper detail and green water.
+maps still differ: those the games ship have land outside the level, sharper detail and greener water.
 
 ## Use it in the game
 

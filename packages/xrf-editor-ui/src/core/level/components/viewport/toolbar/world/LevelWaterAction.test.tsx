@@ -55,6 +55,17 @@ describe("LevelWaterAction", () => {
     expect(view.features.water).toEqual({});
   });
 
+  it("leaves the waves and the reflection of flat colour water unset, and the strength that particles distort by", async () => {
+    const { getByRole, view } = await renderOpenAction();
+
+    await userEvent.click(getByRole("button", { name: "Flat colour" }));
+
+    expect(view.features.water).toEqual({ mode: ERenderWaterMode.FLAT_COLOR });
+    expect(within(getByRole("group", { name: "Waves" })).getByRole("slider", { name: "Height" })).toBeDisabled();
+    expect(within(getByRole("group", { name: "Reflection" })).getByRole("slider", { name: "Sky" })).toBeDisabled();
+    expect(within(getByRole("group", { name: "Distortion" })).getByRole("slider", { name: "Strength" })).toBeEnabled();
+  });
+
   it("sets the distortion's strength only while the water distorts", async () => {
     const { getByRole, view } = await renderOpenAction(({ view }) =>
       view.setFeatures({ ...view.features, water: { isDistorted: false } })

@@ -1,7 +1,7 @@
 import { useInjection } from "@wirestate/react";
 import { formatPercent } from "@xrf/format";
 import { ERenderWaterMode } from "@xrf/ipc/types/xrf-renderer-contract";
-import { Optional } from "@xrf/types";
+import { assertExhaustive, Optional } from "@xrf/types";
 import { EditorPopoverGroupSection } from "@xrf/ui/editor/popover-group";
 import { EditorPopoverToggle } from "@xrf/ui/editor/popover-toggle";
 import { BaseComponentProps } from "@xrf/ui/element-types";
@@ -38,9 +38,27 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
+ * Describes how water that is on is drawn.
+ */
+function describeDrawnWater({ mode, isSoft, isDistorted }: TRenderWaterSettings): string {
+  const distorting: string = isDistorted ? ", distorting" : "";
+
+  switch (mode) {
+    case ERenderWaterMode.SKY_REFLECTION:
+      return `Water reflecting the sky${isSoft ? ", soft" : ""}${distorting}`;
+    case ERenderWaterMode.REFRACTIVE:
+      return `Refractive water refracting what lies under it${distorting}`;
+    case ERenderWaterMode.FLAT_COLOR:
+      return "Still water in the flat colour of its texture";
+    default:
+      return assertExhaustive(mode);
+  }
+}
+
+/**
  * Toolbar popover for the water: its mode, waves, depth, reflection, distortion and the weather's reflection strength.
  *
- * Refractive settings are disabled while the engine's water is drawn.
+ * Refractive settings are disabled while another water is drawn.
  */
 export function LevelWaterAction({
   "data-testid": dataTestId = "level-water-action",
@@ -78,9 +96,7 @@ export function LevelWaterAction({
         isOn,
         label: "Water",
         off: "Water off, what lies under it showing",
-        on: isRefractive
-          ? `Refractive water refracting what lies under it${water.isDistorted ? ", distorting" : ""}`
-          : `Water reflecting the sky${water.isSoft ? ", soft" : ""}${water.isDistorted ? ", distorting" : ""}`,
+        on: describeDrawnWater(water),
       })}
       icon={<WaterIcon />}
       isOn={isOn && state.isAvailable}

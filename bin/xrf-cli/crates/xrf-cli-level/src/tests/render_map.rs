@@ -8,6 +8,7 @@ use xrf_level_map_renderer::{LevelMapLook, LevelMapRequest, LevelMapVolume};
 use xrf_level_source::{
   LevelConsoleDefaults, LevelEntry, LevelMapArea, LevelMapDescription, LevelMapPart, LevelSource,
 };
+use xrf_renderer_contract::RenderWaterMode;
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XrayVfsHost};
 
@@ -149,6 +150,8 @@ fn draws_the_default_look_and_changes_what_is_named() {
       "r__gamma 1.1",
       "--console",
       "r__exposure 1.75",
+      "--water",
+      "sky-reflection",
       "--weather",
       "clear",
       "--time",
@@ -163,6 +166,7 @@ fn draws_the_default_look_and_changes_what_is_named() {
         ..LevelConsoleDefaults::default()
       },
       is_watered: false,
+      water_mode: RenderWaterMode::SkyReflection,
       is_lit: false,
       is_spawned_props: true,
       is_spawned_lamps: true,

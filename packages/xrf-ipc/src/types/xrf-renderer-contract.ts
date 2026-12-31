@@ -2460,7 +2460,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     isDistorted: {
-      about: "Whether water distorts what is seen through it.",
+      about: "Whether X-Ray's water distorts what is seen through it; no other water does.",
       isTuning: false,
       kind: "flag",
       none: null,
@@ -2473,14 +2473,14 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
     isSoft: {
       about:
-        "Whether the water fades and darkens with the depth behind it and lays foam in the shallows (`r2_soft_water`).",
+        "Whether the water fades and darkens with the depth behind it and lays foam in the shallows (`r2_soft_water`). Flat colour water always fades at the shore, and has no foam.",
       isTuning: false,
       kind: "flag",
       none: null,
     },
     mode: {
       about:
-        "Rendering method of water, either X-Ray's, which reflects the sky, or refractive water, which has settings of its own.",
+        "Rendering method of water: X-Ray's, which reflects the sky, refractive water, which has settings of its own, or a flat colour.",
       isTuning: false,
       kind: "choice",
       none: null,
@@ -2492,6 +2492,11 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
         {
           about: "Water that refracts what lies under it, clouds with depth, reflects the scene and has soft edges.",
           value: "refractive",
+        },
+        {
+          about:
+            "Still water in the average colour of its base texture, lit by the weather, for a map seen from above.",
+          value: "flatColor",
         },
       ],
     },
@@ -2676,7 +2681,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
     waveHeight: {
       about:
-        "Wave height of X-Ray's water, in metres (`W_POSITION_SHIFT_HEIGHT`). Refractive water has a flat surface and waves in its textures only.",
+        "Wave height of X-Ray's water, in metres (`W_POSITION_SHIFT_HEIGHT`). Refractive water has a flat surface and waves in its textures only, and flat colour water has no waves.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -5919,6 +5924,8 @@ export enum ERenderWaterMode {
   SKY_REFLECTION = "skyReflection",
   /** Water that refracts what lies under it, clouds with depth, reflects the scene and has soft edges. */
   REFRACTIVE = "refractive",
+  /** Still water in the average colour of its base texture, lit by the weather, for a map seen from above. */
+  FLAT_COLOR = "flatColor",
 }
 
 /** Every `ERenderWaterMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
@@ -5934,18 +5941,22 @@ export type RenderWaterSettings = {
   /** Whether water is drawn; when off, what lies under it shows. */
   isEnabled: boolean;
   /**
-   * Rendering method of water, either X-Ray's, which reflects the sky, or refractive water, which has settings of its
-   * own.
+   * Rendering method of water: X-Ray's, which reflects the sky, refractive water, which has settings of its own, or a
+   * flat colour.
    */
   mode: RenderWaterMode;
-  /** Whether the water fades and darkens with the depth behind it and lays foam in the shallows (`r2_soft_water`). */
+  /**
+   * Whether the water fades and darkens with the depth behind it and lays foam in the shallows (`r2_soft_water`).
+   *
+   * Flat colour water always fades at the shore, and has no foam.
+   */
   isSoft: boolean;
-  /** Whether water distorts what is seen through it. */
+  /** Whether X-Ray's water distorts what is seen through it; no other water does. */
   isDistorted: boolean;
   /**
    * Wave height of X-Ray's water, in metres (`W_POSITION_SHIFT_HEIGHT`).
    *
-   * Refractive water has a flat surface and waves in its textures only.
+   * Refractive water has a flat surface and waves in its textures only, and flat colour water has no waves.
    */
   waveHeight: number | null;
   /** Speed of the waves of X-Ray's water (`W_POSITION_SHIFT_SPEED`). */

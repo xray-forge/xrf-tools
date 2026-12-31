@@ -38,9 +38,10 @@ describe("describeRenderSetting", () => {
     }
 
     expect(describeWaterReflection(ERenderWaterMode.REFRACTIVE)).toBe(about);
-    expect(describeWaterReflection(ERenderWaterMode.SKY_REFLECTION)).toBe(
-      `${about} Set the water to Refractive to use it.`
-    );
+
+    for (const mode of [ERenderWaterMode.SKY_REFLECTION, ERenderWaterMode.FLAT_COLOR]) {
+      expect(describeWaterReflection(mode)).toBe(`${about} Set the water to Refractive to use it.`);
+    }
   });
 
   it("leaves a group of settings undescribed, since its members have their own explanations", () => {

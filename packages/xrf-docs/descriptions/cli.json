@@ -2616,6 +2616,24 @@
               "values": []
             },
             {
+              "id": "water",
+              "display": "--water <water>",
+              "help": "How water is drawn",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": "flat-color",
+              "values": [
+                {
+                  "name": "flat-color",
+                  "help": "The average colour of the water's texture"
+                },
+                {
+                  "name": "sky-reflection",
+                  "help": "The engine's water, which reflects the sky and is nearly black from above"
+                }
+              ]
+            },
+            {
               "id": "show",
               "display": "--show <show>...",
               "help": "Thing to draw that a map leaves out. Repeatable",

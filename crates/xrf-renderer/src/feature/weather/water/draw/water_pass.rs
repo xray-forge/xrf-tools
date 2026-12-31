@@ -108,8 +108,8 @@ impl WaterPass {
   /// Adds the frame's water and returns the G-buffer's depth with the nearest water over it, by which the resolve
   /// reprojects the water.
   ///
-  /// The passes are the depth of the nearest surface, then the engine's surface, or the refractive water's scene copy,
-  /// reflection, blur and surface.
+  /// The passes are the depth of the nearest surface, then the engine's or the flat colour surface, or the refractive
+  /// water's scene copy, reflection, blur and surface.
   pub(crate) fn add_passes<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -179,8 +179,10 @@ impl WaterPass {
         nearest_water: frame.nearest,
       };
 
-      self.add_batch_pass(Self::begin_surface_pass(graph, &draw), parameters, &frame, |it| {
-        &it.engine
+      let is_flat_colored: bool = draw.water.is_flat_colored();
+
+      self.add_batch_pass(Self::begin_surface_pass(graph, &draw), parameters, &frame, move |it| {
+        if is_flat_colored { &it.flat_color } else { &it.engine }
       });
     }
 

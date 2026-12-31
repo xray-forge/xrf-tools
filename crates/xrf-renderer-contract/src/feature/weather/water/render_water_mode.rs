@@ -11,4 +11,6 @@ pub enum RenderWaterMode {
   SkyReflection,
   /// Water that refracts what lies under it, clouds with depth, reflects the scene and has soft edges.
   Refractive,
+  /// Still water in the average colour of its base texture, lit by the weather, for a map seen from above.
+  FlatColor,
 }
