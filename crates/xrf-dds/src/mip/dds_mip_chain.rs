@@ -98,6 +98,11 @@ impl DdsMipChain {
     &self.levels
   }
 
+  /// Returns the levels, base first, to change in place.
+  pub fn into_levels(self) -> Vec<RgbaImage> {
+    self.levels
+  }
+
   /// Returns the base level and frees the rest, or `None` for a chain without levels, which no constructor makes.
   pub fn into_base(self) -> Option<RgbaImage> {
     self.levels.into_iter().next()

@@ -1,6 +1,7 @@
 use xrf_dds::DdsMipChain;
 use xrf_error::XrfResult;
 use xrf_image::RgbaImage;
+use xrf_job::parallel::prelude::*;
 
 /// Fade of a mip chain towards a colour, an alpha, or both, growing with the distance from the base.
 ///
@@ -68,39 +69,49 @@ impl BuildTextureFade {
     }
 
     let step: f32 = self.get_step();
-    let [alpha, red, green, blue]: [u8; 4] = self.fade_color.to_be_bytes();
-    let target: [f32; 4] = [f32::from(red), f32::from(green), f32::from(blue), f32::from(alpha)];
-    let is_faded: [bool; 4] = [
-      self.is_fading_color,
-      self.is_fading_color,
-      self.is_fading_color,
-      self.is_fading_alpha,
-    ];
     let mut steps: i32 = 0;
-    let mut levels: Vec<RgbaImage> = Vec::with_capacity(chain.levels().len());
+    let mut levels: Vec<RgbaImage> = chain.into_levels();
 
-    for (level, image) in (0u32..).zip(chain.levels()) {
+    for (level, image) in (0u32..).zip(&mut levels) {
       if self.is_reaching(level) {
         steps += 1;
       }
 
       let blend: f32 = 1.0 - (1.0 - step).powi(steps);
-      let mut faded: RgbaImage = image.clone();
 
       if blend > 0.0 {
-        for texel in faded.pixels_mut() {
-          for channel in (0..4).filter(|channel| is_faded[*channel]) {
-            let value: f32 = f32::from(texel.0[channel]) * (1.0 - blend) + target[channel] * blend;
+        let faded: [[u8; 256]; 4] = self.fade_bytes(blend);
+        let row_bytes: usize = image.width() as usize * 4;
 
-            texel.0[channel] = value.round().clamp(0.0, 255.0) as u8;
+        image.par_chunks_mut(row_bytes).for_each(|row| {
+          for texel in row.as_chunks_mut::<4>().0 {
+            for (value, faded) in texel.iter_mut().zip(&faded) {
+              *value = faded[usize::from(*value)];
+            }
           }
-        }
+        });
       }
-
-      levels.push(faded);
     }
 
     DdsMipChain::from_levels(levels)
+  }
+
+  /// Returns every byte of red, green, blue and alpha moved by `blend` towards the fade colour, or unchanged where the
+  /// channel does not fade.
+  fn fade_bytes(&self, blend: f32) -> [[u8; 256]; 4] {
+    let [alpha, red, green, blue]: [u8; 4] = self.fade_color.to_be_bytes();
+    let fade = |target: u8, is_fading: bool| -> [u8; 256] {
+      let blend: f32 = if is_fading { blend } else { 0.0 };
+
+      std::array::from_fn(|byte| (byte as f32 * (1.0 - blend) + f32::from(target) * blend).round() as u8)
+    };
+
+    [
+      fade(red, self.is_fading_color),
+      fade(green, self.is_fading_color),
+      fade(blue, self.is_fading_color),
+      fade(alpha, self.is_fading_alpha),
+    ]
   }
 }
 
