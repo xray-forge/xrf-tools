@@ -28,6 +28,11 @@ impl ExpressionEntity {
     text == Self::ACTOR
   }
 
+  /// Returns whether it is whom or what the condition or the action is for.
+  pub fn is_subject(&self) -> bool {
+    matches!(self, Self::Role(role) if role.get_name() == ExpressionRole::SUBJECT)
+  }
+
   /// Reads the entity that `text` names in `scope`.
   ///
   /// # Errors

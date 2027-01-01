@@ -7,7 +7,7 @@ use xrf_game_facts::{FactValue, FactValues};
 use xrf_game_loop::{LoopState, LoopStepper};
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{
-  EventError, GameAction, GameActionCommand, GameActionError, GameObjectApi, LogicEvent, LogicSource,
+  EventError, GameAction, GameActionCommand, GameActionError, GameObjectApi, LogicEvent, LogicSource, LogicStats,
   StartStateMachineAction, StateMachineError,
 };
 use xrf_game_serialization::{StateKeyChanges, StateReadNote};
@@ -479,6 +479,77 @@ fn runs_one_definition_for_several_subjects_each_moved_by_its_own_events() {
     ]
   );
   assert_eq!(get(stepper.get_state(), "opened"), FactValue::Integer(1));
+}
+
+/// A guard asks for its own post, and a deputy for that of the boss too. One that was looked at in vain would count.
+#[test]
+fn a_change_wakes_only_the_subject_it_concerns_unless_another_is_asked_about() {
+  const POSTS: &str = "\
+[fact.boss]
+type = entity
+
+[state_machine.post]
+initial = held
+subject = true
+states.held.transitions.left = { when.event = hit, to = left }
+states.left.final = true
+
+[state_machine.guard]
+initial = calm
+subject = true
+states.calm.transitions.alarmed = { if = in_state(subject, post, left), to = alarmed }
+states.alarmed.final = true
+
+[state_machine.deputy]
+initial = calm
+subject = true
+states.calm.transitions.alarmed = { if = in_state(boss, post, left) and in_state(subject, post, held), to = alarmed }
+states.alarmed.final = true
+
+[rule.posted]
+when.event = death
+do.1 = { action = start_state_machine, state_machine = post, entity = subject }
+do.2 = { action = start_state_machine, state_machine = guard, entity = subject }
+do.3 = { action = start_state_machine, state_machine = deputy, entity = subject }
+";
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, open(POSTS));
+  // Returns how many transitions the step after `command` looks at, which hears of the post that it leaves.
+  let count_woken = |stepper: &mut LoopStepper<GameState>, command: GameCommand| -> u64 {
+    stepper.step([command]).expect("a step");
+
+    let before: LogicStats = stepper.get_state().logic_trace.get_stats();
+
+    step(stepper, 1);
+    stepper.get_state().logic_trace.get_stats().triggered - before.triggered
+  };
+
+  stepper
+    .step(
+      ["post", "guard"]
+        .into_iter()
+        .flat_map(|name| [3, 7].map(|subject| start_for(name, subject))),
+    )
+    .expect("a step");
+  step(&mut stepper, 2);
+  assert_eq!(count_woken(&mut stepper, emit("hit", Some(3))), 1);
+  assert_eq!(list_states(stepper.get_state(), "guard"), ["3 alarmed", "7 calm"]);
+
+  stepper
+    .step([
+      set("boss", "7"),
+      start_for("post", 3),
+      start_for("deputy", 3),
+      start_for("deputy", 7),
+    ])
+    .expect("a step");
+  step(&mut stepper, 2);
+  assert_eq!(
+    count_woken(&mut stepper, emit("hit", Some(7))),
+    3,
+    "a guard and both deputies"
+  );
+  assert_eq!(list_states(stepper.get_state(), "guard"), ["3 alarmed", "7 alarmed"]);
+  assert_eq!(list_states(stepper.get_state(), "deputy"), ["3 alarmed", "7 calm"]);
 }
 
 /// A lock that takes two keys in either order, and counts three knocks.

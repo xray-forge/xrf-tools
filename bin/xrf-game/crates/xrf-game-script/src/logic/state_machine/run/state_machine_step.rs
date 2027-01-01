@@ -1,4 +1,5 @@
 use xrf_game_expression::ConditionReport;
+use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::api::script_context::ScriptContext;
@@ -6,7 +7,6 @@ use crate::event::declaration::declared_event::DeclaredEvent;
 use crate::logic::logic_event::LogicEvent;
 use crate::logic::logic_tick::LogicTick;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
-use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
 use crate::logic::state_machine::declared::transition_id::TransitionId;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
 use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
@@ -23,6 +23,8 @@ use crate::logic::trace::logic_source::LogicSource;
 use crate::logic::trace::logic_trace::LogicTrace;
 use crate::logic::wake::logic_timers::LogicTimers;
 use crate::logic::wake::logic_wake::LogicWake;
+use crate::logic::wake::world_change::WorldChange;
+use crate::logic::wake::world_read::WorldRead;
 
 /// Step of the state machines, which evaluates the transitions the tick woke. Nothing else of a state machine is looked
 /// at.
@@ -108,11 +110,12 @@ impl StateMachineStep<'_> {
       }
     }
 
-    for change in &tick.changes {
-      let wake: LogicWake = LogicWake::new(LogicCause::Changed(change.clone()));
-
-      for transition in self.definitions.list_by_read(&change.read) {
-        add(&mut self.list_instances(api, *transition), &wake);
+    for changes in tick.changes.chunk_by(|change, next| change.read == next.read) {
+      for (id, change) in self.list_changed(api, changes) {
+        add(
+          &mut [id].into_iter(),
+          &LogicWake::new(LogicCause::Changed(change.clone())),
+        );
       }
     }
 
@@ -295,6 +298,62 @@ impl StateMachineStep<'_> {
       .collect()
   }
 
+  /// Returns the transitions that `changes`, all of one read, wake, each with a change that does. One that asks of its
+  /// subject alone is woken for those the changes concern, and any other once for every subject.
+  fn list_changed<'c>(
+    &self,
+    api: &GameObjectApi<'_>,
+    changes: &'c [WorldChange],
+  ) -> Vec<(TransitionInstanceId, &'c WorldChange)> {
+    let Some(first) = changes.first() else {
+      return Vec::new();
+    };
+    let of_subject: &[TransitionId] = self.definitions.list_by_read_of_subject(&first.read);
+    let for_all = self
+      .definitions
+      .list_by_read(&first.read)
+      .iter()
+      .flat_map(|transition| self.list_instances(api, *transition));
+    // Who carries an item is told, and not the bag it is in, which may be a subject too. No creature is in a bag.
+    let in_bags = of_subject
+      .iter()
+      .filter(|_| matches!(first.read, WorldRead::Items(_)))
+      .flat_map(|transition| self.list_instances(api, *transition))
+      .filter(|id| {
+        id.subject
+          .is_some_and(|subject| !api.context.objects.get_creatures().contains(subject))
+      });
+    let concerned = changes.iter().flat_map(|change| {
+      of_subject
+        .iter()
+        .filter_map(move |transition| Some((self.find_instance(api, *transition, change.object?)?, change)))
+    });
+
+    // The first change told for a transition is the cause that the trace keeps.
+    concerned.chain(for_all.chain(in_bags).map(|id| (id, first))).collect()
+  }
+
+  /// Returns `transition` for `subject`, if its state machine has started for it.
+  fn find_instance(
+    &self,
+    api: &GameObjectApi<'_>,
+    transition: TransitionId,
+    subject: ObjectId,
+  ) -> Option<TransitionInstanceId> {
+    let (state_machine, _) = self.definitions.find_transition(transition)?;
+    let id: TransitionInstanceId = TransitionInstanceId {
+      transition,
+      subject: Some(subject),
+    };
+
+    api
+      .context
+      .logic
+      .state_machines
+      .get(id.get_instance(state_machine))
+      .map(|_| id)
+  }
+
   /// Returns `transition` for each subject that its state machine has started for, or for its only one.
   fn list_instances(
     &self,
@@ -326,27 +385,19 @@ impl StateMachineStep<'_> {
       .event_definitions
       .get(event.event)
       .is_some_and(DeclaredEvent::has_subject);
-    // The state machine that runs for a subject, when the event is about one.
-    let for_one: Option<StateMachineId> = self
-      .definitions
-      .find_transition(transition)
-      .map(|(state_machine, _)| state_machine)
-      .filter(|state_machine| {
-        is_about_somebody && self.definitions.get(*state_machine).is_some_and(|it| it.has_subject)
-      });
-    let concerned: Option<TransitionInstanceId> = for_one.and_then(|state_machine| {
-      let id: TransitionInstanceId = TransitionInstanceId {
-        transition,
-        subject: Some(event.roles.get_subject()?),
-      };
-
-      context
-        .logic
-        .state_machines
-        .get(id.get_instance(state_machine))
-        .map(|_| id)
-    });
-    let all = for_one.is_none().then(|| self.list_instances(api, transition));
+    // Whether it is heard for its subject alone.
+    let is_for_one: bool = is_about_somebody
+      && self
+        .definitions
+        .find_transition(transition)
+        .and_then(|(state_machine, _)| self.definitions.get(state_machine))
+        .is_some_and(|state_machine| state_machine.has_subject);
+    let concerned: Option<TransitionInstanceId> = event
+      .roles
+      .get_subject()
+      .filter(|_| is_for_one)
+      .and_then(|subject| self.find_instance(api, transition, subject));
+    let all = (!is_for_one).then(|| self.list_instances(api, transition));
 
     concerned.into_iter().chain(all.into_iter().flatten())
   }

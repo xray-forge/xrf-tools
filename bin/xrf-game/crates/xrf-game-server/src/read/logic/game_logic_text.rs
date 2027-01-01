@@ -72,8 +72,7 @@ impl GameLogicText {
       }
       WorldRead::StateMachine(name) => format!("{name} entered a state"),
       WorldRead::Items(item) => format!("the {item} items of {object} changed"),
-      // By its name, as its object is gone once its level is left.
-      WorldRead::Volume(name) => format!("somebody entered or exited {name}"),
+      WorldRead::Volume(name) => format!("{object} entered or exited {name}"),
       WorldRead::Life => format!("{object} died or came to life"),
     }
   }

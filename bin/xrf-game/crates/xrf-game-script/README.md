@@ -180,8 +180,10 @@ states.done.final = true
   ```
 
   Its conditions and actions name that entity as `subject`, whatever woke them. An event with a `subject` wakes only the
-  state machine of that one, and any other event or change wakes all. `in_state(last_alarmed, guard, calm)` asks for the
-  state of one. It ends as its entity leaves the game, which wakes what reads its state; death does not end it.
+  state machine of that one. So does a change of what a condition asks of `subject` alone, as by `is_alive(subject)`; a
+  subject that is no creature, such as a bag, hears each change of an item it counts. Any other event or change wakes
+  all. `in_state(last_alarmed, guard, calm)` asks for the state of one. It ends as its entity leaves the game, which
+  wakes what reads its state; death does not end it.
 
 - **Starting.** With the game (`autostart`), or by the action `start_state_machine`, on the next tick. One that runs is
   left alone, a finished one starts again.

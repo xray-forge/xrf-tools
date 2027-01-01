@@ -1,5 +1,5 @@
 use xrf_collections::BTreeSet;
-use xrf_game_expression::{Condition, ConditionCall};
+use xrf_game_expression::{Condition, ConditionCall, ExpressionEntity};
 
 use crate::function::expression::game_function_call::GameFunctionCall;
 use crate::function::expression::game_function_read::GameFunctionRead;
@@ -11,6 +11,9 @@ use crate::logic::wake::world_read::WorldRead;
 pub struct ConditionReads {
   /// Reads that tell of their changes, so the condition is evaluated again only then.
   pub tracked: BTreeSet<WorldRead>,
+  /// Those of `tracked` that it asks of its subject and of nobody else, so a change that concerns another leaves its
+  /// answer as it was.
+  pub of_subject: BTreeSet<WorldRead>,
   /// Names of the functions that nothing tells to have changed.
   pub untracked: BTreeSet<&'static str>,
 }
@@ -20,13 +23,20 @@ impl ConditionReads {
   pub fn of(condition: &Condition) -> Self {
     let mut reads: Self = Self {
       tracked: condition.list_facts().into_iter().map(WorldRead::Fact).collect(),
-      untracked: BTreeSet::new(),
+      ..Self::default()
     };
+    let mut of_others: BTreeSet<WorldRead> = BTreeSet::new();
 
-    for call in Self::list_calls(condition) {
+    for (call, entity) in Self::list_calls(condition) {
       match call.get_read() {
         GameFunctionRead::Tracked(read) => {
           reads.tracked.insert(read.clone());
+
+          if entity.is_some_and(ExpressionEntity::is_subject) {
+            reads.of_subject.insert(read.clone());
+          } else {
+            of_others.insert(read.clone());
+          }
         }
         GameFunctionRead::Constant => {}
         GameFunctionRead::Untracked => {
@@ -34,6 +44,8 @@ impl ConditionReads {
         }
       }
     }
+
+    reads.of_subject.retain(|read| !of_others.contains(read));
 
     reads
   }
@@ -59,9 +71,10 @@ impl ConditionReads {
     Some(names.join(" or "))
   }
 
-  fn list_calls(condition: &Condition) -> impl Iterator<Item = &GameFunctionCall> {
+  /// Returns the functions that `condition` calls, each with the entity it is asked of.
+  fn list_calls(condition: &Condition) -> impl Iterator<Item = (&GameFunctionCall, Option<&ExpressionEntity>)> {
     condition
       .list_calls()
-      .filter_map(|ConditionCall { call, .. }| call.get::<GameFunctionCall>())
+      .filter_map(|ConditionCall { call, entity }| Some((call.get::<GameFunctionCall>()?, entity)))
   }
 }

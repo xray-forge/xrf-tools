@@ -43,6 +43,8 @@ pub struct StateMachineDefinitions {
   /// Numbers of each state machine's transitions.
   numbers: Vec<Range<u32>>,
   waiting: LogicIndex<TransitionId>,
+  /// Transitions that wait for a change that concerns their subject.
+  waiting_for_subject: LogicIndex<TransitionId>,
 }
 
 impl StateMachineDefinitions {
@@ -313,9 +315,16 @@ impl StateMachineDefinitions {
       .collect()
   }
 
-  /// Returns the transitions that a change of `read` wakes, those of state machines in another state too.
+  /// Returns the transitions that any change of `read` wakes, for every subject, those of state machines in another
+  /// state too.
   pub(crate) fn list_by_read(&self, read: &WorldRead) -> &[TransitionId] {
     self.waiting.list_by_read(read)
+  }
+
+  /// Returns the transitions that a change of `read` wakes for the subject it concerns alone, those of state machines
+  /// in another state too.
+  pub(crate) fn list_by_read_of_subject(&self, read: &WorldRead) -> &[TransitionId] {
+    self.waiting_for_subject.list_by_read(read)
   }
 
   /// Returns the transitions that `event` wakes, those of state machines in another state too.
@@ -437,6 +446,7 @@ impl StateMachineDefinitions {
   fn index(&mut self, facts: &FactDefinitions, events: &EventDefinitions) {
     let mut numbers: Vec<Range<u32>> = Vec::with_capacity(self.state_machines.len());
     let mut waiting: LogicIndex<TransitionId> = LogicIndex::default();
+    let mut waiting_for_subject: LogicIndex<TransitionId> = LogicIndex::default();
     let mut next: u32 = 0;
 
     for (_, state_machine) in self.iter() {
@@ -449,12 +459,18 @@ impl StateMachineDefinitions {
 
         match &transition.trigger {
           TransitionTrigger::Condition | TransitionTrigger::After(_) => {
-            for read in transition
+            let reads: ConditionReads = transition
               .condition
-              .iter()
-              .flat_map(|it| ConditionReads::of(it).tracked)
-            {
-              waiting.add_read(read, number);
+              .as_ref()
+              .map(ConditionReads::of)
+              .unwrap_or_default();
+
+            for read in reads.tracked {
+              if reads.of_subject.contains(&read) {
+                waiting_for_subject.add_read(read, number);
+              } else {
+                waiting.add_read(read, number);
+              }
             }
           }
           TransitionTrigger::Changed(named) => {
@@ -477,6 +493,7 @@ impl StateMachineDefinitions {
 
     self.numbers = numbers;
     self.waiting = waiting;
+    self.waiting_for_subject = waiting_for_subject;
   }
 }
 

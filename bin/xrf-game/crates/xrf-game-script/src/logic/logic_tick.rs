@@ -17,7 +17,7 @@ pub(crate) struct LogicTick {
   pub(crate) number: u64,
   /// Simulated time of a tick.
   step: Duration,
-  /// Changes since the last tick.
+  /// Changes since the last tick, each once and sorted, so those of one read follow each other.
   pub(crate) changes: Vec<WorldChange>,
   /// Events of the tick, in the order told.
   pub(crate) events: Vec<LogicEvent>,
@@ -51,11 +51,11 @@ impl LogicTick {
         object: entered.subject,
       })
     });
-    let items = transfers.iter().filter_map(|transfer| {
-      Some(WorldChange::of_object(
-        WorldRead::Items(transfer.entity.clone()),
-        transfer.to.or(transfer.from)?,
-      ))
+    let items = transfers.iter().flat_map(|transfer| {
+      [transfer.from, transfer.to]
+        .into_iter()
+        .flatten()
+        .map(|carrier| WorldChange::of_object(WorldRead::Items(transfer.entity.clone()), carrier))
     });
     let lives = life_changes
       .iter()
@@ -63,12 +63,16 @@ impl LogicTick {
     // By its placement, as the volumes of a level that was left are gone from the game.
     let volumes = volume_events
       .iter()
-      .map(|told| WorldChange::of_object(WorldRead::of_volume(told.placement.get_name()), told.volume));
+      .map(|told| WorldChange::of_object(WorldRead::of_volume(told.placement.get_name()), told.creature));
+    let mut changes: Vec<WorldChange> = facts.chain(states).chain(items).chain(lives).chain(volumes).collect();
+
+    changes.sort_unstable();
+    changes.dedup();
 
     Self {
       number: api.get_tick(),
       step,
-      changes: facts.chain(states).chain(items).chain(lives).chain(volumes).collect(),
+      changes,
       events: events.to_vec(),
       state_machines,
       redefined: api.context.logic.state_machines.take_redefined(),

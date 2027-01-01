@@ -91,5 +91,10 @@ name = "crowd"
 path = "benches/crowd/main.rs"
 harness = false
 
+# A tick in which many creatures each wait for a change of their own.
+[[bench]]
+name = "logic"
+harness = false
+
 [lints]
 workspace = true

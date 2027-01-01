@@ -431,6 +431,160 @@ fn a_load_keeps_who_is_inside_and_a_transfer_no_step_has_seen() {
   assert_eq!(fired, ["item_added", "carrying", "placed"]);
 }
 
+/// The player and a bag with the scanner each count their own, as the scanner comes out of the bag and goes back while
+/// the player carries both.
+#[test]
+fn wakes_each_subject_by_its_own_items_volumes_and_life() {
+  const WATCHED: &str = "\
+[entity.scanner]
+item = scanner
+
+[item.scanner]
+type = miscellaneous
+weight = 1
+cost = 1
+
+[entity.bag]
+item = bag
+
+[item.bag]
+type = miscellaneous
+weight = 1
+cost = 1
+container.max_weight = 10
+
+[state_machine.carrier]
+initial = empty
+subject = true
+states.empty.transitions.full = { if = item_count(subject, scanner) > 0, to = full }
+states.full.transitions.empty = { if = item_count(subject, scanner) == 0, to = empty }
+
+[state_machine.visitor]
+initial = outside
+subject = true
+states.outside.transitions.inside = { if = in_volume(subject, test_zone), to = inside }
+states.inside.transitions.outside = { if = not in_volume(subject, test_zone), to = outside }
+
+[state_machine.patient]
+initial = living
+subject = true
+states.living.transitions.dead = { if = not is_alive(subject), to = dead }
+states.dead.final = true
+
+[rule.begin]
+when.event = weapon_jammed
+do.1 = { action = start_state_machine, state_machine = carrier, entity = subject }
+do.2 = { action = start_state_machine, state_machine = visitor, entity = subject }
+do.3 = { action = start_state_machine, state_machine = patient, entity = subject }
+";
+  let (mut game, scanner) = open();
+  let GameDefinitions {
+    items,
+    rules,
+    state_machines,
+    ..
+  } = read_definitions(WATCHED);
+  let data = static_data_mut(&mut game);
+
+  data.items = items;
+  data.world_rules = rules;
+  data.state_machines = state_machines;
+
+  let bag: ObjectId = game
+    .world
+    .objects
+    .create(
+      record(String::from("bag"), "bag", Vec3::new(0.0, 0.0, 1.5)),
+      Some(*SPAWN_LEVEL),
+    )
+    .expect("an id for the bag");
+  let patient: ObjectId = add_shooter(&mut game);
+
+  game
+    .world
+    .objects
+    .set_creature(player_id(), ObjectCreature { health: 1.0 });
+  assert!(game.world.objects.transfer(scanner, Some(bag), 0));
+
+  for (name, subject) in [
+    ("carrier", player_id()),
+    ("carrier", bag),
+    ("visitor", player_id()),
+    ("visitor", patient),
+    ("patient", player_id()),
+    ("patient", patient),
+  ] {
+    let definitions = &game.static_data.state_machines;
+    let id = definitions.find_instance(name, Some(subject)).expect("declared");
+
+    game
+      .progress
+      .state_machines
+      .request(definitions, id, None)
+      .expect("a state");
+  }
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
+  let get = |stepper: &LoopStepper<GameState>, name: &str, subject: ObjectId| -> String {
+    let game: &GameState = stepper.get_state();
+    let id = game
+      .static_data
+      .state_machines
+      .find_instance(name, Some(subject))
+      .expect("declared");
+
+    game.progress.state_machines.get(id).expect("it runs").state.clone()
+  };
+  let count = |stepper: &LoopStepper<GameState>| [player_id(), bag].map(|subject| get(stepper, "carrier", subject));
+
+  step(&mut stepper, 3);
+  assert_eq!(count(&stepper), ["empty", "full"]);
+  stepper
+    .step([give(InventoryCommand::Take { item: bag.get_raw() })])
+    .expect("a step");
+  step(&mut stepper, 1);
+  assert_eq!(count(&stepper), ["full", "full"]);
+  stepper
+    .step([give(InventoryCommand::Take {
+      item: scanner.get_raw(),
+    })])
+    .expect("a step");
+  step(&mut stepper, 1);
+  assert_eq!(count(&stepper), ["full", "empty"]);
+  stepper
+    .step([give(InventoryCommand::Put {
+      holder: bag.get_raw(),
+      item: scanner.get_raw(),
+    })])
+    .expect("a step");
+  step(&mut stepper, 1);
+  assert_eq!(count(&stepper), ["full", "full"]);
+
+  let visit = |stepper: &LoopStepper<GameState>| [player_id(), patient].map(|subject| get(stepper, "visitor", subject));
+
+  stepper.step([go(ZONE_AT)]).expect("a step");
+  step(&mut stepper, 1);
+  assert_eq!(visit(&stepper), ["inside", "outside"]);
+  stepper.step([go(Vec3::ZERO)]).expect("a step");
+  step(&mut stepper, 1);
+  assert_eq!(visit(&stepper), ["outside", "outside"]);
+
+  let tick: u64 = stepper.get_time().tick;
+
+  stepper
+    .restore(tick, |game| {
+      assert!(game.world.objects.set_creature(patient, ObjectCreature { health: 0.0 }));
+
+      Ok(())
+    })
+    .expect("a creature to die");
+  step(&mut stepper, 2);
+  assert_eq!(
+    [player_id(), patient].map(|subject| get(&stepper, "patient", subject)),
+    ["living", "dead"]
+  );
+}
+
 #[test]
 fn wakes_what_counts_the_items_of_a_holder_that_leaves_the_game() {
   let (mut game, scanner) = open();
