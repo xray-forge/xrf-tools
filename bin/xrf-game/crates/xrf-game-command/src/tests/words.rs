@@ -2,7 +2,7 @@ use serde_json::{Value, json};
 
 use crate::command_declaration::CommandDeclaration;
 use crate::command_signature::CommandSignature;
-use crate::tests::fixtures::{Draw, Echo, Give, Hire, Pose, PoseArguments, WeatherSet};
+use crate::tests::fixtures::{Draw, Echo, Give, Hire, Pick, Pose, PoseArguments, WeatherSet};
 use crate::values::command_values::CommandValues;
 
 fn read(signature: &CommandSignature, line: &str) -> Result<CommandValues, String> {
@@ -48,6 +48,27 @@ fn passes_over_an_optional_argument_a_later_one_takes_the_word_for() {
     echo.to_value(),
     json!({ "volume": 0.25, "line": "3 apples" }),
     "a fraction is no count, and the rest of the line keeps its words"
+  );
+}
+
+#[test]
+fn refuses_a_number_past_its_bounds_though_a_later_argument_takes_the_word() {
+  let error: String = read(&Echo::signature(), "echo 11 apples").unwrap_err();
+
+  assert_eq!(error, "times is 11, past its bounds 1 to 10");
+}
+
+#[test]
+fn writes_a_number_by_its_name_where_one_left_out_before_it_would_refuse_it() {
+  let values: CommandValues = read(&Pick::signature(), "pick creature=987654").unwrap();
+  let line: String = values.create_line(&Pick::signature());
+
+  assert_eq!(line, "pick creature=987654");
+  assert_eq!(read(&Pick::signature(), &line), Ok(values.clone()));
+  assert_eq!(
+    read(&Pick::signature(), "pick 987654"),
+    Ok(values),
+    "another number takes what is past the bounds of the first"
   );
 }
 

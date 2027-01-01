@@ -13,7 +13,8 @@ impl CommandValues {
   /// takes.
   ///
   /// An optional or repeated argument that does not fit a word is skipped when a later argument takes that word, as
-  /// `draw on` skips the kind. A word no argument takes is refused by the first that could have taken it.
+  /// `draw on` skips the kind. A number past the argument's bounds is skipped only for another number, as a text takes
+  /// any word. A word no argument takes is refused by the first that could have taken it.
   ///
   /// An argument of one word may also be given by its name, anywhere in the line (`seed=7`), and is then
   /// not read by its place. A line whose command takes the rest of it is read by place alone.
@@ -36,11 +37,12 @@ impl CommandValues {
         .map(|(_, word)| argument.read_words(&command, &[word], line))
         .collect::<Result<_, CommandArgumentError>>()?;
       let later: &[CommandArgument] = signature.arguments.get(index + 1..).unwrap_or_default();
-      let is_taken_later = |left: &[&str]| {
+      let is_taken_later = |left: &[&str], error: &CommandArgumentError| {
         later
           .iter()
           .filter(|argument| !argument.is_named && !is_named(argument))
-          .any(|argument| argument.read_words(&command, left, line).is_ok())
+          .find(|argument| argument.read_words(&command, left, line).is_ok())
+          .is_some_and(|taker| taker.kind.is_number() || !error.is_past_bounds())
       };
       let value: Option<Value> = if argument.presence == CommandPresence::Repeated {
         while let Some(left) = words
@@ -52,7 +54,7 @@ impl CommandValues {
               given.push(item);
               position += argument.count_words(left.len());
             }
-            Err(_) if is_taken_later(left) => break,
+            Err(error) if is_taken_later(left, &error) => break,
             Err(error) => return Err(error),
           }
         }
@@ -78,7 +80,7 @@ impl CommandValues {
 
               Some(value)
             }
-            Err(_) if argument.presence == CommandPresence::Optional && is_taken_later(left) => {
+            Err(error) if argument.presence == CommandPresence::Optional && is_taken_later(left, &error) => {
               argument.read_absent(signature)?
             }
             Err(error) => return Err(error),
@@ -104,7 +106,8 @@ impl CommandValues {
   /// Returns the words of the values after the command's name, in `signature`'s argument order.
   ///
   /// An argument is written by its name where the line takes it no other way: it is given only by name, or an argument
-  /// left out before it would take its word.
+  /// left out before it would take or refuse its word. The rest of the line has no name, so where it starts with such a
+  /// word (`5 apples` after a left-out count), no line gives these values back.
   pub fn write_words(&self, signature: &CommandSignature) -> Vec<String> {
     let command: String = signature.format_name();
     let mut words: Vec<String> = Vec::new();
@@ -128,9 +131,11 @@ impl CommandValues {
         let is_by_name: bool = match written.as_slice() {
           [word] if argument.is_nameable() => {
             argument.is_named
-              || absent
-                .iter()
-                .any(|absent| absent.read_words(&command, &[word], word).is_ok())
+              || absent.iter().any(|absent| {
+                absent
+                  .read_words(&command, &[word], word)
+                  .map_or_else(|error| error.is_past_bounds(), |_| true)
+              })
           }
           _ => false,
         };

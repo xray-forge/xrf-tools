@@ -64,6 +64,13 @@ pub enum CommandArgumentError {
   Read { command: String, error: String },
 }
 
+impl CommandArgumentError {
+  /// Returns whether the value is of its argument's kind and only past its bounds.
+  pub(crate) fn is_past_bounds(&self) -> bool {
+    matches!(self, Self::Bound { .. } | Self::Bounds { .. })
+  }
+}
+
 impl fmt::Display for CommandArgumentError {
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     match self {

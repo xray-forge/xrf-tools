@@ -68,6 +68,11 @@ impl CommandKind {
     Self::Choice { values }
   }
 
+  /// Returns whether its values are numbers, one a word.
+  pub(crate) fn is_number(&self) -> bool {
+    matches!(self, Self::Whole { .. } | Self::Real(_))
+  }
+
   /// Lists the fixed values for `help <command>` and completion: those of a switch or a choice, empty for other kinds.
   pub fn list_values(&self) -> &'static [&'static str] {
     match self {

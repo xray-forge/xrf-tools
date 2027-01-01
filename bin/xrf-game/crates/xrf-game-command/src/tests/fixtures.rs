@@ -155,6 +155,27 @@ pub(super) struct EchoArguments {
   pub(super) line: String,
 }
 
+/// `pick`: a bounded number, then one of wider bounds that takes what the first refuses.
+pub(super) struct Pick;
+
+impl CommandDeclaration for Pick {
+  const NAME: &'static str = "pick";
+  const ABOUT: &'static str = "picks a creature";
+
+  type Availability = Development;
+  type Arguments = PickArguments;
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(super) struct PickArguments {
+  /// How many at most
+  #[argument(min = 1, max = 10)]
+  pub(super) count: Option<u32>,
+  /// The creature
+  #[argument(min = 0, max = 1000000)]
+  pub(super) creature: Option<u32>,
+}
+
 /// `give`: any number of words of a bounded length.
 pub(super) struct Give;
 
