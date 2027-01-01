@@ -3,12 +3,19 @@ use crate::output_verbosity::OutputVerbosity;
 /// Kind of a workflow message, which alone decides how it is rendered.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum OutputKind {
+  /// Title of the messages that follow.
   Heading,
+  /// Good outcome of a run, a check or one of its items.
   Success,
+  /// Problem that needs attention, muted when silent.
   Warning,
+  /// Bad outcome of a run, a check or one of its items.
   Failure,
+  /// Plain message.
   Info,
+  /// Error, or a finding that fails its check.
   Error,
+  /// Detail shown only on request.
   Verbose,
 }
 
