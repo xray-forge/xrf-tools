@@ -65,6 +65,8 @@ pub use crate::slot::slot_kind::SlotKind;
 pub use crate::supply::supply_item::SupplyItem;
 pub use crate::supply::supply_list::SupplyList;
 pub use crate::supply::supply_loadout::SupplyLoadout;
+pub use crate::supply::supply_refusal::SupplyRefusal;
+pub use crate::supply::supply_report::SupplyReport;
 pub use crate::supply::supply_roll::SupplyRoll;
 pub use crate::usage::item_usage::ItemUsage;
 pub use crate::usage::item_use::ItemUse;

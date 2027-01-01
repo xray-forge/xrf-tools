@@ -72,9 +72,8 @@ impl GameCreatureSpawner<'_> {
       graph: &self.static_data.graph,
       seed: self.seed,
     };
-    let (_, supply_issues): (usize, Vec<String>) = supplies.give_one(objects, inventory, id);
 
-    issues.extend(supply_issues);
+    issues.extend(supplies.give_one(objects, inventory, id).list_issues());
     issues
   }
 

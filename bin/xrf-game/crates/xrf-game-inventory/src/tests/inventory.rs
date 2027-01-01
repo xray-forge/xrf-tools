@@ -628,7 +628,7 @@ fn give_rounds_boxes_rounds_by_box_size_the_last_box_holding_the_rest() {
     inventory
       .edit()
       .give_rounds(&mut registry, owner, &EntityName::new(RIFLE), 10),
-    Err(InventoryError::NoItem)
+    Err(InventoryError::NoBoxSize)
   );
 }
 

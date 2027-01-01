@@ -641,7 +641,7 @@ fn take_all_is_refused_for_a_holder_out_of_reach_closed_or_gone() {
   );
   assert_eq!(
     take_all(&mut registry, u64::MAX),
-    Err(InventoryError::NoItem),
+    Err(InventoryError::NoObject),
     "no object has that id"
   );
 }

@@ -2,9 +2,12 @@ use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
 
+use crate::inventory::inventory_error::InventoryError;
 use crate::supply::supply_item::SupplyItem;
 use crate::supply::supply_list::SupplyList;
 use crate::supply::supply_loadout::SupplyLoadout;
+use crate::supply::supply_refusal::SupplyRefusal;
+use crate::supply::supply_report::SupplyReport;
 use crate::supply::supply_roll::SupplyRoll;
 use crate::tests::fixtures::{AMMO, PDA, RIFLE, SECOND_AMMO, TestInventory, inventory, stalker};
 
@@ -18,7 +21,16 @@ fn list(text: &str) -> SupplyList {
   list
 }
 
+struct Supplied {
+  held: Vec<String>,
+  report: SupplyReport,
+}
+
 fn supplied(list: &SupplyList, level: &str, seed: u64) -> Vec<String> {
+  supply(list, level, seed).held
+}
+
+fn supply(list: &SupplyList, level: &str, seed: u64) -> Supplied {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let mut inventory: TestInventory = inventory();
   let owner: ObjectId = stalker(&mut registry);
@@ -36,7 +48,7 @@ fn supplied(list: &SupplyList, level: &str, seed: u64) -> Vec<String> {
     random: &mut random,
   };
 
-  inventory.edit().supply(&mut registry, owner, list, &mut roll);
+  let report: SupplyReport = inventory.edit().supply(&mut registry, owner, list, &mut roll);
 
   let mut held: Vec<String> = registry
     .get_children(owner)
@@ -46,7 +58,25 @@ fn supplied(list: &SupplyList, level: &str, seed: u64) -> Vec<String> {
     .collect();
 
   held.sort();
-  held
+
+  Supplied { held, report }
+}
+
+#[test]
+fn reports_each_entity_that_makes_no_item_once() {
+  let Supplied { held, report } = supply(&list("[spawn]\nmedkt = 2\n"), "", 1);
+
+  assert!(held.is_empty());
+  assert_eq!(
+    report,
+    SupplyReport {
+      made: 0,
+      refusals: vec![SupplyRefusal {
+        entity: EntityName::new("medkt"),
+        error: InventoryError::NoItem,
+      }],
+    }
+  );
 }
 
 #[test]

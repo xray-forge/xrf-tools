@@ -30,7 +30,7 @@ impl InventoryMut<'_> {
     }
 
     let left: u8 = usage.take_use(self.get().get_uses_left(registry, item));
-    let entity: EntityName = registry.get_entity(item).cloned().ok_or(InventoryError::NoItem)?;
+    let entity: EntityName = registry.get_entity(item).cloned().ok_or(InventoryError::NoObject)?;
     let is_spent: bool = left == 0;
 
     if is_spent && usage.is_removed_when_spent {

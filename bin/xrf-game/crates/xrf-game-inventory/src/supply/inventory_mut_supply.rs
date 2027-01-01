@@ -3,22 +3,23 @@ use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use crate::inventory::inventory_mut::InventoryMut;
 use crate::supply::supply_list::SupplyList;
 use crate::supply::supply_loadout::SupplyLoadout;
+use crate::supply::supply_refusal::SupplyRefusal;
+use crate::supply::supply_report::SupplyReport;
 use crate::supply::supply_roll::SupplyRoll;
 
 impl InventoryMut<'_> {
-  /// Gives `owner` the supplies of `list`, as X-Ray's `CSE_ALifeObject::spawn_supplies`, and returns how many items it
-  /// made.
+  /// Gives `owner` the supplies of `list`, as X-Ray's `CSE_ALifeObject::spawn_supplies`, and returns what it made.
   ///
   /// Each loadout section gives one line, drawn from those offered on the level of the roll, and a weapon comes with
   /// boxes of the line's ammo type. Then each `[spawn]` line gives its count, each item by its chance. An entity that
-  /// makes no inventory item is logged and skipped.
+  /// makes no item is skipped and reported.
   pub fn supply(
     &mut self,
     registry: &mut ObjectRegistry,
     owner: ObjectId,
     list: &SupplyList,
     roll: &mut SupplyRoll<'_>,
-  ) -> usize {
+  ) -> SupplyReport {
     let mut entities: Vec<EntityName> = Vec::new();
 
     for loadout in &list.loadouts {
@@ -46,15 +47,21 @@ impl InventoryMut<'_> {
       }
     }
 
-    let mut made: usize = 0;
+    let mut report: SupplyReport = SupplyReport::default();
 
-    for entity in &entities {
-      match self.give(registry, owner, entity) {
-        Ok(_) => made += 1,
-        Err(error) => log::debug!("Supply '{entity}' left out of {owner}'s inventory: {error}"),
+    for entity in entities {
+      match self.give(registry, owner, &entity) {
+        Ok(_) => report.made += 1,
+        Err(error) => {
+          let refusal: SupplyRefusal = SupplyRefusal { entity, error };
+
+          if !report.refusals.contains(&refusal) {
+            report.refusals.push(refusal);
+          }
+        }
       }
     }
 
-    made
+    report
   }
 }

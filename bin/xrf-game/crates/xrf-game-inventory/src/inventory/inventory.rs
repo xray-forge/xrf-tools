@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 
 use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;
 use crate::inventory::inventory_config::InventoryConfig;
@@ -46,13 +46,15 @@ impl<'a> Inventory<'a> {
   ///
   /// # Errors
   ///
-  /// Refuses an object that is none.
+  /// Refuses an object that is gone or no item.
   pub(crate) fn require_definition(
     self,
     registry: &ObjectRegistry,
     item: ObjectId,
   ) -> Result<&'a ItemDefinition, InventoryError> {
-    self.find_definition(registry, item).ok_or(InventoryError::NoItem)
+    let entity: &EntityName = registry.get_entity(item).ok_or(InventoryError::NoObject)?;
+
+    self.items.get(entity).ok_or(InventoryError::NoItem)
   }
 
   /// Returns the items `holder` holds itself, placed or not, in the registry's order: a bag, and not what is in it. A

@@ -157,7 +157,9 @@ impl GameState {
       &mut world.stores.character_bodies,
       &self.static_data.movement,
     ) {
-      Movement::release(&mut self.level.physics, &mut world.stores.character_bodies)?;
+      if let Err(error) = Movement::release(&mut self.level.physics, &mut world.stores.character_bodies) {
+        log::error!("A walking actor of a refused load did not leave the physics world: {error}");
+      }
 
       return Err(error);
     }

@@ -4,8 +4,14 @@ use std::fmt::{Display, Formatter, Result};
 /// Reason why the inventory refused a change.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InventoryError {
-  /// Object is gone, or its entity makes no inventory item.
+  /// No object has that id, such as one that is gone.
+  NoObject,
+  /// Entity makes no inventory item.
   NoItem,
+  /// Ammo has no box size, so no box holds its rounds.
+  NoBoxSize,
+  /// Game has no free id for a new object.
+  NoFreeId,
   /// Owner keeps no inventory.
   NoOwner,
   /// Item is held by another object.
@@ -65,7 +71,10 @@ pub enum InventoryError {
 impl Display for InventoryError {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> Result {
     formatter.write_str(match self {
+      Self::NoObject => "it is gone",
       Self::NoItem => "it is no inventory item",
+      Self::NoBoxSize => "it has no box size",
+      Self::NoFreeId => "the game has no free id for it",
       Self::NoLoadout => "no definition declares the loadout",
       Self::NoLoadoutItem => "it lists an entity that makes no item",
       Self::NoOwner => "its holder keeps no inventory",

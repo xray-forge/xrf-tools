@@ -9,6 +9,8 @@ use crate::inventory::inventory_error::InventoryError;
 use crate::inventory::inventory_mut::InventoryMut;
 use crate::loadout::loadout_choice::LoadoutChoice;
 use crate::supply::supply_list::SupplyList;
+use crate::supply::supply_refusal::SupplyRefusal;
+use crate::supply::supply_report::SupplyReport;
 use crate::supply::supply_roll::SupplyRoll;
 
 impl InventoryMut<'_> {
@@ -41,7 +43,13 @@ impl InventoryMut<'_> {
       random: &mut random.next(Self::LOADOUT_DOMAIN, owner, self.tick),
     };
 
-    Ok(self.supply(registry, owner, &loadout, &mut roll))
+    let supplied: SupplyReport = self.supply(registry, owner, &loadout, &mut roll);
+
+    for SupplyRefusal { entity, error } in &supplied.refusals {
+      log::warn!("The loadout of {owner} is given without '{entity}': {error}");
+    }
+
+    Ok(supplied.made)
   }
 
   /// Releases every item that `owner` carries but quest items. One of those in a bag that goes stays with `owner`.

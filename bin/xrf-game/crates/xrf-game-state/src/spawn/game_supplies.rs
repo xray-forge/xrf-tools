@@ -4,11 +4,12 @@ use xrf_character::Characters;
 use xrf_collections::{BTreeSet, HashMap};
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_graph::WorldGraph;
-use xrf_game_inventory::{InventoryMut, SupplyList, SupplyRoll};
+use xrf_game_inventory::{InventoryMut, SupplyList, SupplyReport, SupplyRoll};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::spawn::game_custom_data::GameCustomData;
+use crate::spawn::game_supplies_report::GameSuppliesReport;
 
 /// Items each object with an inventory is created with (`spawn_supplies` of `CSE_ALifeTraderAbstract` and
 /// `CSE_ALifeObject`, `CSE_ALifeMonsterBase::on_spawn`).
@@ -32,15 +33,13 @@ impl GameSupplies<'_> {
   const DOMAIN: u64 = RandomAddress::domain("inventory.supplies");
 
   /// Gives every object in `objects` its supplies, in id order, and `player` only `player_loadout`.
-  ///
-  /// Returns the number of items made and an issue for each supply text that does not read.
   pub(crate) fn give(
     &mut self,
     objects: &mut ObjectRegistry,
     mut inventory: InventoryMut<'_>,
     player: ObjectId,
     player_loadout: Option<&SupplyList>,
-  ) -> (usize, Vec<String>) {
+  ) -> GameSuppliesReport {
     let traders = objects.get_traders().iter().map(|(id, _)| id);
     let with_loadouts = objects
       .get_records()
@@ -49,23 +48,21 @@ impl GameSupplies<'_> {
       .filter(|id| inventory.config.loadouts.find(objects, *id).is_some());
     let owners: BTreeSet<ObjectId> = traders.chain(with_loadouts).chain([player]).collect();
     let mut files: HashMap<String, SupplyList> = HashMap::new();
-    let mut issues: ConfigIssues = ConfigIssues::default();
-    let made: usize = owners
-      .into_iter()
-      .map(|owner| {
-        if owner == player {
-          return player_loadout.map_or(0, |loadout| {
-            self.with_roll(objects, owner, |_, objects, roll| {
-              inventory.supply(objects, owner, loadout, roll)
-            })
-          });
-        }
+    let mut report: GameSuppliesReport = GameSuppliesReport::default();
 
-        self.supply(objects, &mut inventory, owner, &mut files, &mut issues)
-      })
-      .sum();
+    for owner in owners {
+      if owner != player {
+        self.supply(objects, &mut inventory, owner, &mut files, &mut report);
+      } else if let Some(loadout) = player_loadout {
+        self.with_roll(objects, owner, |_, objects, roll| {
+          let supplied: SupplyReport = inventory.supply(objects, owner, loadout, roll);
 
-    (made, issues.iter().map(ToString::to_string).collect())
+          report.add(Self::get_name(objects, owner), supplied);
+        });
+      }
+    }
+
+    report
   }
 
   /// Gives `owner`, made in play or by the start's squads, its supplies by the same rule and draws as [`Self::give`].
@@ -74,39 +71,47 @@ impl GameSupplies<'_> {
     objects: &mut ObjectRegistry,
     inventory: &mut InventoryMut<'_>,
     owner: ObjectId,
-  ) -> (usize, Vec<String>) {
-    let mut issues: ConfigIssues = ConfigIssues::default();
-    let made: usize = self.supply(objects, inventory, owner, &mut HashMap::new(), &mut issues);
+  ) -> GameSuppliesReport {
+    let mut report: GameSuppliesReport = GameSuppliesReport::default();
 
-    (made, issues.iter().map(ToString::to_string).collect())
+    self.supply(objects, inventory, owner, &mut HashMap::new(), &mut report);
+
+    report
   }
 
-  /// Gives `owner` its supplies and returns the number of items made: with a trader row those of its character and
-  /// custom data, then its loadout. An owner without an inventory gets nothing.
+  /// Gives `owner` its supplies: with a trader row those of its character and custom data, then its loadout. An owner
+  /// without an inventory gets nothing.
   fn supply(
     &mut self,
     objects: &mut ObjectRegistry,
     inventory: &mut InventoryMut<'_>,
     owner: ObjectId,
     files: &mut HashMap<String, SupplyList>,
-    issues: &mut ConfigIssues,
-  ) -> usize {
+    report: &mut GameSuppliesReport,
+  ) {
     let is_trader: bool = objects.get_traders().contains(owner);
     let loadout: Option<Arc<SupplyList>> = inventory.config.loadouts.find(objects, owner);
 
     if inventory.config.creatures.find(objects, owner).is_none() || (!is_trader && loadout.is_none()) {
-      return 0;
+      return;
     }
 
     self.with_roll(objects, owner, |supplies, objects, roll| {
-      let supplied: usize = if is_trader {
-        supplies.supply_character(objects, inventory, owner, roll, files, issues)
-      } else {
-        0
-      };
+      if is_trader {
+        supplies.supply_character(objects, inventory, owner, roll, files, report);
+      }
 
-      supplied + loadout.map_or(0, |loadout| inventory.supply(objects, owner, &loadout, roll))
-    })
+      if let Some(loadout) = &loadout {
+        let supplied: SupplyReport = inventory.supply(objects, owner, loadout, roll);
+
+        report.add(Self::get_name(objects, owner), supplied);
+      }
+    });
+  }
+
+  /// Returns the name of `owner`, by which its issues are reported.
+  fn get_name(objects: &ObjectRegistry, owner: ObjectId) -> &str {
+    objects.get_records().get(owner).map_or("", |record| &record.name)
   }
 
   /// Runs `supply` with the draws of `owner`'s supplies, on its level.
@@ -114,8 +119,8 @@ impl GameSupplies<'_> {
     &mut self,
     objects: &mut ObjectRegistry,
     owner: ObjectId,
-    supply: impl FnOnce(&mut Self, &mut ObjectRegistry, &mut SupplyRoll<'_>) -> usize,
-  ) -> usize {
+    supply: impl FnOnce(&mut Self, &mut ObjectRegistry, &mut SupplyRoll<'_>),
+  ) {
     let graph: &WorldGraph = self.graph;
     let mut random: RandomStream = RandomStream::new(
       self.seed,
@@ -131,11 +136,11 @@ impl GameSupplies<'_> {
       random: &mut random,
     };
 
-    supply(self, objects, &mut roll)
+    supply(self, objects, &mut roll);
   }
 
-  /// Gives `owner` its PDA and the supplies of its character and custom data, and returns the number of items made.
-  /// Each entity's custom data file is read once into `files`.
+  /// Gives `owner` its PDA and the supplies of its character and custom data. Each entity's custom data file is read
+  /// once into `files`.
   fn supply_character(
     &mut self,
     objects: &mut ObjectRegistry,
@@ -143,11 +148,12 @@ impl GameSupplies<'_> {
     owner: ObjectId,
     roll: &mut SupplyRoll<'_>,
     files: &mut HashMap<String, SupplyList>,
-    issues: &mut ConfigIssues,
-  ) -> usize {
+    report: &mut GameSuppliesReport,
+  ) {
     let Some(record) = objects.get_records().get(owner).cloned() else {
-      return 0;
+      return;
     };
+    let issues: &mut ConfigIssues = &mut report.issues;
     let own: SupplyList = match record
       .placement
       .as_ref()
@@ -173,16 +179,15 @@ impl GameSupplies<'_> {
 
       Self::read_text(&record.name, supplies, issues)
     };
-    let pda: usize = match inventory.give(objects, owner, &EntityName::new(Self::PDA)) {
-      Ok(_) => 1,
-      Err(error) => {
-        issues.push_file(&record.name, format!("is made with no PDA: {error}"));
 
-        0
-      }
-    };
+    match inventory.give(objects, owner, &EntityName::new(Self::PDA)) {
+      Ok(_) => report.made += 1,
+      Err(error) => issues.push_file(&record.name, format!("is made with no PDA: {error}")),
+    }
 
-    pda + inventory.supply(objects, owner, &character, roll) + inventory.supply(objects, owner, &own, roll)
+    for list in [&character, &own] {
+      report.add(&record.name, inventory.supply(objects, owner, list, roll));
+    }
   }
 
   /// Returns the supplies in the custom data file of `record`'s entity, read once per file; empty when there is no

@@ -97,7 +97,7 @@ impl InventoryMut<'_> {
 
   /// Returns the id that a command gives as `raw`, or refuses a number that is none. The object may be gone.
   fn parse_id(raw: u64) -> Result<ObjectId, InventoryError> {
-    ObjectId::of_raw(raw).ok_or(InventoryError::NoItem)
+    ObjectId::of_raw(raw).ok_or(InventoryError::NoObject)
   }
 
   /// Returns the slot `name`, or refuses a name that no definition declares.

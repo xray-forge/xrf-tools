@@ -67,7 +67,7 @@ impl InventoryMut<'_> {
       .registry
       .get_records()
       .get(item)
-      .ok_or(InventoryError::NoItem)?
+      .ok_or(InventoryError::NoObject)?
       .position;
 
     if scene
@@ -96,8 +96,9 @@ impl InventoryMut<'_> {
     self.get().check_take(registry, owner, item)?;
     self.leave_place(registry, item);
 
+    // Both are there, so only an item that holds its new owner is refused.
     if !registry.transfer(item, Some(owner), self.tick) {
-      return Err(InventoryError::NoItem);
+      return Err(InventoryError::InsideItself);
     }
 
     Ok(registry.is_online(item).then(|| self.place(registry, owner, item)))
@@ -124,7 +125,7 @@ impl InventoryMut<'_> {
     }
 
     let place: ObjectPlace = registry.get_place(owner).ok_or(InventoryError::NoOwner)?;
-    let item: ObjectId = registry.create_in_play(entity, place).ok_or(InventoryError::NoItem)?;
+    let item: ObjectId = registry.create_in_play(entity, place).ok_or(InventoryError::NoFreeId)?;
 
     self.items.fill_made(registry, item);
     registry.transfer(item, Some(owner), self.tick);
@@ -141,7 +142,7 @@ impl InventoryMut<'_> {
   ///
   /// # Errors
   ///
-  /// Refuses as [`Self::give`] does, and an entity without a box size.
+  /// Refuses as [`Self::give`] does, and an item without a box size.
   pub fn give_rounds(
     &mut self,
     registry: &mut ObjectRegistry,
@@ -152,9 +153,10 @@ impl InventoryMut<'_> {
     let box_size: u16 = self
       .items
       .get(entity)
-      .and_then(|definition| definition.box_size)
+      .ok_or(InventoryError::NoItem)?
+      .box_size
       .filter(|size| *size > 0)
-      .ok_or(InventoryError::NoItem)?;
+      .ok_or(InventoryError::NoBoxSize)?;
     let mut boxes: Vec<ObjectId> = Vec::new();
     let mut left: u16 = rounds;
 

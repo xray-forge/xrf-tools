@@ -44,6 +44,7 @@ use crate::spawn::game_placements::GamePlacements;
 use crate::spawn::game_start_characters::GameStartCharacters;
 use crate::spawn::game_start_parts::GameStartParts;
 use crate::spawn::game_supplies::GameSupplies;
+use crate::spawn::game_supplies_report::GameSuppliesReport;
 use crate::spawn::game_world_start::GameWorldStart;
 use crate::spawn::level::level_contents::LevelContents;
 use crate::spawn::placement::placement_lights::PlacementLights;
@@ -287,7 +288,7 @@ impl GameStart {
     // The placed traders come before the start squads, each picking a character and then supplied, as
     // `CALifeSimulatorBase::create` calls `spawn_supplies` on each spawn object.
     let spawn_issues: Vec<String> = picker.pick_all(&mut objects);
-    let (spawn_made, spawn_supply_issues): (usize, Vec<String>) = supplies.give(
+    let supplied: GameSuppliesReport = supplies.give(
       &mut objects,
       InventoryMut {
         config: &inventory,
@@ -300,10 +301,10 @@ impl GameStart {
     );
 
     log::info!(
-      "The {} placed traders picked their specific characters and were made with {spawn_made} items, {} issues, in \
-       {:.1?}",
+      "The {} placed traders picked their specific characters and were made with {} items, {} issues, in {:.1?}",
       objects.get_traders().len(),
-      spawn_issues.len() + spawn_supply_issues.len(),
+      supplied.made,
+      spawn_issues.len() + supplied.issues.len(),
       picked.elapsed()
     );
     ConfigIssueLog {
@@ -315,7 +316,7 @@ impl GameStart {
       target: module_path!(),
       subject: "Supplies",
     }
-    .warn(spawn_supply_issues.iter());
+    .warn(supplied.issues.iter());
 
     let created: Instant = Instant::now();
     let mut start_made: usize = 0;
@@ -334,7 +335,7 @@ impl GameStart {
       seed,
     }
     .create(&mut objects, &mut |objects: &mut ObjectRegistry, member: ObjectId| {
-      let (made, issues): (usize, Vec<String>) = supplies.give_one(
+      let supplied: GameSuppliesReport = supplies.give_one(
         objects,
         &mut InventoryMut {
           config: &inventory,
@@ -345,8 +346,8 @@ impl GameStart {
         member,
       );
 
-      start_made += made;
-      issues
+      start_made += supplied.made;
+      supplied.list_issues()
     });
     let on_level: usize = graph_level.map_or(0, |level| {
       objects

@@ -15,6 +15,7 @@ pub(crate) mod game_start;
 pub(crate) mod game_start_characters;
 pub(crate) mod game_start_parts;
 pub(crate) mod game_supplies;
+pub(crate) mod game_supplies_report;
 pub(crate) mod game_world_start;
 pub(crate) mod level;
 pub(crate) mod new_game;
