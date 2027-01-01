@@ -10,9 +10,6 @@ use crate::objects::{
 };
 
 impl LevelObjectsDescription {
-  /// `eGameIDSingle`, the game type bit that plants a system in single player (`CLevel::Load_GameSpecific_After`).
-  const SINGLE_PLAYER: u16 = 1;
-
   /// Corners of a `level.snd_env` box; the editor writes each volume as a whole box.
   const SOUND_BOX_CORNERS: usize = 8;
   const SOUND_BOX_FACES: usize = 12;
@@ -25,7 +22,7 @@ impl LevelObjectsDescription {
       .iter()
       .flat_map(|file| file.placements.iter().enumerate())
     {
-      if planted.game_types.is_none_or(|types| types & Self::SINGLE_PLAYER != 0) {
+      if planted.is_single_player() {
         objects.push(LevelObject::from(PlacementRecord {
           file: LevelPlacementFile::Particles,
           index,

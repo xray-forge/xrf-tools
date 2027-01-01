@@ -131,7 +131,7 @@ impl LevelEnvironment {
   pub fn read_modifiers(current: &SelectedLevel, search: &XraySearch) -> Vec<LevelEnvModifier> {
     current
       .source
-      .read_optional_file(search, LevelWeatherPart::ENV_MOD_FILE)
+      .read_optional_file(search, LevelEnvModFile::FILE_NAME)
       .and_then(|bytes| bytes.map(LevelEnvModFile::read_from_bytes).transpose())
       .inspect_err(|error| LevelReport::unreadable_modifiers(&current.source, error))
       .ok()

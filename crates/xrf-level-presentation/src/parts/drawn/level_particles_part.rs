@@ -47,9 +47,6 @@ impl SessionPart for LevelParticlesPart {
 }
 
 impl LevelParticlesPart {
-  /// `eGameIDSingle`, the game type bit a planted system needs to play in single player.
-  const SINGLE_PLAYER: u16 = 1;
-
   /// Height in metres by which `CLevel::Load_GameSpecific_After` lifts planted systems.
   const PLANTED_LIFT: f32 = 0.01;
 
@@ -167,11 +164,7 @@ impl LevelParticlesPart {
       file
         .placements
         .iter()
-        .filter(|placement| {
-          placement
-            .game_types
-            .is_none_or(|types| types & Self::SINGLE_PLAYER != 0)
-        })
+        .filter(|placement| placement.is_single_player())
         .map(Self::place_planted)
         .collect(),
     )

@@ -20,9 +20,6 @@ impl SessionPart for LevelWeatherPart {
 }
 
 impl LevelWeatherPart {
-  /// Level-local weather overrides file.
-  pub(crate) const ENV_MOD_FILE: &'static str = "level.env_mod";
-
   /// Runs `read` through a search recording into the open level's weather part.
   pub fn record<T>(
     current: &SessionSnapshot<SelectedLevel>,

@@ -19,6 +19,9 @@ pub struct LevelPsStaticPlacement {
 }
 
 impl LevelPsStaticPlacement {
+  /// Game type bit of single player, `eGameIDSingle`.
+  const SINGLE_PLAYER: u16 = 1;
+
   /// Returns the placement's position, the transform's translation row.
   pub const fn get_position(&self) -> Vector3d<f32> {
     self.transform.get_translation()
@@ -27,6 +30,11 @@ impl LevelPsStaticPlacement {
   /// Returns whether the effect plays in every mode.
   pub fn is_every_game_type(&self) -> bool {
     self.game_types.is_none_or(|types| types == PS_STATIC_ALL_GAME_TYPES)
+  }
+
+  /// Returns whether the effect plays in single player, as `CLevel::Load_GameSpecific_After` decides.
+  pub fn is_single_player(&self) -> bool {
+    self.game_types.is_none_or(|types| types & Self::SINGLE_PLAYER != 0)
   }
 
   /// Reads one placement, whose game type word is present from `version` 1 on.
