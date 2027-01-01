@@ -6,8 +6,8 @@ use std::time::Instant;
 use xrf_error::{XrfError, XrfResult};
 use xrf_reflex::Reflex;
 use xrf_renderer_contract::{RenderFrameRate, SurfaceTargetUnsafe};
+use xrf_renderer_scene::GpuContext;
 
-use crate::context::gpu_context::GpuContext;
 use crate::window::acquired_image::AcquiredImage;
 
 /// Swapchain of one native window, covering its whole client area.

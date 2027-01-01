@@ -1,5 +1,6 @@
 use crate::tests::border::border_exception::BorderException;
 use crate::tests::border::crate_border::CrateBorder;
+use crate::tests::border::crate_part::CratePart;
 
 impl CrateBorder {
   /// The workspace's own border. An exception goes once its crate reads a type of ours instead; none is added.
@@ -160,7 +161,7 @@ impl CrateBorder {
         uses: &["xray-level", "xray-shaders"],
       },
       BorderException {
-        name: "xrf-renderer",
+        name: "xrf-renderer-features",
         uses: &["xray-light-anim", "xray-particles", "xray-spawn"],
       },
       BorderException {
@@ -171,16 +172,35 @@ impl CrateBorder {
     xray_free: &[
       BorderException {
         name: "xrf-renderer",
-        uses: &[
-          "xrf-engine-target",
-          "xrf-particles",
-          "xrf-renderer-contract",
-          "xrf-visual",
-        ],
+        uses: &["xrf-renderer-contract", "xrf-renderer-features", "xrf-renderer-scene"],
       },
       BorderException {
         name: "xrf-renderer-contract",
         uses: &["xrf-engine-target", "xrf-particles", "xrf-visual"],
+      },
+      BorderException {
+        name: "xrf-renderer-features",
+        uses: &[
+          "xrf-engine-target",
+          "xrf-particles",
+          "xrf-renderer-contract",
+          "xrf-renderer-scene",
+          "xrf-visual",
+        ],
+      },
+      BorderException {
+        name: "xrf-renderer-scene",
+        uses: &["xrf-particles", "xrf-renderer-contract", "xrf-visual"],
+      },
+    ],
+    parts: &[
+      CratePart {
+        name: "xrf-renderer-features",
+        users: &["xrf-renderer"],
+      },
+      CratePart {
+        name: "xrf-renderer-scene",
+        users: &["xrf-renderer", "xrf-renderer-features"],
       },
     ],
   };

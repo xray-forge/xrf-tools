@@ -1,0 +1,230 @@
+use xrf_renderer_contract::{RenderAmbientOcclusionMethod, RenderAppliedIndirectLight, RenderAppliedReport};
+use xrf_renderer_core::{GraphDeclaration, GraphTexture};
+
+use crate::feature::image::resolve::resolve_decisions::ResolveDecisions;
+use crate::feature::lighting::ambient_occlusion::ambient_occlusion_feature::AmbientOcclusionFeature;
+use crate::feature::lighting::bitmask::bitmask_feature::BitmaskFeature;
+use crate::feature::lighting::bitmask::bitmask_tracing::BitmaskTracing;
+use crate::feature::lighting::combine::combine_feature::CombineFeature;
+use crate::feature::lighting::combine::combine_inputs::CombineInputs;
+use crate::feature::lighting::contact_shadows::contact_shadow_feature::ContactShadowFeature;
+use crate::feature::lighting::contact_shadows::contact_shadows_recorded::ContactShadowsRecorded;
+use crate::feature::lighting::direct_light_recorded::DirectLightRecorded;
+use crate::feature::lighting::sun::direct_light_inputs::DirectLightInputs;
+use crate::feature::lighting::sun::sun_feature::SunFeature;
+use crate::feature::tracing::rtgi::rtgi_feature::RtgiFeature;
+use crate::feature::tracing::rtgi::rtgi_output::RtgiOutput;
+use crate::feature::tracing::sun_trace::sun_trace_feature::SunTraceFeature;
+use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
+use crate::feature::view::record::view_record::ViewRecord;
+use crate::feature::view::view_frame::ViewFrame;
+use crate::feature::view::view_prepare::ViewPrepare;
+use crate::feature::view::view_units::view_units;
+use crate::feature::weather::sky::sky_parameters::SkyParameters;
+
+/// Lighting units of a view that draw in it alone.
+///
+/// The lights, the sky, the reflections, the resolve's guides and the water record between them.
+#[derive(Default)]
+pub struct LightingStage {
+  sun: SunFeature,
+  sun_trace: SunTraceFeature,
+  contact_shadows: ContactShadowFeature,
+  ambient_occlusion: AmbientOcclusionFeature,
+  bitmask: BitmaskFeature,
+  rtgi: RtgiFeature,
+  combine: CombineFeature,
+}
+
+impl LightingStage {
+  /// Takes over the histories' textures of `last`.
+  pub fn reuse_resources(&mut self, last: Self) {
+    self.bitmask.reuse_resources(last.bitmask);
+  }
+
+  /// Prepares every unit for this frame from the view's decisions (`shared`).
+  ///
+  /// The occlusion and the bitmask search run at half the frame's size. The indirect light is traced where ray
+  /// reconstruction denoises it and the search gathers light.
+  pub fn prepare(&mut self, frame: &ViewPrepare<'_>, shared: &ViewFrame) {
+    let (options, view) = (frame.options, frame.view);
+    let (width, height) = frame.drawn;
+    let half: (u32, u32) = (width.div_ceil(2), height.div_ceil(2));
+    let resolve: ResolveDecisions = shared.resolve;
+
+    self.ambient_occlusion.prepare(options, view.projection, half);
+    self.bitmask.prepare(frame, half, resolve.reference_sample);
+
+    let is_light_traced: bool =
+      frame.passes.tracing.rtgi.is_traced() && resolve.is_ray_reconstructed && self.is_indirect();
+
+    self.rtgi.prepare(
+      is_light_traced.then(|| self.bitmask.get_indirect_light().intensity),
+      resolve.noise_frame,
+    );
+    self.combine.prepare(&shared.lighting, view.get_depth_range().1);
+    self
+      .contact_shadows
+      .prepare(options, &shared.lighting, height, frame.resolved.1, resolve.noise_frame);
+    self.sun.prepare(resolve);
+    self.sun_trace.prepare(options, &shared.lighting, resolve);
+  }
+
+  /// Returns whether ambient occlusion is drawn this frame.
+  pub fn is_occluded(&self) -> bool {
+    self.ambient_occlusion.is_drawn()
+  }
+
+  /// Returns whether the bitmask search gathers indirect light this frame.
+  pub fn is_indirect(&self) -> bool {
+    self.bitmask.get_search().is_some_and(|search| search.is_lit)
+  }
+
+  /// Writes the occlusion, its method and the indirect light drawn this frame into `applied`.
+  pub fn describe(&self, applied: &mut RenderAppliedReport) {
+    let is_occluded: bool = self.is_occluded();
+
+    applied.ambient_occlusion = is_occluded.then_some(*self.ambient_occlusion.get_settings());
+    applied.ambient_occlusion_method = is_occluded.then(|| match self.bitmask.get_search() {
+      Some(search) if search.is_occluding && search.is_traced => RenderAmbientOcclusionMethod::Rtao,
+      Some(search) if search.is_occluding => RenderAmbientOcclusionMethod::Vbao,
+      _ => RenderAmbientOcclusionMethod::Gtao,
+    });
+    applied.indirect_light =
+      self
+        .bitmask
+        .get_search()
+        .filter(|search| search.is_lit)
+        .map(|search| RenderAppliedIndirectLight {
+          intensity: self.bitmask.get_indirect_light().intensity,
+          is_shared: search.is_occluding,
+        });
+  }
+
+  /// Adds the sun's contact shadows, its trace where ray reconstruction denoises it, and the sun into the light target.
+  ///
+  /// The cascades shadow the sun where it is not traced. Returns the share of the sun reaching each pixel and the
+  /// settings of the lights' contact shadows.
+  pub fn add_direct<'a>(
+    &'a self,
+    GraphDeclaration {
+      graph,
+      bindings,
+      runtime,
+    }: GraphDeclaration<'_, 'a>,
+    record: ViewRecord<'a>,
+    DirectLightInputs {
+      traced,
+      wet,
+      filter_reach,
+    }: DirectLightInputs<'a>,
+  ) -> DirectLightRecorded {
+    let ViewRecord {
+      passes,
+      view,
+      handles: targets,
+      ..
+    } = record;
+    let contact: ContactShadowsRecorded =
+      self
+        .contact_shadows
+        .add_passes(GraphDeclaration::new(graph, bindings, runtime), passes, view, targets);
+    let sun_traced: Option<GraphTexture> = self.sun_trace.add_passes(
+      GraphDeclaration::new(graph, bindings, runtime),
+      passes,
+      view,
+      targets,
+      traced,
+    );
+
+    DirectLightRecorded {
+      sun_seen: self.sun.add_passes(
+        GraphDeclaration::new(graph, bindings, runtime),
+        record,
+        wet,
+        contact,
+        sun_traced,
+        filter_reach,
+      ),
+      contact: contact.uniform,
+      contact_lights: self.contact_shadows.get_light_count(),
+    }
+  }
+
+  /// Adds the occlusion and the indirect light: GTAO on its own, or the bitmask search with RTAO through `traced`.
+  ///
+  /// Returns the filtered indirect light, or `None` when none is gathered.
+  pub fn add_occlusion<'a>(
+    &'a self,
+    GraphDeclaration {
+      graph,
+      bindings,
+      runtime,
+    }: GraphDeclaration<'_, 'a>,
+    ViewRecord {
+      passes,
+      view,
+      handles: targets,
+      ..
+    }: ViewRecord<'a>,
+    traced: Option<TracedScene<'a>>,
+  ) -> Option<GraphTexture> {
+    self
+      .ambient_occlusion
+      .add_passes(GraphDeclaration::new(graph, bindings, runtime), passes, view, targets);
+    self.bitmask.add_passes(
+      GraphDeclaration::new(graph, bindings, runtime),
+      passes,
+      view,
+      targets,
+      BitmaskTracing {
+        traced,
+        is_light_traced: self.rtgi.is_traced(traced.as_ref()),
+      },
+    )
+  }
+
+  /// Adds the traced indirect light, when it replaces the search this frame, with missed rays reading the `sky`.
+  pub fn add_rtgi<'a>(
+    &'a self,
+    GraphDeclaration {
+      graph,
+      bindings,
+      runtime,
+    }: GraphDeclaration<'_, 'a>,
+    record: ViewRecord<'a>,
+    sky: SkyParameters<'a>,
+    traced: Option<TracedScene<'a>>,
+  ) -> Option<RtgiOutput> {
+    self
+      .rtgi
+      .add_passes(GraphDeclaration::new(graph, bindings, runtime), record, sky, traced)
+  }
+
+  /// Adds the combine of the frame's light, the indirect light and the reflections, under the `sky`.
+  pub fn add_combine<'a>(
+    &'a self,
+    GraphDeclaration {
+      graph,
+      bindings,
+      runtime,
+    }: GraphDeclaration<'_, 'a>,
+    record: ViewRecord<'a>,
+    sky: SkyParameters<'a>,
+    inputs: CombineInputs,
+  ) {
+    self
+      .combine
+      .add_passes(GraphDeclaration::new(graph, bindings, runtime), record, sky, inputs);
+  }
+}
+
+view_units!(LightingStage {
+  sun,
+  sun_trace,
+  contact_shadows,
+  ambient_occlusion,
+  bitmask,
+  rtgi,
+  combine,
+});

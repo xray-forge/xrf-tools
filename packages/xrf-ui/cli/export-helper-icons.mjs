@@ -3,8 +3,8 @@
 //
 //   node cli/export-helper-icons.mjs <manifest.json>
 //
-// The manifest (`crates/xrf-renderer/helper-icons/manifest.json`) lists each icon by the name the renderer gives it,
-// the Material icon it is drawn from and the file its picture is kept in, beside the manifest.
+// The manifest (`crates/xrf-renderer-scene/helper-icons/manifest.json`) lists each icon by the name the renderer gives
+// it, the Material icon it is drawn from and the file its picture is kept in, beside the manifest.
 
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";

@@ -5,44 +5,24 @@ use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelWeather, RenderLighting, RenderRect, RenderViewOptions, WeatherTextureKind,
 };
 use xrf_renderer_core::{FrameEncoder, GraphDeclaration, GraphTexture};
+use xrf_renderer_features::{
+  DisplayMode, ExposureDecisions, HelperMarksPass, LevelPasses, LightAsks, LightingFrame, PickPass, RainShadowMaps,
+  ReflectionTrace, SceneFeatures, ShadowsRecorded, StaticSceneHandles, ViewBinding, ViewFrame, ViewPrepare, ViewRecord,
+  ViewStages, WetTargets,
+};
+use xrf_renderer_scene::{
+  FrameClock, LevelPrepare, LevelScene, LevelTime, ScreenTiles, TextureCache, ViewTargetHandles, ViewTargetUses,
+  ViewTargets, ViewTime, WeatherTextureCache,
+};
 
-use crate::feature::effects::rain::shadow::rain_shadow_maps::RainShadowMaps;
-use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
-use crate::feature::image::present::display::display_mode::DisplayMode;
-use crate::feature::lighting::lights::asks::light_asks::LightAsks;
-use crate::feature::page::helper_marks_pass::HelperMarksPass;
-use crate::feature::page::pick_pass::PickPass;
-use crate::feature::scene::statics::static_scene_handles::StaticSceneHandles;
-use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
-use crate::feature::view::frame_lighting::lighting_frame::LightingFrame;
-use crate::feature::view::level_passes::LevelPasses;
-use crate::feature::view::record::shadows_recorded::ShadowsRecorded;
-use crate::feature::view::record::view_record::ViewRecord;
-use crate::feature::view::view_frame::ViewFrame;
-use crate::feature::view::view_prepare::ViewPrepare;
-use crate::feature::weather::wet::wet_targets::WetTargets;
-use crate::frame::level_time::LevelTime;
-use crate::frame::targets::screen_tiles::ScreenTiles;
-use crate::frame::targets::view_target_handles::ViewTargetHandles;
-use crate::frame::targets::view_target_uses::ViewTargetUses;
-use crate::frame::targets::view_targets::ViewTargets;
-use crate::frame::timing::frame_clock::FrameClock;
-use crate::frame::view_time::ViewTime;
-use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::level_prepare::LevelPrepare;
-use crate::scene::level::level_scene::LevelScene;
-use crate::scene::texture::texture_cache::TextureCache;
-use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 use crate::view::record::lighting_recorded::LightingRecorded;
 use crate::view::record::readied_frame::ReadiedFrame;
 use crate::view::record::scene_output::SceneOutput;
 use crate::view::record::scene_recorded::SceneRecorded;
 use crate::view::render_scene::RenderScene;
-use crate::view::scene_features::SceneFeatures;
 use crate::view::view_audit::ViewAudit;
 use crate::view::view_pick::ViewPick;
 use crate::view::view_settle::ViewSettle;
-use crate::view::view_stages::ViewStages;
 
 mod scene_view_controls;
 mod scene_view_overlays;
@@ -95,7 +75,7 @@ impl SceneView {
       targets: None,
       is_resized: false,
       features: SceneFeatures::new(device, queue, view_layout),
-      stages: ViewStages::new(),
+      stages: ViewStages::default(),
       clock: FrameClock::default(),
       last_time: None,
       held_time: None,

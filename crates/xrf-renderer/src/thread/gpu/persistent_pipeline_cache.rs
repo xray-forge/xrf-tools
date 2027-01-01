@@ -3,8 +3,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use xrf_cache::{DerivedDataCache, DerivedDataKey};
 use xrf_hash::ContentKey;
 use xrf_renderer_core::PipelineCache;
-
-use crate::context::gpu_context::GpuContext;
+use xrf_renderer_scene::GpuContext;
 
 /// Pipeline cache for building GPU passes, loaded with what the last run on this adapter saved: the driver's pipelines
 /// on Vulkan, the compiled shaders on D3D12.

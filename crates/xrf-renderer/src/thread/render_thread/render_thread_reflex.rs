@@ -1,8 +1,8 @@
 use xrf_reflex::{ReflexMarker, ReflexSleepMode};
 use xrf_renderer_contract::RenderLowLatency;
+use xrf_renderer_scene::FramePacing;
 
 use super::RenderThread;
-use crate::frame::timing::pacing::frame_pacing::FramePacing;
 use crate::thread::gpu::running_gpu::RunningGpu;
 
 impl RenderThread {

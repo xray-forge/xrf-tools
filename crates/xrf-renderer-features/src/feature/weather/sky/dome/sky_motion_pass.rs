@@ -1,0 +1,68 @@
+use xrf_error::XrfResult;
+use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
+use xrf_renderer_scene::ViewTargets;
+
+use crate::feature::weather::sky::dome::sky_motion_parameters::SkyMotionParameters;
+use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
+use crate::pass::build::pipeline_source::PipelineSource;
+use crate::pass::view::view_binding::ViewBinding;
+
+/// Writes the sky's motion from the camera's turn into the pixels where nothing was drawn, so a temporal resolve can
+/// reproject the sky's history.
+pub struct SkyMotionPass {
+  layout: wgpu::BindGroupLayout,
+  view_layout: wgpu::BindGroupLayout,
+  pipeline: PipelineSet<wgpu::RenderPipeline>,
+}
+
+impl SkyMotionPass {
+  /// # Errors
+  ///
+  /// Returns an error when the shader does not compose or compile.
+  pub(crate) fn new(source: PipelineSource<'_>, view_layout: &wgpu::BindGroupLayout) -> XrfResult<Self> {
+    let device: &wgpu::Device = source.device;
+
+    let layout: wgpu::BindGroupLayout = SkyMotionParameters::create_layout(device);
+
+    Ok(Self {
+      pipeline: PipelineSet::new(source.cache, Self::create_pipeline(source, view_layout, &layout)?),
+      view_layout: view_layout.clone(),
+      layout,
+    })
+  }
+
+  /// Rebuilds the pipelines after a shader library reload (`PipelineSet::refresh`), keeping the last ones when the
+  /// rebuild fails.
+  pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
+    if let Err(error) = self.pipeline.refresh(source.cache, || {
+      Self::create_pipeline(source, &self.view_layout, &self.layout)
+    }) {
+      log::error!("Sky motion rejected, drawing with the last one: {error}");
+    }
+  }
+
+  /// Writes the sky's motion into the motion target of the pass, where nothing was drawn.
+  pub(crate) fn record(&self, context: &mut RasterContext<'_>, view: &ViewBinding, parameters: &SkyMotionParameters) {
+    context.bind(parameters);
+
+    let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
+
+    pass.set_pipeline(&self.pipeline);
+    pass.set_bind_group(0, &view.bind_group, &[]);
+    pass.draw(0..3, 0..1);
+  }
+
+  fn create_pipeline(
+    source: PipelineSource<'_>,
+    view_layout: &wgpu::BindGroupLayout,
+    layout: &wgpu::BindGroupLayout,
+  ) -> XrfResult<wgpu::RenderPipeline> {
+    create_fullscreen_pipeline(
+      source,
+      "frame/sky_motion",
+      "fs_sky_motion",
+      &[Some(view_layout), Some(layout)],
+      ViewTargets::MOTION,
+    )
+  }
+}

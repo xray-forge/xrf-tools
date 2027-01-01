@@ -1,16 +1,10 @@
 use xrf_renderer_core::FrameEncoder;
+use xrf_renderer_features::{
+  DrawableKind, DynamicCasters, LevelSurface, RainShadowMap, SceneFeatures, ShadowFrame, ShadowSway,
+};
+use xrf_renderer_scene::{LevelScene, StaticScene, TimeSliceScheduler};
 
-use crate::feature::effects::rain::shadow::rain_shadow_map::RainShadowMap;
-use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
-use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
-use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
-use crate::feature::scene::drawable::drawable_kind::DrawableKind;
-use crate::feature::weather::wet::puddles::level_surface::LevelSurface;
-use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::scene::level::level_scene::LevelScene;
-use crate::scene::static_scene::static_scene::StaticScene;
 use crate::view::render_scene::RenderScene;
-use crate::view::scene_features::SceneFeatures;
 use crate::view::scene_view::SceneView;
 
 impl SceneView {

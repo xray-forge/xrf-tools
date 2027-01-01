@@ -1,10 +1,6 @@
 use xrf_renderer_contract::{RenderOverlay, RenderSelection};
+use xrf_renderer_scene::{HelperDraws, HelperSources, LevelOverlays, LevelScene, StaticSelection};
 
-use crate::scene::level::level_scene::LevelScene;
-use crate::scene::level::page::helpers::view::helper_draws::HelperDraws;
-use crate::scene::level::page::helpers::view::helper_sources::HelperSources;
-use crate::scene::level::page::level_overlays::LevelOverlays;
-use crate::scene::static_scene::draw::static_selection::StaticSelection;
 use crate::view::scene_view::SceneView;
 
 impl SceneView {

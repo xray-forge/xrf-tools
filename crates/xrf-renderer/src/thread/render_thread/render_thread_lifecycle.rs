@@ -6,11 +6,9 @@ use xrf_collections::HashSet;
 use xrf_dlss::Dlss;
 use xrf_error::{XrfError, XrfResult};
 use xrf_renderer_contract::RenderBackend;
+use xrf_renderer_scene::{GpuContext, GpuLibraries, locate_dlss_runtime};
 
 use super::RenderThread;
-use crate::context::gpu_context::GpuContext;
-use crate::context::gpu_libraries::GpuLibraries;
-use crate::context::library_versions::locate_dlss_runtime;
 use crate::thread::gpu::gpu_build_inputs::GpuBuildInputs;
 use crate::thread::gpu::persistent_pipeline_cache::PersistentPipelineCache;
 use crate::thread::gpu::running_gpu::RunningGpu;

@@ -1,7 +1,8 @@
 use std::time::Duration;
 
-use crate::context::gpu_context::GpuContext;
-use crate::tests::support::test_context::create_test_context;
+use xrf_renderer_scene::GpuContext;
+use xrf_renderer_scene::fixtures::test_context::create_test_context;
+
 use crate::thread::gpu::unpresented_latency::UnpresentedLatency;
 
 fn submit(context: &GpuContext) -> wgpu::SubmissionIndex {

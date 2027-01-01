@@ -1,14 +1,6 @@
 #![doc = include_str!("../README.md")]
 
-pub(crate) mod asset;
 pub(crate) mod capture;
-pub(crate) mod context;
-pub(crate) mod feature;
-pub(crate) mod frame;
-pub(crate) mod lighting;
-pub(crate) mod pass;
-pub(crate) mod scene;
-pub(crate) mod shader;
 pub(crate) mod thread;
 pub(crate) mod view;
 pub(crate) mod viewport;
@@ -28,9 +20,9 @@ pub use crate::capture::record::record_frame::RecordFrame;
 pub use crate::capture::sequence::sequence_event::SequenceEvent;
 pub use crate::capture::sequence::sequence_gbuffer_flags::SequenceGBufferFlags;
 pub use crate::capture::sequence::sequence_job::SequenceJob;
-pub use crate::context::backend_probe::{probe_render_backend, probe_render_backends};
-pub use crate::scene::texture::height_field::HeightField;
-pub use crate::shader::embedded_shaders::EmbeddedShaders;
 pub use crate::thread::queue::render_command::RenderCommand;
 pub use crate::thread::queue::render_queue::RenderQueue;
 pub use crate::thread::queue::render_wait::RenderWait;
+pub use xrf_renderer_features::EmbeddedShaders;
+pub use xrf_renderer_scene::probe_render_backend;
+pub use xrf_renderer_scene::probe_render_backends;

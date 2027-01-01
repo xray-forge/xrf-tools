@@ -1,0 +1,282 @@
+//! Exposure restart, which must land on the scale it would settle at, however far off it starts.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use xrf_renderer_contract::{RenderColorSpace, RenderLightLevel, RenderViewOptions};
+use xrf_renderer_core::{
+  FrameGraph, GraphBindings, GraphBuffer, GraphCompileOptions, GraphRuntime, GraphTexture, PipelineCache,
+  StorageArrayMut, StorageValueMut,
+};
+use xrf_renderer_scene::fixtures::test_context::create_test_context;
+use xrf_renderer_scene::fixtures::test_context::get_test_pipelines;
+use xrf_renderer_scene::fixtures::test_half::encode_half;
+use xrf_renderer_scene::fixtures::test_readback::read_buffer;
+use xrf_renderer_scene::{GpuContext, PHYSICAL_LIGHT_UNIT, SRGB_DISPLAY_POWER, ViewTargets};
+
+use crate::feature::image::exposure::exposure_feature::ExposureFeature;
+use crate::feature::image::exposure::exposure_parameters::ExposureParameters;
+use crate::feature::image::exposure::exposure_pass::ExposurePass;
+use crate::feature::image::exposure::histogram::exposure_histogram_parameters::ExposureHistogramParameters;
+use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
+use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
+use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_restart::ViewRestart;
+use crate::pass::build::pipeline_source::PipelineSource;
+use crate::shader::shader_library::ShaderLibrary;
+
+const SIZE: u32 = 64;
+/// Brightness of each quarter of a place relative to the place.
+const SPREAD: [f32; 4] = [0.4, 0.8, 1.0, 1.8];
+/// Frames an exposure takes to settle within a thousandth of a stop, at sixty a second.
+const SETTLING: u32 = 30;
+/// Stops a whole step may miss the settled scale by, since the engine's meter clips and rounds at the old one.
+const LANDING_STOPS: f32 = 0.3;
+
+struct MeteredPlace<'a> {
+  context: &'a GpuContext,
+  pass: ExposurePass,
+  exposure: ExposureFeature,
+  bins: wgpu::Buffer,
+  runtime: GraphRuntime,
+  options: RenderViewOptions,
+  now: Instant,
+}
+
+impl<'a> MeteredPlace<'a> {
+  fn new(context: &'a GpuContext, options: RenderViewOptions) -> Self {
+    let device: &wgpu::Device = &context.device;
+    let shaders: ShaderLibrary = ShaderLibrary::default();
+    let cache: Arc<PipelineCache> = get_test_pipelines(context);
+
+    Self {
+      context,
+      pass: ExposurePass::new(PipelineSource {
+        cache: &cache,
+        device,
+        shaders: &shaders,
+      })
+      .expect("the exposure's shaders compile"),
+      exposure: ExposureFeature::new(device, &context.queue),
+      bins: device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("test exposure bins"),
+        size: u64::from(ExposureHistogramUniform::BINS + ExposureHistogramUniform::ENGINE_SLOTS) * 4,
+        usage: wgpu::BufferUsages::STORAGE,
+        mapped_at_creation: false,
+      }),
+      runtime: GraphRuntime::new(device, &context.queue),
+      options,
+      now: Instant::now(),
+    }
+  }
+
+  fn is_linear(&self) -> bool {
+    self.options.is_light_linear()
+  }
+
+  /// `light` is a display value under the engine's light and the authored levels, and cd/m² under the physical ones.
+  fn meter(&mut self, light: f32) {
+    let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&self.context.device, &self.context.queue);
+
+    self.now += Duration::from_micros(16_667);
+    self.exposure.prepare(queue, &self.options, false, self.now);
+
+    let scale: f32 = self.read_scale();
+    let level: RenderLightLevel = self.options.features.light_level;
+    let is_linear: bool = self.is_linear();
+    let colours: [f32; 4] = SPREAD.map(|share| match (is_linear, level) {
+      (false, _) => light * share * scale / 9.0,
+      (true, RenderLightLevel::Physical) => light * share * scale,
+      (true, _) => (light * share).powf(SRGB_DISPLAY_POWER) * PHYSICAL_LIGHT_UNIT * scale,
+    });
+    let format: wgpu::TextureFormat = if is_linear {
+      ViewTargets::SCENE
+    } else {
+      ViewTargets::HIGH
+    };
+    let drawn: wgpu::TextureView = self.draw(format, colours);
+    let depth: wgpu::TextureView = self.draw_depth();
+    let commands: Vec<wgpu::CommandBuffer> = {
+      let mut graph: FrameGraph<'_> = FrameGraph::new();
+      let mut bindings: GraphBindings<'_> = GraphBindings::new();
+      let drawn: GraphTexture = bindings.import_view(&mut graph, "test frame", &drawn);
+      let state: GraphBuffer = bindings.import_buffer(&mut graph, "test exposure", &self.exposure.state);
+      let pass: &ExposurePass = &self.pass;
+
+      if is_linear {
+        let mut lighting: LightingUniform = bytemuck::Zeroable::zeroed();
+
+        lighting.pre_exposure.z = PHYSICAL_LIGHT_UNIT;
+
+        let parameters: ExposureHistogramParameters = ExposureHistogramParameters {
+          scene: drawn,
+          depth_target: bindings.import_view(&mut graph, "test depth", &depth),
+          state: StorageValueMut::new(state),
+          bins: StorageArrayMut::new(bindings.import_buffer(&mut graph, "test bins", &self.bins)),
+          params: self.runtime.push_uniform(self.exposure.get_histogram()),
+          lighting: self.runtime.push_uniform(&lighting),
+        };
+
+        graph
+          .add_compute_pass("test histogram")
+          .parameters(&parameters)
+          .keep()
+          .record(move |context| pass.record_histogram(context, &parameters, (SIZE, SIZE)));
+      } else {
+        let parameters: ExposureParameters = ExposureParameters {
+          high: drawn,
+          state: StorageValueMut::new(state),
+          params: self.runtime.push_uniform(&self.exposure.params),
+        };
+
+        graph
+          .add_compute_pass("test exposure")
+          .parameters(&parameters)
+          .keep()
+          .record(move |context| pass.record(context, &parameters));
+      }
+
+      graph
+        .compile(&GraphCompileOptions::default())
+        .expect("the graph compiles")
+        .execute((device, queue), &mut self.runtime, &bindings)
+        .expect("the graph runs")
+        .commands
+    };
+
+    queue.submit(commands);
+  }
+
+  fn settle(&mut self, light: f32) -> f32 {
+    for _ in 0..SETTLING {
+      self.meter(light);
+    }
+
+    self.read_scale()
+  }
+
+  fn read_scale(&self) -> f32 {
+    read_buffer(
+      &self.context.device,
+      &self.context.queue,
+      self.exposure.state.slice(..4),
+    )[0]
+  }
+
+  fn draw(&self, format: wgpu::TextureFormat, colours: [f32; 4]) -> wgpu::TextureView {
+    let texture: wgpu::Texture = self.create_target(format, wgpu::TextureUsages::COPY_DST);
+    let is_half: bool = format == wgpu::TextureFormat::Rgba16Float;
+    // A row built once and repeated, as working out each texel takes longer than drawing the frame.
+    let row: Vec<u8> = colours
+      .iter()
+      .flat_map(|colour| {
+        let texel: Vec<u8> = if is_half {
+          encode_half(*colour).to_le_bytes().repeat(4)
+        } else {
+          vec![(colour.clamp(0.0, 1.0) * 255.0).round() as u8; 4]
+        };
+
+        texel.repeat(SIZE as usize / colours.len())
+      })
+      .collect();
+
+    self.context.queue.write_texture(
+      texture.as_image_copy(),
+      &row.repeat(SIZE as usize),
+      wgpu::TexelCopyBufferLayout {
+        offset: 0,
+        bytes_per_row: Some(row.len() as u32),
+        rows_per_image: None,
+      },
+      texture.size(),
+    );
+
+    texture.create_view(&Default::default())
+  }
+
+  fn draw_depth(&self) -> wgpu::TextureView {
+    let view: wgpu::TextureView = self
+      .create_target(
+        wgpu::TextureFormat::Depth32Float,
+        wgpu::TextureUsages::RENDER_ATTACHMENT,
+      )
+      .create_view(&Default::default());
+    let mut encoder: wgpu::CommandEncoder = self.context.device.create_command_encoder(&Default::default());
+
+    encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+      depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+        view: &view,
+        depth_ops: Some(wgpu::Operations {
+          load: wgpu::LoadOp::Clear(0.5),
+          store: wgpu::StoreOp::Store,
+        }),
+        stencil_ops: None,
+      }),
+      ..Default::default()
+    });
+    self.context.queue.submit([encoder.finish()]);
+
+    view
+  }
+
+  fn create_target(&self, format: wgpu::TextureFormat, usage: wgpu::TextureUsages) -> wgpu::Texture {
+    self.context.device.create_texture(&wgpu::TextureDescriptor {
+      label: Some("test exposure frame"),
+      size: wgpu::Extent3d {
+        width: SIZE,
+        height: SIZE,
+        depth_or_array_layers: 1,
+      },
+      mip_level_count: 1,
+      sample_count: 1,
+      dimension: wgpu::TextureDimension::D2,
+      format,
+      usage: usage | wgpu::TextureUsages::TEXTURE_BINDING,
+      view_formats: &[],
+      texture_binding_view_dimension: None,
+    })
+  }
+}
+
+fn options(color_space: RenderColorSpace, light_level: RenderLightLevel) -> RenderViewOptions {
+  let mut options: RenderViewOptions = RenderViewOptions::default();
+
+  options.features.color_space = color_space;
+  options.features.light_level = light_level;
+
+  options
+}
+
+// A cut's first frame is metered at the old scale, far too bright or dark, yet its whole step lands within a fraction
+// of a stop of the settled scale. The engine's own step from far off overshoots by stops.
+#[test]
+fn a_whole_step_lands_where_the_exposure_settles() {
+  let Some(context) = create_test_context("to adapt with") else {
+    return;
+  };
+
+  let gamma: RenderViewOptions = options(RenderColorSpace::Gamma, RenderLightLevel::Authored);
+  let authored: RenderViewOptions = options(RenderColorSpace::Linear, RenderLightLevel::Authored);
+  let physical: RenderViewOptions = options(RenderColorSpace::Linear, RenderLightLevel::Physical);
+
+  // Dark and bright places of each model.
+  for (name, options, dark, bright) in [
+    ("gamma", gamma, 0.05, 1.5),
+    ("authored", authored, 0.05, 1.5),
+    ("physical", physical, 0.05, 800.0),
+  ] {
+    let mut place: MeteredPlace<'_> = MeteredPlace::new(&context, options);
+
+    place.settle(dark);
+
+    for (from, to) in [(dark, bright), (bright, dark)] {
+      place.exposure.restart(ViewRestart::Cut);
+      place.meter(to);
+
+      let landed: f32 = place.read_scale();
+      let off: f32 = (landed / place.settle(to)).log2();
+
+      assert!(off.abs() < LANDING_STOPS, "{name} from {from} to {to}: {off} stops off");
+    }
+  }
+}

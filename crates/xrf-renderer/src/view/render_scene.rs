@@ -2,12 +2,9 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_renderer_contract::RenderLevelSource;
+use xrf_renderer_features::{LevelLightShadows, LightAsks, LightShadowNeeds};
+use xrf_renderer_scene::LevelScene;
 use xrf_streaming::LoadWorkers;
-
-use crate::feature::lighting::lights::asks::light_asks::LightAsks;
-use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
-use crate::feature::lighting::shadows::atlas::light_shadow_needs::LightShadowNeeds;
-use crate::scene::level::level_scene::LevelScene;
 
 /// Scene of the world with what the features keep for all its views, dropped together.
 pub(crate) struct RenderScene {

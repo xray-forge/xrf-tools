@@ -1,11 +1,8 @@
 use xrf_error::XrfResult;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::RenderLevelHit;
+use xrf_renderer_scene::{LevelScene, StaticImpostorPick, StaticPick, StaticSlotInfo};
 
-use crate::scene::level::level_scene::LevelScene;
-use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
-use crate::scene::static_scene::draw::static_impostor_pick::StaticImpostorPick;
-use crate::scene::static_scene::draw::static_pick::StaticPick;
 use crate::view::scene_view::SceneView;
 
 /// Kinds of hit in a pick's texel: a cluster by index and place, an impostor by index, or a helper's wire by its

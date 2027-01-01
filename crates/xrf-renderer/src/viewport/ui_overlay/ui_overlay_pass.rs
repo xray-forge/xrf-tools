@@ -1,8 +1,8 @@
 use xrf_error::XrfResult;
 use xrf_renderer_contract::{RenderUiOverlay, RenderUiOverlayVertex};
 use xrf_renderer_core::{FrameEncoder, PipelineMap, RenderPipelineDescription, VertexLayout};
+use xrf_renderer_features::PipelineSource;
 
-use crate::pass::build::pipeline_source::PipelineSource;
 use crate::viewport::ui_overlay::ui_overlay_draw::UiOverlayDraw;
 use crate::viewport::ui_overlay::ui_overlay_gpu::UiOverlayGpu;
 use crate::viewport::ui_overlay::ui_overlay_image::UiOverlayImage;

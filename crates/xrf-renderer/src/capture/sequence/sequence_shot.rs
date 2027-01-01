@@ -1,14 +1,10 @@
 use xrf_error::XrfResult;
 use xrf_renderer_contract::RenderCaptureCopy;
+use xrf_renderer_scene::{CopiedRows, FrameCapture, GpuReadback, ReadbackCopy, ReadbackPool};
 
 use crate::capture::sequence::sequence_event::SequenceEvent;
 use crate::capture::sequence::sequence_frame::SequenceFrame;
 use crate::capture::sequence::sequence_gbuffer_flags::SequenceGBufferFlags;
-use crate::frame::readback::copied_rows::CopiedRows;
-use crate::frame::readback::frame_capture::FrameCapture;
-use crate::frame::readback::gpu_readback::GpuReadback;
-use crate::frame::readback::pool::readback_pool::ReadbackPool;
-use crate::frame::readback::readback_copy::ReadbackCopy;
 
 /// Sequence frame being read back: the finished frame and its G-buffer material target, whose alpha holds the flags.
 pub(crate) struct SequenceShot {

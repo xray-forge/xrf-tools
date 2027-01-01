@@ -1,6 +1,6 @@
 //! Conversions between display colour and linear light, and luminance, shared by the renderer and the texture tools.
 
-/// Power of the sRGB reference display's transfer, which `xrf-renderer`'s `common/srgb.wgsl` explains.
+/// Power of the sRGB reference display's transfer, which `common/srgb.wgsl` of `xrf-renderer-features` explains.
 pub const SRGB_DISPLAY_POWER: f32 = 2.2;
 
 /// Rec. 709 luminance weights of linear red, green and blue.

@@ -1,9 +1,8 @@
 use std::sync::Arc;
 
 use xrf_cache::DerivedDataCache;
+use xrf_renderer_features::ShaderLibrary;
 use xrf_streaming::LoadWorkers;
-
-use crate::shader::shader_library::ShaderLibrary;
 
 /// Inputs for building GPU passes: the shaders, the host's pool, and the cache for derived data, if any.
 #[derive(Clone, Copy)]

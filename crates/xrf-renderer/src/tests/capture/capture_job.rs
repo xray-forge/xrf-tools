@@ -5,18 +5,16 @@ use xrf_renderer_contract::{
   RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING, RenderMapCapture, RenderObjectCapture, RenderObjectLook, RenderRect,
   RenderSceneId, RenderViewportId,
 };
+use xrf_renderer_features::ViewBinding;
+use xrf_renderer_scene::fixtures::test_context::create_test_context;
+use xrf_renderer_scene::fixtures::test_context::wait_for_readbacks;
+use xrf_renderer_scene::{FrameCapture, GpuContext, ReadbackPool, ViewId};
 
 use crate::capture::capture_event::CaptureEvent;
 use crate::capture::capture_job::CaptureJob;
 use crate::capture::capture_plan::CapturePlan;
 use crate::capture::capture_shot::CaptureShot;
 use crate::capture::object::object_shot::ObjectShot;
-use crate::context::gpu_context::GpuContext;
-use crate::frame::readback::frame_capture::FrameCapture;
-use crate::frame::readback::pool::readback_pool::ReadbackPool;
-use crate::frame::view_id::ViewId;
-use crate::pass::view::view_binding::ViewBinding;
-use crate::tests::support::test_context::{create_test_context, wait_for_readbacks};
 use crate::tests::support::test_window::NullEventSink;
 use crate::view::scene_view::SceneView;
 use crate::viewport::render_viewport::RenderViewport;

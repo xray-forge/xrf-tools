@@ -1,6 +1,6 @@
 use xrf_renderer_core::GraphTexture;
+use xrf_renderer_scene::JitterGuard;
 
-use crate::frame::jitter_guard::JitterGuard;
 use crate::view::record::scene_output::SceneOutput;
 
 /// View target that a readback can copy beside the finished frame.

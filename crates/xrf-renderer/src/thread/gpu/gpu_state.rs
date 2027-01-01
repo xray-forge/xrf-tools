@@ -2,62 +2,26 @@ use std::sync::Arc;
 
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_renderer_core::{PassParameters, PipelineCache};
+use xrf_renderer_core::PipelineCache;
+use xrf_renderer_features::{FeaturePasses, GridPass, LevelPasses, PipelineSource, ShaderLibrary};
+use xrf_renderer_scene::{GpuContext, ReadbackPool, TextureCache, TextureStreamer, WeatherTextureCache};
 
-use crate::context::gpu_context::GpuContext;
-use crate::feature::effects::effect_passes::EffectPasses;
-use crate::feature::image::image_passes::ImagePasses;
-use crate::feature::image::present::present_pass::PresentPass;
-use crate::feature::lighting::lighting_passes::LightingPasses;
-use crate::feature::page::overlay::overlay_pass::OverlayPass;
-use crate::feature::scene::scene_passes::ScenePasses;
-use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
-use crate::feature::tracing::tracing_passes::TracingPasses;
-use crate::feature::view::fallback_textures::FallbackTextures;
-use crate::feature::view::level_passes::LevelPasses;
-use crate::feature::weather::sky::sky_bindings::SkyBindings;
-use crate::feature::weather::weather_passes::WeatherPasses;
-use crate::frame::readback::pool::readback_pool::ReadbackPool;
-use crate::pass::build::pass_build::PassBuild;
-use crate::pass::build::pipeline_source::PipelineSource;
-use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::texture::streaming::texture_streamer::TextureStreamer;
-use crate::scene::texture::texture_cache::TextureCache;
-use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
-use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::gpu::gpu_build_inputs::GpuBuildInputs;
 use crate::thread::gpu::persistent_pipeline_cache::PersistentPipelineCache;
-use crate::window::backdrop::backdrop_pass::BackdropPass;
-use crate::window::grid_pass::GridPass;
 
 /// GPU objects used by frames, apart from `WindowSurfaces`, dropped together when the GPU stops or is lost.
 pub(crate) struct GpuState {
   pub context: GpuContext,
-  pub view_layout: wgpu::BindGroupLayout,
   /// All textures sampled by any viewport, each uploaded once.
   pub textures: TextureCache,
   /// Streamer of the levels' textures among them.
   pub texture_streamer: TextureStreamer,
   /// Sky and cloud textures of the weather, reference-counted by the viewports that use them.
   pub weather_textures: WeatherTextureCache,
-  /// Sky textures bound by the lit and traced passes.
-  pub sky: SkyBindings,
-  /// Empty textures bound in place of those the frame does not draw.
-  fallback_textures: FallbackTextures,
   /// Pipelines of the feature units, created once and dropped on a shader reload.
   pub pipelines: Arc<PipelineCache>,
-  /// Passes of a level frame, shared by all views.
-  pub scene: ScenePasses,
-  pub lighting: LightingPasses,
-  pub tracing: TracingPasses,
-  pub weather: WeatherPasses,
-  pub effects: EffectPasses,
-  pub image: ImagePasses,
-  /// Pass that places each viewport's picture into its window rectangle.
-  pub present: PresentPass,
-  /// Page backdrop drawn under every window's viewports.
-  pub backdrop: BackdropPass,
-  pub overlay: OverlayPass,
+  /// Passes of every feature, shared by all views.
+  pub passes: FeaturePasses,
   /// Buffers for frame-sized readbacks: captures, screenshots, sequences and recordings.
   pub readbacks: ReadbackPool,
   /// Grid pass per target format.
@@ -85,76 +49,27 @@ impl GpuState {
       derived_data,
     } = inputs;
     let pipelines: Arc<PipelineCache> = Arc::clone(&persistent_pipelines.cache);
-    let device: &wgpu::Device = &context.device;
-    let view_layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
+    let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
     let textures: TextureCache =
-      TextureCache::new(device, &context.queue, workers).with_derived_data_cache(derived_data.cloned());
-    let sky: SkyBindings = SkyBindings::new(device);
-    let fallback_textures: FallbackTextures = FallbackTextures::new(device);
-    // Bind group layout of the clusters in every static draw, created from the draws' own parameters.
-    let scene_layout: wgpu::BindGroupLayout = StaticDrawParameters::create_layout(device);
-    // All stages build their passes in parallel from cloned handles; the state takes the device, layouts and caches
-    // once every pass is built.
-    let (device, queue): (wgpu::Device, wgpu::Queue) = (context.device.clone(), context.queue.clone());
-    let cache: Arc<PipelineCache> = Arc::clone(&pipelines);
-    let (view, scene, texture, sky_layout, nothing) = (
-      view_layout.clone(),
-      scene_layout,
-      textures.get_layout().clone(),
-      sky.get_layout().clone(),
-      fallback_textures.color.clone(),
-    );
+      TextureCache::new(device, queue, workers).with_derived_data_cache(derived_data.cloned());
     let source: PipelineSource<'_> = PipelineSource {
-      cache: &cache,
-      device: &device,
+      cache: &pipelines,
+      device,
       shaders,
     };
-    let build: PassBuild<'_> = PassBuild {
-      source,
-      queue: &queue,
-      view: &view,
-      scene: &scene,
-      texture: &texture,
-      sky: &sky_layout,
-      nothing: &nothing,
+
+    let state: Self = Self {
+      passes: FeaturePasses::new(source, queue, textures.get_layout())?,
+      weather_textures: WeatherTextureCache::new(queue, workers, textures.get_uploads()),
+      readbacks: ReadbackPool::new(device.clone()),
+      grids: HashMap::new(),
+      grid_failures: HashMap::new(),
+      pipelines,
+      textures,
+      texture_streamer: TextureStreamer::default(),
+      context,
+      persistent_pipelines: Arc::new(persistent_pipelines),
     };
-
-    let state: Self = std::thread::scope(|threads| -> XrfResult<Self> {
-      let scene = threads.spawn(move || ScenePasses::new(build));
-      let lighting = threads.spawn(move || LightingPasses::new(build));
-      let tracing = threads.spawn(move || TracingPasses::new(build));
-      let weather = threads.spawn(move || WeatherPasses::new(build));
-      let effects = threads.spawn(move || EffectPasses::new(build));
-      let image = threads.spawn(move || ImagePasses::new(build));
-
-      Ok(Self {
-        scene: PassBuild::join(scene)?,
-        lighting: PassBuild::join(lighting)?,
-        tracing: PassBuild::join(tracing)?,
-        weather: PassBuild::join(weather)?,
-        effects: PassBuild::join(effects)?,
-        image: PassBuild::join(image)?,
-        present: PresentPass::new(source, &view),
-        backdrop: BackdropPass::new(source),
-        overlay: OverlayPass::new(&queue, source, &view),
-        weather_textures: WeatherTextureCache::new(&queue, workers, textures.get_uploads()),
-        readbacks: ReadbackPool::new(device.clone()),
-        grids: HashMap::new(),
-        grid_failures: HashMap::new(),
-        pipelines,
-        sky,
-        fallback_textures,
-        textures,
-        texture_streamer: TextureStreamer::default(),
-        view_layout,
-        context,
-        persistent_pipelines: Arc::new(persistent_pipelines),
-      })
-    })?;
-
-    state
-      .get_pipeline_source(shaders)
-      .warm(&state.image.mip_chain_bloom.describe_pipelines())?;
 
     // A first start is the slow one, so what it built is saved even if no level is ever drawn.
     if state.persistent_pipelines.is_unsaved() {
@@ -191,7 +106,7 @@ impl GpuState {
     if !self.grid_failures.contains_key(&format) {
       let source: PipelineSource<'_> = self.get_pipeline_source(shaders);
 
-      match GridPass::new(source, &self.view_layout, format) {
+      match GridPass::new(source, &self.passes.view_layout, format) {
         Ok(grid) => {
           self.grids.insert(format, grid);
 
@@ -215,17 +130,7 @@ impl GpuState {
   }
 
   pub(crate) fn get_level_passes<'a>(&'a self, shaders: &'a ShaderLibrary) -> LevelPasses<'a> {
-    LevelPasses {
-      pipelines: self.get_pipeline_source(shaders),
-      sky: &self.sky,
-      fallback_textures: &self.fallback_textures,
-      scene: &self.scene,
-      lighting: &self.lighting,
-      tracing: &self.tracing,
-      weather: &self.weather,
-      effects: &self.effects,
-      image: &self.image,
-    }
+    self.passes.get_level_passes(self.get_pipeline_source(shaders))
   }
 
   /// Rebuilds the pipelines depending on the reloaded modules in `changed`, and retries failed grids.
@@ -247,14 +152,6 @@ impl GpuState {
       grid.refresh(source);
     }
 
-    self.scene.refresh(source);
-    self.lighting.refresh(source);
-    self.tracing.refresh(source);
-    self.weather.refresh(source);
-    self.effects.refresh(source);
-    self.image.refresh(source);
-    self.present.refresh(source);
-    self.backdrop.refresh(source);
-    self.overlay.refresh(source);
+    self.passes.refresh(source);
   }
 }

@@ -1,0 +1,54 @@
+[package]
+name = "xrf-renderer-features"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+bytemuck = { workspace = true }
+log = { workspace = true }
+notify = { workspace = true }
+wgpu = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-dlss = { workspace = true }
+xrf-engine-target = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-image = { workspace = true }
+xrf-material = { workspace = true }
+xrf-math = { workspace = true }
+xrf-particles = { workspace = true }
+xrf-profiler = { workspace = true }
+xrf-renderer-contract = { workspace = true }
+xrf-renderer-core = { workspace = true }
+xrf-renderer-scene = { workspace = true }
+xrf-streaming = { workspace = true }
+xrf-visual = { workspace = true }
+
+[dev-dependencies]
+naga = { workspace = true }
+pollster = { workspace = true }
+# The engine's own light animation arithmetic, which the renderer's is held to.
+xray-light-anim = { workspace = true }
+xray-particles = { workspace = true }
+xray-spawn = { workspace = true }
+xrf-bench = { workspace = true }
+xrf-hash = { workspace = true }
+xrf-job = { workspace = true, features = ["testing"] }
+xrf-renderer-scene = { workspace = true, features = ["fixtures"] }
+# The limits of the settings that shaders repeat.
+xrf-setting-schema = { workspace = true }
+xrf-testing = { workspace = true }
+
+# The GPU's own time for the renderer's heavy passes, over inputs made in code.
+[[bench]]
+name = "gpu_passes"
+path = "benches/gpu_passes/main.rs"
+harness = false
+
+[lints]
+workspace = true

@@ -1,13 +1,14 @@
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
+use xrf_renderer_scene::fixtures::test_context::create_test_context;
+use xrf_renderer_scene::fixtures::test_context::wait_for_readbacks;
+use xrf_renderer_scene::{GpuContext, ReadbackPool};
+
 use crate::capture::record::record_event::RecordEvent;
 use crate::capture::record::record_frame::RecordFrame;
 use crate::capture::record::record_job::RecordJob;
 use crate::capture::record::record_shot::RecordShot;
-use crate::context::gpu_context::GpuContext;
-use crate::frame::readback::pool::readback_pool::ReadbackPool;
-use crate::tests::support::test_context::{create_test_context, wait_for_readbacks};
 
 // Odd width, so the copy's rows are padded.
 const SIZE: (u32, u32) = (17, 8);

@@ -2,9 +2,9 @@ use xrf_collections::HashMap;
 use xrf_error::XrfError;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{RenderLevelHit, RenderPick, RenderSceneId};
+use xrf_renderer_scene::{CaptureReply, FrameCapture};
 
 use super::RenderViewport;
-use crate::frame::readback::frame_capture::{CaptureReply, FrameCapture};
 use crate::view::render_scene::RenderScene;
 use crate::viewport::capture::capture_in_flight::CaptureInFlight;
 use crate::viewport::capture::pending_screenshot::PendingScreenshot;

@@ -1,0 +1,13 @@
+mod static_change_log;
+mod static_row;
+mod static_scene;
+mod static_scene_bounds;
+mod static_scene_transforms;
+mod static_sector_picks;
+mod static_staged_records;
+mod static_staged_sector;
+mod static_surface_builder;
+mod static_surfaces;
+mod static_trace_density;
+mod static_trace_instance;
+mod static_uv_density;

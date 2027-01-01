@@ -1,5 +1,5 @@
-use crate::frame::readback::readback_copy::ReadbackCopy;
-use crate::frame::view_id::ViewId;
+use xrf_renderer_scene::{ReadbackCopy, ViewId};
+
 use crate::thread::copies::readback::finished_frame_options::FinishedFrameOptions;
 use crate::thread::copies::readback::readback_plane::ReadbackPlane;
 

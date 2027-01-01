@@ -1,7 +1,6 @@
 use xrf_renderer_contract::RenderViewportId;
+use xrf_renderer_scene::{CaptureReply, FrameCapture, ViewId};
 
-use crate::frame::readback::frame_capture::{CaptureReply, FrameCapture};
-use crate::frame::view_id::ViewId;
 use crate::thread::copies::readback::finished_frame_options::FinishedFrameOptions;
 use crate::thread::copies::readback::frame_readback::FrameReadback;
 

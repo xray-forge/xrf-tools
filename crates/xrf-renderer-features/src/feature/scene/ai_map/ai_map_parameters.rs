@@ -1,0 +1,16 @@
+use xrf_renderer_core::{GraphTexture, PassParameters, StorageArray, UniformBinding};
+use xrf_renderer_scene::AiMapUniform;
+
+/// Bindings of the AI map's view: the frame's depth, the map's cells and nodes, and the field shown.
+#[derive(Clone, Copy, PassParameters)]
+#[parameters(group = 1)]
+pub(crate) struct AiMapParameters {
+  #[texture(d2, depth)]
+  pub depth_target: GraphTexture,
+  #[storage]
+  pub cells: StorageArray<u32>,
+  #[storage]
+  pub nodes: StorageArray<u32>,
+  #[uniform]
+  pub ai_map: UniformBinding<AiMapUniform>,
+}

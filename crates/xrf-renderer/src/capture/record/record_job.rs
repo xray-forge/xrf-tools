@@ -3,13 +3,11 @@ use std::sync::mpsc::Sender;
 use std::time::Instant;
 
 use xrf_error::XrfError;
+use xrf_renderer_scene::{CopiedRows, GpuReadback, ReadbackPool};
 
 use crate::capture::record::record_event::RecordEvent;
 use crate::capture::record::record_frame::RecordFrame;
 use crate::capture::record::record_shot::RecordShot;
-use crate::frame::readback::copied_rows::CopiedRows;
-use crate::frame::readback::gpu_readback::GpuReadback;
-use crate::frame::readback::pool::readback_pool::ReadbackPool;
 
 /// State of a ring buffer: free, copied into this frame, awaiting readback (with its present time once known), or held
 /// by the recorder.

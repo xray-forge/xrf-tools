@@ -1,6 +1,7 @@
 use std::time::{Duration, Instant};
 
-use crate::scene::level::load::level_audit::LevelAudit;
+use xrf_renderer_scene::LevelAudit;
+
 use crate::view::view_settle::ViewSettle;
 
 /// Log of what a view owed again within `SPAN` after a drawn cut settled: the first frame whose shadow culls refused

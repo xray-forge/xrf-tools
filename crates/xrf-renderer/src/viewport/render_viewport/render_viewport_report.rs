@@ -6,12 +6,9 @@ use xrf_renderer_contract::{
   RenderLightScales, RenderLighting, RenderMemoryReport, RenderPassCost, RenderRect, RenderSceneId,
 };
 use xrf_renderer_core::{GraphOwner, GraphPassTime};
+use xrf_renderer_scene::{FrameSummary, LevelScene, PresentedFrame, ViewId};
 
 use super::RenderViewport;
-use crate::frame::timing::frame_summary::FrameSummary;
-use crate::frame::timing::presented_frame::PresentedFrame;
-use crate::frame::view_id::ViewId;
-use crate::scene::level::level_scene::LevelScene;
 use crate::view::render_scene::RenderScene;
 use crate::view::scene_view::SceneView;
 use crate::view::view_reports::ViewReports;

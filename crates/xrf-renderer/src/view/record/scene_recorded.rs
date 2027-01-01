@@ -1,6 +1,5 @@
 use xrf_renderer_core::GraphTexture;
-
-use crate::feature::scene::drawable::draw::drawable_kind_readied::DrawableKindReadied;
+use xrf_renderer_features::DrawableKindReadied;
 
 /// Outputs of a view's scene phase: the prepared drawable kinds, and the nearest depth pyramid of all opaque kinds,
 /// `None` when no reflection marches it.

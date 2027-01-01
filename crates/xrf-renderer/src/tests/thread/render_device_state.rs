@@ -1,12 +1,11 @@
 use std::time::Instant;
 
 use xrf_renderer_contract::RenderBackend;
+use xrf_renderer_scene::fixtures::test_context::create_test_context;
+use xrf_renderer_scene::fixtures::test_libraries::checkout_dxc;
+use xrf_renderer_scene::fixtures::test_process::run_in_own_process;
+use xrf_renderer_scene::{GpuContext, LostDevice};
 
-use crate::context::gpu_context::GpuContext;
-use crate::context::lost_device::LostDevice;
-use crate::tests::support::test_context::create_test_context;
-use crate::tests::support::test_libraries::checkout_dxc;
-use crate::tests::support::test_process::run_in_own_process;
 use crate::thread::queue::render_device_state::RenderDeviceState;
 
 // The removal takes every device of the process on its graphics card.

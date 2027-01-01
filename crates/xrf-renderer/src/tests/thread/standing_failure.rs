@@ -8,10 +8,10 @@ use std::sync::{Arc, Mutex, Weak};
 
 use xrf_error::XrfError;
 use xrf_renderer_contract::{RenderEventSink, RenderSettings, RenderViewportEvent, RenderViewportId, RenderWindowHost};
+use xrf_renderer_features::ShaderLibrary;
+use xrf_renderer_scene::fixtures::test_libraries::NoLibraries;
+use xrf_renderer_scene::fixtures::test_workers::create_workers;
 
-use crate::shader::shader_library::ShaderLibrary;
-use crate::tests::support::test_libraries::NoLibraries;
-use crate::tests::support::test_workers::create_workers;
 use crate::tests::support::test_world::UndrawnWorld;
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_hosts::RenderHosts;

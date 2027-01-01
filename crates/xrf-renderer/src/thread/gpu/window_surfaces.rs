@@ -1,6 +1,6 @@
 use xrf_collections::HashMap;
+use xrf_renderer_features::PipelineSource;
 
-use crate::pass::build::pipeline_source::PipelineSource;
 use crate::viewport::ui_overlay::ui_overlay_pass::UiOverlayPass;
 use crate::window::render_window::RenderWindow;
 

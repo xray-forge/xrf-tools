@@ -8,6 +8,13 @@ use xrf_renderer_contract::{
   RenderRect, RenderScale, RenderSceneId, RenderViewFrame, RenderViewOptions,
 };
 use xrf_renderer_core::FrameEncoder;
+use xrf_renderer_features::{
+  CameraUniform, FirstPersonLens, LightAsks, ShaderLibrary, ViewBinding, ViewMotion, ViewPrepare,
+};
+use xrf_renderer_scene::{
+  FramePhases, HelperSources, LevelScene, StaticSelection, TextureCache, TimeSliceOwner, TimeSliceScheduler, ViewId,
+  WeatherTextureCache,
+};
 
 use super::RenderThread;
 use crate::capture::capture_job::CaptureJob;
@@ -15,22 +22,6 @@ use crate::capture::capture_shot::CaptureShot;
 use crate::capture::object::object_capture_look::ObjectCaptureLook;
 use crate::capture::object::object_shot::ObjectShot;
 use crate::capture::sequence::sequence_job::SequenceJob;
-use crate::feature::lighting::lights::asks::light_asks::LightAsks;
-use crate::feature::view::view_prepare::ViewPrepare;
-use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
-use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::frame::timing::frame_phases::FramePhases;
-use crate::frame::view_id::ViewId;
-use crate::pass::view::camera_uniform::CameraUniform;
-use crate::pass::view::first_person_lens::FirstPersonLens;
-use crate::pass::view::view_binding::ViewBinding;
-use crate::pass::view::view_motion::ViewMotion;
-use crate::scene::level::level_scene::LevelScene;
-use crate::scene::level::page::helpers::view::helper_sources::HelperSources;
-use crate::scene::static_scene::draw::static_selection::StaticSelection;
-use crate::scene::texture::texture_cache::TextureCache;
-use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
-use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::views::prepared_view::PreparedView;
@@ -445,7 +436,7 @@ impl RenderThread {
     let (view, rect): (&CameraView, &RenderRect) = (&framing.view, &framing.rect);
     let switches: Vec4 = CameraUniform::get_switches(framing.options);
     let (device, view_layout): (&wgpu::Device, &wgpu::BindGroupLayout) =
-      (&work.gpu.context.device, &work.gpu.view_layout);
+      (&work.gpu.context.device, &work.gpu.passes.view_layout);
     let encoder: &mut FrameEncoder = &mut *work.encoder;
     let drawn: Option<DrawnPick> = pick.take().map(|pick| {
       let ndc: Vec2 = Vec2::new(
@@ -572,7 +563,7 @@ impl RenderThread {
       binding,
       ..
     } = viewport.split();
-    let binding: &ViewBinding = binding.get_or_insert_with(|| ViewBinding::new(device, &work.gpu.view_layout));
+    let binding: &ViewBinding = binding.get_or_insert_with(|| ViewBinding::new(device, &work.gpu.passes.view_layout));
     let (Some(scene), Some(scene_id), Some(view_state)) = (scene, scene_id, view_state) else {
       // Without a scene only the grid is drawn, which needs just the camera.
       let unjittered: Mat4 = view.get_view_projection();
@@ -691,7 +682,7 @@ impl RenderThread {
     };
     let (resolved, drawn_rect): ((u32, u32), RenderRect) =
       Self::get_scene_sizes(&options, &rect, device.limits().max_texture_dimension_2d);
-    let view_layout: &wgpu::BindGroupLayout = &work.gpu.view_layout;
+    let view_layout: &wgpu::BindGroupLayout = &work.gpu.passes.view_layout;
     let (view_state, binding): (&mut SceneView, &ViewBinding) = capture.get_view_mut(|| {
       (
         SceneView::new(device, queue, view_layout),
@@ -826,7 +817,7 @@ impl RenderThread {
           sounding: &scene.sounding,
           statics: &scene.statics,
           options: &options.helpers,
-          marks_layout: gpu.scene.gbuffer.get_marks_layout(),
+          marks_layout: gpu.passes.scene.gbuffer.get_marks_layout(),
         },
       );
 
@@ -864,7 +855,7 @@ impl RenderThread {
           weather_rate,
         },
       );
-      view_state.offer_time_sliced(scene, device, time_slicer, &gpu.view_layout);
+      view_state.offer_time_sliced(scene, device, time_slicer, &gpu.passes.view_layout);
 
       asks
     };
@@ -896,7 +887,7 @@ mod tests {
   use xrf_renderer_contract::{RenderRect, RenderSceneId, RenderViewportId};
 
   use super::DrawnView;
-  use crate::frame::view_id::ViewId;
+  use xrf_renderer_scene::ViewId;
 
   fn draw(id: ViewId, scene: u32) -> DrawnView {
     DrawnView {

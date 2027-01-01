@@ -1,11 +1,9 @@
 use xrf_renderer_contract::{
   RenderAntialiasing, RenderAppliedReport, RenderPoolUse, RenderStaticReport, RenderViewOptions,
 };
+use xrf_renderer_features::{PresentUniform, SceneFeatures};
+use xrf_renderer_scene::{LevelScene, StaticBatch};
 
-use crate::feature::image::present::present_uniform::PresentUniform;
-use crate::scene::level::level_scene::LevelScene;
-use crate::scene::static_scene::draw::static_batch::StaticBatch;
-use crate::view::scene_features::SceneFeatures;
 use crate::view::scene_view::SceneView;
 use crate::view::view_reports::ViewReports;
 

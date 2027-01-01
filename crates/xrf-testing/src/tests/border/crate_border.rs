@@ -1,5 +1,6 @@
 use crate::tests::border::border_exception::BorderException;
 use crate::tests::border::crate_dependency::CrateDependency;
+use crate::tests::border::crate_part::CratePart;
 use crate::tests::border::crate_side::CrateSide;
 use crate::tests::border::workspace_crate::WorkspaceCrate;
 
@@ -18,6 +19,8 @@ pub(super) struct CrateBorder {
   pub(super) test_exceptions: &'static [BorderException],
   /// Are to reach no X-Ray crate at all, and still do through the crates they list.
   pub(super) xray_free: &'static [BorderException],
+  /// Are parts of a library whose users name the library alone.
+  pub(super) parts: &'static [CratePart],
 }
 
 impl CrateBorder {
@@ -29,6 +32,20 @@ impl CrateBorder {
       for dependency in &user.dependencies {
         if !crates.iter().any(|it| it.name == dependency.name) {
           continue;
+        }
+
+        if let Some(part) = self
+          .parts
+          .iter()
+          .find(|it| it.name == dependency.name && !it.users.contains(&user.name.as_str()))
+        {
+          problems.push(format!(
+            "{} {} names {}: it is a part of a library, used only by {}.",
+            user.name,
+            dependency.get_table(),
+            part.name,
+            part.users.join(" and ")
+          ));
         }
 
         if let Some(rule) = self.find_broken_rule(&user.name, dependency) {
@@ -111,6 +128,7 @@ impl CrateBorder {
       .iter()
       .chain(self.test_support)
       .chain(self.xray_free.iter().map(|it| &it.name))
+      .chain(self.parts.iter().map(|it| &it.name))
       .filter(|name| !crates.iter().any(|it| it.name == **name))
       .map(|name| format!("{name} is listed, but the workspace has no such crate: remove it from the list."))
       .collect()

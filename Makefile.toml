@@ -482,7 +482,7 @@ description = "Export the Material icons the renderer's helper icon manifest nam
 category = "Code generation"
 cwd = "packages/xrf-ui"
 script_runner = "@shell"
-script = "node cli/export-helper-icons.mjs ../../crates/xrf-renderer/helper-icons/manifest.json"
+script = "node cli/export-helper-icons.mjs ../../crates/xrf-renderer-scene/helper-icons/manifest.json"
 
 [tasks.generate-helper-icons]
 description = "Export the helper icons and rasterise them into the renderer's bundled atlas."
@@ -492,7 +492,7 @@ command = "cargo"
 args = [
   "test",
   "-p",
-  "xrf-renderer",
+  "xrf-renderer-scene",
   "--lib",
   "--",
   # Ignored so a plain test run only checks the atlas; rewriting it is intentional.

@@ -1,4 +1,4 @@
-use crate::pass::view::camera_uniform::CameraUniform;
+use xrf_renderer_features::CameraUniform;
 
 /// Pick readied with a frame: its camera narrowed to the picked texel, the view's bind group layout, and whether it
 /// ignores translucent surfaces such as glass.

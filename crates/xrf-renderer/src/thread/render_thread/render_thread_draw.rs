@@ -7,22 +7,16 @@ use xrf_error::XrfResult;
 use xrf_reflex::ReflexMarker;
 use xrf_renderer_contract::{RenderFrameRate, RenderRect, RenderViewportId};
 use xrf_renderer_core::{ExecutedGraph, FrameEncoder, GraphReport, PipelineCache};
+use xrf_renderer_features::{BackdropUniform, PipelineSource};
+#[cfg(debug_assertions)]
+use xrf_renderer_scene::JitterGuard;
+use xrf_renderer_scene::{
+  FramePacing, FramePhases, FrameSpan, FrameStatistics, FrameUpload, GpuContext, PresentedFrame, ReadbackPool,
+  SubmittedFrameTime, TimeSliceOwner,
+};
 
 use super::RenderThread;
 use crate::capture::record::record_shot::RecordShot;
-use crate::context::gpu_context::GpuContext;
-use crate::frame::frame_upload::FrameUpload;
-#[cfg(debug_assertions)]
-use crate::frame::jitter_guard::JitterGuard;
-use crate::frame::readback::pool::readback_pool::ReadbackPool;
-use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
-use crate::frame::timing::frame_phases::FramePhases;
-use crate::frame::timing::frame_statistics::FrameStatistics;
-use crate::frame::timing::pacing::frame_pacing::FramePacing;
-use crate::frame::timing::pacing::submitted_frame_time::SubmittedFrameTime;
-use crate::frame::timing::presented_frame::PresentedFrame;
-use crate::frame::timing::span::frame_span::FrameSpan;
-use crate::pass::build::pipeline_source::PipelineSource;
 use crate::thread::copies::frame_copies::FrameCopies;
 use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::gpu::running_gpu::RunningGpu;
@@ -35,7 +29,6 @@ use crate::thread::views::readied_views::ReadiedViews;
 use crate::thread::views::scene_recorder::SceneRecorder;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::ui_overlay::ui_overlay_pass::UiOverlayPass;
-use crate::window::backdrop::backdrop_uniform::BackdropUniform;
 use crate::window::display_target::DisplayTarget;
 use crate::window::render_window::RenderWindow;
 use crate::window::window_frame::WindowFrame;
@@ -188,7 +181,7 @@ impl RenderThread {
 
       // The backdrop is drawn only when viewports leave part of the window uncovered, perhaps long after the first
       // frame.
-      let _ = gpu.backdrop.build(
+      let _ = gpu.passes.backdrop.build(
         PipelineSource {
           cache: &gpu.pipelines,
           device: &gpu.context.device,
@@ -218,6 +211,7 @@ impl RenderThread {
       let is_backdrop_painted: bool = !is_covered
         && !backdrop.is_flat()
         && gpu
+          .passes
           .backdrop
           .prepare(
             &gpu.context.device,
@@ -598,7 +592,10 @@ impl RenderThread {
       shaders: &self.shaders,
     };
 
-    [gpu.present.prepare(source, format), gpu.overlay.prepare(source, format)]
+    [
+      gpu.passes.present.prepare(source, format),
+      gpu.passes.overlay.prepare(source, format),
+    ]
   }
 
   /// Records and executes the frame's graph: the views' frames, then the windows composed of them, then the copies in

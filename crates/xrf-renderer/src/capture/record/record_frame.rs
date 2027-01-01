@@ -2,9 +2,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
-
-use crate::frame::readback::copied_rows::CopiedRows;
-use crate::frame::readback::gpu_readback::GpuReadback;
+use xrf_renderer_scene::{CopiedRows, GpuReadback};
 
 /// Recorded frame, mapped for the recorder to read on its own thread as BGRA pixels at the recording's size.
 ///

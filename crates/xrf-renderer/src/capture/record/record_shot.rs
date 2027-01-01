@@ -1,8 +1,6 @@
 use std::sync::Arc;
 
-use crate::frame::readback::copied_rows::CopiedRows;
-use crate::frame::readback::gpu_readback::GpuReadback;
-use crate::frame::readback::readback_copy::ReadbackCopy;
+use xrf_renderer_scene::{CopiedRows, GpuReadback, ReadbackCopy};
 
 /// Recorded frame being drawn: the viewport's finished frame at the recording's size, copied to a ring buffer.
 pub(crate) struct RecordShot {

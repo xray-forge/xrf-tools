@@ -1,0 +1,61 @@
+use xrf_error::XrfResult;
+use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
+use xrf_renderer_scene::ViewTargets;
+
+use crate::feature::scene::quad_overdraw::quad_overdraw_parameters::QuadOverdrawParameters;
+use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
+use crate::pass::build::pipeline_source::PipelineSource;
+
+/// Writes over the light target how many triangles each pixel's 2 by 2 quad sees in the G-buffer, for the quad
+/// overdraw's debug view.
+pub struct QuadOverdrawPass {
+  layout: wgpu::BindGroupLayout,
+  pipeline: PipelineSet<wgpu::RenderPipeline>,
+}
+
+impl QuadOverdrawPass {
+  /// Format of the triangle ids: a word a pixel, 0 where nothing is drawn.
+  pub const TRIANGLE_IDS: wgpu::TextureFormat = wgpu::TextureFormat::R32Uint;
+
+  /// # Errors
+  ///
+  /// Returns an error when the shader does not compose or compile.
+  pub(crate) fn new(source: PipelineSource<'_>) -> XrfResult<Self> {
+    let layout: wgpu::BindGroupLayout = QuadOverdrawParameters::create_layout(source.device);
+
+    Ok(Self {
+      pipeline: PipelineSet::new(source.cache, Self::create_pipeline(source, &layout)?),
+      layout,
+    })
+  }
+
+  /// Rebuilds the pipeline after a shader library reload (`PipelineSet::refresh`), keeping the old one when it fails.
+  pub(crate) fn refresh(&mut self, source: PipelineSource<'_>) {
+    if let Err(error) = self
+      .pipeline
+      .refresh(source.cache, || Self::create_pipeline(source, &self.layout))
+    {
+      log::error!("Quad overdraw view rejected, drawing with the last: {error}");
+    }
+  }
+
+  /// Draws over every pixel of the light target.
+  pub fn record(&self, context: &mut RasterContext<'_>, parameters: &QuadOverdrawParameters) {
+    context.bind(parameters);
+
+    let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
+
+    pass.set_pipeline(&self.pipeline);
+    pass.draw(0..3, 0..1);
+  }
+
+  fn create_pipeline(source: PipelineSource<'_>, layout: &wgpu::BindGroupLayout) -> XrfResult<wgpu::RenderPipeline> {
+    create_fullscreen_pipeline(
+      source,
+      "frame/quad_overdraw",
+      "fs_quad_overdraw",
+      &[Some(layout)],
+      ViewTargets::LIGHT,
+    )
+  }
+}

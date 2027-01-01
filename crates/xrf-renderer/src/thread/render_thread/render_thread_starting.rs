@@ -3,11 +3,9 @@ use std::time::{Duration, Instant};
 use wgpu::util::StagingBelt;
 use xrf_renderer_contract::RenderRect;
 use xrf_renderer_core::FrameEncoder;
+use xrf_renderer_scene::{FramePhases, FrameUpload, PresentedFrame};
 
 use super::RenderThread;
-use crate::frame::frame_upload::FrameUpload;
-use crate::frame::timing::frame_phases::FramePhases;
-use crate::frame::timing::presented_frame::PresentedFrame;
 use crate::thread::gpu::starting_gpu::StartingGpu;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::reported_graph::ReportedGraph;

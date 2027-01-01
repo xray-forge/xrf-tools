@@ -141,5 +141,8 @@ it with its last use.
 The renderer and its contract are to reach no `xray-*` crate at all, not even through another crate. The same file lists
 the crates through which they still do.
 
-The tests also hold the order of `xrf-renderer`'s modules, read from its sources: each module uses only itself and those
-below it, besides the exceptions named in `src/tests/layers/renderer_layers.rs`, which go the same way.
+The renderer's parts, `xrf-renderer-scene` and `xrf-renderer-features`, are used by the renderer alone. Everything else
+uses `xrf-renderer`.
+
+The tests also hold the order of the modules of the renderer's three crates, read from their sources: each module uses
+only itself and those below it, as `src/tests/layers/renderer_layers.rs` lists them.

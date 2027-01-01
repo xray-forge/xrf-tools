@@ -31,15 +31,18 @@ fn list_problems_with(path: &str, source: &str) -> Vec<String> {
 
 #[test]
 fn keeps_the_renderers_modules_in_their_order() {
-  let root: &Path = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../xrf-renderer/src"));
-  let problems: Vec<String> = ModuleLayers::RENDERER.list_problems(&SourceFile::list_crate(root));
+  let crates: &Path = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
 
-  assert!(
-    problems.is_empty(),
-    "Modules of crates/xrf-renderer/src/ leave their order, which is in {}/src/tests/layers/renderer_layers.rs:\n{}",
-    env!("CARGO_MANIFEST_DIR"),
-    problems.join("\n")
-  );
+  for (name, layers) in ModuleLayers::RENDERER {
+    let problems: Vec<String> = layers.list_problems(&SourceFile::list_crate(&crates.join(name).join("src")));
+
+    assert!(
+      problems.is_empty(),
+      "Modules of crates/{name}/src/ leave their order, which is in {}/src/tests/layers/renderer_layers.rs:\n{}",
+      env!("CARGO_MANIFEST_DIR"),
+      problems.join("\n")
+    );
+  }
 }
 
 #[test]

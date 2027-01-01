@@ -2,15 +2,13 @@ use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_renderer_contract::RenderViewportId;
+use xrf_renderer_scene::{FrameCapture, ReadbackPool, ViewId};
 
 use super::RenderThread;
 use crate::capture::capture_job::CaptureJob;
 use crate::capture::record::record_shot::RecordShot;
 use crate::capture::sequence::sequence_job::SequenceJob;
 use crate::capture::sequence::sequence_shot::SequenceShot;
-use crate::frame::readback::frame_capture::FrameCapture;
-use crate::frame::readback::pool::readback_pool::ReadbackPool;
-use crate::frame::view_id::ViewId;
 use crate::thread::copies::capture_copy::CaptureCopy;
 use crate::thread::copies::capture_retry::CaptureRetry;
 use crate::thread::copies::record_copy::RecordCopy;

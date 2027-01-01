@@ -1,4 +1,5 @@
-use crate::frame::view_id::ViewId;
+use xrf_renderer_scene::ViewId;
+
 use crate::view::record::readied_frame::ReadiedFrame;
 use crate::viewport::pick::drawn_pick::DrawnPick;
 

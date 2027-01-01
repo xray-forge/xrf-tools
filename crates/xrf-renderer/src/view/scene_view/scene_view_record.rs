@@ -1,46 +1,16 @@
 use xrf_renderer_core::{
   FrameGraph, GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor, UniformBinding,
 };
+use xrf_renderer_features::{
+  BeforeWaterReaders, CombineInputs, DirectLightInputs, DirectLightRecorded, DrawableKindReadied, DrawableKindRef,
+  DrawableKindSource, DrawableKindTraced, LevelPasses, LevelSurface, LevelSurfaceInputs, LevelSurfaceTextures,
+  LightBuffers, LightDrawInputs, LightShadowAtlas, LightingHandles, LightsFeature, QuadOverdrawParameters,
+  QuadOverdrawPass, RainShadowTextures, RayGuideInputs, RayGuides, ReflectionInputs, ReflectionProbeCube,
+  ReflectionsRecorded, RtgiOutput, ShadowsRecorded, SkyParameters, SkyViews, StaticOcclusionUniform,
+  SunShadowMapParameters, TracedScene, ViewRecord, ViewTlasFeature, WaterInputs, WetTargets, WetUniform,
+};
+use xrf_renderer_scene::{LevelScene, ViewTargets};
 
-use crate::feature::effects::rain::shadow::rain_shadow_textures::RainShadowTextures;
-use crate::feature::image::resolve::before_water_readers::BeforeWaterReaders;
-use crate::feature::lighting::combine::combine_inputs::CombineInputs;
-use crate::feature::lighting::direct_light_recorded::DirectLightRecorded;
-use crate::feature::lighting::lights::draw::light_buffers::LightBuffers;
-use crate::feature::lighting::lights::draw::light_draw_inputs::LightDrawInputs;
-use crate::feature::lighting::lights::lights_feature::LightsFeature;
-use crate::feature::lighting::shadows::atlas::light_shadow_atlas::LightShadowAtlas;
-use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
-use crate::feature::lighting::sun::direct_light_inputs::DirectLightInputs;
-use crate::feature::scene::drawable::casters::drawable_kind_ref::DrawableKindRef;
-use crate::feature::scene::drawable::draw::drawable_kind_readied::DrawableKindReadied;
-use crate::feature::scene::drawable::draw::drawable_kind_source::DrawableKindSource;
-use crate::feature::scene::drawable::drawable_kind_traced::DrawableKindTraced;
-use crate::feature::scene::quad_overdraw::quad_overdraw_parameters::QuadOverdrawParameters;
-use crate::feature::scene::quad_overdraw::quad_overdraw_pass::QuadOverdrawPass;
-use crate::feature::scene::statics::cull::static_occlusion_uniform::StaticOcclusionUniform;
-use crate::feature::tracing::ray_guides::ray_guide_inputs::RayGuideInputs;
-use crate::feature::tracing::ray_guides::ray_guides::RayGuides;
-use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
-use crate::feature::tracing::reflections::reflection_inputs::ReflectionInputs;
-use crate::feature::tracing::reflections::reflections_recorded::ReflectionsRecorded;
-use crate::feature::tracing::rtgi::rtgi_output::RtgiOutput;
-use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
-use crate::feature::tracing::view_tlas::view_tlas_feature::ViewTlasFeature;
-use crate::feature::view::level_passes::LevelPasses;
-use crate::feature::view::record::lighting_handles::LightingHandles;
-use crate::feature::view::record::shadows_recorded::ShadowsRecorded;
-use crate::feature::view::record::view_record::ViewRecord;
-use crate::feature::weather::sky::sky_parameters::SkyParameters;
-use crate::feature::weather::sky::sky_views::SkyViews;
-use crate::feature::weather::water::water_inputs::WaterInputs;
-use crate::feature::weather::wet::puddles::level_surface::LevelSurface;
-use crate::feature::weather::wet::puddles::level_surface_inputs::LevelSurfaceInputs;
-use crate::feature::weather::wet::puddles::level_surface_textures::LevelSurfaceTextures;
-use crate::feature::weather::wet::wet_targets::WetTargets;
-use crate::feature::weather::wet::wet_uniform::WetUniform;
-use crate::frame::targets::view_targets::ViewTargets;
-use crate::scene::level::level_scene::LevelScene;
 use crate::view::record::lighting_recorded::LightingRecorded;
 use crate::view::record::readied_frame::ReadiedFrame;
 use crate::view::record::scene_recorded::SceneRecorded;

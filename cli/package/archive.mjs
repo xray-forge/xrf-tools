@@ -28,7 +28,7 @@ export const LICENSES_DIRECTORY = "licenses";
  */
 const SHADERS_DIRECTORY = path.join("gamedata", "shaders", "xrf");
 // Modules the renderer embeds, as its build script lists them.
-const SHADER_SOURCES = path.join(REPOSITORY_ROOT, "crates", "xrf-renderer", "shaders");
+const SHADER_SOURCES = path.join(REPOSITORY_ROOT, "crates", "xrf-renderer-features", "shaders");
 const SHADER_EXTENSION = ".wgsl";
 // First bytes of a Git LFS pointer, which a checkout without `git lfs pull` holds in place of each binary.
 const LFS_POINTER = Buffer.from("version https://git-lfs.github.com/spec/v1");

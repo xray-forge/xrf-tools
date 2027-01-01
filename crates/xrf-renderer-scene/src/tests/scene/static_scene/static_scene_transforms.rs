@@ -1,0 +1,374 @@
+//! Movable object transform and lighting updates in the static scene: position, rows, last frame's transform and
+//! hemisphere cube, without counting a content change.
+
+use xrf_math::glam::{Mat4, UVec4, Vec4};
+use xrf_renderer_contract::{StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform};
+use xrf_renderer_core::{FrameEncoder, ProxyHandle};
+
+use crate::fixtures::movable_scene::{MovableScene, at, create_movable_scene};
+use crate::fixtures::test_context::create_test_context;
+use crate::fixtures::test_readback::read_buffer;
+use crate::scene::static_scene::draw::slot::static_row::StaticRow;
+use crate::scene::static_scene::item::static_place::StaticPlace;
+use crate::scene::static_scene::static_scene::StaticScene;
+
+fn rows_of(transform: Mat4) -> [Vec4; 3] {
+  let rows: Mat4 = transform.transpose();
+
+  [rows.x_axis, rows.y_axis, rows.z_axis]
+}
+
+fn read_movable(device: &wgpu::Device, queue: &wgpu::Queue, scene: &mut StaticScene) -> (StaticPlace, [Vec4; 3]) {
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+
+  scene.prepare_draws(device, &mut encoder);
+  queue.submit([encoder.finish().0]);
+
+  let size: u64 = size_of::<StaticPlace>() as u64;
+  let offset: u64 = u64::from(scene.list_movable().next().unwrap().1.place.get_offset()) * size;
+  let place: StaticPlace = read_buffer(
+    device,
+    queue,
+    scene.geometry.places.get_buffer().slice(offset..offset + size),
+  )[0];
+  let bones: u64 = u64::from(place.skin.x) * 16;
+  let rows: [Vec4; 3] = read_buffer(
+    device,
+    queue,
+    scene.geometry.bones.get_buffer().slice(bones..bones + 48),
+  )[0];
+
+  (place, rows)
+}
+
+#[test]
+fn updates_a_movable_object_s_transform_without_counting_a_change_and_lets_a_static_one_be() {
+  let Some(context) = create_test_context("to hold a scene") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let MovableScene {
+    mut scene,
+    static_object,
+    movable,
+  } = create_movable_scene(device, queue, &mut encoder);
+  let contents: usize = scene.get_contents();
+
+  scene.update_transforms(&[
+    StaticObjectTransform {
+      handle: movable,
+      transform: at(25.0),
+      is_teleport: false,
+    },
+    StaticObjectTransform {
+      handle: static_object,
+      transform: at(15.0),
+      is_teleport: false,
+    },
+  ]);
+
+  assert_eq!(
+    scene.get_contents(),
+    contents,
+    "a transform update changes nothing a cache holds"
+  );
+  assert!(!scene.is_changed_since(contents, |_| true));
+  assert_eq!(scene.get_transform_updates(), 1);
+  assert_eq!(scene.get_object_sphere(2), Some(Vec4::new(25.0, 0.0, 0.0, 1.0)));
+  assert_eq!(
+    scene.get_object_sphere(1),
+    Some(Vec4::new(10.0, 0.0, 0.0, 1.0)),
+    "a static object's transform is never updated"
+  );
+  assert_eq!(scene.get_pools().movable_objects, 1);
+
+  let handles: Vec<ProxyHandle<StaticRow>> = scene
+    .list_movable()
+    .flat_map(|(_, object)| object.rows.clone())
+    .collect();
+  let rows: Vec<StaticRow> = handles
+    .into_iter()
+    .map(|row| *scene.geometry.get_row_mut(row).unwrap())
+    .collect();
+
+  assert!(
+    rows
+      .iter()
+      .all(|row| row.sphere == Vec4::new(25.0, 0.0, 0.0, 1.0) && row.band & StaticRow::MOVABLE != 0),
+    "{rows:?}"
+  );
+
+  queue.submit([encoder.finish().0]);
+}
+
+fn near(x: f32) -> impl Fn(Vec4) -> bool {
+  move |sphere: Vec4| (sphere.x - x).abs() < 1.5
+}
+
+// A moved object changes both where it was and where it is, and nothing else.
+#[test]
+fn logs_a_moved_object_where_it_left_and_where_it_went_and_nowhere_else() {
+  let Some(context) = create_test_context("to hold a scene") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let MovableScene { mut scene, movable, .. } = create_movable_scene(device, queue, &mut encoder);
+  let since: usize = scene.get_movable_contents();
+
+  assert!(
+    !scene.is_movable_changed_since(since, |_| true),
+    "a still frame logs nothing"
+  );
+
+  scene.update_transforms(&[StaticObjectTransform {
+    handle: movable,
+    transform: at(25.0),
+    is_teleport: false,
+  }]);
+
+  assert!(scene.is_movable_changed_since(since, near(20.0)), "where it left");
+  assert!(scene.is_movable_changed_since(since, near(25.0)), "where it went");
+  assert!(!scene.is_movable_changed_since(since, near(60.0)), "nowhere else");
+
+  queue.submit([encoder.finish().0]);
+}
+
+#[test]
+fn logs_a_teleported_object_where_it_left_and_where_it_landed() {
+  let Some(context) = create_test_context("to hold a scene") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let MovableScene { mut scene, movable, .. } = create_movable_scene(device, queue, &mut encoder);
+  let since: usize = scene.get_movable_contents();
+
+  scene.update_transforms(&[StaticObjectTransform {
+    handle: movable,
+    transform: at(90.0),
+    is_teleport: true,
+  }]);
+
+  assert!(scene.is_movable_changed_since(since, near(20.0)));
+  assert!(scene.is_movable_changed_since(since, near(90.0)));
+  assert!(!scene.is_movable_changed_since(since, near(55.0)));
+
+  queue.submit([encoder.finish().0]);
+}
+
+#[test]
+fn logs_a_movable_object_s_pose_and_not_a_static_one_s() {
+  let Some(context) = create_test_context("to hold a scene") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let MovableScene {
+    mut scene,
+    static_object,
+    movable,
+  } = create_movable_scene(device, queue, &mut encoder);
+  let since: usize = scene.get_movable_contents();
+
+  scene.write_pose(static_object, &[], &[]);
+
+  assert_eq!(
+    scene.get_movable_contents(),
+    since,
+    "a static object's pose is no movable change"
+  );
+
+  scene.write_pose(movable, &[], &[]);
+
+  assert!(
+    scene.is_movable_changed_since(since, near(20.0)),
+    "its pose changes its shadow"
+  );
+
+  queue.submit([encoder.finish().0]);
+}
+
+#[test]
+fn logs_a_movable_object_added_and_removed_and_not_a_static_one() {
+  let Some(context) = create_test_context("to hold a scene") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let MovableScene {
+    mut scene,
+    static_object,
+    movable,
+  } = create_movable_scene(device, queue, &mut encoder);
+
+  assert!(
+    scene.is_movable_changed_since(0, near(20.0)),
+    "the movable object's add"
+  );
+  assert!(
+    !scene.is_movable_changed_since(0, near(10.0)),
+    "the static object's add is not"
+  );
+
+  let since: usize = scene.get_movable_contents();
+
+  scene.remove_object(static_object);
+
+  assert_eq!(
+    scene.get_movable_contents(),
+    since,
+    "a static object's remove is no movable change"
+  );
+
+  scene.remove_object(movable);
+
+  assert!(
+    scene.is_movable_changed_since(since, near(20.0)),
+    "the movable object's remove"
+  );
+  assert_eq!(scene.get_movable_count(), 0);
+  assert_eq!(scene.list_movable().count(), 0);
+
+  queue.submit([encoder.finish().0]);
+}
+
+#[test]
+fn keeps_a_movable_object_s_last_frame_transform_for_its_motion() {
+  let Some(context) = create_test_context("to hold a scene") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let MovableScene { mut scene, movable, .. } = create_movable_scene(device, queue, &mut encoder);
+
+  queue.submit([encoder.finish().0]);
+
+  // A new object's last frame transform is its current one.
+  let (place, previous): (StaticPlace, [Vec4; 3]) = read_movable(device, queue, &mut scene);
+
+  assert_eq!(place.skin.w, StaticPlace::MOVABLE, "rigid, and movable");
+  assert_eq!(place.skin & UVec4::new(0, u32::MAX, u32::MAX, 0), UVec4::ZERO);
+  assert_eq!(previous, rows_of(at(20.0)));
+
+  // Carried, it moves from where it was drawn the frame before.
+  scene.update_transforms(&[StaticObjectTransform {
+    handle: movable,
+    transform: at(21.0),
+    is_teleport: false,
+  }]);
+
+  let (place, previous): (StaticPlace, [Vec4; 3]) = read_movable(device, queue, &mut scene);
+
+  assert_eq!(place.transform, at(21.0));
+  assert_eq!(
+    previous,
+    rows_of(at(20.0)),
+    "its motion runs from the last frame's place"
+  );
+
+  // A frame without a transform update settles it, so it draws no motion.
+  let (_, previous): (StaticPlace, [Vec4; 3]) = read_movable(device, queue, &mut scene);
+
+  assert_eq!(previous, rows_of(at(21.0)));
+
+  // Teleported, it draws no motion from its old place.
+  scene.update_transforms(&[StaticObjectTransform {
+    handle: movable,
+    transform: at(90.0),
+    is_teleport: true,
+  }]);
+
+  let (place, previous): (StaticPlace, [Vec4; 3]) = read_movable(device, queue, &mut scene);
+
+  assert_eq!(place.transform, at(90.0));
+  assert_eq!(previous, rows_of(at(90.0)), "a teleported object streaks nothing");
+}
+
+#[test]
+fn updates_a_movable_object_s_lighting_which_a_later_transform_update_keeps() {
+  let Some(context) = create_test_context("to hold a scene") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let MovableScene {
+    mut scene,
+    static_object,
+    movable,
+  } = create_movable_scene(device, queue, &mut encoder);
+
+  queue.submit([encoder.finish().0]);
+
+  let (contents, movable_contents): (usize, usize) = (scene.get_contents(), scene.get_movable_contents());
+  // Every face full, a byte each, and the sky share's own bits.
+  let lit: UVec4 = UVec4::new(u32::MAX, 0xFFFF, 0.25_f32.to_bits(), 1);
+
+  scene.update_lighting(&[
+    StaticObjectLighting {
+      handle: movable,
+      lighting: Some(StaticObjectHemisphere {
+        cube: [1.0; 6],
+        sky: 0.25,
+      }),
+    },
+    StaticObjectLighting {
+      handle: static_object,
+      lighting: Some(StaticObjectHemisphere {
+        cube: [1.0; 6],
+        sky: 0.25,
+      }),
+    },
+  ]);
+
+  assert_eq!(scene.get_contents(), contents, "lighting changes nothing a cache holds");
+  assert_eq!(
+    scene.get_movable_contents(),
+    movable_contents,
+    "lighting moves no shadow"
+  );
+  assert_eq!(scene.get_transform_updates(), 0);
+
+  let (place, _): (StaticPlace, [Vec4; 3]) = read_movable(device, queue, &mut scene);
+
+  assert_eq!(place.cube, lit);
+  assert_eq!(place.transform, at(20.0), "it stands where it stood");
+
+  scene.update_transforms(&[StaticObjectTransform {
+    handle: movable,
+    transform: at(22.0),
+    is_teleport: false,
+  }]);
+
+  let (place, _): (StaticPlace, [Vec4; 3]) = read_movable(device, queue, &mut scene);
+
+  assert_eq!(place.transform, at(22.0));
+  assert_eq!(place.cube, lit, "a transform update keeps the lighting written last");
+}
+
+#[test]
+fn skips_a_lighting_update_of_an_object_gone() {
+  let Some(context) = create_test_context("to hold a scene") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let MovableScene { mut scene, movable, .. } = create_movable_scene(device, queue, &mut encoder);
+
+  scene.remove_object(movable);
+
+  let (contents, movable_contents): (usize, usize) = (scene.get_contents(), scene.get_movable_contents());
+
+  scene.update_lighting(&[StaticObjectLighting {
+    handle: movable,
+    lighting: None,
+  }]);
+
+  assert_eq!(
+    (scene.get_contents(), scene.get_movable_contents()),
+    (contents, movable_contents)
+  );
+
+  queue.submit([encoder.finish().0]);
+}

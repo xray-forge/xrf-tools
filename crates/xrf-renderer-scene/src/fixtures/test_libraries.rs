@@ -1,0 +1,22 @@
+use std::path::PathBuf;
+
+use xrf_renderer_contract::LibraryLocator;
+
+/// Application without native libraries, for a queue that never starts a GPU.
+pub struct NoLibraries;
+
+impl LibraryLocator for NoLibraries {
+  fn locate_library(&self, _: &str) -> Option<PathBuf> {
+    None
+  }
+}
+
+/// Returns the DXC library `cargo make fetch-sdks` placed in the checkout, with which a test's D3D12 compiles shaders,
+/// if it is there.
+pub fn checkout_dxc() -> Option<PathBuf> {
+  Some(PathBuf::from(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../.sdks/dxc/dxcompiler.dll"
+  )))
+  .filter(|file| file.is_file())
+}

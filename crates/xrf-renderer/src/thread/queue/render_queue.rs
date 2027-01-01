@@ -8,10 +8,10 @@ use xrf_collections::BTreeMap;
 use xrf_renderer_contract::{
   LibraryLocator, RenderDeviceReport, RenderDeviceSink, RenderLibraries, RenderSettings, RenderWorld,
 };
+use xrf_renderer_features::ShaderLibrary;
+use xrf_renderer_scene::describe_libraries;
 use xrf_streaming::LoadWorkers;
 
-use crate::context::library_versions::describe_libraries;
-use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_device_state::RenderDeviceState;
 use crate::thread::queue::render_hosts::RenderHosts;

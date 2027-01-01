@@ -1,7 +1,7 @@
 use xrf_renderer_contract::{RenderRect, RenderSceneId, RenderViewOptions};
+use xrf_renderer_features::LightAsks;
+use xrf_renderer_scene::ViewId;
 
-use crate::feature::lighting::lights::asks::light_asks::LightAsks;
-use crate::frame::view_id::ViewId;
 use crate::thread::views::readied_view::ReadiedView;
 
 /// View prepared this frame that waits for its scene to settle the requests of all views.

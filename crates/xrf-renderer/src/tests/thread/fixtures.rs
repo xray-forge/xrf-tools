@@ -17,14 +17,14 @@ use xrf_renderer_contract::{
   RenderWorld,
 };
 use xrf_renderer_core::ProxyAllocator;
+use xrf_renderer_scene::GpuContext;
+use xrf_renderer_scene::fixtures::sector_fixture::create_sector;
+use xrf_renderer_scene::fixtures::test_libraries::checkout_dxc;
+use xrf_renderer_scene::fixtures::test_source::EmptySource;
+use xrf_renderer_scene::fixtures::test_workers::create_workers;
 use xrf_streaming::LoadWorkers;
 
-use crate::context::gpu_context::GpuContext;
-use crate::tests::scene::static_scene::sector_fixture::create_sector;
-use crate::tests::support::test_libraries::checkout_dxc;
-use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_window::{NullEventSink, OffscreenWindow};
-use crate::tests::support::test_workers::create_workers;
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_queue::RenderQueue;
 

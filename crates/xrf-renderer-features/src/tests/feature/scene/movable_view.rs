@@ -1,0 +1,241 @@
+//! Movable objects of a view in the sun cascades: a cascade's cut is culled only when its inputs changed, else its kept
+//! lists are drawn.
+
+use xrf_math::glam;
+use xrf_math::glam::Vec3;
+use xrf_renderer_contract::{CameraView, RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings, StaticObjectTransform};
+use xrf_renderer_core::FrameEncoder;
+use xrf_renderer_scene::fixtures::movable_scene::{MovableScene, at, create_movable_scene};
+use xrf_renderer_scene::fixtures::test_context::create_test_context;
+use xrf_renderer_scene::{GpuContext, StaticScene};
+
+use crate::feature::scene::drawable::movable::movable_view::MovableView;
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
+use crate::feature::scene::statics::cull::static_cull_uniform::StaticCullUniform;
+use crate::feature::view::view_feature::ViewFeature;
+
+fn view(is_toward: bool) -> CameraView {
+  let eye: Vec3 = Vec3::new(20.0, 0.0, 30.0);
+  let look: Vec3 = if is_toward { Vec3::NEG_Z } else { Vec3::Z };
+
+  CameraView::new(
+    eye,
+    glam::camera::rh::view::look_at_mat4(eye, eye + look, Vec3::Y),
+    60.0,
+    1.0,
+    0.1,
+    500.0,
+  )
+}
+
+fn third(view: CameraView) -> [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] {
+  [None, None, Some(view), None]
+}
+
+const UNDRAWN: [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] = [None; RENDER_MAX_SHADOW_CASCADES];
+
+fn params(scene: &StaticScene, origin: Vec3) -> StaticCullUniform {
+  StaticCullUniform {
+    row_count: scene.geometry.get_row_count(),
+    batch_count: 12,
+    lod_origin: origin.extend(1.0),
+    ..StaticCullUniform::default()
+  }
+}
+
+struct Frames {
+  context: GpuContext,
+  scene: MovableScene,
+  movable: MovableView,
+  culls: ShadowCulls,
+}
+
+impl Frames {
+  fn new(context: GpuContext) -> Self {
+    let device: &wgpu::Device = &context.device;
+    let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+    let scene: MovableScene = create_movable_scene(device, &context.queue, &mut encoder);
+    let movable: MovableView = MovableView::default();
+    let culls: ShadowCulls = ShadowCulls::new(device);
+
+    context.queue.submit([encoder.finish().0]);
+
+    Self {
+      context,
+      scene,
+      movable,
+      culls,
+    }
+  }
+
+  fn commit(
+    &mut self,
+    settings: &RenderShadowSettings,
+    params: &StaticCullUniform,
+    drawn: &[Option<CameraView>; RENDER_MAX_SHADOW_CASCADES],
+  ) -> [bool; RENDER_MAX_SHADOW_CASCADES] {
+    let device: &wgpu::Device = &self.context.device;
+    let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+    let statics: &StaticScene = &self.scene.scene;
+
+    self.movable.prepare(statics, Some(settings));
+    self.culls.begin(statics.cull.get_list_bytes());
+    self.movable.add_slots(&mut self.culls, settings);
+    self.culls.reserve(device);
+    self
+      .movable
+      .commit(&mut encoder, &mut self.culls, (statics, params), drawn);
+    self.context.queue.submit([encoder.finish().0]);
+
+    std::array::from_fn(|cascade| self.movable.is_culled(cascade))
+  }
+
+  fn commit_third(&mut self, view: CameraView) -> [bool; RENDER_MAX_SHADOW_CASCADES] {
+    let params: StaticCullUniform = params(&self.scene.scene, view.position);
+
+    self.commit(&RenderShadowSettings::default(), &params, &third(view))
+  }
+
+  fn move_to(&mut self, x: f32) {
+    self.scene.scene.update_transforms(&[StaticObjectTransform {
+      handle: self.scene.movable,
+      transform: at(x),
+      is_teleport: false,
+    }]);
+  }
+}
+
+#[test]
+fn culls_a_cut_once_then_draws_its_kept_lists_while_nothing_it_reads_changed() {
+  let Some(context) = create_test_context("to cull movable objects") else {
+    return;
+  };
+  let mut frames: Frames = Frames::new(context);
+
+  assert_eq!(
+    frames.commit_third(view(true)),
+    [false, false, true, false],
+    "only the cascade drawn"
+  );
+  assert_eq!(
+    frames.commit_third(view(true)),
+    [false; 4],
+    "a still frame runs no cull"
+  );
+}
+
+#[test]
+fn culls_again_once_a_movable_change_reaches_the_cascade_and_not_before() {
+  let Some(context) = create_test_context("to cull movable objects") else {
+    return;
+  };
+  let mut frames: Frames = Frames::new(context);
+
+  frames.commit_third(view(false));
+  frames.move_to(25.0);
+
+  assert_eq!(
+    frames.commit_third(view(false)),
+    [false; 4],
+    "it moved where the cascade does not reach"
+  );
+
+  frames.commit_third(view(true));
+  frames.move_to(21.0);
+
+  assert!(frames.commit_third(view(true))[2], "it moved within the cascade");
+}
+
+#[test]
+fn culls_again_once_the_fit_the_detail_or_the_scene_changed() {
+  let Some(context) = create_test_context("to cull movable objects") else {
+    return;
+  };
+  let mut frames: Frames = Frames::new(context);
+  let settings: RenderShadowSettings = RenderShadowSettings::default();
+  let toward: CameraView = view(true);
+  let eye: Vec3 = toward.position;
+
+  frames.commit_third(toward);
+
+  let moved: CameraView = CameraView {
+    view: glam::camera::rh::view::look_at_mat4(eye + Vec3::X, eye + Vec3::X + Vec3::NEG_Z, Vec3::Y),
+    ..toward
+  };
+
+  assert!(frames.commit_third(moved)[2], "the fit moved");
+  assert!(
+    frames.commit(&settings, &params(&frames.scene.scene, eye + Vec3::Y), &third(moved))[2],
+    "the eye the detail is measured from moved"
+  );
+
+  let detail: StaticCullUniform = StaticCullUniform {
+    discard_below: 0.5,
+    ..params(&frames.scene.scene, eye + Vec3::Y)
+  };
+
+  assert!(
+    frames.commit(&settings, &detail, &third(moved))[2],
+    "the discard changed"
+  );
+
+  let static_object = frames.scene.static_object;
+
+  frames.scene.scene.remove_object(static_object);
+
+  assert!(
+    frames.commit(&settings, &detail, &third(moved))[2],
+    "the scene's rows moved"
+  );
+}
+
+// The visible list grew and shrank back while no cascade was drawn, so the lists were laid out twice since and are
+// empty.
+#[test]
+fn culls_again_once_its_lists_were_laid_out_anew_while_the_cascade_was_not_drawn() {
+  let Some(context) = create_test_context("to cull movable objects") else {
+    return;
+  };
+  let mut frames: Frames = Frames::new(context);
+  let settings: RenderShadowSettings = RenderShadowSettings::default();
+  let params: StaticCullUniform = params(&frames.scene.scene, view(true).position);
+
+  frames.commit_third(view(true));
+
+  assert_eq!(frames.commit(&settings, &params, &UNDRAWN), [false; 4]);
+  assert!(!frames.commit_third(view(true))[2], "its lists stood");
+
+  frames.culls.begin(frames.scene.scene.cull.get_list_bytes() * 1024);
+  frames.culls.claim_slot();
+  frames.culls.reserve(&frames.context.device);
+  frames.commit(&settings, &params, &UNDRAWN);
+
+  assert!(frames.commit_third(view(true))[2], "its lists were laid out anew");
+}
+
+#[test]
+fn culls_again_after_an_abandoned_frame_or_a_cut_let_go() {
+  let Some(context) = create_test_context("to cull movable objects") else {
+    return;
+  };
+  let mut frames: Frames = Frames::new(context);
+
+  frames.commit_third(view(true));
+  frames.movable.abandon_frame();
+
+  assert!(
+    frames.commit_third(view(true))[2],
+    "the frame that culled was never submitted"
+  );
+  assert!(!frames.commit_third(view(true))[2]);
+
+  // Two cascades requested: cascade 2's cut releases its lists and culls into new ones when requested again.
+  let two: RenderShadowSettings = RenderShadowSettings {
+    cascades: vec![20.0, 40.0],
+    ..RenderShadowSettings::default()
+  };
+  let params: StaticCullUniform = params(&frames.scene.scene, view(true).position);
+
+  assert_eq!(frames.commit(&two, &params, &third(view(true))), [false; 4]);
+  assert!(frames.commit_third(view(true))[2], "its lists let go");
+}

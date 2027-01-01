@@ -5,9 +5,9 @@ use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_renderer_contract::{RenderCapture, RenderCaptureCopy, RenderFrameReport, RenderScreenshot};
+use xrf_renderer_scene::fixtures::test_context::create_test_context;
 
 use crate::capture::record::record_event::RecordEvent;
-use crate::tests::support::test_context::create_test_context;
 use crate::tests::thread::fixtures::{SIZE, START, VIEWPORT, WAIT, capture, lay_out, open_viewport, wait_for_helper};
 use crate::thread::queue::render_command::RenderCommand;
 use crate::thread::queue::render_queue::RenderQueue;

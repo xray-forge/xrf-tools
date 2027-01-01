@@ -1,0 +1,130 @@
+use std::path::PathBuf;
+
+use resvg::{tiny_skia, usvg};
+use serde_json::{Value, json};
+use xrf_image::{PngFile, Rgba, RgbaImage};
+use xrf_renderer_contract::RENDER_HELPER_ICONS;
+use xrf_testing::SnapshotFile;
+
+use crate::scene::level::page::helpers::gpu::helper_icon_atlas::HelperIconAtlas;
+
+fn get_sources() -> PathBuf {
+  PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("helper-icons")
+}
+
+fn format_manifest() -> String {
+  let icons: Vec<Value> = RENDER_HELPER_ICONS
+    .iter()
+    .map(|entry| {
+      json!({
+        "icon": entry.icon.get_name(),
+        "material": entry.material,
+        "picture": entry.icon.get_picture_file(),
+      })
+    })
+    .collect();
+  let manifest: Value = json!({
+    "source": "@mui/icons-material (Material Icons, Apache License 2.0), as the application's UI draws them",
+    "icons": icons,
+  });
+
+  format!(
+    "{}\n",
+    serde_json::to_string_pretty(&manifest).expect("a manifest serialises")
+  )
+}
+
+/// A stale snapshot fails until it is rewritten; the pictures and atlas are then made again with
+/// `cargo make generate-helper-icons` and committed with it.
+#[test]
+fn the_manifest_names_every_icon_in_the_atlas_order() {
+  SnapshotFile::new(get_sources().join("manifest.json"), format_manifest()).keep();
+}
+
+#[test]
+fn the_embedded_atlas_holds_a_cell_for_every_icon() {
+  let atlas: RgbaImage = PngFile::decode(HelperIconAtlas::PICTURE).expect("the atlas decodes");
+
+  assert_eq!(atlas.dimensions(), HelperIconAtlas::get_size(RENDER_HELPER_ICONS.len()));
+  // Each cell draws its picture in white within its margin.
+  for icon in RENDER_HELPER_ICONS.iter().map(|entry| entry.icon) {
+    let (column, row) = (
+      icon.get_index() % HelperIconAtlas::COLUMNS,
+      icon.get_index() / HelperIconAtlas::COLUMNS,
+    );
+    let drawn: usize = (0..HelperIconAtlas::CELL * HelperIconAtlas::CELL)
+      .map(|texel| {
+        atlas.get_pixel(
+          column * HelperIconAtlas::CELL + texel % HelperIconAtlas::CELL,
+          row * HelperIconAtlas::CELL + texel / HelperIconAtlas::CELL,
+        )
+      })
+      .filter(|pixel| pixel.0 == [255, 255, 255, 255])
+      .count();
+
+    assert!(drawn > 100, "{icon:?} draws {drawn} white texels");
+  }
+}
+
+/// Run by `cargo make generate-helper-icons` after the pictures are exported.
+#[test]
+#[ignore = "rewrites the embedded atlas; run through `cargo make generate-helper-icons`"]
+fn generate_helper_icon_atlas() {
+  let (width, height) = HelperIconAtlas::get_size(RENDER_HELPER_ICONS.len());
+  let drawn: u32 = HelperIconAtlas::CELL - HelperIconAtlas::MARGIN * 2;
+  let mut atlas: RgbaImage = RgbaImage::new(width, height);
+
+  for icon in RENDER_HELPER_ICONS.iter().map(|entry| entry.icon) {
+    let path: PathBuf = get_sources().join(icon.get_picture_file());
+    let exported: String = xrf_fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let inner: &str = exported
+      .split_once('>')
+      .and_then(|(_, rest)| rest.rsplit_once("</svg>"))
+      .map_or("", |(inner, _)| inner);
+    // White over a black outline twice as wide as Material's own stroke, so it reads on any scene.
+    let svg: String = format!(
+      concat!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" color="#fff">"##,
+        r##"<g fill="#fff" stroke="#000" stroke-width="2" stroke-linejoin="round" paint-order="stroke">{}</g></svg>"##
+      ),
+      inner
+    );
+    let tree: usvg::Tree = usvg::Tree::from_str(&svg, &usvg::Options::default(), &usvg::Resolvers::default())
+      .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let mut pixmap: tiny_skia::Pixmap =
+      tiny_skia::Pixmap::new(HelperIconAtlas::CELL, HelperIconAtlas::CELL).expect("a cell has pixels");
+
+    resvg::render(
+      &tree,
+      tiny_skia::Transform::from_row(
+        drawn as f32 / 24.0,
+        0.0,
+        0.0,
+        drawn as f32 / 24.0,
+        HelperIconAtlas::MARGIN as f32,
+        HelperIconAtlas::MARGIN as f32,
+      ),
+      &mut pixmap.as_mut(),
+    );
+
+    let (left, top) = (
+      icon.get_index() % HelperIconAtlas::COLUMNS * HelperIconAtlas::CELL,
+      icon.get_index() / HelperIconAtlas::COLUMNS * HelperIconAtlas::CELL,
+    );
+
+    for (texel, pixel) in pixmap.pixels().iter().enumerate() {
+      let colour: tiny_skia::ColorU8 = pixel.demultiply();
+
+      atlas.put_pixel(
+        left + texel as u32 % HelperIconAtlas::CELL,
+        top + texel as u32 / HelperIconAtlas::CELL,
+        Rgba([colour.red(), colour.green(), colour.blue(), colour.alpha()]),
+      );
+    }
+  }
+
+  let out: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/helpers/icons.png");
+
+  xrf_fs::create_dir_all(out.parent().expect("the atlas stands in a directory")).expect("the directory is made");
+  atlas.save(&out).expect("the atlas is written");
+}

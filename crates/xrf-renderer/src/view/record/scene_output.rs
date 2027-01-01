@@ -1,8 +1,6 @@
 use xrf_renderer_core::{GraphTexture, UniformBinding};
-
-use crate::feature::image::present::present_uniform::PresentUniform;
-use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
-use crate::frame::targets::view_target_handles::ViewTargetHandles;
+use xrf_renderer_features::{LightingUniform, PresentUniform};
+use xrf_renderer_scene::ViewTargetHandles;
 
 /// Outputs of a view's frame for its window's composition: its targets, images and uniforms in the frame graph.
 #[derive(Clone, Copy)]

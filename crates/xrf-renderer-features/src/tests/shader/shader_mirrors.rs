@@ -1,0 +1,900 @@
+//! WGSL declarations that repeat Rust ones, checked against Rust: constants, flags and the sizes they set.
+
+use std::ops::Range;
+
+use xrf_material::StandardMaterial;
+use xrf_renderer_contract::{RENDER_MAX_CONTACT_SHADOW_LIGHTS, RenderDebugView, VertexLayout};
+use xrf_renderer_core::{ShaderAddressSpace, ShaderLayoutVerifier};
+use xrf_renderer_scene::{
+  AiMapField, DepthPyramid, ParticleSurfaceRecord, StaticBatch, StaticClass, StaticGeometry, StaticImpostor,
+  StaticPlace, StaticRow, StaticSlot, StaticSurface, StaticSurfaceBuilder, StaticSurfacePass, StaticTrace,
+  StaticTraceDensity, StaticTraceInstance, StaticTraceRecord, ViewTargets, material_slice,
+};
+
+use crate::feature::effects::display_blend::display_blend_pass::DisplayBlendPass;
+use crate::feature::effects::flares::draw::flare_pass::FlarePass;
+use crate::feature::effects::particles::particle_vertex::ParticleVertex;
+use crate::feature::effects::rain::draw::rain_pass::RainPass;
+use crate::feature::effects::rain::rain_uniform::RainUniform;
+use crate::feature::image::camera::camera_effects_uniform::CameraEffectsUniform;
+use crate::feature::image::exposure::exposure_feature::ExposureFeature;
+use crate::feature::image::exposure::exposure_pass::ExposurePass;
+use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
+use crate::feature::image::present::display::display_mode::DisplayMode;
+use crate::feature::image::present::present_uniform::PresentUniform;
+use crate::feature::image::resolve::fsr::fsr_pass::FsrPass;
+use crate::feature::lighting::lights::lights_pass::LightsPass;
+use crate::feature::lighting::lights::tiles::light_tile_list::LightTileList;
+use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
+use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
+use crate::feature::page::backdrop::backdrop_uniform::BackdropUniform;
+use crate::feature::scene::calibration::calibration_uniform::CalibrationUniform;
+use crate::feature::scene::grass::cards::grass_cards::GrassCards;
+use crate::feature::scene::grass::grass_pass::GrassPass;
+use crate::feature::scene::grass::slots::grass_slot_value::GrassSlotValue;
+use crate::feature::scene::pyramid::depth_pyramid_pass::DepthPyramidPass;
+use crate::feature::scene::statics::cull::static_cull_pass::StaticCullPass;
+use crate::feature::tracing::reflection_probe::reflection_probe_pass::ReflectionProbePass;
+use crate::feature::tracing::scene_trace::requests::trace_request::TraceRequest;
+use crate::feature::tracing::scene_trace::requests::water_rays::WaterRays;
+use crate::feature::tracing::view_tlas::sway::trace_sway_pass::TraceSwayPass;
+use crate::feature::weather::sky::irradiance::sky_irradiance_pass::SkyIrradiancePass;
+use crate::feature::weather::sky::prefilter::sky_prefilter_pass::SkyPrefilterPass;
+use crate::feature::weather::volumetric::froxels::froxel_pass::FroxelPass;
+use crate::feature::weather::water::refractive::refractive_water_scroll::RefractiveWaterScroll;
+use crate::feature::weather::water::water_uniform::WaterUniform;
+use crate::feature::weather::wet::puddles::puddle_sites_pass::PuddleSitesPass;
+use crate::feature::weather::wet::puddles::puddle_sites_uniform::PuddleSitesUniform;
+use crate::feature::weather::wet::slanted_rain::slanted_rain_pass::SlantedRainPass;
+use crate::feature::weather::wet::wet_uniform::WetUniform;
+use crate::pass::view::camera_uniform::CameraUniform;
+use crate::pass::view::light_view::LightView;
+use crate::pass::view::noise_turn::NoiseTurn;
+use crate::shader::shader_library::ShaderLibrary;
+use crate::tests::shader::fixtures::{
+  get_constant, get_float_constant, get_signed_constant, get_vector_constant, parse,
+};
+
+/// Invocations a side of the workgroup that lists a light tile.
+const LIGHT_TILE_LIST_SIDE: u32 = 5;
+
+/// Both falloffs are integrated over the ball of the reach, with `x` its share: `(1 - x²)` against
+/// `share · (1 - x⁴)² / x²`, each weighted by the shell's `x²`.
+#[test]
+fn the_inverse_square_lamps_give_the_engines_light_within_their_reach() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let share: f32 = get_float_constant(&library, "common/local_lights", "LIGHT_ENERGY_SHARE");
+  let steps: u32 = 4096;
+  let (mut engine, mut inverse_square): (f32, f32) = (0.0, 0.0);
+
+  for step in 0..steps {
+    let x: f32 = (step as f32 + 0.5) / steps as f32;
+
+    engine += (1.0 - x * x) * x * x;
+    inverse_square += share * (1.0 - x.powi(4)).powi(2);
+  }
+
+  assert!(
+    (inverse_square / engine - 1.0).abs() < 1e-3,
+    "{inverse_square} against {engine}"
+  );
+}
+
+#[test]
+fn the_cull_counts_batches_as_rust_does() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let deferred_count: u32 = get_constant(&library, "static/cull", "DEFERRED_BATCH_COUNT");
+  let water_end: u32 = get_constant(&library, "static/cull", "WATER_BATCH_END");
+  let swaying: Range<u32> = get_constant(&library, "static/cull", "SWAYING_BATCH_START")
+    ..get_constant(&library, "static/cull", "SWAYING_BATCH_END");
+
+  for batch in StaticBatch::list() {
+    let index: u32 = batch.get_index();
+
+    assert_eq!(index < deferred_count, batch.class.is_deferred(), "{batch:?}");
+    assert_eq!(
+      (deferred_count..water_end).contains(&index),
+      batch.class == StaticClass::Water,
+      "{batch:?}"
+    );
+    assert_eq!(swaying.contains(&index), batch.is_swaying, "{batch:?}");
+  }
+
+  assert_eq!(
+    get_constant(&library, "static/cull", "LAYOUT_COUNT"),
+    VertexLayout::COUNT as u32
+  );
+  assert_eq!(
+    get_constant(&library, "static/cull", "SURFACE_PASS_COUNT"),
+    StaticSurfacePass::COUNT as u32
+  );
+}
+
+#[test]
+fn the_refractive_water_reads_its_maps_as_rust_scrolls_them() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let module: &str = "static/water_refractive";
+
+  assert_eq!(
+    get_vector_constant(&library, module, "WAVE_TILES"),
+    RefractiveWaterScroll::WAVE_TILES
+  );
+  assert_eq!(
+    get_float_constant(&library, module, "GUST_SCALE"),
+    RefractiveWaterScroll::GUST_SCALE
+  );
+}
+
+// Every reader must repeat a whole number of times a wrap, or the wrap would move what it draws.
+#[test]
+fn the_water_and_rain_clocks_wrap_where_their_readers_repeat() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let whole = |turns: f64| (turns - turns.round()).abs() < 1e-3;
+  let wave_turns: f64 = WaterUniform::PERIOD / std::f64::consts::TAU;
+  let scroll_rate: f32 = get_float_constant(&library, "static/water", "SCROLL_RATE");
+
+  assert!(whole(wave_turns));
+  assert!(whole(wave_turns * f64::from(scroll_rate)), "{scroll_rate}");
+
+  let (wet, period): (&str, f64) = ("frame/wet_patch", RainUniform::CLOCK_PERIOD);
+  let steps: f32 = get_float_constant(&library, wet, "FLOW_SLIDE_STEPS");
+  let ripple: f32 = get_float_constant(&library, wet, "RIPPLE_PACE");
+
+  for pace in get_vector_constant(&library, wet, "SPLASH_PACE") {
+    assert!(whole(period * f64::from(pace)), "splash {pace}");
+  }
+
+  for pace in get_vector_constant(&library, wet, "FLOW_SLIDE_PACE") {
+    for step in 1..=steps as u32 {
+      assert!(
+        whole(period * f64::from(pace) * f64::from(step) / f64::from(steps)),
+        "flow {pace} at {step}"
+      );
+    }
+  }
+
+  for speed in get_vector_constant(&library, wet, "RIPPLE_LAYER_SPEEDS") {
+    assert!(whole(period * f64::from(ripple) * f64::from(speed)), "ripple {speed}");
+  }
+}
+
+// The second noise reading drifts at half the rate.
+#[test]
+fn the_puddles_gusts_repeat_where_both_readings_do() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let tiles: Vec<f32> = get_vector_constant(&library, "frame/wet_patch", "GUST_TILES");
+  let whole = |value: f64| (value - value.round()).abs() < 1e-9;
+
+  assert!(whole(WetUniform::GUST_REPEAT / f64::from(tiles[0])));
+  assert!(whole(WetUniform::GUST_REPEAT * 0.5 / f64::from(tiles[1])));
+}
+
+#[test]
+fn the_lamps_read_the_shadow_atlas_at_its_allocated_size() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_float_constant(&library, "common/local_lights", "ATLAS_TEXEL"),
+    1.0 / LevelLightShadows::ATLAS_SIZE as f32
+  );
+}
+
+#[test]
+fn the_exposure_histogram_is_sized_as_rust_sizes_it() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "frame/exposure_histogram", "BINS"),
+    ExposureHistogramUniform::BINS
+  );
+  assert_eq!(
+    get_float_constant(&library, "frame/exposure_histogram", "BRIGHT_SHARE"),
+    ExposureHistogramUniform::BRIGHT_SHARE
+  );
+  assert_eq!(
+    get_constant(&library, "frame/exposure_histogram", "ENGINE_SUM"),
+    ExposureHistogramUniform::BINS
+  );
+  assert_eq!(
+    get_constant(&library, "frame/exposure_histogram", "ENGINE_COUNT") + 1,
+    ExposureHistogramUniform::BINS + ExposureHistogramUniform::ENGINE_SLOTS
+  );
+  assert_eq!(
+    get_constant(&library, "frame/exposure_histogram", "HISTOGRAM_WORKGROUP"),
+    ExposurePass::HISTOGRAM_WORKGROUP
+  );
+  assert_eq!(
+    get_constant(&library, "frame/exposure_histogram", "SAMPLE_STRIDE"),
+    ExposurePass::HISTOGRAM_STRIDE
+  );
+}
+
+#[test]
+fn the_display_modes_are_numbered_as_rust_numbers_them() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  for (name, mode) in [
+    ("DISPLAY_AS_IS", DisplayMode::AsIs),
+    ("DISPLAY_TONEMAPPED", DisplayMode::Tonemapped),
+    ("DISPLAY_ENGINE_ENCODED", DisplayMode::EngineEncoded),
+    ("DISPLAY_AGX", DisplayMode::Agx),
+    ("DISPLAY_PBR_NEUTRAL", DisplayMode::PbrNeutral),
+  ] {
+    assert_eq!(
+      get_constant(&library, "common/display_transform", name),
+      mode.get_index(),
+      "{name}"
+    );
+  }
+}
+
+#[test]
+fn the_calibration_draws_its_spheres_as_rust_counts_them() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "frame/calibration", "SPHERES"),
+    CalibrationUniform::SPHERES
+  );
+}
+
+// `vs_ring` lays out two falls' copies per near drop.
+#[test]
+fn the_rain_rings_draw_every_near_drops_vertices() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "frame/rain", "RING_VERTICES"),
+    RainPass::RING_VERTICES
+  );
+}
+
+#[test]
+fn the_present_numbers_debug_views_as_rust_does() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "frame/present", "VIEW_HEIGHT_MAPS"),
+    RenderDebugView::HeightMaps.get_index()
+  );
+
+  for (name, view) in [
+    ("VIEW_LUMINANCE", RenderDebugView::Luminance),
+    ("VIEW_ALBEDO_RANGE", RenderDebugView::AlbedoRange),
+    ("VIEW_OVERDRAW", RenderDebugView::Overdraw),
+    ("VIEW_QUAD_OVERDRAW", RenderDebugView::QuadOverdraw),
+    ("VIEW_CASCADES", RenderDebugView::Cascades),
+    ("VIEW_LIGHTS_PER_CLUSTER", RenderDebugView::LightsPerCluster),
+    ("VIEW_SAMPLED_MIP", RenderDebugView::SampledMip),
+    ("VIEW_SPECULAR", RenderDebugView::Specular),
+    ("VIEW_GRASS_SUN", RenderDebugView::GrassSun),
+    ("VIEW_GRASS_HEMI", RenderDebugView::GrassHemi),
+    ("VIEW_GRASS_LIGHT", RenderDebugView::GrassLight),
+    ("VIEW_AI_HIGH_COVER", RenderDebugView::AiHighCover),
+    ("VIEW_AI_LOW_COVER", RenderDebugView::AiLowCover),
+    ("VIEW_AI_LINKS", RenderDebugView::AiLinks),
+    ("VIEW_GBUFFER_FLAGS", RenderDebugView::GBufferFlags),
+  ] {
+    assert_eq!(
+      get_constant(&library, "frame/present", name),
+      view.get_index(),
+      "{name}"
+    );
+  }
+
+  for (name, view) in [
+    ("LIGHT_VIEW_CASCADES", LightView::Cascades),
+    ("LIGHT_VIEW_LIGHTS_PER_CLUSTER", LightView::LightsPerCluster),
+    ("LIGHT_VIEW_OVERDRAW", LightView::Overdraw),
+  ] {
+    assert_eq!(get_constant(&library, "frame/sun", name), view as u32, "{name}");
+  }
+  assert_eq!(
+    get_constant(&library, "frame/present", "VIEW_FSR_FIRST"),
+    RenderDebugView::FsrMasks.get_index()
+  );
+  assert!(RenderDebugView::FsrFrameShare.get_index() > RenderDebugView::FsrMasks.get_index());
+}
+
+#[test]
+fn the_slot_light_numbers_its_values_as_rust_does() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  for (name, value) in [
+    ("SLOT_VALUE_SUN", GrassSlotValue::Sun),
+    ("SLOT_VALUE_HEMI", GrassSlotValue::Hemi),
+    ("SLOT_VALUE_LIGHT", GrassSlotValue::Light),
+  ] {
+    assert_eq!(get_constant(&library, "grass/slot_light", name), value as u32, "{name}");
+  }
+}
+
+#[test]
+fn the_ai_map_view_numbers_its_fields_as_rust_does() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  for (name, field) in [
+    ("FIELD_HIGH_COVER", AiMapField::HighCover),
+    ("FIELD_LOW_COVER", AiMapField::LowCover),
+    ("FIELD_LINKS", AiMapField::Links),
+  ] {
+    assert_eq!(
+      get_constant(&library, "ai_map/node_field", name),
+      field as u32,
+      "{name}"
+    );
+  }
+}
+
+#[test]
+fn the_camera_effects_reduce_over_the_tiles_rust_sizes() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let module: &str = "frame/camera_effects";
+
+  assert_eq!(
+    get_signed_constant(&library, module, "MOTION_BLOCK"),
+    CameraEffectsUniform::MOTION_BLOCK.cast_signed()
+  );
+  assert_eq!(
+    get_signed_constant(&library, module, "FOCUS_TILE_TEXELS") * 2,
+    CameraEffectsUniform::FOCUS_TILE.cast_signed()
+  );
+  assert_eq!(
+    get_float_constant(&library, module, "FOCUS_TILE_PIXELS"),
+    CameraEffectsUniform::FOCUS_TILE as f32
+  );
+}
+
+#[test]
+fn the_present_tells_the_blooms_apart_as_rust_does() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "frame/present", "BLOOM_ENGINE"),
+    PresentUniform::BLOOM_ENGINE
+  );
+  assert_eq!(
+    get_constant(&library, "frame/present", "BLOOM_MIP_CHAIN"),
+    PresentUniform::BLOOM_MIP_CHAIN
+  );
+}
+
+#[test]
+fn the_lights_bin_into_the_clusters_rust_sizes() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let get = |constant: &str| get_constant(&library, "common/light_clusters", constant);
+
+  assert_eq!(get("LIGHT_CLUSTERS"), LightsPass::LIGHT_CLUSTERS);
+  assert_eq!(
+    get("LIGHT_CLUSTERS_X") * get("LIGHT_CLUSTERS_Y") * get("LIGHT_CLUSTERS_Z"),
+    LightsPass::LIGHT_CLUSTERS
+  );
+  assert_eq!(get("LIGHT_CLUSTER_CAPACITY"), LightsPass::LIGHT_CLUSTER_CAPACITY);
+}
+
+#[test]
+fn the_light_tiles_are_counted_into_the_arguments_rust_lays_out() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let get = |constant: &str| get_constant(&library, "frame/light_tiles", constant);
+  let words = |bytes: usize| (bytes / size_of::<u32>()) as u32;
+
+  assert_eq!(get("LIGHT_TILE"), LightTileList::TILE);
+  assert_eq!(get("LIGHT_TILE_ROW"), LightTileList::ROW);
+  assert_eq!(
+    get("LIGHT_TILE_COUNT"),
+    words(std::mem::offset_of!(wgpu::util::DrawIndirectArgs, instance_count))
+  );
+  assert_eq!(
+    get("LIGHT_TILE_ROWS"),
+    words(LightTileList::DISPATCH_OFFSET as usize + std::mem::offset_of!(wgpu::util::DispatchIndirectArgs, y))
+  );
+  assert_eq!(
+    get("LIGHT_TILE_QUARTER_ROWS"),
+    words(LightTileList::QUARTER_DISPATCH_OFFSET as usize + std::mem::offset_of!(wgpu::util::DispatchIndirectArgs, y))
+  );
+
+  // The listing's workgroup covers a tile with its apron, and has an invocation and a bit for each slice.
+  let get_list = |constant: &str| get_constant(&library, "frame/light_tile_list", constant);
+  let apron: i32 = get_signed_constant(&library, "frame/light_tile_list", "LIGHT_TILE_APRON");
+  let slices: u32 = get_constant(&library, "common/light_clusters", "LIGHT_CLUSTERS_Z");
+
+  assert!(LIGHT_TILE_LIST_SIDE * get_list("LIGHT_TILE_BLOCK") >= LightTileList::TILE + apron.unsigned_abs());
+  assert!(slices <= u32::BITS.min(LIGHT_TILE_LIST_SIDE * LIGHT_TILE_LIST_SIDE));
+}
+
+#[test]
+fn the_lights_select_as_many_as_rust_makes_room_for() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let get = |constant: &str| get_constant(&library, "frame/light_selection", constant);
+
+  assert_eq!(get("MAX_CONTACT_LIGHTS"), RENDER_MAX_CONTACT_SHADOW_LIGHTS);
+  assert_eq!(
+    get("VISIBILITY_SLOTS"),
+    LightsPass::VISIBILITY_LAYERS * get("VISIBILITY_LAYER_SLOTS")
+  );
+}
+
+#[test]
+fn the_flares_draw_the_gradient_at_its_instance() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "frame/flare", "GRADIENT_INSTANCE"),
+    FlarePass::GRADIENT_INSTANCE
+  );
+}
+
+#[test]
+fn the_particles_read_a_surface_s_and_a_corner_s_flags_as_rust_writes_them() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "frame/particles", "SURFACE_IS_CLAMPED"),
+    ParticleSurfaceRecord::IS_CLAMPED
+  );
+  assert_eq!(
+    get_constant(&library, "frame/particles", "CORNER_IS_FIRST_PERSON"),
+    ParticleVertex::IS_FIRST_PERSON
+  );
+}
+
+#[test]
+fn the_exposure_and_the_puddles_fill_the_arrays_rust_sizes() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "frame/exposure", "CELLS"),
+    ExposureFeature::CELLS
+  );
+  assert_eq!(
+    get_constant(&library, "frame/puddle_sites", "FIRE_PAIRS") as usize,
+    PuddleSitesUniform::FIRE_PAIRS
+  );
+}
+
+#[test]
+fn the_haze_and_the_bloom_read_their_targets_at_their_sizes() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let size = |(width, height): (u32, u32)| vec![width as f32, height as f32];
+
+  assert_eq!(
+    get_vector_constant(&library, "frame/sky_haze", "HAZE_SIZE"),
+    size(ViewTargets::HAZE_SIZE)
+  );
+  assert_eq!(
+    get_vector_constant(&library, "frame/bloom", "BLOOM_SIZE"),
+    size(ViewTargets::BLOOM_SIZE)
+  );
+}
+
+#[test]
+fn a_ray_meets_each_kind_of_instance_by_the_mask_rust_gives_it() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let mask = |name: &str| get_constant(&library, "common/scene_trace", name);
+  let solid: u32 = u32::from(StaticTrace::SOLID_MASK);
+  let foliage: u32 = u32::from(StaticTrace::FOLIAGE_MASK);
+  let shadows: u32 = u32::from(GrassCards::SHADOW_MASK);
+  let reflections: u32 = u32::from(GrassCards::REFLECTION_MASK);
+
+  assert_eq!(mask("SCENE_MASK_SOLID"), solid);
+  assert_eq!(mask("SCENE_MASK_FOLIAGE"), foliage);
+  assert_eq!(mask("SCENE_MASK_SCENE"), solid | foliage);
+  assert_eq!(mask("SCENE_MASK_CARD_SHADOWS"), shadows);
+  assert_eq!(mask("SCENE_MASK_CARD_REFLECTIONS"), reflections);
+  assert_eq!(
+    (solid | foliage | shadows | reflections).count_ones(),
+    4,
+    "each a bit of its own"
+  );
+}
+
+#[test]
+fn the_sun_reads_the_foliage_layers_where_rust_draws_them() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "common/sun_shadow", "FOLIAGE_LAYERS"),
+    SunShadowMaps::FOLIAGE_FROM
+  );
+}
+
+#[test]
+fn the_traced_passes_turn_their_noise_as_rust_does() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_vector_constant(&library, "common/noise", "R2_STEPS"),
+    NoiseTurn::R2_STEPS
+  );
+}
+
+#[test]
+fn the_static_draws_read_a_surface_s_flags_as_rust_sets_them() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  for (name, flag) in [
+    ("SURFACE_HAS_BASE", StaticSurface::HAS_BASE),
+    ("SURFACE_HAS_DETAIL", StaticSurface::HAS_DETAIL),
+    ("SURFACE_HAS_BUMP", StaticSurface::HAS_BUMP),
+    ("SURFACE_HAS_DETAIL_BUMP", StaticSurface::HAS_DETAIL_BUMP),
+    ("SURFACE_HAS_HEMI", StaticSurface::HAS_HEMI),
+    ("SURFACE_IS_CUT_OUT", StaticSurface::IS_CUT_OUT),
+    ("SURFACE_IS_SOFT_WATER", StaticSurface::IS_SOFT_WATER),
+    ("SURFACE_IS_LAYERED_WATER", StaticSurface::IS_LAYERED_WATER),
+    ("SURFACE_IS_REFLECTING", StaticSurface::IS_REFLECTING),
+    ("SURFACE_IS_SPECULAR", StaticSurface::IS_SPECULAR),
+    ("SURFACE_IS_TRANSPARENT", StaticSurface::IS_TRANSPARENT),
+    ("SURFACE_IS_FOAMED", StaticSurface::IS_FOAMED),
+    ("SURFACE_HAS_WATER_NORMAL", StaticSurface::HAS_WATER_NORMAL),
+    ("SURFACE_HAS_FOAM", StaticSurface::HAS_FOAM),
+    ("SURFACE_HAS_DISTORTION", StaticSurface::HAS_DISTORTION),
+    ("SURFACE_IS_ADDED", StaticSurface::IS_ADDED),
+    ("SURFACE_IS_WEIGHTED", StaticSurface::IS_WEIGHTED),
+    ("SURFACE_IS_MULTIPLIED", StaticSurface::IS_MULTIPLIED),
+    ("SURFACE_IS_DOUBLED", StaticSurface::IS_DOUBLED),
+    ("SURFACE_IS_MODEL", StaticSurface::IS_MODEL),
+    ("SURFACE_IS_ENVIRONMENT_MAPPED", StaticSurface::IS_ENVIRONMENT_MAPPED),
+    ("SURFACE_NO_WIND", StaticSurface::IS_STILL),
+    ("SURFACE_IS_TERRAIN", StaticSurface::IS_TERRAIN),
+    ("SURFACE_IS_FADED_ALPHA", StaticSurface::IS_FADED_ALPHA),
+    ("SURFACE_IS_SHADOWLESS", StaticSurface::IS_SHADOWLESS),
+    ("SURFACE_IS_STEEP", StaticSurface::IS_STEEP),
+    ("SURFACE_HAS_LIGHTMAP", StaticSurface::HAS_LIGHTMAP),
+    ("SURFACE_IS_DISTORTING", StaticSurface::IS_DISTORTING),
+    ("SURFACE_IS_GLASS", StaticSurface::IS_GLASS),
+    ("SURFACE_IS_RELIEF_BUMPED", StaticSurface::IS_RELIEF_BUMPED),
+    ("SURFACE_IS_FADED", StaticSurface::IS_FADED),
+    ("SURFACE_IS_FADED_FACING", StaticSurface::IS_FADED_FACING),
+  ] {
+    assert_eq!(get_constant(&library, "static/records", name), flag, "{name}");
+  }
+}
+
+#[test]
+fn the_static_draws_read_a_surface_s_slots_where_rust_puts_them() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  for (name, slot) in [
+    ("SLOT_BASE", StaticSurface::BASE),
+    ("SLOT_DETAIL", StaticSurface::DETAIL),
+    ("SLOT_BUMP", StaticSurface::BUMP),
+    ("SLOT_BUMP_COMPANION", StaticSurface::BUMP_COMPANION),
+    ("SLOT_DETAIL_BUMP", StaticSurface::DETAIL_BUMP),
+    ("SLOT_DETAIL_BUMP_COMPANION", StaticSurface::DETAIL_BUMP_COMPANION),
+    ("SLOT_HEMI", StaticSurface::HEMI),
+    ("SLOT_LIGHTMAP", StaticSurface::LIGHTMAP),
+    ("SLOT_ENVIRONMENT", StaticSurface::ENVIRONMENT),
+    ("SLOT_WATER_NORMAL", StaticSurface::WATER_NORMAL),
+    ("SLOT_FOAM", StaticSurface::FOAM),
+    ("SLOT_DISTORTION", StaticSurface::DISTORTION),
+  ] {
+    assert_eq!(get_constant(&library, "static/records", name) as usize, slot, "{name}");
+  }
+
+  assert_eq!(
+    get_constant(&library, "static/records", "SLOT_SINGLE"),
+    StaticSlot::SINGLE
+  );
+  assert_eq!(
+    get_constant(&library, "static/records", "SLOT_LISTED"),
+    StaticSlot::LISTED
+  );
+}
+
+#[test]
+fn the_static_draws_count_clusters_rows_and_facets_as_rust_does() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "static/records", "CLUSTER_VERTICES"),
+    StaticGeometry::CLUSTER_VERTICES
+  );
+  assert_eq!(get_constant(&library, "static/records", "NO_LOD"), StaticRow::NO_LOD);
+  assert_eq!(
+    get_constant(&library, "static/records", "IMPOSTOR_FACETS") as usize,
+    StaticImpostor::FACETS
+  );
+}
+
+#[test]
+fn the_static_draws_tell_what_is_movable_by_rust_s_bits() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "static/records", "ROW_MOVABLE"),
+    StaticRow::MOVABLE
+  );
+  assert_eq!(
+    get_constant(&library, "static/records", "ROW_FIRST_PERSON"),
+    StaticRow::FIRST_PERSON
+  );
+  assert_eq!(
+    get_constant(&library, "static/records", "PLACE_MOVABLE"),
+    StaticPlace::MOVABLE
+  );
+  assert_eq!(
+    get_constant(&library, "static/records", "PLACE_FIRST_PERSON"),
+    StaticPlace::FIRST_PERSON
+  );
+  assert_eq!(
+    get_constant(&library, "static/records", "PLACE_BONES"),
+    StaticPlace::BONES
+  );
+}
+
+#[test]
+fn the_static_draws_read_a_vertex_s_words_where_rust_packs_them() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let get = |constant: &str| get_constant(&library, "static/vertex", constant) as usize;
+
+  assert_eq!(get("VERTEX_WORDS"), VertexLayout::STRIDE as usize);
+  assert_eq!(get("VERTEX_POSITION"), VertexLayout::POSITION);
+  assert_eq!(get("VERTEX_BINORMAL"), VertexLayout::BINORMAL);
+  assert_eq!(get("VERTEX_NORMAL"), VertexLayout::NORMAL);
+  assert_eq!(get("VERTEX_TANGENT"), VertexLayout::TANGENT);
+  assert_eq!(get("VERTEX_UV"), VertexLayout::UV);
+  assert_eq!(get("VERTEX_EXTRA"), VertexLayout::EXTRA);
+}
+
+#[test]
+fn the_scene_trace_reads_its_records_instances_and_densities_as_rust_writes_them() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let module: &str = "common/scene_trace";
+
+  assert_eq!(
+    get_constant(&library, module, "TRACE_RECORD_CUT_OUT"),
+    StaticTraceRecord::CUT_OUT
+  );
+  assert_eq!(
+    get_constant(&library, module, "TRACE_RECORD_TREE"),
+    StaticTraceRecord::TREE
+  );
+  assert_eq!(
+    get_constant(&library, module, "TRACE_RECORD_MODEL"),
+    StaticTraceRecord::MODEL
+  );
+  assert_eq!(
+    get_constant(&library, module, "TRACE_INSTANCE_UNEVEN"),
+    StaticTraceInstance::UNEVEN
+  );
+  assert_eq!(
+    get_float_constant(&library, module, "TRACE_DENSITY_STEPS"),
+    StaticTraceDensity::STEPS
+  );
+  assert_eq!(
+    get_float_constant(&library, module, "TRACE_DENSITY_BIAS"),
+    StaticTraceDensity::BIAS
+  );
+}
+
+#[test]
+fn the_impostors_and_the_grass_write_the_material_slices_rust_gives_them() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let impostor: f32 = get_float_constant(&library, "static/impostor", "IMPOSTOR_SLICE");
+  let grass: f32 = get_float_constant(&library, "grass/records", "GRASS_MATERIAL_SLICE");
+
+  assert!((impostor - material_slice(StaticSurfaceBuilder::IMPOSTOR_MATERIAL)).abs() < 1e-6);
+  assert!((grass - material_slice(1.0)).abs() < 1e-6);
+}
+
+#[test]
+fn the_self_lit_fill_is_stored_over_the_brightest_rust_gives() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let brightest: f32 = get_float_constant(&library, "common/gbuffer_flags", "EMISSIVE_LIGHT");
+
+  assert_eq!(brightest, StandardMaterial::MAX_EMISSION);
+}
+
+#[test]
+fn the_camera_and_the_backdrop_are_laid_out_as_naga_lays_them() {
+  ShaderLayoutVerifier::verify::<CameraUniform>(ShaderAddressSpace::Uniform).unwrap();
+  ShaderLayoutVerifier::verify::<BackdropUniform>(ShaderAddressSpace::Uniform).unwrap();
+}
+
+#[test]
+fn a_static_surface_is_as_large_as_its_shaders_read() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_struct_size(&library, "static/gbuffer", "Surface"),
+    size_of::<StaticSurface>() as u32
+  );
+}
+
+// No member forces vector alignment, which keeps a frame-sized list a sixth smaller than at twelve words.
+#[test]
+fn a_trace_request_takes_ten_words() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(size_of::<TraceRequest>(), 40);
+  assert_eq!(
+    get_struct_size(&library, "frame/reflection_scene", "TraceRequest"),
+    size_of::<TraceRequest>() as u32
+  );
+}
+
+fn get_struct_size(library: &ShaderLibrary, name: &str, type_name: &str) -> u32 {
+  let module: naga::Module = parse(library, name);
+  let mut layouter: naga::proc::Layouter = naga::proc::Layouter::default();
+
+  layouter.update(module.to_ctx()).expect("lays out");
+
+  let (handle, _) = module
+    .types
+    .iter()
+    .find(|(_, it)| it.name.as_deref() == Some(type_name))
+    .unwrap_or_else(|| panic!("'{name}' has no '{type_name}'"));
+
+  layouter[handle].size
+}
+
+#[test]
+fn the_rays_climb_the_pyramid_as_high_as_rust_makes_it() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_signed_constant(&library, "common/reflection_trace", "RAY_TOP_LEVEL") + 1,
+    DepthPyramid::RAY_LEVELS.cast_signed()
+  );
+}
+
+#[test]
+fn the_pyramid_tiles_span_the_levels_rust_binds() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "frame/pyramid", "TILE_LEVELS"),
+    DepthPyramidPass::TILE_LEVELS
+  );
+}
+
+#[test]
+fn the_water_ray_records_fill_the_room_rust_makes() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "common/water_rays", "WATER_RAY_WORDS"),
+    WaterRays::WORDS
+  );
+}
+
+#[test]
+fn the_water_calibration_ratio_stands_where_rust_starts_it() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "frame/reflection_scene", "WATER_CALIBRATION_RATIO"),
+    u32::try_from(WaterRays::CALIBRATION_RATIO).expect("the ratio's word fits a u32")
+  );
+}
+
+#[test]
+fn the_compute_entries_run_the_workgroups_rust_dispatches() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let line = |size: u32| [size, 1, 1];
+  let square = |size: u32| [size, size, 1];
+  let entries: [(&str, &[&str], [u32; 3]); 22] = [
+    (
+      "frame/pyramid",
+      &["cs_reduce_cover", "cs_reduce_cover_level"],
+      square(DepthPyramidPass::WORKGROUP),
+    ),
+    (
+      "frame/display_blend",
+      &["cs_lay_over_scene"],
+      square(DisplayBlendPass::WORKGROUP),
+    ),
+    ("frame/exposure", &["cs_measure"], line(ExposurePass::MEASURE_WORKGROUP)),
+    (
+      "frame/froxel_inject",
+      &["cs_froxel_inject"],
+      square(FroxelPass::WORKGROUP),
+    ),
+    (
+      "frame/froxel_integrate",
+      &["cs_froxel_integrate"],
+      square(FroxelPass::WORKGROUP),
+    ),
+    (
+      "frame/fsr/reconstruct",
+      &["cs_reconstruct"],
+      square(FsrPass::RECONSTRUCT_WORKGROUP),
+    ),
+    (
+      "grass/planting",
+      &[
+        "cs_clear_schedule",
+        "cs_rank",
+        "cs_decompress",
+        "cs_clear_counts",
+        "cs_cull",
+      ],
+      line(GrassPass::WORKGROUP),
+    ),
+    (
+      "grass/cards",
+      &["cs_clear_cards", "cs_expand_tufts", "cs_grass_cards"],
+      line(GrassPass::WORKGROUP),
+    ),
+    ("frame/light_binning", &["cs_bin"], line(LightsPass::BINNING_WORKGROUP)),
+    (
+      "frame/light_tile_list",
+      &["cs_list_light_tiles"],
+      square(LIGHT_TILE_LIST_SIDE),
+    ),
+    (
+      "frame/light_contact",
+      &["cs_light_contact"],
+      square(LightTileList::TILE / 2),
+    ),
+    (
+      "frame/light_visibility",
+      &["cs_visibility"],
+      square(LightTileList::TILE / 2),
+    ),
+    (
+      "frame/light_tracing",
+      &["cs_visibility_traced"],
+      square(LightTileList::TILE / 2),
+    ),
+    (
+      "frame/puddle_sites",
+      &["cs_surface_lowest", "cs_surface_sites", "cs_puddle_keep"],
+      square(PuddleSitesPass::WORKGROUP),
+    ),
+    (
+      "frame/slanted_rain",
+      &["cs_slanted_rain"],
+      square(SlantedRainPass::WORKGROUP),
+    ),
+    (
+      "frame/sky_irradiance",
+      &["cs_irradiance"],
+      line(SkyIrradiancePass::WORKGROUP),
+    ),
+    (
+      "frame/sky_prefilter",
+      &["cs_prefilter"],
+      square(SkyPrefilterPass::WORKGROUP),
+    ),
+    (
+      "static/cull",
+      &[
+        "cs_cull_singles",
+        "cs_cull_impostors",
+        "cs_cull_rows",
+        "cs_clamp_counts",
+        "cs_cull_late",
+        "cs_clamp_late",
+      ],
+      line(StaticCullPass::WORKGROUP),
+    ),
+    (
+      "frame/reflection_probe",
+      &["cs_resolve"],
+      square(ReflectionProbePass::WORKGROUP),
+    ),
+    ("static/trace_sway", &["cs_trace_sway"], line(TraceSwayPass::WORKGROUP)),
+    ("frame/reflection_scene", &["cs_scene"], line(TraceRequest::WORKGROUP)),
+    (
+      "frame/reflection_scene",
+      &["cs_water_scene"],
+      square(WaterRays::WORKGROUP),
+    ),
+  ];
+
+  for (name, names, size) in entries {
+    let module: naga::Module = parse(&library, name);
+
+    for entry in names {
+      let declared: [u32; 3] = module
+        .entry_points
+        .iter()
+        .find(|point| point.name == *entry)
+        .unwrap_or_else(|| panic!("'{name}' declares no {entry}"))
+        .workgroup_size;
+
+      assert_eq!(declared, size, "'{name}' {entry}");
+    }
+  }
+}

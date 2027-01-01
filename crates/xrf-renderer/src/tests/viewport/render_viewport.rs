@@ -1,9 +1,9 @@
 use std::time::{Duration, Instant};
 
 use xrf_renderer_contract::{RenderSceneId, RenderViewportId};
+use xrf_renderer_features::ViewBinding;
+use xrf_renderer_scene::fixtures::test_context::create_test_context;
 
-use crate::pass::view::view_binding::ViewBinding;
-use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_window::NullEventSink;
 use crate::view::scene_view::SceneView;
 use crate::viewport::render_viewport::RenderViewport;

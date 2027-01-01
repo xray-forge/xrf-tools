@@ -1,0 +1,8 @@
+use xrf_renderer_core::FrameEncoder;
+
+/// Device, queue and frame encoder used for a frame's uploads and copies.
+pub struct FrameUpload<'a> {
+  pub device: &'a wgpu::Device,
+  pub queue: &'a wgpu::Queue,
+  pub encoder: &'a mut FrameEncoder,
+}

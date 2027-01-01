@@ -9,19 +9,13 @@ use xrf_renderer_contract::{
   RenderWorld,
 };
 use xrf_renderer_core::{FrameEncoder, GraphOwner, GraphPassTime, GraphTaggedTime};
+use xrf_renderer_scene::{
+  FramePacing, FrameSpan, FrameUpload, GpuMemory, GpuMemoryBudget, LevelScene, SkyTextureRequests, StreamingPool,
+  StreamingPoolCandidate, TextureUploadPace,
+};
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
 use super::{POOL_SWEEP, RELEASED_SCENES_MOST, RenderThread};
-use crate::context::gpu_memory_budget::GpuMemoryBudget;
-use crate::frame::frame_upload::FrameUpload;
-use crate::frame::readback::gpu_memory::GpuMemory;
-use crate::frame::timing::pacing::frame_pacing::FramePacing;
-use crate::frame::timing::span::frame_span::FrameSpan;
-use crate::scene::level::level_scene::LevelScene;
-use crate::scene::streaming_pool::StreamingPool;
-use crate::scene::streaming_pool_candidate::StreamingPoolCandidate;
-use crate::scene::texture::sky_texture_requests::SkyTextureRequests;
-use crate::scene::texture::texture_upload_pace::TextureUploadPace;
 use crate::thread::gpu::persistent_pipeline_cache::PersistentPipelineCache;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::view::render_scene::RenderScene;
@@ -328,7 +322,7 @@ impl RenderThread {
 
         RenderScene::new(
           &gpu.context.device,
-          &gpu.view_layout,
+          &gpu.passes.view_layout,
           Arc::clone(&frame.source),
           frame.workers.clone(),
           frame.opened,
@@ -397,7 +391,7 @@ impl RenderThread {
       Box::new(SceneView::new(
         &gpu.context.device,
         &gpu.context.queue,
-        &gpu.view_layout,
+        &gpu.passes.view_layout,
       ))
     };
 

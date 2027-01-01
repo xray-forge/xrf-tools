@@ -4,16 +4,14 @@ use xrf_renderer_contract::{
   RenderEventSink, RenderOverlay, RenderRect, RenderSceneId, RenderSelection, RenderTextureFiltering, RenderViewFrame,
   RenderViewOptions, RenderViewportId, RenderViewportLayout,
 };
+use xrf_renderer_features::ViewBinding;
+use xrf_renderer_scene::{CaptureReply, FrameStatistics, ViewId};
 
 use crate::capture::capture_job::CaptureJob;
 use crate::capture::object::object_capture_look::ObjectCaptureLook;
 use crate::capture::object::object_shot::ObjectShot;
 use crate::capture::record::record_job::RecordJob;
 use crate::capture::sequence::sequence_job::SequenceJob;
-use crate::frame::readback::frame_capture::CaptureReply;
-use crate::frame::timing::frame_statistics::FrameStatistics;
-use crate::frame::view_id::ViewId;
-use crate::pass::view::view_binding::ViewBinding;
 use crate::view::scene_view::SceneView;
 use crate::viewport::capture::capture_in_flight::CaptureInFlight;
 use crate::viewport::capture::pending_screenshot::PendingScreenshot;

@@ -3,10 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_dlss::Dlss;
 use xrf_renderer_contract::{RenderDeviceLoss, RenderDeviceReport, RenderDeviceSink};
-
-use crate::context::gpu_context::GpuContext;
-use crate::context::gpu_memory_budget::GpuMemoryBudget;
-use crate::context::lost_device::LostDevice;
+use xrf_renderer_scene::{GpuContext, GpuMemoryBudget, LostDevice};
 
 /// Device in use by a queue's render threads, kept across threads, with a sink that is told of changes.
 #[derive(Default)]

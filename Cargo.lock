@@ -12023,46 +12023,28 @@ dependencies = [
 name = "xrf-renderer"
 version = "0.1.0"
 dependencies = [
- "ash",
  "bytemuck",
  "log",
- "naga",
- "notify",
- "objc2-metal",
  "pollster",
- "resvg",
- "serde",
- "serde_json",
  "wgpu",
- "windows",
- "xray-light-anim",
- "xray-particles",
- "xray-spawn",
  "xrf-bench",
  "xrf-cache",
  "xrf-collections",
- "xrf-dds",
  "xrf-dlss",
- "xrf-engine-target",
- "xrf-env-flags",
  "xrf-error",
- "xrf-fs",
  "xrf-hash",
  "xrf-image",
  "xrf-job",
  "xrf-material",
  "xrf-math",
- "xrf-particles",
  "xrf-profiler",
  "xrf-reflex",
  "xrf-renderer-contract",
  "xrf-renderer-core",
- "xrf-renderer-derive",
- "xrf-setting-schema",
+ "xrf-renderer-features",
+ "xrf-renderer-scene",
  "xrf-streaming",
  "xrf-testing",
- "xrf-units",
- "xrf-visual",
 ]
 
 [[package]]
@@ -12133,6 +12115,41 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-renderer-features"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "log",
+ "naga",
+ "notify",
+ "pollster",
+ "wgpu",
+ "xray-light-anim",
+ "xray-particles",
+ "xray-spawn",
+ "xrf-bench",
+ "xrf-collections",
+ "xrf-dlss",
+ "xrf-engine-target",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-hash",
+ "xrf-image",
+ "xrf-job",
+ "xrf-material",
+ "xrf-math",
+ "xrf-particles",
+ "xrf-profiler",
+ "xrf-renderer-contract",
+ "xrf-renderer-core",
+ "xrf-renderer-scene",
+ "xrf-setting-schema",
+ "xrf-streaming",
+ "xrf-testing",
+ "xrf-visual",
+]
+
+[[package]]
 name = "xrf-renderer-host"
 version = "0.1.0"
 dependencies = [
@@ -12167,6 +12184,41 @@ dependencies = [
  "xrf-streaming",
  "xrf-vfs",
  "xrf-world",
+]
+
+[[package]]
+name = "xrf-renderer-scene"
+version = "0.1.0"
+dependencies = [
+ "ash",
+ "bytemuck",
+ "log",
+ "objc2-metal",
+ "pollster",
+ "resvg",
+ "serde_json",
+ "wgpu",
+ "windows",
+ "xrf-bench",
+ "xrf-cache",
+ "xrf-collections",
+ "xrf-dds",
+ "xrf-dlss",
+ "xrf-env-flags",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-image",
+ "xrf-job",
+ "xrf-material",
+ "xrf-math",
+ "xrf-particles",
+ "xrf-profiler",
+ "xrf-reflex",
+ "xrf-renderer-contract",
+ "xrf-renderer-core",
+ "xrf-streaming",
+ "xrf-testing",
+ "xrf-visual",
 ]
 
 [[package]]

@@ -1,8 +1,7 @@
 use xrf_renderer_core::FrameEncoder;
+use xrf_renderer_features::ShaderLibrary;
+use xrf_renderer_scene::{FramePhases, TimeSliceScheduler};
 
-use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::frame::timing::frame_phases::FramePhases;
-use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::gpu::gpu_state::GpuState;
 
 /// Resources for readying a frame's views: the GPU, the shaders, the frame's encoder, the time slicing scheduler, and

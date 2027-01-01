@@ -10,19 +10,14 @@ use xrf_renderer_contract::{
   RenderWorld,
 };
 use xrf_renderer_core::GraphReport;
+use xrf_renderer_features::{ShaderLibrary, ShaderWatcher};
+#[cfg(debug_assertions)]
+use xrf_renderer_scene::JitterGuard;
+use xrf_renderer_scene::{
+  FrameClock, FramePacer, GpuMemoryBudget, StreamingPool, TimeSliceBudget, TimeSliceScheduler, UndrawnPacer,
+};
 use xrf_streaming::LoadWorkers;
 
-use crate::context::gpu_memory_budget::GpuMemoryBudget;
-#[cfg(debug_assertions)]
-use crate::frame::jitter_guard::JitterGuard;
-use crate::frame::time_slicing::time_slice_budget::TimeSliceBudget;
-use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
-use crate::frame::timing::frame_clock::FrameClock;
-use crate::frame::timing::pacing::frame_pacer::FramePacer;
-use crate::frame::timing::pacing::undrawn_pacer::UndrawnPacer;
-use crate::scene::streaming_pool::StreamingPool;
-use crate::shader::shader_library::ShaderLibrary;
-use crate::shader::shader_watcher::ShaderWatcher;
 use crate::thread::frame_failure_log::FrameFailureLog;
 use crate::thread::frame_threads::FrameThreads;
 use crate::thread::gpu::running_gpu::RunningGpu;

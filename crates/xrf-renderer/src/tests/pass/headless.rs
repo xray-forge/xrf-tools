@@ -3,15 +3,12 @@ use std::sync::Arc;
 use xrf_math::glam;
 use xrf_renderer_contract::{CameraFrame, CameraJumps, RenderRect};
 use xrf_renderer_core::{FrameEncoder, PipelineCache};
+use xrf_renderer_features::{CameraUniform, GridPass, PipelineSource, ShaderLibrary, ViewBinding};
+use xrf_renderer_scene::fixtures::test_context::create_test_context;
+use xrf_renderer_scene::fixtures::test_context::get_test_pipelines;
+use xrf_renderer_scene::fixtures::test_readback::read_texture;
 
-use crate::pass::build::pipeline_source::PipelineSource;
-use crate::pass::view::camera_uniform::CameraUniform;
-use crate::pass::view::view_binding::ViewBinding;
-use crate::shader::shader_library::ShaderLibrary;
-use crate::tests::support::test_context::{create_test_context, get_test_pipelines};
 use crate::tests::support::test_gpu::build_test_gpu;
-use crate::tests::support::test_readback::read_texture;
-use crate::window::grid_pass::GridPass;
 
 const SIZE: u32 = 64;
 
@@ -120,7 +117,10 @@ fn builds_every_pass() {
   };
 
   match build_test_gpu(context) {
-    Ok(gpu) => assert!(gpu.image.smaa.is_some(), "SMAA decodes its embedded lookup textures"),
+    Ok(gpu) => assert!(
+      gpu.passes.image.smaa.is_some(),
+      "SMAA decodes its embedded lookup textures"
+    ),
     Err(error) => panic!("A pass cannot be built: {error}"),
   }
 }

@@ -1,11 +1,8 @@
 use wgpu::util::StagingBelt;
 use xrf_reflex::ReflexMarker;
 use xrf_renderer_core::{FrameEncoder, GraphRuntime};
+use xrf_renderer_scene::{FrameSpanTimer, JustInTimePacer, PresentTimer, ReflexPacer};
 
-use crate::frame::timing::pacing::just_in_time_pacer::JustInTimePacer;
-use crate::frame::timing::pacing::present_timer::PresentTimer;
-use crate::frame::timing::pacing::reflex_pacer::ReflexPacer;
-use crate::frame::timing::span::frame_span_timer::FrameSpanTimer;
 use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::gpu::unpresented_latency::UnpresentedLatency;
 use crate::thread::gpu::window_surfaces::WindowSurfaces;

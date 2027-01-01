@@ -1,4 +1,4 @@
-use crate::frame::readback::frame_capture::{CaptureReply, FrameCapture};
+use xrf_renderer_scene::{CaptureReply, FrameCapture};
 
 /// Capture or screenshot copied from a viewport's frame, awaiting readback, with the channel for its result.
 pub(crate) struct CaptureInFlight {

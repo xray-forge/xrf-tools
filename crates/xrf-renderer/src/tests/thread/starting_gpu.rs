@@ -6,13 +6,12 @@ use xrf_renderer_contract::{
   RenderUiOverlayTextures, RenderUiOverlayVertex,
 };
 use xrf_renderer_core::FrameEncoder;
+use xrf_renderer_features::{PipelineSource, ShaderLibrary};
+use xrf_renderer_scene::fixtures::test_context::create_test_context;
+use xrf_renderer_scene::fixtures::test_context::{get_test_pipelines, lock_pass_build};
+use xrf_renderer_scene::fixtures::test_readback::read_texture;
+use xrf_renderer_scene::fixtures::test_workers::create_workers;
 
-use crate::pass::build::pipeline_source::PipelineSource;
-use crate::shader::shader_library::ShaderLibrary;
-use crate::tests::support::test_context::{create_test_context, get_test_pipelines};
-use crate::tests::support::test_gpu::lock_pass_build;
-use crate::tests::support::test_readback::read_texture;
-use crate::tests::support::test_workers::create_workers;
 use crate::thread::gpu::gpu_build_inputs::GpuBuildInputs;
 use crate::thread::gpu::persistent_pipeline_cache::PersistentPipelineCache;
 use crate::thread::gpu::running_gpu::RunningGpu;

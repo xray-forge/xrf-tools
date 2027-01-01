@@ -1,12 +1,9 @@
 use xrf_renderer_contract::{CameraView, RenderAntialiasing, RenderRect, RenderSceneId};
+use xrf_renderer_features::ResolveFeature;
+use xrf_renderer_scene::{LevelScene, TextureStreamingRequest, TextureStreamingView, TextureUploadPace};
 
 use super::RenderThread;
 use crate::capture::capture_job::CaptureJob;
-use crate::feature::image::resolve::resolve_feature::ResolveFeature;
-use crate::scene::level::level_scene::LevelScene;
-use crate::scene::texture::streaming::texture_streaming_request::TextureStreamingRequest;
-use crate::scene::texture::streaming::texture_streaming_view::TextureStreamingView;
-use crate::scene::texture::texture_upload_pace::TextureUploadPace;
 use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::view::scene_view::SceneView;

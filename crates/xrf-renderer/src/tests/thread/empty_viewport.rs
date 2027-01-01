@@ -5,14 +5,12 @@ use xrf_job::testing::create_test_pool;
 use xrf_math::glam::{Vec3, Vec4, camera};
 use xrf_renderer_contract::{CameraFrame, RenderRect, RenderViewOptions, RenderViewportId};
 use xrf_renderer_core::{GraphCompileOptions, GraphRuntime};
+use xrf_renderer_features::{CameraUniform, ShaderLibrary, ViewBinding};
+use xrf_renderer_scene::GpuContext;
+use xrf_renderer_scene::fixtures::test_context::create_test_context;
+use xrf_renderer_scene::fixtures::test_readback::read_texture;
 
-use crate::context::gpu_context::GpuContext;
-use crate::pass::view::camera_uniform::CameraUniform;
-use crate::pass::view::view_binding::ViewBinding;
-use crate::shader::shader_library::ShaderLibrary;
-use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_gpu::build_test_gpu;
-use crate::tests::support::test_readback::read_texture;
 use crate::tests::support::test_window::NullEventSink;
 use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::gpu::window_surfaces::WindowSurfaces;
@@ -41,7 +39,7 @@ fn create_empty_viewport(gpu: &GpuState, options: RenderViewOptions) -> RenderVi
     ..CameraFrame::default()
   };
   let uniform: CameraUniform = CameraUniform::new(&camera.to_view(1.0, f32::INFINITY), RECT, Vec4::ONE);
-  let binding: ViewBinding = ViewBinding::new(device, &gpu.view_layout);
+  let binding: ViewBinding = ViewBinding::new(device, &gpu.passes.view_layout);
   let mut viewport: RenderViewport = RenderViewport::new(VIEWPORT, WINDOW, Box::new(NullEventSink), Instant::now());
 
   queue.write_buffer(&binding.buffer, 0, bytemuck::bytes_of(&uniform));

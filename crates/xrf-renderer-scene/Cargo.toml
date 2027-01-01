@@ -1,0 +1,70 @@
+[package]
+name = "xrf-renderer-scene"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+bytemuck = { workspace = true }
+log = { workspace = true }
+pollster = { workspace = true }
+wgpu = { workspace = true }
+xrf-cache = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-dds = { workspace = true }
+xrf-dlss = { workspace = true }
+xrf-env-flags = { workspace = true }
+xrf-error = { workspace = true }
+xrf-image = { workspace = true }
+xrf-job = { workspace = true }
+xrf-material = { workspace = true }
+xrf-math = { workspace = true }
+xrf-particles = { workspace = true }
+xrf-profiler = { workspace = true }
+xrf-reflex = { workspace = true }
+xrf-renderer-contract = { workspace = true }
+xrf-renderer-core = { workspace = true }
+xrf-streaming = { workspace = true }
+xrf-testing = { workspace = true, optional = true }
+xrf-visual = { workspace = true }
+
+[target.'cfg(not(target_vendor = "apple"))'.dependencies]
+ash = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+  "Win32_Graphics_Direct3D12",
+  "Win32_Graphics_Dxgi",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Performance",
+] }
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+# Already in the tree through wgpu: the device the memory budget is read from.
+objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLDevice"] }
+
+[dev-dependencies]
+# Rasterises the helper icons' pictures into their atlas, which the generator test writes.
+resvg = { workspace = true }
+serde_json = { workspace = true }
+xrf-bench = { workspace = true }
+xrf-dds = { workspace = true, features = ["fixtures"] }
+xrf-fs = { workspace = true }
+xrf-job = { workspace = true, features = ["testing"] }
+xrf-testing = { workspace = true }
+
+# A bump's heights integrated from its normals, as a load derives them for a texture that brings none.
+[[bench]]
+name = "height_field"
+harness = false
+
+[features]
+# The GPU device, readbacks and scenes made in code that the tests of the crates above share.
+fixtures = ["xrf-dds/fixtures", "xrf-job/testing", "xrf-testing"]
+
+[lints]
+workspace = true

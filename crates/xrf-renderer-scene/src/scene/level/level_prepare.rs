@@ -1,0 +1,34 @@
+use xrf_renderer_contract::{AmbientGust, CameraView};
+
+use crate::frame::view_time::ViewTime;
+use crate::scene::level::level_scene::LevelScene;
+use crate::scene::level::wetness::level_wetness::LevelWetness;
+use crate::scene::static_scene::draw::static_sight::StaticSight;
+
+/// Per-frame level state every unit preparing a view reads: clock, ambient wind, wetness, sight and camera hemi.
+///
+/// The scene's stores (statics, grass, lights, particles, trace) stay on the scene, read by the units that draw them.
+#[derive(Clone, Copy)]
+pub struct LevelPrepare {
+  /// Level time at this frame and at the view's last one.
+  pub time: ViewTime,
+  pub gust: AmbientGust,
+  pub wetness: LevelWetness,
+  /// Parts of the scene with their own passes that the view may see; the passes of the rest are skipped.
+  pub sight: StaticSight,
+  /// Smoothed hemi of the driving camera, or `None` where it is not estimated.
+  pub camera_hemi: Option<f32>,
+}
+
+impl LevelPrepare {
+  /// Collects the state for `view` from `scene`, with the frame drawn at `time`.
+  pub fn of(scene: &LevelScene, view: &CameraView, time: ViewTime) -> Self {
+    Self {
+      time,
+      gust: scene.gust,
+      wetness: scene.wetness,
+      sight: scene.statics.get_sight(&view.get_frustum()),
+      camera_hemi: scene.camera_hemi,
+    }
+  }
+}

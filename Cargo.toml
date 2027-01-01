@@ -239,6 +239,8 @@ xrf-renderer = { path = "crates/xrf-renderer" }
 xrf-renderer-contract = { path = "crates/xrf-renderer-contract" }
 xrf-renderer-core = { path = "crates/xrf-renderer-core" }
 xrf-renderer-derive = { path = "crates/xrf-renderer-derive" }
+xrf-renderer-features = { path = "crates/xrf-renderer-features" }
+xrf-renderer-scene = { path = "crates/xrf-renderer-scene" }
 xrf-renderer-host = { path = "crates/xrf-renderer-host" }
 xrf-renderer-offscreen = { path = "crates/xrf-renderer-offscreen" }
 xrf-renderer-xray-import = { path = "crates/xrf-renderer-xray-import" }
@@ -309,6 +311,12 @@ opt-level = 3
 opt-level = 3
 
 [profile.release.package.xrf-renderer-core]
+opt-level = 3
+
+[profile.release.package.xrf-renderer-scene]
+opt-level = 3
+
+[profile.release.package.xrf-renderer-features]
 opt-level = 3
 
 [profile.release.package.xrf-renderer-host]

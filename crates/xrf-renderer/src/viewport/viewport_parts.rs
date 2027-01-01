@@ -1,7 +1,7 @@
 use xrf_renderer_contract::{RenderSceneId, RenderSelection, RenderViewFrame, RenderViewOptions};
+use xrf_renderer_features::ViewBinding;
 
 use crate::capture::capture_job::CaptureJob;
-use crate::pass::view::view_binding::ViewBinding;
 use crate::view::scene_view::SceneView;
 use crate::viewport::viewport_overlays::ViewportOverlays;
 

@@ -3,14 +3,13 @@ use std::time::Duration;
 
 use xrf_error::XrfError;
 use xrf_renderer_contract::{RenderSceneId, RenderTextureFiltering};
+use xrf_renderer_features::ViewBinding;
+use xrf_renderer_scene::{FrameCapture, LevelTime};
 
 use crate::capture::capture_event::CaptureEvent;
 use crate::capture::capture_plan::CapturePlan;
 use crate::capture::capture_shot::CaptureShot;
 use crate::capture::object::object_shot::ObjectShot;
-use crate::frame::level_time::LevelTime;
-use crate::frame::readback::frame_capture::FrameCapture;
-use crate::pass::view::view_binding::ViewBinding;
 use crate::view::scene_view::SceneView;
 
 /// Stage of a capture: metering its exposure, drawing or awaiting an object's framing view, settling a shot, or

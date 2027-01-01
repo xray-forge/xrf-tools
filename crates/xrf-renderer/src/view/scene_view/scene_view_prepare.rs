@@ -5,39 +5,16 @@ use xrf_renderer_contract::{
   CameraFrustum, RenderLightLevel, RenderRect, RenderViewOptions, RenderWaterMode, RenderWaterSettings,
 };
 use xrf_renderer_core::FrameEncoder;
+use xrf_renderer_features::{
+  DrawableKindSource, DropRings, FogFeature, GrassSlotValue, GrassViewFrame, LevelSurface, LightAsks, LightGates,
+  LightingFrame, LightingUniform, LightsFrame, PresentInputs, RainShadowMap, RainUniform, ReflectionTrace,
+  SceneFeatures, SunSprite, SunTraceFeature, SurfaceWindow, TopDownWindows, ViewPrepare, ViewTlasContents, WaterFrame,
+  WetClock,
+};
+use xrf_renderer_scene::{
+  DrawableTraceInstance, LevelPrepare, LevelScene, ScreenTiles, StaticSight, TextureCache, ViewTargets, ViewTime,
+};
 
-use crate::feature::effects::flares::sun_sprite::SunSprite;
-use crate::feature::effects::rain::rain_uniform::RainUniform;
-use crate::feature::effects::rain::rings::drop_rings::DropRings;
-use crate::feature::effects::rain::shadow::rain_shadow_map::RainShadowMap;
-use crate::feature::image::present::present_inputs::PresentInputs;
-use crate::feature::lighting::lights::asks::light_asks::LightAsks;
-use crate::feature::lighting::lights::asks::light_gates::LightGates;
-use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
-use crate::feature::scene::drawable::draw::drawable_kind_source::DrawableKindSource;
-use crate::feature::scene::grass::grass_view_frame::GrassViewFrame;
-use crate::feature::scene::grass::slots::grass_slot_value::GrassSlotValue;
-use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
-use crate::feature::tracing::sun_trace::sun_trace_feature::SunTraceFeature;
-use crate::feature::tracing::view_tlas::view_tlas_contents::ViewTlasContents;
-use crate::feature::view::frame_lighting::lighting_frame::LightingFrame;
-use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
-use crate::feature::view::top_down_windows::TopDownWindows;
-use crate::feature::view::view_prepare::ViewPrepare;
-use crate::feature::weather::fog::fog_feature::FogFeature;
-use crate::feature::weather::water::water_frame::WaterFrame;
-use crate::feature::weather::wet::puddles::level_surface::LevelSurface;
-use crate::feature::weather::wet::puddles::surface_window::SurfaceWindow;
-use crate::feature::weather::wet::wet_clock::WetClock;
-use crate::frame::targets::screen_tiles::ScreenTiles;
-use crate::frame::targets::view_targets::ViewTargets;
-use crate::frame::view_time::ViewTime;
-use crate::scene::level::level_prepare::LevelPrepare;
-use crate::scene::level::level_scene::LevelScene;
-use crate::scene::static_scene::draw::static_sight::StaticSight;
-use crate::scene::static_scene::trace::drawable_trace_instance::DrawableTraceInstance;
-use crate::scene::texture::texture_cache::TextureCache;
-use crate::view::scene_features::SceneFeatures;
 use crate::view::scene_view::SceneView;
 
 impl SceneView {

@@ -2,9 +2,7 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::RenderSceneId;
-
-use crate::scene::level::level_scene::LevelScene;
-use crate::scene::texture::texture_cache::TextureCache;
+use xrf_renderer_scene::{LevelScene, TextureCache};
 
 /// Scenes that were shown when the GPU was released, each held back after recreation until it is complete, so a restart
 /// does not show the level streaming in.

@@ -6,11 +6,9 @@ use xrf_renderer_core::{
   CompiledGraph, ExecutedGraph, FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphOwner,
   GraphRuntime,
 };
+use xrf_renderer_features::{OverlayParameters, PresentParameters, ShaderLibrary, WindowBackdrop};
+use xrf_renderer_scene::ViewId;
 
-use crate::feature::image::present::present_parameters::PresentParameters;
-use crate::feature::page::overlay::overlay_parameters::OverlayParameters;
-use crate::frame::view_id::ViewId;
-use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::copies::capture_copy::CaptureCopy;
 use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::gpu::window_surfaces::WindowSurfaces;
@@ -20,7 +18,6 @@ use crate::view::render_scene::RenderScene;
 use crate::view::scene_view::SceneView;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::ui_overlay::viewport_ui_overlay::ViewportUiOverlay;
-use crate::window::backdrop::window_backdrop::WindowBackdrop;
 use crate::window::composed_overlays::ComposedOverlays;
 use crate::window::composed_view::ComposedView;
 use crate::window::render_window::RenderWindow;
@@ -146,9 +143,9 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
         composed,
         ui_overlays,
         WindowPasses {
-          backdrop: &gpu.backdrop,
-          present: &gpu.present,
-          overlay: &gpu.overlay,
+          backdrop: &gpu.passes.backdrop,
+          present: &gpu.passes.present,
+          overlay: &gpu.passes.overlay,
           grid,
           ui_overlay: &surfaces.ui_overlay,
         },
@@ -247,7 +244,7 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
       upscaled: output.shown,
       motion_target: output.targets.motion,
       bloom_target: output.bloom,
-      bloom_sampler: self.gpu.present.get_bloom_sampler(),
+      bloom_sampler: self.gpu.passes.present.get_bloom_sampler(),
       indirect_light: output.indirect_light,
       reflections: output.reflections,
       reflection_ends: output.reflection_ends,

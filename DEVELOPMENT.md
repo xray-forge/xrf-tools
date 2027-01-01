@@ -27,8 +27,8 @@ Start with the [build prerequisites](./README.md#prerequisites) in the README. W
 
 These files are stored in Git LFS:
 
-- the renderer's water and rain maps, in `crates/xrf-renderer/assets/water` and `crates/xrf-renderer/assets/rain`, which
-  are compiled into the renderer;
+- the renderer's water and rain maps, in `crates/xrf-renderer-features/assets/water` and
+  `crates/xrf-renderer-features/assets/rain`, which are compiled into the renderer;
 - the images and videos of the documentation site, in `packages/xrf-docs/public/images`.
 
 Run `git lfs install` before you clone the repository, or `git lfs pull` in an existing clone. Without Git LFS, the

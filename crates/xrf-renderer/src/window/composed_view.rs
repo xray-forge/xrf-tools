@@ -1,8 +1,7 @@
 use xrf_renderer_contract::RenderRect;
+use xrf_renderer_features::{PresentParameters, ViewBinding};
+use xrf_renderer_scene::HelperDraws;
 
-use crate::feature::image::present::present_parameters::PresentParameters;
-use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::page::helpers::view::helper_draws::HelperDraws;
 use crate::window::composed_overlays::ComposedOverlays;
 
 /// One viewport's content in a window composition: its camera, its picture (`None` draws its grid), its overlays and

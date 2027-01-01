@@ -1,9 +1,7 @@
 pub(crate) mod acquired_image;
-pub(crate) mod backdrop;
 pub(crate) mod composed_overlays;
 pub(crate) mod composed_view;
 pub(crate) mod display_target;
-pub(crate) mod grid_pass;
 pub(crate) mod render_window;
 pub(crate) mod window_frame;
 pub(crate) mod window_image;

@@ -1,17 +1,12 @@
 use xrf_renderer_core::{
   GraphColorAttachment, GraphTexture, GraphTextureAccess, GraphTextureDescriptor, UniformBinding,
 };
+use xrf_renderer_features::{
+  OverlayDraw, OverlayParameters, OverlayPass, PresentParameters, PresentPass, PresentUniform,
+};
+use xrf_renderer_scene::{HelperDraws, JitterGuard, ViewId};
 
 use super::FrameRecorder;
-use crate::feature::image::present::present_parameters::PresentParameters;
-use crate::feature::image::present::present_pass::PresentPass;
-use crate::feature::image::present::present_uniform::PresentUniform;
-use crate::feature::page::overlay::overlay_draw::OverlayDraw;
-use crate::feature::page::overlay::overlay_parameters::OverlayParameters;
-use crate::feature::page::overlay::overlay_pass::OverlayPass;
-use crate::frame::jitter_guard::JitterGuard;
-use crate::frame::view_id::ViewId;
-use crate::scene::level::page::helpers::view::helper_draws::HelperDraws;
 use crate::thread::copies::frame_copies::FrameCopies;
 use crate::thread::copies::readback::finished_frame_options::FinishedFrameOptions;
 use crate::thread::copies::readback::frame_readback::FrameReadback;
@@ -99,7 +94,7 @@ impl<'a> FrameRecorder<'_, 'a> {
     let texture: GraphTexture = self
       .graph
       .create_texture(GraphTextureDescriptor::new_2d(label, width, height, format));
-    let (present, overlay): (&'a PresentPass, &'a OverlayPass) = (&self.gpu.present, &self.gpu.overlay);
+    let (present, overlay): (&'a PresentPass, &'a OverlayPass) = (&self.gpu.passes.present, &self.gpu.passes.overlay);
     let builder = JitterGuard::PRESENT_READS
       .into_iter()
       .fold(self.graph.add_raster_pass(label), |builder, tag| builder.tag(tag))

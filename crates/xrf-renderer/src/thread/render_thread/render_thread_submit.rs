@@ -4,13 +4,10 @@ use wgpu::util::StagingBelt;
 use xrf_error::XrfError;
 use xrf_renderer_contract::RenderViewportId;
 use xrf_renderer_core::{ExecutedGraph, FrameEncoder};
+use xrf_renderer_scene::{FrameCapture, FramePhases, GpuContext, PresentedFrame};
 
 use super::RenderThread;
 use crate::capture::sequence::sequence_shot::SequenceShot;
-use crate::context::gpu_context::GpuContext;
-use crate::frame::readback::frame_capture::FrameCapture;
-use crate::frame::timing::frame_phases::FramePhases;
-use crate::frame::timing::presented_frame::PresentedFrame;
 use crate::thread::copies::capture_copy::CaptureCopy;
 use crate::thread::copies::frame_copies::FrameCopies;
 use crate::thread::copies::record_copy::RecordCopy;

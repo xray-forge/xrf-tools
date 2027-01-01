@@ -1,7 +1,5 @@
 use xrf_renderer_core::GraphTexture;
-
-use crate::feature::tracing::ray_guides::ray_guides::RayGuides;
-use crate::feature::tracing::reflections::reflections_recorded::ReflectionsRecorded;
+use xrf_renderer_features::{RayGuides, ReflectionsRecorded};
 
 /// Outputs of a view's lighting phase for the passes that blend over the frame and resolve it.
 #[derive(Clone, Copy)]

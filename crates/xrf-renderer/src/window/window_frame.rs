@@ -2,14 +2,11 @@ use std::time::{Duration, Instant};
 
 use xrf_renderer_contract::{RenderRect, RenderViewportId};
 use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureAccess};
+use xrf_renderer_features::{OverlayDraw, ViewBinding, WindowBackdrop};
+use xrf_renderer_scene::{FrameCapture, JitterGuard};
 
-use crate::feature::page::overlay::overlay_draw::OverlayDraw;
-use crate::frame::jitter_guard::JitterGuard;
-use crate::frame::readback::frame_capture::FrameCapture;
-use crate::pass::view::view_binding::ViewBinding;
 use crate::viewport::ui_overlay::viewport_ui_overlay::ViewportUiOverlay;
 use crate::window::acquired_image::AcquiredImage;
-use crate::window::backdrop::window_backdrop::WindowBackdrop;
 use crate::window::composed_overlays::ComposedOverlays;
 use crate::window::composed_view::ComposedView;
 use crate::window::display_target::DisplayTarget;

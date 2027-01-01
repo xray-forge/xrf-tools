@@ -11,78 +11,34 @@ path = "src/lib.rs"
 [dependencies]
 bytemuck = { workspace = true }
 log = { workspace = true }
-notify = { workspace = true }
 pollster = { workspace = true }
-serde = { workspace = true }
 wgpu = { workspace = true }
 xrf-cache = { workspace = true }
 xrf-collections = { workspace = true }
-xrf-dds = { workspace = true }
 xrf-dlss = { workspace = true }
-xrf-engine-target = { workspace = true }
-xrf-env-flags = { workspace = true }
 xrf-error = { workspace = true }
-xrf-fs = { workspace = true }
 xrf-hash = { workspace = true }
 xrf-image = { workspace = true }
 xrf-job = { workspace = true }
-xrf-material = { workspace = true }
 xrf-math = { workspace = true }
-xrf-particles = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-reflex = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-core = { workspace = true }
-xrf-renderer-derive = { workspace = true }
+xrf-renderer-features = { workspace = true }
+xrf-renderer-scene = { workspace = true }
 xrf-streaming = { workspace = true }
-xrf-units = { workspace = true }
-xrf-visual = { workspace = true }
-
-[target.'cfg(not(target_vendor = "apple"))'.dependencies]
-ash = { workspace = true }
-
-[target.'cfg(windows)'.dependencies]
-windows = { workspace = true, features = [
-  "Win32_Graphics_Direct3D12",
-  "Win32_Graphics_Dxgi",
-  "Win32_Storage_FileSystem",
-  "Win32_System_Performance",
-] }
-
-[target.'cfg(target_vendor = "apple")'.dependencies]
-# Already in the tree through wgpu: the device the memory budget is read from.
-objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLDevice"] }
 
 [dev-dependencies]
-naga = { workspace = true }
-# Rasterises the helper icons' pictures into their atlas, which the generator test writes.
-resvg = { workspace = true }
-serde_json = { workspace = true }
-# The engine's own light animation arithmetic, which the renderer's is held to.
-xray-light-anim = { workspace = true }
-xray-particles = { workspace = true }
-xray-spawn = { workspace = true }
 xrf-bench = { workspace = true }
-xrf-dds = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true, features = ["testing"] }
-# The limits of the settings that shaders repeat.
-xrf-setting-schema = { workspace = true }
+xrf-material = { workspace = true }
+xrf-renderer-scene = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 # Putting a captured map's tiles into their picture, over drawings made in code.
 [[bench]]
 name = "capture_assembly"
-harness = false
-
-# A bump's heights integrated from its normals, as a load derives them for a texture that brings none.
-[[bench]]
-name = "height_field"
-harness = false
-
-# The GPU's own time for the renderer's heavy passes, over inputs made in code.
-[[bench]]
-name = "gpu_passes"
-path = "benches/gpu_passes/main.rs"
 harness = false
 
 [features]

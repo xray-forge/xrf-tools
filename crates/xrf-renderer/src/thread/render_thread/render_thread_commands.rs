@@ -5,11 +5,10 @@ use xrf_renderer_contract::{
   RenderBackend, RenderEventSink, RenderFrameReport, RenderLoadReport, RenderMemoryDetail, RenderMemoryReport,
   RenderSceneId, RenderSettings, RenderTextureReport, RenderViewportId, RenderWindowHost,
 };
+use xrf_renderer_scene::{GpuMemory, LevelScene};
 
 use super::RenderThread;
 use crate::capture::capture_plan::CapturePlan;
-use crate::frame::readback::gpu_memory::GpuMemory;
-use crate::scene::level::level_scene::LevelScene;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::queue::render_command::RenderCommand;
 use crate::viewport::capture::pending_screenshot::PendingScreenshot;

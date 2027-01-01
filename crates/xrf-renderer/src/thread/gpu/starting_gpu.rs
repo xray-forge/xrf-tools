@@ -7,15 +7,10 @@ use xrf_cache::DerivedDataCache;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::ThreadHeartbeat;
 use xrf_renderer_core::{FrameEncoder, GraphRuntime, PipelineCache};
+use xrf_renderer_features::{PipelineSource, ShaderLibrary};
+use xrf_renderer_scene::{FrameSpanTimer, GpuContext, JustInTimePacer, PresentTimer, ReflexPacer};
 use xrf_streaming::LoadWorkers;
 
-use crate::context::gpu_context::GpuContext;
-use crate::frame::timing::pacing::just_in_time_pacer::JustInTimePacer;
-use crate::frame::timing::pacing::present_timer::PresentTimer;
-use crate::frame::timing::pacing::reflex_pacer::ReflexPacer;
-use crate::frame::timing::span::frame_span_timer::FrameSpanTimer;
-use crate::pass::build::pipeline_source::PipelineSource;
-use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::gpu::gpu_build_inputs::GpuBuildInputs;
 use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::gpu::persistent_pipeline_cache::PersistentPipelineCache;

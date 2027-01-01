@@ -2,8 +2,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use xrf_cache::{DerivedDataCache, DerivedDataKey};
+use xrf_renderer_scene::fixtures::test_context::create_test_context;
 
-use crate::tests::support::test_context::create_test_context;
 use crate::thread::gpu::persistent_pipeline_cache::PersistentPipelineCache;
 
 /// Host's cache holding one entry, whatever its key.

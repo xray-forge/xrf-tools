@@ -1,6 +1,7 @@
 use crate::tests::border::border_exception::BorderException;
 use crate::tests::border::crate_border::CrateBorder;
 use crate::tests::border::crate_dependency::CrateDependency;
+use crate::tests::border::crate_part::CratePart;
 use crate::tests::border::workspace_crate::WorkspaceCrate;
 
 const BORDER: CrateBorder = CrateBorder {
@@ -19,6 +20,10 @@ const BORDER: CrateBorder = CrateBorder {
   xray_free: &[BorderException {
     name: "xrf-viewer",
     uses: &["xrf-screen"],
+  }],
+  parts: &[CratePart {
+    name: "xrf-screen",
+    users: &["xrf-viewer"],
   }],
 };
 
@@ -239,6 +244,18 @@ fn holds_an_x_ray_free_crate_to_the_ways_it_lists() {
     list_problems_without("xrf-screen", "xrf-game"),
     ["xrf-viewer no longer reaches X-Ray's crates through xrf-screen: remove it from the entry."]
   );
+}
+
+#[test]
+fn refuses_a_part_of_a_library_to_other_crates() {
+  for (kind, table) in [(None, "[dependencies]"), (Some("dev"), "[dev-dependencies]")] {
+    assert_eq!(
+      list_problems_with("xrf-tool", depend("xrf-screen", kind, false)),
+      [format!(
+        "xrf-tool {table} names xrf-screen: it is a part of a library, used only by xrf-viewer."
+      )]
+    );
+  }
 }
 
 #[test]

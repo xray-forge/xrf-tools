@@ -1,13 +1,5 @@
-pub(crate) mod asset;
 pub(crate) mod capture;
-pub(crate) mod context;
-pub(crate) mod contract;
-pub(crate) mod feature;
-pub(crate) mod frame;
-pub(crate) mod lighting;
 pub(crate) mod pass;
-pub(crate) mod scene;
-pub(crate) mod shader;
 pub(crate) mod support;
 pub(crate) mod thread;
 pub(crate) mod view;
