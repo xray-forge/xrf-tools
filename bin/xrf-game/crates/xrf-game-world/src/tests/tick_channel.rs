@@ -14,7 +14,7 @@ fn hands_what_its_writer_wrote_to_readers_until_taken() {
 }
 
 #[test]
-fn starts_a_tick_empty_once_cleared() {
+fn is_empty_once_cleared() {
   let mut channel: TickChannel<u32, Writer> = TickChannel::default();
 
   channel.write(&Writer).push(7);

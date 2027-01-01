@@ -11,7 +11,7 @@ use xrf_game_objects::{
   EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports,
   ObjectVisual, PlacementKey, TeleportCause, TeleportKind,
 };
-use xrf_game_world::GameWorld;
+use xrf_game_world::{GameWorld, Store};
 use xrf_math::glam::Vec3;
 use xrf_navigation_mesh::NavigationMesh;
 use xrf_visual::ObjectLight;
@@ -838,6 +838,23 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
     .build(&game),
     GameArrivalModel::default()
   );
+}
+
+#[test]
+fn refuses_to_move_a_player_without_a_body() {
+  let mut state: GameState = walking_state();
+  let camera: MovementCamera = MovementCamera::looking_at(Vec3::X, Vec3::X + Vec3::Z);
+
+  state.world.stores.character_bodies = Store::default();
+
+  for command in [GameWorldCommand::Pose(camera), GameWorldCommand::Noclip] {
+    assert_eq!(
+      state.apply(world_command(command)),
+      Err(GameError::Movement(MovementError::NoBody {
+        mover: state.world.player
+      }))
+    );
+  }
 }
 
 /// The walker stays where it is.

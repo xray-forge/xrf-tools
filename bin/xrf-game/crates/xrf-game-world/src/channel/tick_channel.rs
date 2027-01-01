@@ -1,7 +1,7 @@
 use std::fmt::{self, Debug, Formatter};
 use std::marker::PhantomData;
 
-/// Messages from one phase of a tick to the later phases of the same tick, cleared at the start of each tick.
+/// Messages from one phase of a tick to the later systems of the same tick, emptied by the last of them.
 ///
 /// `W` is the phase that writes them. Writing needs a value of `W`, so the compiler refuses a second writer.
 pub struct TickChannel<T, W> {
@@ -40,7 +40,7 @@ impl<T, W> TickChannel<T, W> {
     std::mem::take(&mut self.items)
   }
 
-  /// Removes every item, at the start of a tick.
+  /// Removes every item and keeps the room they took, for the last phase of a tick.
   pub fn clear(&mut self) {
     self.items.clear();
   }

@@ -31,7 +31,8 @@ impl GameState {
   ///
   /// # Errors
   ///
-  /// Returns an error and changes nothing when the body refuses the pose, such as a walker outside the physics world.
+  /// Returns an error and changes nothing when the player has no body, or when the body refuses the pose, such as a
+  /// walker outside the physics world.
   pub(crate) fn apply_pose(&mut self, camera: MovementCamera) -> Result<(), MovementError> {
     let tick: u64 = self.progress.time.get_tick();
     let player: ObjectId = self.world.player;
@@ -43,16 +44,17 @@ impl GameState {
       ..
     } = &mut self.world.stores;
 
-    if let (Some(mut mover), Some(mut body)) = (movers.get_mut(player, tick), character_bodies.get_mut(player, tick)) {
-      let mode: MovementMode = match mover.get_mode() {
-        MovementMode::Down => MovementMode::Walk,
-        mode => mode,
-      };
+    let (Some(mut mover), Some(mut body)) = (movers.get_mut(player, tick), character_bodies.get_mut(player, tick))
+    else {
+      return Err(MovementError::NoBody { mover: player });
+    };
+    let mode: MovementMode = match mover.get_mode() {
+      MovementMode::Down => MovementMode::Walk,
+      mode => mode,
+    };
 
-      body.stand(camera, mode, &self.static_data.movement)?;
-      Knockdowns::end(knockdowns, &mut mover, player);
-    }
-
+    body.stand(camera, mode, &self.static_data.movement)?;
+    Knockdowns::end(knockdowns, &mut mover, player);
     self.reset_view();
 
     if let Some(mut intent) = self.world.stores.intents.get_mut(player, tick) {
@@ -66,7 +68,8 @@ impl GameState {
   ///
   /// # Errors
   ///
-  /// Returns an error and changes nothing when the mover refuses to walk, as outside the physics world.
+  /// Returns an error and changes nothing when the player has no body, or when the mover refuses to walk, as outside
+  /// the physics world.
   pub(crate) fn apply_noclip(&mut self) -> Result<(), MovementError> {
     let tick: u64 = self.progress.time.get_tick();
 
@@ -78,12 +81,13 @@ impl GameState {
       ..
     } = &mut self.world.stores;
 
-    if let (Some(mut mover), Some(body)) = (movers.get_mut(player, tick), character_bodies.get(player)) {
-      Knockdowns::end(knockdowns, &mut mover, player);
-      mover.toggle_mode(body, &self.static_data.movement)?;
-    }
+    let (Some(mut mover), Some(body)) = (movers.get_mut(player, tick), character_bodies.get(player)) else {
+      return Err(MovementError::NoBody { mover: player });
+    };
 
-    Ok(())
+    Knockdowns::end(knockdowns, &mut mover, player);
+
+    mover.toggle_mode(body, &self.static_data.movement)
   }
 
   /// Resets the player's view to the presented heading, for a pose or a level change.
