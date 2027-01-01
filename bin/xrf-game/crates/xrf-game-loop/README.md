@@ -19,10 +19,6 @@ system reach all systems before the next one runs.
   system's step.
 - **Refused commands:** `apply` returns a one-line error for a command it refuses, and changes nothing. The command
   still counts as taken by its tick, so recordings keep it and replays refuse it too. Results are never recorded.
-- **`LoopSystem`** is one part of the state with its rules, such as movement or A-Life. It owns its state and reaches
-  the rest only through the context the root passes to each command and step (`()` when it needs none). Dependencies are
-  typed parameters, so the borrow checker proves no two systems write the same data, and tests can build a context
-  alone.
 - **Faults:** a step fault is returned instead of continuing on half-applied state. The loop stops, logs the fault once
   and reports it in its status.
 - **Game time** belongs to the state. The loop counts ticks and passes each step's length; the game advances its own
@@ -30,9 +26,10 @@ system reach all systems before the next one runs.
 
 ## Thread
 
-`GameLoop::start` runs a `LoopStepper` on a `LoopClock`. Each tick is due a step after the one before,
-100 ticks per second by default (X-Ray's physics rate). The thread sleeps until each tick, then takes waiting commands, steps, queues events and
-publishes the frame. When more than 25 ticks behind, the clock drops the lost time instead of catching up.
+`GameLoop::start` runs a `LoopStepper` on a `LoopClock`. Each tick is due a step after the one before, 100 ticks per
+second by default (X-Ray's physics rate). The thread sleeps until each tick, then takes waiting commands, steps,
+queues events and publishes the frame. When more than 25 ticks behind, the clock drops the lost time instead of
+catching up.
 
 `LoopState::has_begun` returns false for a state that is incomplete until its first step, as the game's world is until
 A-Life first updates it. `GameLoop::start` then returns only after the thread has stepped that first tick, and publishes

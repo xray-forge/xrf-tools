@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_game_loop::{LoopState, LoopSystem, LoopTime};
+use xrf_game_loop::{LoopState, LoopTime};
 
 use crate::fixtures::fixture_states::{STEP, time_of_day_ms, walking_state};
 use crate::state::game_state::GameState;
@@ -14,9 +14,7 @@ fn runs_the_day_at_the_factor_set_from_then_on() {
   let mut time: GameTime = GameTime::new(GameClock::default());
 
   time.advance(Duration::from_secs(1));
-  time
-    .apply(GameTimeCommand::SetFactor { factor: 60.0 }, ())
-    .expect("taken");
+  time.apply(GameTimeCommand::SetFactor { factor: 60.0 }).expect("taken");
   time.advance(Duration::from_secs(1));
 
   // Ten game seconds before the change, sixty after.
@@ -32,7 +30,7 @@ fn refuses_a_factor_that_is_no_number_above_zero_leaving_the_day_running() {
     // Compared by its bits, because NaN does not equal itself.
     assert!(
       matches!(
-        time.apply(GameTimeCommand::SetFactor { factor }, ()),
+        time.apply(GameTimeCommand::SetFactor { factor }),
         Err(GameTimeError::Factor { factor: refused }) if refused.to_bits() == factor.to_bits()
       ),
       "{factor}"
@@ -55,12 +53,9 @@ fn moves_forward_to_the_next_time_of_day_asked_and_never_back() {
 
   // 09:00 to 22:00 the same day.
   time
-    .apply(
-      GameTimeCommand::AdvanceTo {
-        time_of_day: time_of_day_ms(22, 0),
-      },
-      (),
-    )
+    .apply(GameTimeCommand::AdvanceTo {
+      time_of_day: time_of_day_ms(22, 0),
+    })
     .expect("taken");
 
   assert_eq!(time.get_elapsed(), u64::from(time_of_day_ms(13, 0)));
@@ -68,12 +63,9 @@ fn moves_forward_to_the_next_time_of_day_asked_and_never_back() {
 
   // 22:00 to 06:30 is the next morning, not back the same day.
   time
-    .apply(
-      GameTimeCommand::AdvanceTo {
-        time_of_day: time_of_day_ms(6, 30),
-      },
-      (),
-    )
+    .apply(GameTimeCommand::AdvanceTo {
+      time_of_day: time_of_day_ms(6, 30),
+    })
     .expect("taken");
 
   assert_eq!(time.get_elapsed(), u64::from(time_of_day_ms(21, 30)));
@@ -81,12 +73,9 @@ fn moves_forward_to_the_next_time_of_day_asked_and_never_back() {
 
   // The time it already is moves nothing.
   time
-    .apply(
-      GameTimeCommand::AdvanceTo {
-        time_of_day: time_of_day_ms(6, 30),
-      },
-      (),
-    )
+    .apply(GameTimeCommand::AdvanceTo {
+      time_of_day: time_of_day_ms(6, 30),
+    })
     .expect("taken");
 
   assert_eq!(time.get_elapsed(), u64::from(time_of_day_ms(21, 30)));

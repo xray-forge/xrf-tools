@@ -11,7 +11,6 @@ use xrf_game_death::Corpses;
 use xrf_game_effects::{ActiveEffects, EffectRequests};
 use xrf_game_health::HealthStores;
 use xrf_game_inventory::InventoryStores;
-use xrf_game_loop::LoopSystem;
 use xrf_game_movement::{CharacterBody, Knockdown, MovementCamera, MovementMode, Mover};
 use xrf_game_navigation::NavigationStores;
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry};
@@ -300,7 +299,7 @@ impl GameStores {
     navigation.forget(lifecycle);
     alife.forget(lifecycle);
     animation.forget(lifecycle, tick);
-    bodies.apply_deferred(lifecycle);
+    bodies.forget(lifecycle);
     corpses.forget(lifecycle);
     factions.forget(lifecycle);
   }

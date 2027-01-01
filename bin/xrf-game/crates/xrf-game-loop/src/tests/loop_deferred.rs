@@ -1,4 +1,3 @@
-use std::convert::Infallible;
 use std::time::Duration;
 
 use xrf_error::XrfResult;
@@ -6,7 +5,6 @@ use xrf_error::XrfResult;
 use crate::clock::loop_time::LoopTime;
 use crate::loop_stepper::LoopStepper;
 use crate::state::loop_state::LoopState;
-use crate::state::loop_system::LoopSystem;
 use crate::timing::loop_span::LoopSpan;
 
 #[derive(Debug, Default)]
@@ -29,27 +27,13 @@ struct TestNotesState {
   second: TestNotes,
 }
 
-impl LoopSystem for TestNotes {
-  type Command = &'static str;
-  type Error = Infallible;
-  type CommandContext<'a> = &'a mut Vec<&'static str>;
-  type Context<'a> = &'a mut Vec<&'static str>;
-  type Deferred = Vec<&'static str>;
-
-  fn apply(&mut self, note: &'static str, deferred: &mut Vec<&'static str>) -> Result<(), Infallible> {
-    deferred.push(note);
-
-    Ok(())
-  }
-
-  fn step(&mut self, _: &LoopTime, deferred: &mut Vec<&'static str>) -> XrfResult<()> {
+impl TestNotes {
+  fn step(&mut self, deferred: &mut Vec<&'static str>) {
     deferred.extend(self.note);
     self.seen_when_stepped.clone_from(&self.seen);
-
-    Ok(())
   }
 
-  fn apply_deferred(&mut self, deferred: &Vec<&'static str>) {
+  fn see(&mut self, deferred: &[&'static str]) {
     self.seen.extend(deferred);
   }
 }
@@ -71,17 +55,18 @@ impl LoopState for TestNotesState {
   }
 
   fn apply(&mut self, note: &'static str) -> Result<(), String> {
-    self
-      .first
-      .apply(note, &mut self.deferred)
-      .map_err(|never| match never {})
+    self.deferred.push(note);
+
+    Ok(())
   }
 
-  fn step_system(&mut self, system: TestNotesSystem, time: &LoopTime, _: &mut Vec<()>) -> XrfResult<()> {
+  fn step_system(&mut self, system: TestNotesSystem, _: &LoopTime, _: &mut Vec<()>) -> XrfResult<()> {
     match system {
-      TestNotesSystem::First => self.first.step(time, &mut self.deferred),
-      TestNotesSystem::Second => self.second.step(time, &mut self.deferred),
+      TestNotesSystem::First => self.first.step(&mut self.deferred),
+      TestNotesSystem::Second => self.second.step(&mut self.deferred),
     }
+
+    Ok(())
   }
 
   fn apply_deferred(&mut self) {
@@ -92,8 +77,8 @@ impl LoopState for TestNotesState {
       second,
     } = self;
 
-    first.apply_deferred(&deferred);
-    second.apply_deferred(&deferred);
+    first.see(&deferred);
+    second.see(&deferred);
   }
 
   fn get_frame(&self) {}

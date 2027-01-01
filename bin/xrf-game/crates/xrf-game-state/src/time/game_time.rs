@@ -1,9 +1,7 @@
 use std::time::Duration;
 
-use xrf_error::XrfResult;
 use xrf_game_effects::EffectTime;
-use xrf_game_loop::{LoopSystem, LoopTime};
-use xrf_game_objects::ObjectLifecycle;
+use xrf_game_loop::LoopTime;
 use xrf_game_serialization::StateSerialize;
 
 use crate::time::game_clock::GameClock;
@@ -101,18 +99,14 @@ impl GameTime {
 
     game.round() as u64
   }
-}
-
-impl LoopSystem for GameTime {
-  type Command = GameTimeCommand;
-  type Error = GameTimeError;
-  type CommandContext<'a> = ();
-  type Context<'a> = ();
-  type Deferred = ObjectLifecycle;
 
   /// Applies a new time factor from now on, or advances to a time of day. Refuses a factor that is not finite and above
   /// zero.
-  fn apply(&mut self, command: GameTimeCommand, (): ()) -> Result<(), GameTimeError> {
+  ///
+  /// # Errors
+  ///
+  /// Returns the refused factor, and changes nothing.
+  pub fn apply(&mut self, command: GameTimeCommand) -> Result<(), GameTimeError> {
     match command {
       GameTimeCommand::SetFactor { factor } if !(factor.is_finite() && factor > 0.0) => {
         return Err(GameTimeError::Factor { factor });
@@ -132,23 +126,8 @@ impl LoopSystem for GameTime {
 
   /// Advances the game's milliseconds by the tick's step and keeps the step's length. The tick stays until
   /// [`Self::end_step`], as later systems of the same step still change the state.
-  fn step(&mut self, time: &LoopTime, (): ()) -> XrfResult<()> {
+  pub fn step(&mut self, time: &LoopTime) {
     self.advance(time.step);
     self.step = time.step;
-
-    Ok(())
-  }
-
-  /// Does nothing, as no field is keyed by object. Every field is named, so a new one does not compile until it is
-  /// placed here.
-  fn apply_deferred(&mut self, _: &ObjectLifecycle) {
-    let Self {
-      // Day clock and time since the start.
-      clock: _,
-      elapsed: _,
-      // Tick and tick length of the loop.
-      tick: _,
-      step: _,
-    } = self;
   }
 }

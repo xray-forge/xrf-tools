@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use xrf_collections::BTreeMap;
 use xrf_game_graph::GraphVertexId;
-use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
   EntityName, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectVisual,
 };
@@ -69,17 +69,14 @@ impl Scene {
   }
 
   fn step(&mut self) {
-    self.bodies.apply_deferred(&self.objects.take_lifecycle());
-    self
-      .bodies
-      .step(
-        &self.time,
-        CreatureBodiesContext {
-          objects: &self.objects,
-          models: &mut self.models,
-        },
-      )
-      .expect("expect the step to run");
+    self.bodies.forget(&self.objects.take_lifecycle());
+    self.bodies.step(
+      &self.time,
+      CreatureBodiesContext {
+        objects: &self.objects,
+        models: &mut self.models,
+      },
+    );
     self.time.tick += 1;
   }
 }

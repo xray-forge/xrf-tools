@@ -17,7 +17,7 @@ use xrf_game_effects::{
 };
 use xrf_game_expression::ExpressionRoles;
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
-use xrf_game_loop::{LoopState, LoopStepper, LoopSystem, LoopTime};
+use xrf_game_loop::{LoopState, LoopStepper, LoopTime};
 use xrf_game_movement::{CharacterBody, MovementCamera};
 use xrf_game_navigation::{GiveWay, MoveGoal, MoveStatus, PathFollower};
 use xrf_game_objects::{
@@ -401,7 +401,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     game
       .progress
       .time
-      .apply(GameTimeCommand::SetFactor { factor: 2.0 }, ())
+      .apply(GameTimeCommand::SetFactor { factor: 2.0 })
       .expect("taken");
   });
   moves(&["progress.time.clock"], |game| {
@@ -882,16 +882,13 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
 
       objects.set_creature(walker_id(), ObjectCreature { health: 1.0 });
       objects.bring_online(walker_id(), 0);
-      stores
-        .bodies
-        .step(
-          &LoopTime::new(Duration::from_millis(10)),
-          CreatureBodiesContext {
-            objects,
-            models: caches.body_models_mut(),
-          },
-        )
-        .expect("bodies step");
+      stores.bodies.step(
+        &LoopTime::new(Duration::from_millis(10)),
+        CreatureBodiesContext {
+          objects,
+          models: caches.body_models_mut(),
+        },
+      );
       assert!(!stores.bodies.get_missing().is_empty());
     },
   );

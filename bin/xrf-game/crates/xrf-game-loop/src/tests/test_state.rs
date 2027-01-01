@@ -1,10 +1,7 @@
-use std::convert::Infallible;
-
 use xrf_error::{XrfError, XrfResult};
 
 use crate::clock::loop_time::LoopTime;
 use crate::state::loop_state::LoopState;
-use crate::state::loop_system::LoopSystem;
 use crate::timing::loop_span::LoopSpan;
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -32,19 +29,7 @@ pub(crate) enum TestCommand {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct TestFrame(pub f32);
 
-impl LoopSystem for TestCounter {
-  type Command = f32;
-  type Error = Infallible;
-  type CommandContext<'a> = ();
-  type Context<'a> = &'a f32;
-  type Deferred = ();
-
-  fn apply(&mut self, value: f32, (): ()) -> Result<(), Infallible> {
-    self.value += value;
-
-    Ok(())
-  }
-
+impl TestCounter {
   fn step(&mut self, time: &LoopTime, speed: &f32) -> XrfResult<()> {
     if self.is_failing {
       return Err(XrfError::internal("the counter was told to fail"));
@@ -55,8 +40,6 @@ impl LoopSystem for TestCounter {
 
     Ok(())
   }
-
-  fn apply_deferred(&mut self, (): &()) {}
 }
 
 impl TestState {
@@ -78,7 +61,7 @@ impl LoopState for TestState {
 
   fn apply(&mut self, command: TestCommand) -> Result<(), String> {
     match command {
-      TestCommand::Add(value) => return self.counter.apply(value, ()).map_err(|never| match never {}),
+      TestCommand::Add(value) => self.counter.value += value,
       TestCommand::SetSpeed(speed) => self.speed = speed,
       TestCommand::Fail => self.counter.is_failing = true,
       TestCommand::Refuse => return Err(String::from(Self::REFUSAL)),

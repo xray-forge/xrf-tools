@@ -1,8 +1,6 @@
-use std::convert::Infallible;
 use std::sync::Arc;
 
-use xrf_error::XrfResult;
-use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry, ObjectVisual};
 use xrf_game_serialization::StateSerialize;
 use xrf_game_world::{Online, Store};
@@ -13,7 +11,7 @@ use crate::body::creature_body::CreatureBody;
 use crate::model::body_model::BodyModel;
 use crate::model::body_model_cache::BodyModelCache;
 
-/// Loop system that gives every online creature the body model of the visual its record names.
+/// Bodies of the online creatures, each of the body model of the visual its record names.
 ///
 /// A model is read through the cache when a creature first wears its visual. A creature without a visual, or whose
 /// visual's skeleton cannot be read, has no body and cannot be hit. The reason is kept and logged as a warning, and the
@@ -97,26 +95,9 @@ impl CreatureBodies {
       None => !self.missing.contains(id),
     }
   }
-}
-
-impl LoopSystem for CreatureBodies {
-  /// The system takes no commands. Creatures that come online get their bodies in its step.
-  type Command = Infallible;
-  type Error = Infallible;
-  type CommandContext<'a> = ();
-  type Context<'a> = CreatureBodiesContext<'a>;
-  type Deferred = ObjectLifecycle;
-
-  fn apply(&mut self, command: Infallible, (): ()) -> Result<(), Infallible> {
-    match command {}
-  }
 
   /// Gives a body to each online creature without one or with a new visual, in id order.
-  fn step(
-    &mut self,
-    time: &LoopTime,
-    CreatureBodiesContext { objects, models }: CreatureBodiesContext<'_>,
-  ) -> XrfResult<()> {
+  pub fn step(&mut self, time: &LoopTime, CreatureBodiesContext { objects, models }: CreatureBodiesContext<'_>) {
     for (id, _) in objects.get_online().iter() {
       if objects.get_creatures().get(id).is_none() || !self.needs_body(id, objects) {
         continue;
@@ -133,12 +114,10 @@ impl LoopSystem for CreatureBodies {
         }
       }
     }
-
-    Ok(())
   }
 
   /// Removes the bodies and kept reasons of creatures that were released or went offline.
-  fn apply_deferred(&mut self, lifecycle: &ObjectLifecycle) {
+  pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
     let Self { bodies, missing } = self;
 
     bodies.forget(lifecycle);

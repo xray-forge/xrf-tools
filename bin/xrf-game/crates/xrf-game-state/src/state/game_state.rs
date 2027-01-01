@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_game_effects::{Effects, EffectsContext};
 use xrf_game_inventory::InventoryMut;
-use xrf_game_loop::{LoopSpan, LoopState, LoopSystem, LoopTime};
+use xrf_game_loop::{LoopSpan, LoopState, LoopTime};
 use xrf_game_movement::Movement;
 use xrf_game_objects::ObjectLifecycle;
 use xrf_game_script::{LogicTimers, LogicTrace, ScriptCallbacks};
@@ -76,7 +76,7 @@ impl GameState {
     match command {
       GameWorldCommand::Pose(camera) => self.apply_pose(camera).map_err(GameError::Movement),
       GameWorldCommand::Noclip => self.apply_noclip().map_err(GameError::Movement),
-      GameWorldCommand::Time(command) => self.progress.time.apply(command, ()).map_err(GameError::Time),
+      GameWorldCommand::Time(command) => self.progress.time.apply(command).map_err(GameError::Time),
       GameWorldCommand::ReplaceLevel(entry) => self.enter_level(*entry).map_err(GameError::Level),
       GameWorldCommand::RunAction(command) => self.run_action(&command).map_err(GameError::Action),
       GameWorldCommand::ChangeDifficulty(command) => self.change_difficulty(command).map_err(GameError::Difficulty),
@@ -292,7 +292,6 @@ impl LoopState for GameState {
     script_callbacks.forget(&lifecycle);
     transfers.extend_from_slice(lifecycle.get_transfers());
     life_changes.extend_from_slice(lifecycle.get_life_changes());
-    time.apply_deferred(&lifecycle);
 
     self.drop_items(&lifecycle);
   }

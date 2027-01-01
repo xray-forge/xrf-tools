@@ -4,7 +4,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{Alife, AlifeContext};
 use xrf_game_animation::{AnimationStores, CreatureMotions, CreatureMotionsContext};
 use xrf_game_body::CreatureBodiesContext;
-use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_loop::LoopTime;
 use xrf_game_movement::{MovementEvent, Mover};
 use xrf_game_objects::ObjectId;
 use xrf_game_sound::{MaterialContact, MaterialContactKind, MaterialSounds, MaterialSoundsContext};
@@ -55,7 +55,7 @@ impl GameState {
         );
       }
       SimulateSystem::Physics => self.level.physics.step(time.step.as_secs_f32())?,
-      SimulateSystem::Time => self.progress.time.step(time, ())?,
+      SimulateSystem::Time => self.progress.time.step(time),
       SimulateSystem::Alife => {
         let GameWorld {
           objects,
@@ -121,7 +121,7 @@ impl GameState {
           match pool {
             Some(pool) => pool.install(|| bodies.step(time, context)),
             None => bodies.step(time, context),
-          }?;
+          }
         }
 
         // Last, because lying bodies are posed by their falls and the motions just stepped.

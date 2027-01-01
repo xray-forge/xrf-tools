@@ -7,8 +7,8 @@ use crate::timing::loop_span::LoopSpan;
 
 /// Whole game state and the loop's only view of gameplay.
 ///
-/// It routes commands to its systems, steps each with its [`crate::LoopSystem::Context`], passes on deferred changes,
-/// and publishes frames and events.
+/// It applies commands, steps its systems in a fixed order with what each needs of it, passes on deferred changes, and
+/// publishes frames and events.
 pub trait LoopState: Send + 'static {
   /// External change from the player, the console or an agent.
   type Command: Send + 'static;
