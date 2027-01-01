@@ -3,7 +3,7 @@ use xrf_material::{
   TerrainMaterial,
 };
 use xrf_math::glam::{UVec4, Vec3};
-use xrf_visual::SectorSurface;
+use xrf_renderer_contract::StaticSectorImpostorSurface;
 
 use crate::lighting::material_slice::material_slice;
 use crate::scene::static_scene::draw::static_class::StaticClass;
@@ -15,9 +15,6 @@ use crate::scene::static_scene::surface::build::static_terrain_slots::StaticTerr
 use crate::scene::static_scene::surface::build::static_water_surface_builder::StaticWaterSurfaceBuilder;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::texture::texture_role::TextureRole;
-
-/// Suffix `details_lod.s` appends to the atlas name for its `s_hemi`.
-const IMPOSTOR_COMPANION_SUFFIX: &str = "_nm";
 
 /// Alpha reference in the row of an opaque surface, whose alpha no pass tests.
 const OPAQUE_ALPHA_REFERENCE: f32 = 200.0 / 255.0;
@@ -310,18 +307,22 @@ impl StaticSurfaceBuilder {
     }
   }
 
-  /// Builds the surface of a run of impostors, requesting its atlas and the `_nm` companion.
-  pub(crate) fn build_impostor(surface: &SectorSurface, textures: &mut StaticSurfaceTextures<'_>) -> StaticSurface {
+  /// Builds the surface of impostors, requesting its textures.
+  pub(crate) fn build_impostor(
+    surface: &StaticSectorImpostorSurface,
+    textures: &mut StaticSurfaceTextures<'_>,
+  ) -> StaticSurface {
     let mut texture_slots: [u32; 8] = [0; 8];
     let mut flags: u32 = 0;
 
-    if let Some(atlas) = surface.texture_name.as_deref().filter(|it| !it.is_empty()) {
-      texture_slots[StaticSurface::BASE] = textures.request(atlas, TextureRole::Impostor);
-      texture_slots[StaticSurface::HEMI] = textures.request(
-        &format!("{atlas}{IMPOSTOR_COMPANION_SUFFIX}"),
-        TextureRole::ImpostorCompanion,
-      );
-      flags |= StaticSurface::HAS_BASE | StaticSurface::HAS_HEMI;
+    if let Some(base) = &surface.base_texture {
+      texture_slots[StaticSurface::BASE] = textures.request(base, TextureRole::Impostor);
+      flags |= StaticSurface::HAS_BASE;
+    }
+
+    if let Some(normal) = &surface.normal_texture {
+      texture_slots[StaticSurface::HEMI] = textures.request(normal, TextureRole::ImpostorCompanion);
+      flags |= StaticSurface::HAS_HEMI;
     }
 
     StaticSurface {
@@ -329,7 +330,7 @@ impl StaticSurfaceBuilder {
       detail_scale: 1.0,
       alpha_reference: 0.0,
       slice: material_slice(Self::IMPOSTOR_MATERIAL),
-      color: Self::get_surface_color(surface.shader_id),
+      color: Self::get_surface_color(surface.id),
       flags,
       textures: texture_slots,
       terrain: StaticTerrainSlots::default(),

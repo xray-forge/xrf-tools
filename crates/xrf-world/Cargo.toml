@@ -14,7 +14,6 @@ serde = { workspace = true }
 specta = { workspace = true, optional = true }
 xray-animation-envelope = { workspace = true }
 xray-anm = { workspace = true }
-xray-level = { workspace = true }
 xray-particles = { workspace = true }
 xray-spawn = { workspace = true }
 xrf-audio-scene = { workspace = true }
@@ -33,6 +32,7 @@ xrf-units = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
+xray-level = { workspace = true }
 xray-ogf = { workspace = true, features = ["fixtures"] }
 xray-skeleton = { workspace = true, features = ["fixtures"] }
 xrf-bench = { workspace = true }

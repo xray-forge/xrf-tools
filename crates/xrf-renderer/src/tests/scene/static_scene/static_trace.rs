@@ -5,7 +5,7 @@ use xrf_material::{Material, StandardMaterial};
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderModel, RenderObject, RenderSector, StaticMeshCluster, StaticModel, StaticModelMobility,
-  StaticModelPart, StaticModelPlace, StaticModelSkin, StaticObjectTransform, StaticSector, VertexLayout,
+  StaticModelPart, StaticModelPlace, StaticModelSkin, StaticObjectTransform, VertexLayout,
 };
 use xrf_renderer_core::{FrameEncoder, PassParameters, ProxyAllocator, ProxyHandle, UploadContext};
 use xrf_testing::TestSkip;
@@ -161,7 +161,7 @@ fn traces_a_sector_through_its_records() {
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
   let mut staged: StaticStagedSector =
-    StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(create_sector(0)), &[]).unwrap();
+    StaticStagedSector::stage(&UploadContext::new(device), create_sector(0), &[]).unwrap();
 
   staged.create_structures(device);
 
@@ -229,7 +229,7 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
 
-  for package in [create_sector(0), create_large_sector(1, 70_000)] {
+  for sector in [create_sector(0), create_large_sector(1, 70_000)] {
     add_sector(
       &mut scene,
       &mut StaticItemContext {
@@ -240,7 +240,7 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
       },
       &[],
       sectors.allocate(),
-      StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(package), &[])
+      StaticStagedSector::stage(&UploadContext::new(device), sector, &[])
         .unwrap()
         .records,
     )
@@ -291,7 +291,7 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
 
-  for package in [create_sector(0), create_large_sector(1, 8)] {
+  for sector in [create_sector(0), create_large_sector(1, 8)] {
     add_sector(
       &mut scene,
       &mut StaticItemContext {
@@ -302,7 +302,7 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
       },
       &[],
       sectors.allocate(),
-      StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(package), &[])
+      StaticStagedSector::stage(&UploadContext::new(device), sector, &[])
         .unwrap()
         .records,
     )
@@ -346,7 +346,7 @@ fn lists_a_held_scene_once_all_its_structures_are_built() {
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
 
-  for package in [create_sector(0), create_large_sector(1, 8)] {
+  for sector in [create_sector(0), create_large_sector(1, 8)] {
     add_sector(
       &mut scene,
       &mut StaticItemContext {
@@ -357,7 +357,7 @@ fn lists_a_held_scene_once_all_its_structures_are_built() {
       },
       &[],
       sectors.allocate(),
-      StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(package), &[])
+      StaticStagedSector::stage(&UploadContext::new(device), sector, &[])
         .unwrap()
         .records,
     )
@@ -694,7 +694,7 @@ fn traces_spawned_objects_where_they_stand() {
     },
     &[],
     sectors.allocate(),
-    StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(create_sector(0)), &[])
+    StaticStagedSector::stage(&UploadContext::new(device), create_sector(0), &[])
       .unwrap()
       .records,
   )

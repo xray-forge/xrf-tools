@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{RenderAssetSource, RenderSector, RenderSelectionTarget, StaticSector};
+use xrf_renderer_contract::{RenderAssetSource, RenderSector, RenderSelectionTarget};
 use xrf_renderer_core::{FrameEncoder, ProxyAllocator, ProxyHandle, UploadContext};
 
 use crate::lighting::sun::static_depth_range::StaticDepthRange;
@@ -55,13 +55,9 @@ fn picks_each_sector_through_where_it_was_put() {
       },
       &[],
       handle,
-      StaticStagedSector::stage(
-        &UploadContext::new(device),
-        StaticSector::from(create_sector(sector)),
-        &[],
-      )
-      .unwrap()
-      .records,
+      StaticStagedSector::stage(&UploadContext::new(device), create_sector(sector), &[])
+        .unwrap()
+        .records,
     )
     .unwrap();
   }
@@ -129,8 +125,7 @@ fn frees_the_ranges_of_a_sector_it_does_not_add() {
   };
   let handle: ProxyHandle<RenderSector> = sectors.allocate();
   let mut place = |scene: &mut StaticScene, sector: u32| -> StaticPlacedSector {
-    let staged: StaticStagedSector =
-      StaticStagedSector::stage(&uploads, StaticSector::from(create_sector(sector)), &[]).unwrap();
+    let staged: StaticStagedSector = StaticStagedSector::stage(&uploads, create_sector(sector), &[]).unwrap();
 
     scene.place_sector(&mut context, &[], staged.records).unwrap()
   };

@@ -1,9 +1,8 @@
-use xrf_renderer_contract::StaticSector;
-
+use crate::host::world_sector::WorldSector;
 use crate::level::streaming::surface_tally::SurfaceTally;
 
-/// Sector packed for the renderer, with its geometry converted to the scene's form and measured by surface.
+/// Sector packed for the renderer, with its geometry measured by surface.
 pub(crate) struct PackedSector {
-  pub sector: StaticSector,
+  pub packed: WorldSector,
   pub tally: SurfaceTally,
 }

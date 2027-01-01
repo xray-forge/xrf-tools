@@ -6,7 +6,6 @@ use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderModel, RenderSector, StaticModelMobility, StaticModelPlace, StaticObjectTransform,
-  StaticSector,
 };
 use xrf_renderer_core::{FrameEncoder, ProxyAllocator, ProxyHandle, UploadContext};
 
@@ -106,7 +105,7 @@ fn a_level_is_bounded_by_its_sectors_whatever_stands_past_them() {
     },
     &[],
     sectors.allocate(),
-    StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(create_sector(0)), &[])
+    StaticStagedSector::stage(&UploadContext::new(device), create_sector(0), &[])
       .unwrap()
       .records,
   )

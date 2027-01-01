@@ -108,7 +108,7 @@ impl StaticScene {
       for clusters in part.clusters.chunks(MODEL_ROW_CLUSTERS) {
         let written: StaticWrittenSlot = writer.put_slot(
           &base,
-          clusters.to_vec(),
+          clusters,
           StaticSlotDraw {
             kind: StaticSlot::LISTED,
             batch,

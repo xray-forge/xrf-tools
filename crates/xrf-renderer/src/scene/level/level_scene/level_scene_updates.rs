@@ -67,7 +67,7 @@ impl LevelScene {
             log::info!(
               "Native viewport geometry sized for the level: {} baked and {} instanced vertices, {} indices",
               size.baked_vertices,
-              size.instance_vertices,
+              size.mesh_vertices,
               size.indices
             );
             self

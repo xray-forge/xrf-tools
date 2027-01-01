@@ -47,15 +47,15 @@ use xrf_renderer_contract::{
 use xrf_skeleton_xray_import::{XrayClipImport, XraySkeletonImport};
 use xrf_streaming::LoadWorkers;
 use xrf_visual::{
-  AnimatedSkeleton, AnimationLibrary, LightDescription, SectorPackage, VisualBounds, VisualDescription,
-  VisualDrawRange, VisualGeometry, VisualPackage, VisualSubmesh,
+  AnimatedSkeleton, AnimationLibrary, LightDescription, VisualBounds, VisualDescription, VisualDrawRange,
+  VisualGeometry, VisualPackage, VisualSubmesh,
 };
 use xrf_world::{
   World, WorldEventSink, WorldHostAttachment, WorldHostCycle, WorldHostObject, WorldHostTransform, WorldLevelSounds,
   WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldObjectFrame, WorldObjectKey, WorldObjectMobility,
-  WorldObjectModel, WorldObjectProvider, WorldObjectRead, WorldSound, WorldSoundFrame, WorldSoundInfo, WorldSoundSink,
-  WorldStaticSound, WorldViewportEvent, WorldWeatherControl, WorldWeatherPlay, WorldWeatherTransition, WorldZone,
-  WorldZoneSound,
+  WorldObjectModel, WorldObjectProvider, WorldObjectRead, WorldSector, WorldSound, WorldSoundFrame, WorldSoundInfo,
+  WorldSoundSink, WorldStaticSound, WorldViewportEvent, WorldWeatherControl, WorldWeatherPlay, WorldWeatherTransition,
+  WorldZone, WorldZoneSound,
 };
 
 /// Posed creatures, and the motions they play.
@@ -197,7 +197,7 @@ impl RenderLevelSource for Level {
 }
 
 impl WorldLevelSource for Level {
-  fn pack_sector(&self, _: u32) -> XrfResult<SectorPackage> {
+  fn pack_sector(&self, _: u32) -> XrfResult<WorldSector> {
     Err(Self::none())
   }
 

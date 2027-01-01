@@ -19,16 +19,12 @@ fn measures_the_density_words_of_cut_out_sections_alone_as_it_stages() {
     blend: MaterialBlend::Masked { cutoff: 0.5 },
     ..StandardMaterial::DEFAULT
   });
-  let sector: StaticSector = StaticSector::from(create_sector(0));
+  let sector: StaticSector = create_sector(0);
   let expected: Vec<u32> = StaticTraceDensity::measure(VertexLayout::Baked, &sector.baked.words, &[0, 1, 2, 0, 2, 3]);
   let staged: StaticStagedSector =
     StaticStagedSector::stage(&UploadContext::new(&context.device), sector, &[cut_out]).expect("the sector stages");
-  let opaque: StaticStagedSector = StaticStagedSector::stage(
-    &UploadContext::new(&context.device),
-    StaticSector::from(create_sector(0)),
-    &[],
-  )
-  .expect("the sector stages");
+  let opaque: StaticStagedSector =
+    StaticStagedSector::stage(&UploadContext::new(&context.device), create_sector(0), &[]).expect("the sector stages");
 
   let [first, second] = staged.records.writer.trace_geometries.as_slice() else {
     panic!("both sections are traced");
@@ -48,13 +44,10 @@ fn numbers_a_sectors_surfaces_until_the_scene_gives_them_rows() {
   let Some(context) = create_test_context("to stage a sector") else {
     return;
   };
-  let mut records: StaticSectorRecords = StaticStagedSector::stage(
-    &UploadContext::new(&context.device),
-    StaticSector::from(create_sector(0)),
-    &[],
-  )
-  .expect("the sector stages")
-  .records;
+  let mut records: StaticSectorRecords =
+    StaticStagedSector::stage(&UploadContext::new(&context.device), create_sector(0), &[])
+      .expect("the sector stages")
+      .records;
   let list = |records: &StaticSectorRecords| -> Vec<u32> {
     let traced = records.writer.trace_geometries.iter().map(|it| it.surface);
 
@@ -77,12 +70,5 @@ fn refuses_to_stage_a_sector_on_a_lost_gpu() {
 
   context.device.destroy();
 
-  assert!(
-    StaticStagedSector::stage(
-      &UploadContext::new(&context.device),
-      StaticSector::from(create_sector(0)),
-      &[]
-    )
-    .is_err()
-  );
+  assert!(StaticStagedSector::stage(&UploadContext::new(&context.device), create_sector(0), &[]).is_err());
 }

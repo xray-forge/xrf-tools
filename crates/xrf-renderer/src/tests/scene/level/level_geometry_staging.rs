@@ -1,9 +1,9 @@
 use std::thread;
 use std::time::{Duration, Instant};
 
+use xrf_renderer_contract::StaticSectorSize;
 use xrf_renderer_core::{FrameEncoder, UploadContext};
 use xrf_streaming::LoadWorkers;
-use xrf_visual::SectorSize;
 
 use crate::scene::level::load::level_geometry_staging::LevelGeometryStaging;
 use crate::scene::static_scene::geometry::static_arena_growth_plan::StaticArenaGrowthPlan;
@@ -23,9 +23,9 @@ fn makes_a_levels_room_on_a_loader_until_none_is_missing() {
   let mut staging: LevelGeometryStaging = LevelGeometryStaging::new();
   let mut geometry: StaticGeometry = StaticGeometry::new(&context.device);
   let mut encoder: FrameEncoder = FrameEncoder::new(&context.device, FrameEncoder::create_belt(&context.device));
-  let size: SectorSize = SectorSize {
+  let size: StaticSectorSize = StaticSectorSize {
     baked_vertices: 100_000,
-    instance_vertices: 10,
+    mesh_vertices: 10,
     indices: 200_000,
   };
   let plans: Vec<StaticArenaGrowthPlan> = geometry.plan_reserve(&context.device.limits(), &size).unwrap();

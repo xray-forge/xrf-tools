@@ -1,6 +1,5 @@
 use xrf_math::glam::Vec4;
-use xrf_renderer_contract::{StaticMeshCluster, VertexLayout};
-use xrf_visual::{SectorDescription, SectorSection};
+use xrf_renderer_contract::{StaticMeshRange, StaticSector, StaticSectorSection, VertexLayout};
 
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::draw::slot::static_slot_draw::StaticSlotDraw;
@@ -10,7 +9,6 @@ use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 use crate::scene::static_scene::draw::static_sight_sphere::StaticSightSphere;
-use crate::scene::static_scene::geometry::geometry_clusters::GeometryClusters;
 use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBase;
 use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
 use crate::scene::static_scene::geometry::static_uv_density::StaticUvDensity;
@@ -23,41 +21,34 @@ use crate::scene::texture::streaming::texture_streaming_bounds::TextureStreaming
 impl StaticSectorBuilder<'_> {
   /// Appends the sector's baked sections, each a single draw, with their `geometry`.
   pub(super) fn put_sections(&mut self, geometry: StaticGeometrySource<'static>) {
-    let description: &SectorDescription = &self.sector.package.description;
+    let sector: &StaticSector = self.sector;
+    let index_count: usize = sector.baked.indices.len();
 
-    if description.sections.is_empty() || description.geometry.index_count == 0 {
+    if sector.sections.is_empty() || index_count == 0 {
       return;
     }
 
     let base: StaticGeometryBase = self.writer.put_geometry(VertexLayout::Baked, geometry);
-    let clusters: GeometryClusters<'_> = GeometryClusters::new(&description.geometry, &self.sector.package.buffer);
 
-    for section in &description.sections {
+    for section in &sector.sections {
       // Skips a section past the sector's indices, which would draw another sector's or read past the buffer.
-      if section
-        .draw
-        .start
-        .checked_add(section.draw.count)
-        .is_none_or(|end| end > description.geometry.index_count)
-      {
+      if section.range.indices.end as usize > index_count {
         log::warn!(
-          "Sector {} draws {} indices from {}, past its {}; the section is left out",
-          description.sector,
-          section.draw.count,
-          section.draw.start,
-          description.geometry.index_count
+          "Sector {} draws the indices {:?}, past its {index_count}; the section is left out",
+          sector.sector,
+          section.range.indices
         );
 
         continue;
       }
 
-      self.put_section(section, &base, &clusters);
+      self.put_section(section, &base);
     }
   }
 
   /// Appends a baked section with a surface that is drawn: its slot, how it sorts and is seen, and its traced geometry.
-  fn put_section(&mut self, section: &SectorSection, base: &StaticGeometryBase, clusters: &GeometryClusters<'_>) {
-    let description: &SectorDescription = &self.sector.package.description;
+  fn put_section(&mut self, section: &StaticSectorSection, base: &StaticGeometryBase) {
+    let StaticMeshRange { indices, clusters }: &StaticMeshRange = &section.range;
     let Some(StaticSurfaceUse {
       surface,
       class,
@@ -69,12 +60,11 @@ impl StaticSectorBuilder<'_> {
       return;
     };
     let batch: StaticBatch = StaticBatch::new(VertexLayout::Baked, class, material_type);
-    let cut: Vec<StaticMeshCluster> = clusters.cut(section.draw.start, section.draw.count);
-    let cluster_spheres: Vec<Vec4> = cut.iter().map(|cluster| cluster.sphere).collect();
+    let cluster_spheres: Vec<Vec4> = clusters.iter().map(|cluster| cluster.sphere).collect();
     let sphere: Vec4 = Self::bound_spheres(&cluster_spheres);
 
     self.sections.push(sphere);
-    self.streaming_bounds.extend(cut.iter().filter_map(|cluster| {
+    self.streaming_bounds.extend(clusters.iter().filter_map(|cluster| {
       Some(TextureStreamingBounds {
         sphere: cluster.sphere,
         uv_density: StaticUvDensity::measure(
@@ -89,7 +79,7 @@ impl StaticSectorBuilder<'_> {
 
     let written: StaticWrittenSlot = self.writer.put_slot(
       base,
-      cut,
+      clusters,
       StaticSlotDraw {
         kind: StaticSlot::SINGLE,
         batch,
@@ -97,8 +87,8 @@ impl StaticSectorBuilder<'_> {
         passes,
       },
       StaticSlotInfo {
-        sector: description.sector,
-        shader_id: section.surface.shader_id,
+        sector: self.sector.sector,
+        shader_id: section.surface.material,
         mesh: None,
         first_place: 0,
       },
@@ -132,17 +122,17 @@ impl StaticSectorBuilder<'_> {
       let traced: StaticTraceGeometry = self.put_densities(
         StaticTraceGeometry {
           layout: VertexLayout::Baked,
-          first_index: base.index_start + section.draw.start,
-          index_count: section.draw.count,
+          first_index: base.index_start + indices.start,
+          index_count: indices.len() as u32,
           vertex_start: base.vertex_start,
-          vertex_count: description.geometry.vertex_count,
+          vertex_count: self.sector.baked.get_vertex_count(),
           surface,
           is_cut_out: class == StaticClass::CutOut,
           is_swaying: false,
           first_density: 0,
         },
         &self.sector.baked,
-        section.draw.start,
+        indices.start,
       );
 
       self.writer.trace_geometries.push(traced);

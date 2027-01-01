@@ -54,7 +54,7 @@ impl VertexLayout {
     }
   }
 
-  /// Packs a unit direction as a `D3DCOLOR`: `z`, `y` and `x` from `-1..1` to a byte each, with the fourth byte zero.
+  /// Packs a unit direction into bytes, lowest first: `z`, `y` and `x`, each from `-1..1`, and a zero.
   pub fn pack_direction([x, y, z]: [f32; 3]) -> u32 {
     let byte = |value: f32| -> u32 { ((value.clamp(-1.0, 1.0) * 0.5 + 0.5) * 255.0).round() as u32 };
 

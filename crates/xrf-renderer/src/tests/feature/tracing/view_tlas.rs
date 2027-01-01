@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{RenderAssetSource, RenderSector, StaticSector, VertexLayout};
+use xrf_renderer_contract::{RenderAssetSource, RenderSector, VertexLayout};
 use xrf_renderer_core::{FrameEncoder, ProxyAllocator, UploadContext};
 use xrf_testing::TestSkip;
 
@@ -176,13 +176,9 @@ fn holds_after_each_change_what_a_whole_fill_would() {
     },
     &[],
     sectors.allocate(),
-    StaticStagedSector::stage(
-      &UploadContext::new(device),
-      StaticSector::from(create_sector_with_trees(0, &places)),
-      &[],
-    )
-    .unwrap()
-    .records,
+    StaticStagedSector::stage(&UploadContext::new(device), create_sector_with_trees(0, &places), &[])
+      .unwrap()
+      .records,
   )
   .unwrap();
   scene.prepare_draws(device, &mut encoder);

@@ -2,7 +2,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
 
-use xrf_renderer_contract::StaticSector;
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
 use crate::host::world_level_source::WorldLevelSource;
@@ -49,13 +48,13 @@ impl SectorPacking {
     }
   }
 
-  /// Packs one sector, converts its geometry and measures its surfaces.
+  /// Packs one sector and measures its surfaces.
   fn pack(source: &dyn WorldLevelSource, sector: u32) -> Result<PackedSector, String> {
     let pack: Result<PackedSector, String> = source
       .pack_sector(sector)
-      .map(|package| PackedSector {
-        tally: SurfaceTally::measure(&package),
-        sector: StaticSector::from(package),
+      .map(|packed| PackedSector {
+        tally: SurfaceTally::measure(&packed.sector),
+        packed,
       })
       .map_err(|error| error.to_string());
 

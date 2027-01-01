@@ -57,7 +57,7 @@ impl LevelSectorStaging {
     }: LevelPostedSector,
   ) {
     let (sender, uploads): (Sender<_>, UploadContext) = (self.sender.clone(), uploads.clone());
-    let bytes: u64 = sector.package.buffer.len() as u64;
+    let bytes: u64 = sector.get_bytes();
     let budget: StagingBudget = workers.get_staging_budget();
 
     self.sectors += 1;

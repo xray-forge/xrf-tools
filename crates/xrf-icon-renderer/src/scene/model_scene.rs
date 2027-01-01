@@ -10,9 +10,10 @@ use xrf_renderer_contract::{
   RenderTextureQuality, StaticObjectHemisphere,
 };
 use xrf_renderer_host::TextureResolver;
+use xrf_renderer_xray_import::RenderSkeletonImport;
 use xrf_vfs::XrayVfsHost;
-use xrf_visual::{AnimatedSkeleton, LightDescription, SectorPackage, VisualPackage, VisualPoser};
-use xrf_world::{WorldLevelSource, WorldLevelWeather};
+use xrf_visual::{AnimatedSkeleton, LightDescription, VisualPackage, VisualPoser};
+use xrf_world::{WorldLevelSource, WorldLevelWeather, WorldSector};
 
 use crate::scene::SceneModel;
 
@@ -104,7 +105,7 @@ impl RenderLevelSource for ModelScene {
 }
 
 impl WorldLevelSource for ModelScene {
-  fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage> {
+  fn pack_sector(&self, sector: u32) -> XrfResult<WorldSector> {
     Err(XrfError::not_found(format!("A model has no sector {sector}")))
   }
 
@@ -136,7 +137,7 @@ impl WorldLevelSource for ModelScene {
   /// Returns the model under every name asked for.
   fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
     let package: &VisualPackage = &self.model.package;
-    let skeleton: Option<RenderModelSkeleton> = RenderModelSkeleton::of_visual(&package.description);
+    let skeleton: Option<RenderModelSkeleton> = RenderSkeletonImport::import(&package.description);
 
     Ok(RenderSpawnModels {
       models: names

@@ -103,19 +103,20 @@ use which. Each game format has a crate of its own, and a structure two formats 
 
 ### Rendering
 
-| Crate                                                      | Purpose                                                                      |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| [xrf-dlss](xrf-dlss/README.md)                             | NVIDIA DLSS for the renderer's views; without the `sdk` feature, none        |
-| [xrf-level-map-renderer](xrf-level-map-renderer/README.md) | Plan a map of a level from above, receive its tiles and encode its picture   |
-| [xrf-level-presentation](xrf-level-presentation/README.md) | Draw and play an opened level: its render source, sound, objects and helpers |
-| [xrf-reflex](xrf-reflex/README.md)                         | NVIDIA Reflex Low Latency for the renderer's D3D12 or Vulkan device          |
-| [xrf-renderer](xrf-renderer/README.md)                     | Draw viewports into the application's windows on one GPU and render thread   |
-| [xrf-renderer-contract](xrf-renderer-contract/README.md)   | What the renderer is told and tells back: settings, reports, host traits     |
-| [xrf-renderer-core](xrf-renderer-core/README.md)           | The frame graph and wgpu-level core a renderer builds on, format-agnostic    |
-| [xrf-renderer-derive](xrf-renderer-derive/README.md)       | The derives `xrf-renderer-core` re-exports                                   |
-| [xrf-renderer-host](xrf-renderer-host/README.md)           | Window hosts, native libraries and texture resolution for a renderer's host  |
-| [xrf-renderer-offscreen](xrf-renderer-offscreen/README.md) | Run the renderer over a world with no window, for captures                   |
-| [xrf-world](xrf-world/README.md)                           | Run what moves in a level each frame and hand it to the renderer             |
+| Crate                                                          | Purpose                                                                      |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [xrf-dlss](xrf-dlss/README.md)                                 | NVIDIA DLSS for the renderer's views; without the `sdk` feature, none        |
+| [xrf-level-map-renderer](xrf-level-map-renderer/README.md)     | Plan a map of a level from above, receive its tiles and encode its picture   |
+| [xrf-level-presentation](xrf-level-presentation/README.md)     | Draw and play an opened level: its render source, sound, objects and helpers |
+| [xrf-reflex](xrf-reflex/README.md)                             | NVIDIA Reflex Low Latency for the renderer's D3D12 or Vulkan device          |
+| [xrf-renderer](xrf-renderer/README.md)                         | Draw viewports into the application's windows on one GPU and render thread   |
+| [xrf-renderer-contract](xrf-renderer-contract/README.md)       | What the renderer is told and tells back: settings, reports, host traits     |
+| [xrf-renderer-core](xrf-renderer-core/README.md)               | The frame graph and wgpu-level core a renderer builds on, format-agnostic    |
+| [xrf-renderer-derive](xrf-renderer-derive/README.md)           | The derives `xrf-renderer-core` re-exports                                   |
+| [xrf-renderer-host](xrf-renderer-host/README.md)               | Window hosts, native libraries and texture resolution for a renderer's host  |
+| [xrf-renderer-offscreen](xrf-renderer-offscreen/README.md)     | Run the renderer over a world with no window, for captures                   |
+| [xrf-renderer-xray-import](xrf-renderer-xray-import/README.md) | Read a level's sectors and a model's skeleton into what the renderer draws   |
+| [xrf-world](xrf-world/README.md)                               | Run what moves in a level each frame and hand it to the renderer             |
 
 ### Sound
 

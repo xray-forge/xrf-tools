@@ -1,12 +1,11 @@
 use xrf_material::Material;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_mesh::MeshSkin;
-use xrf_visual::{VisualClusterTable, VisualClusters, VisualDrawRange, VisualGeometry, VisualPackage, VisualPart};
+use xrf_visual::{VisualDrawRange, VisualGeometry, VisualMesh, VisualPackage, VisualPart};
 
 use crate::model::static_mesh_cluster::StaticMeshCluster;
 use crate::model::static_model_part::StaticModelPart;
 use crate::model::static_model_skin::StaticModelSkin;
-use crate::model::static_vertex_words::StaticVertexWords;
 use crate::model::vertex_layout::VertexLayout;
 
 /// Radius of a skinned model's cull sphere, as a multiple of its declared one.
@@ -60,7 +59,7 @@ impl StaticModel {
       let vertex_base: u32 = (words.len() / VertexLayout::STRIDE as usize) as u32;
       let index_base: u32 = indices.len() as u32;
       let level: VisualDrawRange = Self::pick_level(geometry, detail);
-      let packed: Vec<u32> = StaticVertexWords::pack_model_words(mesh);
+      let packed: Vec<u32> = Self::pack_words(mesh);
       let vertices: usize = packed.len() / VertexLayout::STRIDE as usize;
 
       // Drawn, an index past the part's vertices would read another part's.
@@ -88,7 +87,7 @@ impl StaticModel {
         clusters: if is_skinned {
           Self::list_reaching_clusters(level.count, index_base, sphere)
         } else {
-          Self::cut_clusters(drawn, &mesh.positions, index_base)
+          StaticMeshCluster::cut(&words, &indices, index_base..index_base + level.count)
         },
         color_id,
         material: materials.get(submesh.index as usize).cloned().unwrap_or_default(),
@@ -120,6 +119,35 @@ impl StaticModel {
       .unwrap_or_else(|| geometry.get_default_level())
   }
 
+  /// Packs a spawned model's posed vertices, already in renderer space, into `VertexLayout::STRIDE` words each.
+  ///
+  /// After the position come binormal, normal and tangent, packed by [`VertexLayout::pack_direction`], then the base
+  /// coordinate as two floats.
+  fn pack_words(mesh: &VisualMesh) -> Vec<u32> {
+    let mut packed: Vec<u32> = Vec::with_capacity(mesh.positions.len() * VertexLayout::STRIDE as usize);
+
+    for ((((position, binormal), normal), tangent), [u, v]) in mesh
+      .positions
+      .iter()
+      .zip(&mesh.binormals)
+      .zip(&mesh.normals)
+      .zip(&mesh.tangents)
+      .zip(&mesh.uvs)
+    {
+      let mut words: [u32; VertexLayout::STRIDE as usize] = [0; VertexLayout::STRIDE as usize];
+
+      words[VertexLayout::POSITION..VertexLayout::BINORMAL].copy_from_slice(&position.map(f32::to_bits));
+      words[VertexLayout::BINORMAL] = VertexLayout::pack_direction(*binormal);
+      words[VertexLayout::NORMAL] = VertexLayout::pack_direction(*normal);
+      words[VertexLayout::TANGENT] = VertexLayout::pack_direction(*tangent);
+      words[VertexLayout::UV] = u.to_bits();
+      words[VertexLayout::EXTRA] = v.to_bits();
+      packed.extend_from_slice(&words);
+    }
+
+    packed
+  }
+
   /// Packs each vertex's links as two words: its four bone indices as bytes, then their weights as bytes.
   ///
   /// A part without a `skin` gets zero weights.
@@ -141,37 +169,18 @@ impl StaticModel {
       .collect()
   }
 
-  /// Cuts a rigid geometry's drawn indices into clusters, each with its own sphere; `base` is their start in the
-  /// model's indices.
-  fn cut_clusters(drawn: &[u32], positions: &[[f32; 3]], base: u32) -> Vec<StaticMeshCluster> {
-    let mut table: VisualClusterTable = VisualClusterTable::default();
-
-    table.push_run(drawn, positions, 0, drawn.len() as u32, VisualClusters::NO_DRAWABLE);
-
-    table
-      .get_ranges()
-      .iter()
-      .zip(table.get_spheres())
-      .map(|(range, sphere)| StaticMeshCluster {
-        first_index: range[0] + base,
-        triangles: range[1],
-        sphere: Vec4::from_array(*sphere),
-      })
-      .collect()
-  }
-
   /// Cuts a skinned geometry's indices into clusters in order, each culled by the widened sphere of the whole model.
   fn list_reaching_clusters(count: u32, base: u32, sphere: Vec4) -> Vec<StaticMeshCluster> {
     let reach: Vec4 = sphere.truncate().extend(sphere.w * SKINNED_REACH);
     let triangles: u32 = count / 3;
 
-    (0..triangles.div_ceil(VisualClusters::MAX_TRIANGLES))
+    (0..triangles.div_ceil(StaticMeshCluster::MAX_TRIANGLES))
       .map(|cluster| {
-        let first: u32 = cluster * VisualClusters::MAX_TRIANGLES;
+        let first: u32 = cluster * StaticMeshCluster::MAX_TRIANGLES;
 
         StaticMeshCluster {
           first_index: base + first * 3,
-          triangles: (triangles - first).min(VisualClusters::MAX_TRIANGLES),
+          triangles: (triangles - first).min(StaticMeshCluster::MAX_TRIANGLES),
           sphere: reach,
         }
       })

@@ -1,7 +1,7 @@
 use xrf_math::Aabb;
 use xrf_math::glam::Vec4;
 
-use crate::scene::static_scene::item::sector::static_sector_surface::StaticSectorSurface;
+use crate::scene::static_scene::item::sector::static_surface_descriptor::StaticSurfaceDescriptor;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
 use crate::scene::texture::streaming::texture_streaming_bounds::TextureStreamingBounds;
@@ -12,7 +12,7 @@ pub(crate) struct StaticSectorRecords {
   pub sector: u32,
   /// Writer of the sector's records, whose surfaces are counted in `surfaces` from one; zero is none.
   pub writer: StaticSceneWriter<'static>,
-  pub surfaces: Vec<StaticSectorSurface>,
+  pub surfaces: Vec<StaticSurfaceDescriptor>,
   pub swaying: Vec<StaticSwayingPlace>,
   /// Bounds by which the streamer finds how near its textures are seen.
   pub streaming_bounds: Vec<TextureStreamingBounds>,

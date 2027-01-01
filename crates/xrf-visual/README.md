@@ -1,13 +1,14 @@
 # xrf-visual
 
-Prepares models and X-Ray levels for a renderer, each with a serializable description.
+Prepares models, and the grass and lights of X-Ray levels, for a renderer.
 
-- Converts models to renderer space, and packs a level's sectors, its grass and its lights.
+- Converts models to renderer space, each with a serializable description, and packs a level's grass and its lights.
 - Bakes skeletal motions.
 - Resolves a model's texture and motion dependencies.
 
 The native renderer and the editor's model and level viewers draw its packages. The crate itself does not render;
-surface alpha and THM materials are in [xrf-material-xray-import](../xrf-material-xray-import/README.md).
+surface alpha and THM materials are in [xrf-material-xray-import](../xrf-material-xray-import/README.md), and the
+sectors of a level in [xrf-renderer-xray-import](../xrf-renderer-xray-import/README.md).
 
 ## Prepare a model for a viewer
 
@@ -116,11 +117,8 @@ again. It returns `None` for a visual without a bind pose. `VisualMotions::of_sk
 
 ## Levels
 
-- `SectorPacker` packs everything one sector reaches into one buffer: baked geometry, instance groups of placed visuals
-  with their detail bands, and impostors. An unreadable visual is recorded as a `SectorSkip` and does not fail the
-  sector.
-- Sectors and grass are packed into one byte buffer each. A `VisualSection` is a little-endian byte range of it.
 - `DetailsPacker` packs a level's grass: its detail models, and each planted slot with the collision triangles under it.
+  They share one byte buffer, and a `VisualSection` is a little-endian byte range of it.
 - `LightsPacker` collects a level's lights: hanging lamps on their bones, idle lights of zones, trail lights of
   artefacts, and the level file's own lights except the sun. `describe_own_light` gives the light of one object
   (`ObjectLight`) in the object's own space, for a host whose objects carry their lights; `LightDescription::placed_at`

@@ -92,7 +92,7 @@ impl<'a> StaticSceneWriter<'a> {
   pub(crate) fn put_slot(
     &mut self,
     base: &StaticGeometryBase,
-    clusters: Vec<StaticMeshCluster>,
+    clusters: &[StaticMeshCluster],
     StaticSlotDraw {
       kind,
       batch,
@@ -104,7 +104,7 @@ impl<'a> StaticSceneWriter<'a> {
     let slot: u32 = self.slots.len() as u32;
     let first_cluster: u32 = self.clusters.len() as u32;
 
-    for StaticMeshCluster {
+    for &StaticMeshCluster {
       first_index,
       triangles,
       sphere,

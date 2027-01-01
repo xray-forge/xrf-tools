@@ -1,6 +1,5 @@
 use xrf_material::Material;
-use xrf_renderer_contract::StaticModelPart;
-use xrf_visual::SectorSurface;
+use xrf_renderer_contract::{StaticModelPart, StaticSectorSurface};
 
 /// Request for a surface row: a material, and what the place it is drawn in adds to it.
 #[derive(Clone)]
@@ -18,10 +17,10 @@ pub(crate) struct StaticSurfaceRequest<'a> {
 impl<'a> StaticSurfaceRequest<'a> {
   /// Returns the request for a level's `surface`, whose index finds its material among the level's `materials`. One that
   /// has none there is drawn in a flat colour.
-  pub(crate) fn of_level(surface: &'a SectorSurface, materials: &'a [Material]) -> Self {
+  pub(crate) fn of_level(surface: &'a StaticSectorSurface, materials: &'a [Material]) -> Self {
     Self {
-      id: surface.shader_id,
-      material: materials.get(surface.shader_id as usize).unwrap_or(&Material::DEFAULT),
+      id: surface.material,
+      material: materials.get(surface.material as usize).unwrap_or(&Material::DEFAULT),
       hemi: surface.hemi.as_deref(),
       lightmap: surface.lightmap.as_deref(),
     }

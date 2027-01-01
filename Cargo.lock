@@ -11409,6 +11409,7 @@ dependencies = [
  "xrf-renderer-contract",
  "xrf-renderer-host",
  "xrf-renderer-offscreen",
+ "xrf-renderer-xray-import",
  "xrf-setting-schema",
  "xrf-streaming",
  "xrf-testing",
@@ -11590,6 +11591,7 @@ dependencies = [
  "xrf-particles",
  "xrf-renderer-contract",
  "xrf-renderer-host",
+ "xrf-renderer-xray-import",
  "xrf-session",
  "xrf-sound",
  "xrf-sound-definition",
@@ -12179,6 +12181,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-renderer-xray-import"
+version = "0.1.0"
+dependencies = [
+ "xray-chunk",
+ "xray-level",
+ "xray-ogf",
+ "xrf-bench",
+ "xrf-collections",
+ "xrf-error",
+ "xrf-math",
+ "xrf-renderer-contract",
+ "xrf-visual",
+]
+
+[[package]]
 name = "xrf-report"
 version = "0.1.0"
 dependencies = [
@@ -12446,7 +12463,6 @@ dependencies = [
  "log",
  "serde",
  "specta",
- "xray-chunk",
  "xray-level",
  "xray-light-anim",
  "xray-ogf",

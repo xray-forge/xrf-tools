@@ -12,5 +12,6 @@ mod render_streaming_pools;
 mod render_view_options;
 mod render_view_output;
 mod setting_schema;
+mod static_mesh_cluster;
 mod static_model;
 mod vertex_layout;

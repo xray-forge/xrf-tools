@@ -1,13 +1,13 @@
-use xray_level::LevelVertexLayout;
+use std::ops::Range;
+
 use xrf_collections::HashMap;
-use xrf_renderer_contract::get_section_bytes;
-use xrf_visual::{SectorGeometry, SectorPackage};
+use xrf_renderer_contract::{StaticGeometryWords, StaticMeshRange, StaticSector, StaticVertex, VertexLayout};
 
 use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
 use crate::contract::level::world_surface_span::WorldSurfaceSpan;
 
 /// Indices sampled per draw when measuring a coordinate's range.
-const SPAN_SAMPLES: u32 = 2048;
+const SPAN_SAMPLES: usize = 2048;
 
 /// Geometry drawn by each shader table entry of a level, counted per sector as the loader packs it.
 #[derive(Default)]
@@ -17,34 +17,32 @@ pub(crate) struct SurfaceTally {
 
 impl SurfaceTally {
   /// Measures one packed sector: its sections, and each mesh once per place it stands in at full detail.
-  pub(crate) fn measure(package: &SectorPackage) -> Self {
+  pub(crate) fn measure(sector: &StaticSector) -> Self {
     let mut tally: Self = Self::default();
-    let description = &package.description;
-    let buffer: &[u8] = &package.buffer;
 
-    for section in &description.sections {
+    for section in &sector.sections {
+      let indices: &Range<u32> = &section.range.indices;
+
       tally.add(
-        section.surface.shader_id,
-        section.drawables.len() as u32,
-        section.draw.count / 3,
-        Self::measure_span(&description.geometry, buffer, section.draw.start, section.draw.count),
+        section.surface.material,
+        section.mesh_count,
+        indices.len() as u32 / 3,
+        Self::measure_span(VertexLayout::Baked, &sector.baked, indices),
       );
     }
 
-    // A mesh's coordinates are measured once however many places it stands in. A progressive mesh packs the indices of
-    // every window; at full detail it draws its first band.
-    for group in &description.instances {
-      let (start, count): (u32, u32) = group
-        .progressive
-        .as_ref()
-        .and_then(|progressive| progressive.bands.first())
-        .map_or((0, group.geometry.index_count), |band| (band.start, band.count));
+    // A mesh's coordinates are measured once however many places it stands in. At full detail it draws its first band.
+    for mesh in &sector.meshes {
+      let Some(StaticMeshRange { indices, .. }) = mesh.bands.first() else {
+        continue;
+      };
+      let places: u32 = mesh.places.len() as u32;
 
       tally.add(
-        group.surface.shader_id,
-        group.drawables.len() as u32,
-        (count / 3).saturating_mul(group.instance_count),
-        Self::measure_span(&group.geometry, buffer, start, count),
+        mesh.surface.material,
+        places,
+        (indices.len() as u32 / 3).saturating_mul(places),
+        Self::measure_span(mesh.layout, &mesh.geometry, indices),
       );
     }
 
@@ -78,78 +76,22 @@ impl SurfaceTally {
       .add(drawables, triangles, drawn);
   }
 
-  /// Measures the range of one draw's base coordinate, sampled across its indices; `None` when the geometry has none.
-  fn measure_span(geometry: &SectorGeometry, buffer: &[u8], start: u32, count: u32) -> Option<WorldSurfaceSpan> {
-    let uvs: &[u8] = get_section_bytes(buffer, geometry.uvs.as_ref()?);
-    let indices: &[u8] = get_section_bytes(buffer, &geometry.indices);
-    let tangents: &[u8] = geometry
-      .tangents
-      .as_ref()
-      .map_or(&[], |it| get_section_bytes(buffer, it));
-    let binormals: &[u8] = geometry
-      .binormals
-      .as_ref()
-      .map_or(&[], |it| get_section_bytes(buffer, it));
-    let end: u32 = start.saturating_add(count).min((indices.len() / 4) as u32);
-    let stride: usize = (count / SPAN_SAMPLES).max(1) as usize;
-    let mut span: Option<WorldSurfaceSpan> = None;
+  /// Measures the range of one draw's base coordinate, sampled across its `indices`; `None` for a draw without any.
+  fn measure_span(
+    layout: VertexLayout,
+    geometry: &StaticGeometryWords,
+    indices: &Range<u32>,
+  ) -> Option<WorldSurfaceSpan> {
+    let stride: usize = (indices.len() / SPAN_SAMPLES).max(1);
 
-    for at in (start..end).step_by(stride) {
-      let vertex: usize = Self::read_u32(indices, at as usize) as usize;
-      let is_tree: bool = geometry.uv_components as usize == LevelVertexLayout::TREE_COORDINATE_SHORTS;
-      let coordinate: Option<(f32, f32)> = if is_tree {
-        Self::read_tree_coordinate(uvs, vertex)
-      } else {
-        Self::read_baked_coordinate(uvs, tangents, binormals, vertex)
-      };
-
-      if let Some((u, v)) = coordinate.filter(|(u, v)| u.is_finite() && v.is_finite()) {
-        let at: WorldSurfaceSpan = WorldSurfaceSpan::at(u, v);
-
-        span = Some(span.map_or(at, |span| span.merge(at)));
-      }
-    }
-
-    span
-  }
-
-  /// Reads the base coordinate of a tree vertex, two quantised shorts; `None` when they lie past the array.
-  fn read_tree_coordinate(uvs: &[u8], vertex: usize) -> Option<(f32, f32)> {
-    let at: usize = vertex * LevelVertexLayout::TREE_COORDINATE_SHORTS;
-    let (u, v) = Self::read_i16(uvs, at).zip(Self::read_i16(uvs, at + 1))?;
-
-    Some((
-      f32::from(u) / LevelVertexLayout::TREE_QUANT,
-      f32::from(v) / LevelVertexLayout::TREE_QUANT,
-    ))
-  }
-
-  /// Reads the base coordinate of a baked vertex, whose low bytes are the fourth bytes of its tangent and binormal;
-  /// `None` when it lies past the array.
-  fn read_baked_coordinate(uvs: &[u8], tangents: &[u8], binormals: &[u8], vertex: usize) -> Option<(f32, f32)> {
-    let at: usize = vertex * LevelVertexLayout::BASE_COORDINATE_SHORTS;
-    let (u, v) = Self::read_i16(uvs, at).zip(Self::read_i16(uvs, at + 1))?;
-    let fraction = |bytes: &[u8]| {
-      bytes
-        .get(vertex * 4 + 3)
-        .map_or(0.0, |it| f32::from(*it) / LevelVertexLayout::BASE_FRACTION)
-    };
-
-    Some((
-      (f32::from(u) + fraction(tangents)) / LevelVertexLayout::BASE_QUANT,
-      (f32::from(v) + fraction(binormals)) / LevelVertexLayout::BASE_QUANT,
-    ))
-  }
-
-  fn read_u32(bytes: &[u8], index: usize) -> u32 {
-    bytes
-      .get(index * 4..index * 4 + 4)
-      .map_or(0, |it| u32::from_le_bytes([it[0], it[1], it[2], it[3]]))
-  }
-
-  fn read_i16(bytes: &[u8], index: usize) -> Option<i16> {
-    bytes
-      .get(index * 2..index * 2 + 2)
-      .map(|it| i16::from_le_bytes([it[0], it[1]]))
+    geometry
+      .indices
+      .get(indices.start as usize..indices.end as usize)?
+      .iter()
+      .step_by(stride)
+      .map(|index| StaticVertex::read(layout, &geometry.words, *index).uv)
+      .filter(|uv| uv.is_finite())
+      .map(|uv| WorldSurfaceSpan::at(uv.x, uv.y))
+      .reduce(WorldSurfaceSpan::merge)
   }
 }

@@ -11,13 +11,13 @@ use xrf_math::{Aabb, Affine3d, Sphere, Vector3d};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
   RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSky, RenderSkyTextures, RenderSpawnModel,
-  RenderSpawnModels, StaticObjectHemisphere, WeatherTextureKind,
+  RenderSpawnModels, StaticObjectHemisphere, StaticSectorSize, WeatherTextureKind,
 };
 use xrf_skeleton::{Bone, Skeleton};
 use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_visual::{
-  AnimatedSkeleton, HemiEstimator, LightDescription, LightSource, SectorPackage, SectorSize, VisualBounds,
-  VisualDescription, VisualDrawRange, VisualGeometry, VisualPackage, VisualSubmesh, VisualSubmeshContent,
+  AnimatedSkeleton, HemiEstimator, LightDescription, LightSource, VisualBounds, VisualDescription, VisualDrawRange,
+  VisualGeometry, VisualPackage, VisualSubmesh, VisualSubmeshContent,
 };
 
 use crate::contract::world_viewport_event::WorldViewportEvent;
@@ -30,11 +30,12 @@ use crate::host::world_host_view::WorldHostView;
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
+use crate::host::world_sector::WorldSector;
 use crate::host::world_view_provider::WorldViewProvider;
 use crate::host::zone::world_level_zones::WorldLevelZones;
 
 /// Function that packs a sector of a test level.
-pub(crate) type TestSectorPack = Box<dyn Fn(u32) -> XrfResult<SectorPackage> + Send + Sync>;
+pub(crate) type TestSectorPack = Box<dyn Fn(u32) -> XrfResult<WorldSector> + Send + Sync>;
 
 /// Read counts of a test level, or of the sources sharing them.
 #[derive(Default)]
@@ -65,7 +66,7 @@ pub(crate) struct TestLevelSource {
   /// Called when a load's packing finishes; does nothing by default.
   pub finish_packing: Box<dyn Fn() + Send + Sync>,
   /// Sizes of the sectors, none by default.
-  pub size: Option<Vec<SectorSize>>,
+  pub size: Option<Vec<StaticSectorSize>>,
   pub motions: HashMap<String, AnmFile>,
   pub sounds: WorldLevelSounds,
   pub zones: WorldLevelZones,
@@ -228,7 +229,7 @@ impl WorldLevelSource for TestLevelSource {
     self.inputs.get(&read).cloned().unwrap_or_default()
   }
 
-  fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage> {
+  fn pack_sector(&self, sector: u32) -> XrfResult<WorldSector> {
     (self.pack)(sector)
   }
 
@@ -236,7 +237,7 @@ impl WorldLevelSource for TestLevelSource {
     (self.finish_packing)();
   }
 
-  fn read_sector_sizes(&self) -> XrfResult<Option<Vec<SectorSize>>> {
+  fn read_sector_sizes(&self) -> XrfResult<Option<Vec<StaticSectorSize>>> {
     Ok(self.size.clone())
   }
 

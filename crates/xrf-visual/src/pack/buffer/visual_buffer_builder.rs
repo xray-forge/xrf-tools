@@ -31,21 +31,6 @@ impl VisualBufferBuilder {
     self.push_encoded(values, u32::to_le_bytes)
   }
 
-  /// Appends bytes and returns their byte range.
-  pub(crate) fn push_u8_section(&mut self, values: &[u8]) -> VisualSection {
-    self.push_section(values.len(), |buffer| buffer.extend_from_slice(values))
-  }
-
-  /// Appends `i32` values and returns their byte range.
-  pub(crate) fn push_i32_section(&mut self, values: &[i32]) -> VisualSection {
-    self.push_encoded(values, i32::to_le_bytes)
-  }
-
-  /// Appends `i16` values and returns their byte range.
-  pub(crate) fn push_i16_section(&mut self, values: &[i16]) -> VisualSection {
-    self.push_encoded(values, i16::to_le_bytes)
-  }
-
   /// Returns the buffer length, including alignment padding.
   pub(crate) fn length(&self) -> u32 {
     Self::usize_to_u32(self.buffer.len())

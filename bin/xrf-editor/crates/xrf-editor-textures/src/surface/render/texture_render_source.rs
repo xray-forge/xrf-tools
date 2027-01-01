@@ -15,8 +15,8 @@ use xrf_renderer_contract::{
   RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject, StaticObjectHemisphere,
 };
 use xrf_vfs::{XrayAsset, XrayRoots};
-use xrf_visual::{LightDescription, SectorPackage, VisualPacker, VisualShape};
-use xrf_world::{WorldLevelSource, WorldLevelWeather};
+use xrf_visual::{LightDescription, VisualPacker, VisualShape};
+use xrf_world::{WorldLevelSource, WorldLevelWeather, WorldSector};
 
 use crate::describe::TextureDescription;
 use crate::surface::{TextureSurfaceAlpha, TextureSurfaceShape, TexturesShowRequest};
@@ -238,7 +238,7 @@ impl RenderLevelSource for TextureRenderSource {
 }
 
 impl WorldLevelSource for TextureRenderSource {
-  fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage> {
+  fn pack_sector(&self, sector: u32) -> XrfResult<WorldSector> {
     Err(XrfError::not_found(format!("A texture has no sector {sector}")))
   }
 

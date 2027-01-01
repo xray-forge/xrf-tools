@@ -1,7 +1,5 @@
 use xrf_math::glam::{Vec2, Vec3};
-use xrf_renderer_contract::VertexLayout;
-
-use crate::scene::static_scene::geometry::static_vertex::StaticVertex;
+use xrf_renderer_contract::{StaticVertex, VertexLayout};
 
 /// A cut-out triangle's density word, read by the trace's hole test instead of its corners (`cut_out_lod` in
 /// `shaders/common/scene_trace.wgsl`).

@@ -36,6 +36,7 @@ impl CrateBorder {
       "xrf-material-xray-import",
       "xrf-mesh-xray-import",
       "xrf-model-xray-import",
+      "xrf-renderer-xray-import",
       "xrf-skeleton-xray-import",
       "xrf-sound-xray-import",
     ],
@@ -136,7 +137,6 @@ impl CrateBorder {
       BorderException {
         name: "xrf-visual",
         uses: &[
-          "xray-chunk",
           "xray-level",
           "xray-light-anim",
           "xray-ogf",
@@ -147,13 +147,7 @@ impl CrateBorder {
       },
       BorderException {
         name: "xrf-world",
-        uses: &[
-          "xray-animation-envelope",
-          "xray-anm",
-          "xray-level",
-          "xray-particles",
-          "xray-spawn",
-        ],
+        uses: &["xray-animation-envelope", "xray-anm", "xray-particles", "xray-spawn"],
       },
     ],
     test_exceptions: &[
@@ -179,7 +173,7 @@ impl CrateBorder {
       },
       BorderException {
         name: "xrf-world",
-        uses: &["xray-ogf", "xray-skeleton"],
+        uses: &["xray-level", "xray-ogf", "xray-skeleton"],
       },
     ],
     xray_free: &[

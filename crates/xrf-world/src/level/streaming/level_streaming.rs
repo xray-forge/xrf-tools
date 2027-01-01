@@ -20,6 +20,7 @@ use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_sector::WorldSector;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::loading::level_loader::LevelLoader;
 use crate::level::loading::loaded_sectors::LoadedSectors;
@@ -293,21 +294,24 @@ impl LevelStreaming {
 
     for SectorLoad { sector, pack } in loads {
       match pack {
-        Ok(PackedSector { sector: packed, tally }) => {
+        Ok(PackedSector {
+          packed: WorldSector {
+            sector: packed,
+            skipped,
+          },
+          tally,
+        }) => {
           let handle: ProxyHandle<RenderSector> = self.sector_handles.allocate();
 
           self
             .skipped
-            .extend(packed.package.description.skipped.iter().map(|skip| WorldSectorSkip {
-              sector,
-              skip: skip.clone(),
-            }));
+            .extend(skipped.into_iter().map(|skip| WorldSectorSkip { sector, skip }));
           self.surfaces.merge(tally);
           self.posted.insert(
             handle,
             PostedSector {
               sector,
-              bytes: packed.package.buffer.len() as u64,
+              bytes: packed.get_bytes(),
             },
           );
           updates.push(RenderSceneUpdate::AddSector {

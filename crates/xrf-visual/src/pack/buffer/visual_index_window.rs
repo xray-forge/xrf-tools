@@ -2,11 +2,11 @@ use crate::pack::buffer::visual_index_fault::VisualIndexFault;
 
 /// Run of a mesh's indices that one draw reads, checked before it reaches a GPU.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct VisualIndexWindow {
+pub struct VisualIndexWindow {
   /// First index, on a triangle.
-  pub(crate) offset: u32,
+  pub offset: u32,
   /// Number of indices, in whole triangles.
-  pub(crate) count: u32,
+  pub count: u32,
 }
 
 impl VisualIndexWindow {
@@ -14,7 +14,7 @@ impl VisualIndexWindow {
   const TRIANGLE: u32 = 3;
 
   /// Creates a window from one of the engine's slide windows.
-  pub(crate) const fn of_triangles(offset: u32, triangles: u16) -> Self {
+  pub const fn of_triangles(offset: u32, triangles: u16) -> Self {
     Self {
       count: triangles as u32 * Self::TRIANGLE,
       offset,
@@ -22,7 +22,7 @@ impl VisualIndexWindow {
   }
 
   /// Creates a window over every whole triangle of a mesh of `index_count` indices.
-  pub(crate) const fn whole(index_count: u32) -> Self {
+  pub const fn whole(index_count: u32) -> Self {
     Self {
       count: index_count / Self::TRIANGLE * Self::TRIANGLE,
       offset: 0,
@@ -30,7 +30,11 @@ impl VisualIndexWindow {
   }
 
   /// Checks that the window starts on a triangle and lies within `available` indices.
-  pub(crate) const fn check(self, available: u32) -> Result<(), VisualIndexFault> {
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when it does not.
+  pub const fn check(self, available: u32) -> Result<(), VisualIndexFault> {
     if !self.offset.is_multiple_of(Self::TRIANGLE) {
       return Err(VisualIndexFault::Misaligned { offset: self.offset });
     }
@@ -48,7 +52,11 @@ impl VisualIndexWindow {
   }
 
   /// Returns the window's first index in a buffer where the mesh's indices start at `base`.
-  pub(crate) const fn start_at(self, base: u32) -> Result<u32, VisualIndexFault> {
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the sum leaves 32 bits.
+  pub const fn start_at(self, base: u32) -> Result<u32, VisualIndexFault> {
     match base.checked_add(self.offset) {
       Some(start) => Ok(start),
       None => Err(VisualIndexFault::Unaddressable {
@@ -70,7 +78,11 @@ impl VisualIndexWindow {
   }
 
   /// Checks that every index is below `vertex_count`.
-  pub(crate) fn check_vertices<T: Copy + Into<u32>>(indices: &[T], vertex_count: u32) -> Result<(), VisualIndexFault> {
+  ///
+  /// # Errors
+  ///
+  /// Returns an error naming the first index that is not.
+  pub fn check_vertices<T: Copy + Into<u32>>(indices: &[T], vertex_count: u32) -> Result<(), VisualIndexFault> {
     match indices
       .iter()
       .copied()

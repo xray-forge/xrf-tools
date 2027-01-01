@@ -1,4 +1,3 @@
-mod geometry_clusters;
 pub(crate) mod sector_fixture;
 mod static_batch;
 mod static_change_log;

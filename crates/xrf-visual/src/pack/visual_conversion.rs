@@ -38,14 +38,14 @@ pub fn convert_declared_bounds(bounding_box: &Aabb, bounding_sphere: &Sphere) ->
 }
 
 /// Reverses the winding of every triangle in place.
-pub(crate) fn reverse_triangle_winding<T>(indices: &mut [T]) {
+pub fn reverse_triangle_winding<T>(indices: &mut [T]) {
   for triangle in indices.as_chunks_mut::<3>().0 {
     triangle.swap(1, 2);
   }
 }
 
 /// Converts a placement matrix so that it places converted vertices.
-pub(crate) fn convert_placement(placement: &Matrix4x4) -> Matrix4x4 {
+pub fn convert_placement(placement: &Matrix4x4) -> Matrix4x4 {
   const Z: usize = 2;
 
   let mut values: [f32; Matrix4x4::ELEMENTS] = placement.values;

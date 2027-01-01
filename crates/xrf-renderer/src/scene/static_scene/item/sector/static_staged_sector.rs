@@ -12,14 +12,14 @@ use crate::scene::static_scene::trace::static_trace::trace_structures::TraceStru
 /// Sector prepared on a loader thread: its geometry in staging buffers, and its records, which move to their ranges
 /// once the scene allocated them (`StaticPlacedSector`).
 ///
-/// Its package is freed once staged.
+/// The sector itself is freed once staged.
 pub(crate) struct StaticStagedSector {
   pub records: StaticSectorRecords,
   /// Staging buffers of its geometry.
   pub pages: Vec<StagingBuffer>,
   /// Acceleration structures of the sector, not built yet; `None` unless `create_structures` made them.
   pub structures: Option<TraceStructures>,
-  /// Bytes of its package.
+  /// Bytes of its geometry.
   pub bytes: u64,
 }
 
@@ -33,9 +33,8 @@ impl StaticStagedSector {
   ///
   /// Returns an error when the device is out of memory or lost.
   pub(crate) fn stage(uploads: &UploadContext, sector: StaticSector, materials: &[Material]) -> XrfResult<Self> {
-    let geometries: Vec<&StaticGeometryWords> = std::iter::once(&sector.baked).chain(&sector.instances).collect();
-    let lanes: Vec<StagingLane<'_>> = geometries
-      .iter()
+    let lanes: Vec<StagingLane<'_>> = std::iter::once(&sector.baked)
+      .chain(sector.meshes.iter().map(|mesh| &mesh.geometry))
       .flat_map(|geometry| [Self::get_vertices(geometry), StagingLane::new(&geometry.indices)])
       .collect();
     let StagedLanes { pages, lanes } = uploads.stage_lanes("sector", &lanes)?;
@@ -50,7 +49,7 @@ impl StaticStagedSector {
 
     Ok(Self {
       records: StaticSectorBuilder::build(&sector, materials, baked, sources.collect()),
-      bytes: sector.package.buffer.len() as u64,
+      bytes: sector.get_bytes(),
       pages,
       structures: None,
     })

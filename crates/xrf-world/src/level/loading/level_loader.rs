@@ -2,8 +2,8 @@ use std::cmp::Reverse;
 use std::sync::Arc;
 use std::sync::atomic::AtomicU32;
 
+use xrf_renderer_contract::StaticSectorSize;
 use xrf_streaming::{LoadNode, LoadPriority, LoadWorkers, LoaderReceiver};
-use xrf_visual::SectorSize;
 
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
@@ -21,7 +21,7 @@ pub(crate) struct LevelLoader {
   receiver: LoaderReceiver<SectorLoad>,
   total: u32,
   /// Upper bound of the geometry each sector packs into; `None` inside when the source cannot tell.
-  sizes: LoadNode<Option<Vec<SectorSize>>>,
+  sizes: LoadNode<Option<Vec<StaticSectorSize>>>,
   /// Whether the sum of the sizes was handed over.
   is_sized: bool,
 }
@@ -31,7 +31,7 @@ impl LevelLoader {
     let (sender, receiver) = LoaderReceiver::channel();
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(&source);
     let total: u32 = source.get_sector_count();
-    let sizes: LoadNode<Option<Vec<SectorSize>>> =
+    let sizes: LoadNode<Option<Vec<StaticSectorSize>>> =
       workers.launch(LoadPriority::Critical, "the level's sector sizes", &[], move || {
         reader
           .read_sector_sizes()
@@ -48,10 +48,10 @@ impl LevelLoader {
       total,
       finished: Arc::new(AtomicU32::new(0)),
     };
-    let ordered: LoadNode<Option<Vec<SectorSize>>> = sizes.clone();
+    let ordered: LoadNode<Option<Vec<StaticSectorSize>>> = sizes.clone();
 
     workers.after(&[&sizes, &inputs], move |workers| {
-      let sizes: Option<&[SectorSize]> = ordered.get().and_then(Option::as_deref);
+      let sizes: Option<&[StaticSectorSize]> = ordered.get().and_then(Option::as_deref);
 
       packing.submit(workers, &Self::list_load_order(total, sizes));
     });
@@ -80,7 +80,7 @@ impl LevelLoader {
       };
     }
 
-    let size: Option<SectorSize> = if self.is_sized {
+    let size: Option<StaticSectorSize> = if self.is_sized {
       None
     } else {
       self.is_sized = true;
@@ -98,7 +98,7 @@ impl LevelLoader {
   /// Returns the packing order: largest first by vertices and indices, which packing time follows.
   ///
   /// Equal sectors, and all sectors when there are no sizes, keep their own order.
-  pub(crate) fn list_load_order(total: u32, sizes: Option<&[SectorSize]>) -> Vec<u32> {
+  pub(crate) fn list_load_order(total: u32, sizes: Option<&[StaticSectorSize]>) -> Vec<u32> {
     let mut order: Vec<u32> = (0..total).collect();
 
     if let Some(sizes) = sizes {
@@ -106,7 +106,7 @@ impl LevelLoader {
         Reverse(
           sizes
             .get(*sector as usize)
-            .map_or(0, |size| size.baked_vertices + size.instance_vertices + size.indices),
+            .map_or(0, |size| size.baked_vertices + size.mesh_vertices + size.indices),
         )
       });
     }

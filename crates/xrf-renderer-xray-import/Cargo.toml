@@ -1,0 +1,31 @@
+[package]
+name = "xrf-renderer-xray-import"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+xray-chunk = { workspace = true }
+xray-level = { workspace = true }
+xray-ogf = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-math = { workspace = true }
+xrf-renderer-contract = { workspace = true }
+xrf-visual = { workspace = true }
+
+[dev-dependencies]
+xray-level = { workspace = true, features = ["fixtures"] }
+xrf-bench = { workspace = true }
+
+# Importing a sector the size of marsh's.
+[[bench]]
+name = "sector"
+harness = false
+
+[lints]
+workspace = true

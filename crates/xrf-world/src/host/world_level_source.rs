@@ -6,10 +6,10 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
 use xrf_renderer_contract::{
   RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderSpawnModels, StaticObjectHemisphere,
+  RenderSpawnModels, StaticObjectHemisphere, StaticSectorSize,
 };
 use xrf_streaming::{LoadNode, LoadWorkers};
-use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightDescription, SectorPackage, SectorSize};
+use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightDescription};
 
 use crate::host::object::world_object_light::WorldObjectLight;
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
@@ -17,6 +17,7 @@ use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::host::sound::world_sound::WorldSound;
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_weather::WorldLevelWeather;
+use crate::host::world_sector::WorldSector;
 use crate::host::zone::world_level_zones::WorldLevelZones;
 
 /// Source of an open level for the world: the application reads its parts on demand, on loader threads.
@@ -45,7 +46,7 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// # Errors
   ///
   /// Returns an error when the sector cannot be packed.
-  fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage>;
+  fn pack_sector(&self, sector: u32) -> XrfResult<WorldSector>;
 
   /// Reads the upper bound of the geometry each sector packs into, in sector order, before any sector is packed.
   ///
@@ -55,7 +56,7 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// # Errors
   ///
   /// Returns an error when the level's sectors cannot be described.
-  fn read_sector_sizes(&self) -> XrfResult<Option<Vec<SectorSize>>> {
+  fn read_sector_sizes(&self) -> XrfResult<Option<Vec<StaticSectorSize>>> {
     Ok(None)
   }
 

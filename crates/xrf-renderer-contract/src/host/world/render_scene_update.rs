@@ -1,6 +1,6 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_core::ProxyHandle;
-use xrf_visual::{LightDescription, SectorSize};
+use xrf_visual::LightDescription;
 
 use crate::host::level::part::render_level_part::RenderLevelPart;
 use crate::host::level::particles::placed_effect::PlacedEffect;
@@ -12,15 +12,16 @@ use crate::host::world::handle::render_model::RenderModel;
 use crate::host::world::handle::render_object::RenderObject;
 use crate::host::world::handle::render_placed_light::RenderPlacedLight;
 use crate::host::world::handle::render_sector::RenderSector;
+use crate::model::sector::static_sector::StaticSector;
+use crate::model::sector::static_sector_size::StaticSectorSize;
 use crate::model::static_model::StaticModel;
-use crate::model::static_sector::StaticSector;
 
 /// Change the world posts to a level's scene, applied at the start of the frame it arrives with.
 ///
 /// An add carries the handle that the world allocated, which later updates and the remove use.
 pub enum RenderSceneUpdate {
   /// Sizes the scene's geometry once for the coming sectors; posted before the first of them.
-  ReserveGeometry(SectorSize),
+  ReserveGeometry(StaticSectorSize),
   AddSector {
     handle: ProxyHandle<RenderSector>,
     sector: Box<StaticSector>,

@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_job::testing::create_test_pool;
+use xrf_renderer_contract::StaticSectorSize;
 use xrf_streaming::{LoadHandle, LoadNode, LoadPriority, LoadWorkers};
-use xrf_visual::SectorSize;
 
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
@@ -89,9 +89,9 @@ fn hands_over_the_sectors_size_once_before_any_sector() {
     sectors: 10,
     pack: Box::new(|_| Err(TestLevelSource::none())),
     size: Some(vec![
-      SectorSize {
+      StaticSectorSize {
         baked_vertices: 1,
-        ..SectorSize::default()
+        ..StaticSectorSize::default()
       };
       10
     ]),
@@ -167,12 +167,12 @@ fn opens_a_level_of_no_sectors() {
 // Equal sectors, and sectors without sizes, keep their own order.
 #[test]
 fn orders_the_sectors_largest_first_by_their_sizes() {
-  let size = |vertices: u64, indices: u64| SectorSize {
+  let size = |vertices: u64, indices: u64| StaticSectorSize {
     baked_vertices: vertices,
     indices,
-    ..SectorSize::default()
+    ..StaticSectorSize::default()
   };
-  let sizes: [SectorSize; 4] = [size(10, 0), size(5, 40), size(10, 0), size(1, 1)];
+  let sizes: [StaticSectorSize; 4] = [size(10, 0), size(5, 40), size(10, 0), size(1, 1)];
 
   assert_eq!(LevelLoader::list_load_order(4, Some(&sizes)), [1, 0, 2, 3]);
   assert_eq!(LevelLoader::list_load_order(4, None), [0, 1, 2, 3]);

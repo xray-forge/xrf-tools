@@ -2,12 +2,11 @@ use std::sync::Arc;
 
 use xrf_collections::HashMap;
 use xrf_material::Material;
-use xrf_renderer_contract::RenderAssetSource;
+use xrf_renderer_contract::{RenderAssetSource, StaticSectorImpostorSurface};
 use xrf_renderer_core::FrameEncoder;
-use xrf_visual::SectorSurface;
 
 use crate::scene::static_scene::geometry::growable_buffer::GrowableBuffer;
-use crate::scene::static_scene::item::sector::static_sector_surface::StaticSectorSurface;
+use crate::scene::static_scene::item::sector::static_surface_descriptor::StaticSurfaceDescriptor;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
 use crate::scene::static_scene::surface::build::static_surface_request::StaticSurfaceRequest;
@@ -31,7 +30,7 @@ pub(crate) struct StaticSurfaces {
   level_slots: StaticSurfaceSlots,
   /// Use of each requested surface of the level, by its material's index; `None` for one that is never drawn.
   level_uses: HashMap<u16, Option<StaticSurfaceUse>>,
-  /// Row of each impostor surface, by its shader table entry.
+  /// Row of each impostor surface, by its number in the level.
   impostor_rows: HashMap<u16, u32>,
   model_surfaces: HashMap<StaticModelSurfaceKey, StaticModelSurface>,
   /// Textures of the level's surfaces by row, shared with the streamer's loader thread; a model's row has none.
@@ -207,37 +206,36 @@ impl StaticSurfaces {
   /// number zero, which is no surface.
   pub(crate) fn resolve_sector(
     &mut self,
-    surfaces: &[StaticSectorSurface],
+    surfaces: &[StaticSurfaceDescriptor],
     materials: &[Material],
     context: &mut StaticItemContext<'_>,
   ) -> Vec<u32> {
     let mut rows: Vec<u32> = vec![0];
 
-    rows.extend(surfaces.iter().map(|StaticSectorSurface { surface, is_impostor }| {
-      if *is_impostor {
-        return self.resolve_impostor(surface, context.textures, context.source);
+    rows.extend(surfaces.iter().map(|surface| {
+      match surface {
+        StaticSurfaceDescriptor::Level(surface) => self
+          .resolve_level(
+            &StaticSurfaceRequest::of_level(surface, materials),
+            context.textures,
+            context.source,
+          )
+          .map_or(0, |it| it.surface),
+        StaticSurfaceDescriptor::Impostor(surface) => self.resolve_impostor(surface, context.textures, context.source),
       }
-
-      self
-        .resolve_level(
-          &StaticSurfaceRequest::of_level(surface, materials),
-          context.textures,
-          context.source,
-        )
-        .map_or(0, |it| it.surface)
     }));
 
     rows
   }
 
-  /// Returns the row of an impostor surface, adding it the first time its shader table entry is requested.
+  /// Returns the row of an impostor surface, adding it on the first request.
   fn resolve_impostor(
     &mut self,
-    surface: &SectorSurface,
+    surface: &StaticSectorImpostorSurface,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
   ) -> u32 {
-    if let Some(row) = self.impostor_rows.get(&surface.shader_id) {
+    if let Some(row) = self.impostor_rows.get(&surface.id) {
       return *row;
     }
 
@@ -252,7 +250,7 @@ impl StaticSurfaces {
     );
     let row: u32 = self.push(built);
 
-    self.impostor_rows.insert(surface.shader_id, row);
+    self.impostor_rows.insert(surface.id, row);
 
     row
   }

@@ -1,81 +1,61 @@
-use xrf_visual::{
-  SectorDescription, SectorGeometry, SectorPackage, SectorSection, SectorSurface, VisualClusters, VisualDrawRange,
-  VisualSection,
+use std::ops::Range;
+
+use xrf_math::glam::Mat4;
+use xrf_renderer_contract::{
+  StaticGeometryWords, StaticMeshRange, StaticSector, StaticSectorMesh, StaticSectorPlace, StaticSectorSection,
+  StaticSectorSurface, VertexLayout,
 };
 
 use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
 use crate::contract::level::world_surface_span::WorldSurfaceSpan;
 use crate::level::streaming::surface_tally::SurfaceTally;
 
-fn section(byte_offset: u32, byte_length: u32) -> VisualSection {
-  VisualSection {
-    byte_offset,
-    byte_length,
+const SURFACE: StaticSectorSurface = StaticSectorSurface {
+  material: 7,
+  hemi: None,
+  lightmap: None,
+};
+
+fn create_range(indices: Range<u32>) -> StaticMeshRange {
+  StaticMeshRange {
+    indices,
+    clusters: Vec::new(),
   }
 }
 
-fn drawn(shader_id: u16, drawables: Vec<u32>, start: u32) -> SectorSection {
-  SectorSection {
-    surface: SectorSurface {
-      shader_id,
-      ..Default::default()
-    },
-    drawables,
-    draw: VisualDrawRange { start, count: 3 },
-    bounds: None,
+/// Two triangles over four vertices, the second of which has a fraction of its coordinate in its tangent.
+fn create_geometry() -> StaticGeometryWords {
+  let words: Vec<u32> = [(0u32, 0u32, 0u32), (1024, 0, 51 << 24), (1024, 2048, 0), (0, 512, 0)]
+    .into_iter()
+    .flat_map(|(u, v, tangent)| [0, 0, 0, 0, 0, tangent, u | (v << 16), 0])
+    .collect();
+
+  StaticGeometryWords {
+    words,
+    indices: vec![0, 1, 2, 0, 2, 3],
   }
 }
 
-/// Vertex 1 carries a fraction in its tangent; the two triangles are separate sections of shader 7.
-fn package() -> SectorPackage {
-  let mut buffer: Vec<u8> = vec![0; 48];
-
-  for (u, v) in [(0i16, 0i16), (1024, 0), (1024, 2048), (0, 512)] {
-    buffer.extend_from_slice(&u.to_le_bytes());
-    buffer.extend_from_slice(&v.to_le_bytes());
-  }
-
-  buffer.extend_from_slice(&[0, 0, 0, 0, 0, 0, 0, 51, 0, 0, 0, 0, 0, 0, 0, 0]);
-  buffer.extend_from_slice(&[0; 16]);
-
-  for index in [0u32, 1, 2, 0, 2, 3] {
-    buffer.extend_from_slice(&index.to_le_bytes());
-  }
-
-  SectorPackage {
-    description: SectorDescription {
-      sector: 0,
-      geometry: SectorGeometry {
-        vertex_count: 4,
-        index_count: 6,
-        positions: section(0, 48),
-        normals: None,
-        tangents: Some(section(64, 16)),
-        binormals: Some(section(80, 16)),
-        uvs: Some(section(48, 16)),
-        uv_components: 2,
-        lightmap_uvs: None,
-        colors: None,
-        indices: section(96, 24),
-        clusters: VisualClusters {
-          ranges: section(0, 0),
-          spheres: section(0, 0),
-        },
-      },
-      sections: vec![drawn(7, vec![1, 2], 0), drawn(7, vec![3], 3)],
-      instances: Vec::new(),
-      impostors: None,
-      skipped: Vec::new(),
-      bounds: None,
-      buffer_length: buffer.len() as u32,
-    },
-    buffer,
+/// Sector that draws each triangle as a section of one surface.
+fn create_sector() -> StaticSector {
+  StaticSector {
+    baked: create_geometry(),
+    sections: [(2, 0..3), (1, 3..6)]
+      .into_iter()
+      .map(|(mesh_count, indices)| StaticSectorSection {
+        surface: SURFACE,
+        mesh_count,
+        range: create_range(indices),
+        bounds: None,
+      })
+      .collect(),
+    ..StaticSector::default()
   }
 }
 
 #[test]
 fn surface_tally_counts_an_entry_across_its_sections() {
-  let measured: Vec<WorldSurfaceGeometry> = SurfaceTally::measure(&package()).list();
+  let measured: Vec<WorldSurfaceGeometry> = SurfaceTally::measure(&create_sector()).list();
   let fraction: f32 = (1024.0 + 51.0 / 255.0) / 1024.0;
 
   assert_eq!(measured.len(), 1);
@@ -104,10 +84,45 @@ fn surface_tally_counts_an_entry_across_its_sections() {
 }
 
 #[test]
-fn surface_tally_merges_sectors() {
-  let mut tally: SurfaceTally = SurfaceTally::measure(&package());
+fn surface_tally_counts_the_finest_band_of_a_mesh_once_a_place() {
+  let place: StaticSectorPlace = StaticSectorPlace {
+    transform: Mat4::IDENTITY,
+    hemi_scale: 1.0,
+    hemi_offset: 0.0,
+    impostor: None,
+  };
+  let sector: StaticSector = StaticSector {
+    meshes: vec![StaticSectorMesh {
+      surface: SURFACE,
+      layout: VertexLayout::Tree,
+      geometry: create_geometry(),
+      bands: vec![create_range(0..6), create_range(3..6)],
+      detail_steps: 2,
+      places: vec![place; 5],
+    }],
+    ..StaticSector::default()
+  };
 
-  tally.merge(SurfaceTally::measure(&package()));
+  let measured: Vec<WorldSurfaceGeometry> = SurfaceTally::measure(&sector).list();
+
+  assert_eq!((measured[0].drawables, measured[0].triangles), (5, 10));
+  // A tree's shorts count 2048 a tile.
+  assert_eq!(
+    measured[0].span,
+    Some(WorldSurfaceSpan {
+      u_min: 0.0,
+      u_max: 0.5,
+      v_min: 0.0,
+      v_max: 1.0,
+    })
+  );
+}
+
+#[test]
+fn surface_tally_merges_sectors() {
+  let mut tally: SurfaceTally = SurfaceTally::measure(&create_sector());
+
+  tally.merge(SurfaceTally::measure(&create_sector()));
 
   let measured: Vec<WorldSurfaceGeometry> = tally.list();
 
@@ -116,10 +131,10 @@ fn surface_tally_merges_sectors() {
 }
 
 #[test]
-fn surface_tally_reads_no_coordinates_from_a_short_pack() {
-  let mut short: SectorPackage = package();
+fn surface_tally_reads_no_coordinates_past_the_indices() {
+  let mut short: StaticSector = create_sector();
 
-  short.buffer.truncate(40);
+  short.baked.indices.clear();
 
   let measured: Vec<WorldSurfaceGeometry> = SurfaceTally::measure(&short).list();
 

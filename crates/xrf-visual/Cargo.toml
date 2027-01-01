@@ -12,7 +12,6 @@ path = "src/lib.rs"
 log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
-xray-chunk = { workspace = true }
 xray-level = { workspace = true }
 xray-light-anim = { workspace = true }
 xray-ogf = { workspace = true }
@@ -55,7 +54,7 @@ xrf-testing = { workspace = true }
 name = "animation"
 harness = false
 
-# Packing a sector the size of marsh's and a detail grid the size of Zaton's.
+# Packing a detail grid the size of Zaton's.
 [[bench]]
 name = "pack"
 harness = false

@@ -3,9 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_material::{Material, StandardMaterial};
 use xrf_math::glam::{Vec2, Vec3, Vec4};
-use xrf_renderer_contract::{
-  CameraFrame, RenderAssetSource, RenderSceneId, RenderSector, RenderTextureQuality, StaticSector,
-};
+use xrf_renderer_contract::{CameraFrame, RenderAssetSource, RenderSceneId, RenderSector, RenderTextureQuality};
 use xrf_renderer_core::{FrameEncoder, ProxyAllocator, UploadContext};
 use xrf_streaming::LoadWorkers;
 
@@ -51,13 +49,10 @@ impl<'a> Level<'a> {
       base_color_texture: Some(String::from("test")),
       ..StandardMaterial::DEFAULT
     })];
-    let mut records: StaticSectorRecords = StaticStagedSector::stage(
-      &UploadContext::new(device),
-      StaticSector::from(create_sector(0)),
-      &materials,
-    )
-    .unwrap()
-    .records;
+    let mut records: StaticSectorRecords =
+      StaticStagedSector::stage(&UploadContext::new(device), create_sector(0), &materials)
+        .unwrap()
+        .records;
 
     records.streaming_bounds.push(TextureStreamingBounds {
       sphere: Vec4::new(0.0, 0.0, 0.0, 1.0),

@@ -1,7 +1,5 @@
 use xrf_math::glam::{Mat2, Vec2, Vec3};
-use xrf_renderer_contract::{StaticGeometryWords, VertexLayout};
-
-use crate::scene::static_scene::geometry::static_vertex::StaticVertex;
+use xrf_renderer_contract::{StaticGeometryWords, StaticVertex, VertexLayout};
 
 /// UV density of a mesh: the least units of each base coordinate per metre over its triangles.
 ///

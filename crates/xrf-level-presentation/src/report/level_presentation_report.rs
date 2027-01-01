@@ -5,8 +5,8 @@ use xrf_definition::DefinitionIssues;
 use xrf_level_source::{LevelReport, LevelSource};
 use xrf_particles::ParticleLibrary;
 use xrf_renderer_contract::{LevelParts, RenderSceneId, RenderViewportId};
+use xrf_renderer_xray_import::ImportedSector;
 use xrf_sound_definition::SoundDefinitions;
-use xrf_visual::{SectorDescription, SectorPackage};
 
 use crate::objects::LevelObjectsDescription;
 
@@ -14,33 +14,33 @@ use crate::objects::LevelObjectsDescription;
 pub struct LevelPresentationReport;
 
 impl LevelPresentationReport {
-  /// Packed sector size past which it is logged.
-  const LARGE_SECTOR_BYTES: usize = 256 * 1024 * 1024;
+  /// Size of a sector's geometry past which it is logged.
+  const LARGE_SECTOR_BYTES: u64 = 256 * 1024 * 1024;
 
   /// Logs that a level is shown in a viewport.
   pub fn showing(source: &LevelSource, viewport: RenderViewportId) {
     log::info!("Showing level {} in native viewport {viewport}", source.get_label());
   }
 
-  /// Logs a packed sector, louder when it is too large.
-  pub(crate) fn packed_sector(package: &SectorPackage) {
-    let description: &SectorDescription = &package.description;
+  /// Logs what an imported sector left out, and one that is too large.
+  pub(crate) fn imported_sector(ImportedSector { sector, skipped }: &ImportedSector) {
+    let bytes: u64 = sector.get_bytes();
 
-    if !description.skipped.is_empty() {
+    if let Some(first) = skipped.first() {
       log::warn!(
         "Sector {} left out {} drawables, first: {}",
-        description.sector,
-        description.skipped.len(),
-        description.skipped[0].reason
+        sector.sector,
+        skipped.len(),
+        first.reason
       );
     }
 
-    if package.buffer.len() >= Self::LARGE_SECTOR_BYTES {
+    if bytes >= Self::LARGE_SECTOR_BYTES {
       log::warn!(
         "Sector {} packed to {}, which is past what a viewer should hold several of: this level's sectors are not a \
          streaming unit",
-        description.sector,
-        xrf_units::format_bytes(package.buffer.len() as u64)
+        sector.sector,
+        xrf_units::format_bytes(bytes)
       );
     }
   }

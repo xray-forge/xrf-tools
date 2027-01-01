@@ -1,5 +1,4 @@
 mod buffer_builder;
-mod cluster_table;
 mod conversion;
 mod extent;
 mod motion;

@@ -18,8 +18,8 @@ use xrf_renderer_contract::{
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_vfs::XraySearch;
-use xrf_visual::{LightDescription, SectorPackage, VisualPoser};
-use xrf_world::{WorldLevelSource, WorldLevelWeather};
+use xrf_visual::{LightDescription, VisualPoser};
+use xrf_world::{WorldLevelSource, WorldLevelWeather, WorldSector};
 
 use crate::render::ShownSource;
 use crate::report::SceneReport;
@@ -201,7 +201,7 @@ impl WorldLevelSource for SceneRenderSource {
     Some(Self::format_scene_key(self.scene.session_id))
   }
 
-  fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage> {
+  fn pack_sector(&self, sector: u32) -> XrfResult<WorldSector> {
     Err(XrfError::not_found(format!("A scene has no sector {sector}")))
   }
 

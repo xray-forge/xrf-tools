@@ -1,4 +1,3 @@
-pub(crate) mod geometry_clusters;
 pub(crate) mod growable_buffer;
 pub(crate) mod static_arena;
 pub(crate) mod static_arena_growth;
@@ -15,4 +14,3 @@ pub(crate) mod static_record_kind;
 pub(crate) mod static_record_run;
 pub(crate) mod static_spans;
 pub(crate) mod static_uv_density;
-pub(crate) mod static_vertex;

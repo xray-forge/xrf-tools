@@ -4,7 +4,7 @@ use xrf_error::XrfError;
 
 /// Reason a window of a mesh's indices cannot be drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum VisualIndexFault {
+pub enum VisualIndexFault {
   /// The window reaches past the mesh's indices.
   Outside { offset: u32, count: u32, available: u32 },
   /// The window starts inside a triangle.

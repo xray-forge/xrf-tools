@@ -19,8 +19,8 @@ use xrf_renderer_contract::{
   RenderRetainId, RenderSpawnModels, RenderViewportId, RenderWindowHost, SurfaceTargetUnsafe,
 };
 use xrf_streaming::LoadWorkers;
-use xrf_visual::{LightDescription, SectorPackage};
-use xrf_world::{WorldLevelSource, WorldLevelWeather};
+use xrf_visual::LightDescription;
+use xrf_world::{WorldLevelSource, WorldLevelWeather, WorldSector};
 
 use crate::renderer::Renderer;
 use crate::viewport::{RenderViewports, ViewportShows};
@@ -78,7 +78,7 @@ impl RenderLevelSource for EmptyLevel {
 }
 
 impl WorldLevelSource for EmptyLevel {
-  fn pack_sector(&self, _: u32) -> XrfResult<SectorPackage> {
+  fn pack_sector(&self, _: u32) -> XrfResult<WorldSector> {
     Err(XrfError::not_found("sector"))
   }
 

@@ -1,10 +1,9 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::Vec4;
-use xrf_renderer_contract::{RenderPoolUse, RenderStaticReport, VertexLayout};
+use xrf_renderer_contract::{RenderPoolUse, RenderStaticReport, StaticMeshCluster, StaticSectorSize, VertexLayout};
 use xrf_renderer_core::{
   FrameEncoder, ProxyHandle, ProxyStore, Span, SpanBuffer, SpanGrowthPlan, SpanLane, StagedLane, StoreMirror,
 };
-use xrf_visual::{SectorSize, VisualClusters};
 
 use crate::context::gpu_requirements::can_trace;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
@@ -57,7 +56,7 @@ pub(crate) struct StaticGeometry {
 
 impl StaticGeometry {
   /// Most triangles in a cluster.
-  pub(crate) const CLUSTER_TRIANGLES: u32 = VisualClusters::MAX_TRIANGLES;
+  pub(crate) const CLUSTER_TRIANGLES: u32 = StaticMeshCluster::MAX_TRIANGLES;
 
   /// Vertices pulled by one cluster's draw; the tail of a short cluster is collapsed.
   pub(crate) const CLUSTER_VERTICES: u32 = Self::CLUSTER_TRIANGLES * 3;
@@ -202,12 +201,16 @@ impl StaticGeometry {
   /// # Errors
   ///
   /// Returns an error when an arena would outgrow the device's `limits`, or the size does not fit one.
-  pub(crate) fn plan_reserve(&self, limits: &wgpu::Limits, size: &SectorSize) -> XrfResult<Vec<StaticArenaGrowthPlan>> {
+  pub(crate) fn plan_reserve(
+    &self,
+    limits: &wgpu::Limits,
+    size: &StaticSectorSize,
+  ) -> XrfResult<Vec<StaticArenaGrowthPlan>> {
     let mut plans: Vec<StaticArenaGrowthPlan> = Vec::new();
 
     for (arena, count) in [
       (StaticArena::Vertices(VertexLayout::Baked), size.baked_vertices),
-      (StaticArena::Vertices(VertexLayout::Tree), size.instance_vertices),
+      (StaticArena::Vertices(VertexLayout::Tree), size.mesh_vertices),
       (StaticArena::Indices, size.indices),
     ] {
       let plan: Option<SpanGrowthPlan> = self.get_arena(arena).plan_reserve(limits, Self::fit_count(count)?)?;

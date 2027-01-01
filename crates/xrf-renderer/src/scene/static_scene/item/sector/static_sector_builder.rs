@@ -2,12 +2,11 @@ use xrf_collections::HashMap;
 use xrf_material::Material;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_math::{Aabb, Vector3d};
-use xrf_renderer_contract::{StaticGeometryWords, StaticSector};
-use xrf_visual::{SectorDescription, SectorSection, SectorSurface};
+use xrf_renderer_contract::{StaticGeometryWords, StaticSector, StaticSectorSection, StaticSectorSurface};
 
 use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
 use crate::scene::static_scene::item::sector::static_sector_records::StaticSectorRecords;
-use crate::scene::static_scene::item::sector::static_sector_surface::StaticSectorSurface;
+use crate::scene::static_scene::item::sector::static_surface_descriptor::StaticSurfaceDescriptor;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
 use crate::scene::static_scene::surface::build::static_surface_request::StaticSurfaceRequest;
@@ -19,10 +18,10 @@ use crate::scene::texture::streaming::texture_streaming_bounds::TextureStreaming
 mod static_band_slots;
 mod static_instanced_mesh;
 mod static_sector_impostors;
-mod static_sector_instances;
+mod static_sector_meshes;
 mod static_sector_sections;
 
-/// Builder of a sector's records from its package: its baked sections as single draws, its tree groups as rows and its
+/// Builder of a sector's records: its baked sections as single draws, the places of its meshes as rows, and its
 /// impostors.
 ///
 /// It needs neither the scene nor the GPU, so it runs on a loader thread.
@@ -31,7 +30,7 @@ pub(crate) struct StaticSectorBuilder<'a> {
   /// Level's materials.
   materials: &'a [Material],
   writer: StaticSceneWriter<'static>,
-  surfaces: Vec<StaticSectorSurface>,
+  surfaces: Vec<StaticSurfaceDescriptor>,
   /// Use of each material met so far, by its index; `None` for one that is never drawn.
   uses: HashMap<u16, Option<StaticSurfaceUse>>,
   swaying: Vec<StaticSwayingPlace>,
@@ -41,12 +40,12 @@ pub(crate) struct StaticSectorBuilder<'a> {
 }
 
 impl<'a> StaticSectorBuilder<'a> {
-  /// Builds the records of `sector`, whose staged geometry is `baked` and, in package order, `instances`.
+  /// Builds the records of `sector`, whose staged geometry is `baked` and, in its order, `meshes`.
   pub(crate) fn build(
     sector: &'a StaticSector,
     materials: &'a [Material],
     baked: StaticGeometrySource<'static>,
-    instances: Vec<StaticGeometrySource<'static>>,
+    meshes: Vec<StaticGeometrySource<'static>>,
   ) -> StaticSectorRecords {
     let mut builder: Self = Self {
       sector,
@@ -58,16 +57,12 @@ impl<'a> StaticSectorBuilder<'a> {
       streaming_bounds: Vec::new(),
       sections: Vec::new(),
     };
-    let description: &SectorDescription = &sector.package.description;
 
     builder.put_sections(baked);
+    builder.put_impostors();
 
-    if let Some(impostors) = &description.impostors {
-      builder.put_impostors(impostors);
-    }
-
-    for (mesh, geometry) in instances.into_iter().enumerate() {
-      builder.put_instances(mesh as u32, geometry);
+    for (index, geometry) in meshes.into_iter().enumerate() {
+      builder.put_mesh(index as u32, geometry);
     }
 
     let standing: Vec<Vec4> = builder
@@ -78,7 +73,7 @@ impl<'a> StaticSectorBuilder<'a> {
       .chain(builder.writer.impostors.iter().map(|impostor| impostor.sphere))
       .filter(|it| it.w >= 0.0)
       .collect();
-    let bounds: Option<Aabb> = Self::bound_sector(&description.sections, &standing);
+    let bounds: Option<Aabb> = Self::bound_sector(&sector.sections, &standing);
     let spheres: Vec<Vec4> = builder
       .sections
       .into_iter()
@@ -87,7 +82,7 @@ impl<'a> StaticSectorBuilder<'a> {
       .collect();
 
     StaticSectorRecords {
-      sector: description.sector,
+      sector: sector.sector,
       writer: builder.writer,
       surfaces: builder.surfaces,
       swaying: builder.swaying,
@@ -99,8 +94,8 @@ impl<'a> StaticSectorBuilder<'a> {
 
   /// Returns the use of a surface of the level, adding it to the sector's on the first request; `None` for a
   /// surface that is never drawn.
-  fn use_surface(&mut self, surface: &SectorSurface) -> Option<StaticSurfaceUse> {
-    if let Some(known) = self.uses.get(&surface.shader_id) {
+  fn use_surface(&mut self, surface: &StaticSectorSurface) -> Option<StaticSurfaceUse> {
+    if let Some(known) = self.uses.get(&surface.material) {
       return *known;
     }
 
@@ -110,22 +105,12 @@ impl<'a> StaticSectorBuilder<'a> {
     );
 
     if planned.is_some() {
-      self.put_surface(surface, false);
+      self.surfaces.push(StaticSurfaceDescriptor::Level(surface.clone()));
     }
 
-    self.uses.insert(surface.shader_id, planned);
+    self.uses.insert(surface.material, planned);
 
     planned
-  }
-
-  /// Adds a surface to the sector's and returns its number, counted from one.
-  fn put_surface(&mut self, surface: &SectorSurface, is_impostor: bool) -> u32 {
-    self.surfaces.push(StaticSectorSurface {
-      surface: surface.clone(),
-      is_impostor,
-    });
-
-    self.surfaces.len() as u32
   }
 
   /// Adds the density words of a cut-out `traced` geometry, whose triangles are `words`' indices from `start` on, and
@@ -152,11 +137,10 @@ impl<'a> StaticSectorBuilder<'a> {
 
   /// Returns a box around a sector's baked `sections`, each by its own extent, and the spheres in `standing`, `None`
   /// for neither.
-  fn bound_sector(sections: &[SectorSection], standing: &[Vec4]) -> Option<Aabb> {
+  fn bound_sector(sections: &[StaticSectorSection], standing: &[Vec4]) -> Option<Aabb> {
     sections
       .iter()
-      .filter_map(|section| section.bounds.as_ref())
-      .map(|bounds| bounds.bounding_box)
+      .filter_map(|section| section.bounds)
       .chain(standing.iter().map(|sphere| Aabb {
         min: Vector3d::from(sphere.truncate() - sphere.w),
         max: Vector3d::from(sphere.truncate() + sphere.w),

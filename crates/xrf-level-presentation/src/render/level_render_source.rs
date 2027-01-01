@@ -19,19 +19,17 @@ use xrf_math::Aabb;
 use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
-  RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSpawnModel, RenderSpawnModels,
+  RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSpawnModel, RenderSpawnModels, StaticSectorSize,
 };
 use xrf_renderer_host::TextureResolver;
+use xrf_renderer_xray_import::{ImportedSector, RenderSkeletonImport, XraySectorImport, XraySectorSize};
 use xrf_session::{SessionPartId, SessionSnapshot};
 use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_vfs::{XraySearch, XrayVfsHost};
-use xrf_visual::{
-  AnimatedSkeleton, HemiEstimator, LightDescription, SectorAttributes, SectorPackage, SectorPacker, SectorSize,
-  VisualPoser,
-};
+use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightDescription, VisualPoser};
 use xrf_world::{
-  WorldLevelRead, WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldObjectLight, WorldSound,
-  WorldSoundSink,
+  WorldLevelRead, WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldObjectLight,
+  WorldSector, WorldSound, WorldSoundSink,
 };
 
 use crate::objects::LevelObjectsDescription;
@@ -79,18 +77,6 @@ pub struct LevelRenderSource {
 }
 
 impl LevelRenderSource {
-  /// Vertex attributes of a level surface, including water's vertex colour and the tangent frame.
-  ///
-  /// The fourth bytes of the tangent and binormal hold the base coordinate's low bytes.
-  const DRAWN_ATTRIBUTES: SectorAttributes = SectorAttributes {
-    binormals: true,
-    colors: true,
-    lightmap_uvs: true,
-    normals: true,
-    tangents: true,
-    uvs: true,
-  };
-
   /// Creates a source drawing `level` with its parts' materials and textures, playing sound through `audio`.
   pub fn new(level: Arc<SessionSnapshot<SelectedLevel>>, host: Arc<XrayVfsHost>, audio: LevelAudio) -> Self {
     Self::create(level, host, Some(audio))
@@ -364,7 +350,7 @@ impl WorldLevelSource for LevelRenderSource {
     self.launch_parts(workers, Self::list_dependencies(read))
   }
 
-  fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage> {
+  fn pack_sector(&self, sector: u32) -> XrfResult<WorldSector> {
     let sectors: &[LevelSector] = self.level.get_sectors();
     let root: u32 = sectors
       .get(sector as usize)
@@ -374,15 +360,19 @@ impl WorldLevelSource for LevelRenderSource {
     let geometry: Arc<LevelGeomSource<InMemoryChunkDataSource>> = self.read_as(WorldLevelRead::Sectors, |search| {
       LevelGeometryPart::get(&self.level, search)
     })?;
-    let package: SectorPackage = SectorPacker::new(&self.level.visuals, self.level.level.shaders.as_ref(), &geometry)
-      .pack(sector, &composition, Self::DRAWN_ATTRIBUTES);
+    let imported: ImportedSector =
+      XraySectorImport::new(&self.level.visuals, self.level.level.shaders.as_ref(), &geometry)
+        .import(sector, &composition);
 
-    LevelPresentationReport::packed_sector(&package);
+    LevelPresentationReport::imported_sector(&imported);
 
-    Ok(package)
+    Ok(WorldSector {
+      sector: imported.sector,
+      skipped: imported.skipped,
+    })
   }
 
-  fn read_sector_sizes(&self) -> XrfResult<Option<Vec<SectorSize>>> {
+  fn read_sector_sizes(&self) -> XrfResult<Option<Vec<StaticSectorSize>>> {
     let visuals: &LevelVisualsChunk = &self.level.visuals;
 
     Ok(Some(
@@ -390,7 +380,7 @@ impl WorldLevelSource for LevelRenderSource {
         .level
         .get_sectors()
         .iter()
-        .map(|sector| SectorSize::of(visuals, &LevelSectorComposition::of(visuals, sector.root)))
+        .map(|sector| XraySectorSize::measure(visuals, &LevelSectorComposition::of(visuals, sector.root)))
         .collect(),
     ))
   }
@@ -702,7 +692,7 @@ impl LevelRenderSource {
         .map(|NamedSpawnVisual { name, visual }| {
           let skeleton: Option<RenderModelSkeleton> = pose
             .is_skinned()
-            .then(|| RenderModelSkeleton::of_visual(&visual.package.description))
+            .then(|| RenderSkeletonImport::import(&visual.package.description))
             .flatten();
 
           RenderSpawnModel {
