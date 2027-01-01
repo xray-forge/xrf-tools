@@ -80,7 +80,7 @@ fn read_start(
   GameStart::read(GameStartParts {
     world,
     configs,
-    definitions,
+    definitions: Arc::new(definitions.clone()),
     characters: GameStartCharacters {
       characters: Characters::default(),
       issues: ConfigIssues::default(),

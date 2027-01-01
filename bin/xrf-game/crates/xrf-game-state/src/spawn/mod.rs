@@ -11,6 +11,7 @@ pub(crate) mod game_creatures;
 pub(crate) mod game_custom_data;
 pub(crate) mod game_definitions;
 pub(crate) mod game_placements;
+pub(crate) mod game_population;
 pub(crate) mod game_start;
 pub(crate) mod game_start_characters;
 pub(crate) mod game_start_parts;

@@ -404,7 +404,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
 
       self.main_menu.fill(&GameMainMenuSource {
         is_over_game,
-        definitions: context.server.get_host().map(|host| host.game.get_definitions()),
+        definitions: context.server.get_host().map(|host| &**host.game.get_definitions()),
         rules: rules.as_ref(),
         is_replaying: simulation.is_some_and(|simulation| simulation.get_loop().is_replaying()),
         saves: context.get_saves(),

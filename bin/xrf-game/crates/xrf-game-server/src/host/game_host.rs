@@ -13,7 +13,7 @@ use crate::level::game_level_registry::GameLevelRegistry;
 pub struct GameHost {
   tree: GameFileSystem,
   configs: Arc<GameConfigs>,
-  definitions: GameDefinitions,
+  definitions: Arc<GameDefinitions>,
   sound_definitions: Arc<SoundDefinitions>,
   materials: Arc<GameMtlFile>,
   /// Cache of data derived from level files, such as built collision, kept between runs; `None` derives it anew each
@@ -29,7 +29,7 @@ impl GameHost {
     Self {
       tree,
       configs: Arc::new(configs),
-      definitions: GameDefinitions::default(),
+      definitions: Arc::default(),
       sound_definitions: Arc::default(),
       materials: Arc::new(materials),
       derived_data: None,
@@ -39,7 +39,7 @@ impl GameHost {
 
   /// Sets the tree's `definitions`.
   pub(crate) fn with_definitions(mut self, definitions: GameDefinitions) -> Self {
-    self.definitions = definitions;
+    self.definitions = Arc::new(definitions);
     self
   }
 
@@ -63,7 +63,7 @@ impl GameHost {
     &self.configs
   }
 
-  pub fn get_definitions(&self) -> &GameDefinitions {
+  pub fn get_definitions(&self) -> &Arc<GameDefinitions> {
     &self.definitions
   }
 

@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
 use xrf_game_config::ConfigSource;
@@ -13,7 +15,8 @@ use crate::spawn::game_world_start::GameWorldStart;
 pub struct GameStartParts<'a> {
   pub world: GameWorldStart,
   pub configs: &'a dyn ConfigSource,
-  pub definitions: &'a GameDefinitions,
+  /// Definitions of the tree, which the start shares.
+  pub definitions: Arc<GameDefinitions>,
   pub characters: GameStartCharacters,
   pub engine: XrayEngine,
   pub seed: u64,

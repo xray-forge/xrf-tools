@@ -3,7 +3,6 @@ use std::time::Instant;
 
 use xray_gamemtl::GameMtlFile;
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_animation::AnimationConfig;
 use xrf_game_ballistics::BulletMaterials;
 use xrf_game_body::{BodyModelCache, SkeletonSource};
 use xrf_game_collision::{Obstacles, ShellCache, ShellSource};
@@ -61,19 +60,33 @@ impl GameState {
     } = parts;
 
     let camera: MovementCamera = Self::find_start_camera(&start)?;
+    let GameStart {
+      definitions,
+      configs: start_configs,
+      hooks,
+      characters,
+      engine,
+      animation,
+      graph,
+      level,
+      contents,
+      objects,
+      player,
+      inventory_stores,
+      factions,
+      facts,
+      custom_data,
+    } = start;
 
-    start.difficulties.complete(&mut rules.difficulties);
+    definitions.difficulties.complete(&mut rules.difficulties);
 
-    let difficulty: DifficultyValues = start
+    let difficulty: DifficultyValues = definitions
       .difficulties
-      .join(&rules.difficulties, start.facts.get_definition_names())
+      .join(&rules.difficulties, definitions.get_names())
       .map_err(|error| XrfError::invalid(format!("the game cannot start: {error}")))?;
     let sound_table: MaterialSoundTable =
       MaterialSoundTable::of_materials(materials, MaterialSoundTable::ACTOR_MATERIAL);
-    let volumes: VolumeIndex = VolumeIndex::new(start.volumes);
-    let navigation: NavigationConfig = NavigationConfig {
-      locomotion: start.creatures.locomotions,
-    };
+    let volumes: VolumeIndex = VolumeIndex::new(definitions.create_volumes(&level.name, &contents));
     let mut weapon_issues: ConfigIssues = ConfigIssues::default();
     // The hands' clips are in many files, read in parallel only on a pool. So are the definitions of all models, when
     // nothing has read them before.
@@ -81,8 +94,8 @@ impl GameState {
       xrf_profiler::scope!("load weapons");
       GameWeaponConfigs::read(
         &*configs,
-        &start.weapons,
-        start.entities.get_object_section(&start.objects, start.player),
+        &definitions.weapons,
+        definitions.entities.get_object_section(&objects, player),
         &*visuals.skeletons,
         &mut weapon_issues,
       )
@@ -97,29 +110,29 @@ impl GameState {
     let sound_ranges: SoundRangeCache = Self::read_sound_ranges(
       weapons
         .list_sounds()
-        .chain(start.items.list_sounds())
-        .chain(start.explosions.list_sounds()),
+        .chain(definitions.items.list_sounds())
+        .chain(definitions.explosions.list_sounds()),
       sound_table.list_sounds(),
       sounds,
       pool,
     );
     let GameLevelVisuals { skeletons, shells } = visuals;
-    let body_models: BodyModelCache = Self::read_body_models(&start.objects, skeletons, materials, pool);
-    let shells: ShellCache = Self::read_shells(&start.objects, &start.entities, shells, pool);
+    let body_models: BodyModelCache = Self::read_body_models(&objects, skeletons, materials, pool);
+    let shells: ShellCache = Self::read_shells(&objects, &definitions.entities, shells, pool);
     let mut state: Self = Self {
       world: GameWorld {
-        objects: start.objects,
-        player: start.player,
+        objects,
+        player,
         random: RandomStreams::new(seed),
         stores: GameStores {
-          inventory: start.inventory_stores,
-          factions: start.factions,
-          ..GameStores::of_player(start.player, camera, mode)
+          inventory: inventory_stores,
+          factions,
+          ..GameStores::of_player(player, camera, mode)
         },
       },
       progress: GameProgress {
-        time: GameTime::new(start.clock),
-        facts: start.world_facts,
+        time: GameTime::new(start_configs.alife.clock),
+        facts,
         world_rules: RuleStates::default(),
         state_machines: WorldStateMachines::default(),
         transfers: Vec::new(),
@@ -132,68 +145,67 @@ impl GameState {
         movement: MovementConfig {
           modes: MovementModes {
             fly: FlyMode::default(),
-            walk: start.player_config.walk,
+            walk: start_configs.player.walk,
           },
           materials: CollisionMaterials::of_materials(materials),
         },
-        stamina: start.player_config.stamina,
-        metabolism: start.player_config.metabolism,
-        inventory: start.inventory,
-        items: start.items,
-        creature_types: start.creatures.types,
-        creature_species: start.creatures.species,
-        creature_shapes: start.creatures.shapes,
-        entities: start.entities,
-        lights: start.lights,
+        stamina: start_configs.player.stamina,
+        metabolism: start_configs.player.metabolism,
+        inventory: definitions.create_inventory_config(),
+        items: Arc::clone(&definitions.items),
+        creature_types: Arc::clone(&definitions.creatures.types),
+        creature_species: Arc::clone(&definitions.creatures.species),
+        creature_shapes: Arc::clone(&definitions.creatures.shapes),
+        entities: Arc::clone(&definitions.entities),
+        lights: Arc::new(definitions.placements.create_lights()),
         configs: Some(configs),
         weapons,
-        ballistics: start.ballistics,
+        ballistics: start_configs.ballistics,
         bullet_materials: BulletMaterials::of_materials(materials),
-        explosions: start.explosions,
-        projectiles: start.projectiles,
-        monster_attacks: start.creatures.attacks,
-        staggers: start.creatures.staggers,
-        health: start.health,
-        perception: start.creatures.perceptions,
-        attributes: start.attributes,
-        effects: start.effects,
-        facts: start.facts,
-        events: start.events,
-        world_rules: start.world_rules,
-        state_machines: start.state_machines,
-        animation: AnimationConfig {
-          gaits: Arc::new(start.gaits),
-          deaths: Arc::new(start.death_motions),
+        explosions: Arc::clone(&definitions.explosions),
+        projectiles: Arc::clone(&definitions.projectiles),
+        monster_attacks: Arc::clone(&definitions.creatures.attacks),
+        staggers: Arc::clone(&definitions.creatures.staggers),
+        health: definitions.create_health_configs(start_configs.ranks),
+        perception: Arc::clone(&definitions.creatures.perceptions),
+        attributes: definitions.attributes.clone(),
+        effects: definitions.effects.clone(),
+        facts: Arc::clone(&definitions.facts),
+        events: Arc::clone(&definitions.events),
+        world_rules: Arc::clone(&definitions.rules),
+        state_machines: Arc::clone(&definitions.state_machines),
+        animation,
+        graph,
+        navigation: NavigationConfig {
+          locomotion: Arc::clone(&definitions.creatures.locomotions),
         },
-        graph: start.graph,
-        navigation,
-        alife: start.alife,
+        alife: start_configs.alife.settings,
         sound_table: Arc::new(sound_table),
-        material_sounds: start.material_sounds,
-        death_loot: start.death_loot,
-        loot_counts: start.loot_counts,
-        body_zones: start.body_zones,
-        damage_types: start.damage_types,
-        relations: start.relations,
-        difficulties: start.difficulties,
-        body_release: start.body_release,
-        characters: start.characters,
-        engine: start.engine,
+        material_sounds: start_configs.material_sounds,
+        death_loot: start_configs.death_loot,
+        loot_counts: Arc::clone(&definitions.loot_counts),
+        body_zones: Arc::clone(&definitions.body_zones),
+        damage_types: Arc::clone(&definitions.damage_types),
+        relations: Arc::clone(&definitions.relations),
+        difficulties: Arc::clone(&definitions.difficulties),
+        body_release: start_configs.body_release,
+        characters,
+        engine,
       }),
-      caches: GameCaches::new(body_models, shells, sound_ranges, start.custom_data),
+      caches: GameCaches::new(body_models, shells, sound_ranges, custom_data),
       level: GameLevelState {
-        name: start.level,
+        name: level.name,
         physics,
         obstacles: Obstacles::default(),
-        graph_level: start.graph_level,
+        graph_level: Some(level.id),
         navigation_mesh: map.mesh,
         crowd: Crowd::default(),
         identity: map.identity,
-        contents: start.contents,
+        contents,
         volumes,
         entered: 0,
       },
-      hooks: start.hooks,
+      hooks,
       script_callbacks: ScriptCallbacks::default(),
       logic_timers: LogicTimers::default(),
       logic_trace: LogicTrace::default(),
@@ -216,7 +228,7 @@ impl GameState {
       .objects
       .get_place(start.player)
       .ok_or_else(|| XrfError::internal(format!("the game holds no record of its player {}", start.player)))?;
-    let eye: f32 = start.player_config.walk.get_eye_height(WalkStance::Standing);
+    let eye: f32 = start.configs.player.walk.get_eye_height(WalkStance::Standing);
 
     Ok(MovementCamera::facing(
       place.position + Vec3::Y * eye,

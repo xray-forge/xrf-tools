@@ -1,8 +1,12 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
+use xrf_game_animation::{
+  AnimationConfig, CreatureDeathMotions, CreatureGait, CreatureGaits, CreatureKind as MotionKind,
+};
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::{CreatureBodies, CreatureShapes};
+use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::{BodyZones, CreatureType, CreatureTypes, EntityReferences, ItemTypes};
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_health::{
@@ -173,6 +177,65 @@ impl GameCreatures {
       .iter()
       .filter_map(|(entity, creature)| Some((entity.clone(), find(creature)?)))
       .collect()
+  }
+
+  /// Reads how the creatures that walk move and fall: their gaits, and the death motions that their config sections in
+  /// `system` name, found by `entities`.
+  pub(crate) fn read_animation(&self, system: &ConfigFile, entities: &GameEntities) -> AnimationConfig {
+    AnimationConfig {
+      gaits: Arc::new(self.create_gaits()),
+      deaths: Arc::new(self.read_death_motions(system, entities)),
+    }
+  }
+
+  /// Returns the body kind and speeds of every walking creature whose type has motions.
+  fn create_gaits(&self) -> CreatureGaits {
+    CreatureGaits::new(
+      self
+        .locomotions
+        .iter()
+        .filter_map(|(entity, settings)| {
+          Some((
+            entity.clone(),
+            CreatureGait {
+              kind: MotionKind::of_type(self.types.get(entity)?)?,
+              walk_speed: settings.max_walk_speed,
+              run_speed: settings.max_run_speed,
+            },
+          ))
+        })
+        .collect(),
+    )
+  }
+
+  /// Returns the death motions of every walking creature, from the `random_death_animations` of its
+  /// config section.
+  fn read_death_motions(&self, system: &ConfigFile, entities: &GameEntities) -> CreatureDeathMotions {
+    let mut issues: ConfigIssues = ConfigIssues::default();
+    let death_motions: CreatureDeathMotions = CreatureDeathMotions::new(
+      self
+        .locomotions
+        .keys()
+        .filter_map(|entity| {
+          let motions: Vec<Arc<str>> = system
+            .read_section(entities.get_section(entity), &mut issues)?
+            .read_names(CreatureDeathMotions::RANDOM_KEY)
+            .into_iter()
+            .map(Arc::from)
+            .collect();
+
+          (!motions.is_empty()).then(|| (entity.clone(), motions))
+        })
+        .collect(),
+    );
+
+    log::info!(
+      "{} of {} walking creatures name death motions",
+      death_motions.len(),
+      self.locomotions.len()
+    );
+
+    death_motions
   }
 
   /// Logs the number of creatures and of each part.

@@ -80,7 +80,7 @@ impl GameSessionRead {
     let start: GameStart = GameStart::read(GameStartParts {
       world,
       configs,
-      definitions: host.get_definitions(),
+      definitions: Arc::clone(host.get_definitions()),
       characters: configs.read_characters(),
       engine: host.get_file_system().get_engine().engine,
       seed: game.seed,
