@@ -6,102 +6,120 @@
 [![license](https://img.shields.io/badge/license-MIT-blue.svg?style=flat)](./LICENSE)
 [![language-rust](https://img.shields.io/badge/language-Rust-orange.svg?style=flat)](https://www.rust-lang.org/)
 
-XRF Tools is an open-source editor and command-line toolkit for reading, validating, editing, packing, and converting
-assets for S.T.A.L.K.E.R.: Call of Pripyat–style X-Ray games.
+XRF Tools is a set of open-source programs for S.T.A.L.K.E.R. games on the X-Ray 1.6 engine.
 
-## Get XRF Tools
+| Program                                                  | Purpose                                                               | Platforms      |
+| -------------------------------------------------------- | --------------------------------------------------------------------- | -------------- |
+| [CLI](https://xray-forge.github.io/xrf-tools/cli/)       | Check, convert, pack and build game files from a terminal or a script | Windows, Linux |
+| [Editor](https://xray-forge.github.io/xrf-tools/editor/) | Browse and edit game files in a desktop application                   | Windows        |
+| [Game](https://xray-forge.github.io/xrf-tools/game/)     | A new engine with its own game data, in development                   | Windows        |
 
-[Download the nightly builds](https://github.com/xray-forge/xrf-tools/releases/tag/nightly).
+## Install
 
-- **Windows:** XRF Editor and CLI.
-- **Linux:** CLI.
+Download the programs from the [nightly release](https://github.com/xray-forge/xrf-tools/releases/tag/nightly). Each one
+is a separate archive, and there is no installer. The
+[installation guide](https://xray-forge.github.io/xrf-tools/start/installation) explains which archive to choose and how
+to update it.
 
-## What it includes
+## Programs
 
-### XRF Editor
+### CLI
 
-XRF Editor, the Windows desktop application, provides focused workspaces for:
+`xrf-cli` is for repeated work, scripts and CI. Its commands cover:
 
-- browsing, extracting, and packing X-Ray archive volumes;
-- browsing LTX configs, dialog trees, quests, info portions, character profiles, and script exports, and formatting or
-  validating LTX files;
-- previewing OGF visuals and their motions in 3D;
-- inspecting, unpacking and packing spawn files and icon sprite sheets;
-- parsing, editing, building, and checking translations;
-- validating assembled `gamedata` trees.
+- archives and whole `gamedata` directories;
+- LTX configs, dialogs, translations and script exports;
+- models, animations, textures, icons, sounds and particle effects;
+- levels and spawn files;
+- crash reports of the game.
+
+Commands can write their results as JSON for other programs to read.
+
+### Editor
 
 <img src=".github/assets/xrf-editor-levels.webp" alt="XRF Editor: the list of tools, then flights over five levels in the level viewer">
 
-### Command-line interface
+XRF Editor has a separate tool for each kind of work:
 
-`xrf-cli` is for repeatable local work, scripts, and CI. Its command groups cover X-Ray archives, assembled game data,
-LTX configurations, dialogs and script externs, DDS and THM textures, OGF models, OMF motions, particle libraries, spawn
-files, icon sprites, and translations. Commands can emit JSON reports for automation.
+- browse, unpack and pack archives, or pack changes as a patch;
+- browse, format and check LTX configs;
+- browse the script functions that TypeScript code declares;
+- preview models in 3D and arrange their animations into sequences;
+- browse textures, edit their descriptors and create bump maps;
+- edit and pack the sheet of inventory icons;
+- view, decompile and compile levels;
+- browse, edit, unpack, pack and build spawn files;
+- edit, import, build, format and check translations;
+- check, decompile and compile a whole `gamedata` directory.
 
-The [CLI reference](https://xray-forge.github.io/xrf-tools/cli/) documents every command and option.
+### Game
+
+`xrf-game` is a new engine for games in the world of S.T.A.L.K.E.R. It is an early prototype. The game data that it
+needs is not published yet, and the files of the original games do not work with it as they are.
 
 ## Compatibility
 
-XRF Tools targets vanilla Call of Pripyat assets first. Support is expanding to other X-Ray 1.6–based forks, whose
-format and engine differences can vary by project. Validate write operations against a copy of the assets you intend to
-ship.
+The CLI and the editor support the original Call of Pripyat first. Other games and mods on X-Ray 1.6 can use different
+file formats, and support for them is being added.
+
+Commands and editor tools can overwrite the files they work on. Keep a copy of the originals.
 
 ## Build from source
 
-The repository is a Rust workspace with a Tauri editor and React UI.
+The repository is a Rust workspace. The editor is a Tauri application with a React interface.
 
-### Install prerequisites
+### Prerequisites
 
-Install [Git LFS](https://git-lfs.com/) before cloning, or run `git lfs pull` after: the build refuses a checkout
-without its files.
+1. Install [Git LFS](https://git-lfs.com/) before you clone the repository. In an existing clone, run `git lfs pull`.
+   The build fails without the files stored there.
+2. Install Rust with [rustup](https://rustup.rs/). To build the editor, also install:
+   - Node.js 26 or later;
+   - the pnpm version named in the root `package.json`;
+   - [Tauri's system prerequisites](https://v2.tauri.app/start/prerequisites/).
+3. From the root of the repository, install the pinned Rust toolchain and
+   [Cargo Make](https://github.com/sagiegurari/cargo-make), which runs every task:
 
-- **CLI:** the Rust toolchain pinned in `rust-toolchain.toml` and
-  [Cargo Make](https://github.com/sagiegurari/cargo-make).
-- **Editor:** also Node.js 26 or later, the pnpm version named in the root `package.json`, and
-  [Tauri's system prerequisites](https://v2.tauri.app/start/prerequisites/). The Tauri CLI comes locked with
-  `packages/xrf-editor-ui`.
-- **`package-*` tasks:** also Node.js and [cargo-about](https://github.com/EmbarkStudios/cargo-about).
+   ```powershell
+   rustup toolchain install
+   cargo install cargo-make --locked
+   ```
 
-`.github/actions/cargo-tools` pins the Cargo Make and cargo-about versions that CI installs. See
-[Development commands](./DEVELOPMENT.md#prerequisites) for the remaining system packages and native libraries.
+Linux, macOS and the packaging tasks need a few more packages. The
+[development guide](./DEVELOPMENT.md#prerequisites) lists them.
 
-After installing Rust, Node.js, and pnpm, install the project tools, then the locked TypeScript workspace at the root:
+### Build
 
-```powershell
-rustup toolchain install
-cargo install cargo-make --locked
-cargo install cargo-about --locked
-pnpm install --frozen-lockfile
-```
-
-### Build and run
+Build the CLI, the editor or both:
 
 ```powershell
 cargo make build-cli-release
 cargo make build-editor-release
 ```
 
-For editor development, run its backend and UI together:
+The programs are written to `target/release`. The editor's task first installs its TypeScript dependencies and downloads
+the native libraries it needs.
+
+## Contribute
+
+Run the editor in watch mode while you work on it:
 
 ```powershell
 cargo make dev-editor
 ```
 
-See [Development commands](./DEVELOPMENT.md) for the complete task reference.
-
-Run the complete local check suite before contributing a change:
+Run the complete check suite before you propose a change:
 
 ```powershell
 cargo make verify
 ```
 
-End-to-end tests of the CLI, the editor and the native game live in the
-[xrf-tools-e2e repository](https://github.com/xray-forge/xrf-tools-e2e).
+The [development guide](./DEVELOPMENT.md) describes every task, the build profiles and the native libraries. End-to-end
+tests of the three programs are in the [xrf-tools-e2e repository](https://github.com/xray-forge/xrf-tools-e2e).
 
 ## Documentation and support
 
-- [Documentation](https://xray-forge.github.io/xrf-tools/) — installation, guides and reference.
-- [CLI reference](https://xray-forge.github.io/xrf-tools/cli/) — every command and option.
-- [Issue tracker](https://github.com/xray-forge/xrf-tools/issues) — report a reproducible problem or propose an
-  improvement.
-- [MIT License](./LICENSE)
+- [Documentation](https://xray-forge.github.io/xrf-tools/): installation, guides and reference.
+- [CLI reference](https://xray-forge.github.io/xrf-tools/cli/): every command and option.
+- [Issue tracker](https://github.com/xray-forge/xrf-tools/issues): report a problem or suggest an improvement.
+
+XRF Tools is released under the [MIT License](./LICENSE).
