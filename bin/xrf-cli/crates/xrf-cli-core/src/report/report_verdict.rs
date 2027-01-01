@@ -2,8 +2,8 @@ use std::fmt::Display;
 
 use xrf_collections::BTreeMap;
 use xrf_error::XrfError;
-use xrf_output::OutputOptions;
-use xrf_report::{Report, Status};
+use xrf_output::{OutputKind, OutputOptions};
+use xrf_report::{Finding, Report, Severity, Status};
 
 use crate::command::{CommandError, CommandResult};
 
@@ -45,6 +45,29 @@ impl ReportVerdict {
           finding.subject().unwrap_or("-"),
           finding.message()
         );
+      }
+    }
+  }
+
+  /// Prints every finding on a line of its own, at its severity. For a command whose findings are few and are what its
+  /// user came for; [`Self::print_findings`] counts them instead. The verbose level names the rule of each too.
+  pub fn print_each<'a>(output: &OutputOptions, findings: impl IntoIterator<Item = &'a Finding>) {
+    for finding in findings {
+      let rule: String = if output.is_visible(OutputKind::Verbose) {
+        format!(" [{}]", finding.rule_id())
+      } else {
+        String::new()
+      };
+      let line: String = format!(
+        "{}: {}{rule}: {}",
+        finding.subject().unwrap_or("-"),
+        finding.severity(),
+        finding.message()
+      );
+
+      match finding.severity() {
+        Severity::Failure => xrf_output::error!(output, "{line}"),
+        Severity::Warning => xrf_output::warning!(output, "{line}"),
       }
     }
   }

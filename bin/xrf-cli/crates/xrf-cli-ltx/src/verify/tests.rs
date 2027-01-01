@@ -86,6 +86,7 @@ fn a_mistake_in_a_schema_fails_at_its_file_and_line() {
       .is_some_and(|subject| subject.ends_with("game.schema.ltx:3")),
     "{findings}"
   );
+  assert_eq!(findings[0]["ruleId"], "ltx.schema-file");
   assert_eq!(
     findings[0]["message"],
     "[$event] @built_in: takes a list in square brackets"

@@ -24,23 +24,23 @@ impl SoundCheckRule {
 
   /// Creates the finding that a file or a definition breaks the rule, without its place.
   pub(crate) fn report(self, message: impl Into<String>) -> Finding {
-    let create = if self.is_failure() {
-      Finding::failure
+    let severity: Severity = if self.is_failure() {
+      Severity::Failure
     } else {
-      Finding::warning
+      Severity::Warning
     };
 
-    create(RuleId::of_static(self.get_id()), None, message)
+    Finding::new(severity, RuleId::of_static(self.get_id()), None, message)
   }
 
   /// Creates the finding of an issue in the definition at `place`.
   pub(crate) fn report_issue(issue: &DefinitionIssue, place: String) -> Finding {
-    let create = match issue.severity {
-      Severity::Failure => Finding::failure,
-      Severity::Warning => Finding::warning,
-    };
-
-    create(RuleId::of_static(Self::DEFINITION), Some(place), issue.describe())
+    Finding::new(
+      issue.severity,
+      RuleId::of_static(Self::DEFINITION),
+      Some(place),
+      issue.describe(),
+    )
   }
 
   /// Returns whether the game cannot play a sound for it, or not whole. The rest is a likely mistake.

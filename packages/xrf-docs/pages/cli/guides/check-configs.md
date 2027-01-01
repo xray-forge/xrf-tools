@@ -207,8 +207,8 @@ xrf-cli ltx verify ./gamedata/definitions --schemas ./schemas
 ```
 
 The command reads every `.ltx` file of the directory together and applies the patches before it checks. A failure ends
-it with code 3, and a warning, such as a field that nothing reads, does not. With `--verbose`, a mistake in a definition
-is `ltx.definition` and one in a schema file is `ltx.schema`.
+it with code 3, and a warning, such as a field that nothing reads, does not. With `--verbose`, each names its rule:
+`ltx.definition` for a mistake in a definition, and `ltx.schema-file` for one in a schema file.
 
 References between definitions are checked once every file reads. The command leaves some checks to the game's own
 [`validate-configs`](/game/command-line/validate-configs):

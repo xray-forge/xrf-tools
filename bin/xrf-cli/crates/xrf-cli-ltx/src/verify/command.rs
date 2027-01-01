@@ -9,7 +9,7 @@ use xrf_fs::format_path;
 use xrf_job::JobHandle;
 use xrf_ltx_project::{LtxProject, LtxProjectVerifyResult, LtxRunPrinter, LtxVerifyOptions};
 use xrf_output::OutputOptions;
-use xrf_report::Severity;
+use xrf_report::CheckReport;
 use xrf_units::format_duration;
 
 use crate::ltx_installation::LtxInstallation;
@@ -35,16 +35,12 @@ impl VerifyCommand {
 
     let verification: DefinitionVerification = DefinitionVerification::run(path, schemas)?;
 
-    for issue in &verification.schema_issues {
-      xrf_output::error!(output, "{issue}");
-    }
+    let report: DefinitionVerifyReport = DefinitionVerifyReport::new(&verification);
 
-    for issue in &verification.issues {
-      match issue.severity {
-        Severity::Failure => xrf_output::error!(output, "{issue}"),
-        Severity::Warning => xrf_output::warning!(output, "{issue}"),
-      }
-    }
+    ReportVerdict::print_each(
+      output,
+      report.get_report().checks().iter().flat_map(CheckReport::findings),
+    );
 
     xrf_output::info!(
       output,
@@ -61,13 +57,10 @@ impl VerifyCommand {
       );
     }
 
-    let report: DefinitionVerifyReport = DefinitionVerifyReport::new(&verification);
-
-    ReportVerdict::print_findings(output, report.report());
     // Set before the verdict becomes an outcome, so a failing check still reports its findings.
     context.set_result(|| &report)?;
 
-    ReportVerdict::conclude(output, report.report(), "Definition verification")
+    ReportVerdict::conclude(output, report.get_report(), "Definition verification")
   }
 }
 
@@ -142,11 +135,11 @@ impl GenericCommand for VerifyCommand {
     LtxRunPrinter::print_verify_result(&project, &result, &output);
     let report: LtxVerifyReport = LtxVerifyReport::new(&project, &result);
 
-    ReportVerdict::print_findings(&output, report.report());
+    ReportVerdict::print_findings(&output, report.get_report());
 
     // Set before the verdict becomes an outcome, so a failing check still reports its findings.
     context.set_result(|| &report)?;
 
-    ReportVerdict::conclude(&output, report.report(), "LTX verification")
+    ReportVerdict::conclude(&output, report.get_report(), "LTX verification")
   }
 }

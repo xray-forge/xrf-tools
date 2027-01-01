@@ -58,7 +58,7 @@ impl LtxVerifyReport {
     }
   }
 
-  pub(crate) fn report(&self) -> &Report {
+  pub(crate) fn get_report(&self) -> &Report {
     &self.report
   }
 

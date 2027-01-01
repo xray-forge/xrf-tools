@@ -18,22 +18,23 @@ pub struct Finding {
 }
 
 impl Finding {
-  /// Creates a finding that fails its check.
-  pub fn failure(rule_id: RuleId, subject: Option<String>, message: impl Into<String>) -> Self {
+  pub fn new(severity: Severity, rule_id: RuleId, subject: Option<String>, message: impl Into<String>) -> Self {
     Self {
       message: message.into(),
       rule_id,
-      severity: Severity::Failure,
+      severity,
       subject,
     }
   }
 
+  /// Creates a finding that fails its check.
+  pub fn failure(rule_id: RuleId, subject: Option<String>, message: impl Into<String>) -> Self {
+    Self::new(Severity::Failure, rule_id, subject, message)
+  }
+
   /// Creates a finding that fails its check only in a strict run.
   pub fn warning(rule_id: RuleId, subject: Option<String>, message: impl Into<String>) -> Self {
-    Self {
-      severity: Severity::Warning,
-      ..Self::failure(rule_id, subject, message)
-    }
+    Self::new(Severity::Warning, rule_id, subject, message)
   }
 
   /// Returns the finding with `subject` instead of its own, such as a path relative to a root.
