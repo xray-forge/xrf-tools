@@ -4,6 +4,7 @@ use xrf_gltf::Document;
 use xrf_math::glam::DAffine3;
 use xrf_model_gltf_import::PlacedNode;
 
+use crate::info::bone_order::BoneOrder;
 use crate::info::model_node_report::ModelNodeReport;
 
 /// Nodes of a glTF model's scene, and which of them are bones.
@@ -58,18 +59,22 @@ impl<'a> ModelNodes<'a> {
 
   /// Lists the bones as a tree: each before those under it, which are in the order of their names.
   pub(crate) fn list_bones(&self) -> Vec<ModelNodeReport> {
-    // A bone is ordered by those above it, then by its own name, its line and last its place in the file.
-    let mut paths: HashMap<usize, Vec<(String, String, usize)>> = HashMap::default();
-    let mut bones: BTreeMap<Vec<(String, String, usize)>, ModelNodeReport> = BTreeMap::new();
+    // A bone is ordered by those above it, then by its own order among the others.
+    let mut paths: HashMap<usize, Vec<BoneOrder>> = HashMap::default();
+    let mut bones: BTreeMap<Vec<BoneOrder>, ModelNodeReport> = BTreeMap::new();
 
     for place in (0..self.list.len()).filter(|it| self.is_bone(*it)) {
-      let mut path: Vec<(String, String, usize)> = self
+      let mut path: Vec<BoneOrder> = self
         .find_bone(self.list[place].parent)
         .map(|it| paths[&it].clone())
         .unwrap_or_default();
       let bone: ModelNodeReport = self.describe(place, path.len());
 
-      path.push((bone.name.clone(), bone.format_bone(), place));
+      path.push(BoneOrder {
+        name: bone.name.clone(),
+        line: bone.format_bone(),
+        place,
+      });
       paths.insert(place, path.clone());
       bones.insert(path, bone);
     }

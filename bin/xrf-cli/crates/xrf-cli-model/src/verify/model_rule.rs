@@ -1,4 +1,4 @@
-use xrf_definition::DefinitionIssue;
+use xrf_definition::{DefinitionIssue, DefinitionLocation};
 use xrf_report::{Finding, RuleId, Severity};
 
 /// Rule that a model breaks.
@@ -50,23 +50,24 @@ impl ModelRule {
 
   /// Creates the finding that a file or a definition breaks the rule, without its place.
   pub(crate) fn report(self, message: impl Into<String>) -> Finding {
-    let create = if self.is_failure() {
-      Finding::failure
+    let severity: Severity = if self.is_failure() {
+      Severity::Failure
     } else {
-      Finding::warning
+      Severity::Warning
     };
 
-    create(RuleId::of_static(self.get_id()), None, message)
+    Finding::new(severity, RuleId::of_static(self.get_id()), None, message)
+  }
+
+  /// Creates the finding that the line of a definition at `location` breaks the rule.
+  pub(crate) fn report_at(self, location: &DefinitionLocation, message: impl Into<String>) -> Finding {
+    self.report(message).with_subject(Some(location.to_string()))
   }
 
   /// Creates the finding of an issue in a definition.
   pub(crate) fn report_issue(issue: &DefinitionIssue) -> Finding {
-    let create = match issue.severity {
-      Severity::Failure => Finding::failure,
-      Severity::Warning => Finding::warning,
-    };
-
-    create(
+    Finding::new(
+      issue.severity,
       RuleId::of_static(Self::DEFINITION),
       Some(issue.location.to_string()),
       issue.describe(),

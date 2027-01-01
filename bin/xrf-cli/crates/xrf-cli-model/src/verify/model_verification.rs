@@ -14,6 +14,8 @@ use crate::verify::check::checked_model::CheckedModel;
 use crate::verify::check::clip_check::ClipCheck;
 use crate::verify::check::clip_set_use::ClipSetUse;
 use crate::verify::check::material_check::MaterialCheck;
+use crate::verify::check::name_check::NameCheck;
+use crate::verify::check::place_check::PlaceCheck;
 use crate::verify::check::refusal_check::RefusalCheck;
 use crate::verify::check::remap_check::RemapCheck;
 use crate::verify::check::skeleton_check::SkeletonCheck;
@@ -66,8 +68,13 @@ impl ModelVerification {
     verification
       .findings
       .extend(definitions.list_issues(&scope).map(ModelRule::report_issue));
-    definitions.check_places(&scope, &mut verification.findings);
-    definitions.check_names(&search, &scope, &mut verification.findings);
+    PlaceCheck::check(&definitions, &scope, &mut verification.findings);
+    NameCheck {
+      search: &search,
+      definitions: &definitions,
+      scope: &scope,
+    }
+    .check(&mut verification.findings);
     RemapCheck {
       search: &search,
       files: &tree.files,

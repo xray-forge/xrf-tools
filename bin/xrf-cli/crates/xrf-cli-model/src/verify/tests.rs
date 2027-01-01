@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 
 use serde_json::{Value, json};
 use xrf_cli_core::command::command_testing::run_command_with_result;
@@ -915,6 +915,35 @@ fn takes_the_root_of_a_model_from_its_own_tree() -> XrfResult {
   )?;
 
   assert_eq!(verify(&tree, nested), []);
+
+  Ok(())
+}
+
+#[test]
+fn tells_a_file_of_a_root_from_one_of_the_input_when_the_root_is_given_from_the_working_directory() -> XrfResult {
+  let game: ModelTreeFixture = ModelTreeFixture::create("model-verify/relative-game")?;
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/relative-mod")?;
+  let list_names = |path: &Path| -> Vec<PathBuf> {
+    path
+      .components()
+      .filter(|it| matches!(it, Component::Normal(_)))
+      .map(|it| PathBuf::from(it.as_os_str()))
+      .collect()
+  };
+  let root: PathBuf = list_names(&std::env::current_dir()?)
+    .iter()
+    .map(|_| PathBuf::from(".."))
+    .chain(list_names(&game.root))
+    .collect();
+  let relative: ModelTreeFixture = ModelTreeFixture { root };
+
+  xrf_fs::write(game.root.join("definitions/models/broken.ltx"), "[model.broken\n")?;
+
+  let found: Vec<Found> = verify_over(&tree, "", &[&relative]);
+
+  assert!(relative.root.is_relative());
+  assert_eq!(list_rules(&found), ["model.unchecked-names"]);
+  assert!(found[0].message.contains("broken.ltx"), "{found:?}");
 
   Ok(())
 }

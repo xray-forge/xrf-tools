@@ -6,7 +6,6 @@ use xrf_cli_core::command::{CommandContext, CommandExample, CommandInput, Comman
 use xrf_cli_core::report::ReportVerdict;
 use xrf_fs::format_path;
 use xrf_output::OutputOptions;
-use xrf_report::Severity;
 use xrf_units::format_duration;
 
 use crate::verify::model_verification::ModelVerification;
@@ -55,14 +54,7 @@ impl GenericCommand for VerifyCommand {
 
     let verification: ModelVerification = ModelVerification::run(path, &FurtherRootsArgument::of(matches))?;
 
-    for finding in &verification.findings {
-      let line: String = format!("{}: {}", finding.subject().unwrap_or("-"), finding.message());
-
-      match finding.severity() {
-        Severity::Failure => xrf_output::error!(output, "{line}"),
-        Severity::Warning => xrf_output::warning!(output, "{line}"),
-      }
-    }
+    ReportVerdict::print_each(&output, &verification.findings);
 
     xrf_output::info!(
       output,

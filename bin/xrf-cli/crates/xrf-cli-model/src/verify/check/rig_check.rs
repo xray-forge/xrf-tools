@@ -5,7 +5,6 @@ use xrf_report::Finding;
 
 use crate::verify::check::name_list::NameList;
 use crate::verify::definition_scope::DefinitionScope;
-use crate::verify::model_definitions::ModelDefinitions;
 use crate::verify::model_rule::ModelRule;
 
 /// Check of what the lines of one rig say of each other, which no schema does.
@@ -114,11 +113,7 @@ impl RigCheck<'_> {
 
   fn report(&self, rule: ModelRule, field: &DefinitionEntryField, message: &str, findings: &mut Vec<Finding>) {
     if self.covers(field) {
-      findings.push(ModelDefinitions::locate(
-        rule,
-        &field.location,
-        format!("[{}] {message}", self.key),
-      ));
+      findings.push(rule.report_at(&field.location, format!("[{}] {message}", self.key)));
     }
   }
 }
