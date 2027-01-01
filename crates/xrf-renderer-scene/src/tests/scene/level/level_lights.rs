@@ -1,12 +1,14 @@
 use std::sync::Arc;
 
-use xrf_collections::HashSet;
-use xrf_math::Vector3d;
-use xrf_renderer_contract::{RenderAssetSource, RenderPlacedLight, RenderTextureGroup};
+use xrf_collections::{HashMap, HashSet};
+use xrf_math::glam::Vec3;
+use xrf_renderer_contract::{
+  RenderAssetSource, RenderLight, RenderLightSpot, RenderLightState, RenderPlacedLight, RenderTextureGroup,
+};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
-use xrf_visual::{LightDescription, LightKind, LightSource};
 
 use crate::fixtures::test_context::create_test_context;
+use crate::fixtures::test_light::{create_point_light, create_spot_light};
 use crate::fixtures::test_source::EmptySource;
 use crate::fixtures::test_workers::create_workers;
 use crate::scene::level::lights::level_lights::LevelLights;
@@ -14,23 +16,16 @@ use crate::scene::level::lights::light_key::LightKey;
 use crate::scene::streaming_pool::StreamingPool;
 use crate::scene::texture::texture_cache::TextureCache;
 
-fn spot(projector: &str) -> LightDescription {
-  LightDescription {
-    kind: LightKind::Spot,
-    position: Vector3d::ZERO,
-    direction: Vector3d::new(0.0, 0.0, -1.0),
-    right: Vector3d::new(1.0, 0.0, 0.0),
-    color: [1.0; 3],
-    range: 5.0,
-    range_jitter: 0.0,
-    cone: 1.0,
-    near: 0.1,
-    projector: Some(Arc::from(projector)),
-    animator: None,
-    animator_scale: 0.0,
+fn projecting(projector: &str) -> RenderLight {
+  let light: RenderLight = create_spot_light(5.0, 1.0);
+
+  RenderLight {
     is_shadowed: true,
-    source: LightSource::Lamp,
-    volumetric: None,
+    spot: light.spot.map(|spot| RenderLightSpot {
+      projector: Some(Arc::from(projector)),
+      ..spot
+    }),
+    ..light
   }
 }
 
@@ -42,19 +37,19 @@ fn lists_every_texture_its_lights_sample() {
   };
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let mut handles: ProxyAllocator<RenderPlacedLight> = ProxyAllocator::new();
   let mut lights: LevelLights = LevelLights::new();
 
   assert_eq!(
     lights.list_texture_slots().count(),
     0,
-    "nothing is asked for before the lights are read"
+    "nothing is asked for before the lights are placed"
   );
 
-  lights.add_lights(
-    vec![spot("lights\\lights_lamp"), spot("lights\\lights_wall")],
-    &mut textures,
-    &source,
-  );
+  for projector in ["lights\\lights_lamp", "lights\\lights_wall"] {
+    lights.set_light(handles.allocate(), projecting(projector), &mut textures, &source);
+  }
+
   textures.retain(
     &lights.list_texture_slots().collect::<HashSet<u32>>(),
     &mut StreamingPool::new("textures"),
@@ -75,7 +70,7 @@ fn lists_every_texture_its_lights_sample() {
 }
 
 #[test]
-fn gives_a_placed_light_its_shadow_and_projector_until_it_is_removed() {
+fn gives_a_light_its_shadow_and_projector_until_it_is_removed() {
   let Some(context) = create_test_context("to ask for a texture on") else {
     return;
   };
@@ -85,7 +80,7 @@ fn gives_a_placed_light_its_shadow_and_projector_until_it_is_removed() {
   let handle: ProxyHandle<RenderPlacedLight> = ProxyAllocator::new().allocate();
   let key: LightKey = LightKey::Placed(handle);
 
-  lights.set_placed(handle, spot("lights\\lights_lamp"), &mut textures, &source);
+  lights.set_light(handle, projecting("lights\\lights_lamp"), &mut textures, &source);
 
   let slot: Option<u32> = lights.get_projector(key);
 
@@ -94,12 +89,39 @@ fn gives_a_placed_light_its_shadow_and_projector_until_it_is_removed() {
   assert_eq!(lights.list_texture_slots().collect::<Vec<u32>>(), slot.as_slice());
 
   // Moved, it samples the same texture.
-  lights.set_placed(handle, spot("lights\\lights_lamp"), &mut textures, &source);
+  lights.set_light(handle, projecting("lights\\lights_lamp"), &mut textures, &source);
 
   assert_eq!(lights.get_projector(key), slot);
 
-  lights.remove_placed(handle);
+  lights.remove_light(handle);
 
   assert!(lights.get_shadowed(key).is_none());
   assert_eq!(lights.list_texture_slots().count(), 0);
+}
+
+// A light the next frame leaves out is drawn as it was placed.
+#[test]
+fn states_a_light_for_one_frame() {
+  let Some(context) = create_test_context("to hold the lights' textures") else {
+    return;
+  };
+  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
+  let mut textures: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let mut lights: LevelLights = LevelLights::new();
+  let mut handles: ProxyAllocator<RenderPlacedLight> = ProxyAllocator::new();
+  let (handle, unplaced) = (handles.allocate(), handles.allocate());
+  let key: LightKey = LightKey::Placed(handle);
+  let dimmed: RenderLightState = RenderLightState {
+    position: Vec3::X,
+    color: Vec3::Y,
+    range: 4.0,
+    share: 0.5,
+  };
+  lights.set_light(handle, create_point_light(5.0), &mut textures, &source);
+  lights.set_states(HashMap::from_iter([(handle, dimmed), (unplaced, dimmed)]));
+  assert_eq!(lights.get_state(key), Some(dimmed));
+  assert_eq!(lights.list().count(), 1);
+
+  lights.set_states(HashMap::new());
+  assert_eq!(lights.get_state(key), None);
 }

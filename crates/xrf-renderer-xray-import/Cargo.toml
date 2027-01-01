@@ -13,6 +13,7 @@ xray-chunk = { workspace = true }
 xray-level = { workspace = true }
 xray-ogf = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-engine-target = { workspace = true }
 xrf-error = { workspace = true }
 xrf-job = { workspace = true }
 xrf-math = { workspace = true }
@@ -21,6 +22,7 @@ xrf-visual = { workspace = true }
 
 [dev-dependencies]
 xray-level = { workspace = true, features = ["fixtures"] }
+xray-spawn = { workspace = true }
 xrf-bench = { workspace = true }
 
 # Importing a detail grid the size of Zaton's.

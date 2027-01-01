@@ -1,26 +1,24 @@
 use std::cmp::Ordering;
 use std::sync::Arc;
 
-use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
-use xrf_engine_target::XrayEngine;
+use xrf_math::glam;
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_math::{Vector3d, glam};
 use xrf_renderer_contract::{
-  CameraView, RenderAssetSource, RenderLightsSettings, RenderPlacedLight, RenderShadowSettings,
+  CameraView, RenderAssetSource, RenderLight, RenderLightSpot, RenderLightState, RenderLightsSettings,
+  RenderPlacedLight, RenderShadowSettings,
 };
-use xrf_renderer_core::{FrameEncoder, ProxyAllocator};
+use xrf_renderer_core::{FrameEncoder, ProxyAllocator, ProxyHandle};
 use xrf_renderer_scene::fixtures::test_context::create_test_context;
+use xrf_renderer_scene::fixtures::test_light::{create_point_light, create_spot_light};
 use xrf_renderer_scene::fixtures::test_source::EmptySource;
 use xrf_renderer_scene::fixtures::test_time::at;
 use xrf_renderer_scene::fixtures::test_workers::create_workers;
 use xrf_renderer_scene::{
   LevelLights, LevelTime, LightBasis, LightKey, StaticScene, TextureCache, TimeSliceScheduler, TimeSliceTurn,
 };
-use xrf_visual::{LightDescription, LightGroupId, LightKind, LightSource};
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
-use crate::feature::lighting::lights::asks::light_gates::LightGates;
 use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
 use crate::feature::lighting::shadows::atlas::light_face_rank::LightFaceRank;
@@ -36,29 +34,24 @@ use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::tests::support::test_random::TestRandom;
 
-// Near the eye, wide and long enough to ask for the largest square.
-fn light(kind: LightKind, x: f32) -> LightDescription {
-  LightDescription {
-    kind,
-    position: Vector3d::new(x, 0.0, 2.0),
-    direction: Vector3d::new(0.0, 0.0, -1.0),
-    right: Vector3d::new(1.0, 0.0, 0.0),
-    color: [1.0, 1.0, 1.0],
-    range: 16.0,
-    range_jitter: 0.0,
-    cone: std::f32::consts::FRAC_PI_2,
-    near: 0.0,
-    projector: None,
-    animator: None,
-    animator_scale: 0.0,
+// Near the eye and long enough to ask for the largest square.
+fn lamp(x: f32) -> RenderLight {
+  RenderLight {
+    position: Vec3::new(x, 0.0, 2.0),
     is_shadowed: true,
-    source: LightSource::Lamp,
-    volumetric: None,
+    ..create_point_light(16.0)
+  }
+}
+
+fn spot(x: f32) -> RenderLight {
+  RenderLight {
+    spot: create_spot_light(16.0, std::f32::consts::FRAC_PI_2).spot,
+    ..lamp(x)
   }
 }
 
 /// Picks the lights that a camera at the origin, looking along `z`, sees.
-fn pick(lights: &LevelLights, shares: &HashMap<LightGroupId, f32>) -> LightAsks {
+fn pick(lights: &LevelLights) -> LightAsks {
   LightAsks::pick(
     lights,
     LightsFrame {
@@ -71,7 +64,6 @@ fn pick(lights: &LevelLights, shares: &HashMap<LightGroupId, f32>) -> LightAsks 
         1000.0,
       ),
       settings: RenderLightsSettings::default(),
-      engine: XrayEngine::Vanilla,
       lod: (0.0, 0.0),
       sway_amplitude: 0.0,
       casters: None,
@@ -83,37 +75,41 @@ fn pick(lights: &LevelLights, shares: &HashMap<LightGroupId, f32>) -> LightAsks 
       is_cut: false,
       time: at(1.0),
     },
-    LightGates {
-      shares,
-      is_detector_hidden_lit: true,
-    },
   )
 }
 
 #[test]
-fn dims_lights_by_the_share_of_their_group() {
+fn leaves_out_the_lights_that_are_out_and_those_lightmaps_hold() {
   let Some(context) = create_test_context("to hold the lights' textures") else {
     return;
   };
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
   let mut lights: LevelLights = LevelLights::new();
-  let campfires: Vec<LightDescription> = (0..3)
-    .map(|id| LightDescription {
-      source: LightSource::Campfire { id: SpawnId(id) },
-      ..light(LightKind::Spot, 0.0)
-    })
-    .collect();
+  let mut handles: ProxyAllocator<RenderPlacedLight> = ProxyAllocator::new();
+  let baked: RenderLight = RenderLight {
+    is_baked: true,
+    ..spot(0.0)
+  };
+  let [out, dimmed, _, _] = [spot(0.0), spot(0.0), spot(0.0), baked].map(|light| {
+    let handle: ProxyHandle<RenderPlacedLight> = handles.allocate();
 
-  lights.add_lights(campfires, &mut textures, &source);
+    lights.set_light(handle, light, &mut textures, &source);
 
-  let shares: HashMap<LightGroupId, f32> = HashMap::from_iter([(LightGroupId(0), 0.0), (LightGroupId(1), 0.5)]);
-  let asks: LightAsks = pick(&lights, &shares);
-  let mut shown: Vec<f32> = asks.in_view.iter().map(|light| light.share).collect();
+    handle
+  });
+  let with_share = |share: f32| RenderLightState {
+    share,
+    ..RenderLightState::of(&spot(0.0))
+  };
+
+  lights.set_states(HashMap::from_iter([(out, with_share(0.0)), (dimmed, with_share(0.5))]));
+
+  let mut shown: Vec<f32> = pick(&lights).in_view.iter().map(|light| light.state.share).collect();
 
   shown.sort_by(f32::total_cmp);
 
-  assert_eq!(shown, [0.5, 1.0], "the light that is out is left out");
+  assert_eq!(shown, [0.5, 1.0]);
 }
 
 // Fifteen spots take fifteen of the atlas's sixteen largest squares, which leaves the point light a quarter size until
@@ -132,17 +128,12 @@ fn grows_a_light_given_smaller_squares_back_once_room_is_made() {
     time: at(1.0),
     places: &[],
   };
-  let mut handles: ProxyAllocator<LightDescription> = ProxyAllocator::new();
-  let spots: Vec<(LightKey, LightDescription)> = (0..15)
-    .map(|index| {
-      (
-        LightKey::Level(handles.allocate()),
-        light(LightKind::Spot, index as f32 * 0.1),
-      )
-    })
+  let mut handles: ProxyAllocator<RenderPlacedLight> = ProxyAllocator::new();
+  let spots: Vec<(LightKey, RenderLight)> = (0..15)
+    .map(|index| (LightKey::Placed(handles.allocate()), spot(index as f32 * 0.1)))
     .collect();
-  let point: (LightKey, LightDescription) = (LightKey::Level(handles.allocate()), light(LightKind::Point, 0.0));
-  let ask = |shadows: &mut LevelLightShadows, (key, light): &(LightKey, LightDescription)| {
+  let point: (LightKey, RenderLight) = (LightKey::Placed(handles.allocate()), lamp(0.0));
+  let ask = |shadows: &mut LevelLightShadows, (key, light): &(LightKey, RenderLight)| {
     let basis: LightBasis = LightBasis::of(light);
 
     shadows.ask(&LightShadowAsk {
@@ -204,17 +195,16 @@ fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
     0.1,
     1000.0,
   );
-  let mut handles: ProxyAllocator<LightDescription> = ProxyAllocator::new();
+  let mut handles: ProxyAllocator<RenderPlacedLight> = ProxyAllocator::new();
   // Nearest first, as a view requests them; the points take six faces each, so a few fill the atlas.
-  let lights: Vec<(LightKey, LightDescription)> = (0..24)
+  let lights: Vec<(LightKey, RenderLight)> = (0..24)
     .map(|index| {
-      let kind: LightKind = if index % 2 == 0 {
-        LightKind::Spot
-      } else {
-        LightKind::Point
-      };
+      let x: f32 = index as f32 * 1.5;
 
-      (LightKey::Level(handles.allocate()), light(kind, index as f32 * 1.5))
+      (
+        LightKey::Placed(handles.allocate()),
+        if index % 2 == 0 { spot(x) } else { lamp(x) },
+      )
     })
     .collect();
   let mut random: TestRandom = TestRandom::new(0x9e37_79b9_7f4a_7c15);
@@ -312,8 +302,8 @@ fn a_light_takes_its_translucent_casters_once_every_face_holds_them() {
   let mut culls: ShadowCulls = ShadowCulls::new(device);
   let settings: RenderShadowSettings = RenderShadowSettings::default();
   let camera: CameraView = CameraView::new(Vec3::ZERO, glam::Mat4::IDENTITY, 60.0, 1.0, 0.1, 1000.0);
-  let key: LightKey = LightKey::Level(ProxyAllocator::new().allocate());
-  let lamp: LightDescription = light(LightKind::Point, 0.0);
+  let key: LightKey = LightKey::Placed(ProxyAllocator::new().allocate());
+  let lamp: RenderLight = lamp(0.0);
   let grass: [LightCasters; 1] = [GrassShadowCasters::get_light_casters(50.0, 0.7)];
   let mut frame = |casters: &[LightCasters], is_granted: bool| {
     let sway: ShadowSway<'_> = ShadowSway {
@@ -394,46 +384,6 @@ fn a_light_takes_its_translucent_casters_once_every_face_holds_them() {
   assert!(shadows.get_atlas().translucents.texture().width() < LevelLightShadows::ATLAS_SIZE);
 }
 
-// The reloaded level's lights take the old handles, but their faces are elsewhere.
-#[test]
-fn lets_every_face_go_once_the_levels_lights_are_read_again() {
-  let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
-    return;
-  };
-  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
-  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
-  let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
-  let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &ViewBinding::create_layout(device));
-  let mut lights: LevelLights = LevelLights::new();
-  let statics: StaticScene = StaticScene::new(device);
-  let mut read = |lights: &mut LevelLights| {
-    lights.add_lights(vec![light(LightKind::Spot, 0.0)], &mut textures, &source);
-  };
-
-  read(&mut lights);
-
-  let asks: LightAsks = pick(&lights, &HashMap::new());
-
-  shadows.begin();
-  shadows.settle(&[&asks], &lights, &statics);
-  assert!(
-    shadows.get_atlas_use().used > 0,
-    "the light in view takes a square of the atlas"
-  );
-
-  shadows.begin();
-  shadows.settle(&[], &lights, &statics);
-  assert!(
-    shadows.get_atlas_use().used > 0,
-    "and keeps it through a frame nothing asks in"
-  );
-
-  read(&mut lights);
-  shadows.begin();
-  shadows.settle(&[], &lights, &statics);
-  assert_eq!(shadows.get_atlas_use().used, 0, "which the lights read again let go");
-}
-
 #[test]
 fn gives_the_faces_of_a_placed_light_back_once_it_is_removed() {
   let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
@@ -448,17 +398,17 @@ fn gives_the_faces_of_a_placed_light_back_once_it_is_removed() {
   let mut handles: ProxyAllocator<RenderPlacedLight> = ProxyAllocator::new();
   let (kept, removed) = (handles.allocate(), handles.allocate());
 
-  lights.set_placed(kept, light(LightKind::Spot, 0.0), &mut textures, &source);
-  lights.set_placed(removed, light(LightKind::Spot, 1.0), &mut textures, &source);
+  lights.set_light(kept, spot(0.0), &mut textures, &source);
+  lights.set_light(removed, spot(1.0), &mut textures, &source);
 
-  let asks: LightAsks = pick(&lights, &HashMap::new());
+  let asks: LightAsks = pick(&lights);
 
   shadows.begin();
   shadows.settle(&[&asks], &lights, &statics);
 
   let used: u32 = shadows.get_atlas_use().used;
 
-  lights.remove_placed(removed);
+  lights.remove_light(removed);
   shadows.begin();
   shadows.settle(&[], &lights, &statics);
 
@@ -467,25 +417,26 @@ fn gives_the_faces_of_a_placed_light_back_once_it_is_removed() {
 }
 
 #[test]
-fn draws_the_face_of_a_spot_that_turns_again_and_not_those_of_a_point() {
+fn draws_the_faces_of_a_light_carried_away_again_and_that_of_a_spot_that_turns() {
   // Far enough that a point a metre ahead of the light rounds to another direction.
   const FAR: f32 = 9000.3;
 
-  let turned = |kind: LightKind| LightDescription {
-    direction: Vector3d::new(1.0, 0.0, 0.0),
-    right: Vector3d::new(0.0, 0.0, 1.0),
-    ..light(kind, FAR)
-  };
+  let turned_to = |direction: Vec3| {
+    let light: RenderLight = spot(FAR);
 
-  for (kind, is_drawn_again) in [(LightKind::Spot, true), (LightKind::Point, false)] {
-    let placed: LightDescription = LightDescription {
-      direction: Vector3d::new(0.48, -0.6, -0.64),
-      ..light(kind, FAR)
-    };
-    let basis: LightBasis = LightBasis::of(&placed);
+    RenderLight {
+      spot: light.spot.map(|spot| RenderLightSpot { direction, ..spot }),
+      ..light
+    }
+  };
+  let placed: RenderLight = turned_to(Vec3::new(0.48, -0.6, -0.64));
+
+  for (light, carried) in [(placed, spot(FAR + 0.5)), (lamp(FAR), lamp(FAR + 0.5))] {
+    let is_spot: bool = light.spot.is_some();
+    let basis: LightBasis = LightBasis::of(&light);
     let face: LightShadowFace = LightShadowFace {
       tile: ShadowTile { x: 0, y: 0, size: 64 },
-      view: LevelLightShadows::get_face_view(&placed, &basis, 0, 0.1, 16.0),
+      view: LevelLightShadows::get_face_view(&light, &basis, 0, 0.1, 16.0),
       drawn: None,
       drawn_static: None,
       drawn_at: LevelTime::default(),
@@ -493,15 +444,18 @@ fn draws_the_face_of_a_spot_that_turns_again_and_not_those_of_a_point() {
       casting: DrawableKinds::default(),
     };
 
-    assert!(!face.is_left_behind(kind, &basis), "{kind:?}: where it was drawn");
-    assert_eq!(
-      face.is_left_behind(kind, &LightBasis::of(&turned(kind))),
-      is_drawn_again,
-      "{kind:?}"
+    assert!(
+      !face.is_left_behind(is_spot, &basis),
+      "spot {is_spot}: where it was drawn"
     );
     assert!(
-      face.is_left_behind(kind, &LightBasis::of(&light(kind, FAR + 0.5))),
-      "{kind:?}: carried away"
+      face.is_left_behind(is_spot, &LightBasis::of(&carried)),
+      "spot {is_spot}: carried away"
+    );
+    assert_eq!(
+      face.is_left_behind(is_spot, &LightBasis::of(&turned_to(Vec3::X))),
+      is_spot,
+      "spot {is_spot}: turned"
     );
   }
 }
@@ -549,8 +503,8 @@ fn draws_an_unlit_lights_faces_in_view_at_once() {
     time: at(1.0),
     places: &[],
   };
-  let mut handles: ProxyAllocator<LightDescription> = ProxyAllocator::new();
-  let spot: (LightKey, LightDescription) = (LightKey::Level(handles.allocate()), light(LightKind::Spot, 0.0));
+  let mut handles: ProxyAllocator<RenderPlacedLight> = ProxyAllocator::new();
+  let spot: (LightKey, RenderLight) = (LightKey::Placed(handles.allocate()), spot(0.0));
 
   for is_cut in [false, true] {
     let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &ViewBinding::create_layout(device));

@@ -447,8 +447,8 @@ fn the_exposure_and_the_puddles_fill_the_arrays_rust_sizes() {
     ExposureFeature::CELLS
   );
   assert_eq!(
-    get_constant(&library, "frame/puddle_sites", "FIRE_PAIRS") as usize,
-    PuddleSitesUniform::FIRE_PAIRS
+    get_constant(&library, "frame/puddle_sites", "DRY_SPOT_PAIRS") as usize,
+    PuddleSitesUniform::DRY_SPOT_PAIRS
   );
 }
 

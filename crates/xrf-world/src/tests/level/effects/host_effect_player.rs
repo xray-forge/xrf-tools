@@ -5,11 +5,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
+use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3, camera};
 use xrf_particles::ParticleLibrary;
-use xrf_renderer_contract::{
-  CameraFrame, EngineSpace, RenderEmitter, RenderObject, RenderPlacedLight, RenderSceneUpdate,
-};
+use xrf_renderer_contract::{CameraFrame, EngineSpace, RenderEmitter, RenderObject, RenderSceneUpdate};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::LightSource;
 
@@ -28,6 +27,7 @@ use crate::level::effects::anchor_places::AnchorPlaces;
 use crate::level::effects::host_effect_player::HostEffectPlayer;
 use crate::level::effects::host_effect_systems::HostEffectSystems;
 use crate::level::effects::hosted_effects::HostedEffects;
+use crate::level::lights::level_lights::LevelLights;
 use crate::tests::fixtures::TestLevelSource;
 use crate::tests::level::effects::ambient_effects::library;
 use crate::tests::level::level_objects::{Streamed, first_person, movable};
@@ -64,7 +64,7 @@ struct SocketScene {
   source: Arc<dyn WorldLevelSource>,
   library: ParticleLibrary,
   emitters: ProxyAllocator<RenderEmitter>,
-  light_handles: ProxyAllocator<RenderPlacedLight>,
+  lights: LevelLights,
   effects: HostEffectPlayer,
   anchor: WorldHostAnchor,
   sustained: Vec<WorldHostSustainedEffect>,
@@ -112,7 +112,7 @@ impl SocketScene {
       source,
       library: library(&[FLAME]),
       emitters: ProxyAllocator::new(),
-      light_handles: ProxyAllocator::new(),
+      lights: LevelLights::new(XrayEngine::Vanilla),
       effects: HostEffectPlayer::new(),
       anchor: WorldHostAnchor::Socket(socket),
       sustained: Vec::new(),
@@ -142,7 +142,7 @@ impl SocketScene {
       &mut updates,
       HostEffectSystems {
         emitters: &mut self.emitters,
-        light_handles: &mut self.light_handles,
+        lights: &mut self.lights,
         finished: &self.finished,
         library: Some(&self.library),
       },
@@ -181,7 +181,7 @@ impl SocketScene {
           posts.velocity = EngineSpace::mirror(velocity);
           posts.moved = Some(EngineSpace::mirror_transform(transform));
         }
-        RenderSceneUpdate::SetLight { light, .. } => posts.light = Some(Vec3::from(light.position)),
+        RenderSceneUpdate::SetLight { light, .. } => posts.light = Some(light.position),
         RenderSceneUpdate::RemoveLight(_) => posts.is_light_removed = true,
         RenderSceneUpdate::StopEffect { is_deferred, .. } => posts.is_stopped = is_deferred,
         RenderSceneUpdate::RemoveEmitter(_) => posts.is_emitter_removed = true,

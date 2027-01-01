@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::RenderLight;
 use xrf_renderer_scene::{LightBasis, LightKey, StaticScene};
-use xrf_visual::LightDescription;
 
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
@@ -10,7 +10,7 @@ use crate::feature::scene::drawable::casters::light_casters::LightCasters;
 #[derive(Clone, Copy)]
 pub(crate) struct LightShadowAsk<'a> {
   pub key: LightKey,
-  pub light: &'a LightDescription,
+  pub light: &'a RenderLight,
   pub basis: &'a LightBasis,
   pub eye: Vec3,
   pub forward: Vec3,

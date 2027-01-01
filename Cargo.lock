@@ -12070,7 +12070,6 @@ dependencies = [
  "xrf-setting-schema",
  "xrf-streaming",
  "xrf-units",
- "xrf-visual",
 ]
 
 [[package]]
@@ -12122,9 +12121,7 @@ dependencies = [
  "notify",
  "pollster",
  "wgpu",
- "xray-light-anim",
  "xray-particles",
- "xray-spawn",
  "xrf-bench",
  "xrf-collections",
  "xrf-dlss",
@@ -12144,7 +12141,6 @@ dependencies = [
  "xrf-setting-schema",
  "xrf-streaming",
  "xrf-testing",
- "xrf-visual",
 ]
 
 [[package]]
@@ -12216,7 +12212,6 @@ dependencies = [
  "xrf-renderer-core",
  "xrf-streaming",
  "xrf-testing",
- "xrf-visual",
 ]
 
 [[package]]
@@ -12226,8 +12221,10 @@ dependencies = [
  "xray-chunk",
  "xray-level",
  "xray-ogf",
+ "xray-spawn",
  "xrf-bench",
  "xrf-collections",
+ "xrf-engine-target",
  "xrf-error",
  "xrf-job",
  "xrf-math",
@@ -12574,6 +12571,7 @@ dependencies = [
  "xrf-profiler",
  "xrf-renderer-contract",
  "xrf-renderer-core",
+ "xrf-renderer-xray-import",
  "xrf-setting-schema",
  "xrf-skeleton",
  "xrf-skeleton-xray-import",

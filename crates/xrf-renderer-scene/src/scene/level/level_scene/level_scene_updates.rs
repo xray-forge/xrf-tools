@@ -120,11 +120,7 @@ impl LevelScene {
       RenderSceneUpdate::UpdateTransforms(updates) => self.statics.update_transforms(&updates),
       RenderSceneUpdate::UpdateLighting(updates) => self.statics.update_lighting(&updates),
       RenderSceneUpdate::SetPart(part) => match part {
-        RenderLevelPart::Lights(lights) => {
-          xrf_profiler::scope!("add lights");
-
-          self.lights.add_lights(lights, context.textures, context.source);
-        }
+        RenderLevelPart::DrySpots(spots) => self.dry_spots = spots,
         RenderLevelPart::Grass(details) => {
           xrf_profiler::scope!("replace grass");
 
@@ -180,9 +176,9 @@ impl LevelScene {
         velocity,
       } => self.particles.carry(handle, effect, velocity),
       RenderSceneUpdate::SetLight { handle, light } => {
-        self.lights.set_placed(handle, light, context.textures, context.source);
+        self.lights.set_light(handle, light, context.textures, context.source);
       }
-      RenderSceneUpdate::RemoveLight(handle) => self.lights.remove_placed(handle),
+      RenderSceneUpdate::RemoveLight(handle) => self.lights.remove_light(handle),
       RenderSceneUpdate::PoseObject {
         handle,
         current,

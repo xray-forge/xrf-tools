@@ -1,6 +1,5 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_core::ProxyHandle;
-use xrf_visual::LightDescription;
 
 use crate::host::level::part::render_level_part::RenderLevelPart;
 use crate::host::level::particles::placed_effect::PlacedEffect;
@@ -9,6 +8,7 @@ use crate::host::world::handle::render_model::RenderModel;
 use crate::host::world::handle::render_object::RenderObject;
 use crate::host::world::handle::render_placed_light::RenderPlacedLight;
 use crate::host::world::handle::render_sector::RenderSector;
+use crate::lighting::lamp::render_light::RenderLight;
 use crate::model::object::static_model_place::StaticModelPlace;
 use crate::model::object::static_object_lighting::StaticObjectLighting;
 use crate::model::object::static_object_transform::StaticObjectTransform;
@@ -86,13 +86,13 @@ pub enum RenderSceneUpdate {
     effect: PlacedEffect,
     velocity: Vec3,
   },
-  /// Places a light beside the level's own, or replaces the one at the handle. One that casts shadows keeps its kind,
-  /// range and near plane at its handle, since its shadow is drawn again only as it moves or turns.
+  /// Places a light, or replaces the one at the handle. One that casts shadows keeps its largest range, its cone and its
+  /// shadow's near plane at its handle, since its shadow is drawn again only as it moves or turns.
   SetLight {
     handle: ProxyHandle<RenderPlacedLight>,
-    light: LightDescription,
+    light: RenderLight,
   },
-  /// Removes a placed light.
+  /// Removes a light.
   RemoveLight(ProxyHandle<RenderPlacedLight>),
   /// Poses a skinned object by its bone matrices of this frame and the last, three rows a bone.
   PoseObject {

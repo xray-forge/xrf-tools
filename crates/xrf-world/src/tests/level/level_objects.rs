@@ -5,14 +5,15 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
+use xrf_engine_target::XrayEngine;
 use xrf_geometry::BvhTracer;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{
-  CameraFrame, LevelPart, RenderModel, RenderModelFailure, RenderObject, RenderPlacedLight, RenderSceneFeedback,
-  RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderViewportId, RenderWorld, StaticModelMobility,
-  StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
+  CameraFrame, LevelPart, RenderModel, RenderModelFailure, RenderObject, RenderSceneFeedback, RenderSceneFrame,
+  RenderSceneId, RenderSceneUpdate, RenderViewportId, RenderWorld, StaticModelMobility, StaticModelPlace,
+  StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
 };
-use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::LoadWorkers;
 use xrf_visual::{BoneVisibility, HemiEstimator};
 
@@ -35,6 +36,7 @@ use crate::host::spawn::world_spawn_group::WorldSpawnGroup;
 use crate::host::spawn::world_spawn_object::WorldSpawnObject;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
+use crate::level::lights::level_lights::LevelLights;
 use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;
 use crate::level::streaming::objects::level_objects::LevelObjects;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
@@ -787,7 +789,7 @@ type Lighting = Option<StaticObjectHemisphere>;
 pub(super) struct Streamed {
   pub objects: LevelObjects,
   pub animation: LevelAnimation,
-  light_handles: ProxyAllocator<RenderPlacedLight>,
+  lights: LevelLights,
   provider: Arc<TestObjectProvider>,
   source: Arc<dyn WorldLevelSource>,
   reads: Arc<TestLevelReads>,
@@ -835,7 +837,7 @@ impl Streamed {
     Self {
       objects,
       animation,
-      light_handles: ProxyAllocator::new(),
+      lights: LevelLights::new(XrayEngine::Vanilla),
       provider,
       source,
       reads,
@@ -863,7 +865,7 @@ impl Streamed {
         hidden,
         camera: Some(self.camera),
       },
-      &mut self.light_handles,
+      &mut self.lights,
     );
 
     updates
@@ -1487,7 +1489,7 @@ fn reads_no_spawn_where_a_host_provides_the_objects_from_the_first_frame() {
       hidden,
       camera: None,
     },
-    &mut ProxyAllocator::new(),
+    &mut LevelLights::new(XrayEngine::Vanilla),
   );
 
   assert_eq!(reads.spawn.load(Ordering::SeqCst), 0);

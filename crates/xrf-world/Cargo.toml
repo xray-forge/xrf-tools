@@ -27,6 +27,7 @@ xrf-particles = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-core = { workspace = true }
+xrf-renderer-xray-import = { workspace = true }
 xrf-setting-schema = { workspace = true }
 xrf-streaming = { workspace = true }
 xrf-units = { workspace = true }

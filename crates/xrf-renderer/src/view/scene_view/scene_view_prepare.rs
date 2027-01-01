@@ -6,10 +6,9 @@ use xrf_renderer_contract::{
 };
 use xrf_renderer_core::FrameEncoder;
 use xrf_renderer_features::{
-  DrawableKindSource, DropRings, FogFeature, GrassSlotValue, GrassViewFrame, LevelSurface, LightAsks, LightGates,
-  LightingFrame, LightingUniform, LightsFrame, PresentInputs, RainShadowMap, RainUniform, ReflectionTrace,
-  SceneFeatures, SunSprite, SunTraceFeature, SurfaceWindow, TopDownWindows, ViewPrepare, ViewTlasContents, WaterFrame,
-  WetClock,
+  DrawableKindSource, DropRings, FogFeature, GrassSlotValue, GrassViewFrame, LevelSurface, LightAsks, LightingFrame,
+  LightingUniform, LightsFrame, PresentInputs, RainShadowMap, RainUniform, ReflectionTrace, SceneFeatures, SunSprite,
+  SunTraceFeature, SurfaceWindow, TopDownWindows, ViewPrepare, ViewTlasContents, WaterFrame, WetClock,
 };
 use xrf_renderer_scene::{
   DrawableTraceInstance, LevelPrepare, LevelScene, ScreenTiles, StaticSight, TextureCache, ViewTargets, ViewTime,
@@ -179,7 +178,6 @@ impl SceneView {
     let frame_lights: LightsFrame = LightsFrame {
       camera: *view,
       settings: options.features.lights,
-      engine: lighting.engine,
       lod: (
         self.features.statics.get_cull().glod_start,
         self.features.statics.get_cull().glod_end,
@@ -197,15 +195,7 @@ impl SceneView {
       time: time.now,
       is_cut: self.features.resolve.is_camera_cut(),
     };
-    let lights: LightAsks = LightAsks::pick(
-      &scene.lights,
-      frame_lights,
-      LightGates {
-        shares: &scene.light_shares,
-        is_detector_hidden_lit: scene.is_detector_hidden_lit,
-      },
-    )
-    .with_directional(&lighting.directional_lights);
+    let lights: LightAsks = LightAsks::pick(&scene.lights, frame_lights).with_directional(&lighting.directional_lights);
 
     self.shared.camera = *view;
     self.shared.first_person = frame.first_person;

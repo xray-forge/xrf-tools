@@ -3,11 +3,10 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
-  AmbientGust, EngineSpace, LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderPlacedLight,
-  RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderStreamingProgress,
-  RenderViewSequenceCapture, RenderViewportId,
+  AmbientGust, EngineSpace, LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderSceneFeedback,
+  RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderStreamingProgress, RenderViewSequenceCapture,
+  RenderViewportId,
 };
-use xrf_renderer_core::ProxyAllocator;
 use xrf_streaming::{LoadHandle, LoadWorkers, StreamingPriority};
 
 use crate::contract::level::world_level_findings::WorldLevelFindings;
@@ -36,6 +35,7 @@ use crate::level::grass::level_grass_benders::LevelGrassBenders;
 use crate::level::level_clock::LevelClock;
 use crate::level::level_clock_time::LevelClockTime;
 use crate::level::level_update_context::LevelUpdateContext;
+use crate::level::lights::level_lights::LevelLights;
 use crate::level::loading::loader_slot::LoaderSlot;
 use crate::level::streaming::level_streaming::LevelStreaming;
 use crate::level::streaming::streaming_context::StreamingContext;
@@ -62,8 +62,7 @@ pub(crate) struct WorldLevel {
   weather: LoaderSlot<Arc<WorldLevelWeather>>,
   sound: LevelSound,
   grass_benders: LevelGrassBenders,
-  /// Handles of the lights placed beside the level's own: those that objects give, and those a host lists.
-  light_handles: ProxyAllocator<RenderPlacedLight>,
+  lights: LevelLights,
   clock: LevelClock,
   /// Engine clock of the effects and particles, which never jumps as the level's clock may.
   engine_clock: EngineClock,
@@ -86,12 +85,12 @@ impl WorldLevel {
 
     Self {
       effects: LevelEffects::start(&source, &workers),
+      lights: LevelLights::new(source.get_engine()),
       weather: Self::read_weather(&source, &workers),
       sound: LevelSound::start(&source, &workers),
       streaming: LevelStreaming::start(source, &workers),
       animation: LevelAnimation::new(&workers),
       grass_benders: LevelGrassBenders::new(),
-      light_handles: ProxyAllocator::new(),
       clock: LevelClock::default(),
       engine_clock: EngineClock::default(),
       has_been_ready: false,
@@ -138,6 +137,8 @@ impl WorldLevel {
   /// Replaced parts leave the scene with the next frame's updates; everything else stays drawn, and the clock runs on.
   pub(crate) fn reload(&mut self, source: Arc<dyn WorldLevelSource>, reload: LevelParts) {
     let workers: &LoadWorkers = &self.workers;
+
+    self.lights.set_engine(source.get_engine());
 
     // The camera's hemi estimator traces the same collision form as the particles, so it is reloaded with them.
     if reload.contains(LevelPart::Particles) {
@@ -258,7 +259,6 @@ impl WorldLevel {
     self.sound.open_outlet(self.streaming.get_source());
 
     let engine: Duration = self.engine_clock.advance(clock.level);
-    let is_detector_hidden_lit: bool = context.toggles.is_spawned_detector_hidden;
     let is_covered: bool = context.is_covered;
 
     self.streaming.set_shown(true);
@@ -272,7 +272,7 @@ impl WorldLevel {
         hidden: context.toggles.get_spawn_filter(),
         camera: Some(context.camera),
       },
-      &mut self.light_handles,
+      &mut self.lights,
     );
     self
       .animation
@@ -290,7 +290,7 @@ impl WorldLevel {
       context.options,
       self.streaming.get_objects().list_effects(),
       &mut places,
-      &mut self.light_handles,
+      &mut self.lights,
     );
 
     let hosted_sounds: Vec<HostedSound<'_>> = self
@@ -318,8 +318,7 @@ impl WorldLevel {
         engine,
       },
       context,
-      self.streaming.list_light_campfires(),
-      self.streaming.list_light_motions(),
+      &mut self.lights,
     );
     let grass_benders: Vec<RenderGrassBender> = if context.options.features.grass.bending.is_enabled {
       self.grass_benders.advance(
@@ -380,8 +379,7 @@ impl WorldLevel {
       streaming: self.get_progress(),
       skeleton_segments: self.animation.list_segments(),
       gust: effects.gust,
-      light_shares: effects.light_shares,
-      is_detector_hidden_lit,
+      light_states: effects.light_states,
       motions: effects.motions,
       camera_hemi: effects.camera_hemi,
       // Helper ids of the level objects whose sounds play this frame, ascending.
@@ -417,7 +415,7 @@ impl WorldLevel {
         hidden: toggles.get_spawn_filter(),
         camera: None,
       },
-      &mut self.light_handles,
+      &mut self.lights,
     );
     self.animation.take_skeletons();
     self.effects.take_read(&mut updates);
@@ -445,8 +443,7 @@ impl WorldLevel {
       streaming: self.get_progress(),
       skeleton_segments: self.animation.list_segments(),
       gust: AmbientGust::default(),
-      light_shares: HashMap::new(),
-      is_detector_hidden_lit: toggles.is_spawned_detector_hidden,
+      light_states: HashMap::new(),
       motions: HashMap::new(),
       camera_hemi: None,
       sounding: Vec::new(),

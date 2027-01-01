@@ -1,7 +1,7 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
+use xrf_renderer_contract::{RenderLight, RenderLightSpot};
 use xrf_renderer_core::ShaderStruct;
-use xrf_renderer_scene::{LightBasis, TextureCache, get_bulb_radius, get_light_shadow_scale};
-use xrf_visual::{LightDescription, LightKind};
+use xrf_renderer_scene::{LightBasis, TextureCache, get_light_shadow_scale};
 
 use crate::feature::lighting::lights::asks::light_in_view::LightInView;
 
@@ -22,7 +22,7 @@ pub struct LightRecord {
   pub up: Vec4,
   /// Bounding sphere the light is binned by.
   pub sphere: Vec4,
-  /// Near and far planes and face count, all zero when unshadowed, then the bulb's squared radius (`get_bulb_radius`).
+  /// Near and far planes and face count, all zero when unshadowed, then the emitter's squared radius.
   pub shadow: Vec4,
   /// Each face's square of the shadow atlas in texture coordinates, then its fade factor.
   pub faces: [Vec4; 6],
@@ -45,7 +45,7 @@ impl LightRecord {
   /// The shadow planes, faces and scattering stay unset until the frame fills them in.
   pub(crate) fn of(
     projector: Option<u32>,
-    light: &LightDescription,
+    light: &RenderLight,
     it: &LightInView,
     color: Vec3,
     specular: f32,
@@ -53,7 +53,7 @@ impl LightRecord {
     view: Mat4,
   ) -> Self {
     let (basis, bound): (&LightBasis, Vec4) = (&it.basis, it.bound);
-    let is_spot: bool = matches!(light.kind, LightKind::Spot);
+    let spot: Option<&RenderLightSpot> = light.spot.as_ref();
     let projector: f32 = projector
       .filter(|slot| *slot != TextureCache::MISSING_SLOT)
       .map_or(Self::NO_PROJECTOR, |slot| slot as f32);
@@ -63,21 +63,15 @@ impl LightRecord {
         .transform_point3(basis.position)
         .extend(if range > 0.0 { 1.0 / (range * range) } else { 0.0 }),
       color: color.extend(specular),
-      axis: view.transform_vector3(basis.direction).extend(if is_spot {
-        (light.cone / 2.0).cos()
-      } else {
-        Self::NO_CONE
-      }),
-      right: view.transform_vector3(basis.right).extend(if is_spot {
-        get_light_shadow_scale(light.cone)
-      } else {
-        0.0
-      }),
-      up: view
-        .transform_vector3(basis.up)
-        .extend(if is_spot { projector } else { Self::NO_PROJECTOR }),
+      axis: view
+        .transform_vector3(basis.direction)
+        .extend(spot.map_or(Self::NO_CONE, |spot| spot.outer_angle.cos())),
+      right: view
+        .transform_vector3(basis.right)
+        .extend(spot.map_or(0.0, |spot| get_light_shadow_scale(spot.get_cone_angle()))),
+      up: view.transform_vector3(basis.up).extend(projector),
       sphere: view.transform_point3(bound.truncate()).extend(bound.w),
-      shadow: Vec4::new(0.0, 0.0, 0.0, get_bulb_radius(light).powi(2)),
+      shadow: Vec4::new(0.0, 0.0, 0.0, light.source_radius.powi(2)),
       faces: [Vec4::ZERO; 6],
       scatter: Vec4::ZERO,
     }

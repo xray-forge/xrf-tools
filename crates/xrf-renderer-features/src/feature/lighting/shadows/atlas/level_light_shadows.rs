@@ -140,8 +140,6 @@ pub struct LevelLightShadows {
   needs: LightShadowNeeds,
   allocator: ShadowTileAllocator,
   entries: HashMap<LightKey, LightShadowEntry>,
-  /// Generation of the level's own lights that their keys among the entries belong to (`LevelLights::get_generation`).
-  lights: u64,
   frame: u64,
   /// Faces wanting a draw this frame, sorted by `FaceOrder` when they are offered.
   candidates: Vec<FaceCandidate>,
@@ -176,7 +174,6 @@ impl LevelLightShadows {
       needs: LightShadowNeeds::default(),
       allocator: ShadowTileAllocator::new(Self::ATLAS_SIZE, LIGHT_SHADOW_MIN_SIZE),
       entries: HashMap::new(),
-      lights: 0,
       frame: 0,
       candidates: Vec::new(),
       queue: Vec::new(),

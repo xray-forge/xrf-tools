@@ -8,6 +8,7 @@ Turns what X-Ray's files hold into what [xrf-renderer](../xrf-renderer/README.md
 | `XraySectorImport` | The geometry of one sector of a level, as a `StaticSector`                         |
 | `XraySectorSize`   | An upper bound of that geometry from the visuals' headers, as a `StaticSectorSize` |
 | `XrayGrassImport`  | The grass of a level, as a `RenderLevelGrass`                                      |
+| `XrayLightImport`  | A light of a level or an object, as a `RenderLight`                                |
 
 It needs no graphics device, so a loader thread can run it.
 
@@ -58,6 +59,25 @@ fn print_grass(details: &LevelDetailsFile, cutoffs: &[f32], collision: &LevelCfo
   tufts may stand on, without those of a material `is_passable` names.
 - **Models.** Each keeps the range of scales it is planted at: half of the file's least, and 0.9 of its most.
 - **Cutoffs.** One alpha cutoff a model, in the file's order. A model past the end of the list takes zero.
+
+## Import a light
+
+```rust,no_run
+use xrf_engine_target::XrayEngine;
+use xrf_renderer_xray_import::XrayLightImport;
+use xrf_visual::LightDescription;
+
+fn print_light(light: &LightDescription) {
+  let imported = XrayLightImport::import(light, XrayEngine::Vanilla);
+
+  println!("reaches {} m, shafts {}", imported.max_range, imported.volumetrics.is_enabled);
+}
+```
+
+- **Bulb.** What gives the light sets the size of its bulb: a lamp, a campfire, a zone's glow.
+- **Shafts.** The stock engine gives them to the lights that ask, and the extended one to every light that describes
+  them, fainter and fading with distance.
+- **At rest.** The light is imported as it is placed. Its animation, flicker and switching are for the caller to play.
 
 ## Checks
 

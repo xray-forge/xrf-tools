@@ -30,7 +30,6 @@ xrf-renderer-contract = { workspace = true }
 xrf-renderer-core = { workspace = true }
 xrf-streaming = { workspace = true }
 xrf-testing = { workspace = true, optional = true }
-xrf-visual = { workspace = true }
 
 [target.'cfg(not(target_vendor = "apple"))'.dependencies]
 ash = { workspace = true }

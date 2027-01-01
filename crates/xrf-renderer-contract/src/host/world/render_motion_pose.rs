@@ -1,7 +1,6 @@
 use xrf_math::glam::{Mat4, Vec3};
 
-/// Pose of an object motion this frame, in engine space, which the lights and particles it carries follow
-/// (`CCustomZone::OnMove`).
+/// Pose of an object motion this frame, in engine space, which what it carries follows (`CCustomZone::OnMove`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RenderMotionPose {
   pub transform: Mat4,

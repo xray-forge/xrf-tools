@@ -1,12 +1,10 @@
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_math::{EPS_S, glam};
-use xrf_renderer_contract::CameraView;
+use xrf_renderer_contract::{CameraView, RenderLight, RenderLightSpot};
 use xrf_renderer_scene::{
   LIGHT_SHADOW_MIN_SIZE, LIGHT_SHADOW_POINT_CONE, LIGHT_SHADOW_POINT_FACES, LIGHT_SHADOW_WIDENING, LevelLights,
-  LevelTime, LightBasis, LightKey, StaticSwayingPlace, TimeSliceTurn, get_light_shadow_size,
-  get_light_shadow_tile_size,
+  LevelTime, LightBasis, StaticSwayingPlace, TimeSliceTurn, get_light_shadow_size, get_light_shadow_tile_size,
 };
-use xrf_visual::{LightDescription, LightKind};
 
 use crate::feature::lighting::shadows::atlas::level_light_shadows::{
   DEFAULT_NEAR, FaceCandidate, FaceKey, FaceOrder, FaceSet, GROW, LevelLightShadows, SHRINK, STALE_WAIT_MOST,
@@ -35,20 +33,18 @@ impl LevelLightShadows {
       forward,
       ..
     } = *ask;
-    let is_spot: bool = matches!(light.kind, LightKind::Spot);
     let spatial: Vec4 = basis.get_spatial_sphere(light);
     let distance: f32 = (eye.distance(spatial.truncate()) - spatial.w).max(0.0);
-    let duel: f32 = if is_spot {
+    let duel: f32 = if light.spot.is_some() {
       1.0 - 0.5 * forward.dot(basis.direction)
     } else {
       1.0
     };
-    let cone: f32 = if is_spot { light.cone } else { LIGHT_SHADOW_POINT_CONE };
-    let color: Vec3 = Vec3::from(light.color);
+    let cone: f32 = Self::get_face_cone(light);
     let wanted: f32 = get_light_shadow_size(
       light.range,
       distance,
-      LightBasis::get_light_intensity(color),
+      LightBasis::get_light_intensity(light.color),
       duel,
       cone,
     );
@@ -221,7 +217,7 @@ impl LevelLightShadows {
           };
           // Each face of a moved light is moved to where it stands now and drawn again, and the light uses the old
           // depth meanwhile.
-          let is_moved: bool = state.is_left_behind(light.kind, basis);
+          let is_moved: bool = state.is_left_behind(light.spot.is_some(), basis);
 
           if is_moved {
             state.view = Self::get_face_view(light, basis, face, set.near, set.far);
@@ -283,10 +279,17 @@ impl LevelLightShadows {
       is_in_view: may_evict,
       ..
     } = *ask;
-    let is_spot: bool = matches!(light.kind, LightKind::Spot);
-    let count: usize = if is_spot { 1 } else { LIGHT_SHADOW_POINT_FACES.len() };
-    let near: f32 = if light.near > 0.0 { light.near } else { DEFAULT_NEAR };
-    let far: f32 = light.range + light.range_jitter + EPS_S;
+    let count: usize = if light.spot.is_some() {
+      1
+    } else {
+      LIGHT_SHADOW_POINT_FACES.len()
+    };
+    let near: f32 = if light.shadow_near_plane > 0.0 {
+      light.shadow_near_plane
+    } else {
+      DEFAULT_NEAR
+    };
+    let far: f32 = light.max_range + EPS_S;
     let mut side: u32 = size;
 
     loop {
@@ -359,14 +362,12 @@ impl LevelLightShadows {
     true
   }
 
-  /// Releases the faces of every light that is not among the shadowed ones of `lights`, and of all the level's own
-  /// lights once those were replaced, since their keys then name other lights.
+  /// Releases the faces of every light that is not among the shadowed ones of `lights`.
   pub(super) fn release_gone(&mut self, lights: &LevelLights) {
-    let is_replaced: bool = self.lights != lights.get_generation();
     let Self { entries, allocator, .. } = self;
 
     entries.retain(|key, entry| {
-      let is_kept: bool = !(is_replaced && matches!(key, LightKey::Level(_))) && lights.get_shadowed(*key).is_some();
+      let is_kept: bool = lights.get_shadowed(*key).is_some();
 
       if !is_kept {
         entry
@@ -379,8 +380,6 @@ impl LevelLightShadows {
 
       is_kept
     });
-
-    self.lights = lights.get_generation();
   }
 
   pub(super) fn release_set(allocator: &mut ShadowTileAllocator, set: LightShadowSet) {
@@ -401,20 +400,11 @@ impl LevelLightShadows {
 
   /// Returns a face's camera, built as `compute_xf_spot` builds it: at the light, along its direction or the face's
   /// axis, with a widened cone and reversed depth.
-  pub(crate) fn get_face_view(
-    light: &LightDescription,
-    basis: &LightBasis,
-    face: usize,
-    near: f32,
-    far: f32,
-  ) -> CameraView {
-    let (direction, up, cone): (Vec3, Vec3, f32) = match light.kind {
-      LightKind::Spot => (basis.direction, basis.up, light.cone),
-      LightKind::Point => {
-        let (direction, up) = LIGHT_SHADOW_POINT_FACES[face];
-
-        (direction, up, LIGHT_SHADOW_POINT_CONE)
-      }
+  pub(crate) fn get_face_view(light: &RenderLight, basis: &LightBasis, face: usize, near: f32, far: f32) -> CameraView {
+    let (direction, up): (Vec3, Vec3) = if light.spot.is_some() {
+      (basis.direction, basis.up)
+    } else {
+      LIGHT_SHADOW_POINT_FACES[face]
     };
     // From the direction itself: far from the origin a point ahead of the light would round it, and
     // `LightShadowFace::is_left_behind` compares the two.
@@ -423,10 +413,18 @@ impl LevelLightShadows {
     CameraView::new(
       basis.position,
       view,
-      (cone + LIGHT_SHADOW_WIDENING).to_degrees(),
+      (Self::get_face_cone(light) + LIGHT_SHADOW_WIDENING).to_degrees(),
       1.0,
       near,
       far,
     )
+  }
+
+  /// Returns the angle across a face of a light's shadow: a spot's cone, or a point light's share of the directions.
+  fn get_face_cone(light: &RenderLight) -> f32 {
+    light
+      .spot
+      .as_ref()
+      .map_or(LIGHT_SHADOW_POINT_CONE, RenderLightSpot::get_cone_angle)
   }
 }

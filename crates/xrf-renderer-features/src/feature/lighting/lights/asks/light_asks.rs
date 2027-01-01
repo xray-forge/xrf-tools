@@ -1,11 +1,11 @@
+use xrf_math::EPS_L;
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_math::{EPS_L, Vector3d};
-use xrf_renderer_contract::{CameraFrustum, RenderDirectionalLight};
+use xrf_renderer_contract::{
+  CameraFrustum, RenderDirectionalLight, RenderLight, RenderLightState, RenderLightVolumetrics,
+};
 use xrf_renderer_scene::{LevelLights, LightBasis, LightKey};
-use xrf_visual::{LightDescription, LightKind, LightSource};
 
 use crate::feature::lighting::lights::asks::light_fades::LightFades;
-use crate::feature::lighting::lights::asks::light_gates::LightGates;
 use crate::feature::lighting::lights::asks::light_in_view::LightInView;
 use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
@@ -19,6 +19,9 @@ const WARM_MOST: usize = 8;
 /// over.
 const DIRECTIONAL_DISTANCE: f32 = 1_000.0;
 const DIRECTIONAL_REACH: f32 = 100_000.0;
+
+/// Radius of a directional light's emitter in metres, which is nothing at its distance.
+const DIRECTIONAL_RADIUS: f32 = 0.05;
 
 /// Local lights a view asks for this frame, picked by its camera (`pick`), with the frame it lights them for.
 ///
@@ -35,16 +38,14 @@ pub struct LightAsks {
   /// Count of lights in view past `LightsFeature::MAX_LIGHTS`.
   pub excess: u32,
   /// Directional lights (`LightKey::Directional`), each as a point light standing far from the eye.
-  pub directional: Vec<LightDescription>,
+  pub directional: Vec<RenderLight>,
 }
 
 impl LightAsks {
   /// Picks the lights a view sees this frame and the shadowed ones near the eye to keep ready, nearest first.
-  ///
-  /// `gates` limit how much of each light shows.
-  pub fn pick(lights: &LevelLights, frame: LightsFrame, gates: LightGates<'_>) -> Self {
+  pub fn pick(lights: &LevelLights, frame: LightsFrame) -> Self {
     let (mut in_view, mut ready): (Vec<LightInView>, Vec<LightInView>) = if frame.settings.is_enabled {
-      let mut in_view: Vec<LightInView> = Self::collect_in_view(lights, &frame, gates);
+      let mut in_view: Vec<LightInView> = Self::collect_in_view(lights, &frame);
 
       in_view.sort_by(|a, b| a.distance.total_cmp(&b.distance));
       in_view.into_iter().partition(|it| it.is_seen)
@@ -86,7 +87,7 @@ impl LightAsks {
         bound: basis.get_bound(light),
         basis,
         fades: LightFades::WHOLE,
-        share: 1.0,
+        state: RenderLightState::of(light),
       }
     });
 
@@ -98,33 +99,25 @@ impl LightAsks {
   }
 
   /// Returns the point light that stands in for a directional one, placed against its direction from `eye`.
-  fn stand_directional(light: &RenderDirectionalLight, eye: Vec3) -> LightDescription {
-    let position: Vec3 = eye - light.direction * DIRECTIONAL_DISTANCE;
-
-    LightDescription {
-      kind: LightKind::Point,
-      position: Vector3d::new(position.x, position.y, position.z),
-      direction: Vector3d::new(0.0, -1.0, 0.0),
-      right: Vector3d::new(1.0, 0.0, 0.0),
-      color: light.color.to_array(),
+  fn stand_directional(light: &RenderDirectionalLight, eye: Vec3) -> RenderLight {
+    RenderLight {
+      position: eye - light.direction * DIRECTIONAL_DISTANCE,
+      color: light.color,
       range: DIRECTIONAL_REACH,
-      range_jitter: 0.0,
-      cone: 0.0,
-      near: 0.0,
-      projector: None,
-      animator: None,
-      animator_scale: 1.0,
+      max_range: DIRECTIONAL_REACH,
+      source_radius: DIRECTIONAL_RADIUS,
+      spot: None,
+      shadow_near_plane: 0.0,
       is_shadowed: false,
-      source: LightSource::Lamp,
-      volumetric: None,
+      is_baked: false,
+      volumetrics: RenderLightVolumetrics::default(),
     }
   }
 
-  /// Collects the lights in the view's frustum and the shadowed ones near the eye, each with its fades and its group's
-  /// share.
+  /// Collects the lights in the view's frustum and the shadowed ones near the eye, each with its fades.
   ///
-  /// It leaves out lights of a group that is out, and those of detector-hidden artefacts unless `gates` lights them.
-  fn collect_in_view(lights: &LevelLights, frame: &LightsFrame, gates: LightGates<'_>) -> Vec<LightInView> {
+  /// It leaves out the lights that are out this frame, and the baked ones unless the settings draw them.
+  fn collect_in_view(lights: &LevelLights, frame: &LightsFrame) -> Vec<LightInView> {
     let LightsFrame {
       camera, settings, lod, ..
     } = *frame;
@@ -134,20 +127,18 @@ impl LightAsks {
 
     lights
       .list()
-      .filter(|(_, light)| settings.is_level_lights || light.source != LightSource::Level)
-      .filter(|(_, light)| gates.is_detector_hidden_lit || !light.source.is_detector_hidden())
+      .filter(|(_, light)| settings.is_level_lights || !light.is_baked)
       .filter_map(|(key, light)| {
-        let share: f32 = light
-          .source
-          .get_group()
-          .and_then(|group| gates.shares.get(&group).copied())
-          .unwrap_or(1.0);
+        let state: RenderLightState = lights.get_state(key).unwrap_or_else(|| RenderLightState::of(light));
 
-        if share <= 0.0 {
+        if state.share <= 0.0 {
           return None;
         }
 
-        let basis: LightBasis = LightBasis::of(light);
+        let basis: LightBasis = LightBasis {
+          position: state.position,
+          ..LightBasis::of(light)
+        };
         let bound: Vec4 = basis.get_bound(light);
         let is_visible: bool = frustum.reaches(bound);
 
@@ -172,7 +163,7 @@ impl LightAsks {
           basis,
           bound,
           fades,
-          share,
+          state,
         })
       })
       .collect()

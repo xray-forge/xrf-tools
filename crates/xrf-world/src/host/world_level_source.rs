@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xray_anm::AnmFile;
+use xrf_engine_target::XrayEngine;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
@@ -31,6 +32,11 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// source can take it over. `None` for a source that is not shared.
   fn get_scene_key(&self) -> Option<String> {
     None
+  }
+
+  /// Returns the engine whose rules the level's lights follow: the stock one unless the source reads a game's level.
+  fn get_engine(&self) -> XrayEngine {
+    XrayEngine::default()
   }
 
   /// Launches on `workers` the shared reads that `read` depends on, each at most once at a time, and returns their

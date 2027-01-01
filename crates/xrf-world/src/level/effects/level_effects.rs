@@ -7,12 +7,11 @@ use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Mat4;
 use xrf_particles::ParticleLibrary;
 use xrf_renderer_contract::{
-  AmbientGust, LevelParts, PlacedEffect, RenderEmitter, RenderLevelPart, RenderMotionPose, RenderParticleDefinitions,
-  RenderPlacedLight, RenderSceneUpdate, RenderViewOptions,
+  AmbientGust, LevelParts, PlacedEffect, RenderEmitter, RenderLevelPart, RenderLightState, RenderMotionPose,
+  RenderParticleDefinitions, RenderPlacedLight, RenderSceneUpdate, RenderViewOptions,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::LoadWorkers;
-use xrf_visual::LightGroupId;
 
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
 use crate::host::particle::world_level_particles::WorldLevelParticles;
@@ -36,6 +35,8 @@ use crate::level::effects::placed_emitter::PlacedEmitter;
 use crate::level::effects::placed_world::PlacedWorld;
 use crate::level::effects::zone_fast_modes::ZoneFastModes;
 use crate::level::level_update_context::LevelUpdateContext;
+use crate::level::lights::level_lights::LevelLights;
+use crate::level::lights::light_conditions::LightConditions;
 use crate::level::loading::loader_once::LoaderOnce;
 use crate::sound::schedule::zone_states::ZoneStates;
 
@@ -189,7 +190,7 @@ impl LevelEffects {
     options: &RenderViewOptions,
     hosted: HostedEffects<'_>,
     places: &mut AnchorPlaces<'_>,
-    light_handles: &mut ProxyAllocator<RenderPlacedLight>,
+    lights: &mut LevelLights,
   ) {
     let library: Option<&ParticleLibrary> = self
       .systems
@@ -201,7 +202,7 @@ impl LevelEffects {
       updates,
       HostEffectSystems {
         emitters: &mut self.emitters,
-        light_handles,
+        lights,
         finished: &self.finished,
         library,
       },
@@ -212,9 +213,8 @@ impl LevelEffects {
 
   /// Advances the ambient effects, campfires, zones and object motions by a frame and posts what the scene plays.
   ///
-  /// `light_campfires` and `light_motions` are those the level's lights follow. While particles are not drawn or
-  /// ambient effects are off, the ambient effects behave as indoors: none starts, the current one stops, and the wind
-  /// calms.
+  /// `lights` follow the campfires, zones and motions of the frame. While particles are not drawn or ambient effects
+  /// are off, the ambient effects behave as indoors: none starts, the current one stops, and the wind calms.
   pub(crate) fn advance(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -226,8 +226,7 @@ impl LevelEffects {
       eye,
       ..
     }: LevelUpdateContext<'_>,
-    light_campfires: &[SpawnId],
-    light_motions: &[String],
+    lights: &mut LevelLights,
   ) -> EffectsFrame {
     xrf_profiler::scope!("advance effects");
 
@@ -264,31 +263,20 @@ impl LevelEffects {
     self.zones.advance(eye, &mut self.motions);
 
     let placed: &[PlacedEmitter] = self.systems.as_ref().map_or(&[], |systems| &systems.placed);
-    // A zone running slow puts out the light that follows its slow mode (`o_switch_2_slow`). A campfire's light fades
-    // with its switching alone (`UpdateWorkload`), so its share replaces that of a slow zone.
-    let mut light_shares: HashMap<LightGroupId, f32> = self
-      .zones
-      .list_slow()
-      .iter()
-      .map(|id| (LightGroupId::from(*id), 0.0))
-      .collect();
-    let mut motions: HashMap<String, RenderMotionPose> = HashMap::new();
 
-    for id in placed
-      .iter()
-      .filter_map(|emitter| match *emitter.source {
-        WorldParticleSource::Campfire { id, .. } => Some(id),
-        _ => None,
-      })
-      .chain(light_campfires.iter().copied())
-    {
-      light_shares.insert(LightGroupId::from(id), self.campfires.get_light_share(id));
+    // A campfire turns from its first request on, so each is requested even while its particles are not drawn.
+    for emitter in placed {
+      if let WorldParticleSource::Campfire { id, .. } = *emitter.source {
+        self.campfires.get(id);
+      }
     }
+
+    let mut motions: HashMap<String, RenderMotionPose> = HashMap::new();
 
     for name in placed
       .iter()
       .filter_map(|emitter| emitter.motion.as_deref())
-      .chain(light_motions.iter().map(String::as_str))
+      .chain(lights.list_motions())
     {
       if !motions.contains_key(name)
         && let Some(pose) = self.motions.get_pose(name)
@@ -297,6 +285,15 @@ impl LevelEffects {
       }
     }
 
+    let light_states: HashMap<ProxyHandle<RenderPlacedLight>, RenderLightState> = lights.list_states(
+      clocks.level,
+      LightConditions {
+        campfires: &mut self.campfires,
+        slow_zones: self.zones.list_slow(),
+        motions: &motions,
+        is_detector_hidden_lit: toggles.is_spawned_detector_hidden,
+      },
+    );
     let gust: AmbientGust = self.ambient.get_gust();
 
     if is_playing && let Some(systems) = &mut self.systems {
@@ -315,7 +312,7 @@ impl LevelEffects {
 
     EffectsFrame {
       gust,
-      light_shares,
+      light_states,
       motions,
       camera_hemi: self.hemi.get_smooth(),
       open_sky: self.hemi.get_open_sky(),

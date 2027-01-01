@@ -18,6 +18,7 @@ use crate::level::effects::anchor_places::AnchorPlaces;
 use crate::level::effects::host_effect_systems::HostEffectSystems;
 use crate::level::effects::hosted_effects::HostedEffects;
 use crate::level::effects::playing_host_effect::PlayingHostEffect;
+use crate::level::lights::level_lights::LevelLights;
 
 /// First seed of the simulations of a host's effects, clear of the seeds of placed systems and ambient effects.
 const FIRST_EFFECT_SEED: i32 = 1 << 25;
@@ -98,7 +99,7 @@ impl HostEffectPlayer {
     }
 
     self.sustain(updates, &mut systems, hosted.sustained, places);
-    self.stand(updates, systems.light_handles, hosted.lights, places);
+    self.stand(updates, systems.lights, hosted.lights, places);
   }
 
   /// Removes every playing effect and its particles from the scene; the lights stay.
@@ -232,35 +233,32 @@ impl HostEffectPlayer {
     Some(emitter)
   }
 
-  /// Places each of `lights` where its anchor is shown, and removes the earlier lights that are not among them.
+  /// Places each of the `hosted` lights where its anchor is shown, and removes the earlier lights that are not among
+  /// them.
   fn stand(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
-    handles: &mut ProxyAllocator<RenderPlacedLight>,
-    lights: &[WorldHostLight],
+    lights: &mut LevelLights,
+    hosted: &[WorldHostLight],
     places: &mut AnchorPlaces<'_>,
   ) {
     self.standing.clear();
 
-    for light in lights {
+    for light in hosted {
       let Some(AnchorPlace { shown, .. }) = places.find(&light.anchor) else {
         continue;
       };
       let handle: ProxyHandle<RenderPlacedLight> = match self.lights.remove(&light.key) {
         Some(handle) => handle,
-        None => handles.allocate(),
+        None => lights.allocate(),
       };
 
-      updates.push(RenderSceneUpdate::SetLight {
-        handle,
-        light: Self::describe(light, shown),
-      });
+      lights.place(updates, handle, Self::describe(light, shown));
       self.standing.insert(light.key, handle);
     }
 
     for (_, handle) in self.lights.drain() {
-      handles.free(handle);
-      updates.push(RenderSceneUpdate::RemoveLight(handle));
+      lights.remove(updates, handle);
     }
 
     std::mem::swap(&mut self.lights, &mut self.standing);

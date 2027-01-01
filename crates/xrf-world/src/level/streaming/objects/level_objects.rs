@@ -4,8 +4,8 @@ use std::vec::Drain;
 
 use xrf_collections::HashSet;
 use xrf_renderer_contract::{
-  RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject, RenderPlacedLight, RenderSceneUpdate,
-  StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
+  RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject, RenderSceneUpdate, StaticObjectHemisphere,
+  StaticObjectLighting, StaticObjectTransform,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
@@ -27,6 +27,7 @@ use crate::level::animation::skinned_object::SkinnedObject;
 use crate::level::effects::anchor_places::AnchorPlaces;
 use crate::level::effects::hosted_effects::HostedEffects;
 use crate::level::grass::hosted_grass::HostedGrass;
+use crate::level::lights::level_lights::LevelLights;
 use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;
 use crate::level::streaming::objects::launch_offsets::LaunchOffsets;
 use crate::level::streaming::objects::lighting::lighting_blend::LightingBlend;
@@ -258,18 +259,18 @@ impl LevelObjects {
   /// Posts this frame's changes: new wants of the origin, a few finished models, lighting, and objects placed or
   /// removed.
   ///
-  /// `light_handles` allocates the lights of the objects.
+  /// `lights` places those that the objects give.
   pub(crate) fn stream(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     animation: &mut LevelAnimation,
     context: StreamingContext<'_>,
-    light_handles: &mut ProxyAllocator<RenderPlacedLight>,
+    lights: &mut LevelLights,
   ) {
     let StreamingContext { now, step, hidden, .. } = context;
 
     self.read_origin(updates, animation, context);
-    self.lights.post(updates, light_handles);
+    self.lights.post(updates, lights);
     self.is_unsettled |= self.models.post(updates);
     self.take_estimates();
     self.blend.advance(updates, &mut self.wanted, step);

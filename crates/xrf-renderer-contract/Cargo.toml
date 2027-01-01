@@ -28,7 +28,6 @@ xrf-renderer-core = { workspace = true }
 xrf-setting-schema = { workspace = true }
 xrf-streaming = { workspace = true }
 xrf-units = { workspace = true }
-xrf-visual = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
@@ -41,7 +40,6 @@ typescript-bindings = [
   "xrf-ipc",
   "xrf-renderer-core/typescript-bindings",
   "xrf-setting-schema/typescript-bindings",
-  "xrf-visual/typescript-bindings",
 ]
 
 [lints]

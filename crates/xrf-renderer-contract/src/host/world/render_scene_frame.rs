@@ -3,14 +3,16 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_math::glam::Vec3;
+use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::LoadWorkers;
-use xrf_visual::LightGroupId;
 
 use crate::host::level::render_level_source::RenderLevelSource;
 use crate::host::world::feedback::render_streaming_progress::RenderStreamingProgress;
+use crate::host::world::handle::render_placed_light::RenderPlacedLight;
 use crate::host::world::render_grass_bender::RenderGrassBender;
 use crate::host::world::render_motion_pose::RenderMotionPose;
 use crate::host::world::render_scene_update::RenderSceneUpdate;
+use crate::lighting::lamp::render_light_state::RenderLightState;
 use crate::lighting::wind::ambient_gust::AmbientGust;
 use crate::viewport::render_viewport_id::RenderViewportId;
 
@@ -45,10 +47,8 @@ pub struct RenderSceneFrame {
   pub skeleton_segments: Arc<[(Vec3, Vec3)]>,
   /// Wind of the ambient effects this frame, which moves the grass, the rain and the campfires.
   pub gust: AmbientGust,
-  /// Visible share of each light group this frame, from 0 for one that is out to 1; a group left out shows whole.
-  pub light_shares: HashMap<LightGroupId, f32>,
-  /// Whether the lights of artefacts that a detector must reveal are on, as their models are drawn.
-  pub is_detector_hidden_lit: bool,
+  /// Lights that this frame draws otherwise than they are placed; one left out is drawn as placed.
+  pub light_states: HashMap<ProxyHandle<RenderPlacedLight>, RenderLightState>,
   /// Pose of each object motion this frame, by motion name.
   pub motions: HashMap<String, RenderMotionPose>,
   /// Smoothed sky hemisphere at the driving camera, a measure of how far outdoors it is, or `None` when not estimated.

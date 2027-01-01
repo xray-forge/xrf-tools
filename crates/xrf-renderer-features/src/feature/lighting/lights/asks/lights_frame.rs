@@ -1,16 +1,14 @@
-use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{CameraView, RenderLightsSettings};
 use xrf_renderer_scene::LevelTime;
 
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
 
-/// Inputs of a view's frame for its scene's local lights: camera, settings, engine rules and lighting model.
+/// Inputs of a view's frame for its scene's local lights: camera, settings and lighting model.
 #[derive(Clone, Copy)]
 pub struct LightsFrame {
   pub camera: CameraView,
   pub settings: RenderLightsSettings,
-  pub engine: XrayEngine,
   /// Progressive meshes' `start` and `end` screen areas, between which a shadowed light fades.
   pub lod: (f32, f32),
   /// Wind amplitude the trees lean by; a face over swaying trees is drawn again.
@@ -30,7 +28,7 @@ pub struct LightsFrame {
   /// Scale of a local light in the engine's units: `LightUnits::local` times `LightUnits::light_gain` at the
   /// pre-exposure.
   pub light_scale: f32,
-  /// Level clock for the lights' animations, shaft noise and face draw times.
+  /// Level clock for the face draw times.
   pub time: LevelTime,
   /// Whether the view's camera cut away this frame, so the faces it sees are drawn at once.
   pub is_cut: bool,

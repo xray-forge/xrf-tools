@@ -1,4 +1,5 @@
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::RenderLightState;
 use xrf_renderer_scene::{LightBasis, LightKey};
 
 use crate::feature::lighting::lights::asks::light_fades::LightFades;
@@ -13,6 +14,6 @@ pub struct LightInView {
   pub basis: LightBasis,
   pub bound: Vec4,
   pub fades: LightFades,
-  /// Visible share of the light's group; one for a light without a group.
-  pub share: f32,
+  /// How the light is drawn this frame.
+  pub state: RenderLightState,
 }

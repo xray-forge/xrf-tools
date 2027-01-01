@@ -33,8 +33,6 @@ pub struct LightsFeature {
   /// Report of the last frame's lights, and the binning's overflow count read back.
   report: RenderLightsReport,
   overflow: StatsReadback,
-  /// State of the random numbers a zone's range jitters by.
-  random: u64,
 }
 
 impl LightsFeature {
@@ -67,7 +65,6 @@ impl LightsFeature {
       count: 0,
       report: RenderLightsReport::default(),
       overflow: StatsReadback::new(device),
-      random: 0x9E37_79B9_7F4A_7C15,
     }
   }
 
@@ -102,15 +99,6 @@ impl LightsFeature {
     self.report.volumetric += u32::from(is_pushed && record.scatter.x > 0.0);
 
     is_pushed
-  }
-
-  /// Returns the next random number a zone's range jitters by, from xorshift64, whose state is never zero.
-  pub(crate) fn next_random(&mut self) -> u64 {
-    self.random ^= self.random << 13;
-    self.random ^= self.random >> 7;
-    self.random ^= self.random << 17;
-
-    self.random
   }
 
   /// Writes this frame's light settings into `applied`, or none while the lights are off.

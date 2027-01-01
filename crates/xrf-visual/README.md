@@ -121,8 +121,8 @@ again. It returns `None` for a visual without a bind pose. `VisualMotions::of_sk
   artefacts, and the level file's own lights except the sun. `describe_own_light` gives the light of one object
   (`ObjectLight`) in the object's own space, for a host whose objects carry their lights; `LightDescription::placed_at`
   then places it. Colour animations come from `lanims.xr`.
-- `LightSource::get_group` returns the group a light is dimmed with (`LightGroupId`), such as that of its campfire, or
-  `None` for a light that always shows whole.
+- `LightSource` tells what gives a light, such as a campfire or a zone, so a player can follow its switching.
+  `LightAnimatorDescription` gives the colour of its animation at a time.
 - `HemiEstimator` estimates the hemisphere lighting of an object from the level's collision and lights.
 
 ## Checks

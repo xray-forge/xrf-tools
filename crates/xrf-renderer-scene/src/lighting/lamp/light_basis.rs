@@ -1,6 +1,6 @@
 use xrf_math::EPS;
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_visual::{LightDescription, LightKind};
+use xrf_renderer_contract::{RenderLight, RenderLightSpot};
 
 /// Cosine to the world's up from which `compute_xf_spot` builds a spot's axes on the world's forward instead.
 const PARALLEL: f32 = 0.99;
@@ -22,20 +22,20 @@ impl LightBasis {
   /// right.
   ///
   /// The renderer's space is mirrored, so the engine's cross products change sign.
-  pub fn of(light: &LightDescription) -> Self {
-    let position: Vec3 = Vec3::from(&light.position);
+  pub fn of(light: &RenderLight) -> Self {
+    let position: Vec3 = light.position;
 
-    if !matches!(light.kind, LightKind::Spot) {
+    let Some(spot) = &light.spot else {
       return Self {
         position,
         direction: Vec3::NEG_Z,
         right: Vec3::X,
         up: Vec3::Y,
       };
-    }
+    };
 
-    let direction: Vec3 = Vec3::from(&light.direction).normalize_or(Vec3::NEG_Z);
-    let given: Vec3 = Vec3::from(&light.right);
+    let direction: Vec3 = spot.direction.normalize_or(Vec3::NEG_Z);
+    let given: Vec3 = spot.right;
     let (right, up): (Vec3, Vec3) = if given.length_squared() > EPS {
       let up: Vec3 = -direction.cross(given.normalize()).normalize_or(Vec3::Y);
 
@@ -60,18 +60,16 @@ impl LightBasis {
     }
   }
 
-  /// Returns the smallest sphere around the light's reach, range jitter included, by which it is culled and binned.
+  /// Returns the smallest sphere around the farthest the light reaches, by which it is culled and binned.
   ///
   /// For a point it is the range. For a narrow spot it goes through the apex and the rim, and for a wide one through
   /// the rim alone.
-  pub fn get_bound(&self, light: &LightDescription) -> Vec4 {
-    let reach: f32 = light.range + light.range_jitter;
-
-    if !matches!(light.kind, LightKind::Spot) || light.cone >= std::f32::consts::PI {
-      return self.position.extend(reach);
-    }
-
-    let half: f32 = light.cone / 2.0;
+  pub fn get_bound(&self, light: &RenderLight) -> Vec4 {
+    let reach: f32 = light.max_range;
+    let half: f32 = match &light.spot {
+      Some(RenderLightSpot { outer_angle, .. }) if *outer_angle < std::f32::consts::FRAC_PI_2 => *outer_angle,
+      _ => return self.position.extend(reach),
+    };
     let is_narrow: bool = half <= std::f32::consts::FRAC_PI_4;
     // Both cases agree at a cone of a quarter turn, where centre and radius are `reach / sqrt(2)`.
     let along: f32 = if is_narrow {
@@ -87,13 +85,12 @@ impl LightBasis {
   /// Returns the sphere of `light::spatial_move`, by which the engine fades a shadowed light and sizes its maps.
   ///
   /// For a point it is the range. For a spot it extends past the cone and is larger than the light's reach.
-  pub fn get_spatial_sphere(&self, light: &LightDescription) -> Vec4 {
-    if !matches!(light.kind, LightKind::Spot) {
+  pub fn get_spatial_sphere(&self, light: &RenderLight) -> Vec4 {
+    let Some(RenderLightSpot { outer_angle: half, .. }) = light.spot else {
       return self.position.extend(light.range);
-    }
+    };
 
-    let half: f32 = light.cone / 2.0;
-    let is_wide: bool = light.cone >= std::f32::consts::FRAC_PI_2;
+    let is_wide: bool = half >= std::f32::consts::FRAC_PI_4;
     let radius: f32 = if is_wide {
       light.range * half.tan()
     } else {
@@ -106,7 +103,7 @@ impl LightBasis {
 
   /// Returns the sphere of `light::spatial_move` for an `OMNIPART`, one face of a shadowed point: its radius, and its
   /// distance along the face, are the range over the square root of two.
-  pub fn get_face_sphere(&self, light: &LightDescription, direction: Vec3) -> Vec4 {
+  pub fn get_face_sphere(&self, light: &RenderLight, direction: Vec3) -> Vec4 {
     let radius: f32 = light.range * std::f32::consts::FRAC_1_SQRT_2;
 
     (self.position + direction * radius).extend(radius)

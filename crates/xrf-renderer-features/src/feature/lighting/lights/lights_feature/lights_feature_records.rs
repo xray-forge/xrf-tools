@@ -1,8 +1,7 @@
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer_contract::get_light_specular;
+use xrf_renderer_contract::{RenderLight, get_light_specular};
 use xrf_renderer_core::FrameEncoder;
-use xrf_renderer_scene::{LevelLights, LevelTime, LightKey, anchored_light, authored_light, get_animated_color};
-use xrf_visual::LightDescription;
+use xrf_renderer_scene::{LevelLights, LightKey, anchored_light, authored_light};
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
@@ -16,8 +15,7 @@ use crate::feature::lighting::shadows::atlas::light_shadow_set::LightShadowSet;
 const FALLOFF_RANGE: f32 = 0.95;
 
 impl LightsFeature {
-  /// Writes the records of the lights a view picked, nearest first, animated and faded as the engine does, in view
-  /// space.
+  /// Writes the records of the lights a view picked, nearest first and faded, in view space.
   ///
   /// A shadowed light is written only once its faces are drawn, with their squares of the atlas (`shadows`).
   pub fn write_lights(
@@ -30,13 +28,11 @@ impl LightsFeature {
     let LightsFrame {
       camera,
       settings,
-      engine,
       is_linear,
       is_specular_linear,
       anchor,
       is_falloff_inverse_square,
       light_scale,
-      time,
       ..
     } = asks.frame;
 
@@ -50,9 +46,9 @@ impl LightsFeature {
       self.set_excess(asks.excess);
 
       for it in &asks.in_view {
-        let light: Option<&LightDescription> = match it.key {
+        let light: Option<&RenderLight> = match it.key {
           LightKey::Directional(index) => asks.directional.get(index),
-          key => lights.get(key),
+          key @ LightKey::Placed(_) => lights.get(key),
         };
         let Some(light) = light else {
           continue;
@@ -69,7 +65,7 @@ impl LightsFeature {
         // The fades scale the light linearly in either model. At the anchored levels the colour is anchored over the
         // ambient. At the anchored and physical levels the specular weight follows the light; at the authored levels it
         // follows the authored colour, as `hmodel_terms` adds it in display values.
-        let authored: Vec3 = Self::get_color(light, time) * it.fades.whole * it.share;
+        let authored: Vec3 = it.state.color * it.fades.whole * it.state.share;
         let color: Vec3 = match anchor {
           Some(under) => anchored_light(authored, under),
           None => authored_light(authored, is_linear),
@@ -79,16 +75,15 @@ impl LightsFeature {
         } else {
           get_light_specular(authored, false)
         };
-        let jittered: f32 = Self::roll_frame_range(light, || self.next_random());
         // A directional light never falls off.
         let range: f32 = match it.key {
           LightKey::Directional(_) => f32::INFINITY,
-          _ => jittered * it.share * FALLOFF_RANGE,
+          LightKey::Placed(_) => it.state.range * it.state.share * FALLOFF_RANGE,
         };
-        // Under the inverse square, intensity follows the range squared. Holding it to the light's own range keeps an
-        // idle light's jitter at the window's edge, instead of flashing the whole pool each frame.
+        // Under the inverse square, intensity follows the range squared. Holding it to the range the light is
+        // placed with keeps a flicker of the range at the window's edge, instead of flashing the whole pool each frame.
         let held: f32 = if is_falloff_inverse_square {
-          Self::get_jitter_hold(light.range, jittered)
+          Self::get_range_hold(light.range, it.state.range)
         } else {
           1.0
         };
@@ -109,9 +104,8 @@ impl LightsFeature {
           let atlas: f32 = LevelLightShadows::ATLAS_SIZE as f32;
 
           record.shadow = Vec4::new(set.near, set.far, set.faces.len() as f32, record.shadow.w);
-          // Only lights the level gives shafts scatter; a campfire or a wall lamp would glow in the dark as a ball of
-          // fog.
-          record.scatter.x = LightShafts::find_density(light, &it.basis, eye, engine, &settings).unwrap_or(0.0);
+          // Only lights with shafts scatter; any other would glow in the dark as a ball of fog.
+          record.scatter.x = LightShafts::find_density(light, &it.basis, eye, &settings).unwrap_or(0.0);
           record.scatter.y = shadows.get_translucent_strength(it.key);
 
           for (face, state) in set.faces.iter().enumerate() {
@@ -139,32 +133,13 @@ impl LightsFeature {
     self.write(encoder, &camera, shadows.get_atlas_use());
   }
 
-  /// Returns the light's colour this frame, from its animation where it names one.
-  fn get_color(light: &LightDescription, time: LevelTime) -> Vec3 {
-    match &light.animator {
-      Some(animator) => get_animated_color(animator, time) * light.animator_scale,
-      None => Vec3::from(light.color),
-    }
-  }
-
-  /// Returns the scale that keeps a light's inverse-square intensity at its `jittered` range equal to that at its own
-  /// `range`: the ratio of their squares, or one without jitter.
-  pub(crate) fn get_jitter_hold(range: f32, jittered: f32) -> f32 {
-    if jittered > 0.0 && range > 0.0 {
-      (range / jittered).powi(2)
+  /// Returns the scale that keeps a light's inverse-square intensity at its range this frame, `current`, equal to that
+  /// at the `range` it is placed with: the ratio of their squares.
+  pub(crate) fn get_range_hold(range: f32, current: f32) -> f32 {
+    if current > 0.0 && range > 0.0 {
+      (range / current).powi(2)
     } else {
       1.0
     }
-  }
-
-  /// Returns a light's range this frame, jittered by the next `random` number as `UpdateIdleLight` does.
-  fn roll_frame_range(light: &LightDescription, random: impl FnOnce() -> u64) -> f32 {
-    if light.range_jitter == 0.0 {
-      return light.range;
-    }
-
-    let unit: f32 = (random() >> 40) as f32 / (1u64 << 24) as f32;
-
-    light.range + light.range_jitter * (unit * 2.0 - 1.0)
   }
 }

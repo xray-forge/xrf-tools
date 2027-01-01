@@ -16,7 +16,7 @@ use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUn
 use crate::feature::weather::wet::puddles::level_surface_inputs::LevelSurfaceInputs;
 use crate::feature::weather::wet::puddles::level_surface_textures::LevelSurfaceTextures;
 use crate::feature::weather::wet::puddles::lowest_heights_parameters::LowestHeightsParameters;
-use crate::feature::weather::wet::puddles::puddle_fires::PuddleFires;
+use crate::feature::weather::wet::puddles::puddle_dry_spots::PuddleDrySpots;
 use crate::feature::weather::wet::puddles::puddle_keep_inputs::PuddleKeepInputs;
 use crate::feature::weather::wet::puddles::puddle_keep_parameters::PuddleKeepParameters;
 use crate::feature::weather::wet::puddles::puddle_sites_parameters::PuddleSitesParameters;
@@ -30,8 +30,8 @@ use crate::feature::weather::wet::wet_uniform::WetUniform;
 /// Level's surface around the camera, on which the puddled rain places its puddles.
 ///
 /// It holds a top-down map without trees and the water over the same square. Each time a map is drawn, the lowest
-/// heights and one puddle site a cell are placed from them, where a puddle fits whole and clear of the level's fires.
-/// Each frame then decides the puddle of each site, which the wetting draws.
+/// heights and one puddle site a cell are placed from them, where a puddle fits whole and clear of the level's dry
+/// spots. Each frame then decides the puddle of each site, which the wetting draws.
 ///
 /// It also holds how much slanted rain reaches it under the rain shadow map (`SlantedRainMap`).
 pub struct LevelSurface {
@@ -40,7 +40,7 @@ pub struct LevelSurface {
   pub lowest: wgpu::TextureView,
   sites: wgpu::TextureView,
   pub puddles: wgpu::TextureView,
-  fires: PuddleFires,
+  dry_spots: PuddleDrySpots,
   slanted_rain: SlantedRainMap,
 }
 
@@ -80,7 +80,7 @@ impl LevelSurface {
       lowest: create("level surface lowest", shape.resolution, Self::HEIGHT_FORMAT),
       sites: create("puddle sites", cells, Self::SITES_FORMAT),
       puddles: create("puddles", cells, Self::SITES_FORMAT),
-      fires: PuddleFires::new(),
+      dry_spots: PuddleDrySpots::new(),
       slanted_rain: SlantedRainMap::new(device),
     }
   }
@@ -93,12 +93,12 @@ impl LevelSurface {
   /// Centres the surface and its water over the camera, and offers `scheduler` a draw of each map that moved or whose
   /// scene changed.
   ///
-  /// Both maps take the same frame, as the sites read the water through the surface's window. Changed `fires` place the
-  /// sites again, since a level's lights may stream in after its surface was drawn.
-  pub fn offer(&mut self, frame: &ShadowFrame<'_>, fires: &[Vec2], scheduler: &mut TimeSliceScheduler) {
+  /// Both maps take the same frame, as the sites read the water through the surface's window. Changed `dry_spots` place
+  /// the sites again, since they may arrive after the surface was drawn.
+  pub fn offer(&mut self, frame: &ShadowFrame<'_>, dry_spots: &[Vec2], scheduler: &mut TimeSliceScheduler) {
     self.map.offer(frame, scheduler);
     self.water.offer(frame, scheduler);
-    self.fires.offer(fires);
+    self.dry_spots.offer(dry_spots);
   }
 
   /// Prepares the draws that `scheduler` granted, with their regions as views of `culls`; `encoder` takes the uploads.
@@ -203,8 +203,8 @@ impl LevelSurface {
     }
   }
 
-  /// Adds the due top-down maps, the placing of the sites after either map or the fires changed, this frame's puddles
-  /// and the slanted rain under `cover`. Returns the textures that the wet passes read.
+  /// Adds the due top-down maps, the placing of the sites after either map or the dry spots changed, this frame's
+  /// puddles and the slanted rain under `cover`. Returns the textures that the wet passes read.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -233,7 +233,7 @@ impl LevelSurface {
 
     // The maps are drawn on different frames, so either one places the sites again. Sites placed before newly streamed
     // water is drawn would stand under it.
-    if self.map.is_due() || self.water.is_due() || self.fires.is_due() {
+    if self.map.is_due() || self.water.is_due() || self.dry_spots.is_due() {
       self.add_placing_passes(GraphDeclaration::new(graph, bindings, runtime), record, water_depth);
     }
 
@@ -325,7 +325,7 @@ impl LevelSurface {
       window,
       shape,
       water_window: self.get_water_window(),
-      fires: self.fires.get_nearest(Vec2::new(window.x, window.y)),
+      dry_spots: self.dry_spots.get_nearest(Vec2::new(window.x, window.y)),
     });
     let heights: LowestHeightsParameters = LowestHeightsParameters {
       surface,
@@ -359,7 +359,7 @@ impl ViewFeature for LevelSurface {
   fn abandon_frame(&mut self) {
     self.map.abandon_frame();
     self.water.abandon_frame();
-    self.fires.abandon_frame();
+    self.dry_spots.abandon_frame();
   }
 
   /// Draws both maps again at once after a cut, around the new place of the camera.

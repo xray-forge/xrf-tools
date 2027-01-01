@@ -2,7 +2,7 @@ use std::sync::{Arc, OnceLock};
 
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{RenderPlacedLight, RenderSceneUpdate};
-use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::{LoadPriority, LoadWorkers};
 use xrf_visual::LightDescription;
 
@@ -12,6 +12,7 @@ use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_light::WorldObjectLight;
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
+use crate::level::lights::level_lights::LevelLights;
 use crate::level::streaming::objects::lights::object_light_read::ObjectLightRead;
 use crate::level::streaming::objects::lights::placed_object_light::PlacedObjectLight;
 
@@ -124,11 +125,10 @@ impl ObjectLights {
   }
 
   /// Removes the lights whose objects are gone, places and moves those that were read, and starts reading the new ones
-  /// in one job. `handles` allocates every light placed in the scene.
-  pub(crate) fn post(&mut self, updates: &mut Vec<RenderSceneUpdate>, handles: &mut ProxyAllocator<RenderPlacedLight>) {
+  /// in one job. `lights` places them in the scene.
+  pub(crate) fn post(&mut self, updates: &mut Vec<RenderSceneUpdate>, lights: &mut LevelLights) {
     for handle in self.leaving.drain(..) {
-      handles.free(handle);
-      updates.push(RenderSceneUpdate::RemoveLight(handle));
+      lights.remove(updates, handle);
     }
 
     if !self.asked.is_empty() {
@@ -140,30 +140,23 @@ impl ObjectLights {
     }
 
     for placed in self.placed.values_mut().filter(|placed| !placed.is_settled) {
-      let Some(lights) = placed.read.described.get() else {
+      let Some(described) = placed.read.described.get() else {
         self.is_unsettled = true;
 
         continue;
       };
 
       // A light read again may have fewer than it had.
-      for handle in placed.handles.drain(lights.len().min(placed.handles.len())..) {
-        handles.free(handle);
-        updates.push(RenderSceneUpdate::RemoveLight(handle));
+      for handle in placed.handles.drain(described.len().min(placed.handles.len())..) {
+        lights.remove(updates, handle);
       }
 
-      placed.handles.resize_with(lights.len(), || handles.allocate());
+      placed.handles.resize_with(described.len(), || lights.allocate());
       placed.is_settled = true;
-      updates.extend(
-        placed
-          .handles
-          .iter()
-          .zip(lights)
-          .map(|(handle, light)| RenderSceneUpdate::SetLight {
-            handle: *handle,
-            light: light.placed_at(&placed.transform),
-          }),
-      );
+
+      for (handle, light) in placed.handles.iter().zip(described) {
+        lights.place(updates, *handle, light.placed_at(&placed.transform));
+      }
     }
   }
 

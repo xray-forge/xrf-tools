@@ -3,11 +3,15 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
+use xrf_math::Vector3d;
+use xrf_math::glam::Vec2;
 use xrf_renderer_contract::{
   LevelPart, LevelParts, RenderLevelPart, RenderLevelSource, RenderSceneFrame, RenderSceneId, RenderSceneUpdate,
   RenderStreamingProgress, RenderViewportId, RenderWorld,
 };
+use xrf_visual::{LightDescription, LightKind, LightSource};
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::tests::fixtures::{SilentSink, TestLevelReads, TestLevelSource};
@@ -234,6 +238,68 @@ fn a_reload_reads_again_only_what_it_names() {
   assert_eq!(reads.count(), [2, 2, 2, 2, 1]);
   // A reload that does not name the grass leaves it drawn.
   assert!(!is_grass_posted(&posted));
+}
+
+fn light_at(x: f32, source: LightSource) -> LightDescription {
+  LightDescription {
+    kind: LightKind::Point,
+    position: Vector3d::new(x, 1.0, 2.0),
+    direction: Vector3d::new(0.0, 0.0, -1.0),
+    right: Vector3d::new(1.0, 0.0, 0.0),
+    color: [1.0; 3],
+    range: 5.0,
+    range_jitter: 0.0,
+    cone: 0.0,
+    near: 0.0,
+    projector: None,
+    animator: None,
+    animator_scale: 1.0,
+    is_shadowed: false,
+    source,
+    volumetric: None,
+  }
+}
+
+// A handle names one light for good, so the scene forgets the shadows of the old ones.
+#[test]
+fn a_lights_reload_removes_the_old_lights_and_places_the_new_at_handles_of_their_own() {
+  let reads: Arc<TestLevelReads> = Arc::default();
+  let lit: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+    key: Some(String::from("zaton")),
+    reads: Arc::clone(&reads),
+    lights: Some(vec![
+      light_at(3.0, LightSource::Campfire { id: SpawnId(7) }),
+      light_at(4.0, LightSource::Lamp),
+    ]),
+    ..TestLevelSource::default()
+  });
+  let (mut world, _, _) = show_from(&reads, Arc::clone(&lit));
+
+  world.reload_scene("zaton", lit, LevelParts::NONE.with(LevelPart::Lights));
+
+  let posted: Vec<RenderSceneUpdate> = advance_until_posted(&mut world, |updates| {
+    updates
+      .iter()
+      .any(|update| matches!(update, RenderSceneUpdate::SetLight { .. }))
+  });
+
+  let [
+    RenderSceneUpdate::RemoveLight(old_campfire),
+    RenderSceneUpdate::RemoveLight(old_lamp),
+    RenderSceneUpdate::SetPart(RenderLevelPart::DrySpots(spots)),
+    RenderSceneUpdate::SetLight { handle: campfire, .. },
+    RenderSceneUpdate::SetLight { handle: lamp, .. },
+  ] = &posted[..]
+  else {
+    panic!("{} updates in another order", posted.len());
+  };
+
+  assert_eq!(spots[..], [Vec2::new(3.0, 2.0)]);
+  assert!(
+    ![old_campfire, old_lamp]
+      .iter()
+      .any(|old| [campfire, lamp].contains(old))
+  );
 }
 
 #[test]

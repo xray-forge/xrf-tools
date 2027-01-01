@@ -28,7 +28,6 @@ pub use crate::feature::image::resolve::resolve_feature::ResolveFeature;
 pub use crate::feature::lighting::combine::combine_inputs::CombineInputs;
 pub use crate::feature::lighting::direct_light_recorded::DirectLightRecorded;
 pub use crate::feature::lighting::lights::asks::light_asks::LightAsks;
-pub use crate::feature::lighting::lights::asks::light_gates::LightGates;
 pub use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
 pub use crate::feature::lighting::lights::draw::light_buffers::LightBuffers;
 pub use crate::feature::lighting::lights::draw::light_draw_inputs::LightDrawInputs;

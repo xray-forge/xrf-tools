@@ -1,11 +1,13 @@
+use xrf_math::glam;
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_math::{Vector3d, glam};
-use xrf_renderer_contract::{CameraView, RenderReflectionProbeResolution, RenderShadowSettings};
+use xrf_renderer_contract::{
+  CameraView, RenderLight, RenderPlacedLight, RenderReflectionProbeResolution, RenderShadowSettings,
+};
 use xrf_renderer_core::{FrameEncoder, ProxyAllocator};
 use xrf_renderer_scene::fixtures::test_context::create_test_context;
+use xrf_renderer_scene::fixtures::test_light::create_point_light;
 use xrf_renderer_scene::fixtures::test_time::at;
 use xrf_renderer_scene::{LightBasis, LightKey, StaticScene, TimeSliceScheduler};
-use xrf_visual::{LightDescription, LightKind, LightSource};
 
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
 use crate::feature::lighting::shadows::atlas::light_shadow_ask::LightShadowAsk;
@@ -19,23 +21,11 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::pass::view::view_binding::ViewBinding;
 
-fn point(x: f32) -> LightDescription {
-  LightDescription {
-    kind: LightKind::Point,
-    position: Vector3d::new(x, 0.0, 2.0),
-    direction: Vector3d::new(0.0, 0.0, -1.0),
-    right: Vector3d::new(1.0, 0.0, 0.0),
-    color: [1.0, 1.0, 1.0],
-    range: 16.0,
-    range_jitter: 0.0,
-    cone: std::f32::consts::FRAC_PI_2,
-    near: 0.0,
-    projector: None,
-    animator: None,
-    animator_scale: 0.0,
+fn point(x: f32) -> RenderLight {
+  RenderLight {
+    position: Vec3::new(x, 0.0, 2.0),
     is_shadowed: true,
-    source: LightSource::Lamp,
-    volumetric: None,
+    ..create_point_light(16.0)
   }
 }
 
@@ -154,9 +144,9 @@ fn draws_a_cut_frame_within_the_slots_its_faces_last() {
   .map(|shape| TopDownMap::new(device, &layout, shape))
   .collect();
   let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &layout);
-  let mut handles: ProxyAllocator<LightDescription> = ProxyAllocator::new();
-  let lights: Vec<(LightKey, LightDescription)> = (0..10)
-    .map(|index| (LightKey::Level(handles.allocate()), point(index as f32 * 1.5)))
+  let mut handles: ProxyAllocator<RenderPlacedLight> = ProxyAllocator::new();
+  let lights: Vec<(LightKey, RenderLight)> = (0..10)
+    .map(|index| (LightKey::Placed(handles.allocate()), point(index as f32 * 1.5)))
     .collect();
   let sway: ShadowSway<'_> = ShadowSway {
     amplitude: 0.0,
@@ -266,9 +256,9 @@ fn lights_unlit_lights_in_view_at_once_without_a_cut() {
   let settings: RenderShadowSettings = RenderShadowSettings::default();
   let mut culls: ShadowCulls = ShadowCulls::new(device);
   let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &layout);
-  let mut handles: ProxyAllocator<LightDescription> = ProxyAllocator::new();
-  let lights: Vec<(LightKey, LightDescription)> = (0..10)
-    .map(|index| (LightKey::Level(handles.allocate()), point(index as f32 * 1.5)))
+  let mut handles: ProxyAllocator<RenderPlacedLight> = ProxyAllocator::new();
+  let lights: Vec<(LightKey, RenderLight)> = (0..10)
+    .map(|index| (LightKey::Placed(handles.allocate()), point(index as f32 * 1.5)))
     .collect();
   let sway: ShadowSway<'_> = ShadowSway {
     amplitude: 0.0,

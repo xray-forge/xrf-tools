@@ -5,8 +5,8 @@ use xrf_renderer_core::ShaderStruct;
 ///
 /// `window` holds the map's centre in `x` and `z`, its half width and the height it is seen from. `shape` holds its
 /// side in texels, its depth in metres and the side of a site cell in metres. `water_window` is the window of the water
-/// map, which can differ while one of the maps waits for its draw. `fires` holds the nearest fires in `x` and `z`, two
-/// a vector, with `NO_FIRE` in empty places.
+/// map, which can differ while one of the maps waits for its draw. `dry_spots` holds the nearest dry spots in `x` and
+/// `z`, two a vector, with `NO_DRY_SPOT` in empty places.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "PuddleSites")]
@@ -15,12 +15,12 @@ pub(crate) struct PuddleSitesUniform {
   pub window: Vec4,
   pub shape: Vec4,
   pub water_window: Vec4,
-  pub fires: [Vec4; PuddleSitesUniform::FIRE_PAIRS],
+  pub dry_spots: [Vec4; PuddleSitesUniform::DRY_SPOT_PAIRS],
 }
 
 impl PuddleSitesUniform {
-  /// Vectors of fires, two fires a vector.
-  pub(crate) const FIRE_PAIRS: usize = 32;
-  /// Coordinate of an empty fire in metres, farther than any site.
-  pub(crate) const NO_FIRE: f32 = 1e9;
+  /// Vectors of dry spots, two a vector.
+  pub(crate) const DRY_SPOT_PAIRS: usize = 32;
+  /// Coordinate of an empty dry spot in metres, farther than any site.
+  pub(crate) const NO_DRY_SPOT: f32 = 1e9;
 }

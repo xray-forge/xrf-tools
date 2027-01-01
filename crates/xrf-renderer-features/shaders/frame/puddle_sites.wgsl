@@ -15,10 +15,10 @@ const SITE_RADII: vec4<f32> = vec4<f32>(3.5, 2.5, 1.8, 1.2);
 const SITE_MARGIN: f32 = 1.25;
 // Metres past a site's edge that must be free of water, and the metres below the site at which water no longer counts.
 const SITE_SHORE: vec2<f32> = vec2<f32>(3.0, 1.0);
-// Metres past a site's edge that must be free of fires, since a fire dries the ground around it.
-const FIRE_CLEARANCE: f32 = 2.5;
-// Vectors of fires in `PuddleSites`, two fires each, as `PuddleSitesUniform::FIRE_PAIRS`.
-const FIRE_PAIRS: u32 = 32u;
+// Metres past a site's edge that must be clear of dry spots.
+const DRY_SPOT_CLEARANCE: f32 = 2.5;
+// Vectors of dry spots in `PuddleSites`, two each, as `PuddleSitesUniform::DRY_SPOT_PAIRS`.
+const DRY_SPOT_PAIRS: u32 = 32u;
 const GOLDEN_ANGLE: f32 = 2.39996323;
 const NOTHING: f32 = -1e8;
 
@@ -102,12 +102,12 @@ fn is_near_water(centre: vec2<f32>, height: f32, radius: f32) -> bool {
   return false;
 }
 
-// Returns whether a fire burns within `FIRE_CLEARANCE` of a disc's edge.
-fn is_near_fire(centre: vec2<f32>, radius: f32) -> bool {
-  let reach: f32 = radius + FIRE_CLEARANCE;
+// Returns whether a dry spot lies within `DRY_SPOT_CLEARANCE` of a disc's edge.
+fn is_near_dry_spot(centre: vec2<f32>, radius: f32) -> bool {
+  let reach: f32 = radius + DRY_SPOT_CLEARANCE;
 
-  for (var index: u32 = 0u; index < FIRE_PAIRS; index++) {
-    let pair: vec4<f32> = shape.fires[index];
+  for (var index: u32 = 0u; index < DRY_SPOT_PAIRS; index++) {
+    let pair: vec4<f32> = shape.dry_spots[index];
 
     if (min(distance(centre, pair.xy), distance(centre, pair.zw)) < reach) {
       return true;
@@ -141,7 +141,8 @@ fn cs_surface_sites(@builtin(global_invocation_id) id: vec3<u32>) {
     for (var index: u32 = first; index < 4u; index++) {
       let radius: f32 = SITE_RADII[index];
 
-      if (is_level(centre, height, radius) && !is_near_water(centre, height, radius) && !is_near_fire(centre, radius)) {
+      if (is_level(centre, height, radius) && !is_near_water(centre, height, radius)
+        && !is_near_dry_spot(centre, radius)) {
         site.w = radius;
 
         break;

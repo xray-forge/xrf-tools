@@ -63,7 +63,7 @@ impl SceneView {
     if is_surface_read {
       level_surface
         .get_or_insert_with(|| LevelSurface::new(device, top_down_view_layout))
-        .offer(&frame, scene.lights.get_fires(), scheduler);
+        .offer(&frame, &scene.dry_spots, scheduler);
     } else {
       *level_surface = None;
     }

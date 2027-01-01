@@ -4,6 +4,7 @@ use xray_anm::AnmFile;
 use xray_chunk::InMemoryChunkDataSource;
 use xray_level::{LevelGeomSource, LevelSector, LevelSectorComposition, LevelVisualsChunk};
 use xrf_audio::{AudioAssetSource, AudioSceneGeometry, AudioSceneProducer};
+use xrf_engine_target::XrayEngine;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level_source::{
@@ -341,6 +342,10 @@ impl RenderLevelSource for LevelRenderSource {
 }
 
 impl WorldLevelSource for LevelRenderSource {
+  fn get_engine(&self) -> XrayEngine {
+    self.level.engine.engine
+  }
+
   /// Returns the session's scene key; reopening the level gives a new one and restreams the scene.
   fn get_scene_key(&self) -> Option<String> {
     Some(LevelRenderParts::format_scene_key(self.level.session_id))

@@ -4439,8 +4439,7 @@ export type RenderLightScales = {
 /**
  * Shadowed lamps that scatter light shafts in the froxel volume.
  *
- * `Engine` takes in vanilla the lamps whose spawn or zone asks for shafts, and in the extended engine every described
- * one.
+ * `Engine` takes the lamps that have shafts of their own (`RenderLightVolumetrics::is_enabled`).
  */
 export enum ERenderLightShafts {
   /** The lamps that the level gives shafts, as in X-Ray. */

@@ -1,9 +1,9 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_collections::{BTreeSet, HashMap};
+use xrf_collections::BTreeSet;
 use xrf_job::parallel::ThreadPool;
-use xrf_math::glam::{Vec3, Vec4};
+use xrf_math::glam::{Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{
   AmbientGust, CameraFrustum, CameraView, LevelPart, LevelParts, RenderAssetSource, RenderGrassBender,
   RenderLevelSource, RenderLighting, RenderLoadReport, RenderModel, RenderModelFailure, RenderSceneFeedback,
@@ -12,7 +12,6 @@ use xrf_renderer_contract::{
 };
 use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::{LoadWorkers, StagingReservation};
-use xrf_visual::LightGroupId;
 
 use crate::frame::frame_upload::FrameUpload;
 use crate::frame::level_time::LevelTime;
@@ -85,10 +84,8 @@ pub struct LevelScene {
   pub sounding: Vec<u32>,
   /// Wind of the ambient effects.
   pub gust: AmbientGust,
-  /// Visible share of each light group; a missing group shows whole.
-  pub light_shares: HashMap<LightGroupId, f32>,
-  /// Whether the lights of artefacts only a detector reveals are lit.
-  pub is_detector_hidden_lit: bool,
+  /// Places that stay dry in the rain, in `x` and `z`.
+  pub dry_spots: Vec<Vec2>,
   /// Smoothed hemi of the driving camera, or `None` where it is not estimated.
   pub camera_hemi: Option<f32>,
   /// Everything that bends the grass besides each view's camera.
@@ -148,8 +145,7 @@ impl LevelScene {
       staged_helpers: LevelPartStaging::default(),
       sounding: Vec::new(),
       gust: AmbientGust::default(),
-      light_shares: HashMap::new(),
-      is_detector_hidden_lit: true,
+      dry_spots: Vec::new(),
       camera_hemi: None,
       grass_benders: Vec::new(),
       wetness: LevelWetness::default(),
@@ -196,8 +192,7 @@ impl LevelScene {
       streaming,
       skeleton_segments,
       gust,
-      light_shares,
-      is_detector_hidden_lit,
+      light_states,
       motions,
       camera_hemi,
       sounding,
@@ -295,12 +290,10 @@ impl LevelScene {
     self.driver = driver;
     self.skeleton_segments = skeleton_segments;
     self.gust = gust;
-    self.light_shares = light_shares;
-    self.is_detector_hidden_lit = is_detector_hidden_lit;
     self.camera_hemi = camera_hemi;
     self.sounding = sounding;
     self.grass_benders = grass_benders;
-    self.lights.begin_frame(&motions);
+    self.lights.set_states(light_states);
     self.helpers.follow(&motions);
 
     xrf_profiler::scope!("prepare draws");

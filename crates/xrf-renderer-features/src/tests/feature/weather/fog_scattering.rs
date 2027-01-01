@@ -3,13 +3,15 @@
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{RenderFog, RenderFogMode, RenderFogSettings, RenderLighting, RenderViewOptions};
 use xrf_renderer_scene::{LevelTime, LightUnits};
-use xrf_visual::HemiEstimator;
 
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::view::frame_lighting::lighting_frame::LightingFrame;
 use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::feature::weather::fog::fog_feature::FogFeature;
 use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
+
+/// Camera hemi under the whole sky.
+const OPEN_SKY: f32 = 0.08;
 
 // Height fog with the scattering the pack ships.
 fn scattered_height_fog() -> RenderFogSettings {
@@ -146,7 +148,7 @@ fn reports_the_height_fog_faded_indoors() {
   };
 
   assert_eq!(share(None), Some(1.0));
-  assert_eq!(share(Some(HemiEstimator::OPEN_SKY)), Some(1.0));
+  assert_eq!(share(Some(OPEN_SKY)), Some(1.0));
   assert_eq!(share(Some(0.0)), Some(0.0));
   assert!(share(Some(0.055)).is_some_and(|it| it > 0.0 && it < 1.0));
 }

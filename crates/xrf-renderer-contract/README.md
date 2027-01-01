@@ -26,16 +26,15 @@ which sends the renderer its poses. The weather comes with each view, in `Render
 | A part of a level        | `StaticSector`              | [xrf-renderer-xray-import](../xrf-renderer-xray-import/README.md)                                        |
 | The grass of a level     | `RenderLevelGrass`          | `xrf-renderer-xray-import`                                                                               |
 | A model                  | `StaticModel`               | `WorldSpawnModel` of `xrf-world`, from a package of [xrf-visual](../xrf-visual/README.md)                |
-| The lights of a level    | `LightDescription`          | `LightsPacker` of `xrf-visual`                                                                           |
+| A light                  | `RenderLight`               | `xrf-renderer-xray-import`, from the lights that `xrf-visual` packs                                      |
 | The particles of a level | `RenderParticleDefinitions` | `ParticleLibrary` of [xrf-particles](../xrf-particles/README.md), which the renderer simulates them with |
 
-- `Material` belongs to [xrf-material](../xrf-material/README.md) and `LightDescription` to `xrf-visual`; the other
-  types are this crate's. A sector's surface names its material by an index into the level's list. A model carries its
-  own materials, and so do particles.
+- `Material` belongs to [xrf-material](../xrf-material/README.md); the other types are this crate's. A sector's surface
+  names its material by an index into the level's list. A model carries its own materials, and so do particles.
 - A vertex of a sector or a model is the 8 words of `VertexLayout`, and a grass slot the 32 bytes of `RenderGrassSlot`.
   Both go to the GPU as they are.
-- A frame also carries what changes while the scene plays, such as the visible share of each group of lights
-  (`RenderSceneFrame::light_shares`).
+- `RenderSceneUpdate::SetLight` places a light or moves it for good. `RenderSceneFrame::light_states` changes one for a
+  single frame, as a flicker or a light that is out.
 
 ## IPC types
 

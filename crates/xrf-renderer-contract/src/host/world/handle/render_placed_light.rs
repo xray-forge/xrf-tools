@@ -1,2 +1,2 @@
-/// Marker for handles of lights placed beside a level's own; it has no values.
+/// Marker for handles of the lights placed in a scene; it has no values.
 pub enum RenderPlacedLight {}

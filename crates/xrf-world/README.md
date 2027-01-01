@@ -45,7 +45,8 @@ the `RenderSceneId` that load reports name.
 The source is a `WorldLevelSource`, which the editor implements. It extends the renderer's `RenderLevelSource` with
 every read the world makes: packed sectors, lights, spawns and their models, grass, particles, motions, and the level's
 weather (a `WorldLevelWeather` whose `render` part the renderer draws with). Each read is called from loader threads,
-several at once. The world keeps the level's placed particles (`WorldLevelParticles`) and decides what plays
+several at once. The world places each light in the scene and plays what changes of it: colour animations, flicker, and
+campfires and zones that go out. It keeps the level's placed particles (`WorldLevelParticles`) and decides what plays
 where. The renderer gets emitters and the effects to play at them, and simulates those itself.
 
 ### Shared scenes
@@ -96,8 +97,8 @@ A scene places its objects by an opaque key (`WorldObjectKey`). Each visual is r
 - A `WorldHostEffect` plays once. A `WorldHostSustainedEffect` or `WorldHostSustainedSound` lasts while the host lists
   its key (`WorldEffectKey`) and moves with its anchor. Once unlisted, the effect emits no more and its living particles
   die out, and the sound, which loops, fades.
-- A `WorldHostLaunch` draws an object on its way from a socket to its true place, by a `share` that the host lowers to
-  0. The way is measured when the launch is first listed. The object's anchored effects, sounds and lights come along.
+- A `WorldHostLaunch` draws an object on its way from a socket to its true place, by a `share` that the host lowers
+  to 0. The way is measured when the launch is first listed. The object's anchored effects, sounds and lights come along.
 - Hosted objects are lit by the source's `read_hemi` estimate on the workers before they are placed. Objects without a
   spawn group, such as creatures, are always shown. A change of visual, transform, group, pick name or the bones it
   shows (`bone_visibility`) re-places the object. The scene keeps the provider across reopens and renderer restarts.

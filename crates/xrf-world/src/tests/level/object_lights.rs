@@ -4,10 +4,9 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use xrf_math::Vector3d;
+use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{RenderPlacedLight, RenderSceneUpdate};
-use xrf_renderer_core::ProxyAllocator;
+use xrf_renderer_contract::RenderSceneUpdate;
 use xrf_visual::{LightKind, LightVolumetric, ObjectAmbientLight, ObjectLight};
 
 use crate::host::object::world_host_object_light::WorldHostObjectLight;
@@ -15,6 +14,7 @@ use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_light::WorldObjectLight;
 use crate::host::world_level_source::WorldLevelSource;
+use crate::level::lights::level_lights::LevelLights;
 use crate::level::streaming::objects::lights::object_lights::ObjectLights;
 use crate::tests::fixtures::{TestLevelReads, TestLevelSource};
 use crate::tests::test_workers::create_workers;
@@ -66,13 +66,13 @@ pub(super) fn hosted(key: u64, light: &WorldObjectLight, x: f32) -> WorldHostObj
 #[derive(Debug, Default, PartialEq)]
 struct Posts {
   /// Place and range of each light set.
-  set: Vec<(Vector3d, f32)>,
+  set: Vec<(Vec3, f32)>,
   removed: usize,
 }
 
 struct Lit {
   lights: ObjectLights,
-  handles: ProxyAllocator<RenderPlacedLight>,
+  placed: LevelLights,
   reads: Arc<TestLevelReads>,
 }
 
@@ -84,7 +84,7 @@ impl Lit {
 
     Self {
       lights: ObjectLights::new(&source, &create_workers()),
-      handles: ProxyAllocator::new(),
+      placed: LevelLights::new(XrayEngine::Vanilla),
       reads,
     }
   }
@@ -94,14 +94,14 @@ impl Lit {
     let started: Instant = Instant::now();
     let mut updates: Vec<RenderSceneUpdate> = Vec::new();
 
-    self.lights.post(&mut updates, &mut self.handles);
+    self.lights.post(&mut updates, &mut self.placed);
 
     while !self.lights.is_done() {
       assert!(started.elapsed() < WAIT, "the lights were never read");
       std::thread::sleep(Duration::from_millis(1));
     }
 
-    self.lights.post(&mut updates, &mut self.handles);
+    self.lights.post(&mut updates, &mut self.placed);
 
     let mut posts: Posts = Posts::default();
 
@@ -136,9 +136,9 @@ fn stands_a_light_while_its_object_is_listed_and_moves_it_along() {
     lit.post(),
     Posts {
       set: vec![
-        (Vector3d::new(1.0, 0.0, 0.0), 5.0),
-        (Vector3d::new(2.0, 0.0, 0.0), 7.0),
-        (Vector3d::new(2.0, 1.0, 0.0), 7.0),
+        (Vec3::new(1.0, 0.0, 0.0), 5.0),
+        (Vec3::new(2.0, 0.0, 0.0), 7.0),
+        (Vec3::new(2.0, 1.0, 0.0), 7.0),
       ],
       removed: 0,
     }
@@ -155,7 +155,7 @@ fn stands_a_light_while_its_object_is_listed_and_moves_it_along() {
     is_teleport: false,
   });
 
-  assert_eq!(lit.post().set, [(Vector3d::new(4.0, 0.0, 0.0), 5.0)]);
+  assert_eq!(lit.post().set, [(Vec3::new(4.0, 0.0, 0.0), 5.0)]);
 
   lit.lights.merge([hosted(1, &lamp, 4.0)]);
 
@@ -204,7 +204,7 @@ fn reads_its_lights_again_from_a_newer_source_and_replaces_one_that_changes() {
   assert_eq!(
     lit.post(),
     Posts {
-      set: vec![(Vector3d::new(1.0, 0.0, 0.0), 5.0)],
+      set: vec![(Vec3::new(1.0, 0.0, 0.0), 5.0)],
       removed: 0,
     }
   );
@@ -215,7 +215,7 @@ fn reads_its_lights_again_from_a_newer_source_and_replaces_one_that_changes() {
   assert_eq!(
     lit.post(),
     Posts {
-      set: vec![(Vector3d::new(1.0, 0.0, 0.0), 9.0)],
+      set: vec![(Vec3::new(1.0, 0.0, 0.0), 9.0)],
       removed: 1,
     }
   );

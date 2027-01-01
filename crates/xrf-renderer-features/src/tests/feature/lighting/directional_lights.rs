@@ -1,12 +1,9 @@
-use xrf_collections::HashMap;
-use xrf_engine_target::XrayEngine;
 use xrf_math::glam;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{CameraView, RenderDirectionalLight, RenderLightsSettings};
 use xrf_renderer_scene::{LevelLights, LevelTime, LightKey};
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
-use crate::feature::lighting::lights::asks::light_gates::LightGates;
 use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
 
 fn ask(eye: Vec3, is_enabled: bool, lights: &[RenderDirectionalLight]) -> LightAsks {
@@ -25,7 +22,6 @@ fn ask(eye: Vec3, is_enabled: bool, lights: &[RenderDirectionalLight]) -> LightA
         is_enabled,
         ..RenderLightsSettings::default()
       },
-      engine: XrayEngine::Vanilla,
       lod: (0.0, 0.0),
       sway_amplitude: 0.0,
       casters: None,
@@ -36,10 +32,6 @@ fn ask(eye: Vec3, is_enabled: bool, lights: &[RenderDirectionalLight]) -> LightA
       light_scale: 1.0,
       is_cut: false,
       time: LevelTime::default(),
-    },
-    LightGates {
-      shares: &HashMap::default(),
-      is_detector_hidden_lit: true,
     },
   )
   .with_directional(lights)

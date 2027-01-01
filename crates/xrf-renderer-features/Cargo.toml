@@ -27,15 +27,11 @@ xrf-renderer-contract = { workspace = true }
 xrf-renderer-core = { workspace = true }
 xrf-renderer-scene = { workspace = true }
 xrf-streaming = { workspace = true }
-xrf-visual = { workspace = true }
 
 [dev-dependencies]
 naga = { workspace = true }
 pollster = { workspace = true }
-# The engine's own light animation arithmetic, which the renderer's is held to.
-xray-light-anim = { workspace = true }
 xray-particles = { workspace = true }
-xray-spawn = { workspace = true }
 xrf-bench = { workspace = true }
 xrf-hash = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }

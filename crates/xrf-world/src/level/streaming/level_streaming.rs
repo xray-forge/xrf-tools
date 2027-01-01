@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
+use xrf_math::glam::Vec2;
 use xrf_renderer_contract::{
   LevelPart, LevelParts, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelPart, RenderLoadFailure,
   RenderModel, RenderModelFailure, RenderPlacedLight, RenderSceneUpdate, RenderSector, RenderSectorFailure,
@@ -22,6 +22,7 @@ use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_sector::WorldSector;
 use crate::level::animation::level_animation::LevelAnimation;
+use crate::level::lights::level_lights::LevelLights;
 use crate::level::loading::level_loader::LevelLoader;
 use crate::level::loading::loaded_sectors::LoadedSectors;
 use crate::level::loading::loader_once::LoaderOnce;
@@ -44,9 +45,8 @@ pub(crate) struct LevelStreaming {
   grass: LoaderOnce<Option<RenderLevelGrass>>,
   helpers: LoaderOnce<RenderLevelHelpers>,
   ai_map: LoaderOnce<Option<RenderLevelAiMap>>,
-  /// Campfire ids and object motion names that the lights follow.
-  light_campfires: Vec<SpawnId>,
-  light_motions: Vec<String>,
+  /// Lights of the level itself in the scene.
+  placed_lights: Vec<ProxyHandle<RenderPlacedLight>>,
   sector_handles: ProxyAllocator<RenderSector>,
   posted: HashMap<ProxyHandle<RenderSector>, PostedSector>,
   /// Sectors that could not be read or taken in, and the drawables the packer left out of the others.
@@ -66,8 +66,7 @@ impl LevelStreaming {
       grass: Self::read_grass(&source, workers),
       helpers: Self::read_helpers(&source, workers),
       ai_map: Self::read_ai_map(&source, workers),
-      light_campfires: Vec::new(),
-      light_motions: Vec::new(),
+      placed_lights: Vec::new(),
       sector_handles: ProxyAllocator::new(),
       posted: HashMap::new(),
       failed_sectors: Vec::new(),
@@ -255,13 +254,13 @@ impl LevelStreaming {
 
   /// Posts this frame's changes: objects placed, removed and lit, lights and grass once read, and finished sectors.
   ///
-  /// `light_handles` allocates the lights that the objects give.
+  /// `placed` places the level's lights and those that the objects give.
   pub(crate) fn stream(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     animation: &mut LevelAnimation,
     context: StreamingContext<'_>,
-    light_handles: &mut ProxyAllocator<RenderPlacedLight>,
+    placed: &mut LevelLights,
   ) {
     xrf_profiler::scope!("stream level");
 
@@ -278,12 +277,7 @@ impl LevelStreaming {
     }
 
     if let Some(lights) = self.lights.take() {
-      self.light_campfires = lights.iter().filter_map(|light| light.source.get_campfire()).collect();
-      self.light_motions = lights
-        .iter()
-        .filter_map(|light| light.source.get_motion().map(|motion| motion.name.clone()))
-        .collect();
-      updates.push(RenderSceneUpdate::SetPart(RenderLevelPart::Lights(lights)));
+      self.place_lights(updates, placed, lights);
     }
 
     let LoadedSectors { size, loads } = self.sectors.poll();
@@ -326,7 +320,36 @@ impl LevelStreaming {
       }
     }
 
-    self.objects.stream(updates, animation, context, light_handles);
+    self.objects.stream(updates, animation, context, placed);
+  }
+
+  /// Places `lights`, the level's own, instead of those read before, and keeps the ground dry around its campfires.
+  fn place_lights(
+    &mut self,
+    updates: &mut Vec<RenderSceneUpdate>,
+    placed: &mut LevelLights,
+    lights: Vec<LightDescription>,
+  ) {
+    log::info!("The level places {} local lights", lights.len());
+
+    for handle in self.placed_lights.drain(..) {
+      placed.remove(updates, handle);
+    }
+
+    updates.push(RenderSceneUpdate::SetPart(RenderLevelPart::DrySpots(
+      lights
+        .iter()
+        .filter(|light| light.source.get_campfire().is_some())
+        .map(|light| Vec2::new(light.position.x, light.position.z))
+        .collect(),
+    )));
+
+    for light in lights {
+      let handle: ProxyHandle<RenderPlacedLight> = placed.allocate();
+
+      placed.place(updates, handle, light);
+      self.placed_lights.push(handle);
+    }
   }
 
   /// Returns the level's streaming progress.
@@ -353,16 +376,6 @@ impl LevelStreaming {
       // Filled in from the level's animation (`WorldLevel::get_progress`).
       skeletons: 0,
     }
-  }
-
-  /// Lists the ids of the campfires the level's lights follow.
-  pub(crate) fn list_light_campfires(&self) -> &[SpawnId] {
-    &self.light_campfires
-  }
-
-  /// Lists the names of the object motions the level's lights follow.
-  pub(crate) fn list_light_motions(&self) -> &[String] {
-    &self.light_motions
   }
 
   /// Returns the scene's objects.

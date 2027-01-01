@@ -4,7 +4,7 @@ use std::time::Duration;
 use xrf_environment::{ThunderboltSettingsKey, WeatherMix};
 use xrf_math::glam::Vec3;
 use xrf_math::{EPS_L, EPS_S};
-use xrf_renderer_contract::{EngineSpace, RenderLightningGlow, RenderLightningStrike, get_interpolated_color};
+use xrf_renderer_contract::{EngineSpace, RenderLightningGlow, RenderLightningStrike};
 
 use crate::host::weather::world_thunderbolt::WorldThunderbolt;
 use crate::host::weather::world_thunderbolt_settings::WorldThunderboltSettings;
@@ -202,10 +202,7 @@ impl WeatherThunder {
       .color
       .and_then(|index| thunderbolts.animators.get(index))
       .map_or(Vec3::ZERO, |animator| {
-        get_interpolated_color(
-          animator,
-          (progress.rem_euclid(1.0) * animator.frame_count as f32).floor(),
-        )
+        animator.get_color((progress.rem_euclid(1.0) * animator.frame_count as f32).floor())
       });
     let opacity: f32 = bolt.opacity * phase;
     let [i, j, k] = strike.axes;
