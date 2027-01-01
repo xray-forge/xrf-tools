@@ -1,0 +1,14 @@
+[package]
+name = "xrf-terminal"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anstream = "1.0.1"
+anstyle = "1.0.15"
+xrf-output = { workspace = true }
+
+[lints]
+workspace = true

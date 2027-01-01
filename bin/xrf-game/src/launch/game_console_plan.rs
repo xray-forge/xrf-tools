@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use crate::launch::game_tree_options::GameTreeOptions;
 
 /// Run of console lines against games with no window, renderer, audio, settings or endpoint (`console`). It ends at
-/// `quit`, at the end of input or at the first line that fails.
+/// `quit`, at the end of input, at the first line that fails, or once no one reads its answers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameConsolePlan {
   /// Game tree of the games started.

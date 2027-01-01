@@ -81,6 +81,7 @@ xrf-renderer-contract = { workspace = true }
 xrf-report = { workspace = true }
 xrf-setting-schema = { workspace = true }
 xrf-streaming = { workspace = true }
+xrf-terminal = { workspace = true }
 xrf-text = { workspace = true }
 
 [dev-dependencies]

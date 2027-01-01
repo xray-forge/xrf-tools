@@ -3,9 +3,9 @@ use std::sync::Arc;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_output::{OutputOptions, OutputVerbosity};
+use xrf_terminal::TerminalOutput;
 
 use crate::report::{ReportDestination, ReportingOptions};
-use crate::terminal::TerminalOutput;
 
 /// Verbosity and report flags of every command: `--silent`, `--verbose`, `--json` and `--report`.
 ///

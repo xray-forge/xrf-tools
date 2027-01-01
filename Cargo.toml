@@ -253,6 +253,7 @@ xrf-sound-definition = { path = "crates/xrf-sound-definition" }
 xrf-sound-xray-import = { path = "crates/xrf-sound-xray-import" }
 xrf-sprite = { path = "crates/xrf-sprite" }
 xrf-streaming = { path = "crates/xrf-streaming" }
+xrf-terminal = { path = "crates/xrf-terminal" }
 xrf-testing = { path = "crates/xrf-testing" }
 xrf-text = { path = "crates/xrf-text" }
 xrf-texture = { path = "crates/xrf-texture" }

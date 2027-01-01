@@ -8998,8 +8998,6 @@ dependencies = [
 name = "xrf-cli-core"
 version = "0.1.0"
 dependencies = [
- "anstream",
- "anstyle",
  "clap",
  "env_logger",
  "log",
@@ -9018,6 +9016,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-output",
  "xrf-report",
+ "xrf-terminal",
  "xrf-testing",
  "xrf-units",
  "xrf-vfs",
@@ -10278,6 +10277,7 @@ dependencies = [
  "xrf-report",
  "xrf-setting-schema",
  "xrf-streaming",
+ "xrf-terminal",
  "xrf-testing",
  "xrf-text",
  "xrf-world",
@@ -12336,6 +12336,15 @@ dependencies = [
  "xrf-collections",
  "xrf-job",
  "xrf-profiler",
+]
+
+[[package]]
+name = "xrf-terminal"
+version = "0.1.0"
+dependencies = [
+ "anstream",
+ "anstyle",
+ "xrf-output",
 ]
 
 [[package]]

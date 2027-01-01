@@ -175,7 +175,8 @@ settings or endpoint. Each line runs after the game has settled, for example `st
 
 - Standard output carries only each line after `> ` and its answer. The log goes to standard error and the log file.
 - It ends at `quit`, at the end of input, or at the first failing line: a failed answer, a game that does not open, a
-  failed level change, or a load not settled within 120 s.
+  failed level change, or a load not settled within 120 s. Once the reader of its answers is gone, as after `| head -1`,
+  it finishes the line and ends.
 - Window-only commands (`weather set`, `camera`, `screenshot`, `menu`) answer that they need a window.
 - With `--saves <dir>`, `save`, `saves`, `saves delete` and `load` use the saves in that directory; saves made here have
   no thumbnail. Without it they answer that the run keeps no saves.

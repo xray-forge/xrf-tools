@@ -48,7 +48,7 @@ without allocating a `String` first. Options clone cheaply and share the sink.
 ## Sinks
 
 - Implement the `Output` trait (`Send + Sync`, one `write(kind, message)` method) for a terminal, a UI, or anything
-  else; the CLI's terminal sink is one.
+  else. [xrf-terminal](../xrf-terminal/README.md) has the one for a terminal.
 - `RecordingOutput` keeps `OutputRecord`s (kind and rendered message) for tests and replay (`list_records`,
   `take_records`).
 - `NoopOutput` discards everything.

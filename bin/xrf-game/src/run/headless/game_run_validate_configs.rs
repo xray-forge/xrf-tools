@@ -4,6 +4,7 @@ use xrf_error::XrfResult;
 use xrf_game_server::{GameConfigsValidator, GameFileSystem};
 use xrf_job::ExecutionRequest;
 use xrf_report::{Report, Status};
+use xrf_terminal::StandardStream;
 
 use crate::launch::game_tree_options::GameTreeOptions;
 use crate::run::game_exit::GameExit;
@@ -24,7 +25,7 @@ impl GameRunValidateConfigs {
       .build_pool()?
       .install(|| GameConfigsValidator::validate(&files))?;
 
-    Self::write_report(&report, &mut io::stdout().lock(), is_json)?;
+    Self::write_report(&report, &mut StandardStream::stdout(), is_json)?;
 
     Ok(Self::judge(&report))
   }

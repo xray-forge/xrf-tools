@@ -2,8 +2,7 @@ use std::sync::Arc;
 
 use xrf_job::{JobProgress, ProgressSink};
 use xrf_output::OutputOptions;
-
-use crate::terminal::TerminalOutput;
+use xrf_terminal::TerminalOutput;
 
 /// Progress sink that writes each snapshot as one line on stderr.
 ///

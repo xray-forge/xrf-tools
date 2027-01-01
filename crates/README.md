@@ -170,6 +170,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-setting-schema](xrf-setting-schema/README.md)               | Describe settings once, beside the fields that hold them               |
 | [xrf-setting-schema-derive](xrf-setting-schema-derive/README.md) | The `SettingSchema` derive `xrf-setting-schema` re-exports             |
 | [xrf-streaming](xrf-streaming/README.md)                         | Run background loads on one shared pool, ordered by priority           |
+| [xrf-terminal](xrf-terminal/README.md)                           | Write a program's messages to its standard streams                     |
 | [xrf-testing](xrf-testing/README.md)                             | Share test resources and assertions                                    |
 | [xrf-text](xrf-text/README.md)                                   | Read and write text: code pages, line endings, natural order, masks    |
 | [xrf-units](xrf-units/README.md)                                 | Durations, byte sizes and the wall clock, formatted as the UI does     |

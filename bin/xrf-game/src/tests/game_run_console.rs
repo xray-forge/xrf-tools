@@ -1,5 +1,6 @@
 //! Run of the `console` verb: answers, window-only commands, saves and the run's end.
 
+use std::io::{self, ErrorKind, Write};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -32,6 +33,25 @@ fn run(server: GameServer<()>, input: &str) -> Ran {
     exit,
     output: String::from_utf8(output).expect("the answers are text"),
   }
+}
+
+/// Output whose reader has left.
+struct ClosedOutput;
+
+impl Write for ClosedOutput {
+  fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+    Err(io::Error::from(ErrorKind::BrokenPipe))
+  }
+
+  fn flush(&mut self) -> io::Result<()> {
+    Ok(())
+  }
+}
+
+fn run_unread(input: &str) -> GameExit {
+  GameRunConsole::new(idle(), Arc::new(LogLevels::new(LogFilter::without_directives())), true)
+    .run(input.as_bytes(), &mut ClosedOutput)
+    .expect("a closed output is no error")
 }
 
 fn failed(line: &str) -> GameExit {
@@ -71,6 +91,16 @@ fn lists_the_servers_commands_alone_and_ends_at_the_inputs_end() {
     !names.contains(&"weather") && !names.contains(&"menu") && !names.contains(&"screenshot"),
     "{names:?}"
   );
+}
+
+#[test]
+fn ends_after_the_line_whose_answer_no_one_reads_keeping_its_verdict() {
+  assert_eq!(
+    run_unread("help\nno_such_command\n"),
+    GameExit::new(0, "the reader of the console's answers is gone")
+  );
+  assert_eq!(run_unread("no_such_command\nhelp\n"), failed("no_such_command"));
+  assert_eq!(run_unread("quit\n"), quit());
 }
 
 #[test]

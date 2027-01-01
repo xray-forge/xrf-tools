@@ -7,6 +7,7 @@ use xrf_game_server::{GameConfigs, GameFileSystem};
 use xrf_game_xray_definition_import::{DefinitionImportDirectory, XrayDefinitionImport};
 use xrf_job::ExecutionRequest;
 use xrf_model_xray_import::{ModelImportReport, StagedModelImport};
+use xrf_terminal::StandardStream;
 
 use crate::launch::game_import_xray_definitions_plan::GameImportXrayDefinitionsPlan;
 use crate::run::game_exit::GameExit;
@@ -67,7 +68,7 @@ impl GameRunImportXrayDefinitions {
       ))
     })?;
 
-    let mut output: StdoutLock<'_> = io::stdout().lock();
+    let mut output: StandardStream<StdoutLock<'_>> = StandardStream::stdout();
 
     if spawn.is_none() {
       writeln!(

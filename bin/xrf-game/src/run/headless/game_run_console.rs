@@ -1,4 +1,5 @@
-use std::io::{self, BufRead, BufReader, Write};
+use std::io::{self, BufRead, BufReader, ErrorKind, Write};
+use std::iter;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -26,7 +27,8 @@ use crate::run::headless::game_headless_server::GameHeadlessServer;
 /// `> ` with its answer; the log goes elsewhere.
 ///
 /// The run ends at `quit`, at the end of input, or at the first line that fails: by its answer, or by a load it started
-/// that fails or does not settle. A command that needs a window answers so. `save`, `saves`, `saves delete` and `load`
+/// that fails or does not settle. It also ends after the line whose answer no one reads any more, as after `| head -1`,
+/// since its input may never end. A command that needs a window answers so. `save`, `saves`, `saves delete` and `load`
 /// use the server's saves (`--saves`), with no thumbnail, and without them answer that the run keeps none.
 pub(crate) struct GameRunConsole {
   /// Server of the games. It has no view, so a load settles as soon as it ends.
@@ -42,6 +44,8 @@ pub(crate) struct GameRunConsole {
   is_development: bool,
   /// Lines answered while the game was paused, whose command the loop has not taken yet; a refusal is only logged.
   followed: Vec<GameFollowedLine>,
+  /// Whether the reader of the answers has closed the output.
+  is_reader_gone: bool,
 }
 
 impl GameRunConsole {
@@ -85,6 +89,7 @@ impl GameRunConsole {
       log_levels,
       is_development,
       followed: Vec::new(),
+      is_reader_gone: false,
     }
   }
 
@@ -112,12 +117,12 @@ impl GameRunConsole {
   }
 
   /// Runs every line of `input` except blank ones and writes each with its answer to `output`, until `quit`, a line
-  /// that fails or the end of input. It then stops the game and joins its loop.
+  /// that fails, a closed `output` or the end of input. It then stops the game and joins its loop.
   ///
   /// # Errors
   ///
-  /// Returns an error when the input cannot be read, the output cannot be written, or the game's loop did not start or
-  /// stopped stepping (`GameServer::pump`).
+  /// Returns an error when the input cannot be read, the output cannot be written for another reason than
+  /// being closed, or the game's loop did not start or stopped stepping (`GameServer::pump`).
   pub(crate) fn run(mut self, input: impl BufRead, output: &mut impl Write) -> XrfResult<GameExit> {
     let ended: XrfResult<GameExit> = self.run_lines(input, output);
 
@@ -146,8 +151,8 @@ impl GameRunConsole {
   }
 
   /// Runs line `text` on the settled game: applies its effects, writes the line and its answer, then waits until the
-  /// game settles again and writes the reason of each failed load. Returns the run's end at `quit` or a failed line,
-  /// else `None`.
+  /// game settles again and writes the reason of each failed load. Returns the run's end at `quit`, a failed line or
+  /// a closed `output`, else `None`.
   fn run_line(&mut self, text: &str, output: &mut impl Write) -> XrfResult<Option<GameExit>> {
     let mut effects: Vec<GameServerEffect> = Vec::new();
     let reply: ConsoleReply = match self.find_windowed(text) {
@@ -194,13 +199,9 @@ impl GameRunConsole {
     let mut failures: Vec<String> = Vec::new();
     let answer: ConsoleAnswer = self.wait_answer(reply, &mut failures)?;
 
-    writeln!(output, "> {text}")?;
+    let echo: String = format!("> {text}");
 
-    for line in &answer.lines {
-      writeln!(output, "{line}")?;
-    }
-
-    output.flush()?;
+    self.write_lines(output, iter::once(&echo).chain(&answer.lines))?;
 
     if !is_quit {
       self.settle(&mut failures)?;
@@ -208,11 +209,7 @@ impl GameRunConsole {
 
     self.settle_followed();
 
-    for failure in &failures {
-      writeln!(output, "{failure}")?;
-    }
-
-    output.flush()?;
+    self.write_lines(output, &failures)?;
 
     Ok(if answer.is_failed || !failures.is_empty() {
       Some(GameExit::new(
@@ -221,9 +218,33 @@ impl GameRunConsole {
       ))
     } else if is_quit {
       Some(GameExit::new(GameExit::SUCCESS_CODE, "`quit` from the console's input"))
+    } else if self.is_reader_gone {
+      Some(GameExit::new(
+        GameExit::SUCCESS_CODE,
+        "the reader of the console's answers is gone",
+      ))
     } else {
       None
     })
+  }
+
+  /// Writes `lines` to `output` at once, or notes that its reader is gone.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `output` cannot be written for another reason.
+  fn write_lines<'a>(&mut self, output: &mut impl Write, lines: impl IntoIterator<Item = &'a String>) -> XrfResult<()> {
+    let written: io::Result<()> = lines
+      .into_iter()
+      .try_for_each(|line| writeln!(output, "{line}"))
+      .and_then(|()| output.flush());
+
+    match written {
+      Err(error) if error.kind() == ErrorKind::BrokenPipe => self.is_reader_gone = true,
+      written => written?,
+    }
+
+    Ok(())
   }
 
   /// Polls the followed lines, which log a refusal, and drops those whose command was taken, refused or lost.

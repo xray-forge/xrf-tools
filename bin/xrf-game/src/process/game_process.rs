@@ -1,4 +1,4 @@
-use std::io::{self, Write};
+use std::io::Write;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -7,12 +7,13 @@ use std::thread;
 
 use xrf_build_info::build_info;
 use xrf_env_flags::{EnvFlag, EnvFlagReading};
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_game_presentation::{GameRunContext, GameRunInfo, GameRunPaths};
 use xrf_game_wire::GameLaunch;
 use xrf_logging::ProcessStart;
 use xrf_machine_info::MachineInfo;
 use xrf_renderer::EmbeddedShaders;
+use xrf_terminal::StandardStream;
 
 use crate::crash::game_crash_cause::GameCrashCause;
 use crate::crash::game_crash_handler::GameCrashHandler;
@@ -71,18 +72,20 @@ impl GameProcess {
 
   /// Writes `answer` on standard output, or the reason it failed on standard error.
   fn answer(answer: &GameLaunchAnswer) -> ExitCode {
-    match Self::write_answer(answer, &mut io::stdout().lock()) {
+    match Self::write_answer(answer, &mut StandardStream::stdout()) {
       Ok(()) => ExitCode::SUCCESS,
-      #[expect(
-        clippy::print_stderr,
-        reason = "an answer is written on the standard streams, with no log to tell"
-      )]
       Err(error) => {
-        eprintln!("xrf-game: {error}");
+        Self::write_error(&error);
 
         ExitCode::FAILURE
       }
     }
+  }
+
+  /// Writes `error` on standard error, where the program was started. A stream that cannot be written leaves only the
+  /// exit code.
+  fn write_error(error: &XrfError) {
+    drop(writeln!(StandardStream::stderr(), "xrf-game: {error}"));
   }
 
   /// Writes `answer` to `output`. An answer made of files writes them to its directory and reports them on `output`.
@@ -145,13 +148,9 @@ impl GameProcess {
 
         ExitCode::from(exit.code)
       }
-      #[expect(
-        clippy::print_stderr,
-        reason = "a run started from a terminal says why it cannot start where it was started, not only in its log"
-      )]
       Ok(Err(error)) => {
         log::error!("The game cannot run: {error}");
-        eprintln!("xrf-game: {error}");
+        Self::write_error(&error);
 
         // A panic of the game's loop ends a run as an error too.
         if run.is_error_reported() || crash.has_panicked() {

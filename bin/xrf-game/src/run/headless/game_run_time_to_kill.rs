@@ -4,6 +4,7 @@ use xrf_error::XrfResult;
 use xrf_game_server::{GameFileSystem, GameTimeToKill};
 use xrf_game_state::{TimeToKillRequest, TimeToKillTable};
 use xrf_job::ExecutionRequest;
+use xrf_terminal::StandardStream;
 
 use crate::launch::game_tree_options::GameTreeOptions;
 use crate::run::game_exit::GameExit;
@@ -26,7 +27,7 @@ impl GameRunTimeToKill {
       .build_pool()?
       .install(|| GameTimeToKill::read(&files, request))?;
 
-    Self::write_report(&table, &mut io::stdout().lock(), is_json)?;
+    Self::write_report(&table, &mut StandardStream::stdout(), is_json)?;
 
     Ok(GameExit::new(GameExit::SUCCESS_CODE, "the time to kill is written"))
   }

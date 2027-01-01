@@ -31,9 +31,9 @@ pub enum GameVerbArgument {
   /// Each line runs once the game has settled. Standard output carries only the lines, each after `> `, and their
   /// answers. The run has no renderer, audio, settings or control endpoint.
   ///
-  /// Exits 0 at `quit` or at the end of the input, after stopping its game. Exits 1 when the run cannot start and at
-  /// the first line that fails: its answer is a failure, or a game it started or moved does not load or settle.
-  /// Commands that need a window answer that this run has none.
+  /// Exits 0 at `quit`, at the end of the input, or once no one reads the answers, after stopping its game. Exits 1
+  /// when the run cannot start and at the first line that fails: its answer is a failure, or a game it started or moved
+  /// does not load or settle. Commands that need a window answer that this run has none.
   Console(GameConsoleArguments),
   /// Checks the tree's configs without starting a game, and exits 3 when one fails
   ///

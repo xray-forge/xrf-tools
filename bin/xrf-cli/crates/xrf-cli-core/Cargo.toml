@@ -8,8 +8,6 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-anstream = "1.0.1"
-anstyle = "1.0.15"
 clap = { workspace = true }
 env_logger = { version = "0.11.11", default-features = false, features = ["auto-color", "humantime"] }
 log = { workspace = true }
@@ -28,6 +26,7 @@ xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-output = { workspace = true }
 xrf-report = { workspace = true }
+xrf-terminal = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 
