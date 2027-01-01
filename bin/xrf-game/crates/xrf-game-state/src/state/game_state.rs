@@ -192,7 +192,7 @@ impl LoopState for GameState {
       progress:
         GameProgress {
           time,
-          // A fact may name an object that is gone, as ids are never given out again.
+          // The logic has them let go of what left the game, once it has heard of it.
           facts: _,
           // Game-wide, not keyed by objects.
           world_rules: _,

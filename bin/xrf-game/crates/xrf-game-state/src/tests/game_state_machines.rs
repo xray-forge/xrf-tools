@@ -737,7 +737,11 @@ fn ends_with_its_subject_and_tells_who_asks_for_its_state() {
 [fact.guard]
 type = entity
 
+[fact.armed]
+
 [fact.lost]
+
+[fact.nobody]
 
 [state_machine.post]
 initial = held
@@ -751,15 +755,20 @@ do.1 = { action = start_state_machine, state_machine = post, entity = subject }
 [rule.lost]
 if = guard != none and not in_state(guard, post, held)
 do.1 = { action = set_fact, fact = lost }
+
+[rule.nobody]
+if = armed and guard == none
+do.1 = { action = set_fact, fact = nobody }
 ";
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, open(WATCHED));
 
   stepper
     .step([start_for("post", 7), start_for("post", 3)])
     .expect("a step");
-  stepper.step([set("guard", "7")]).expect("a step");
+  stepper.step([set("guard", "7"), set("armed", "true")]).expect("a step");
   step(&mut stepper, 1);
   assert_eq!(get(stepper.get_state(), "lost"), FactValue::Boolean(false));
+  assert_eq!(get(stepper.get_state(), "nobody"), FactValue::Boolean(false));
 
   let tick: u64 = stepper.get_time().tick;
 
@@ -774,6 +783,8 @@ do.1 = { action = set_fact, fact = lost }
 
   step(&mut stepper, 6);
   assert_eq!(get(stepper.get_state(), "lost"), FactValue::Boolean(true));
+  assert_eq!(get(stepper.get_state(), "nobody"), FactValue::Boolean(true));
+  assert_eq!(get(stepper.get_state(), "guard"), FactValue::Entity(None));
 
   let last: Vec<String> = list_fired(stepper.get_state());
 

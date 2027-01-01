@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_collections::BTreeSet;
 use xrf_game_contract::Hit;
 use xrf_game_facts::FactValues;
 use xrf_game_movement::MoverEvent;
@@ -161,7 +162,10 @@ impl GameState {
 
   /// Fires the callbacks of items that changed holder and of volumes entered and exited, then runs the world's rules
   /// and state machines on the tick's events, what changed since they last ran and the time.
+  ///
+  /// Facts let go of the objects that left the game before it only once all has run, as the events may be about them.
   pub(crate) fn step_logic(&mut self, step: Duration, tick: u64) {
+    let gone: BTreeSet<ObjectId> = self.progress.facts.list_gone(&self.world.objects);
     let transfers: Vec<ObjectTransfer> = std::mem::take(&mut self.progress.transfers);
     let life_changes: Vec<ObjectId> = std::mem::take(&mut self.progress.life_changes);
     let volume_events: Vec<VolumeEvent> = self.channels.volume_events.get().to_vec();
@@ -185,6 +189,7 @@ impl GameState {
       step,
       tick,
     );
+    self.progress.facts.forget(&gone);
   }
 
   /// Returns the events of the tick that a rule or a state machine waits for: those of weapons and health, then `told`,

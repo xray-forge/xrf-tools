@@ -1,5 +1,6 @@
+use xrf_collections::BTreeSet;
 use xrf_game_expression::ExpressionNames;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_serialization::StateSerialize;
 
 use crate::definition::declared_fact::DeclaredFact;
@@ -95,6 +96,39 @@ impl WorldFacts {
   /// nothing.
   pub fn take_changed(&mut self) -> Vec<FactId> {
     std::mem::take(&mut self.changed)
+  }
+
+  /// Returns the objects that facts hold and that are not in `objects` any more.
+  pub fn list_gone(&self, objects: &ObjectRegistry) -> BTreeSet<ObjectId> {
+    self
+      .stored
+      .iter()
+      .filter_map(|StoredFact { value, .. }| match value {
+        FactValue::Entity(entity) => *entity,
+        _ => None,
+      })
+      .filter(|entity| !objects.get_records().contains(*entity))
+      .collect()
+  }
+
+  /// Has each fact that holds one of `gone` hold none, which changes the fact.
+  pub fn forget(&mut self, gone: &BTreeSet<ObjectId>) {
+    if gone.is_empty() {
+      return;
+    }
+
+    let mut changed: Vec<FactId> = Vec::new();
+
+    for StoredFact { fact, value } in &mut self.stored {
+      if matches!(value, FactValue::Entity(Some(entity)) if gone.contains(entity)) {
+        *value = FactValue::Entity(None);
+        changed.push(*fact);
+      }
+    }
+
+    for fact in changed {
+      self.note_change(fact);
+    }
   }
 
   /// Fits the facts of a save to `definitions`, which may declare them otherwise: drops each value that its fact no

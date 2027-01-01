@@ -38,7 +38,9 @@ gives it their names and types, and `FactValues` their values.
 A save made with other definitions may keep a value its fact no longer takes. `WorldFacts::reconcile` drops those at a
 load and names them.
 
-A stale entity id is not dropped when its object goes: it finds no object, and slots never give an id out twice.
+A fact that holds an object becomes `none` once the object has left the game, which wakes what waits for the fact
+(`WorldFacts::forget`). The world's logic does so at the end of the step that hears of it, so a rule on `item_removed`
+still finds the item in the fact. Death alone changes nothing: a body is still an object.
 
 ## Checks
 

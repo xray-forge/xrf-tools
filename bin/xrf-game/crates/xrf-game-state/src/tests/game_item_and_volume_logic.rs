@@ -3,12 +3,15 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_game_definition::{DefinitionReference, DefinitionValue};
 use xrf_game_facts::{FactValue, FactValues};
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectTransfer, PlacementKey};
-use xrf_game_script::{LogicFiring, LogicSource};
+use xrf_game_script::{
+  GameAction, GameObjectApi, GiveLoadoutAction, LogicFiring, LogicSource, ScriptEvent, ScriptEventKind,
+};
 use xrf_game_serialization::StateReadNote;
 use xrf_game_volumes::{LevelVolume, VolumeIndex, VolumeShape};
 use xrf_math::glam::Vec3;
@@ -688,6 +691,156 @@ do.2 = { action = set_fact, fact = heard }
 
   assert_eq!(get("heard"), Some(FactValue::Boolean(true)));
   assert_eq!(get("dropped"), Some(FactValue::Entity(None)));
+}
+
+/// Opens a game in which the player holds the scanner, a fact names it, and a rule waits for it to be used up.
+fn open_with_key_item() -> (GameState, ObjectId) {
+  let (mut game, scanner) = open();
+  let GameDefinitions {
+    facts,
+    items,
+    rules,
+    creatures,
+    ..
+  } = read_definitions(
+    "\
+[entity.scanner]
+item = scanner
+
+[item.scanner]
+type = miscellaneous
+weight = 1
+cost = 1
+
+[entity.bread]
+item = bread
+
+[item.bread]
+type = consumable
+weight = 0.3
+cost = 1
+
+[loadout.prisoner]
+items.bread = { item = bread }
+
+[fact.key_item]
+type = entity
+
+[fact.is_used]
+
+[rule.used]
+when.event = item_removed
+if = item == key_item
+do.1 = { action = set_fact, fact = is_used }
+",
+  );
+  let data = static_data_mut(&mut game);
+
+  data.facts = facts;
+  data.items = items;
+  data.world_rules = rules;
+  data.inventory.loadouts = creatures.loadouts;
+  assert!(game.world.objects.transfer(scanner, Some(player_id()), 0));
+
+  (game, scanner)
+}
+
+/// Returns the values of `is_used` and `key_item`.
+fn get_key_facts(stepper: &LoopStepper<GameState>) -> [Option<FactValue>; 2] {
+  let game: &GameState = stepper.get_state();
+  let definitions = &game.static_data.facts;
+
+  ["is_used", "key_item"].map(|name| {
+    FactValues::new(definitions, &game.progress.facts)
+      .get(definitions.find(name).expect("a fact"))
+      .cloned()
+  })
+}
+
+/// The fact still names the item as the logic hears that it is gone, and nothing from then on.
+#[test]
+fn a_rule_knows_the_item_that_left_the_game_by_the_fact_that_held_it() {
+  let (game, scanner) = open_with_key_item();
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
+
+  stepper
+    .step([set_fact("key_item", Some(&scanner.to_string()))])
+    .expect("a step");
+  step(&mut stepper, 1);
+
+  let tick: u64 = stepper.get_time().tick;
+
+  stepper
+    .restore(tick, |game| {
+      assert!(game.release(scanner));
+
+      Ok(())
+    })
+    .expect("a scanner to release");
+  step(&mut stepper, 1);
+  assert_eq!(
+    get_key_facts(&stepper),
+    [Some(FactValue::Boolean(true)), Some(FactValue::Entity(None))]
+  );
+}
+
+/// A callback uses the item up after the step has taken its events, so the next one tells of it.
+#[test]
+fn a_rule_knows_an_item_that_a_callback_of_the_step_before_used_up() {
+  let (mut game, scanner) = open_with_key_item();
+  let lying: ObjectRecord = record(String::from("other"), "scanner", Vec3::new(0.0, 0.0, 1.5));
+  let other: ObjectId = game
+    .world
+    .objects
+    .create(lying, Some(*SPAWN_LEVEL))
+    .expect("an id for the other");
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, game);
+
+  stepper
+    .step([set_fact("key_item", Some(&scanner.to_string()))])
+    .expect("a step");
+  step(&mut stepper, 1);
+
+  let tick: u64 = stepper.get_time().tick;
+
+  stepper
+    .restore(tick, |game| {
+      let mut api: GameObjectApi<'_> = game.open_scripts(tick);
+      let strip: GiveLoadoutAction = GiveLoadoutAction {
+        loadout: DefinitionReference::parse("prisoner").expect("a name"),
+        is_replacing: true,
+      };
+
+      assert!(api.set_callback(
+        player_id(),
+        ScriptEventKind::ItemAdded,
+        Some(Arc::new(
+          move |api: &mut GameObjectApi<'_>, player: ObjectId, _: &ScriptEvent| {
+            strip.run(api, player).expect("a loadout");
+          }
+        )),
+      ));
+      api.close();
+
+      Ok(())
+    })
+    .expect("a callback");
+  stepper
+    .step([give(InventoryCommand::Take { item: other.get_raw() })])
+    .expect("a step");
+  assert!(
+    !stepper.get_state().world.objects.get_records().contains(scanner),
+    "the callback used it up"
+  );
+  assert_eq!(
+    get_key_facts(&stepper),
+    [Some(FactValue::Boolean(false)), Some(FactValue::Entity(Some(scanner)))]
+  );
+  step(&mut stepper, 1);
+  assert_eq!(
+    get_key_facts(&stepper),
+    [Some(FactValue::Boolean(true)), Some(FactValue::Entity(None))]
+  );
 }
 
 /// Returns the state of the quest.
