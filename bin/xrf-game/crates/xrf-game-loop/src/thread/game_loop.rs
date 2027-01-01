@@ -31,6 +31,7 @@ use crate::thread::loop_holds::LoopHolds;
 use crate::thread::loop_loaded::LoopLoaded;
 use crate::thread::loop_pace_taken::LoopPaceTaken;
 use crate::thread::loop_pause_reason::LoopPauseReason;
+use crate::thread::loop_reply::LoopReply;
 use crate::thread::loop_sent_command::LoopSentCommand;
 use crate::thread::loop_step::LoopStep;
 use crate::thread::loop_step_taken::LoopStepTaken;
@@ -124,6 +125,7 @@ impl<S: LoopState> GameLoop<S> {
       };
       let is_stopping: Arc<AtomicBool> = Arc::clone(&is_stopping);
       let thread: LoopThread<S> = LoopThread {
+        sent: receiver,
         stepper,
         clock,
         holds,
@@ -145,7 +147,7 @@ impl<S: LoopState> GameLoop<S> {
       // Set before the thread starts, so a held session is never read as running.
       outlets.snapshots.set_pace(thread.find_pace());
 
-      move || thread.run(&receiver, &controls, &outlets, &is_stopping)
+      move || thread.run(&controls, &outlets, &is_stopping)
     })?;
 
     // Fails once the state began or the loop stopped; a fault is then in the status.
@@ -191,7 +193,7 @@ impl<S: LoopState> GameLoop<S> {
     self.is_fast_forward && self.is_replayed(tick)
   }
 
-  /// Sends `command` for the next tick, without returning its outcome.
+  /// Sends `command` for the next tick, without returning its outcome. A load put in place first drops it.
   ///
   /// # Errors
   ///
@@ -207,10 +209,10 @@ impl<S: LoopState> GameLoop<S> {
   /// # Errors
   ///
   /// Returns an error as `send` does; the command is dropped.
-  pub fn send_past_holds(&self, command: S::Command) -> Result<Receiver<LoopAnswer<S::Error>>, LoopError> {
+  pub fn send_past_holds(&self, command: S::Command) -> Result<Receiver<LoopReply<S::Error>>, LoopError> {
     self.check_live()?;
 
-    let (reply, answer) = mpsc::channel::<LoopAnswer<S::Error>>();
+    let (reply, answer) = mpsc::channel::<LoopReply<S::Error>>();
     let sent: LoopSentCommand<S> = LoopSentCommand {
       command,
       reply: Some(reply),
@@ -226,13 +228,14 @@ impl<S: LoopState> GameLoop<S> {
 
   /// Sends `command` as `send` does and replies with the tick that took it and its outcome.
   ///
-  /// The reply comes after the tick's step and before its frame, or never when the thread stops first.
+  /// The reply comes after the tick's step and before its frame, or never when the thread stops first. A load put in
+  /// place first drops the command and replies `LoopError::Restored`.
   ///
   /// # Errors
   ///
   /// Returns an error as `send` does; the command is dropped.
-  pub fn send_answered(&self, command: S::Command) -> Result<Receiver<LoopAnswer<S::Error>>, LoopError> {
-    let (reply, answer) = mpsc::channel::<LoopAnswer<S::Error>>();
+  pub fn send_answered(&self, command: S::Command) -> Result<Receiver<LoopReply<S::Error>>, LoopError> {
+    let (reply, answer) = mpsc::channel::<LoopReply<S::Error>>();
 
     self.send_sent(LoopSentCommand {
       command,
@@ -246,8 +249,8 @@ impl<S: LoopState> GameLoop<S> {
   ///
   /// The current tick takes it once no hold keeps the loop still, and replies as `send_answered` does. No reply comes
   /// when the thread stops first or the replay waits for none.
-  pub fn supply(&self, command: S::Command) -> Receiver<LoopAnswer<S::Error>> {
-    let (reply, answer) = mpsc::channel::<LoopAnswer<S::Error>>();
+  pub fn supply(&self, command: S::Command) -> Receiver<LoopReply<S::Error>> {
+    let (reply, answer) = mpsc::channel::<LoopReply<S::Error>>();
 
     self.send_control(LoopControl::Supply(LoopSentCommand {
       command,
@@ -358,8 +361,9 @@ impl<S: LoopState> GameLoop<S> {
   /// with the result of `load`.
   ///
   /// The frame and pace are published and the observer is notified before the reply. Holds stay, but a running step
-  /// ends, since its end was counted on the replaced state. The load fails until a running replay ends. No reply comes
-  /// after the thread stopped.
+  /// ends, since its end was counted on the replaced state. Commands no tick has taken are dropped, since they were
+  /// sent to the replaced state. A failed load changes none of this. The load fails until a running replay ends. No
+  /// reply comes after the thread stopped.
   pub fn restore<R: Send + 'static>(
     &self,
     tick: u64,
@@ -442,6 +446,8 @@ impl<S: LoopState> Drop for LoopEnding<'_, S> {
 
 /// Loop thread state kept between ticks.
 struct LoopThread<S: LoopState> {
+  /// Commands sent for the next tick, which wait here while the loop is held.
+  sent: Receiver<LoopSentCommand<S>>,
   stepper: LoopStepper<S>,
   clock: LoopClock,
   /// Current holds; the loop ticks only without any, during a step, or for a command sent past them.
@@ -474,13 +480,7 @@ struct LoopThread<S: LoopState> {
 }
 
 impl<S: LoopState> LoopThread<S> {
-  fn run(
-    mut self,
-    receiver: &Receiver<LoopSentCommand<S>>,
-    controls: &Receiver<LoopControl<S>>,
-    outlets: &LoopOutlets<S>,
-    is_stopping: &AtomicBool,
-  ) {
+  fn run(mut self, controls: &Receiver<LoopControl<S>>, outlets: &LoopOutlets<S>, is_stopping: &AtomicBool) {
     let mut ending: LoopEnding<'_, S> = LoopEnding {
       outlets,
       tick: self.stepper.get_time().tick,
@@ -551,7 +551,7 @@ impl<S: LoopState> LoopThread<S> {
       let from: u64 = self.stepper.get_time().tick;
       let is_past_holds: bool = !self.past_holds.is_empty();
 
-      if let Some(awaited) = self.gather(from, receiver) {
+      if let Some(awaited) = self.gather(from) {
         log::info!("Game loop waits at tick {from} for '{awaited}', which its replay takes there");
         self.is_awaiting = true;
         outlets.snapshots.set_awaited(Some(awaited));
@@ -687,10 +687,10 @@ impl<S: LoopState> LoopThread<S> {
   ///
   /// A live session takes what arrived. A replay takes the log's commands, without replies, and drops live ones, so
   /// their receivers get no answer. After a supply, the next call continues behind the supplied command.
-  fn gather(&mut self, tick: u64, receiver: &Receiver<LoopSentCommand<S>>) -> Option<String> {
+  fn gather(&mut self, tick: u64) -> Option<String> {
     if let Some(replay) = &mut self.replay {
       if !replay.is_ended(tick) {
-        receiver.try_iter().for_each(drop);
+        self.sent.try_iter().for_each(drop);
 
         for command in replay.take_at(tick) {
           self.commands.push(LoopSentCommand { command, reply: None });
@@ -704,11 +704,29 @@ impl<S: LoopState> LoopThread<S> {
       self.replayed.store(tick, Ordering::Release);
     }
 
-    for sent in receiver.try_iter().chain(self.past_holds.drain(..)) {
+    for sent in self.sent.try_iter().chain(self.past_holds.drain(..)) {
       self.commands.push(sent);
     }
 
     None
+  }
+
+  /// Drops every command no tick has taken, replying `LoopError::Restored` to the senders that listen.
+  fn drop_waiting(&mut self) {
+    let mut dropped: usize = 0;
+
+    for LoopSentCommand { command: _, reply } in self.sent.try_iter().chain(self.past_holds.drain(..)) {
+      dropped += 1;
+
+      // The sender may have stopped listening.
+      if let Some(reply) = reply {
+        let _ = reply.send(Err(LoopError::Restored));
+      }
+    }
+
+    if dropped > 0 {
+      log::info!("Game loop dropped {dropped} commands sent before its load");
+    }
   }
 
   /// Puts in place each load the recording took at the current tick, as `take` does a live one.
@@ -883,6 +901,8 @@ impl<S: LoopState> LoopThread<S> {
         if loaded.is_restored {
           // The live session left the replay's ticks, so no step from here was replayed.
           self.replayed.store(0, Ordering::Release);
+          // Dropped before the frame is published, so a command answering that frame is kept.
+          self.drop_waiting();
           self.finish_restore(tick, to, outlets);
         }
 
@@ -916,7 +936,7 @@ impl<S: LoopState> LoopThread<S> {
 /// Commands of one tick with their reply channels and outcomes; emptied by each tick.
 struct LoopTickCommands<S: LoopState> {
   commands: Vec<S::Command>,
-  replies: Vec<Option<Sender<LoopAnswer<S::Error>>>>,
+  replies: Vec<Option<Sender<LoopReply<S::Error>>>>,
   outcomes: Vec<LoopOutcome<S::Error>>,
 }
 
@@ -946,7 +966,7 @@ impl<S: LoopState> LoopTickCommands<S> {
 
       // The sender may have stopped listening.
       if let Some(reply) = reply {
-        let _ = reply.send(LoopAnswer { tick, outcome });
+        let _ = reply.send(Ok(LoopAnswer { tick, outcome }));
       }
     }
   }

@@ -1,6 +1,6 @@
 use crate::state::loop_outcome::LoopOutcome;
 
-/// Reply to a command sent with `send_answered`: the taking tick and the outcome.
+/// Answer to a command a tick took: the tick and the outcome.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct LoopAnswer<R> {
   /// Tick that took the command, before that tick's step.

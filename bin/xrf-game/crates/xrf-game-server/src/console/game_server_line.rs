@@ -2,7 +2,7 @@ use std::fmt::Display;
 use std::sync::mpsc::Receiver;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue, ConsoleVariable, Pending};
-use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
+use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome, LoopReply};
 use xrf_game_state::{GameCommand, GameCommandKind, GameCommandSource, GameError, GameState};
 use xrf_logging::LogLevels;
 
@@ -67,8 +67,8 @@ impl GameServerLine<'_> {
   }
 
   /// Sends `command` to the loop as the line's source. Answers `taken` with the tick that took it, or
-  /// `Not taken: <reason>` when the state refuses it. Fails at once with no game, during a replay, or after the loop
-  /// stopped.
+  /// `Not taken: <reason>` when the state refuses it or a save is loaded first. Fails at once with no game, during a
+  /// replay, or after the loop stopped.
   ///
   /// While the game is paused, answers `taken` with no tick at once and adds a note that the next step takes the
   /// command. A [`GameServerEffect::Follow`] then reports a later refusal.
@@ -82,7 +82,7 @@ impl GameServerLine<'_> {
     };
 
     let is_paused: bool = game.get_snapshots().is_paused();
-    let answer: Receiver<LoopAnswer<GameError>> = match game.send_answered(GameCommand {
+    let answer: Receiver<LoopReply<GameError>> = match game.send_answered(GameCommand {
       source: self.source,
       kind: command,
     }) {
@@ -99,9 +99,16 @@ impl GameServerLine<'_> {
     });
     let outcome: Pending<ConsoleAnswer> = Pending::new(
       answer,
-      move |answer: LoopAnswer<GameError>| match answer.outcome {
-        LoopOutcome::Taken => taken(Some(answer.tick)),
-        LoopOutcome::Refused(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
+      move |reply: LoopReply<GameError>| match reply {
+        Ok(LoopAnswer {
+          tick,
+          outcome: LoopOutcome::Taken,
+        }) => taken(Some(tick)),
+        Ok(LoopAnswer {
+          outcome: LoopOutcome::Refused(refusal),
+          ..
+        }) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
+        Err(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
       },
       // The loop stopped before the tick that would have taken it.
       Self::describe_not_taken(LoopError::Stopped),

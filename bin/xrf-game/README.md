@@ -397,8 +397,8 @@ the path alone shows the value, and a path with a value sets it. The bridge's `g
   at most two edits, or one for verbs of four letters or fewer; swapping two neighbouring letters counts as one edit.
 - Tab completes command and group names, then a group's verbs, setting names and argument words.
 - A command that changes the game answers once a tick takes it, or with `Not taken: <reason>`. While paused it answers
-  `Taken once the game steps again`. If the tick then refuses it, the line shows again with `Not taken: <reason>` and a
-  warning is logged.
+  `Taken once the game steps again`. If the tick then refuses it, or a save is loaded first, the line shows again with
+  `Not taken: <reason>` and a warning is logged.
 - A line with no answer within 20 s answers that the game did not respond.
 - Every line is logged at debug level under `xrf_game::console::line`.
 

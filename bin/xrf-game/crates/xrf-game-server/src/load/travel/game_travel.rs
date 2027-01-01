@@ -3,7 +3,7 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::task::Waker;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
+use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome, LoopReply};
 use xrf_game_state::{
   GameCommand, GameCommandKind, GameCommandSource, GameError, GamePauseReason, GameState, GameWorldCommand,
 };
@@ -161,14 +161,15 @@ impl<P: GameLoadParts> GameTravel<P> {
     }
 
     let taken: Result<(), String> = match self.arrival.as_ref()?.answer.try_recv() {
-      Ok(LoopAnswer {
+      Ok(Ok(LoopAnswer {
         outcome: LoopOutcome::Taken,
         ..
-      }) => Ok(()),
-      Ok(LoopAnswer {
+      })) => Ok(()),
+      Ok(Ok(LoopAnswer {
         outcome: LoopOutcome::Refused(error),
         ..
-      }) => Err(error.to_string()),
+      })) => Err(error.to_string()),
+      Ok(Err(error)) => Err(error.to_string()),
       Err(TryRecvError::Empty) => return None,
       Err(TryRecvError::Disconnected) => Err(String::from("the game loop stopped before entering it")),
     };
@@ -227,13 +228,13 @@ impl<P: GameLoadParts> GameTravel<P> {
     };
     // A replay's waiting loop cannot step before it has the command, so the step is requested first. It also replaces a
     // developer's step, which would otherwise run on. A live loop would step at once, without the command.
-    let answer: Receiver<LoopAnswer<GameError>> = if game_loop.is_replaying() {
+    let answer: Receiver<LoopReply<GameError>> = if game_loop.is_replaying() {
       drop(game_loop.step(GamePauseReason::LOAD, 1));
       game_loop.supply(command)
     } else if is_seamless {
       game_loop.send_past_holds(command)?
     } else {
-      let answer: Receiver<LoopAnswer<GameError>> = game_loop.send_answered(command)?;
+      let answer: Receiver<LoopReply<GameError>> = game_loop.send_answered(command)?;
 
       drop(game_loop.step(GamePauseReason::LOAD, 1));
 

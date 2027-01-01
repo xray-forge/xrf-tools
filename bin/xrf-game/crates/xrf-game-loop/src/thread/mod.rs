@@ -6,6 +6,7 @@ pub(crate) mod loop_holds;
 pub(crate) mod loop_loaded;
 pub(crate) mod loop_pace_taken;
 pub(crate) mod loop_pause_reason;
+pub(crate) mod loop_reply;
 pub(crate) mod loop_sent_command;
 pub(crate) mod loop_step;
 pub(crate) mod loop_step_taken;

@@ -40,6 +40,7 @@ pub use crate::thread::loop_answer::LoopAnswer;
 pub use crate::thread::loop_error::LoopError;
 pub use crate::thread::loop_pace_taken::LoopPaceTaken;
 pub use crate::thread::loop_pause_reason::LoopPauseReason;
+pub use crate::thread::loop_reply::LoopReply;
 pub use crate::thread::loop_step_taken::LoopStepTaken;
 pub use crate::timing::loop_span::LoopSpan;
 pub use crate::timing::loop_span_timed::LoopSpanTimed;

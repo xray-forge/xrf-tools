@@ -1,12 +1,13 @@
 //! Pause and step commands, and commands sent while paused.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{LoopPauseReason, LoopSession};
 use xrf_game_movement::MovementMode;
 use xrf_game_state::{GameCommandKind, GamePauseReason, GameTimeCommand, GameWorldCommand};
 
+use crate::console::game_server_effect::GameServerEffect;
 use crate::fixtures::fixture_server::{WAIT, wait_line};
 use crate::tests::fixtures::ServerConsole;
 
@@ -196,6 +197,51 @@ fn pause_off_names_who_still_holds() {
 
   assert_eq!(wait_line(&mut played.ask("pause off")).lines, ["Still paused by: menu"]);
   assert!(played.server.read_pace().is_paused());
+}
+
+#[test]
+fn a_command_sent_while_paused_is_not_taken_by_a_save_loaded_next() {
+  let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
+
+  wait_line(&mut played.ask("pause on"));
+
+  let tick: u64 = played.server.wait_still();
+
+  played.run("noclip");
+
+  let mut effects: Vec<GameServerEffect> = played.take_effects();
+  let Some(GameServerEffect::Follow { outcome }) = effects.last_mut() else {
+    panic!("the line's outcome is followed");
+  };
+
+  played
+    .server
+    .get_loop()
+    .restore(tick, |_| Ok(()))
+    .recv_timeout(WAIT)
+    .expect("the loop answers")
+    .expect("restored");
+
+  assert_eq!(
+    outcome.try_take(Instant::now()),
+    Some(Ok(ConsoleAnswer::fail(
+      "Not taken: a save was loaded before the game took it"
+    )))
+  );
+
+  wait_line(&mut played.ask("step 1"));
+  played.server.wait_still();
+
+  assert_eq!(
+    played
+      .server
+      .get_loop()
+      .snapshot(|stepper| stepper.get_state().get_player_mover().expect("a mover").get_mode())
+      .recv_timeout(WAIT)
+      .expect("the loop answers"),
+    MovementMode::Fly,
+    "as loaded"
+  );
 }
 
 #[test]

@@ -1,5 +1,5 @@
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::{Arc, Mutex};
 use std::task::{Wake, Waker};
 use std::time::{Duration, Instant};
@@ -25,6 +25,7 @@ use crate::thread::loop_answer::LoopAnswer;
 use crate::thread::loop_error::LoopError;
 use crate::thread::loop_pace_taken::LoopPaceTaken;
 use crate::thread::loop_pause_reason::LoopPauseReason;
+use crate::thread::loop_reply::LoopReply;
 use crate::thread::loop_step_taken::LoopStepTaken;
 
 const WAIT: Duration = Duration::from_secs(5);
@@ -594,14 +595,14 @@ fn answers_a_command_sent_with_a_reply_at_the_tick_that_takes_it_taken_or_refuse
   wait_past(&thread, 1);
 
   let paused: u64 = pause_at(&thread, DEVELOPER);
-  let added: Receiver<LoopAnswer<String>> = thread
+  let added: Receiver<LoopReply<String>> = thread
     .send_answered(TestCommand::Add(2.0))
     .expect("the thread takes commands while paused");
 
   // A command sent without a reply stands between two answered ones, whose answers must not shift.
   thread.send(TestCommand::Add(3.0)).expect("the thread takes commands");
 
-  let refused: Receiver<LoopAnswer<String>> = thread
+  let refused: Receiver<LoopReply<String>> = thread
     .send_answered(TestCommand::Refuse)
     .expect("the thread takes commands while paused");
 
@@ -616,17 +617,17 @@ fn answers_a_command_sent_with_a_reply_at_the_tick_that_takes_it_taken_or_refuse
 
   assert_eq!(
     added.recv_timeout(WAIT),
-    Ok(LoopAnswer {
+    Ok(Ok(LoopAnswer {
       tick: paused,
       outcome: LoopOutcome::Taken
-    })
+    }))
   );
   assert_eq!(
     refused.recv_timeout(WAIT),
-    Ok(LoopAnswer {
+    Ok(Ok(LoopAnswer {
       tick: paused,
       outcome: LoopOutcome::Refused(String::from(TestState::REFUSAL))
-    })
+    }))
   );
   assert_eq!(
     wait_still(&thread),
@@ -650,20 +651,20 @@ fn takes_a_command_sent_past_its_holds_in_one_tick_after_those_waiting_and_stand
   pause(&thread, MENU);
 
   let paused: u64 = pause_at(&thread, DEVELOPER);
-  let waiting: Receiver<LoopAnswer<String>> = thread
+  let waiting: Receiver<LoopReply<String>> = thread
     .send_answered(TestCommand::SetSpeed(4.0))
     .expect("the thread takes commands while paused");
-  let past: Receiver<LoopAnswer<String>> = thread
+  let past: Receiver<LoopReply<String>> = thread
     .send_past_holds(TestCommand::SetSpeed(1.0))
     .expect("the thread takes commands while paused");
 
   for answer in [past, waiting] {
     assert_eq!(
       answer.recv_timeout(WAIT),
-      Ok(LoopAnswer {
+      Ok(Ok(LoopAnswer {
         tick: paused,
         outcome: LoopOutcome::Taken
-      })
+      }))
     );
   }
 
@@ -697,7 +698,8 @@ fn leaves_its_pace_alone_to_take_a_command_sent_past_holds_it_does_not_stand_by(
     .send_past_holds(TestCommand::Add(1.0))
     .expect("a running loop takes commands")
     .recv_timeout(WAIT)
-    .expect("answered by its next tick");
+    .expect("answered by its next tick")
+    .expect("taken");
   assert_eq!(thread.get_snapshots().get_pace(), LoopPace::Running);
 
   let LoopStepTaken { until, .. } = step(&thread, DEVELOPER, 20);
@@ -706,7 +708,8 @@ fn leaves_its_pace_alone_to_take_a_command_sent_past_holds_it_does_not_stand_by(
     .send_past_holds(TestCommand::Add(1.0))
     .expect("a stepping loop takes commands")
     .recv_timeout(WAIT)
-    .expect("answered by its next tick");
+    .expect("answered by its next tick")
+    .expect("taken");
   assert_eq!(wait_still(&thread), until, "the step runs on to its end");
 }
 
@@ -716,7 +719,7 @@ fn says_an_answer_will_never_come_once_the_loop_stopped_before_taking_its_comman
     paused_by: Some(DEVELOPER),
     ..LoopSession::default()
   });
-  let answer: Receiver<LoopAnswer<String>> = thread
+  let answer: Receiver<LoopReply<String>> = thread
     .send_answered(TestCommand::Add(1.0))
     .expect("the thread takes commands while paused");
 
@@ -756,7 +759,8 @@ fn replays_a_refused_command_to_the_same_values_answering_nobody_and_refuses_an_
     .send_answered(TestCommand::Refuse)
     .expect("the replay ended")
     .recv_timeout(WAIT)
-    .expect("answered");
+    .expect("answered")
+    .expect("taken");
 
   assert!(answer.tick >= end, "{answer:?}");
   assert_eq!(answer.outcome, LoopOutcome::Refused(String::from(TestState::REFUSAL)));
@@ -1057,6 +1061,86 @@ fn restores_a_state_at_the_tick_it_was_saved_at() {
   wait_past(&thread, 5);
 }
 
+#[test]
+fn drops_the_commands_sent_before_a_load_and_keeps_those_sent_after_it() {
+  let thread: GameLoop<TestState> = start();
+  let tick: u64 = pause_at(&thread, DEVELOPER);
+  let answered: Receiver<LoopReply<String>> = thread
+    .send_answered(TestCommand::Add(100.0))
+    .expect("the thread takes commands while paused");
+
+  thread.send(TestCommand::Add(100.0)).expect("the thread takes commands");
+
+  let refused: XrfResult<()> = thread
+    .restore(tick, |_: &mut TestState| Err(XrfError::invalid("not this one")))
+    .recv_timeout(WAIT)
+    .expect("an answer");
+
+  assert!(refused.is_err());
+  assert_eq!(
+    answered.try_recv(),
+    Err(TryRecvError::Empty),
+    "a failed load leaves the commands to the game played on"
+  );
+
+  thread
+    .restore(3, |state: &mut TestState| {
+      state.speed = 1.0;
+      state.counter.value = 42.0;
+
+      Ok(())
+    })
+    .recv_timeout(WAIT)
+    .expect("an answer")
+    .expect("restored");
+
+  assert_eq!(answered.try_recv(), Ok(Err(LoopError::Restored)));
+
+  thread.send(TestCommand::Add(7.0)).expect("the thread takes commands");
+  step(&thread, DEVELOPER, 1);
+
+  assert_eq!(wait_still(&thread), 4);
+  assert_eq!(
+    thread
+      .snapshot(|stepper| stepper.get_state().counter.value)
+      .recv_timeout(WAIT)
+      .expect("a snapshot"),
+    50.0,
+    "the loaded 42, the 7 sent after the load and the step's 1"
+  );
+}
+
+#[test]
+fn stays_held_after_a_load_dropped_a_command_sent_past_its_holds() {
+  let thread: GameLoop<TestState> = start();
+
+  pause_at(&thread, DEVELOPER);
+
+  // The thread is kept in a read until both controls wait behind it.
+  let (release, held): (Sender<()>, Receiver<()>) = mpsc::channel();
+  let reading: Receiver<()> = thread.snapshot(move |_| held.recv_timeout(WAIT).expect("let go"));
+  let past: Receiver<LoopReply<String>> = thread
+    .send_past_holds(TestCommand::Add(100.0))
+    .expect("the thread takes commands while paused");
+  let restored: Receiver<XrfResult<()>> = thread.restore(3, |_: &mut TestState| Ok(()));
+
+  release.send(()).expect("the thread reads");
+  reading.recv_timeout(WAIT).expect("read");
+  restored.recv_timeout(WAIT).expect("an answer").expect("restored");
+
+  assert_eq!(past.try_recv(), Ok(Err(LoopError::Restored)));
+  assert_eq!(
+    thread.get_snapshots().get_pace(),
+    LoopPace::Paused {
+      tick: 3,
+      holds: vec![DEVELOPER],
+    }
+  );
+  // Long enough for a released loop to tick.
+  std::thread::sleep(Duration::from_millis(30));
+  assert_eq!(wait_still(&thread), 3);
+}
+
 /// The step's end was counted on the replaced state, so a restore ends it.
 #[test]
 fn ends_a_step_a_restore_moved_away_from() {
@@ -1222,7 +1306,8 @@ fn waits_at_its_tick_for_a_command_its_log_does_not_hold() {
   let speed: LoopAnswer<String> = thread
     .supply(TestCommand::SetSpeed(1.5))
     .recv_timeout(WAIT)
-    .expect("the command is answered");
+    .expect("the command is answered")
+    .expect("taken");
 
   assert_eq!(
     speed,
@@ -1254,7 +1339,7 @@ fn takes_a_command_supplied_under_a_pause_once_it_is_let_go() {
   wait_awaited(&watched.thread);
   assert_eq!(pause_at(&watched.thread, DEVELOPER), 3, "a waiting loop takes a pause");
 
-  let answer: Receiver<LoopAnswer<String>> = watched.thread.supply(TestCommand::Refuse);
+  let answer: Receiver<LoopReply<String>> = watched.thread.supply(TestCommand::Refuse);
 
   assert_eq!(read_tick(&watched.thread), 3);
   assert_eq!(answer.try_recv(), Err(TryRecvError::Empty));
@@ -1262,7 +1347,11 @@ fn takes_a_command_supplied_under_a_pause_once_it_is_let_go() {
   // A one-tick step takes the supplied command, refused as a logged one would be, and the replay goes on.
   step(&watched.thread, DEVELOPER, 1);
   assert_eq!(
-    answer.recv_timeout(WAIT).expect("the command is answered").outcome,
+    answer
+      .recv_timeout(WAIT)
+      .expect("the command is answered")
+      .expect("taken")
+      .outcome,
     LoopOutcome::Refused(String::from(TestState::REFUSAL))
   );
   assert_eq!(wait_still(&watched.thread), 4);

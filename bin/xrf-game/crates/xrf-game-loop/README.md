@@ -73,8 +73,9 @@ it was saved at and what it makes of the state) with the log after it. `GameLoop
   so the wait changes no tick. If the command cannot be supplied, `fault` ends the replay.
 - **Sending:** live commands go through `GameLoop::send`, `send_answered` or `send_past_holds`. A send during a replay
   or to a stopped loop is refused at once with `LoopError` (`Replaying { end }` or `Stopped`), and every refusal is
-  logged. `send`, used for player input, gets no answer; the others receive a `LoopAnswer` with the taking tick and the
-  outcome. `send_past_holds` has the next tick take the command even when the loop is held.
+  logged. `send`, used for player input, gets no answer; the others receive a `LoopReply`: a `LoopAnswer` with the
+  taking tick and the outcome, or `LoopError::Restored` when a load came first. `send_past_holds` has the next tick take
+  the command even when the loop is held.
 - **`observer`** is a `LoopObserver` called on the loop thread after each step, with the tick's commands, and after each
   load (`on_restore`), live or replayed. It observes without steering. The game writes its recorder and replay check as
   observers, since only it can serialise commands and saves and compare state.
@@ -85,9 +86,11 @@ it was saved at and what it makes of the state) with the log after it. `GameLoop
   work.
 
 `GameLoop::restore` answers once the loaded state's frame is published and the observer has run. A load during a step
-ends the step, a replayed one included. Holds, steps and snapshots change no state and are not logged. A command sent
-while held is logged at the tick that takes it, so paused and stepped sessions replay to the same result as straight
-ones.
+ends the step, a replayed one included. It drops every command no tick has taken, such as those waiting under a hold,
+because they were sent to the replaced state. This includes the player's key releases, so a sender of held input must
+release what the loaded frame holds. A load that fails drops nothing. Holds, steps and snapshots change no state and are
+not logged. A command sent while held is logged at the tick that takes it, so paused and stepped sessions replay to the
+same result as straight ones.
 
 ## Presentation data
 
