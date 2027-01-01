@@ -9,13 +9,13 @@ Everything here runs in the tick, and what it changes is saved and replayed. Not
 
 - **`ScriptContext`** is all of the game a script can reach: the registry, the facts, the random streams, the script
   data, the bodies, inventories, effects, combat and patrols of creatures, and the definitions of all these. The game
-  state lends them for one yield, so the crate never names the state or its stores. Making a creature
-  takes more than that, such as characters and supplies, so the state does it as a `CreatureSpawner`.
+  state lends them for one yield, so the crate never names the state or its stores. Making a creature takes more than
+  that, such as characters and supplies, so the state does it as a `CreatureSpawner`.
 - **`GameObjectApi`** is built from a context and handed to each script function (`&mut GameObjectApi`). Its methods are
   grouped by domain, `game_object_api_<domain>.rs`. A setter writes at once, so a script reads its own writes. A created
   item exists at once and is filled and brought online when the yield ends (`close`).
-- **Runs** (`game_object_api_run.rs`, and `LogicStep` for rules) take the API by value and end its yield: `guard_hits`,
-  `tell_movement`, `run_command`, `fire_all` and `update_binders`. A script holds the API by reference, so it cannot
+- **Runs** (`game_object_api_run.rs`, and `LogicStep` for rules) take the API by value and end its yield:
+  `ask_before_hits`, `run_command`, `fire_all` and `update_binders`. A script holds the API by reference, so it cannot
   start one.
 
 ## Functions
@@ -77,7 +77,7 @@ do.1 = { action = set_fact, fact = medic_died }
   many of an item (`item_count`), who is inside a volume (`in_volume`) and which creatures are alive (`is_alive`). Each
   function says by `get_read` whether its answer is one of them, never changes (`entity`), or changes without telling
   (`health`). A rule or a transition that waits by an `if` with the last kind is refused, as it could miss its moment.
-- **Its events** are the game's own, which script callbacks hear too, by the same names, and those that definitions
+- **Its events** are the game's own, which script handlers hear too, by the same names, and those that definitions
   declare. The game's own come once each (`src/event/`):
 
   | Event                             | Happens when                                  | Also names |
@@ -87,12 +87,14 @@ do.1 = { action = set_fact, fact = medic_died }
   | `weapon_fired`, `weapon_jammed`   | a creature's weapon fires or jams             |            |
   | `item_added`, `item_removed`      | something comes to carry an item, or loses it | `item`     |
   | `volume_entered`, `volume_exited` | a creature crosses a volume's border          | `volume`   |
+  | `jumped`, `landed`                | a creature jumps; a creature or a body lands  |            |
+  | `hit_refused`                     | a script refuses a hit, which does no harm    | `attacker` |
 
   Who carries an item has it in a bag too, so a bag comes and goes with all in it, and a move between a bag and the pack
   is no event.
 
-  Callbacks of the first four run right after the weapons and the health of the tick, those of the others just before
-  the rules.
+  Handlers of items and volumes run just before the rules, and the others right after the movement, the weapons or the
+  health of the tick.
 
 - **A definition declares an event** with the roles of the entities it concerns, and the action `emit_event` tells it:
 
@@ -130,7 +132,7 @@ do.1 = { action = set_fact, fact = medic_died }
   each, each term of its condition, and whether each action was done. For each rule and transition it also counts how
   often it was triggered, evaluated and fired (`LogicStats`), and keeps why the latest event did not fire it.
 - **`LogicEvent`** is an event as the logic hears it: which one, and whom it concerns. The console may emit any
-  (`action emit_event`), the game's own included, and callbacks never hear it.
+  (`action emit_event`), the game's own included, and handlers never hear it.
 
 ## State machines
 
@@ -197,12 +199,41 @@ states.done.final = true
   is not final, a transition another is always taken before, be it a shared one or a shorter `after`, and a state
   machine nothing starts are warnings.
 
-## Hooks
+## Handlers
 
-`ScriptHooks::resolve` binds a module's functions to typed fields once at game start and refuses an unknown name, a
-wrong shape (`ScriptFunction`) or a callback for an event the game never tells. It holds the before-hit guards, the
-actor's jump and landing listeners, the global callbacks and the binder classes. The systems' own hooks stay in their
-crates, and `ResolvedHooks` in [xrf-game-state](../xrf-game-state/README.md) joins both.
+A script handles an event by a function with a name of its own (`src/handler/`). A `ScriptModule` holds what the scripts
+of one mod define, and `ScriptHooks::resolve` joins the modules once at the game's start, in load order:
+
+```rust
+use std::sync::Arc;
+
+use xrf_game_script::{HandlerAnswer, ScriptModule};
+
+let mut module = ScriptModule::new("harder_nights");
+
+module.add_before_hit_handler("helmet_deflects", Arc::new(|game, hit| {
+  hit.power *= 0.5;
+
+  Ok(HandlerAnswer::Continue)
+}));
+module.add_handler("count_deaths", "death", Arc::new(|game, creature, event| Ok(())));
+```
+
+- **Any number of handlers** may share an event. They run in load order, and in the order added within a module.
+- **After an event** (`EventHandler`) a handler is told what happened, and may change the game.
+- **Before a hit** (`BeforeHitHandler`) a handler may change the hit or refuse it. Each sees the hit as the one before
+  it left it, and the first refusal ends the questions: the creature takes nothing, and `hit_refused` names the handler.
+  Such a handler only reads the game (`GameReadApi`), since a later one may still refuse. No other event has this stage.
+- **A handler that fails** changes nothing of the hit it was asked about, and the others still run. The log is told of
+  its first failure.
+- **A name is taken once.** A second handler of a name, or a second binder class of one, ends the start of the game with
+  an error. To change a handler defined before, override it: `override_handler` is given the function it replaces, which
+  it may call, and runs in its place.
+- **`HandlerTrace`** counts the calls, refusals and failures of each, outside saves and digests. The console's
+  `handlers` lists them in call order, with the modules that made each.
+
+The systems' own hooks stay in their crates, and `ResolvedHooks` in [xrf-game-state](../xrf-game-state/README.md) joins
+both.
 
 `ScriptCallbacks` holds the functions scripts set on single objects. They are not saved, so a load clears them.
 
@@ -220,4 +251,4 @@ crates, and `ResolvedHooks` in [xrf-game-state](../xrf-game-state/README.md) joi
 ## Checks
 
 Run `cargo test --locked -p xrf-game-script -p xrf-game-state` from the repository root. The state's
-`src/tests/game_scripts.rs` runs guards, listeners, callbacks and binders in a whole game.
+`src/tests/game_scripts.rs` runs handlers, callbacks and binders in a whole game.

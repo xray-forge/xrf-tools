@@ -48,6 +48,7 @@ use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
 use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
 use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
 use crate::console::commands::patrol::game_patrol_list_command::{GamePatrolListArguments, GamePatrolListCommand};
+use crate::console::commands::play::game_handlers_command::GameHandlersCommand;
 use crate::console::commands::play::game_hooks_command::GameHooksCommand;
 use crate::console::commands::play::game_preload_command::{GamePreloadArguments, GamePreloadCommand};
 use crate::console::commands::play::game_quit_command::GameQuitCommand;
@@ -285,4 +286,5 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     file: String::from("a folder/values.txt"),
   });
   read_back::<GameHooksCommand>(&CommandNoArguments {});
+  read_back::<GameHandlersCommand>(&CommandNoArguments {});
 }

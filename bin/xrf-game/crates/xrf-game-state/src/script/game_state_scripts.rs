@@ -4,12 +4,12 @@ use std::time::Duration;
 use xrf_collections::BTreeSet;
 use xrf_game_contract::Hit;
 use xrf_game_facts::FactValues;
-use xrf_game_movement::MoverEvent;
 use xrf_game_objects::{ObjectId, ObjectTransfer};
 use xrf_game_script::{
-  GameActionCommand, GameActionError, GameObjectApi, GameQueryContext, LogicChanges, LogicEvent, LogicStep,
-  LogicTimers, LogicTrace, RuleDefinitions, RuleStates, ScriptCombatContext, ScriptContext, ScriptEffectContext,
-  ScriptLogicContext, ScriptMovementContext, ScriptNavigationContext, ScriptObjectEvent, StateMachineValues,
+  AnsweredHits, GameActionCommand, GameActionError, GameObjectApi, GameQueryContext, LogicChanges, LogicEvent,
+  LogicStep, LogicTimers, LogicTrace, RuleDefinitions, RuleStates, ScriptCombatContext, ScriptContext,
+  ScriptEffectContext, ScriptEventKind, ScriptLogicContext, ScriptMovementContext, ScriptNavigationContext,
+  ScriptObjectEvent, StateMachineValues,
 };
 use xrf_game_volumes::VolumeEvent;
 use xrf_game_world::GameWorld;
@@ -94,6 +94,7 @@ impl GameState {
       },
       callbacks: &mut self.script_callbacks,
       hooks: &self.hooks.scripts,
+      handler_trace: &mut self.handler_trace,
       creature_types: &self.static_data.creature_types,
       inventory: self.static_data.get_inventory_mut(&mut stores.inventory, tick),
       creature_spawner: Box::new(GameCreatureSpawner {
@@ -120,35 +121,43 @@ impl GameState {
     self.lend_scripts(tick, tick).run_command(command)
   }
 
-  /// Returns `hits` as the before-hit guards of their targets' types leave them, without those a guard refused.
-  pub(crate) fn guard_hits(&mut self, hits: Vec<Hit>, tick: u64) -> Vec<Hit> {
-    self.open_scripts(tick).guard_hits(hits)
-  }
-
-  /// Tells the movement listeners of the actor's jumps and landings this tick.
-  pub(crate) fn tell_movement(&mut self, tick: u64) {
-    if !self.hooks.scripts.has_movement_listeners() {
-      return;
+  /// Returns `hits` as the before-hit handlers of scripts leave them, apart from those a handler refused.
+  pub(crate) fn ask_before_hits(&mut self, hits: Vec<Hit>, tick: u64) -> AnsweredHits {
+    if !self.hooks.scripts.has_before_hit_handlers() {
+      return AnsweredHits {
+        kept: hits,
+        refused: Vec::new(),
+      };
     }
 
-    // Copied, as scripts take the state while they hear of them.
-    let events: Vec<MoverEvent> = self.channels.movement_events.get().to_vec();
-
-    self.open_scripts(tick).tell_movement(&events);
+    self.open_scripts(tick).ask_before_hits(hits)
   }
 
-  /// Fires the callbacks of the tick's shots and jams.
-  pub(crate) fn fire_weapon_callbacks(&mut self, tick: u64) {
-    if self.has_script_callbacks() {
+  /// Fires the handlers of the tick's jumps and landings.
+  pub(crate) fn fire_movement_handlers(&mut self, tick: u64) {
+    if self.has_handlers_of(&[ScriptEventKind::Jumped, ScriptEventKind::Landed]) {
+      let events: Vec<ScriptObjectEvent> = self.channels.list_movement_events().collect();
+
+      self.open_scripts(tick).fire_all(&events);
+    }
+  }
+
+  /// Fires the handlers of the tick's shots and jams.
+  pub(crate) fn fire_weapon_handlers(&mut self, tick: u64) {
+    if self.has_handlers_of(&[ScriptEventKind::WeaponFired, ScriptEventKind::WeaponJammed]) {
       let events: Vec<ScriptObjectEvent> = self.channels.list_weapon_events().collect();
 
       self.open_scripts(tick).fire_all(&events);
     }
   }
 
-  /// Fires the callbacks of the tick's hits, then those of its deaths.
-  pub(crate) fn fire_health_callbacks(&mut self, tick: u64) {
-    if self.has_script_callbacks() {
+  /// Fires the handlers of the tick's refused hits, then those of its hits, then those of its deaths.
+  pub(crate) fn fire_health_handlers(&mut self, tick: u64) {
+    if self.has_handlers_of(&[
+      ScriptEventKind::HitRefused,
+      ScriptEventKind::Hit,
+      ScriptEventKind::Death,
+    ]) {
       let events: Vec<ScriptObjectEvent> = self.channels.list_health_events().collect();
 
       self.open_scripts(tick).fire_all(&events);
@@ -160,7 +169,7 @@ impl GameState {
     self.open_scripts(tick).update_binders(step);
   }
 
-  /// Fires the callbacks of items that changed holder and of volumes entered and exited, then runs the world's rules
+  /// Fires the handlers of items that changed holder and of volumes entered and exited, then runs the world's rules
   /// and state machines on the tick's events, what changed since they last ran and the time.
   ///
   /// Facts let go of the objects that left the game before it only once all has run, as the events may be about them.
@@ -173,7 +182,12 @@ impl GameState {
 
     let told: Vec<ScriptObjectEvent> = Self::list_item_and_volume_events(&transfers, &volume_events).collect();
 
-    if self.has_script_callbacks() {
+    if self.has_handlers_of(&[
+      ScriptEventKind::ItemAdded,
+      ScriptEventKind::ItemRemoved,
+      ScriptEventKind::VolumeEntered,
+      ScriptEventKind::VolumeExited,
+    ]) {
       self.open_scripts(tick).fire_all(&told);
     }
 
@@ -192,7 +206,7 @@ impl GameState {
     self.progress.facts.forget(&gone);
   }
 
-  /// Returns the events of the tick that a rule or a state machine waits for: those of weapons and health, then `told`,
+  /// Returns the events of the tick that a rule or a state machine waits for: those of its channels, then `told`,
   /// the items' and volumes', and then those `emitted` in the last tick.
   fn list_logic_events(&self, told: &[ScriptObjectEvent], emitted: Vec<LogicEvent>) -> Vec<LogicEvent> {
     let data: &GameStaticData = &self.static_data;
@@ -246,8 +260,8 @@ impl GameState {
       .chain(volumes.iter().map(ScriptObjectEvent::of_volume))
   }
 
-  /// Returns whether any callback is set, on an object or globally.
-  fn has_script_callbacks(&self) -> bool {
-    !self.script_callbacks.is_empty() || self.hooks.scripts.has_callbacks()
+  /// Returns whether a script may hear one of `events`: by a handler, or by any callback set on an object.
+  fn has_handlers_of(&self, events: &[ScriptEventKind]) -> bool {
+    !self.script_callbacks.is_empty() || self.hooks.scripts.has_handlers_of(events)
   }
 }

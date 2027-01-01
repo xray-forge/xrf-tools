@@ -12,7 +12,6 @@ use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_inventory::{InventoryConfig, InventoryStores, SupplyList};
 use xrf_game_objects::{ObjectId, ObjectRegistry, Placements};
 use xrf_game_relations::FactionId;
-use xrf_game_script::ScriptModule;
 use xrf_game_simulation::{SimulationCharacters, SimulationConfig, SimulationConfigParts, SmartSpawn};
 use xrf_game_world::{Persistent, Store};
 
@@ -238,9 +237,9 @@ impl GameStart {
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a script function that fits no hook.
+  /// Returns an invalid error of a script module that the game cannot resolve.
   pub(crate) fn create_hooks() -> XrfResult<ResolvedHooks> {
-    ResolvedHooks::resolve(&ScriptModule::default())
+    ResolvedHooks::resolve(&[])
   }
 
   /// Reads the simulation configs for the levels and smart terrains of `placements`, with conditions over the facts of

@@ -33,8 +33,7 @@ pub(crate) struct ActPhase {
 impl GameState {
   /// Steps act `system`, as [`ActSystem`] describes each.
   ///
-  /// Movement also calls the listeners of the actor's jumps and landings, and weapons the holders' fired and jammed
-  /// callbacks.
+  /// Movement then tells scripts of the jumps and landings, and weapons of the shots and jams.
   pub(crate) fn step_act(&mut self, system: ActSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: ActPhase = ActPhase { _private: () };
 
@@ -66,7 +65,7 @@ impl GameState {
       }
       ActSystem::Movement => {
         self.step_movers(time, &phase)?;
-        self.tell_movement(time.tick);
+        self.fire_movement_handlers(time.tick);
       }
       ActSystem::Equip => self.step_equips(time.tick),
       ActSystem::Weapons => {
@@ -143,7 +142,7 @@ impl GameState {
             strikes: self.channels.strikes.write(&phase),
           },
         );
-        self.fire_weapon_callbacks(time.tick);
+        self.fire_weapon_handlers(time.tick);
       }
     }
 

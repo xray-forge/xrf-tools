@@ -11,7 +11,7 @@ use xrf_game_contract::MovementHeading;
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementCamera, MovementConfig, MovementModes, WalkStance};
 use xrf_game_navigation::{Crowd, NavigationConfig};
 use xrf_game_objects::{ObjectPlace, ObjectRegistry};
-use xrf_game_script::{LogicTimers, LogicTrace, RuleStates, ScriptCallbacks, WorldStateMachines};
+use xrf_game_script::{HandlerTrace, LogicTimers, LogicTrace, RuleStates, ScriptCallbacks, WorldStateMachines};
 use xrf_game_sound::{MaterialSoundTable, SoundRangeCache, SoundRangeSource};
 use xrf_game_volumes::VolumeIndex;
 use xrf_game_weapons::WeaponConfigs;
@@ -209,6 +209,7 @@ impl GameState {
       script_callbacks: ScriptCallbacks::default(),
       logic_timers: LogicTimers::default(),
       logic_trace: LogicTrace::default(),
+      handler_trace: HandlerTrace::default(),
       channels: GameChannels::default(),
       pool: Some(Arc::clone(pool)),
     };

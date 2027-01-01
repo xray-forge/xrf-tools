@@ -27,7 +27,7 @@ use xrf_game_objects::{
 };
 use xrf_game_relations::FactionId;
 use xrf_game_script::{
-  CallbackSet, LogicEvent, NamedStore, ScriptBinder, ScriptEventKind, ScriptFunction, ScriptModule, ScriptValue,
+  CallbackSet, HandlerAnswer, LogicEvent, NamedStore, ScriptBinder, ScriptEventKind, ScriptModule, ScriptValue,
 };
 use xrf_game_serialization::StateKeyChanges;
 use xrf_game_sound::{
@@ -370,6 +370,7 @@ fn moves_with_each_part_of_the_state() {
     script_callbacks: _,
     logic_timers: _,
     logic_trace: _,
+    handler_trace: _,
     pool: _,
   } = state();
   let GameClock {
@@ -1099,13 +1100,10 @@ fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
   );
   assert_eq!(
     changed(|game| {
-      let mut module: ScriptModule = ScriptModule::default();
+      let mut module: ScriptModule = ScriptModule::new("test");
 
-      module.set_function(
-        "CActor__BeforeHitCallback",
-        ScriptFunction::BeforeHit(Arc::new(|_, _| false)),
-      );
-      game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
+      module.add_before_hit_handler("harmless", Arc::new(|_, _| Ok(HandlerAnswer::Refuse)));
+      game.hooks = ResolvedHooks::resolve(&[module]).expect("the script's hooks");
     }),
     base
   );

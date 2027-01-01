@@ -1,6 +1,7 @@
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 
+use xrf_error::XrfError;
 use xrf_game_attributes::AttributeError;
 use xrf_game_ballistics::ExplosionError;
 use xrf_game_body::BoneError;
@@ -107,6 +108,13 @@ impl From<AttributeError> for GameActionError {
 impl From<BoneError> for GameActionError {
   fn from(error: BoneError) -> Self {
     Self::Bone(error)
+  }
+}
+
+impl From<GameActionError> for XrfError {
+  /// Lets a script's handler fail by an action it ran.
+  fn from(error: GameActionError) -> Self {
+    Self::invalid(error.to_string())
   }
 }
 

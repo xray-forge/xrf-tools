@@ -1,72 +1,42 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_contract::{CreatureType, Hit};
-use xrf_game_hooks::Hook;
-use xrf_game_movement::MoverEvent;
+use xrf_game_contract::Hit;
 use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::binder::binder_update::BinderUpdate;
+use crate::event::answered_hits::AnsweredHits;
+use crate::event::refused_hit::RefusedHit;
 use crate::event::script_object_event::ScriptObjectEvent;
 use crate::function::action::game_action_command::GameActionCommand;
 use crate::function::action::game_action_error::GameActionError;
-use crate::hooks::before_hit_guards::{BeforeHitGuard, BeforeHitGuards};
-use crate::hooks::movement_listeners::MovementListeners;
+use crate::handler::before_hit_handler::BeforeHitHandler;
+use crate::handler::game_read_api::GameReadApi;
+use crate::handler::handler_answer::HandlerAnswer;
+use crate::handler::script_handler::ScriptHandler;
+use crate::hooks::script_hooks::ScriptHooks;
 
 /// Runs of the game's scripts, each a whole yield. They take the API by value, so no script can start one.
 impl GameObjectApi<'_> {
-  /// Runs the before-hit guard of each hit's target class over `hits`, in order, and returns the hits kept, as the
-  /// guards left them.
-  pub fn guard_hits(mut self, hits: Vec<Hit>) -> Vec<Hit> {
-    let guards: &BeforeHitGuards = &self.context.hooks.before_hit;
-
-    if guards.is_default() {
-      return hits;
-    }
-
-    let mut kept: Vec<Hit> = Vec::with_capacity(hits.len());
+  /// Asks every before-hit handler about each of `hits`, in order, and returns the hits that go on, as the handlers
+  /// left them, and those refused. The first refusal of a hit ends its questions.
+  ///
+  /// A handler that fails is reported, and the hit goes on as it was before it.
+  pub fn ask_before_hits(mut self, hits: Vec<Hit>) -> AnsweredHits {
+    let hooks: &ScriptHooks = self.context.hooks;
+    let mut answered: AnsweredHits = AnsweredHits::default();
 
     for mut hit in hits {
-      let guard: Option<&Hook<BeforeHitGuard>> = self
-        .get_creature_type(hit.target)
-        .and_then(|r#type: CreatureType| guards.find(r#type))
-        .filter(|guard| !guard.is_default());
-
-      if let Some(guard) = guard {
-        self.enter(hit.target);
-
-        if !guard.get()(&mut self, &mut hit) {
-          continue;
-        }
-      }
-
-      kept.push(hit);
-    }
-
-    self.close();
-
-    kept
-  }
-
-  /// Calls the movement listeners for each jump and landing of the actor in `events`, in order (`CActor_on_jump`,
-  /// `CActor_on_land`).
-  pub fn tell_movement(mut self, events: &[MoverEvent]) {
-    let listeners: &MovementListeners = &self.context.hooks.movement;
-
-    for told in events {
-      let is_actor: bool = self.get_creature_type(told.mover) == Some(CreatureType::Actor);
-      let Some(listener) = listeners.find(&told.event).filter(|_| is_actor) else {
-        continue;
-      };
-
-      if !listener.is_default() {
-        self.enter(told.mover);
-        listener.get()(&mut self, &told.event);
+      match self.find_refusal(&hooks.before_hit, &mut hit) {
+        Some(handler) => answered.refused.push(RefusedHit { hit, handler }),
+        None => answered.kept.push(hit),
       }
     }
 
     self.close();
+
+    answered
   }
 
   /// Runs the action that `command` calls.
@@ -110,5 +80,32 @@ impl GameObjectApi<'_> {
     }
 
     self.close();
+  }
+
+  /// Asks `handlers` about `hit`, which they may change, and returns the name of the one that refused it, if any.
+  fn find_refusal(&mut self, handlers: &[ScriptHandler<BeforeHitHandler>], hit: &mut Hit) -> Option<Arc<str>> {
+    let target: ObjectId = hit.target;
+
+    for handler in handlers {
+      let before: Hit = hit.clone();
+
+      self.enter(target);
+
+      match (handler.function)(&mut GameReadApi::new(self), hit) {
+        Ok(answer) => {
+          self.context.handler_trace.push_answer(handler, answer);
+
+          if answer == HandlerAnswer::Refuse {
+            return Some(Arc::clone(&handler.name));
+          }
+        }
+        Err(error) => {
+          self.context.handler_trace.push_failure(handler, &error);
+          *hit = before;
+        }
+      }
+    }
+
+    None
   }
 }

@@ -6,7 +6,7 @@ use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::{LoopSpan, LoopState, LoopTime};
 use xrf_game_movement::Movement;
 use xrf_game_objects::ObjectLifecycle;
-use xrf_game_script::{LogicTimers, LogicTrace, ScriptCallbacks};
+use xrf_game_script::{HandlerTrace, LogicTimers, LogicTrace, ScriptCallbacks};
 use xrf_game_weapons::Weapons;
 use xrf_game_world::GameWorld;
 use xrf_job::parallel::ThreadPool;
@@ -66,6 +66,8 @@ pub struct GameState {
   pub(crate) logic_timers: LogicTimers,
   /// Record of what the world's rules and state machines did lately, for tools; nothing in play reads it.
   pub logic_trace: LogicTrace,
+  /// What became of the calls of the scripts' handlers, for tools alone.
+  pub handler_trace: HandlerTrace,
   /// Threads that step falls in parallel; `None` steps them on the loop's thread, with the same result.
   pub(crate) pool: Option<Arc<ThreadPool>>,
 }
@@ -236,6 +238,8 @@ impl LoopState for GameState {
       logic_trace,
       // The run's threads.
       pool: _,
+      // Counts of handlers, which no object owns.
+      handler_trace: _,
       // Of definitions, which name no object.
       difficulty: _,
     } = self;

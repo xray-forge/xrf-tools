@@ -64,11 +64,6 @@ fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
   assert_eq!(
     split_lines(&answer),
     [
-      ["CAI_Stalker__BeforeHitCallback", "guard", "default"],
-      ["CActor__BeforeHitCallback", "guard", "default"],
-      ["CActor_on_jump", "event", "default"],
-      ["CActor_on_land", "event", "default"],
-      ["CBaseMonster__BeforeHitCallback", "guard", "default"],
       ["alife.can_switch_offline", "guard", "default"],
       ["alife.can_switch_online", "guard", "default"],
       ["alife.on_switched", "event", "default"],

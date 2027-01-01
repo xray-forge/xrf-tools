@@ -1,13 +1,35 @@
-use xrf_game_script::{ScriptEvent, ScriptObjectEvent};
+use std::sync::Arc;
+
+use xrf_game_movement::MovementEvent;
+use xrf_game_script::{RefusedHit, ScriptEvent, ScriptObjectEvent};
 use xrf_game_weapons::WeaponEventKind;
 
 use crate::phase::game_channels::GameChannels;
 
 /// Events of the tick as scripts and the world's rules hear them, read from the channels the systems filled.
 impl GameChannels {
-  /// Returns every event of the tick's weapons and health, in the order callbacks hear them.
+  /// Returns every event of the tick's movement, weapons and health, in the order handlers hear them.
   pub(crate) fn list_script_events(&self) -> impl Iterator<Item = ScriptObjectEvent> {
-    self.list_weapon_events().chain(self.list_health_events())
+    self
+      .list_movement_events()
+      .chain(self.list_weapon_events())
+      .chain(self.list_health_events())
+  }
+
+  /// Returns the jumps and landings of the tick.
+  pub(crate) fn list_movement_events(&self) -> impl Iterator<Item = ScriptObjectEvent> {
+    self.movement_events.get().iter().filter_map(|told| {
+      let event: ScriptEvent = match &told.event {
+        MovementEvent::Jump(_) => ScriptEvent::Jumped,
+        MovementEvent::Landing(landing) => ScriptEvent::Landed { speed: landing.speed },
+        MovementEvent::Step(_) => return None,
+      };
+
+      Some(ScriptObjectEvent {
+        object: told.mover,
+        event,
+      })
+    })
   }
 
   /// Returns each shot of the tick, with its jam after a shot that jammed.
@@ -33,8 +55,21 @@ impl GameChannels {
     })
   }
 
-  /// Returns the hit behind each of the tick's damages, then each of its deaths.
+  /// Returns the tick's refused hits, then the hit behind each of its damages, then each of its deaths.
   pub(crate) fn list_health_events(&self) -> impl Iterator<Item = ScriptObjectEvent> {
+    let refused = self
+      .refused_hits
+      .get()
+      .iter()
+      .map(|RefusedHit { hit, handler }| ScriptObjectEvent {
+        object: hit.target,
+        event: ScriptEvent::HitRefused {
+          amount: hit.power,
+          who: hit.owner,
+          bone: hit.bone.clone(),
+          handler: Arc::clone(handler),
+        },
+      });
     let hits = self.damages.get().iter().map(|damage| ScriptObjectEvent {
       object: damage.hit.target,
       event: ScriptEvent::Hit {
@@ -48,6 +83,6 @@ impl GameChannels {
       event: ScriptEvent::Death { killer: death.killer },
     });
 
-    hits.chain(deaths)
+    refused.chain(hits).chain(deaths)
   }
 }

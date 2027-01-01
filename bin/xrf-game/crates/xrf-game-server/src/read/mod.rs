@@ -12,6 +12,7 @@ pub(crate) mod game_read;
 pub(crate) mod game_status_read;
 pub(crate) mod game_time_factor_read;
 pub(crate) mod game_time_of_day_read;
+pub(crate) mod handlers;
 pub(crate) mod hooks;
 pub(crate) mod inspect;
 pub(crate) mod inventory;

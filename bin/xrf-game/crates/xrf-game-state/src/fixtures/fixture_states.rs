@@ -42,7 +42,9 @@ use xrf_game_objects::{
   EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports,
   TeleportCause,
 };
-use xrf_game_script::{GameActionCommand, LogicTimers, LogicTrace, RuleStates, ScriptCallbacks, WorldStateMachines};
+use xrf_game_script::{
+  GameActionCommand, HandlerTrace, LogicTimers, LogicTrace, RuleStates, ScriptCallbacks, WorldStateMachines,
+};
 use xrf_game_serialization::StateReadNote;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_game_sound::{MaterialSoundsConfig, SoundRangeCache};
@@ -551,6 +553,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
     script_callbacks: ScriptCallbacks::default(),
     logic_timers: LogicTimers::default(),
     logic_trace: LogicTrace::default(),
+    handler_trace: HandlerTrace::default(),
     pool: None,
   };
 

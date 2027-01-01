@@ -25,6 +25,7 @@ impl GameState {
       bullet_hits,
       strike_hits,
       blast_hits,
+      refused_hits,
       explosions,
       explosion_cues,
       item_uses,
@@ -63,6 +64,7 @@ impl GameState {
     strikes.clear();
     strike_hits.clear();
     blast_hits.clear();
+    refused_hits.clear();
     exertions.clear();
     hits.clear();
     attribute_changes.clear();

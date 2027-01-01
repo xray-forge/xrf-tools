@@ -56,11 +56,14 @@ impl ScriptObjectEvent {
     let object: Option<ObjectId> = Some(self.object);
 
     match self.event {
-      ScriptEvent::Hit { who, .. } => [object, Some(who)],
+      ScriptEvent::Hit { who, .. } | ScriptEvent::HitRefused { who, .. } => [object, Some(who)],
       ScriptEvent::Death { killer } => [object, killer],
       ScriptEvent::ItemAdded { item } | ScriptEvent::ItemRemoved { item } => [object, Some(item)],
       ScriptEvent::VolumeEntered { who } | ScriptEvent::VolumeExited { who } => [Some(who), object],
-      ScriptEvent::WeaponFired { .. } | ScriptEvent::WeaponJammed { .. } => [object, None],
+      ScriptEvent::WeaponFired { .. }
+      | ScriptEvent::WeaponJammed { .. }
+      | ScriptEvent::Jumped
+      | ScriptEvent::Landed { .. } => [object, None],
     }
   }
 }

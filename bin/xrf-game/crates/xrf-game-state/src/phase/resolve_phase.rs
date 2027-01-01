@@ -9,6 +9,7 @@ use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopTime;
 use xrf_game_movement::{MovementEvent, MovementMode};
 use xrf_game_objects::ObjectId;
+use xrf_game_script::AnsweredHits;
 use xrf_game_vitals::{StaminaLoss, Vitals, VitalsContext};
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
@@ -28,8 +29,8 @@ pub(crate) struct ResolvePhase {
 }
 
 impl GameState {
-  /// Steps resolve `system`, as [`ResolveSystem`] describes each. Health also runs the before-hit guards first.
-  /// After it, the dead leave their squads, and then the hit and death callbacks fire.
+  /// Steps resolve `system`, as [`ResolveSystem`] describes each. Health first asks the scripts about each hit. After
+  /// it, the dead leave their squads, and then the scripts are told of the hits, those refused too, and the deaths.
   pub(crate) fn step_resolve(&mut self, system: ResolveSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: ResolvePhase = ResolvePhase { _private: () };
 
@@ -121,9 +122,10 @@ impl GameState {
           .chain(self.channels.blast_hits.get().iter().cloned())
           .chain(asked)
           .collect();
-        let hits: Vec<Hit> = self.guard_hits(hits, time.tick);
+        let AnsweredHits { kept, refused } = self.ask_before_hits(hits, time.tick);
 
-        self.channels.hits.write(&phase).extend(hits);
+        self.channels.hits.write(&phase).extend(kept);
+        self.channels.refused_hits.write(&phase).extend(refused);
 
         let inventory: Inventory<'_> = self.static_data.get_inventory(&self.world.stores.inventory);
         let worn: [&dyn AttributeSource; 1] = [&inventory];
@@ -150,7 +152,7 @@ impl GameState {
           },
         );
         self.step_squad_deaths(time.tick);
-        self.fire_health_callbacks(time.tick);
+        self.fire_health_handlers(time.tick);
       }
       ResolveSystem::Knockback => {
         let asked: OrderedMap<ObjectId, Vec3> = self.world.stores.take_requests(time.tick, |row| {

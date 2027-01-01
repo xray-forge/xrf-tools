@@ -114,7 +114,7 @@ fn refuses_an_action_or_a_wait_that_the_event_does_not_fit() {
     (
       "roles.scanner = subject",
       "roles.scanner = attacker",
-      "names 'attacker', which only what waits for 'hit' has",
+      "names 'attacker', which only what waits for 'hit' or 'hit_refused' has",
     ),
     (
       "scanner != actor",

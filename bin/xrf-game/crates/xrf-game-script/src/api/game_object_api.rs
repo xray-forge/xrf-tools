@@ -12,6 +12,7 @@ use crate::event::script_event::ScriptEvent;
 use crate::event::script_event_kind::ScriptEventKind;
 use crate::function::action::game_action_call::GameActionCall;
 use crate::function::action::game_action_error::GameActionError;
+use crate::handler::handler_answer::HandlerAnswer;
 use crate::hooks::script_hooks::ScriptHooks;
 use crate::logic::state_machine::run::state_machine_values::StateMachineValues;
 use crate::logic::trace::logic_action_outcome::LogicActionOutcome;
@@ -109,20 +110,25 @@ impl<'w> GameObjectApi<'w> {
       .next_f64()
   }
 
-  /// Fires `event` on `object`: first its own callback of the kind, then every global one in registration order.
+  /// Fires `event` on `object`: first its own callback of the kind, then every handler of the event in load order. One
+  /// that fails is reported, and the next runs.
   pub(crate) fn fire(&mut self, object: ObjectId, event: &ScriptEvent) {
     let kind: ScriptEventKind = event.get_kind();
     let own: Option<Arc<ScriptCallback>> = self.context.callbacks.get(object, kind);
     let hooks: &ScriptHooks = self.context.hooks;
 
-    self.enter(object);
-
     if let Some(callback) = own {
+      self.enter(object);
       callback(self, object, event);
     }
 
-    for callback in hooks.callbacks.get(&kind).into_iter().flatten() {
-      callback(self, object, event);
+    for handler in hooks.after.get(&kind).into_iter().flatten() {
+      self.enter(object);
+
+      match (handler.function)(self, object, event) {
+        Ok(()) => self.context.handler_trace.push_answer(handler, HandlerAnswer::Continue),
+        Err(error) => self.context.handler_trace.push_failure(handler, &error),
+      }
     }
   }
 

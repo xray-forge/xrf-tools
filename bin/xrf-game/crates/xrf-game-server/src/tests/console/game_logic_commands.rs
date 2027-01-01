@@ -312,7 +312,7 @@ states.done.final = true
     answer("logic events d")[..2],
     [
       "death           the game's own, roles 'subject', 'killer'",
-      "item_added      the game's own, roles 'subject', 'item'; nothing waits for it",
+      "hit_refused     the game's own, roles 'subject', 'attacker'; nothing waits for it",
     ]
   );
   assert_eq!(

@@ -107,15 +107,16 @@ fn affected_state(names: &[&str]) -> GameState {
 fn a_creature_resurrected_as_it_dies_keeps_no_effect_attack_or_walk() {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
     let mut game: GameState = patrol_state();
-    let mut module: ScriptModule = ScriptModule::default();
+    let mut module: ScriptModule = ScriptModule::new("test");
 
-    module.add_callback(
+    module.add_handler(
+      "resurrect",
       "death",
       Arc::new(|api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
-        ResurrectAction { health: 1.0 }.run(api, object).expect("a creature");
+        Ok(ResurrectAction { health: 1.0 }.run(api, object)?)
       }),
     );
-    game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
+    game.hooks = ResolvedHooks::resolve(&[module]).expect("the script's hooks");
     static_data_mut(&mut game).effects = read_effects(EFFECTS);
     game
       .world

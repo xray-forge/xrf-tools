@@ -227,15 +227,16 @@ fn a_squad_walks_on_without_a_commander_that_a_script_brings_back_as_a_hit_kills
   let [commander, second, third] = squad_members();
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
     let mut game: GameState = squad_state();
-    let mut module: ScriptModule = ScriptModule::default();
+    let mut module: ScriptModule = ScriptModule::new("test");
 
-    module.add_callback(
+    module.add_handler(
+      "resurrect",
       "death",
       Arc::new(|api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
-        ResurrectAction { health: 1.0 }.run(api, object).expect("a creature");
+        Ok(ResurrectAction { health: 1.0 }.run(api, object)?)
       }),
     );
-    game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
+    game.hooks = ResolvedHooks::resolve(&[module]).expect("the script's hooks");
 
     let definitions: GameDefinitions = read_definitions(&format!("{DAMAGE_TYPES}{STALKER_DEFINITIONS}"));
     let configs: &mut GameStaticData = static_data_mut(&mut game);

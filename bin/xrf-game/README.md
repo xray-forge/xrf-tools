@@ -416,7 +416,7 @@ Common commands; `help` lists all of them:
 | `travel <level>`                                    | Move the actor to another level, as X-Ray's `jump_to_level` does.                 |
 | `save [name]`, `load [name]`                        | Save the game, or load a save; without a name, a quick save or the last save.     |
 | `saves`, `saves delete <name>`                      | List the saves, or delete one with its backup.                                    |
-| `status`, `alife`, `hooks`                          | Show the game, A-Life or the script hooks.                                        |
+| `status`, `alife`, `hooks`, `handlers`              | Show the game, A-Life, the systems' hooks or what scripts handle.                 |
 | `find <text> [count]`                               | Find objects by name, entity, placement key, story id or id.                      |
 | `inspect <object>`                                  | Open the inspector on an object, by id, placement key or story id.                |
 | `camera goto <object>`                              | Fly the [free camera](#free-camera) to an object, named as for `inspect`.         |

@@ -6,6 +6,7 @@ use xrf_game_effects::EffectEvent;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
 use xrf_game_inventory::{HolderSearch, ItemUse};
 use xrf_game_movement::MoverEvent;
+use xrf_game_script::RefusedHit;
 use xrf_game_volumes::VolumeEvent;
 use xrf_game_weapons::WeaponEvent;
 use xrf_game_world::TickChannel;
@@ -52,7 +53,9 @@ pub(crate) struct GameChannels {
   pub(crate) explosions: TickChannel<Explosion, ResolvePhase>,
   /// Sounds of the explosions.
   pub(crate) explosion_cues: TickChannel<SoundCue, ResolvePhase>,
-  /// All hits on creatures this tick: crashes, creatures' strikes, strikes with weapons, bullets, fragments,
+  /// Hits that a script refused, so that no creature took them.
+  pub(crate) refused_hits: TickChannel<RefusedHit, ResolvePhase>,
+  /// All hits that creatures take this tick: crashes, creatures' strikes, strikes with weapons, bullets, fragments,
   /// blasts and those asked for.
   pub(crate) hits: TickChannel<Hit, ResolvePhase>,
   /// Items creatures used.
@@ -95,6 +98,7 @@ impl GameChannels {
       bullet_hits,
       strike_hits,
       blast_hits,
+      refused_hits,
       explosions,
       explosion_cues,
       item_uses,
@@ -123,6 +127,7 @@ impl GameChannels {
       && bullet_hits.is_empty()
       && strike_hits.is_empty()
       && blast_hits.is_empty()
+      && refused_hits.is_empty()
       && explosions.is_empty()
       && explosion_cues.is_empty()
       && item_uses.is_empty()

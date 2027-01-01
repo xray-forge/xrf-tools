@@ -10,8 +10,7 @@ use xrf_game_inventory::ItemDefinitions;
 use xrf_game_movement::{Knockdown, MovementMode, Mover};
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
 use xrf_game_script::{
-  BinderUpdate, CreatureError, GameActionCommand, GameActionError, GameObjectApi, ScriptFunction, ScriptModule,
-  ScriptValue,
+  BinderUpdate, CreatureError, GameActionCommand, GameActionError, GameObjectApi, ScriptModule, ScriptValue,
 };
 use xrf_math::glam::{Mat4, Vec3};
 
@@ -115,24 +114,22 @@ fn a_creature_asked_to_take_a_firearm_in_hand_does_so_only_once_it_is_up() {
     let (mut inventory, objects) = edit_inventory(&mut game);
 
     let rifle: ObjectId = inventory.give(objects, walker_id(), &rifle).expect("given");
-    let mut module: ScriptModule = ScriptModule::default();
+    let mut module: ScriptModule = ScriptModule::new("test");
 
     // Asks at every tick but the first, after which the creature falls.
-    module.set_function(
+    module.add_binder(
       "arming_binder",
-      ScriptFunction::Binder(
-        Arc::new(move |api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
-          if api.get_value(object, "seen").is_some() {
-            api
-              .request(object, |requests| requests.equip = Some(rifle))
-              .expect("a creature");
-          }
+      Arc::new(move |api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
+        if api.get_value(object, "seen").is_some() {
+          api
+            .request(object, |requests| requests.equip = Some(rifle))
+            .expect("a creature");
+        }
 
-          api.set_value(object, "seen", ScriptValue::Bool(true));
-        }) as Arc<BinderUpdate>,
-      ),
+        api.set_value(object, "seen", ScriptValue::Bool(true));
+      }) as Arc<BinderUpdate>,
     );
-    game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
+    game.hooks = ResolvedHooks::resolve(&[module]).expect("the script's hooks");
     assert!(game.open_scripts(0).bind(walker_id(), "arming_binder"));
 
     game

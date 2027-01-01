@@ -10,7 +10,7 @@ use xrf_game_graph::GraphVertexId;
 use xrf_game_health::CreatureDamage;
 use xrf_game_loop::LoopState;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectVisual, TeleportCause};
-use xrf_game_script::{GameAction, GameObjectApi, ScriptFunction, ScriptModule, SetHealthAction};
+use xrf_game_script::{GameAction, GameObjectApi, GameReadApi, HandlerAnswer, ScriptModule, SetHealthAction};
 use xrf_game_sound::SoundRangeCache;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_job::testing::create_test_pool;
@@ -32,7 +32,7 @@ fn facing_stalker(module: &ScriptModule) -> (SyncTestStepper, ObjectId) {
     let stalker: ObjectId = add_shooter(&mut game);
 
     arm(&mut game, (player_id(), 30));
-    game.hooks = ResolvedHooks::resolve(module).expect("the script's hooks");
+    game.hooks = ResolvedHooks::resolve(std::slice::from_ref(module)).expect("the script's hooks");
     game.world.objects.set_visual(
       stalker,
       ObjectVisual::of_name(FixtureSkeletons::VISUAL).expect("a visual"),
@@ -112,7 +112,7 @@ fn recall(stepper: &SyncTestStepper, creature: ObjectId) -> Option<&CreatureMemo
 
 #[test]
 fn a_stalker_shot_by_the_player_remembers_when_where_and_how_hard_until_the_shot_that_kills_it() {
-  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = facing_stalker(&ScriptModule::default());
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = facing_stalker(&ScriptModule::new("test"));
 
   assert!(stepper.get_state().world.stores.memories.is_empty());
 
@@ -150,16 +150,16 @@ fn a_stalker_shot_by_the_player_remembers_when_where_and_how_hard_until_the_shot
 }
 
 #[test]
-fn remembers_a_hit_by_the_power_its_guard_left_it_though_it_took_no_health() {
-  let mut module: ScriptModule = ScriptModule::default();
+fn remembers_a_hit_by_the_power_a_handler_left_it_though_it_took_no_health() {
+  let mut module: ScriptModule = ScriptModule::new("test");
 
-  module.set_function(
-    "CAI_Stalker__BeforeHitCallback",
-    ScriptFunction::BeforeHit(Arc::new(|_: &mut GameObjectApi<'_>, hit: &mut Hit| {
+  module.add_before_hit_handler(
+    "harmless",
+    Arc::new(|_: &mut GameReadApi<'_, '_>, hit: &mut Hit| {
       hit.power = 0.0;
 
-      true
-    })),
+      Ok(HandlerAnswer::Continue)
+    }),
   );
 
   let (mut stepper, stalker): (SyncTestStepper, ObjectId) = facing_stalker(&module);
@@ -174,15 +174,13 @@ fn remembers_a_hit_by_the_power_its_guard_left_it_though_it_took_no_health() {
 
 /// The binder sets every object bound to it to zero health.
 fn killing_binder() -> ScriptModule {
-  let mut module: ScriptModule = ScriptModule::default();
+  let mut module: ScriptModule = ScriptModule::new("test");
 
-  module.set_function(
+  module.add_binder(
     "killing_binder",
-    ScriptFunction::Binder(Arc::new(
-      |api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
-        SetHealthAction { health: 0.0 }.run(api, object).expect("a creature");
-      },
-    )),
+    Arc::new(|api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
+      SetHealthAction { health: 0.0 }.run(api, object).expect("a creature");
+    }),
   );
 
   module
@@ -243,7 +241,7 @@ fn hears_alike_from_ranges_read_before_and_as_the_sound_is_made() {
 
 #[test]
 fn a_creature_going_offline_forgets() {
-  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = facing_stalker(&ScriptModule::default());
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = facing_stalker(&ScriptModule::new("test"));
 
   shoot(&mut stepper, stalker);
 
@@ -257,7 +255,7 @@ fn a_creature_going_offline_forgets() {
 
 #[test]
 fn a_tick_striking_no_one_writes_no_memory() {
-  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = facing_stalker(&ScriptModule::default());
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = facing_stalker(&ScriptModule::new("test"));
   let (tick, _): (u64, CreatureDamage) = shoot(&mut stepper, stalker);
   let memory: CreatureMemory = recall(&stepper, stalker).expect("a memory").clone();
 

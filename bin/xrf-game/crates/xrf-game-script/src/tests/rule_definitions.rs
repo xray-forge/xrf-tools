@@ -154,7 +154,7 @@ fn refuses_a_rule_that_never_runs_or_never_does_anything() {
     ),
     (
       String::from("when.event = death\ndo.1 = { action = stagger, entity = attacker }"),
-      "names 'attacker', which only what waits for 'hit' has",
+      "names 'attacker', which only what waits for 'hit' or 'hit_refused' has",
     ),
   ] {
     assert_eq!(refuse(&fields), issue);

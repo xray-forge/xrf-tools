@@ -30,7 +30,7 @@ impl GameObjectApi<'_> {
   }
 
   /// Returns the type of creature `id`; `None` for an object that does not exist or is no creature.
-  pub(crate) fn get_creature_type(&self, id: ObjectId) -> Option<CreatureType> {
+  pub fn get_creature_type(&self, id: ObjectId) -> Option<CreatureType> {
     self.context.creature_types.find(self.context.objects, id)
   }
 

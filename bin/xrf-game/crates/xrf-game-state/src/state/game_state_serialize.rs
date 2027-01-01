@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_graph::{LevelId, WorldGraph};
 use xrf_game_movement::Movement;
-use xrf_game_script::{LogicTimers, LogicTrace, ScriptCallbacks};
+use xrf_game_script::{HandlerTrace, LogicTimers, LogicTrace, ScriptCallbacks};
 use xrf_game_serialization::{StateKeys, StateReadNote, StateSerialize, StateWriter};
 use xrf_game_world::GameWorld;
 
@@ -59,6 +59,7 @@ impl GameState {
       script_callbacks: _,
       // Kept for tools, which no step reads; a load empties it.
       logic_trace: _,
+      handler_trace: _,
       // Built again from the states of the state machines after a load.
       logic_timers: _,
       // The run's threads, which change no result.
@@ -178,6 +179,7 @@ impl GameState {
     self.script_callbacks = ScriptCallbacks::default();
     self.logic_timers = LogicTimers::default();
     self.logic_trace = LogicTrace::default();
+    self.handler_trace = HandlerTrace::default();
     self.hooks.scripts.warn_unknown_binders(&self.world.stores.scripts);
 
     // The state is already the save's, so an old walker missing from the physics world is only logged.

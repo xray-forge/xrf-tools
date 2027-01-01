@@ -1,7 +1,7 @@
 use xrf_game_definition::{DefinitionChoice, DefinitionValue};
 use xrf_game_expression::ExpressionRole;
 
-/// Kind of an event the game tells, which rules name in `when.event` and scripts set a callback for.
+/// Kind of an event the game tells, which rules name in `when.event` and scripts handle.
 ///
 /// A save keeps the callbacks of an object by the order here, so a new kind goes last.
 #[derive(Clone, Copy, Debug, DefinitionChoice, Eq, Ord, PartialEq, PartialOrd)]
@@ -27,10 +27,17 @@ pub enum ScriptEventKind {
   VolumeEntered,
   /// A creature exited a volume, also by going offline. The creature is the subject, and `volume` what it exited.
   VolumeExited,
+  /// A creature jumped. It is the subject.
+  Jumped,
+  /// A creature landed after a jump or a fall, even when dead: a body that falls lands each time it bounces. It is the
+  /// subject.
+  Landed,
+  /// A script refused a hit on a creature, which took no harm. The creature is the subject, and `attacker` who struck.
+  HitRefused,
 }
 
 impl ScriptEventKind {
-  pub const LIST: [Self; 8] = [
+  pub const LIST: [Self; 11] = [
     Self::Hit,
     Self::Death,
     Self::WeaponFired,
@@ -39,14 +46,17 @@ impl ScriptEventKind {
     Self::ItemRemoved,
     Self::VolumeEntered,
     Self::VolumeExited,
+    Self::Jumped,
+    Self::Landed,
+    Self::HitRefused,
   ];
 
   /// Returns the names of the parts that entities play in its events, that of whom or what they are about first.
   pub(crate) fn get_role_names(self) -> &'static [&'static str] {
     match self {
-      Self::Hit => &[ExpressionRole::SUBJECT, "attacker"],
+      Self::Hit | Self::HitRefused => &[ExpressionRole::SUBJECT, "attacker"],
       Self::Death => &[ExpressionRole::SUBJECT, "killer"],
-      Self::WeaponFired | Self::WeaponJammed => &[ExpressionRole::SUBJECT],
+      Self::WeaponFired | Self::WeaponJammed | Self::Jumped | Self::Landed => &[ExpressionRole::SUBJECT],
       Self::ItemAdded | Self::ItemRemoved => &[ExpressionRole::SUBJECT, "item"],
       Self::VolumeEntered | Self::VolumeExited => &[ExpressionRole::SUBJECT, "volume"],
     }

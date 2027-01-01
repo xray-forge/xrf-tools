@@ -17,25 +17,25 @@ pub struct ResolvedHooks {
   pub(crate) death: DeathHooks,
   pub(crate) health: HealthHooks,
   pub inventory: InventoryHooks,
-  pub(crate) scripts: ScriptHooks,
+  pub scripts: ScriptHooks,
   pub(crate) sound: SoundHooks,
   pub(crate) weapons: WeaponHooks,
 }
 
 impl ResolvedHooks {
-  /// Resolves the functions and callbacks of `module` over the systems' defaults.
+  /// Resolves what the scripts of `modules` define, in load order, beside the systems' defaults.
   ///
   /// # Errors
   ///
   /// Returns an error of [`ScriptHooks::resolve`].
-  pub fn resolve(module: &ScriptModule) -> XrfResult<Self> {
+  pub fn resolve(modules: &[ScriptModule]) -> XrfResult<Self> {
     Ok(Self {
-      scripts: ScriptHooks::resolve(module)?,
+      scripts: ScriptHooks::resolve(modules)?,
       ..Self::default()
     })
   }
 
-  /// Returns every hook with its kind and whether it is the default, in name order.
+  /// Returns every hook of the systems with its kind and whether it is the default, in name order.
   pub fn list(&self) -> Vec<HookListing> {
     let mut listings: Vec<HookListing> = [
       self.alife.list(),
@@ -43,7 +43,6 @@ impl ResolvedHooks {
       self.death.list(),
       self.health.list(),
       self.inventory.list(),
-      self.scripts.list(),
       self.sound.list(),
       self.weapons.list(),
     ]

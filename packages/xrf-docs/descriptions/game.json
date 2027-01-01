@@ -2573,6 +2573,19 @@
         "answer": null
       },
       {
+        "name": "handlers",
+        "about": "lists every script handler in the order its event calls them, with its modules and how often it ran, refused and failed",
+        "availability": "development",
+        "usage": "",
+        "input": {
+          "additionalProperties": false,
+          "properties": {},
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "help",
         "about": "lists the commands. With the name of a command or variable, describes it",
         "availability": "release",
@@ -9930,6 +9943,14 @@
           ]
         },
         {
+          "name": "hit_refused",
+          "about": "A script refused a hit on a creature, which took no harm. The creature is the subject, and `attacker` who struck.",
+          "roles": [
+            "subject",
+            "attacker"
+          ]
+        },
+        {
           "name": "item_added",
           "about": "An object came to hold an item: picked up, traded, given or made there. The holder is the subject, and `item` what it holds.",
           "roles": [
@@ -9943,6 +9964,20 @@
           "roles": [
             "subject",
             "item"
+          ]
+        },
+        {
+          "name": "jumped",
+          "about": "A creature jumped. It is the subject.",
+          "roles": [
+            "subject"
+          ]
+        },
+        {
+          "name": "landed",
+          "about": "A creature landed after a jump or a fall, even when dead: a body that falls lands each time it bounces. It is the subject.",
+          "roles": [
+            "subject"
           ]
         },
         {

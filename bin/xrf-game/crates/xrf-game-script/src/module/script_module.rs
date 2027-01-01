@@ -1,51 +1,77 @@
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
-use xrf_collections::BTreeMap;
+use crate::binder::binder_update::BinderUpdate;
+use crate::handler::before_hit_handler::BeforeHitHandler;
+use crate::handler::event_handler::EventHandler;
+use crate::handler::handler_definition::{HandlerDefinition, HandlerOverride};
 
-use crate::callback::script_callbacks::ScriptCallback;
-use crate::module::script_function::ScriptFunction;
-
-/// Definitions of the game's scripts: functions by global name, and global callbacks by the name of their event.
+/// What the scripts of one mod, or of the game itself, define: handlers of events by name, and binder classes.
 ///
-/// The game resolves the module once at start. The functions are Rust closures until a script runtime loads scripts.
-#[derive(Clone, Default)]
+/// The game resolves its modules once at start, in load order. The functions are Rust closures until a script runtime
+/// loads scripts.
+#[derive(Clone)]
 pub struct ScriptModule {
-  functions: BTreeMap<String, ScriptFunction>,
-  callbacks: Vec<(String, Arc<ScriptCallback>)>,
+  pub(crate) name: Arc<str>,
+  /// Handlers and overrides by name, in the order added.
+  pub(crate) handlers: Vec<(String, HandlerDefinition)>,
+  /// Updates of binder classes by class name, in the order added.
+  pub(crate) binders: Vec<(String, Arc<BinderUpdate>)>,
 }
 
 impl ScriptModule {
-  /// Defines global `name` as `function` and returns the function it replaced.
-  pub fn set_function(&mut self, name: &str, function: ScriptFunction) -> Option<ScriptFunction> {
-    self.functions.insert(String::from(name), function)
+  /// Creates the module `name`, which defines nothing yet.
+  pub fn new(name: &str) -> Self {
+    Self {
+      name: Arc::from(name),
+      handlers: Vec::new(),
+      binders: Vec::new(),
+    }
   }
 
-  /// Registers `callback` for the event named `event` on every object, after earlier ones.
-  pub fn add_callback(&mut self, event: &str, callback: Arc<ScriptCallback>) {
-    self.callbacks.push((String::from(event), callback));
+  /// Adds the handler `name`, called after each event named `event` on any object.
+  pub fn add_handler(&mut self, name: &str, event: &str, function: Arc<EventHandler>) {
+    self.push(name, HandlerDefinition::Event(String::from(event), function));
   }
 
-  /// Returns every global function by name.
-  pub(crate) fn get_functions(&self) -> &BTreeMap<String, ScriptFunction> {
-    &self.functions
+  /// Adds the handler `name`, called before any creature takes a hit.
+  pub fn add_before_hit_handler(&mut self, name: &str, function: Arc<BeforeHitHandler>) {
+    self.push(name, HandlerDefinition::BeforeHit(function));
   }
 
-  /// Returns every global callback with the name of its event, in registration order.
-  pub(crate) fn get_callbacks(&self) -> &[(String, Arc<ScriptCallback>)] {
-    &self.callbacks
+  /// Puts what `make` returns for the event handler `name`, defined before, in its place.
+  pub fn override_handler(&mut self, name: &str, make: Arc<HandlerOverride<EventHandler>>) {
+    self.push(name, HandlerDefinition::OverrideEvent(make));
+  }
+
+  /// Puts what `make` returns for the before-hit handler `name`, defined before, in its place.
+  pub fn override_before_hit_handler(&mut self, name: &str, make: Arc<HandlerOverride<BeforeHitHandler>>) {
+    self.push(name, HandlerDefinition::OverrideBeforeHit(make));
+  }
+
+  /// Adds the binder class `class`, whose `update` runs each tick for every online object bound to it.
+  pub fn add_binder(&mut self, class: &str, update: Arc<BinderUpdate>) {
+    self.binders.push((String::from(class), update));
+  }
+
+  fn push(&mut self, name: &str, definition: HandlerDefinition) {
+    self.handlers.push((String::from(name), definition));
   }
 }
 
 impl Debug for ScriptModule {
-  /// Formats the names and shapes of the functions and the events of the callbacks.
+  /// Formats the names of the handlers and the binder classes, without the functions.
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     formatter
       .debug_struct("ScriptModule")
-      .field("functions", &self.functions)
+      .field("name", &self.name)
       .field(
-        "callbacks",
-        &self.callbacks.iter().map(|(event, _)| event).collect::<Vec<&String>>(),
+        "handlers",
+        &self.handlers.iter().map(|(name, _)| name).collect::<Vec<&String>>(),
+      )
+      .field(
+        "binders",
+        &self.binders.iter().map(|(class, _)| class).collect::<Vec<&String>>(),
       )
       .finish()
   }

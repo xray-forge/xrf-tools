@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_game_definition::{DefinitionChoice, DefinitionValue, DefinitionValueType};
 use xrf_game_objects::ObjectId;
 
@@ -34,7 +36,10 @@ fn keeps_the_order_of_the_kinds() {
       "item_added",
       "item_removed",
       "volume_entered",
-      "volume_exited"
+      "volume_exited",
+      "jumped",
+      "landed",
+      "hit_refused"
     ]
   );
 }
@@ -59,6 +64,14 @@ fn an_event_gives_an_entity_for_each_role_of_its_kind() {
     ScriptEvent::ItemRemoved { item: other },
     ScriptEvent::VolumeEntered { who: other },
     ScriptEvent::VolumeExited { who: other },
+    ScriptEvent::Jumped,
+    ScriptEvent::Landed { speed: 1.0 },
+    ScriptEvent::HitRefused {
+      amount: 1.0,
+      who: other,
+      bone: None,
+      handler: Arc::from("god_mode"),
+    },
   ] {
     let kind: ScriptEventKind = event.get_kind();
     let given: usize = ScriptObjectEvent { object, event }

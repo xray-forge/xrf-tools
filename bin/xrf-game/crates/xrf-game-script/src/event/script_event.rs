@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_game_objects::ObjectId;
 
 use crate::event::script_event_kind::ScriptEventKind;
@@ -25,6 +27,17 @@ pub enum ScriptEvent {
   VolumeEntered { who: ObjectId },
   /// Creature that exited the volume (`eZoneExit`).
   VolumeExited { who: ObjectId },
+  /// Jump of the creature.
+  Jumped,
+  /// Landing of the creature, with its downward speed in m/s as it touched the ground.
+  Landed { speed: f32 },
+  /// Hit on the object that the handler named refused, with the power and bone it then had.
+  HitRefused {
+    amount: f32,
+    who: ObjectId,
+    bone: Option<String>,
+    handler: Arc<str>,
+  },
 }
 
 impl ScriptEvent {
@@ -38,6 +51,9 @@ impl ScriptEvent {
       Self::ItemRemoved { .. } => ScriptEventKind::ItemRemoved,
       Self::VolumeEntered { .. } => ScriptEventKind::VolumeEntered,
       Self::VolumeExited { .. } => ScriptEventKind::VolumeExited,
+      Self::Jumped => ScriptEventKind::Jumped,
+      Self::Landed { .. } => ScriptEventKind::Landed,
+      Self::HitRefused { .. } => ScriptEventKind::HitRefused,
     }
   }
 }

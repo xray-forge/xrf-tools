@@ -47,6 +47,7 @@ facts - lists its commands: list, test
   facts test <condition> - shows whether a condition holds now, with the value each part of it reads: facts, functions such as item_count(actor, medkit) >= 2, and chance(0.3), joined by and, or, not and brackets
 find <text> [count] - finds objects by id, or by part of their name, entity or story id, ignoring case, on any level, online or offline. Lists those on the actor's level first, nearest first, then the rest by id: 50 by default and at most 200
 freeze <seconds> - stops the main thread for the seconds, at most 120, to check the freeze report, which a run saves once a thread stands still for 30 s. The window does not answer meanwhile
+handlers - lists every script handler in the order its event calls them, with its modules and how often it ran, refused and failed
 hooks - lists every registered hook point by name, with its kind (event, guard, modifier) and whether it was replaced
 hud [part] [on|off] - lists the parts of the HUD and whether each is shown. With a part, shows or hides it; with on or off alone, every part
 inspect <object> - opens the inspector panel on an object of the running game, and names the object
@@ -319,6 +320,9 @@ find <text> [count] - finds objects by id, or by part of their name, entity or s
 
 > help freeze
 freeze <seconds> - stops the main thread for the seconds, at most 120, to check the freeze report, which a run saves once a thread stands still for 30 s. The window does not answer meanwhile
+
+> help handlers
+handlers - lists every script handler in the order its event calls them, with its modules and how often it ran, refused and failed
 
 > help hooks
 hooks - lists every registered hook point by name, with its kind (event, guard, modifier) and whether it was replaced
