@@ -1,6 +1,6 @@
 use xrf_game_attributes::{AttributeRegistry, CreatureAttributes};
 use xrf_game_contract::{ProjectileLaunch, Shot, Strike, ViewState};
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectItem, ObjectRegistry};
 use xrf_game_world::{RandomStreams, RowMut};
 
 use crate::attribute::weapon_modifiers::WeaponModifiers;
@@ -35,6 +35,15 @@ impl HolderContext<'_> {
       .get_fitted_item()
       .map(|item| self.inventory.list_fitted(self.objects, item))
       .unwrap_or_default()
+  }
+
+  /// Returns the condition of the item that the attack of the weapon in `hand` wears.
+  pub(crate) fn get_condition(&self, hand: &WeaponHand) -> f32 {
+    self
+      .objects
+      .get_items()
+      .get(hand.get_source())
+      .map_or(ObjectItem::NEW_CONDITION, |item| item.condition)
   }
 
   /// Returns what modifies the attack of the weapon in `hand` now.

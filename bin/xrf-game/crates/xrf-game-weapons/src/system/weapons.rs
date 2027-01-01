@@ -10,13 +10,12 @@ use crate::definition::weapon_attachment_definition::WeaponAttachmentDefinition;
 use crate::definition::weapon_sight::WeaponSight;
 use crate::hooks::weapon_hooks::WeaponMisfireModifier;
 use crate::state::weapon_attack::WeaponAttack;
-use crate::state::weapon_dispersion::WeaponDispersion;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_holder::WeaponHolder;
 use crate::state::weapon_item::WeaponItem;
-use crate::state::weapon_recoil::WeaponRecoil;
 use crate::state::weapon_stores::WeaponStores;
 use crate::system::holder_context::HolderContext;
+use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons_context::WeaponsContext;
 
 /// Weapon rules for one holder in a step, as X-Ray's `CWeaponMagazined`, `CWeaponShotgun`, `CWeaponBM16` and
@@ -32,17 +31,12 @@ pub struct Weapons<'a> {
   /// Weapons clock in microseconds of loop time, and the current tick.
   pub(crate) now: u64,
   pub(crate) tick: u64,
-  pub(crate) hand: Option<WeaponHand>,
+  /// Row of the holder.
+  pub(crate) row: &'a mut WeaponHolder,
   /// Fire mode, jam and attack of each online firearm, kept once it was drawn.
   pub(crate) items: &'a mut Store<WeaponItem, Online>,
-  /// Dispersion of the holder, which the crosshair shows and each shot uses.
-  pub(crate) dispersion: WeaponDispersion,
-  /// View direction of the holder at the last step, from which the turning of the view is measured.
-  pub(crate) view: Vec3,
   /// Multiplier of the hit power of the holder's shots and strikes.
   pub(crate) damage_dealt: f32,
-  /// Camera recoil of the holder while it climbs or relaxes.
-  pub(crate) recoil: Option<WeaponRecoil>,
 }
 
 impl<'a> Weapons<'a> {
@@ -91,17 +85,15 @@ impl<'a> Weapons<'a> {
 
     // The row is stamped only if the step changed it, which it does not for a holder idling or with empty hands.
     for (id, mut row) in holders.iter_mut(time.tick) {
-      row.update_if_changed(|holder: &mut WeaponHolder| {
+      row.update_if_changed(|row: &mut WeaponHolder| {
+        let shooter: WeaponShooter = row.shooter;
         let mut weapons: Weapons<'_> = Weapons {
           configs,
           now: *now,
           tick: time.tick,
-          hand: holder.hand.take(),
+          row,
           items: &mut *items,
-          dispersion: holder.dispersion,
-          view: holder.view,
           damage_dealt: Self::get_damage_dealt(id, player, damage_dealt),
-          recoil: holder.recoil.take(),
         };
         let mut context: HolderContext<'_> = HolderContext {
           attributes,
@@ -110,7 +102,7 @@ impl<'a> Weapons<'a> {
           random: &mut *random,
           inventory: &mut *inventory,
           holder: id,
-          shooter: holder.shooter,
+          shooter,
           view: views.get_mut(id, time.tick),
           events: &mut *events,
           shots: &mut *shots,
@@ -127,11 +119,6 @@ impl<'a> Weapons<'a> {
         weapons.update_dispersion(&context, seconds);
         weapons.update(seconds, misfire, &mut context);
         weapons.update_recoil(seconds, &mut context);
-
-        holder.hand = weapons.hand;
-        holder.dispersion = weapons.dispersion;
-        holder.view = weapons.view;
-        holder.recoil = weapons.recoil;
       });
     }
 

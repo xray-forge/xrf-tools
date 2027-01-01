@@ -16,11 +16,11 @@ impl Weapons<'_> {
       .unwrap_or(ObjectWeapon::NEW)
   }
 
-  /// Returns whether the weapon in `hand` loads without a box, as X-Ray's `CWeapon::unlimited_ammo`.
+  /// Returns whether the holder loads ammo type `ammo_type` without a box, as X-Ray's `CWeapon::unlimited_ammo`.
   ///
-  /// The holder must be alive with unlimited ammo in its trader row (`CAI_Stalker::unlimited_ammo`), and the loaded
-  /// round must allow it (`can_be_unlimited`).
-  pub(crate) fn is_unlimited(&self, context: &HolderContext<'_>, config: &WeaponConfig, hand: &WeaponHand) -> bool {
+  /// The holder must be alive with unlimited ammo in its trader row (`CAI_Stalker::unlimited_ammo`), and the round must
+  /// allow it (`can_be_unlimited`).
+  pub(crate) fn is_unlimited(&self, context: &HolderContext<'_>, config: &WeaponConfig, ammo_type: u8) -> bool {
     let is_holder_unlimited: bool = context
       .objects
       .get_traders()
@@ -30,7 +30,7 @@ impl Weapons<'_> {
 
     is_holder_unlimited
       && config
-        .get_loaded_ammo(Self::get_row(context, hand).ammo_type)
+        .get_loaded_ammo(ammo_type)
         .is_some_and(|entity| self.share_configs().get_ammo(entity).can_be_unlimited)
   }
 
@@ -88,16 +88,12 @@ impl Weapons<'_> {
   }
 
   /// Puts the rounds of `row`, a magazine of a weapon of `config`, back into boxes as [`Self::unload`] does.
-  pub(crate) fn unload_row(
-    &self,
-    context: &mut HolderContext<'_>,
-    config: &WeaponConfig,
-    row: ObjectWeapon,
-    is_unlimited: bool,
-  ) {
+  pub(crate) fn unload_row(&self, context: &mut HolderContext<'_>, config: &WeaponConfig, row: ObjectWeapon) {
     if row.rounds > 0
       && let Some(entity) = config.get_loaded_ammo(row.ammo_type)
     {
+      let is_unlimited: bool = self.is_unlimited(context, config, row.ammo_type);
+
       self.unload(context, entity, row.rounds, is_unlimited);
     }
   }

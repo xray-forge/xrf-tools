@@ -25,20 +25,20 @@ impl Weapons<'_> {
       .get_active_item(context.objects, context.holder)
       .filter(|item| self.is_weapon(context.objects, *item));
 
-    if let Some(mut hand) = self.hand.take()
+    if let Some(mut hand) = self.row.hand.take()
       && !self.drop_readied(&mut hand, context)
     {
       let is_held: bool = context.objects.get_parent(hand.item) == Some(context.holder);
 
       if hand.has_thrown() || (hand.state == WeaponState::Throw && is_held) {
-        self.hand = Some(hand);
+        self.row.hand = Some(hand);
 
         return;
       }
 
       if Some(hand.item) == target {
         self.sync_attack(&mut hand, context);
-        self.hand = Some(hand);
+        self.row.hand = Some(hand);
 
         return;
       }
@@ -48,7 +48,7 @@ impl Weapons<'_> {
           self.switch_state(&mut hand, WeaponState::Hiding, context);
         }
 
-        self.hand = Some(hand);
+        self.row.hand = Some(hand);
 
         return;
       }
@@ -65,7 +65,7 @@ impl Weapons<'_> {
 
       self.restore_attack(&mut hand, context);
       self.switch_state(&mut hand, WeaponState::Showing, context);
-      self.hand = Some(hand);
+      self.row.hand = Some(hand);
     }
   }
 
@@ -73,7 +73,7 @@ impl Weapons<'_> {
   /// `CWeaponMagazined::UpdateCL`). `misfire` modifies the misfire chance of each shot. Once a weapon is hidden, the
   /// next one is shown.
   pub(crate) fn update(&mut self, delta: f32, misfire: &WeaponMisfireModifier, context: &mut HolderContext<'_>) {
-    let Some(mut hand) = self.hand.take() else {
+    let Some(mut hand) = self.row.hand.take() else {
       return;
     };
 
@@ -99,17 +99,17 @@ impl Weapons<'_> {
       | WeaponState::StrikeEnd => {}
     }
 
-    self.hand = Some(hand);
+    self.row.hand = Some(hand);
   }
 
   /// Applies `command` to the drawn weapon. Without one it does nothing.
   pub(crate) fn act(&mut self, command: WeaponCommand, context: &mut HolderContext<'_>) {
-    let Some(mut hand) = self.hand.take() else {
+    let Some(mut hand) = self.row.hand.take() else {
       return;
     };
 
     self.act_on(&mut hand, command, context);
-    self.hand = Some(hand);
+    self.row.hand = Some(hand);
   }
 
   /// Returns whether `item` is a weapon, with a magazine in the registry where it loads rounds.
@@ -234,7 +234,7 @@ impl Weapons<'_> {
       }
       WeaponState::Hiding if previous != WeaponState::Hiding => {
         // The recoil stops where it stands (`on_weapon_hide`).
-        self.recoil = None;
+        self.row.recoil = None;
         self.lower_sights(hand, config, context);
         hand.is_working = false;
         Self::take_back_throw(hand);

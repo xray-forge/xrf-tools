@@ -1,6 +1,5 @@
 use std::borrow::Cow;
 
-use xrf_game_objects::ObjectItem;
 use xrf_math::glam::Vec3;
 
 use crate::attribute::weapon_attribute::WeaponAttribute;
@@ -29,15 +28,15 @@ impl Weapons<'_> {
   pub(crate) fn update_dispersion(&mut self, context: &HolderContext<'_>, delta: f32) {
     let view: Vec3 = context.shooter.aim.direction;
     let angular_speed: f32 = if delta > 0.0 {
-      (self.view - view).length() / delta
+      (self.row.view - view).length() / delta
     } else {
       0.0
     };
 
-    self.view = view;
+    self.row.view = view;
 
     let configs: &WeaponConfigs = self.share_configs();
-    let Some(hand) = self.hand.as_ref() else {
+    let Some(hand) = self.row.hand.as_ref() else {
       return;
     };
     let Some(config) = self.find_config(hand, context) else {
@@ -58,17 +57,13 @@ impl Weapons<'_> {
       hand.is_aiming,
     );
 
-    self.dispersion.holder = holder;
+    self.row.dispersion.holder = holder;
 
     if context.view.is_none() {
       return;
     }
 
-    let condition: f32 = context
-      .objects
-      .get_items()
-      .get(hand.get_source())
-      .map_or(ObjectItem::NEW_CONDITION, |item| item.condition);
+    let condition: f32 = context.get_condition(hand);
     let [weapon]: [AttackValue; 1] =
       context
         .get_modifiers(hand)
@@ -76,7 +71,10 @@ impl Weapons<'_> {
     let target: f32 = ShotValues::weigh_dispersion(weapon, &config.ballistics, &ammo, condition, holder).current;
     let now: u64 = self.now;
 
-    self.dispersion.ease(target, now, config.ballistics.crosshair_inertion);
+    self
+      .row
+      .dispersion
+      .ease(target, now, config.ballistics.crosshair_inertion);
   }
 
   /// Returns the holder's share of the dispersion, as X-Ray's `CActor::GetWeaponAccuracy`.

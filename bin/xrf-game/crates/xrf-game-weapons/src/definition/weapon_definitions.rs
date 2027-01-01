@@ -64,27 +64,7 @@ impl WeaponDefinitions {
       }
     }
 
-    for name in named_ammo
-      .iter()
-      .filter_map(|(name, ammo)| (ammo.damage_type.is_none() && ammo.projectile.is_none()).then_some(name))
-    {
-      loader.push_warning::<AmmoDefinition>(name, "names no damage type, so its bullets hurt nobody");
-    }
-
-    for (name, projectile) in named_ammo
-      .iter()
-      .filter_map(|(name, ammo)| Some((name, ammo.projectile.as_ref()?)))
-    {
-      let entity: EntityName = EntityName::new(projectile.get_name());
-
-      if loader.is_declared(projectile) && !is_projectile(&entity) {
-        loader.push_failure::<AmmoDefinition>(
-          name,
-          "projectile",
-          format!("names '{entity}', an entity that never flies"),
-        );
-      }
-    }
+    Self::check_ammo(loader, &named_ammo, &is_projectile);
 
     for (name, weapon) in &weapons {
       Self::check_sight::<WeaponDefinition>(loader, name, weapon.sight.as_ref());
@@ -96,18 +76,7 @@ impl WeaponDefinitions {
 
     let secondaries: BTreeSet<&str> = Self::check_secondaries(loader, &weapons, &attachments);
 
-    for name in weapon_references.list_names() {
-      if weapons.get(name).is_some_and(|weapon| weapon.hud.is_none()) {
-        loader.push_failure::<WeaponDefinition>(name, "hud", "is missing, and an entity is this weapon");
-      }
-    }
-
-    for (entity, name) in weapon_references.iter() {
-      if weapons.get(name).is_some_and(|weapon| weapon.throw.is_some()) && !is_projectile(entity) {
-        loader.push_failure::<WeaponDefinition>(name, "throw", format!("is of '{entity}', an entity that never flies"));
-      }
-    }
-
+    Self::check_entities(loader, weapon_references, &weapons, &is_projectile);
     weapon_references.check_used_beside(loader, &weapons, &secondaries);
     ammo_references.check_used(loader, &named_ammo);
     attachment_references.check_used(loader, &attachments);
@@ -139,6 +108,57 @@ impl WeaponDefinitions {
       ammo,
       attachments: attachment_references.key_by_entity(&attachments),
       huds: loader.read::<WeaponHudDefinition>(),
+    }
+  }
+
+  /// Warns of each round of `ammo` that hurts nobody, and reports a failure for one that launches an entity which
+  /// `is_projectile` does not take.
+  fn check_ammo(
+    loader: &mut DefinitionLoader,
+    ammo: &BTreeMap<String, AmmoDefinition>,
+    is_projectile: impl Fn(&EntityName) -> bool,
+  ) {
+    for name in ammo
+      .iter()
+      .filter_map(|(name, ammo)| (ammo.damage_type.is_none() && ammo.projectile.is_none()).then_some(name))
+    {
+      loader.push_warning::<AmmoDefinition>(name, "names no damage type, so its bullets hurt nobody");
+    }
+
+    for (name, projectile) in ammo
+      .iter()
+      .filter_map(|(name, ammo)| Some((name, ammo.projectile.as_ref()?)))
+    {
+      let entity: EntityName = EntityName::new(projectile.get_name());
+
+      if loader.is_declared(projectile) && !is_projectile(&entity) {
+        loader.push_failure::<AmmoDefinition>(
+          name,
+          "projectile",
+          format!("names '{entity}', an entity that never flies"),
+        );
+      }
+    }
+  }
+
+  /// Reports a failure for each of `weapons` that an entity of `references` is without a hud, and for each that is
+  /// thrown where `is_projectile` does not take its entity.
+  fn check_entities(
+    loader: &mut DefinitionLoader,
+    references: &EntityReferences<WeaponDefinitionKind>,
+    weapons: &BTreeMap<String, WeaponDefinition>,
+    is_projectile: impl Fn(&EntityName) -> bool,
+  ) {
+    for name in references.list_names() {
+      if weapons.get(name).is_some_and(|weapon| weapon.hud.is_none()) {
+        loader.push_failure::<WeaponDefinition>(name, "hud", "is missing, and an entity is this weapon");
+      }
+    }
+
+    for (entity, name) in references.iter() {
+      if weapons.get(name).is_some_and(|weapon| weapon.throw.is_some()) && !is_projectile(entity) {
+        loader.push_failure::<WeaponDefinition>(name, "throw", format!("is of '{entity}', an entity that never flies"));
+      }
     }
   }
 

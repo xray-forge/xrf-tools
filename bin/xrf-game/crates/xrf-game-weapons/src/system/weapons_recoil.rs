@@ -31,7 +31,7 @@ impl Weapons<'_> {
     };
     let is_single_shot: bool = self.get_queue_size(hand, config) == 1;
     let mut stream: RandomStream = self.next_stream(Self::RECOIL_DOMAIN, hand.item, context.random);
-    let recoil: &mut WeaponRecoil = match &mut self.recoil {
+    let recoil: &mut WeaponRecoil = match &mut self.row.recoil {
       Some(recoil) if recoil.weapon == hand.item => {
         recoil.config = camera;
         recoil
@@ -45,7 +45,7 @@ impl Weapons<'_> {
   /// Moves the recoil on by `seconds` and turns the holder's view by its change (`CActor::update_camera`). A finished
   /// recoil is removed.
   pub(crate) fn update_recoil(&mut self, seconds: f32, context: &mut HolderContext<'_>) {
-    let Some(recoil) = &mut self.recoil else {
+    let Some(recoil) = &mut self.row.recoil else {
       return;
     };
     let (vertical, horizontal): (f32, f32) = recoil.update(seconds);
@@ -57,7 +57,7 @@ impl Weapons<'_> {
     }
 
     if !recoil.is_active {
-      self.recoil = None;
+      self.row.recoil = None;
     }
   }
 }

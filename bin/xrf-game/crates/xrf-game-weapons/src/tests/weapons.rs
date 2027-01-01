@@ -372,6 +372,32 @@ fn a_dead_holder_or_a_round_that_may_not_be_unlimited_loads_only_from_boxes() {
 }
 
 #[test]
+fn an_unlimited_holder_loads_from_boxes_the_type_it_changes_to_that_may_not_be_unlimited() {
+  let mut scene: Scene = Scene::new();
+
+  scene.configs = configs_of(&DEFINITIONS.replace(
+    "[weapon.wpn_spas12]\ngun.ammo = ammo_12x70_buck",
+    "[weapon.wpn_spas12]\ngun.ammo = ammo_12x70_buck, ammo_5_45x39_ap",
+  ));
+
+  let pump: ObjectId = scene.give(PUMP);
+
+  scene.give(BUCK);
+
+  let carried: u16 = scene.list_boxes(BUCK)[0];
+
+  make_unlimited(&mut scene, 1.0);
+  scene.load(pump, 2, 1);
+  scene.activate(scene.player, pump);
+  scene.run(0.6);
+  scene.command(WeaponCommand::NextAmmoType);
+  scene.run(3.0);
+
+  assert_eq!((scene.get_ammo_type(pump), scene.get_rounds(pump)), (0, 4));
+  assert_eq!(scene.list_boxes(BUCK), [carried - 4]);
+}
+
+#[test]
 fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_new_box() {
   let (mut scene, rifle) = drawn_rifle(12);
 

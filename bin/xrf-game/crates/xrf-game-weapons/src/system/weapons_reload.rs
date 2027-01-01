@@ -97,7 +97,8 @@ impl Weapons<'_> {
   /// Rounds of another type than the one loaded go back to the boxes. Boxes of the type are used until the magazine is
   /// full, and an emptied box is removed.
   ///
-  /// An unlimited holder needs no box. All its loaded rounds go back to the boxes it carries, and the magazine fills.
+  /// An unlimited holder needs no box of a round that allows it. All its loaded rounds go back to the boxes it carries,
+  /// and the magazine fills.
   pub(crate) fn reload_magazine(
     &mut self,
     hand: &mut WeaponHand,
@@ -119,12 +120,12 @@ impl Weapons<'_> {
     let Some(ammo_type) = found else {
       return;
     };
-    let is_unlimited: bool = self.is_unlimited(context, config, hand);
+    let is_unlimited: bool = self.is_unlimited(context, config, ammo_type);
     let loaded: ObjectWeapon = Self::get_row(context, hand);
     let mut rounds: u16 = loaded.rounds;
 
     if is_unlimited || ammo_type != loaded.ammo_type {
-      self.unload_row(context, config, loaded, is_unlimited);
+      self.unload_row(context, config, loaded);
       rounds = 0;
     }
 
@@ -162,13 +163,13 @@ impl Weapons<'_> {
     else {
       return false;
     };
-    let is_unlimited: bool = self.is_unlimited(context, config, hand);
+    let is_unlimited: bool = self.is_unlimited(context, config, ammo_type);
     let mut rounds: u16 = loaded.rounds;
 
     hand.next_ammo_type = None;
 
     if ammo_type != loaded.ammo_type {
-      self.unload_row(context, config, loaded, is_unlimited);
+      self.unload_row(context, config, loaded);
       rounds = 0;
     }
 
@@ -186,8 +187,8 @@ impl Weapons<'_> {
 
   /// Returns the ammo type that a reload loads now, or `None` when the holder has none for it.
   ///
-  /// It is the requested type, else the loaded one, whichever the holder carries a box of. An empty magazine also takes
-  /// the first other type carried (`HaveCartridgeInInventory`). An unlimited holder needs no box.
+  /// It is the requested type, else the loaded one, whichever the holder carries a box of, or needs none of when it is
+  /// unlimited. An empty magazine also takes the first other type carried (`HaveCartridgeInInventory`).
   pub(crate) fn find_reload_type(
     &self,
     hand: &WeaponHand,
@@ -196,10 +197,7 @@ impl Weapons<'_> {
   ) -> Option<u8> {
     let loaded: ObjectWeapon = Self::get_row(context, hand);
 
-    if self.is_unlimited(context, config, hand) {
-      return Some(hand.next_ammo_type.unwrap_or(loaded.ammo_type));
-    }
-
+    let is_boxed = |ammo_type: &u8| Self::find_box(context, config, *ammo_type).is_some();
     let others: u8 = if loaded.rounds == 0 {
       u8::try_from(config.ammo_classes.len()).unwrap_or(u8::MAX)
     } else {
@@ -210,8 +208,8 @@ impl Weapons<'_> {
       .next_ammo_type
       .into_iter()
       .chain([loaded.ammo_type])
-      .chain(0..others)
-      .find(|ammo_type| Self::find_box(context, config, *ammo_type).is_some())
+      .find(|ammo_type| self.is_unlimited(context, config, *ammo_type) || is_boxed(ammo_type))
+      .or_else(|| (0..others).find(is_boxed))
   }
 
   /// Returns whether a reload puts in one round alone, for a hud that shows it: one is missing, or the holder has no
@@ -231,6 +229,6 @@ impl Weapons<'_> {
     }
 
     loaded.rounds + 1 == config.magazine_size
-      || (!self.is_unlimited(context, config, hand) && Self::count_rounds(context, config, ammo_type) < 2)
+      || (!self.is_unlimited(context, config, ammo_type) && Self::count_rounds(context, config, ammo_type) < 2)
   }
 }

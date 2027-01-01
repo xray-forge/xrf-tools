@@ -79,7 +79,7 @@ impl Weapons<'_> {
 
     hand.is_working = false;
 
-    if let Some(recoil) = &mut self.recoil {
+    if let Some(recoil) = &mut self.row.recoil {
       recoil.stop_shooting();
     }
   }
@@ -96,9 +96,9 @@ impl Weapons<'_> {
 
   /// Fires one round and returns whether it jammed the weapon (`CheckForMisfire`, `OnShot`, `FireTrace`).
   ///
-  /// The misfire is drawn against the chance from the `misfire` hook, for the weapon's own attack alone. The shot
-  /// spends the round, wears the weapon, or the attachment that fired it, by the attack's wear times the round's, and
-  /// emits its sound, motion, recoil and bullets, or its projectile. A jammed shot leaves too.
+  /// The shot emits its sound, motion and recoil, spends the round, wears the weapon, or the attachment that fired it,
+  /// by the attack's wear times the round's, and delivers the round. A jammed shot leaves too, as `FireTrace` runs
+  /// before the jam stops the weapon.
   fn fire_round(
     &mut self,
     hand: &mut WeaponHand,
@@ -106,47 +106,20 @@ impl Weapons<'_> {
     misfire: &WeaponMisfireModifier,
     context: &mut HolderContext<'_>,
   ) -> bool {
-    let condition: f32 = context
-      .objects
-      .get_items()
-      .get(hand.get_source())
-      .map_or(ObjectItem::NEW_CONDITION, |item| item.condition);
-    let chance: f32 = misfire(context.objects, hand.item, config.misfire.get_probability(condition)).clamp(0.0, 1.0);
-    let is_misfired: bool = hand.attack == WeaponAttack::Primary
-      && self
-        .next_stream(Self::MISFIRE_DOMAIN, hand.item, context.random)
-        .next_f32()
-        < chance;
+    let condition: f32 = context.get_condition(hand);
+    let chance: f32 = misfire(context.objects, hand.item, config.misfire.get_probability(condition));
+    let is_misfired: bool = self.jam(hand, config, chance, context);
 
-    if is_misfired {
-      self.get_item_or_new(hand.item, config).is_misfired = true;
-      hand.is_working = false;
-    }
-
-    let rounds: u16 = Self::get_rounds(context.objects, hand).saturating_sub(1);
-
-    let is_suppressed: bool =
-      Self::is_suppressed(self.get_configs(), config, context.objects, &context.list_acting(hand));
-
-    self.emit(
-      hand,
-      WeaponEventKind::Shot {
-        is_first: hand.shots == 1,
-        is_misfired,
-        is_suppressed,
-        rounds,
-      },
-      context,
-    );
+    self.emit_shot(hand, config, is_misfired, context);
     self.play_shot(hand, config, context);
 
-    let Some(mut row): Option<ObjectWeapon> = context.objects.get_magazine(hand.get_magazine()).copied() else {
+    let Some(mut magazine): Option<ObjectWeapon> = context.objects.get_magazine(hand.get_magazine()).copied() else {
+      return is_misfired;
+    };
+    let Some(entity) = config.get_loaded_ammo(magazine.ammo_type) else {
       return is_misfired;
     };
     let configs: &WeaponConfigs = self.share_configs();
-    let Some(entity) = config.get_loaded_ammo(row.ammo_type) else {
-      return is_misfired;
-    };
     let ammo: Cow<'_, AmmoDefinition> = configs.get_ammo(entity);
 
     let worn: f32 = config.get_worn_condition(condition, hand.shots, &ammo);
@@ -157,7 +130,7 @@ impl Weapons<'_> {
       &ammo,
       &ShotSetup {
         condition: worn,
-        holder_dispersion: self.dispersion.holder,
+        holder_dispersion: self.row.dispersion.holder,
         damage_dealt: self.damage_dealt,
         is_aiming: hand.is_aiming,
       },
@@ -168,13 +141,12 @@ impl Weapons<'_> {
       self.kick(hand, config, &values, context);
     }
 
-    row.rounds = row.rounds.saturating_sub(1);
-    context.objects.set_magazine(hand.get_magazine(), row);
+    magazine.rounds = magazine.rounds.saturating_sub(1);
+    context.objects.set_magazine(hand.get_magazine(), magazine);
     context
       .objects
       .set_item(hand.get_source(), ObjectItem { condition: worn });
 
-    // A jammed shot still leaves: `FireTrace` runs before the jam stops the weapon.
     match (&ammo.projectile, &config.launch) {
       (Some(projectile), Some(launch)) => {
         Self::launch(hand, launch, EntityName::new(projectile.get_name()), context);
@@ -185,6 +157,41 @@ impl Weapons<'_> {
     }
 
     is_misfired
+  }
+
+  /// Draws by `chance` whether the shot jams the weapon in `hand`, and returns whether it did (`CheckForMisfire`). Only
+  /// the weapon's own attack jams. A jam lets go of the trigger.
+  fn jam(
+    &mut self,
+    hand: &mut WeaponHand,
+    config: &WeaponConfig,
+    chance: f32,
+    context: &mut HolderContext<'_>,
+  ) -> bool {
+    let is_misfired: bool = hand.attack == WeaponAttack::Primary
+      && self
+        .next_stream(Self::MISFIRE_DOMAIN, hand.item, context.random)
+        .next_f32()
+        < chance.clamp(0.0, 1.0);
+
+    if is_misfired {
+      self.get_item_or_new(hand.item, config).is_misfired = true;
+      hand.is_working = false;
+    }
+
+    is_misfired
+  }
+
+  /// Tells of the shot that the weapon in `hand` fires now, with the rounds it leaves.
+  fn emit_shot(&self, hand: &WeaponHand, config: &WeaponConfig, is_misfired: bool, context: &mut HolderContext<'_>) {
+    let kind: WeaponEventKind = WeaponEventKind::Shot {
+      is_first: hand.shots == 1,
+      is_misfired,
+      is_suppressed: Self::is_suppressed(self.get_configs(), config, context.objects, &context.list_acting(hand)),
+      rounds: Self::get_rounds(context.objects, hand).saturating_sub(1),
+    };
+
+    self.emit(hand, kind, context);
   }
 
   /// Launches `projectile` from the holder's eye along its aim, whatever the dispersion, as X-Ray's launchers do.
