@@ -25,10 +25,14 @@ impl GivenModel {
   pub(crate) fn read(source: &Path, gamedata: Option<XrayRoot>) -> XrfResult<Self> {
     let place: PathBuf = xrf_fs::resolve_absolute_path(source)?;
     let root: Option<PathBuf> = Self::find_root(&place);
-    let files: ModelFiles = ModelFiles::open(
-      Arc::new(XrayVfsHost::default()),
-      Self::list_roots(&place, root.clone(), gamedata),
-    )?;
+    let vfs: XrayVfsHost = XrayVfsHost::default();
+
+    // A directory of no tree may hold any number of files that have nothing to do with the model.
+    if let Some(root) = root.as_deref().filter(|_| ModelTreeRoot::find(&place).is_none()) {
+      vfs.mount_unlisted(root)?;
+    }
+
+    let files: ModelFiles = ModelFiles::open(Arc::new(vfs), Self::list_roots(&place, root.clone(), gamedata))?;
 
     let scene: SceneModel = if GltfFormat::find_by_path(source).is_some() {
       let root: PathBuf = root.ok_or_else(|| XrfError::invalid(format!("'{}' is no file", format_path(source))))?;
@@ -131,6 +135,26 @@ mod tests {
     let model: GivenModel = GivenModel::read(&root.join("models/props/../plank.glb"), None)?;
 
     assert_eq!(model.scene.package.description.submeshes.len(), 1);
+
+    Ok(())
+  }
+
+  #[test]
+  fn reads_a_model_outside_any_tree_without_the_files_around_it() -> XrfResult {
+    let root: PathBuf = GeneratedResources::create_dir("given_model_alone")?;
+
+    xrf_fs::create_dir_all(root.join("textures/props"))?;
+    xrf_fs::write(root.join("textures/props/wood.dds"), "")?;
+    xrf_fs::write(
+      root.join("Plank.glb"),
+      GltfPartFixture::default().write(GltfFormat::Binary, "plank")?.bytes,
+    )?;
+
+    let model: GivenModel = GivenModel::read(&root.join("Plank.glb"), None)?;
+
+    assert_eq!(model.scene.package.description.submeshes.len(), 1);
+    assert!(model.files.get_search().find("textures\\props\\wood.dds")?.is_some());
+    assert!(model.files.get_search().list_entries().is_empty());
 
     Ok(())
   }

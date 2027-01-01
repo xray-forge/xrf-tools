@@ -46,6 +46,23 @@ fn holds(search: &XraySearch, logical_path: &str) -> bool {
 }
 
 #[test]
+fn a_search_finds_the_files_of_an_unlisted_directory_and_lists_none() {
+  let root: PathBuf = install("unlisted", &["textures/wood.dds"]);
+  let host: XrayVfsHost = XrayVfsHost::default();
+
+  host.mount_unlisted(&root).expect("the directory mounts");
+
+  let search: XraySearch = host
+    .search(&XrayRoots::one(root, XrayMountMode::Directory))
+    .expect("the root is mounted already");
+
+  assert!(holds(&search, "textures\\wood.dds"));
+  assert!(!holds(&search, "textures\\stone.dds"));
+  assert!(search.list_entries().is_empty());
+  assert_eq!(host.get_vfs().get_mounts().len(), 1);
+}
+
+#[test]
 fn mounts_a_search_asked_for_while_another_is_held() {
   let first: PathBuf = install("nested_first", &["gamedata/configs/system.ltx"]);
   let second: PathBuf = install("nested_second", &["gamedata/configs/game.ltx"]);

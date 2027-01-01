@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LockResult, Mutex, MutexGuard, RwLock};
 
@@ -5,8 +6,9 @@ use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::change::{XrayChange, XrayChangeSet, XrayDiskReading, XrayTransaction, XrayWalkedMount};
-use crate::mount::{XrayMountId, XrayOpenedSources, XrayRoots};
+use crate::mount::{XrayMountId, XrayMountMode, XrayMountPlan, XrayOpenedSources, XrayRoots};
 use crate::search::{XrayLookupScope, XraySearch, XraySearchPath, XraySearchPlan};
+use crate::source::XrayUnlistedSource;
 use crate::vfs::{XrayHostOpening, XrayVfs};
 
 /// Owner of the current VFS snapshot, through which every mount and commit goes.
@@ -81,6 +83,32 @@ impl XrayVfsHost {
     let (vfs, search_paths): (Arc<XrayVfs>, Vec<XraySearchPath>) = self.mount(&plan, true)?;
 
     Ok(XraySearch::new(vfs).with_search_paths(search_paths))
+  }
+
+  /// Mounts the directory `root` without walking it, unless it is mounted already. Later searches that name it by
+  /// [`XrayMountMode::Directory`] find its files, but list none and write none.
+  ///
+  /// It is for a directory that is no game tree, which may hold any number of other files.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the mount cannot be planned.
+  pub fn mount_unlisted(&self, root: &Path) -> XrfResult {
+    let plan: XrayMountPlan = XrayMountMode::Directory.plan(root)?;
+    let _mounting: MutexGuard<'_, ()> = self.recover(self.mounting.lock());
+    let mut fork: XrayVfs = self.get_vfs().fork();
+
+    for planned in plan.get_mounts() {
+      if fork.planned_mount(planned).is_none() {
+        let id: XrayMountId = fork.mount(&planned.base, Box::new(XrayUnlistedSource::new(&planned.path)))?;
+
+        fork.record_planned(planned, id);
+      }
+    }
+
+    *self.recover(self.current.write()) = Arc::new(fork);
+
+    Ok(())
   }
 
   /// Returns a search over every writable loose mount of the newest snapshot in mount order, for writes that name host

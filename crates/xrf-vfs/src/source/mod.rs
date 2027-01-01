@@ -11,7 +11,7 @@ mod xray_source_kind;
 mod tests;
 
 pub use archive::XrayArchiveSource;
-pub(crate) use directory::XrayDirectorySource;
+pub(crate) use directory::{XrayDirectorySource, XrayUnlistedSource};
 pub use xray_asset_source::{XrayAssetSource, label_from_path};
 pub use xray_file_stamp::XrayFileStamp;
 pub use xray_outside_entries::XrayOutsideEntries;
