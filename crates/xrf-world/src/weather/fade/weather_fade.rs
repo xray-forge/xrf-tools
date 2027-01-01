@@ -55,7 +55,7 @@ impl WeatherFade {
         speed: lerp(from.wind.speed, to.wind.speed),
       },
       engine: to.engine,
-      thunderbolt: to.thunderbolt.clone(),
+      lightning_strike: to.lightning_strike.clone(),
       // Both lightings have the same time of day: a fade changes the weather, and jumps of the clock are cuts.
       time_of_day: to.time_of_day,
     }

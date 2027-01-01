@@ -1,6 +1,6 @@
 use xrf_material::MaterialBlend;
 
-/// Blend equation of a particle sprite, one pipeline each; also used by thunderbolts.
+/// Blend equation of a particle sprite, one pipeline each; also used by lightning.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ParticleBlend {
   /// Replaces the scene.

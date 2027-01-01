@@ -16,8 +16,8 @@ These loads run at the level's priority, and a released level drops its queued o
 ## What a scene is made of
 
 The renderer reads no file of a game. The application fills these types, in code or with an importer, and
-[xrf-world](../xrf-world/README.md) hands them over in the updates of a `RenderSceneFrame`. Two differ: the renderer
-asks `RenderLevelSource::get_materials` for the materials of a level's sectors, and a skeleton stays with the world,
+[xrf-world](../xrf-world/README.md) hands them over in the updates of a `RenderSceneFrame`. Only the materials of a
+level's sectors differ: the renderer asks `RenderLevelSource::get_materials` for them. A skeleton stays with the world,
 which sends the renderer its poses. The weather comes with each view, in `RenderViewFrame`.
 
 | Content                  | Type                        | Filled from X-Ray's data by                                                                              |
@@ -25,8 +25,7 @@ which sends the renderer its poses. The weather comes with each view, in `Render
 | How a surface is drawn   | `Material`                  | [xrf-material-xray-import](../xrf-material-xray-import/README.md)                                        |
 | A part of a level        | `StaticSector`              | [xrf-renderer-xray-import](../xrf-renderer-xray-import/README.md)                                        |
 | The grass of a level     | `RenderLevelGrass`          | `xrf-renderer-xray-import`                                                                               |
-| The bones of a model     | `RenderModelSkeleton`       | `xrf-renderer-xray-import`                                                                               |
-| A model                  | `StaticModel`               | `StaticModel::pack_at`, from a package of [xrf-visual](../xrf-visual/README.md) in any format            |
+| A model                  | `StaticModel`               | `WorldSpawnModel` of `xrf-world`, from a package of [xrf-visual](../xrf-visual/README.md)                |
 | The lights of a level    | `LightDescription`          | `LightsPacker` of `xrf-visual`                                                                           |
 | The particles of a level | `RenderParticleDefinitions` | `ParticleLibrary` of [xrf-particles](../xrf-particles/README.md), which the renderer simulates them with |
 
@@ -60,7 +59,4 @@ the items themselves in its own types.
 
 ## Checks
 
-```sh
-cargo test --locked -p xrf-renderer-contract
-cargo bench -p xrf-renderer-contract # cost of packing a spawned model
-```
+Run `cargo test --locked -p xrf-renderer-contract` from the repository root.

@@ -3,11 +3,12 @@
 use std::time::Duration;
 
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{AmbientGust, WindNoise};
+use xrf_renderer_contract::AmbientGust;
 
 use crate::host::world_ambient_effect::WorldAmbientEffect;
 use crate::host::world_wind_blast::WorldWindBlast;
 use crate::level::ambient::ambient_wind::AmbientWind;
+use crate::level::ambient::wind_noise::WindNoise;
 
 fn blasting(gust_factor: f32) -> WorldAmbientEffect {
   WorldAmbientEffect {

@@ -10,13 +10,13 @@ use xrf_material::{Material, StandardMaterial};
 use xrf_material_xray_import::{XrayMaterialBump, XrayMaterialDescriptor};
 use xrf_mesh::Mesh;
 use xrf_mesh_xray_import::XrayMaterialName;
-use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderLevelSpawn, RenderSpawnCategory, RenderSpawnModel,
-  RenderSpawnModels, RenderSpawnObject, StaticObjectHemisphere,
-};
+use xrf_renderer_contract::{RenderAssetSource, RenderLevelGrass, RenderLevelSource, StaticObjectHemisphere};
 use xrf_vfs::{XrayAsset, XrayRoots};
 use xrf_visual::{LightDescription, VisualPacker, VisualShape};
-use xrf_world::{WorldLevelParticles, WorldLevelSource, WorldLevelWeather, WorldSector};
+use xrf_world::{
+  WorldLevelParticles, WorldLevelSource, WorldLevelSpawn, WorldLevelWeather, WorldSector, WorldSpawnCategory,
+  WorldSpawnModel, WorldSpawnModels, WorldSpawnObject,
+};
 
 use crate::describe::TextureDescription;
 use crate::surface::{TextureSurfaceAlpha, TextureSurfaceShape, TexturesShowRequest};
@@ -254,12 +254,12 @@ impl WorldLevelSource for TextureRenderSource {
     Err(XrfError::not_found(format!("A texture plays no weather '{name}'")))
   }
 
-  fn read_spawn(&self) -> XrfResult<RenderLevelSpawn> {
-    Ok(RenderLevelSpawn {
+  fn read_spawn(&self) -> XrfResult<WorldLevelSpawn> {
+    Ok(WorldLevelSpawn {
       visuals: vec![self.reference.clone()],
-      objects: vec![RenderSpawnObject {
+      objects: vec![WorldSpawnObject {
         index: Self::BODY_OBJECT,
-        group: RenderSpawnCategory::Props.into(),
+        group: WorldSpawnCategory::Props.into(),
         visual: 0,
         transform: self.get_transform(),
       }],
@@ -268,13 +268,13 @@ impl WorldLevelSource for TextureRenderSource {
   }
 
   /// Returns the body under each name, without a skeleton.
-  fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
+  fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<WorldSpawnModels> {
     let (meshes, materials): (Vec<Mesh>, Vec<Material>) = self.build_meshes().into_iter().unzip();
 
-    Ok(RenderSpawnModels {
+    Ok(WorldSpawnModels {
       models: names
         .iter()
-        .map(|name| RenderSpawnModel {
+        .map(|name| WorldSpawnModel {
           name: name.clone(),
           package: VisualPacker::pack_meshes(meshes.clone()),
           materials: materials.clone(),

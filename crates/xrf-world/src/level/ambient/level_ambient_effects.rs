@@ -3,7 +3,7 @@ use std::time::Duration;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::ParticleLibrary;
-use xrf_renderer_contract::{AmbientGust, PlacedEffect, RenderEmitter, RenderSceneUpdate, WeatherRandom};
+use xrf_renderer_contract::{AmbientGust, PlacedEffect, RenderEmitter, RenderSceneUpdate};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
 use crate::contract::weather::world_ambient_effect_report::WorldAmbientEffectReport;
@@ -14,6 +14,7 @@ use crate::level::ambient::ambient_frame::AmbientFrame;
 use crate::level::ambient::ambient_systems::AmbientSystems;
 use crate::level::ambient::ambient_wind::AmbientWind;
 use crate::level::ambient::started_effect::StartedEffect;
+use crate::random_generator::RandomGenerator;
 
 /// Seed of the schedule's random draws, the same on every level open so a driven capture repeats the same effects.
 const SEED: u64 = 0x5EED_AB1E;
@@ -28,7 +29,7 @@ const FIRST_EFFECT_SEED: i32 = 1 << 24;
 /// last start has passed, and placed at the camera plus its offset. It stops when its life time is up or the camera
 /// goes indoors, and leaves the scene once its particles have died.
 pub(crate) struct LevelAmbientEffects {
-  random: WeatherRandom,
+  random: RandomGenerator,
   /// Times on the engine's clock, `ambient_effect_next_time` and `ambient_effect_stop_time`.
   next_time: Duration,
   stop_time: Duration,
@@ -53,7 +54,7 @@ struct PlayingEffect {
 impl Default for LevelAmbientEffects {
   fn default() -> Self {
     Self {
-      random: WeatherRandom::new(SEED),
+      random: RandomGenerator::new(SEED),
       next_time: Duration::ZERO,
       stop_time: Duration::ZERO,
       playing: None,

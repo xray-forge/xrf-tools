@@ -5,21 +5,21 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_material::Material;
 use xrf_material_xray_import::XrayTextureScope;
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderLevelSpawn, RenderModelSkeleton, RenderSpawnCategory,
-  RenderSpawnModel, RenderSpawnModels, RenderSpawnObject, RenderTextureQuality, StaticObjectHemisphere,
+  RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderTextureQuality, StaticObjectHemisphere,
 };
 use xrf_renderer_host::TextureResolver;
-use xrf_renderer_xray_import::RenderSkeletonImport;
 use xrf_vfs::XrayVfsHost;
 use xrf_visual::{AnimatedSkeleton, LightDescription, VisualPackage, VisualPoser};
-use xrf_world::{WorldLevelParticles, WorldLevelSource, WorldLevelWeather, WorldSector};
+use xrf_world::{
+  WorldLevelParticles, WorldLevelSource, WorldLevelSpawn, WorldLevelWeather, WorldModelSkeleton, WorldSector,
+  WorldSpawnCategory, WorldSpawnModel, WorldSpawnModels, WorldSpawnObject,
+};
 
 use crate::scene::SceneModel;
 
 /// Scene of one model at the origin, without a level.
 ///
-/// Textures come from the roots the model was read from, and the skin is kept so the renderer can pose it by its
-/// motions.
+/// Textures come from the roots the model was read from, and the skin is kept so the world can pose it by its motions.
 pub struct ModelScene {
   model: Arc<SceneModel>,
   vfs: Arc<XrayVfsHost>,
@@ -120,12 +120,12 @@ impl WorldLevelSource for ModelScene {
     Err(XrfError::not_found(format!("A model plays no weather '{name}'")))
   }
 
-  fn read_spawn(&self) -> XrfResult<RenderLevelSpawn> {
-    Ok(RenderLevelSpawn {
+  fn read_spawn(&self) -> XrfResult<WorldLevelSpawn> {
+    Ok(WorldLevelSpawn {
       visuals: vec![self.model.label.clone()],
-      objects: vec![RenderSpawnObject {
+      objects: vec![WorldSpawnObject {
         index: Self::MODEL_OBJECT,
-        group: RenderSpawnCategory::Props.into(),
+        group: WorldSpawnCategory::Props.into(),
         visual: 0,
         transform: Self::IDENTITY,
       }],
@@ -134,16 +134,16 @@ impl WorldLevelSource for ModelScene {
   }
 
   /// Returns the model under every name asked for.
-  fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
+  fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<WorldSpawnModels> {
     let package: &VisualPackage = &self.model.package;
-    let skeleton: Option<RenderModelSkeleton> = RenderSkeletonImport::import(&package.description);
+    let skeleton: Option<WorldModelSkeleton> = WorldModelSkeleton::of(&package.description);
 
-    Ok(RenderSpawnModels {
+    Ok(WorldSpawnModels {
       models: names
         .iter()
-        .map(|name| RenderSpawnModel {
+        .map(|name| WorldSpawnModel {
           name: name.clone(),
-          // The skin is kept when the renderer can pose it, or else frozen as stored.
+          // The skin is kept when the world can pose it, or else frozen as stored.
           package: if skeleton.is_some() {
             package.clone()
           } else {

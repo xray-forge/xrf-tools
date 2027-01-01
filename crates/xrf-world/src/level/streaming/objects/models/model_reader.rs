@@ -2,7 +2,7 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use xrf_collections::VecDeque;
-use xrf_renderer_contract::{RenderLoadFailure, StaticModel};
+use xrf_renderer_contract::RenderLoadFailure;
 use xrf_streaming::{LoadHandle, LoadNode, LoadPriority, LoadWorkers, LoaderReceiver};
 
 use crate::host::object::world_object_model::WorldObjectModel;
@@ -171,7 +171,7 @@ impl ModelReader {
                   let visual: &AskedVisual = batch.iter().find(|visual| *visual.name.visual == *model.name)?;
 
                   Some(ModelLoad {
-                    model: StaticModel::pack_at(&model.package, &model.materials, visual.color, detail),
+                    model: model.pack(visual.color, detail),
                     name: visual.name.clone(),
                     skeleton: model.skeleton,
                   })

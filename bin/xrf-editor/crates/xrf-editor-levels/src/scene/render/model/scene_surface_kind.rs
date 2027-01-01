@@ -1,4 +1,4 @@
-use xrf_renderer_contract::RenderSpawnCategory;
+use xrf_world::WorldSpawnCategory;
 
 use crate::scene::render::scene_render_id::{SCENE_RENDER_COLLISION_BIT, SCENE_RENDER_EDITOR_BIT};
 
@@ -53,11 +53,11 @@ impl SceneSurfaceKind {
   ///
   /// The main model is in the props group, which the page never hides. The other kinds use the weapons and lamps
   /// groups, which nothing else in a scene uses.
-  pub(crate) const fn get_category(self) -> RenderSpawnCategory {
+  pub(crate) const fn get_category(self) -> WorldSpawnCategory {
     match self {
-      Self::Drawn => RenderSpawnCategory::Props,
-      Self::Collision => RenderSpawnCategory::Weapons,
-      Self::EditorOnly => RenderSpawnCategory::Lamps,
+      Self::Drawn => WorldSpawnCategory::Props,
+      Self::Collision => WorldSpawnCategory::Weapons,
+      Self::EditorOnly => WorldSpawnCategory::Lamps,
     }
   }
 

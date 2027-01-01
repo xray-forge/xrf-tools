@@ -15,12 +15,14 @@ use xrf_job::testing::create_test_pool;
 use xrf_material::Material;
 use xrf_renderer::{RenderCommand, RenderQueue};
 use xrf_renderer_contract::{
-  LibraryLocator, RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderLevelSpawn, RenderRetainId,
-  RenderSpawnModels, RenderViewportId, RenderWindowHost, SurfaceTargetUnsafe,
+  LibraryLocator, RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderRetainId, RenderViewportId,
+  RenderWindowHost, SurfaceTargetUnsafe,
 };
 use xrf_streaming::LoadWorkers;
 use xrf_visual::LightDescription;
-use xrf_world::{WorldLevelParticles, WorldLevelSource, WorldLevelWeather, WorldSector};
+use xrf_world::{
+  WorldLevelParticles, WorldLevelSource, WorldLevelSpawn, WorldLevelWeather, WorldSector, WorldSpawnModels,
+};
 
 use crate::renderer::Renderer;
 use crate::viewport::{RenderViewports, ViewportShows};
@@ -94,11 +96,11 @@ impl WorldLevelSource for EmptyLevel {
     Err(XrfError::not_found("cycle"))
   }
 
-  fn read_spawn(&self) -> XrfResult<RenderLevelSpawn> {
+  fn read_spawn(&self) -> XrfResult<WorldLevelSpawn> {
     Err(XrfError::not_found("spawn"))
   }
 
-  fn read_spawn_models(&self, _: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
+  fn read_spawn_models(&self, _: &[String], _: Option<&str>) -> XrfResult<WorldSpawnModels> {
     Err(XrfError::not_found("models"))
   }
 

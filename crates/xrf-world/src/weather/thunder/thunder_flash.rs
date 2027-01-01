@@ -1,5 +1,7 @@
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{RenderFog, RenderLighting, RenderThunderSettings, RenderThunderboltStrike};
+use xrf_renderer_contract::{RenderFog, RenderLighting, RenderLightningStrike};
+
+use crate::host::weather::world_thunderbolt_settings::WorldThunderboltSettings;
 
 /// Effect of a strike on a frame: the colour added to sky, sun and fog, the direction of its light, and the bolt drawn.
 #[derive(Clone, Debug, PartialEq)]
@@ -8,7 +10,7 @@ pub(crate) struct ThunderFlash {
   pub color: Vec3,
   /// Direction from the bolt to the view in renderer space, used for the sun during the strike.
   pub direction: Vec3,
-  pub strike: RenderThunderboltStrike,
+  pub strike: RenderLightningStrike,
 }
 
 impl ThunderFlash {
@@ -16,7 +18,7 @@ impl ThunderFlash {
   ///
   /// Its colour is added to the sky (clamped), the sun and the fog, the sun is turned to come from the bolt, and the
   /// bolt is drawn.
-  pub(crate) fn light(&self, lighting: &RenderLighting, settings: &RenderThunderSettings) -> RenderLighting {
+  pub(crate) fn light(&self, lighting: &RenderLighting, settings: &WorldThunderboltSettings) -> RenderLighting {
     let added = |base: Vec3, by: f32| base + self.color * by;
     let mut thundered: RenderLighting = lighting.clone();
 
@@ -27,7 +29,7 @@ impl ThunderFlash {
     thundered.sky.color = added(lighting.sky.color, settings.sky_color).clamp(Vec3::ZERO, Vec3::ONE);
     thundered.sun_color = added(lighting.sun_color, settings.sun_color);
     thundered.sun_direction = self.direction;
-    thundered.thunderbolt = Some(self.strike.clone());
+    thundered.lightning_strike = Some(self.strike.clone());
 
     thundered
   }

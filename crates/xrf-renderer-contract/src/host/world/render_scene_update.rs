@@ -4,14 +4,14 @@ use xrf_visual::LightDescription;
 
 use crate::host::level::part::render_level_part::RenderLevelPart;
 use crate::host::level::particles::placed_effect::PlacedEffect;
-use crate::host::level::spawn::model::static_model_place::StaticModelPlace;
-use crate::host::level::spawn::model::static_object_lighting::StaticObjectLighting;
-use crate::host::level::spawn::model::static_object_transform::StaticObjectTransform;
 use crate::host::world::handle::render_emitter::RenderEmitter;
 use crate::host::world::handle::render_model::RenderModel;
 use crate::host::world::handle::render_object::RenderObject;
 use crate::host::world::handle::render_placed_light::RenderPlacedLight;
 use crate::host::world::handle::render_sector::RenderSector;
+use crate::model::object::static_model_place::StaticModelPlace;
+use crate::model::object::static_object_lighting::StaticObjectLighting;
+use crate::model::object::static_object_transform::StaticObjectTransform;
 use crate::model::sector::static_sector::StaticSector;
 use crate::model::sector::static_sector_size::StaticSectorSize;
 use crate::model::static_model::StaticModel;

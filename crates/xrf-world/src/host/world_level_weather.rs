@@ -7,6 +7,7 @@ use xrf_renderer_contract::RenderLevelWeather;
 
 use crate::host::sound::world_sound::WorldSound;
 use crate::host::sound::world_sound_channel::WorldSoundChannel;
+use crate::host::weather::world_thunderbolts::WorldThunderbolts;
 use crate::host::world_ambient::WorldAmbient;
 use crate::host::world_ambient_effect::WorldAmbientEffect;
 
@@ -29,6 +30,8 @@ pub struct WorldLevelWeather {
   pub ambient_effects: HashMap<String, WorldAmbientEffect>,
   /// Sound channels an ambient can play, by section name.
   pub sound_channels: HashMap<String, WorldSoundChannel>,
+  /// Thunderbolts that the weather's collections name.
+  pub thunderbolts: WorldThunderbolts,
   /// Rain loop, `ambient\rain`.
   pub rain_sound: Option<WorldSound>,
   /// Thunderbolt sounds by section name; a bolt without one is silent.

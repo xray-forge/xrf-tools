@@ -1,11 +1,11 @@
 use xrf_math::glam::Mat4;
-use xrf_renderer_contract::RenderSpawnGroup;
 use xrf_visual::BoneVisibility;
 
 use crate::host::object::world_host_attachment::WorldHostAttachment;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_mobility::WorldObjectMobility;
 use crate::host::object::world_object_model::WorldObjectModel;
+use crate::host::spawn::world_spawn_group::WorldSpawnGroup;
 
 /// Object a host's provider places in a scene.
 #[derive(Clone, Debug, PartialEq)]
@@ -27,7 +27,7 @@ pub struct WorldHostObject {
   pub bone_visibility: Vec<BoneVisibility>,
   /// Spawn group that decides visibility: category, new game release and detector reveal. `None` for objects outside
   /// any group, such as creatures, which are always shown.
-  pub group: Option<RenderSpawnGroup>,
+  pub group: Option<WorldSpawnGroup>,
   /// Mobility: movable and first-person objects take transform updates instead of being re-placed. An attached object
   /// follows its bone, so a static one is drawn as movable.
   pub mobility: WorldObjectMobility,

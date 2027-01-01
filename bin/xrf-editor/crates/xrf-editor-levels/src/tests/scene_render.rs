@@ -14,13 +14,10 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_image::RgbaImage;
 use xrf_material::{Material, MaterialBlend, StandardMaterial};
 use xrf_math::{Aabb, Vector3d};
-use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelSource, RenderLevelSpawn, RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels,
-  RenderViewportId,
-};
+use xrf_renderer_contract::{RenderAssetSource, RenderLevelSource, RenderViewportId};
 use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots, XraySearch, XrayTransaction};
 use xrf_visual::{VisualBounds, VisualSubmesh};
-use xrf_world::WorldLevelSource;
+use xrf_world::{WorldLevelSource, WorldLevelSpawn, WorldSpawnCategory, WorldSpawnModel, WorldSpawnModels};
 
 use crate::commands::scene::show_scene::levels_show_scene;
 use crate::scene::{
@@ -125,7 +122,7 @@ fn editor_model(reference: &str) -> String {
 #[test]
 fn lists_each_scene_object_found_by_its_place_its_reference_and_where_it_stands() {
   let (_, _, drawn) = show(&write_tables("scene_render/spawn", Vec::new()));
-  let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
+  let spawn: WorldLevelSpawn = drawn.read_spawn().expect("the spawn reads");
 
   assert_eq!(
     spawn.visuals,
@@ -139,12 +136,12 @@ fn lists_each_scene_object_found_by_its_place_its_reference_and_where_it_stands(
       .map(|object| (object.index, object.visual, object.group))
       .collect::<Vec<_>>(),
     [
-      (0x0200_0000, 0, RenderSpawnCategory::Props.into()),
-      (0x8200_0000, 1, RenderSpawnCategory::Weapons.into()),
-      (0x4200_0000, 2, RenderSpawnCategory::Lamps.into()),
-      (0x0200_0002, 0, RenderSpawnCategory::Props.into()),
-      (0x8200_0002, 1, RenderSpawnCategory::Weapons.into()),
-      (0x4200_0002, 2, RenderSpawnCategory::Lamps.into())
+      (0x0200_0000, 0, WorldSpawnCategory::Props.into()),
+      (0x8200_0000, 1, WorldSpawnCategory::Weapons.into()),
+      (0x4200_0000, 2, WorldSpawnCategory::Lamps.into()),
+      (0x0200_0002, 0, WorldSpawnCategory::Props.into()),
+      (0x8200_0002, 1, WorldSpawnCategory::Weapons.into()),
+      (0x4200_0002, 2, WorldSpawnCategory::Lamps.into())
     ],
     "each named by its tool's place above its place among the scene's objects, the one not found left out, its \
      collision surfaces in a group of their own under its id with the top bit set, its editor-only ones with the next"
@@ -162,8 +159,8 @@ fn lists_each_scene_object_found_by_its_place_its_reference_and_where_it_stands(
 #[test]
 fn compiles_a_shared_library_object_once_for_every_object_standing_as_it() {
   let (_, _, drawn) = show(&write_tables("scene_render/models", Vec::new()));
-  let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
-  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
+  let spawn: WorldLevelSpawn = drawn.read_spawn().expect("the spawn reads");
+  let models: WorldSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
 
   assert!(models.failures.is_empty(), "{:?}", models.failures);
   assert_eq!(
@@ -204,10 +201,10 @@ fn draws_an_occluder_as_the_editor_does_its_faces_one_translucent_fill_of_its_co
   }
 
   let (_, _, drawn) = show(&source);
-  let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
-  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
+  let spawn: WorldLevelSpawn = drawn.read_spawn().expect("the spawn reads");
+  let models: WorldSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
   let materials = |name: &str| -> &[Material] {
-    let model: &RenderSpawnModel = models
+    let model: &WorldSpawnModel = models
       .models
       .iter()
       .find(|model| model.name == name)
@@ -295,10 +292,10 @@ fn draws_the_faces_a_player_never_sees_as_a_model_of_each_kind_by_their_compiler
   write_compiler_library(&source);
 
   let (_, _, drawn) = show(&source);
-  let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
-  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
+  let spawn: WorldLevelSpawn = drawn.read_spawn().expect("the spawn reads");
+  let models: WorldSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
   let triangles = |name: &str| -> Option<u32> {
-    let model: &RenderSpawnModel = models.models.iter().find(|model| model.name == name)?;
+    let model: &WorldSpawnModel = models.models.iter().find(|model| model.name == name)?;
 
     Some(
       model
@@ -341,11 +338,11 @@ fn compiles_only_the_kinds_of_an_object_a_batch_asks_for() {
   write_compiler_library(&source);
 
   let (_, _, drawn) = show(&source);
-  let names = |models: &RenderSpawnModels| -> Vec<String> { models.models.iter().map(|it| it.name.clone()).collect() };
-  let first: RenderSpawnModels = drawn
+  let names = |models: &WorldSpawnModels| -> Vec<String> { models.models.iter().map(|it| it.name.clone()).collect() };
+  let first: WorldSpawnModels = drawn
     .read_spawn_models(&[String::from("trees\\tree")], None)
     .expect("the models read");
-  let second: RenderSpawnModels = drawn
+  let second: WorldSpawnModels = drawn
     .read_spawn_models(&[collision_model("trees\\tree"), editor_model("trees\\tree")], None)
     .expect("the models read");
 
@@ -373,8 +370,8 @@ fn reports_by_scene_object_what_is_missing_or_unreadable_and_leaves_out_by_refer
   write_scene_object_file(&source, "statics\\empty", &empty);
 
   let (assets, opened, drawn) = show(&source);
-  let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
-  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
+  let spawn: WorldLevelSpawn = drawn.read_spawn().expect("the spawn reads");
+  let models: WorldSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
   let described: Arc<SceneDrawDescription> =
     Arc::clone(&SceneDrawPart::get(&opened, &assets.search(&opened.objects_roots).unwrap()).description);
 

@@ -1,6 +1,5 @@
 use xrf_game_animation::CreatureKind;
-use xrf_renderer_contract::RenderSpawnGroup;
-use xrf_world::WorldObjectMobility;
+use xrf_world::{WorldObjectMobility, WorldSpawnGroup};
 
 /// Presentation of a drawn object apart from its visual.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -9,7 +8,7 @@ pub(crate) struct GameDrawnStand {
   /// crow.
   pub(crate) idle: Option<CreatureKind>,
   /// Spawn group, by which a view may hide it; `None` for creatures.
-  pub(crate) group: Option<RenderSpawnGroup>,
+  pub(crate) group: Option<WorldSpawnGroup>,
   /// `Movable` for a creature and for an item that shows what is fitted to it, `Static` for anything else.
   pub(crate) mobility: WorldObjectMobility,
 }

@@ -55,8 +55,8 @@ fn a_reload_stales_only_the_modules_composing_from_a_change() {
       "common/quad",
       "frame/calibration",
       "frame/flare",
+      "frame/lightning",
       "frame/particles",
-      "frame/thunder",
       "static/impostor"
     ]
   );

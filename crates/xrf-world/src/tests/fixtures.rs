@@ -9,9 +9,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_material::Material;
 use xrf_math::{Aabb, Affine3d, Sphere, Vector3d};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLevelSpawn,
-  RenderLoadFailure, RenderModelSkeleton, RenderSky, RenderSkyTextures, RenderSpawnModel, RenderSpawnModels,
-  StaticObjectHemisphere, StaticSectorSize, WeatherTextureKind,
+  RenderAssetSource, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLoadFailure,
+  RenderSky, RenderSkyTextures, StaticObjectHemisphere, StaticSectorSize, WeatherTextureKind,
 };
 use xrf_skeleton::{Bone, Skeleton};
 use xrf_streaming::{LoadNode, LoadWorkers};
@@ -26,6 +25,10 @@ use crate::host::particle::world_level_particles::WorldLevelParticles;
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::host::sound::world_sound::WorldSound;
+use crate::host::spawn::world_level_spawn::WorldLevelSpawn;
+use crate::host::spawn::world_model_skeleton::WorldModelSkeleton;
+use crate::host::spawn::world_spawn_model::WorldSpawnModel;
+use crate::host::spawn::world_spawn_models::WorldSpawnModels;
 use crate::host::world_event_sink::WorldEventSink;
 use crate::host::world_host_view::WorldHostView;
 use crate::host::world_level_read::WorldLevelRead;
@@ -85,7 +88,7 @@ pub(crate) struct TestLevelSource {
   /// Lighting of objects without an estimator, none by default.
   pub fallback: Option<StaticObjectHemisphere>,
   /// Spawn to return, none by default.
-  pub spawn: Option<RenderLevelSpawn>,
+  pub spawn: Option<WorldLevelSpawn>,
   /// Visuals read as empty models, empty by default; any other fails.
   pub visuals: Vec<String>,
   /// Skeletons of the visuals by name, empty by default; any other fails.
@@ -165,7 +168,7 @@ impl TestLevelSource {
     }
   }
 
-  fn create_bounds() -> VisualBounds {
+  pub(crate) fn create_bounds() -> VisualBounds {
     VisualBounds {
       bounding_box: Aabb {
         min: Vector3d::new(-1.0, -1.0, -1.0),
@@ -179,8 +182,8 @@ impl TestLevelSource {
   }
 
   /// Creates an empty visual `name` with one-metre spheres at the origin.
-  fn create_model(name: &str) -> RenderSpawnModel {
-    RenderSpawnModel {
+  pub(crate) fn create_model(name: &str) -> WorldSpawnModel {
+    WorldSpawnModel {
       name: name.to_owned(),
       package: VisualPackage {
         description: VisualDescription {
@@ -295,7 +298,7 @@ impl WorldLevelSource for TestLevelSource {
     Err(Self::none())
   }
 
-  fn read_spawn(&self) -> XrfResult<RenderLevelSpawn> {
+  fn read_spawn(&self) -> XrfResult<WorldLevelSpawn> {
     self.reads.spawn.fetch_add(1, Ordering::SeqCst);
 
     self.spawn.clone().ok_or_else(Self::none)
@@ -316,8 +319,8 @@ impl WorldLevelSource for TestLevelSource {
   }
 
   /// Returns each held visual as [`Self::read_spawn_models`] does, with one bone for those in `skeletons`.
-  fn read_skinned_models(&self, names: &[String]) -> XrfResult<RenderSpawnModels> {
-    let mut read: RenderSpawnModels = self.read_spawn_models(names, None)?;
+  fn read_skinned_models(&self, names: &[String]) -> XrfResult<WorldSpawnModels> {
+    let mut read: WorldSpawnModels = self.read_spawn_models(names, None)?;
 
     for model in read
       .models
@@ -326,7 +329,7 @@ impl WorldLevelSource for TestLevelSource {
     {
       model.package.description.submeshes = vec![Self::create_skinned_submesh()];
       model.package.meshes = vec![Some(Arc::default())];
-      model.skeleton = Some(RenderModelSkeleton {
+      model.skeleton = Some(WorldModelSkeleton {
         binds: vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
         pairs: vec![(0, 0)],
       });
@@ -336,7 +339,7 @@ impl WorldLevelSource for TestLevelSource {
   }
 
   /// Returns each held visual as an empty unlit model for any pose, and fails every other one, after `models_delay`.
-  fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
+  fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<WorldSpawnModels> {
     self.reads.models.fetch_add(1, Ordering::SeqCst);
     std::thread::sleep(self.models_delay);
 
@@ -346,7 +349,7 @@ impl WorldLevelSource for TestLevelSource {
 
     let (held, missing): (Vec<&String>, Vec<&String>) = names.iter().partition(|name| self.visuals.contains(name));
 
-    Ok(RenderSpawnModels {
+    Ok(WorldSpawnModels {
       models: held.into_iter().map(|name| Self::create_model(name)).collect(),
       failures: missing
         .into_iter()

@@ -39,10 +39,9 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_particles::{ParticleEngineProfile, ParticleLibrary};
 use xrf_renderer_contract::{
-  LevelPart, RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderLevelSpawn, RenderModelSkeleton,
-  RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSky, RenderSkyTextures,
-  RenderSpawnModel, RenderSpawnModels, RenderViewFrame, RenderViewInput, RenderViewOptions, RenderViewportId,
-  RenderWorld, WeatherTextureKind,
+  LevelPart, RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderSceneFeedback, RenderSceneFrame,
+  RenderSceneId, RenderSceneUpdate, RenderSky, RenderSkyTextures, RenderViewFrame, RenderViewInput, RenderViewOptions,
+  RenderViewportId, RenderWorld, WeatherTextureKind,
 };
 use xrf_skeleton_xray_import::{XrayClipImport, XraySkeletonImport};
 use xrf_streaming::LoadWorkers;
@@ -52,10 +51,11 @@ use xrf_visual::{
 };
 use xrf_world::{
   World, WorldEventSink, WorldHostAttachment, WorldHostCycle, WorldHostObject, WorldHostTransform, WorldLevelParticles,
-  WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldObjectFrame, WorldObjectKey,
-  WorldObjectMobility, WorldObjectModel, WorldObjectProvider, WorldObjectRead, WorldParticlePlacement,
-  WorldParticleSource, WorldSector, WorldSound, WorldSoundFrame, WorldSoundInfo, WorldSoundSink, WorldStaticSound,
-  WorldViewportEvent, WorldWeatherControl, WorldWeatherPlay, WorldWeatherTransition, WorldZone, WorldZoneSound,
+  WorldLevelSounds, WorldLevelSource, WorldLevelSpawn, WorldLevelWeather, WorldLevelZones, WorldModelSkeleton,
+  WorldObjectFrame, WorldObjectKey, WorldObjectMobility, WorldObjectModel, WorldObjectProvider, WorldObjectRead,
+  WorldParticlePlacement, WorldParticleSource, WorldSector, WorldSound, WorldSoundFrame, WorldSoundInfo,
+  WorldSoundSink, WorldSpawnModel, WorldSpawnModels, WorldStaticSound, WorldViewportEvent, WorldWeatherControl,
+  WorldWeatherPlay, WorldWeatherTransition, WorldZone, WorldZoneSound,
 };
 
 /// Posed creatures, and the motions they play.
@@ -107,7 +107,7 @@ fn skeleton() -> AnimatedSkeleton {
 }
 
 /// Creates a visual without vertices, skinned for the stalker's name; the world passes geometry on without reading it.
-fn model(name: &str) -> RenderSpawnModel {
+fn model(name: &str) -> WorldSpawnModel {
   let bounds: VisualBounds = VisualBounds {
     bounding_box: Aabb {
       min: Vector3d::new(-1.0, -1.0, -1.0),
@@ -118,7 +118,7 @@ fn model(name: &str) -> RenderSpawnModel {
       radius: 1.0,
     },
   };
-  let skeleton: Option<RenderModelSkeleton> = (name == STALKER).then(|| RenderModelSkeleton {
+  let skeleton: Option<WorldModelSkeleton> = (name == STALKER).then(|| WorldModelSkeleton {
     binds: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.1, 0.0].repeat(MOTIONS.bones),
     pairs: (1..MOTIONS.bones as u16).map(|bone| (bone, (bone - 1) / 2)).collect(),
   });
@@ -138,7 +138,7 @@ fn model(name: &str) -> RenderSpawnModel {
     .into(),
   };
 
-  RenderSpawnModel {
+  WorldSpawnModel {
     name: name.to_owned(),
     package: VisualPackage {
       description: VisualDescription {
@@ -213,12 +213,12 @@ impl WorldLevelSource for Level {
     Ok((0..KEYFRAMES).map(keyframe).collect())
   }
 
-  fn read_spawn(&self) -> XrfResult<RenderLevelSpawn> {
+  fn read_spawn(&self) -> XrfResult<WorldLevelSpawn> {
     Err(Self::none())
   }
 
-  fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
-    Ok(RenderSpawnModels {
+  fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<WorldSpawnModels> {
+    Ok(WorldSpawnModels {
       models: names.iter().map(|name| model(name)).collect(),
       failures: Vec::new(),
     })

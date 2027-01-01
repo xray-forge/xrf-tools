@@ -3,12 +3,11 @@
 Turns what X-Ray's files hold into what [xrf-renderer](../xrf-renderer/README.md) draws, in the types of
 [xrf-renderer-contract](../xrf-renderer-contract/README.md). The renderer then reads no X-Ray format itself.
 
-| Type                   | Gives                                                                              |
-| ---------------------- | ---------------------------------------------------------------------------------- |
-| `XraySectorImport`     | The geometry of one sector of a level, as a `StaticSector`                         |
-| `XraySectorSize`       | An upper bound of that geometry from the visuals' headers, as a `StaticSectorSize` |
-| `XrayGrassImport`      | The grass of a level, as a `RenderLevelGrass`                                      |
-| `RenderSkeletonImport` | The skeleton of a skinned visual, as a `RenderModelSkeleton`                       |
+| Type               | Gives                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `XraySectorImport` | The geometry of one sector of a level, as a `StaticSector`                         |
+| `XraySectorSize`   | An upper bound of that geometry from the visuals' headers, as a `StaticSectorSize` |
+| `XrayGrassImport`  | The grass of a level, as a `RenderLevelGrass`                                      |
 
 It needs no graphics device, so a loader thread can run it.
 

@@ -1,13 +1,13 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
-use xrf_renderer_contract::RenderModelSkeleton;
 use xrf_visual::VisualTransform;
 
+use crate::host::spawn::world_model_skeleton::WorldModelSkeleton;
 use crate::level::animation::skin_rows::SkinRows;
 
 /// Floats per bone transform: the three basis columns, then the translation, as a bake writes them.
 const FLOATS_PER_BONE: usize = VisualTransform::FLOATS;
 
-/// Skeleton of one skinned object as the renderer poses it: inverted binds, the matrices of the last frame, and the
+/// Skeleton of one skinned object as the world poses it: inverted binds, the matrices of the last frame, and the
 /// current bone places for the overlay and attached objects.
 pub(crate) struct PosedSkeleton {
   binds: Vec<f32>,
@@ -22,7 +22,7 @@ pub(crate) struct PosedSkeleton {
 }
 
 impl PosedSkeleton {
-  pub(crate) fn new(skeleton: &RenderModelSkeleton) -> Self {
+  pub(crate) fn new(skeleton: &WorldModelSkeleton) -> Self {
     let models: Vec<Mat4> = skeleton.binds.as_chunks().0.iter().map(Self::read_matrix).collect();
 
     Self {

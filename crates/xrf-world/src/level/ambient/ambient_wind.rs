@@ -1,9 +1,10 @@
 use std::time::Duration;
 
 use xrf_math::glam::Vec4;
-use xrf_renderer_contract::{AmbientGust, WindNoise};
+use xrf_renderer_contract::AmbientGust;
 
 use crate::host::world_ambient_effect::WorldAmbientEffect;
+use crate::level::ambient::wind_noise::WindNoise;
 
 /// Noise frequency at a gust factor of one, `MAX_NOISE_FREQ`.
 const MAX_NOISE_FREQUENCY: f32 = 0.03;

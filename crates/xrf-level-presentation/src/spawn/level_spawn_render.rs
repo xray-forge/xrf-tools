@@ -1,8 +1,8 @@
 use xrf_collections::HashMap;
 use xrf_level_source::LevelSpawn;
 use xrf_ltx::Ltx;
-use xrf_renderer_contract::{RenderLevelSpawn, RenderSpawnObject};
 use xrf_visual::VisualTransform;
+use xrf_world::{WorldLevelSpawn, WorldSpawnObject};
 
 use crate::spawn::LevelSpawnCategory;
 
@@ -12,10 +12,10 @@ pub(crate) struct LevelSpawnRender;
 impl LevelSpawnRender {
   /// Returns the drawn objects of `spawn` in spawn order, with each visual listed once and detector-hidden artefacts
   /// marked from `sections`.
-  pub(crate) fn get(spawn: &LevelSpawn, sections: Option<&Ltx>) -> RenderLevelSpawn {
+  pub(crate) fn get(spawn: &LevelSpawn, sections: Option<&Ltx>) -> WorldLevelSpawn {
     let mut visuals: Vec<String> = Vec::new();
     let mut indices: HashMap<&str, u32> = HashMap::new();
-    let mut objects: Vec<RenderSpawnObject> = Vec::new();
+    let mut objects: Vec<WorldSpawnObject> = Vec::new();
 
     for (index, object) in spawn.objects.iter().enumerate() {
       let Some((category, name)) = LevelSpawnCategory::get_drawn_visual(object) else {
@@ -27,7 +27,7 @@ impl LevelSpawnRender {
         (visuals.len() - 1) as u32
       });
 
-      objects.push(RenderSpawnObject {
+      objects.push(WorldSpawnObject {
         index: index as u32,
         group: category.get_group(
           &object.inherited.get_class(),
@@ -39,7 +39,7 @@ impl LevelSpawnRender {
       });
     }
 
-    RenderLevelSpawn {
+    WorldLevelSpawn {
       objects,
       visuals,
       detail: 0.0,

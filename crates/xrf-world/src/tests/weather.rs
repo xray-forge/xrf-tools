@@ -3,16 +3,15 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_environment::{WeatherDescriptor, WeatherMix, WeatherMixPoint, WeatherMixer, WeatherSunSource};
-use xrf_material::MaterialBlend;
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{
-  RenderLighting, RenderThunder, RenderThunderSettings, RenderThunderbolt, RenderThunderboltGradient,
-  WeatherTextureKind,
-};
+use xrf_renderer_contract::{RenderLighting, WeatherTextureKind};
 use xrf_visual::{LightAnimatorDescription, LightAnimatorKey};
 
 use crate::contract::weather::world_weather_control::WorldWeatherControl;
 use crate::contract::weather::world_weather_transition::WorldWeatherTransition;
+use crate::host::weather::world_thunderbolt::WorldThunderbolt;
+use crate::host::weather::world_thunderbolt_settings::WorldThunderboltSettings;
+use crate::host::weather::world_thunderbolts::WorldThunderbolts;
 use crate::host::world_host_clock::WorldHostClock;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::weather::fade::weather_fade::WeatherFade;
@@ -349,19 +348,9 @@ fn walks_the_skies_from_one_pair_to_the_other_in_thirds() {
   assert_eq!(at(1.0), (["c".into(), "d".into()], 0.2));
 }
 
-fn thunder() -> RenderThunder {
-  let gradient: RenderThunderboltGradient = RenderThunderboltGradient {
-    opacity: 1.0,
-    radius: [0.1, 0.2],
-    texture: "fx\\fx_glow".to_owned(),
-    blend: MaterialBlend::Additive {
-      cutoff: 0.0,
-      is_weighted: false,
-    },
-  };
-
-  RenderThunder {
-    settings: Some(RenderThunderSettings {
+fn thunderbolts() -> WorldThunderbolts {
+  WorldThunderbolts {
+    settings: Some(WorldThunderboltSettings {
       altitude: [0.3, 0.6],
       delta_longitude: 0.5,
       min_distance: 0.5,
@@ -374,14 +363,14 @@ fn thunder() -> RenderThunder {
     collections: HashMap::from([("storm".to_owned(), vec!["bolt".to_owned()])]),
     bolts: HashMap::from([(
       "bolt".to_owned(),
-      RenderThunderbolt {
-        model: None,
+      WorldThunderbolt {
+        drawn: 3,
         color: Some(0),
-        top: gradient.clone(),
-        center: gradient,
+        opacity: 1.0,
+        top_radius: [0.1, 0.2],
+        center_radius: [0.1, 0.2],
       },
     )]),
-    models: Vec::new(),
     animators: vec![LightAnimatorDescription {
       fps: 10.0,
       frame_count: 10,
@@ -417,7 +406,7 @@ fn storm_mix() -> WeatherMix {
 
 #[test]
 fn strikes_a_bolt_of_the_collection_each_period_and_lights_by_its_colour() {
-  let (thunder, mix) = (thunder(), storm_mix());
+  let (thunderbolts, mix) = (thunderbolts(), storm_mix());
   let mut strikes: WeatherThunder = WeatherThunder::new(7);
   let mut struck: Vec<f32> = Vec::new();
 
@@ -425,8 +414,8 @@ fn strikes_a_bolt_of_the_collection_each_period_and_lights_by_its_colour() {
   for step in 0..200 {
     let now: Duration = Duration::from_millis(step * 50);
 
-    if let Some(flash) = strikes.advance(&thunder, &mix, ThunderPlay::Striking, now, Vec3::ZERO) {
-      assert_eq!(flash.strike.bolt, "bolt");
+    if let Some(flash) = strikes.advance(&thunderbolts, &mix, ThunderPlay::Striking, now, Vec3::ZERO) {
+      assert_eq!(flash.strike.bolt, 3);
       assert!(flash.color.distance(Vec3::new(1.0, 128.0 / 255.0, 0.0)) < 1e-5);
       // The strike starts beyond the view and above the ground.
       assert!(flash.strike.position.y > 0.0);
@@ -443,7 +432,7 @@ fn strikes_a_bolt_of_the_collection_each_period_and_lights_by_its_colour() {
   assert!((0..200).all(|step| {
     quiet
       .advance(
-        &thunder,
+        &thunderbolts,
         &mix,
         ThunderPlay::Held,
         Duration::from_millis(step * 50),

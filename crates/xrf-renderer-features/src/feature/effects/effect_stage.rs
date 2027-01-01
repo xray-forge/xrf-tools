@@ -9,7 +9,7 @@ use xrf_renderer_scene::{LevelPrepare, ViewTargetHandles, WeatherTextureCache};
 
 use crate::feature::effects::flares::flares_feature::FlaresFeature;
 use crate::feature::effects::flares::sun_sprite::SunSprite;
-use crate::feature::effects::thunder::thunder_feature::ThunderFeature;
+use crate::feature::effects::lightning::lightning_feature::LightningFeature;
 use crate::feature::image::meter::meter_feature::MeterFeature;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_prepare::ViewPrepare;
@@ -18,13 +18,13 @@ use crate::feature::weather::fog::fog_feature::FogFeature;
 use crate::feature::weather::volumetric::shaft_inputs::ShaftInputs;
 use crate::feature::weather::volumetric::volumetric_feature::VolumetricFeature;
 
-/// Units laid over a view's lit frame before the resolve: the volumetric light, the thunder's strike, the lens flares,
+/// Units laid over a view's lit frame before the resolve: the volumetric light, the lightning, the lens flares,
 /// the scattering fog, and the spot meter that reads the result.
 ///
 /// The translucent surfaces, the particles, the rain and the engine's bloom are recorded between them.
 pub struct EffectStage {
   volumetric: VolumetricFeature,
-  thunder: ThunderFeature,
+  lightning: LightningFeature,
   flares: FlaresFeature,
   fog: FogFeature,
   meter: MeterFeature,
@@ -41,7 +41,7 @@ impl EffectStage {
   pub fn new() -> Self {
     Self {
       volumetric: VolumetricFeature::default(),
-      thunder: ThunderFeature::default(),
+      lightning: LightningFeature::default(),
       flares: FlaresFeature::new(),
       fog: FogFeature::default(),
       meter: MeterFeature::default(),
@@ -70,7 +70,7 @@ impl EffectStage {
     let (device, options, lighting) = (frame.device, frame.options, frame.lighting);
     let sun_sprite: Option<SunSprite> = self.flares.prepare(frame, now);
 
-    self.thunder.prepare(frame);
+    self.lightning.prepare(frame);
     self
       .fog
       .prepare(options, lighting, Some(frame.drawn), level.time.now, level.camera_hemi);
@@ -126,8 +126,8 @@ impl EffectStage {
     }
   }
 
-  /// Adds the thunder's strike over the scene, while a bolt strikes.
-  pub fn add_thunder<'a>(
+  /// Adds the lightning over the scene, while a bolt strikes.
+  pub fn add_lightning<'a>(
     &'a self,
     GraphDeclaration {
       graph,
@@ -137,7 +137,7 @@ impl EffectStage {
     record: ViewRecord<'a>,
   ) {
     self
-      .thunder
+      .lightning
       .add_passes(GraphDeclaration::new(graph, bindings, runtime), record);
   }
 
@@ -173,7 +173,7 @@ impl EffectStage {
 
 view_units!(EffectStage {
   volumetric,
-  thunder,
+  lightning,
   flares,
   fog,
   meter,

@@ -5,8 +5,7 @@ use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
 use xrf_renderer_contract::{
-  RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLevelSpawn, RenderSpawnModels,
-  StaticObjectHemisphere, StaticSectorSize,
+  RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, StaticObjectHemisphere, StaticSectorSize,
 };
 use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightDescription};
@@ -16,6 +15,8 @@ use crate::host::particle::world_level_particles::WorldLevelParticles;
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::host::sound::world_sound::WorldSound;
+use crate::host::spawn::world_level_spawn::WorldLevelSpawn;
+use crate::host::spawn::world_spawn_models::WorldSpawnModels;
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::host::world_sector::WorldSector;
@@ -110,7 +111,7 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// # Errors
   ///
   /// Returns an error when the level's spawn cannot be read.
-  fn read_spawn(&self) -> XrfResult<RenderLevelSpawn>;
+  fn read_spawn(&self) -> XrfResult<WorldLevelSpawn>;
 
   /// Reads the level objects drawn as helpers, reloaded together with the spawn; none by default.
   ///
@@ -130,7 +131,7 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// # Errors
   ///
   /// Returns an error when no visual can be read for a shared reason.
-  fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<RenderSpawnModels>;
+  fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<WorldSpawnModels>;
 
   /// Reads a batch of visuals that a provider animates ([`crate::WorldObjectModel::is_animated`]).
   ///
@@ -140,7 +141,7 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// # Errors
   ///
   /// Returns an error when no visual can be read for a shared reason.
-  fn read_skinned_models(&self, names: &[String]) -> XrfResult<RenderSpawnModels> {
+  fn read_skinned_models(&self, names: &[String]) -> XrfResult<WorldSpawnModels> {
     self.read_spawn_models(names, None)
   }
 

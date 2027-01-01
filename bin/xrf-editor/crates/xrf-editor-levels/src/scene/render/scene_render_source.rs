@@ -12,13 +12,15 @@ use xrf_level_source::SpawnVisual;
 use xrf_material::Material;
 use xrf_material_xray_import::{XraySurfaceResolver, XrayTextureScope};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLevelSpawn, RenderLoadFailure,
-  RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject, StaticObjectHemisphere,
+  RenderAssetSource, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLoadFailure, StaticObjectHemisphere,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_vfs::XraySearch;
 use xrf_visual::{LightDescription, VisualPoser};
-use xrf_world::{WorldLevelParticles, WorldLevelSource, WorldLevelWeather, WorldSector};
+use xrf_world::{
+  WorldLevelParticles, WorldLevelSource, WorldLevelSpawn, WorldLevelWeather, WorldSector, WorldSpawnCategory,
+  WorldSpawnModel, WorldSpawnModels, WorldSpawnObject,
+};
 
 use crate::render::ShownSource;
 use crate::report::SceneReport;
@@ -50,7 +52,7 @@ pub struct SceneRenderSource {
 impl SceneRenderSource {
   /// Renderer group of every spawn point's model, regardless of the entity's class. Nothing else in a scene uses the
   /// items group, so the page switches these models by it.
-  const SPAWN_CATEGORY: RenderSpawnCategory = RenderSpawnCategory::Items;
+  const SPAWN_CATEGORY: WorldSpawnCategory = WorldSpawnCategory::Items;
 
   /// Creates a source drawing `scene`.
   pub fn new(scene: Arc<SessionSnapshot<SelectedScene>>, assets: AssetMountState) -> Self {
@@ -109,12 +111,12 @@ impl SceneRenderSource {
   }
 
   /// Builds the model of a spawn point's `visual` in its rest pose and registers its textures with the resolver.
-  fn pose_visual(&self, name: &str, visual: &SpawnVisual) -> RenderSpawnModel {
+  fn pose_visual(&self, name: &str, visual: &SpawnVisual) -> WorldSpawnModel {
     self
       .textures
       .extend(visual.textures.iter().map(convert_texture_reference));
 
-    RenderSpawnModel {
+    WorldSpawnModel {
       name: name.to_owned(),
       package: VisualPoser::pose(&visual.package, visual.rest.as_deref()),
       materials: visual.list_materials(),
@@ -222,7 +224,7 @@ impl WorldLevelSource for SceneRenderSource {
   /// Visuals are in first-placed order: a scene object's by its library object reference, followed by its other kinds,
   /// and a spawn model's by its file. The kinds an object has are known only once it is read, so a kind it lacks loads
   /// no model.
-  fn read_spawn(&self) -> XrfResult<RenderLevelSpawn> {
+  fn read_spawn(&self) -> XrfResult<WorldLevelSpawn> {
     let drawn: Arc<SceneDrawnObjects> = self.get_drawn()?;
     let models: Arc<SceneSpawnModels> = self.get_spawn_models()?;
     let mut visuals: Vec<String> = Vec::new();
@@ -234,14 +236,14 @@ impl WorldLevelSource for SceneRenderSource {
         (visuals.len() - 1) as u32
       })
     };
-    let mut objects: Vec<RenderSpawnObject> =
+    let mut objects: Vec<WorldSpawnObject> =
       Vec::with_capacity(drawn.objects.len() * SceneSurfaceKind::ALL.len() + models.objects.len());
 
     for object in &drawn.objects {
       if let Some(id) = SceneRenderId::of(&object.id) {
         // The visuals of one object are adjacent, so one batch of the renderer's reads usually covers them all.
         for kind in SceneSurfaceKind::ALL {
-          objects.push(RenderSpawnObject {
+          objects.push(WorldSpawnObject {
             index: id.get_part(kind).0,
             group: kind.get_category().into(),
             visual: stand(kind.format_model_name(&object.reference)),
@@ -253,7 +255,7 @@ impl WorldLevelSource for SceneRenderSource {
 
     for model in &models.objects {
       if let Some(id) = SceneRenderId::of(&model.id) {
-        objects.push(RenderSpawnObject {
+        objects.push(WorldSpawnObject {
           index: id.0,
           group: Self::SPAWN_CATEGORY.into(),
           visual: stand(model.get_model_name()),
@@ -262,7 +264,7 @@ impl WorldLevelSource for SceneRenderSource {
       }
     }
 
-    Ok(RenderLevelSpawn {
+    Ok(WorldLevelSpawn {
       visuals,
       objects,
       detail: 0.0,
@@ -271,7 +273,7 @@ impl WorldLevelSource for SceneRenderSource {
 
   /// Reads each named model: library objects once per batch, compiled per surface kind, and spawn visuals in `pose`, or
   /// their rest pose without one. An object that fails is skipped and reported once.
-  fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<RenderSpawnModels> {
+  fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<WorldSpawnModels> {
     let drawn: Arc<SceneDrawnObjects> = self.get_drawn()?;
     let objects: XraySearch = self.search_objects()?;
     let game: XraySearch = self.search_game()?;
@@ -291,13 +293,13 @@ impl WorldLevelSource for SceneRenderSource {
     };
     // Models of each library object by its reference, compiled for the first of its visuals in this batch.
     let mut compiled: HashMap<String, TauriResult<SceneObjectModels>> = HashMap::new();
-    let mut models: Vec<RenderSpawnModel> = Vec::with_capacity(names.len());
+    let mut models: Vec<WorldSpawnModel> = Vec::with_capacity(names.len());
     let mut failures: Vec<RenderLoadFailure> = Vec::new();
 
     SceneSpawnVisualsPart::with_reader(&self.scene, &game, |reader| {
       for name in names {
         let kind: SceneSurfaceKind = SceneSurfaceKind::of_model(name);
-        let read: TauriResult<Option<RenderSpawnModel>> = match drawn.find(kind.get_reference(name)) {
+        let read: TauriResult<Option<WorldSpawnModel>> = match drawn.find(kind.get_reference(name)) {
           Some(object) => match compiled
             .entry(object.reference.clone())
             .or_insert_with(|| read_models(object))
@@ -339,7 +341,7 @@ impl WorldLevelSource for SceneRenderSource {
       }
     });
 
-    Ok(RenderSpawnModels { models, failures })
+    Ok(WorldSpawnModels { models, failures })
   }
 
   /// Returns the helpers of the objects without geometry; a spawn point drawn as a model keeps only its volume.

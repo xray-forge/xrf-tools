@@ -4,8 +4,7 @@ use xrf_game_animation::CreatureKind;
 use xrf_game_contract::CreatureType;
 use xrf_game_objects::ObjectId;
 use xrf_game_state::{GameArrivalObject, GamePose};
-use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
-use xrf_world::{WorldObjectLight, WorldObjectMobility, WorldObjectModel};
+use xrf_world::{WorldObjectLight, WorldObjectMobility, WorldObjectModel, WorldSpawnCategory, WorldSpawnGroup};
 
 use crate::visual::game_drawn_stand::GameDrawnStand;
 use crate::visual::game_idle_poses::GameIdlePoses;
@@ -24,8 +23,8 @@ pub struct GameObjectVisuals {
 
 impl GameObjectVisuals {
   /// Group of every static object. The game shows and hides no category of its own, so all share one.
-  const GROUP: RenderSpawnGroup = RenderSpawnGroup {
-    category: RenderSpawnCategory::Props,
+  const GROUP: WorldSpawnGroup = WorldSpawnGroup {
+    category: WorldSpawnCategory::Props,
     is_released: false,
     is_detector_hidden: false,
   };

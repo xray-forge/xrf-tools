@@ -1,8 +1,9 @@
 use xrf_renderer_contract::RenderWeatherModel;
 use xrf_renderer_core::BufferInit;
 
-/// Weather model on the GPU: rain's splash, which every landing drop draws a copy of, or a thunderbolt. Vertices are in
-/// renderer space, a position then a coordinate each.
+/// Weather model on the GPU: rain's splash, which every landing drop draws a copy of, or a bolt of lightning.
+///
+/// Vertices are in renderer space, a position then a coordinate each.
 pub(crate) struct WeatherModelBuffers {
   pub vertices: wgpu::Buffer,
   pub indices: wgpu::Buffer,

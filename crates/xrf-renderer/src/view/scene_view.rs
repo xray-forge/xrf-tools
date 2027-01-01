@@ -127,19 +127,12 @@ impl SceneView {
       }
     }
 
-    // All bolt textures are held while the weather has bolts, so they are ready for a strike.
-    if let Some(thunder) = weather.and_then(|weather| weather.thunder.as_ref())
+    // The textures of every bolt are held while the weather has any, so they are ready for a strike.
+    if let Some(lightning) = weather.and_then(|weather| weather.lightning.as_ref())
       && options.mode.is_lit
     {
-      let references = thunder.models.iter().map(|model| model.mesh.texture.as_str()).chain(
-        thunder
-          .bolts
-          .values()
-          .flat_map(|bolt| [bolt.top.texture.as_str(), bolt.center.texture.as_str()]),
-      );
-
-      for reference in references.filter(|reference| !reference.is_empty()) {
-        weather_textures.request(reference, WeatherTextureKind::Flat, &assets);
+      for texture in lightning.list_textures() {
+        weather_textures.request(texture, WeatherTextureKind::Flat, &assets);
       }
     }
 
@@ -275,7 +268,7 @@ impl SceneView {
     xrf_profiler::scope!("prepare resolve");
 
     let options: &RenderViewOptions = frame.options;
-    let is_striking: bool = frame.lighting.thunderbolt.is_some();
+    let is_striking: bool = frame.lighting.lightning_strike.is_some();
     let exposure: ExposureDecisions = self.features.exposure.prepare(frame.queue, options, is_striking, now);
 
     self.shared.exposure = exposure;

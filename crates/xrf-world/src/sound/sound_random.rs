@@ -1,16 +1,16 @@
 use std::time::Duration;
 
-use xrf_renderer_contract::WeatherRandom;
+use crate::random_generator::RandomGenerator;
 
 /// Random numbers of the sound schedules, as `CRandom`, seeded so a driven run repeats the same sounds.
 pub(crate) struct SoundRandom {
-  random: WeatherRandom,
+  random: RandomGenerator,
 }
 
 impl SoundRandom {
   pub(crate) fn new(seed: u64) -> Self {
     Self {
-      random: WeatherRandom::new(seed),
+      random: RandomGenerator::new(seed),
     }
   }
 

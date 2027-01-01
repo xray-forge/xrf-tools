@@ -9,5 +9,7 @@ mod level_loader;
 pub(crate) mod level_object_motions;
 mod level_objects;
 mod level_streaming;
+mod model_skeleton;
 mod object_lights;
+mod spawn_model;
 mod surface_tally;

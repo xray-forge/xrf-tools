@@ -4,8 +4,8 @@ use std::vec::Drain;
 
 use xrf_collections::HashSet;
 use xrf_renderer_contract::{
-  RenderLevelSpawn, RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject, RenderPlacedLight,
-  RenderSceneUpdate, StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
+  RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject, RenderPlacedLight, RenderSceneUpdate,
+  StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
@@ -18,6 +18,7 @@ use crate::host::object::world_object_light::WorldObjectLight;
 use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::object::world_object_read::WorldObjectRead;
+use crate::host::spawn::world_level_spawn::WorldLevelSpawn;
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::attachment_bone::AttachmentBone;
@@ -117,7 +118,7 @@ impl LevelObjects {
         workers.submit(LoadPriority::Critical, move || {
           xrf_profiler::scope!("read spawn");
 
-          let spawn: Option<RenderLevelSpawn> = reader
+          let spawn: Option<WorldLevelSpawn> = reader
             .read_spawn()
             .inspect_err(|error| log::warn!("The level's spawned objects cannot be drawn: {error}"))
             .ok();
@@ -487,7 +488,7 @@ impl LevelObjects {
   }
 
   /// Adds every spawn object to the wanted list, keyed by index, and reads its visuals in order.
-  fn want_spawn(&mut self, spawn: RenderLevelSpawn) {
+  fn want_spawn(&mut self, spawn: WorldLevelSpawn) {
     let names: Vec<WorldObjectModel> = Self::name_spawn_models(&spawn);
 
     self.models.set_detail(spawn.detail);
@@ -527,7 +528,7 @@ impl LevelObjects {
   }
 
   /// Returns the model of each spawn visual in order; a spawned object is posed by its visual's own `idle`.
-  fn name_spawn_models(spawn: &RenderLevelSpawn) -> Vec<WorldObjectModel> {
+  fn name_spawn_models(spawn: &WorldLevelSpawn) -> Vec<WorldObjectModel> {
     spawn
       .visuals
       .iter()

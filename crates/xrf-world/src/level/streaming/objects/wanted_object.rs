@@ -1,6 +1,6 @@
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{
-  RenderObject, RenderSpawnObject, StaticModelMobility, StaticModelPlace, StaticObjectHemisphere, StaticObjectTransform,
+  RenderObject, StaticModelMobility, StaticModelPlace, StaticObjectHemisphere, StaticObjectTransform,
 };
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::BoneVisibility;
@@ -11,6 +11,7 @@ use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_mobility::WorldObjectMobility;
 use crate::host::object::world_object_model::WorldObjectModel;
+use crate::host::spawn::world_spawn_object::WorldSpawnObject;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
 
 /// Object its origin wants in the scene: key, model, placement, lighting progress, and handle while placed.
@@ -38,7 +39,7 @@ pub(crate) struct WantedObject {
 
 impl WantedObject {
   /// Creates the wanted object of a spawned object, keyed by its index.
-  pub(crate) fn from_spawn(object: &RenderSpawnObject, model: WorldObjectModel) -> Self {
+  pub(crate) fn from_spawn(object: &WorldSpawnObject, model: WorldObjectModel) -> Self {
     Self::new(
       WorldObjectKey::new(u64::from(object.index)),
       model,

@@ -4,11 +4,12 @@ use std::time::Duration;
 use xrf_environment::{ThunderboltSettingsKey, WeatherMix};
 use xrf_math::glam::Vec3;
 use xrf_math::{EPS_L, EPS_S};
-use xrf_renderer_contract::{
-  EngineSpace, RenderThunder, RenderThunderSettings, RenderThunderbolt, RenderThunderboltGlow, RenderThunderboltStrike,
-  WeatherRandom, get_interpolated_color,
-};
+use xrf_renderer_contract::{EngineSpace, RenderLightningGlow, RenderLightningStrike, get_interpolated_color};
 
+use crate::host::weather::world_thunderbolt::WorldThunderbolt;
+use crate::host::weather::world_thunderbolt_settings::WorldThunderboltSettings;
+use crate::host::weather::world_thunderbolts::WorldThunderbolts;
+use crate::random_generator::RandomGenerator;
 use crate::weather::thunder::strike_thunder::StrikeThunder;
 use crate::weather::thunder::thunder_flash::ThunderFlash;
 use crate::weather::thunder::thunder_play::ThunderPlay;
@@ -21,8 +22,7 @@ const LONGEST_STEP: Duration = Duration::from_secs(1);
 
 /// Strike in progress, in engine space.
 struct Strike {
-  name: String,
-  bolt: RenderThunderbolt,
+  bolt: WorldThunderbolt,
   /// Total and elapsed duration, in real seconds.
   life: f32,
   time: f32,
@@ -44,7 +44,7 @@ struct Strike {
 /// far plane, down to the ground. It runs on real time like the engine's global time, so bolts strike on a paused clock
 /// too.
 pub(crate) struct WeatherThunder {
-  random: WeatherRandom,
+  random: RandomGenerator,
   /// Whether thunder was active last frame, `bEnabled`.
   is_enabled: bool,
   /// Time of the next strike, on the thunder's real clock.
@@ -58,7 +58,7 @@ pub(crate) struct WeatherThunder {
 impl WeatherThunder {
   pub(crate) fn new(seed: u64) -> Self {
     Self {
-      random: WeatherRandom::new(seed),
+      random: RandomGenerator::new(seed),
       is_enabled: false,
       next: Duration::ZERO,
       strike: None,
@@ -86,7 +86,7 @@ impl WeatherThunder {
   /// `now` is on the thunder's real clock and `view` in engine space. Returns `None` when no strike is in progress.
   pub(crate) fn advance(
     &mut self,
-    thunder: &RenderThunder,
+    thunderbolts: &WorldThunderbolts,
     mix: &WeatherMix,
     play: ThunderPlay,
     now: Duration,
@@ -95,11 +95,11 @@ impl WeatherThunder {
     let step: f32 = self
       .advanced_at
       .map_or(0.0, |at| now.saturating_sub(at).min(LONGEST_STEP).as_secs_f32());
-    let palette: Vec<(&String, &RenderThunderbolt)> = match play {
-      ThunderPlay::Striking => Self::list_palette(thunder, mix),
+    let palette: Vec<(&String, &WorldThunderbolt)> = match play {
+      ThunderPlay::Striking => Self::list_palette(thunderbolts, mix),
       ThunderPlay::Held => Vec::new(),
     };
-    let settings: Option<RenderThunderSettings> = thunder.settings;
+    let settings: Option<WorldThunderboltSettings> = thunderbolts.settings;
     let is_striking: bool = !palette.is_empty() && settings.is_some();
 
     self.advanced_at = Some(now);
@@ -119,7 +119,7 @@ impl WeatherThunder {
 
     strike.time += step;
 
-    let flash: ThunderFlash = Self::roll_flash(strike, thunder, &mut self.random);
+    let flash: ThunderFlash = Self::roll_flash(strike, thunderbolts, &mut self.random);
 
     if is_over {
       self.strike = None;
@@ -131,13 +131,13 @@ impl WeatherThunder {
   /// Starts a strike: sets its place and duration, and the time of the next one (`Bolt`).
   fn bolt(
     &mut self,
-    palette: &[(&String, &RenderThunderbolt)],
-    settings: &RenderThunderSettings,
+    palette: &[(&String, &WorldThunderbolt)],
+    settings: &WorldThunderboltSettings,
     mix: &WeatherMix,
     now: Duration,
     view: Vec3,
   ) -> Strike {
-    let random: &mut WeatherRandom = &mut self.random;
+    let random: &mut RandomGenerator = &mut self.random;
     let lasting: f32 = mix.thunderbolt_duration;
     let life: f32 = lasting + random.between(-lasting * 0.5, lasting * 0.5);
     let (name, bolt) = palette[((random.next_fraction() * palette.len() as f32) as usize).min(palette.len() - 1)];
@@ -178,8 +178,7 @@ impl WeatherThunder {
     }
 
     Strike {
-      name: name.clone(),
-      bolt: bolt.clone(),
+      bolt: *bolt,
       life,
       time: 0.0,
       axes: [i * size, j * size, k * size],
@@ -190,34 +189,33 @@ impl WeatherThunder {
     }
   }
 
-  fn roll_flash(strike: &Strike, thunder: &RenderThunder, random: &mut WeatherRandom) -> ThunderFlash {
+  fn roll_flash(strike: &Strike, thunderbolts: &WorldThunderbolts, random: &mut RandomGenerator) -> ThunderFlash {
     let progress: f32 = if strike.life > 0.0 {
       strike.time / strike.life
     } else {
       1.0
     };
     let phase: f32 = (1.5 * progress).clamp(0.0, 1.0);
-    let bolt: &RenderThunderbolt = &strike.bolt;
+    let bolt: &WorldThunderbolt = &strike.bolt;
     // `CalculateRGB` with the frame rate set to the frame count plays the whole animation over the strike's life.
     let color: Vec3 = bolt
       .color
-      .and_then(|index| thunder.animators.get(index))
+      .and_then(|index| thunderbolts.animators.get(index))
       .map_or(Vec3::ZERO, |animator| {
         get_interpolated_color(
           animator,
           (progress.rem_euclid(1.0) * animator.frame_count as f32).floor(),
         )
       });
-    // The top glow's opacity applies to both glows, as in `dxThunderboltRender`.
-    let opacity: f32 = bolt.top.opacity * phase;
+    let opacity: f32 = bolt.opacity * phase;
     let [i, j, k] = strike.axes;
     let size: f32 = strike.size;
 
     ThunderFlash {
       color: (color / 255.0).clamp(Vec3::ZERO, Vec3::ONE),
       direction: EngineSpace::mirror(strike.direction),
-      strike: RenderThunderboltStrike {
-        bolt: strike.name.clone(),
+      strike: RenderLightningStrike {
+        bolt: bolt.drawn,
         // The model's `z` is negated into renderer space with its mesh, so its third axis flips as well.
         axes: [EngineSpace::mirror(i), EngineSpace::mirror(j), -EngineSpace::mirror(k)],
         position: EngineSpace::mirror(strike.position),
@@ -226,14 +224,14 @@ impl WeatherThunder {
         } else {
           phase * 0.5
         },
-        top: RenderThunderboltGlow {
+        top: RenderLightningGlow {
           position: EngineSpace::mirror(strike.position),
-          extent: [bolt.top.radius[0] * size, bolt.top.radius[1] * size],
+          extent: bolt.top_radius.map(|radius| radius * size),
           opacity,
         },
-        center: RenderThunderboltGlow {
+        center: RenderLightningGlow {
           position: EngineSpace::mirror(strike.center),
-          extent: [bolt.center.radius[0] * size, bolt.center.radius[1] * size],
+          extent: bolt.center_radius.map(|radius| radius * size),
           opacity,
         },
       },
@@ -252,15 +250,18 @@ impl WeatherThunder {
   }
 
   /// Lists the bolts the game has of the collection the weather names; empty without a collection.
-  fn list_palette<'a>(thunder: &'a RenderThunder, mix: &WeatherMix) -> Vec<(&'a String, &'a RenderThunderbolt)> {
+  fn list_palette<'a>(
+    thunderbolts: &'a WorldThunderbolts,
+    mix: &WeatherMix,
+  ) -> Vec<(&'a String, &'a WorldThunderbolt)> {
     mix
       .thunderbolt_collection
       .as_ref()
-      .and_then(|collection| thunder.collections.get(collection))
+      .and_then(|collection| thunderbolts.collections.get(collection))
       .map_or_else(Vec::new, |names| {
         names
           .iter()
-          .filter_map(|name| thunder.bolts.get_key_value(name))
+          .filter_map(|name| thunderbolts.bolts.get_key_value(name))
           .collect()
       })
   }

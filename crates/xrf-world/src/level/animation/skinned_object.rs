@@ -4,11 +4,11 @@ use std::time::Duration;
 
 use xrf_collections::HashMap;
 use xrf_math::glam::Mat4;
-use xrf_renderer_contract::RenderModelSkeleton;
 use xrf_visual::{AnimatedSkeleton, AnimationClip, AnimationMixer, BoneVisibility};
 
 use crate::contract::level::world_model_pose::WorldModelPose;
 use crate::host::object::world_host_cycle::WorldHostCycle;
+use crate::host::spawn::world_model_skeleton::WorldModelSkeleton;
 use crate::level::animation::posed_skeleton::PosedSkeleton;
 use crate::level::animation::skin_rows::SkinRows;
 use crate::level::animation::stood_pose::StoodPose;
@@ -39,7 +39,7 @@ pub(crate) struct SkinnedObject {
 
 impl SkinnedObject {
   /// Creates an object of `visual` at `transform`, in the scene's pose.
-  pub(crate) fn new(skeleton: &RenderModelSkeleton, visual: &Arc<str>, transform: Mat4) -> Self {
+  pub(crate) fn new(skeleton: &WorldModelSkeleton, visual: &Arc<str>, transform: Mat4) -> Self {
     Self {
       skeleton: PosedSkeleton::new(skeleton),
       transform,

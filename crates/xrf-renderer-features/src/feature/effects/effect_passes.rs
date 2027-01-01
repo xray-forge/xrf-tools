@@ -3,9 +3,9 @@ use xrf_error::XrfResult;
 use crate::feature::effects::display_blend::display_blend_pass::DisplayBlendPass;
 use crate::feature::effects::distort::distort_pass::DistortPass;
 use crate::feature::effects::flares::draw::flare_pass::FlarePass;
+use crate::feature::effects::lightning::lightning_pass::LightningPass;
 use crate::feature::effects::particles::particle_pass::ParticlePass;
 use crate::feature::effects::rain::draw::rain_pass::RainPass;
-use crate::feature::effects::thunder::thunder_pass::ThunderPass;
 use crate::feature::effects::translucency::glass::glass_pass::GlassPass;
 use crate::feature::effects::translucency::translucency_pass::TranslucencyPass;
 use crate::pass::build::pass_build::PassBuild;
@@ -14,7 +14,7 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::generated_modules::GeneratedModules;
 
 /// Passes that blend over the lit scene: the translucent surfaces, the glass, the particles and the conversion they
-/// blend in, the distortion, the falling rain, the thunderbolts and the sun's flares.
+/// blend in, the distortion, the falling rain, the lightning and the sun's flares.
 pub struct EffectPasses {
   pub translucency: TranslucencyPass,
   pub glass: GlassPass,
@@ -22,7 +22,7 @@ pub struct EffectPasses {
   pub display_blend: DisplayBlendPass,
   pub distort: DistortPass,
   pub rain: RainPass,
-  pub thunder: ThunderPass,
+  pub lightning: LightningPass,
   pub flares: FlarePass,
 }
 
@@ -50,7 +50,7 @@ impl EffectPasses {
       let display_blend = threads.spawn(move || DisplayBlendPass::new(source, view));
       let distort = threads.spawn(move || DistortPass::new(source, view));
       let rain = threads.spawn(move || RainPass::new(queue, source, view, nothing));
-      let thunder = threads.spawn(move || ThunderPass::new(source, view));
+      let lightning = threads.spawn(move || LightningPass::new(source, view));
       let flares = threads.spawn(move || FlarePass::new(source, view));
 
       Ok(Self {
@@ -60,7 +60,7 @@ impl EffectPasses {
         display_blend: PassBuild::join(display_blend)?,
         distort: PassBuild::join(distort)?,
         rain: PassBuild::join(rain)?,
-        thunder: PassBuild::join(thunder)?,
+        lightning: PassBuild::join(lightning)?,
         flares: PassBuild::join(flares)?,
       })
     })
@@ -74,7 +74,7 @@ impl EffectPasses {
     self.display_blend.refresh(source);
     self.distort.refresh(source);
     self.rain.refresh(source);
-    self.thunder.refresh(source);
+    self.lightning.refresh(source);
     self.flares.refresh(source);
   }
 
@@ -92,14 +92,14 @@ impl EffectPasses {
     use crate::feature::effects::flares::draw::flare_measure_parameters::FlareMeasureParameters;
     use crate::feature::effects::flares::draw::flare_texture_parameters::FlareTextureParameters;
     use crate::feature::effects::flares::flare_uniform::FlareUniform;
+    use crate::feature::effects::lightning::lightning_parameters::LightningParameters;
+    use crate::feature::effects::lightning::lightning_strike_uniform::LightningStrikeUniform;
     use crate::feature::effects::particles::particle_parameters::ParticleParameters;
     use crate::feature::effects::rain::draw::rain_parameters::RainParameters;
     use crate::feature::effects::rain::drops::rain_blur_parameters::RainBlurParameters;
     use crate::feature::effects::rain::drops::rain_look_parameters::RainLookParameters;
     use crate::feature::effects::rain::rain_uniform::RainUniform;
     use crate::feature::effects::rain::rings::rain_rings_reduce_parameters::RainRingsReduceParameters;
-    use crate::feature::effects::thunder::thunder_parameters::ThunderParameters;
-    use crate::feature::effects::thunder::thunder_uniform::ThunderUniform;
     use crate::feature::effects::translucency::glass::glass_copy_dispatch_parameters::GlassCopyDispatchParameters;
     use crate::feature::effects::translucency::glass::glass_copy_parameters::GlassCopyParameters;
     use crate::feature::effects::translucency::glass::glass_parameters::GlassParameters;
@@ -111,7 +111,7 @@ impl EffectPasses {
       .declare::<DistortUniform>()
       .declare::<FlareUniform>()
       .declare::<RainUniform>()
-      .declare::<ThunderUniform>();
+      .declare::<LightningStrikeUniform>();
     modules
       .add::<ParticleParameters<'_>>("generated/frame/particles")?
       .add::<DisplayBlendParameters>("generated/frame/display_blend")?
@@ -127,7 +127,7 @@ impl EffectPasses {
       .add::<RainLookParameters<'_>>("generated/frame/rain")?
       .add::<RainBlurParameters<'_>>("generated/frame/rain_blur")?
       .add::<RainRingsReduceParameters>("generated/frame/rain_rings")?
-      .add::<ThunderParameters<'_>>("generated/frame/thunder")?;
+      .add::<LightningParameters<'_>>("generated/frame/lightning")?;
 
     Ok(())
   }

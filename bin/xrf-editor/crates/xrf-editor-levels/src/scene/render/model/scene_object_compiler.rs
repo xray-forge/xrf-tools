@@ -4,8 +4,8 @@ use xrf_editor_core::TauriResult;
 use xrf_material::Material;
 use xrf_material_xray_import::{XrayMaterialImport, XraySurfaceResolver};
 use xrf_object_visual::ObjectVisual;
-use xrf_renderer_contract::RenderSpawnModel;
 use xrf_visual::VisualPoser;
+use xrf_world::WorldSpawnModel;
 
 use crate::scene::{
   SceneDrawnObject, SceneObjectModels, SceneObjectParts, SceneOccluderLook, SceneSurfaceKind, SceneSurfaceKinds,
@@ -69,7 +69,7 @@ impl ScenePartCompile<'_> {
   /// # Errors
   ///
   /// Returns an error when the part does not compile.
-  fn compile(&self, name: String, part: Option<EditableObjectFile>) -> TauriResult<Option<RenderSpawnModel>> {
+  fn compile(&self, name: String, part: Option<EditableObjectFile>) -> TauriResult<Option<WorldSpawnModel>> {
     let Some(part) = part else {
       return Ok(None);
     };
@@ -111,7 +111,7 @@ impl ScenePartCompile<'_> {
         .collect(),
     };
 
-    Ok(Some(RenderSpawnModel {
+    Ok(Some(WorldSpawnModel {
       name,
       package: VisualPoser::pose(&visual.package, None),
       materials,

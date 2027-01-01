@@ -14,10 +14,9 @@ use xrf_ini::IniSection;
 use xrf_level_source::fixtures::{new_abstract, new_object};
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_renderer_contract::{
-  RenderHelperIcon, RenderHelperObject, RenderHelperShape, RenderLevelHelpers, RenderLevelSpawn, RenderSpawnCategory,
-  RenderSpawnModels, RenderSpawnObject, StaticObjectHemisphere,
+  RenderHelperIcon, RenderHelperObject, RenderHelperShape, RenderLevelHelpers, StaticObjectHemisphere,
 };
-use xrf_world::WorldLevelSource;
+use xrf_world::{WorldLevelSource, WorldLevelSpawn, WorldSpawnCategory, WorldSpawnModels, WorldSpawnObject};
 
 use crate::scene::{
   SceneHelperToolCount, SceneHelpers, SceneHelpersPart, SceneObjectId, SceneObjectSphere, SceneRenderId,
@@ -232,7 +231,7 @@ fn stands_each_spawn_point_whose_visual_is_found_as_its_model_in_a_group_of_its_
     "scene_spawn_models/spawn",
     Some(&skinned_square_model()),
   ));
-  let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
+  let spawn: WorldLevelSpawn = drawn.read_spawn().expect("the spawn reads");
 
   assert_eq!(spawn.visuals, [BOX_MODEL], "a visual is one model, named by its file");
   assert_eq!(
@@ -242,8 +241,8 @@ fn stands_each_spawn_point_whose_visual_is_found_as_its_model_in_a_group_of_its_
       .map(|object| (object.index, object.visual, object.group))
       .collect::<Vec<_>>(),
     [
-      (drawn_id(0), 0, RenderSpawnCategory::Items.into()),
-      (drawn_id(1), 0, RenderSpawnCategory::Items.into()),
+      (drawn_id(0), 0, WorldSpawnCategory::Items.into()),
+      (drawn_id(1), 0, WorldSpawnCategory::Items.into()),
     ],
     "named by the spawn tool's place above their index, the visual not found and the unread packet left out"
   );
@@ -336,8 +335,8 @@ fn reads_a_spawn_points_model_once_and_lights_each_standing_as_it_by_the_open_sk
     "scene_spawn_models/models",
     Some(&skinned_square_model()),
   ));
-  let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
-  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
+  let spawn: WorldLevelSpawn = drawn.read_spawn().expect("the spawn reads");
+  let models: WorldSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
 
   assert!(models.failures.is_empty(), "{:?}", models.failures);
   assert_eq!(
@@ -361,14 +360,14 @@ fn a_model_found_that_does_not_read_is_a_load_failure_named_by_its_file() {
     "scene_spawn_models/unreadable",
     Some(b"not a model"),
   ));
-  let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
-  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
+  let spawn: WorldLevelSpawn = drawn.read_spawn().expect("the spawn reads");
+  let models: WorldSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
 
   assert_eq!(
     spawn
       .objects
       .iter()
-      .map(|object: &RenderSpawnObject| object.index)
+      .map(|object: &WorldSpawnObject| object.index)
       .collect::<Vec<_>>(),
     [drawn_id(0), drawn_id(1)],
     "found, so stood as models before they are read"
@@ -403,15 +402,15 @@ fn a_model_found_that_does_not_read_is_a_load_failure_named_by_its_file() {
 #[test]
 fn a_model_of_static_vertices_is_a_load_failure_and_leaves_the_spawn_point_its_icon() {
   let (assets, opened, drawn) = show(&write_spawn_scene("scene_spawn_models/static", Some(&square_model())));
-  let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
-  let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
+  let spawn: WorldLevelSpawn = drawn.read_spawn().expect("the spawn reads");
+  let models: WorldSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
   let helpers: Arc<SceneHelpers> = SceneHelpersPart::get(&opened, &assets.search(&opened.game.roots).unwrap());
 
   assert_eq!(
     spawn
       .objects
       .iter()
-      .map(|object: &RenderSpawnObject| object.index)
+      .map(|object: &WorldSpawnObject| object.index)
       .collect::<Vec<_>>(),
     [drawn_id(0), drawn_id(1)],
     "stood, so its load reports why it draws nothing"

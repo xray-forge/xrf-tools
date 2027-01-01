@@ -1,9 +1,10 @@
 use xrf_environment::ThunderboltCollection;
 use xrf_level_source::LevelWeatherSource;
 use xrf_renderer_contract::{
-  RenderThunder, RenderThunderSettings, RenderThunderbolt, RenderThunderboltGradient, RenderThunderboltModel,
+  RenderLightningAssets, RenderLightningBolt, RenderLightningGlowMaterial, RenderLightningModel,
 };
 use xrf_visual::LightAnimatorDescription;
+use xrf_world::{WorldThunderbolt, WorldThunderboltSettings, WorldThunderbolts};
 
 use crate::weather::render::thunderbolt::level_bolt_reader::LevelBoltReader;
 use crate::weather::render::{
@@ -57,18 +58,41 @@ impl LevelThunderbolts {
   }
 }
 
-impl From<LevelThunderbolts> for RenderThunder {
-  /// Converts for the renderer, with textures by reference.
-  fn from(thunder: LevelThunderbolts) -> Self {
-    let gradient = |gradient: LevelThunderboltGradient| RenderThunderboltGradient {
-      opacity: gradient.opacity,
-      radius: gradient.radius,
-      texture: gradient.texture.reference,
+impl From<&LevelThunderbolts> for RenderLightningAssets {
+  /// Returns what the renderer draws the bolts with, each at its index here, with textures by reference.
+  fn from(thunderbolts: &LevelThunderbolts) -> Self {
+    let glow = |gradient: &LevelThunderboltGradient| RenderLightningGlowMaterial {
+      texture: gradient.texture.reference.clone(),
       blend: gradient.blend,
     };
 
     Self {
-      settings: thunder.settings.map(|settings| RenderThunderSettings {
+      bolts: thunderbolts
+        .bolts
+        .iter()
+        .map(|bolt| RenderLightningBolt {
+          model: bolt.model.map(|index| index as usize),
+          top: glow(&bolt.top),
+          center: glow(&bolt.center),
+        })
+        .collect(),
+      models: thunderbolts
+        .models
+        .iter()
+        .map(|model| RenderLightningModel {
+          mesh: model.mesh.clone().into(),
+          blend: model.blend,
+        })
+        .collect(),
+    }
+  }
+}
+
+impl From<LevelThunderbolts> for WorldThunderbolts {
+  /// Returns what the world picks the strikes from. Each bolt names by its index here what it is drawn with.
+  fn from(thunderbolts: LevelThunderbolts) -> Self {
+    Self {
+      settings: thunderbolts.settings.map(|settings| WorldThunderboltSettings {
         altitude: settings.altitude,
         delta_longitude: settings.delta_longitude,
         min_distance: settings.min_distance,
@@ -78,35 +102,29 @@ impl From<LevelThunderbolts> for RenderThunder {
         sun_color: settings.sun_color,
         fog_color: settings.fog_color,
       }),
-      collections: thunder
+      collections: thunderbolts
         .collections
         .into_iter()
         .map(|collection| (collection.name, collection.thunderbolts))
         .collect(),
-      bolts: thunder
+      bolts: thunderbolts
         .bolts
         .into_iter()
-        .map(|bolt| {
+        .enumerate()
+        .map(|(drawn, bolt)| {
           (
             bolt.name,
-            RenderThunderbolt {
-              model: bolt.model.map(|index| index as usize),
+            WorldThunderbolt {
+              drawn,
               color: bolt.color.map(|index| index as usize),
-              top: gradient(bolt.top),
-              center: gradient(bolt.center),
+              opacity: bolt.top.opacity,
+              top_radius: bolt.top.radius,
+              center_radius: bolt.center.radius,
             },
           )
         })
         .collect(),
-      models: thunder
-        .models
-        .into_iter()
-        .map(|model| RenderThunderboltModel {
-          mesh: model.mesh.into(),
-          blend: model.blend,
-        })
-        .collect(),
-      animators: thunder.animators,
+      animators: thunderbolts.animators,
     }
   }
 }

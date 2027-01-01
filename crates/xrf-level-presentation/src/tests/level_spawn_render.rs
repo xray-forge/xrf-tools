@@ -5,7 +5,7 @@ use xrf_collections::HashMap;
 use xrf_level_source::fixtures::{new_artefact, new_item_base, new_object};
 use xrf_level_source::{LevelSpawn, LevelSpawnRelease};
 use xrf_ltx::Ltx;
-use xrf_renderer_contract::{RenderLevelSpawn, RenderSpawnCategory, RenderSpawnGroup};
+use xrf_world::{WorldLevelSpawn, WorldSpawnCategory, WorldSpawnGroup};
 
 use crate::spawn::LevelSpawnRender;
 
@@ -48,15 +48,15 @@ fn new_spawn() -> LevelSpawn {
   }
 }
 
-fn list_groups(spawn: &RenderLevelSpawn) -> Vec<RenderSpawnGroup> {
+fn list_groups(spawn: &WorldLevelSpawn) -> Vec<WorldSpawnGroup> {
   spawn.objects.iter().map(|object| object.group).collect()
 }
 
 #[test]
 fn marks_the_artefacts_their_sections_hide_until_detected_released_or_kept() {
   let ltx: Ltx = sections();
-  let items: RenderSpawnGroup = RenderSpawnCategory::Items.into();
-  let hidden: RenderSpawnGroup = RenderSpawnGroup {
+  let items: WorldSpawnGroup = WorldSpawnCategory::Items.into();
+  let hidden: WorldSpawnGroup = WorldSpawnGroup {
     is_detector_hidden: true,
     ..items
   };
@@ -67,7 +67,7 @@ fn marks_the_artefacts_their_sections_hide_until_detected_released_or_kept() {
       hidden,
       items,
       items,
-      RenderSpawnGroup {
+      WorldSpawnGroup {
         is_released: true,
         ..hidden
       },
@@ -77,7 +77,7 @@ fn marks_the_artefacts_their_sections_hide_until_detected_released_or_kept() {
 
 #[test]
 fn marks_no_artefact_without_the_configs_to_read_its_section() {
-  let items: RenderSpawnGroup = RenderSpawnCategory::Items.into();
+  let items: WorldSpawnGroup = WorldSpawnCategory::Items.into();
 
   assert_eq!(
     list_groups(&LevelSpawnRender::get(&new_spawn(), None)),
@@ -85,7 +85,7 @@ fn marks_no_artefact_without_the_configs_to_read_its_section() {
       items,
       items,
       items,
-      RenderSpawnGroup {
+      WorldSpawnGroup {
         is_released: true,
         ..items
       },

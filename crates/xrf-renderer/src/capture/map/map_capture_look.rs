@@ -56,7 +56,7 @@ impl MapCaptureLook {
   pub(crate) fn apply_lighting(lighting: &RenderLighting) -> RenderLighting {
     RenderLighting {
       rain: None,
-      thunderbolt: None,
+      lightning_strike: None,
       trees: None,
       ..lighting.clone()
     }

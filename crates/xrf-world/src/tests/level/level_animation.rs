@@ -2,13 +2,14 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{RenderModelSkeleton, RenderObject, RenderSceneUpdate};
+use xrf_renderer_contract::{RenderObject, RenderSceneUpdate};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::AnimationMixer;
 
 use crate::contract::level::world_model_pose::WorldModelPose;
 use crate::host::object::world_host_cycle::WorldHostCycle;
 use crate::host::object::world_object_key::WorldObjectKey;
+use crate::host::spawn::world_model_skeleton::WorldModelSkeleton;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::animation::skinned_object::SkinnedObject;
@@ -26,7 +27,7 @@ fn count_posed(animation: &mut LevelAnimation, source: &Arc<dyn WorldLevelSource
 }
 
 fn skinned(mixer: Option<AnimationMixer>) -> SkinnedObject {
-  let skeleton: RenderModelSkeleton = RenderModelSkeleton {
+  let skeleton: WorldModelSkeleton = WorldModelSkeleton {
     binds: vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
     pairs: vec![(0, 0)],
   };

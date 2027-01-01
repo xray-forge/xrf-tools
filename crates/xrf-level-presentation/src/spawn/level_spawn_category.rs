@@ -2,7 +2,7 @@ use serde::Serialize;
 use xray_spawn::{AlifeClass, AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact};
 use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx::Section;
-use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
+use xrf_world::{WorldSpawnCategory, WorldSpawnGroup};
 
 /// Drawing category of a spawned object, by its engine class.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -97,8 +97,8 @@ impl LevelSpawnCategory {
     class: &AlifeClass,
     release: Option<LevelSpawnRelease>,
     section: Option<&Section>,
-  ) -> RenderSpawnGroup {
-    RenderSpawnGroup {
+  ) -> WorldSpawnGroup {
+    WorldSpawnGroup {
       category: self.into(),
       is_released: release.is_some(),
       is_detector_hidden: *class == AlifeClass::CseAlifeItemArtefact
@@ -107,7 +107,7 @@ impl LevelSpawnCategory {
   }
 }
 
-impl From<LevelSpawnCategory> for RenderSpawnCategory {
+impl From<LevelSpawnCategory> for WorldSpawnCategory {
   fn from(category: LevelSpawnCategory) -> Self {
     match category {
       LevelSpawnCategory::Props => Self::Props,

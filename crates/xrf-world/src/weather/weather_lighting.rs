@@ -63,7 +63,7 @@ impl WeatherLighting {
         speed: mix.wind_speed,
       },
       engine,
-      thunderbolt: None,
+      lightning_strike: None,
       time_of_day: mix.time,
     }
   }

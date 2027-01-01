@@ -126,7 +126,7 @@ impl SceneView {
     self
       .stages
       .effects
-      .add_thunder(GraphDeclaration::new(graph, bindings, runtime), record);
+      .add_lightning(GraphDeclaration::new(graph, bindings, runtime), record);
 
     ResolveFeature::add_transparency_guide(&mut *graph, handles, &mut ray_guides, before_water);
 

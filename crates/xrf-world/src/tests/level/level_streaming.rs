@@ -5,10 +5,9 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
-use xrf_renderer_contract::{
-  LevelPart, RenderLevelSpawn, RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld,
-};
+use xrf_renderer_contract::{LevelPart, RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
 
+use crate::host::spawn::world_level_spawn::WorldLevelSpawn;
 use crate::tests::fixtures::{SilentSink, TestLevelReads, TestLevelSource};
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
@@ -82,8 +81,8 @@ fn leaves_no_scene_behind_a_level_let_go_while_it_streams() {
   }
 }
 
-fn create_spawn(count: usize) -> RenderLevelSpawn {
-  RenderLevelSpawn {
+fn create_spawn(count: usize) -> WorldLevelSpawn {
+  WorldLevelSpawn {
     visuals: (0..count).map(|index| format!("visual_{index}")).collect(),
     objects: Vec::new(),
     detail: 0.0,

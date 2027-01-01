@@ -18,20 +18,19 @@ use xrf_material_xray_import::XraySurfaceDescriptor;
 use xrf_math::Aabb;
 use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLevelSpawn,
-  RenderLoadFailure, RenderModelSkeleton, RenderSpawnModel, RenderSpawnModels, StaticSectorSize,
+  RenderAssetSource, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLoadFailure,
+  StaticSectorSize,
 };
 use xrf_renderer_host::TextureResolver;
-use xrf_renderer_xray_import::{
-  ImportedSector, RenderSkeletonImport, XrayGrassImport, XraySectorImport, XraySectorSize,
-};
+use xrf_renderer_xray_import::{ImportedSector, XrayGrassImport, XraySectorImport, XraySectorSize};
 use xrf_session::{SessionPartId, SessionSnapshot};
 use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_vfs::{XraySearch, XrayVfsHost};
 use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightDescription, VisualPoser};
 use xrf_world::{
-  WorldLevelParticles, WorldLevelRead, WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones,
-  WorldObjectLight, WorldSector, WorldSound, WorldSoundSink,
+  WorldLevelParticles, WorldLevelRead, WorldLevelSounds, WorldLevelSource, WorldLevelSpawn, WorldLevelWeather,
+  WorldLevelZones, WorldModelSkeleton, WorldObjectLight, WorldSector, WorldSound, WorldSoundSink, WorldSpawnModel,
+  WorldSpawnModels,
 };
 
 use crate::objects::LevelObjectsDescription;
@@ -487,7 +486,7 @@ impl WorldLevelSource for LevelRenderSource {
     })
   }
 
-  fn read_spawn(&self) -> XrfResult<RenderLevelSpawn> {
+  fn read_spawn(&self) -> XrfResult<WorldLevelSpawn> {
     self.read_as(WorldLevelRead::Spawn, |search| {
       let spawn = LevelSpawnPart::get(&self.level, search)?;
 
@@ -623,11 +622,11 @@ impl WorldLevelSource for LevelRenderSource {
     )))
   }
 
-  fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<RenderSpawnModels> {
+  fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<WorldSpawnModels> {
     self.read_models(names, SpawnModelPose::Baked(pose))
   }
 
-  fn read_skinned_models(&self, names: &[String]) -> XrfResult<RenderSpawnModels> {
+  fn read_skinned_models(&self, names: &[String]) -> XrfResult<WorldSpawnModels> {
     self.read_models(names, SpawnModelPose::Skinned)
   }
 
@@ -648,7 +647,7 @@ impl WorldLevelSource for LevelRenderSource {
 
 impl LevelRenderSource {
   /// Reads a batch of spawned visuals, baked or skinned as `pose` says.
-  fn read_models(&self, names: &[String], pose: SpawnModelPose<'_>) -> XrfResult<RenderSpawnModels> {
+  fn read_models(&self, names: &[String], pose: SpawnModelPose<'_>) -> XrfResult<WorldSpawnModels> {
     let level: &SessionSnapshot<SelectedLevel> = &self.level;
     let search: XraySearch = self.search()?;
     let mut failures: Vec<RenderLoadFailure> = Vec::new();
@@ -694,18 +693,18 @@ impl LevelRenderSource {
         .flat_map(|NamedSpawnVisual { visual, .. }| visual.textures.iter().map(convert_texture_reference)),
     );
 
-    Ok(RenderSpawnModels {
+    Ok(WorldSpawnModels {
       models: read
         .iter()
         .map(|NamedSpawnVisual { name, visual }| {
-          let skeleton: Option<RenderModelSkeleton> = pose
+          let skeleton: Option<WorldModelSkeleton> = pose
             .is_skinned()
-            .then(|| RenderSkeletonImport::import(&visual.package.description))
+            .then(|| WorldModelSkeleton::of(&visual.package.description))
             .flatten();
 
-          RenderSpawnModel {
+          WorldSpawnModel {
             name: (*name).to_owned(),
-            // The renderer poses a skinned package; one without a skeleton is baked into its rest pose.
+            // The world poses a skinned package; one without a skeleton is baked into its rest pose.
             package: if skeleton.is_some() {
               visual.package.clone()
             } else {

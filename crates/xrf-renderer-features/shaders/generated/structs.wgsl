@@ -644,7 +644,7 @@ struct Rain {
   near_count: u32,
 }
 
-struct Thunder {
+struct LightningStrike {
   axes: array<vec4<f32>, 3>,
   position: vec4<f32>,
   shift: vec4<f32>,

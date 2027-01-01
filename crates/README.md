@@ -117,7 +117,7 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-renderer-host](xrf-renderer-host/README.md)               | Window hosts, native libraries and texture resolution for a renderer's host  |
 | [xrf-renderer-offscreen](xrf-renderer-offscreen/README.md)     | Run the renderer over a world with no window, for captures                   |
 | [xrf-renderer-scene](xrf-renderer-scene/README.md)             | The renderer's GPU device and a level's content on it                        |
-| [xrf-renderer-xray-import](xrf-renderer-xray-import/README.md) | Read a level's sectors, its grass and a model's skeleton for the renderer    |
+| [xrf-renderer-xray-import](xrf-renderer-xray-import/README.md) | Read a level's sectors and its grass for the renderer                        |
 | [xrf-world](xrf-world/README.md)                               | Run what moves in a level each frame and hand it to the renderer             |
 
 ### Sound

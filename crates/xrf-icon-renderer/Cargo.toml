@@ -31,7 +31,6 @@ xrf-model-gltf-import = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
-xrf-renderer-xray-import = { workspace = true }
 xrf-setting-schema = { workspace = true }
 xrf-text = { workspace = true }
 xrf-texture = { workspace = true }

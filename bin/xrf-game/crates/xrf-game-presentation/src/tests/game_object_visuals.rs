@@ -7,8 +7,7 @@ use xrf_game_contract::CreatureType;
 use xrf_game_objects::{ObjectId, ObjectTeleports};
 use xrf_game_state::GamePose;
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
-use xrf_world::WorldObjectMobility;
+use xrf_world::{WorldObjectMobility, WorldSpawnCategory, WorldSpawnGroup};
 
 use crate::visual::game_idle_poses::GameIdlePoses;
 use crate::visual::game_object_visual::GameObjectVisual;
@@ -20,8 +19,8 @@ const NOVICE: &str = "actors\\stalker_neutral\\stalker_neutral_1";
 
 const RIFLE: &str = "dynamics\\weapons\\wpn_ak74\\wpn_ak74";
 
-const PROP: RenderSpawnGroup = RenderSpawnGroup {
-  category: RenderSpawnCategory::Props,
+const PROP: WorldSpawnGroup = WorldSpawnGroup {
+  category: WorldSpawnCategory::Props,
   is_released: false,
   is_detector_hidden: false,
 };

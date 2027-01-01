@@ -8,7 +8,7 @@ use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3, camera};
 use xrf_particles::ParticleLibrary;
 use xrf_renderer_contract::{
-  CameraFrame, EngineSpace, RenderEmitter, RenderModelSkeleton, RenderObject, RenderPlacedLight, RenderSceneUpdate,
+  CameraFrame, EngineSpace, RenderEmitter, RenderObject, RenderPlacedLight, RenderSceneUpdate,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::LightSource;
@@ -21,6 +21,7 @@ use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_socket::WorldHostSocket;
 use crate::host::object::world_host_sustained_effect::WorldHostSustainedEffect;
 use crate::host::object::world_object_key::WorldObjectKey;
+use crate::host::spawn::world_model_skeleton::WorldModelSkeleton;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::skinned_object::SkinnedObject;
 use crate::level::effects::anchor_places::AnchorPlaces;
@@ -89,7 +90,7 @@ impl SocketScene {
     streamed.stream_until(|it| it.find(1).standing.is_some());
 
     let standing: ProxyHandle<RenderObject> = streamed.find(1).standing.expect("the object standing");
-    let binds: RenderModelSkeleton = RenderModelSkeleton {
+    let binds: WorldModelSkeleton = WorldModelSkeleton {
       binds: vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
       pairs: vec![(0, 0)],
     };

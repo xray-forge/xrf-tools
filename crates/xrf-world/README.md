@@ -169,4 +169,5 @@ As the renderer's `RenderWorld`, the world is called on the render thread before
 
 ## Checks
 
-Run `cargo test --locked -p xrf-world` from the repository root.
+Run `cargo test --locked -p xrf-world` from the repository root. `cargo bench -p xrf-world --bench spawn_model` times
+packing a spawned object's model.

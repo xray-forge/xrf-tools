@@ -5,7 +5,9 @@ use xrf_collections::HashMap;
 use xrf_environment::{EnvironmentCatalog, ThunderboltKey, WeatherModifier};
 use xrf_level_source::{LevelEnvironment, SelectedLevel};
 use xrf_math::Vector3d;
-use xrf_renderer_contract::{RenderLensFlare, RenderLevelWeather, RenderRain, RenderWetSurfaces};
+use xrf_renderer_contract::{
+  RenderLensFlare, RenderLevelWeather, RenderLightningAssets, RenderRain, RenderWetSurfaces,
+};
 use xrf_session::SessionSnapshot;
 use xrf_vfs::XraySearch;
 use xrf_world::{WorldLevelWeather, WorldSound};
@@ -45,7 +47,7 @@ impl LevelWorldWeather {
           splash: wet.splash.reference,
           flow: wet.flow.reference,
         }),
-        thunder: Some(thunder.into()),
+        lightning: Some(RenderLightningAssets::from(&thunder)),
         suns: Self::read_suns(&environment.catalog),
       }),
       engine: environment.catalog.engine,
@@ -66,6 +68,7 @@ impl LevelWorldWeather {
       sound_channels: LevelWorldAmbients::read_channels(&environment.catalog, &mut |sound| files.get(sound)),
       rain_sound: Some(files.get(Self::RAIN_SOUND)),
       thunder_sounds,
+      thunderbolts: thunder.into(),
     }
   }
 

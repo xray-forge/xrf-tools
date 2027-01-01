@@ -32,12 +32,6 @@ xrf-visual = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
-xrf-bench = { workspace = true }
-
-# Packing a spawned visual's vertices, indices and clusters for the static scene, rigid and skinned.
-[[bench]]
-name = "static_model"
-harness = false
 
 [features]
 # Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.

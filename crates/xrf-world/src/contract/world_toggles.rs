@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
 
 use crate::contract::sound::world_sound_toggles::WorldSoundToggles;
+use crate::host::spawn::world_spawn_category::WorldSpawnCategory;
+use crate::host::spawn::world_spawn_group::WorldSpawnGroup;
 use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;
 use crate::level::streaming::spawn_filter::SpawnFilter;
 
@@ -58,12 +59,12 @@ impl Default for WorldToggles {
 
 impl WorldToggles {
   /// Returns whether a category of spawned objects is drawn.
-  pub fn is_spawned(&self, category: RenderSpawnCategory) -> bool {
+  pub fn is_spawned(&self, category: WorldSpawnCategory) -> bool {
     match category {
-      RenderSpawnCategory::Props => self.is_spawned_props,
-      RenderSpawnCategory::Items => self.is_spawned_items,
-      RenderSpawnCategory::Weapons => self.is_spawned_weapons,
-      RenderSpawnCategory::Lamps => self.is_spawned_lamps,
+      WorldSpawnCategory::Props => self.is_spawned_props,
+      WorldSpawnCategory::Items => self.is_spawned_items,
+      WorldSpawnCategory::Weapons => self.is_spawned_weapons,
+      WorldSpawnCategory::Lamps => self.is_spawned_lamps,
     }
   }
 
@@ -76,7 +77,7 @@ impl WorldToggles {
   }
 
   /// Returns whether a group of spawned objects is drawn, from its category and its released and detector-hidden state.
-  pub(crate) fn is_spawned_group(&self, group: RenderSpawnGroup) -> bool {
+  pub(crate) fn is_spawned_group(&self, group: WorldSpawnGroup) -> bool {
     self.is_spawned(group.category)
       && (!group.is_released || self.is_spawned_released)
       && (!group.is_detector_hidden || self.is_spawned_detector_hidden)
@@ -84,7 +85,7 @@ impl WorldToggles {
 
   /// Returns the spawn groups that are not drawn.
   pub(crate) fn get_hidden_spawn_groups(&self) -> HiddenSpawnGroups {
-    RenderSpawnGroup::list_all()
+    WorldSpawnGroup::list_all()
       .filter(|group| !self.is_spawned_group(*group))
       .fold(HiddenSpawnGroups::default(), |hidden, group| {
         hidden.with(group.get_index())

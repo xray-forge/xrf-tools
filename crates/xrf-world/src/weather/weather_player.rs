@@ -11,6 +11,7 @@ use crate::contract::weather::world_weather_control::WorldWeatherControl;
 use crate::contract::weather::world_weather_effect_report::WorldWeatherEffectReport;
 use crate::contract::weather::world_weather_report::WorldWeatherReport;
 use crate::contract::weather::world_weather_transition::WorldWeatherTransition;
+use crate::host::weather::world_thunderbolts::WorldThunderbolts;
 use crate::host::world_host_clock::WorldHostClock;
 use crate::weather::fade::fade_skies::FadeSkies;
 use crate::weather::fade::weather_fader::WeatherFader;
@@ -320,12 +321,10 @@ impl WeatherPlayer {
     let (Some(weather), Some(mix), Some(shown)) = (&self.weather, &self.mix, &self.shown) else {
       return lighting;
     };
-    let Some(thunder) = &weather.level.render.thunder else {
-      return lighting;
-    };
-    let flash = self.thunder.advance(thunder, mix, play, clock, Vec3::from(view));
+    let thunderbolts: &WorldThunderbolts = &weather.level.thunderbolts;
+    let flash = self.thunder.advance(thunderbolts, mix, play, clock, Vec3::from(view));
 
-    if let (Some(flash), Some(settings)) = (flash, thunder.settings) {
+    if let (Some(flash), Some(settings)) = (flash, thunderbolts.settings) {
       self.is_flashing = true;
 
       return Some(flash.light(lighting.as_ref().unwrap_or(shown), &settings));

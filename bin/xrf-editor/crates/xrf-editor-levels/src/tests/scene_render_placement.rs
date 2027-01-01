@@ -10,9 +10,8 @@ use xrf_editor_core::session::SessionSnapshot;
 use xrf_fs::DirectorySource;
 use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::RenderLevelSpawn;
 use xrf_visual::convert_vector;
-use xrf_world::WorldLevelSource;
+use xrf_world::{WorldLevelSource, WorldLevelSpawn};
 
 use crate::scene::{SceneRenderSource, SceneSource, SelectedScene, ShownScenes};
 use crate::tests::fixtures::{
@@ -77,7 +76,7 @@ fn a_scene_object_stands_where_the_level_build_places_its_points() {
   )
   .expect("the scene builds");
   let drawn: Arc<SceneRenderSource> = ShownScenes::default().get_source(Arc::clone(&opened), &assets);
-  let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
+  let spawn: WorldLevelSpawn = drawn.read_spawn().expect("the spawn reads");
   let placement: Mat4 = Mat4::from_cols_array(&spawn.objects[0].transform);
   let points: &[Vector3d] = &object.meshes.as_ref().expect("the object has a mesh")[0].points;
 

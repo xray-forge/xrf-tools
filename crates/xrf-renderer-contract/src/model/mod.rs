@@ -1,8 +1,11 @@
+pub(crate) mod object;
 pub(crate) mod sector;
 pub(crate) mod static_geometry_words;
 pub(crate) mod static_mesh_cluster;
+pub(crate) mod static_mesh_description;
 pub(crate) mod static_mesh_range;
 pub(crate) mod static_model;
+pub(crate) mod static_model_description;
 pub(crate) mod static_model_part;
 pub(crate) mod static_model_skin;
 pub(crate) mod static_vertex;

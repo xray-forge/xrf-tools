@@ -39,12 +39,18 @@ xray-skeleton = { workspace = true, features = ["fixtures"] }
 xrf-bench = { workspace = true }
 xrf-geometry = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
+xrf-mesh = { workspace = true }
 xrf-skeleton = { workspace = true }
 xrf-skeleton-xray-import = { workspace = true }
 
 # One frame of a level's world and of a viewport over it: objects, effects, sounds, camera and weather.
 [[bench]]
 name = "frame"
+harness = false
+
+# Packing a spawned visual's vertices, indices and clusters for the static scene, rigid and skinned.
+[[bench]]
+name = "spawn_model"
 harness = false
 
 [features]

@@ -8,10 +8,9 @@ use xrf_collections::HashMap;
 use xrf_geometry::BvhTracer;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{
-  CameraFrame, LevelPart, RenderLevelSpawn, RenderModel, RenderModelFailure, RenderObject, RenderPlacedLight,
-  RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSpawnCategory, RenderSpawnGroup,
-  RenderSpawnObject, RenderViewportId, RenderWorld, StaticModelMobility, StaticModelPlace, StaticObjectHemisphere,
-  StaticObjectLighting, StaticObjectTransform,
+  CameraFrame, LevelPart, RenderModel, RenderModelFailure, RenderObject, RenderPlacedLight, RenderSceneFeedback,
+  RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderViewportId, RenderWorld, StaticModelMobility,
+  StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::LoadWorkers;
@@ -30,6 +29,10 @@ use crate::host::object::world_object_mobility::WorldObjectMobility;
 use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::object::world_object_read::WorldObjectRead;
+use crate::host::spawn::world_level_spawn::WorldLevelSpawn;
+use crate::host::spawn::world_spawn_category::WorldSpawnCategory;
+use crate::host::spawn::world_spawn_group::WorldSpawnGroup;
+use crate::host::spawn::world_spawn_object::WorldSpawnObject;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;
@@ -46,8 +49,8 @@ use crate::world::World;
 
 const WAIT: Duration = Duration::from_secs(10);
 
-const PROP: RenderSpawnGroup = RenderSpawnGroup {
-  category: RenderSpawnCategory::Props,
+const PROP: WorldSpawnGroup = WorldSpawnGroup {
+  category: WorldSpawnCategory::Props,
   is_released: false,
   is_detector_hidden: false,
 };
@@ -301,10 +304,10 @@ fn keeps_a_hosted_object_no_group_holds_standing_whatever_groups_are_hidden() {
 fn post_spawn_models(is_covered: bool) -> (usize, bool) {
   let names: Vec<String> = (0..40).map(|index| format!("box{index}")).collect();
   let Shown { mut world, viewport } = show(TestLevelSource {
-    spawn: Some(RenderLevelSpawn {
+    spawn: Some(WorldLevelSpawn {
       visuals: names.clone(),
       objects: (0..40)
-        .map(|index| RenderSpawnObject {
+        .map(|index| WorldSpawnObject {
           index,
           group: PROP,
           visual: index,
@@ -354,14 +357,14 @@ fn posts_more_models_a_frame_while_the_viewport_is_covered() {
 
 #[test]
 fn stands_the_level_spawn_by_index_once_its_models_are_read() {
-  let object = |index: u32, visual: u32| RenderSpawnObject {
+  let object = |index: u32, visual: u32| WorldSpawnObject {
     index,
     group: PROP,
     visual,
     transform: Mat4::IDENTITY.to_cols_array(),
   };
   let Shown { mut world, .. } = show(TestLevelSource {
-    spawn: Some(RenderLevelSpawn {
+    spawn: Some(WorldLevelSpawn {
       visuals: vec![String::from("box"), String::from("lost")],
       objects: vec![object(0, 0), object(1, 1), object(2, 0)],
       detail: 0.0,
@@ -383,9 +386,9 @@ fn stands_the_level_spawn_by_index_once_its_models_are_read() {
 #[test]
 fn lights_the_level_spawn_by_the_source_s_fallback_where_it_has_no_estimator() {
   let Shown { mut world, .. } = show(TestLevelSource {
-    spawn: Some(RenderLevelSpawn {
+    spawn: Some(WorldLevelSpawn {
       visuals: vec![String::from("box")],
-      objects: vec![RenderSpawnObject {
+      objects: vec![WorldSpawnObject {
         index: 0,
         group: PROP,
         visual: 0,
@@ -412,9 +415,9 @@ fn lights_the_level_spawn_by_the_source_s_fallback_where_it_has_no_estimator() {
 #[test]
 fn stands_hosted_objects_in_place_of_the_spawn_once_the_provider_answers() {
   let Shown { mut world, viewport } = show(TestLevelSource {
-    spawn: Some(RenderLevelSpawn {
+    spawn: Some(WorldLevelSpawn {
       visuals: vec![String::from("box")],
-      objects: vec![RenderSpawnObject {
+      objects: vec![WorldSpawnObject {
         index: 0,
         group: PROP,
         visual: 0,

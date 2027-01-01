@@ -12,11 +12,10 @@ use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry, ObjectTeleports, O
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameFrame, GamePauseReason, GamePose, GameState};
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::RenderSpawnCategory;
 use xrf_visual::{BoneVisibility, LightKind, LightVolumetric, ObjectLight};
 use xrf_world::{
   WorldHostObject, WorldHostObjectLight, WorldHostTransform, WorldObjectFrame, WorldObjectKey, WorldObjectMobility,
-  WorldObjectProvider, WorldObjectRead,
+  WorldObjectProvider, WorldObjectRead, WorldSpawnCategory,
 };
 
 use crate::visual::game_object_provider::GameObjectProvider;
@@ -310,7 +309,7 @@ fn draws_an_item_made_in_play_static_where_it_lies_in_the_games_group() {
   assert_eq!(lying.objects[0].mobility, WorldObjectMobility::Static);
   assert_eq!(
     lying.objects[0].group.map(|group| group.category),
-    Some(RenderSpawnCategory::Props)
+    Some(WorldSpawnCategory::Props)
   );
   assert_eq!(lying.objects[0].transform.w_axis.truncate(), Vec3::new(2.0, 0.0, 0.0));
 

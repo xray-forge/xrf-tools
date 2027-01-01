@@ -1,4 +1,4 @@
-use xrf_renderer_contract::RenderSpawnModel;
+use xrf_world::WorldSpawnModel;
 
 use crate::scene::SceneSurfaceKind;
 
@@ -6,18 +6,18 @@ use crate::scene::SceneSurfaceKind;
 /// has.
 #[derive(Default)]
 pub(crate) struct SceneObjectModels {
-  models: [Option<RenderSpawnModel>; SceneSurfaceKind::ALL.len()],
+  models: [Option<WorldSpawnModel>; SceneSurfaceKind::ALL.len()],
 }
 
 impl SceneObjectModels {
   /// Stores `model` as the model of `kind`.
-  pub(crate) fn insert(&mut self, kind: SceneSurfaceKind, model: RenderSpawnModel) {
+  pub(crate) fn insert(&mut self, kind: SceneSurfaceKind, model: WorldSpawnModel) {
     self.models[kind.get_index()] = Some(model);
   }
 
   /// Takes the model of `kind`, or `None` when the object has no such face, or the model was not requested or already
   /// taken.
-  pub(crate) fn take(&mut self, kind: SceneSurfaceKind) -> Option<RenderSpawnModel> {
+  pub(crate) fn take(&mut self, kind: SceneSurfaceKind) -> Option<WorldSpawnModel> {
     self.models[kind.get_index()].take()
   }
 }

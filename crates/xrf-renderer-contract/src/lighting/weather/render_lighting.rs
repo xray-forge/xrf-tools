@@ -10,9 +10,9 @@ use crate::lighting::sun::sun_direction::get_renderer_sun_direction;
 use crate::lighting::weather::render_clouds::RenderClouds;
 use crate::lighting::weather::render_directional_light::RenderDirectionalLight;
 use crate::lighting::weather::render_fog::RenderFog;
+use crate::lighting::weather::render_lightning_strike::RenderLightningStrike;
 use crate::lighting::weather::render_rainfall::RenderRainfall;
 use crate::lighting::weather::render_sky::RenderSky;
-use crate::lighting::weather::render_thunderbolt_strike::RenderThunderboltStrike;
 use crate::lighting::wind::render_tree_wind::RenderTreeWind;
 use crate::lighting::wind::render_wind::RenderWind;
 use crate::view::asset::render_asset_lighting::RenderAssetLighting;
@@ -56,8 +56,8 @@ pub struct RenderLighting {
   pub wind: RenderWind,
   /// Engine whose shaders draw the sky and the surfaces' reflections.
   pub engine: XrayEngine,
-  /// Bolt that strikes this frame, or `None`.
-  pub thunderbolt: Option<RenderThunderboltStrike>,
+  /// Lightning that strikes this frame, or `None`.
+  pub lightning_strike: Option<RenderLightningStrike>,
   /// Weather time in seconds since midnight; the physical light level takes the sun's height from it.
   pub time_of_day: f32,
 }
@@ -165,7 +165,7 @@ impl Default for RenderLighting {
       rain: None,
       wind: RenderWind::default(),
       engine: XrayEngine::Vanilla,
-      thunderbolt: None,
+      lightning_strike: None,
       time_of_day: 12.0 * 3600.0,
     }
   }

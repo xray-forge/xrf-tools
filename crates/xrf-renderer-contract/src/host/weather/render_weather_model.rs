@@ -1,4 +1,4 @@
-/// Model drawn by the weather, the rain's splash or a thunderbolt, with its texture.
+/// Model drawn by the weather, the rain's splash or a bolt of lightning, with its texture.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RenderWeatherModel {
   pub texture: String,

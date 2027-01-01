@@ -3,9 +3,10 @@ use std::sync::Arc;
 use xrf_game_inventory::{AttachedModel, ItemAppearance};
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Mat4;
-use xrf_renderer_contract::RenderSpawnGroup;
 use xrf_visual::BoneVisibility;
-use xrf_world::{WorldHostAttachment, WorldHostObject, WorldObjectKey, WorldObjectMobility, WorldObjectModel};
+use xrf_world::{
+  WorldHostAttachment, WorldHostObject, WorldObjectKey, WorldObjectMobility, WorldObjectModel, WorldSpawnGroup,
+};
 
 /// World objects that show what is fitted to a drawn item, standing free or in the hands.
 pub(crate) struct GameItemLook<'a> {
@@ -14,7 +15,7 @@ pub(crate) struct GameItemLook<'a> {
   pub(crate) item: ObjectId,
   /// Key that the item's own model is drawn by.
   pub(crate) key: WorldObjectKey,
-  pub(crate) group: Option<RenderSpawnGroup>,
+  pub(crate) group: Option<WorldSpawnGroup>,
   pub(crate) mobility: WorldObjectMobility,
 }
 
