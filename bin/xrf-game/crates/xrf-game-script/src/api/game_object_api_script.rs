@@ -1,13 +1,12 @@
 use std::sync::Arc;
 
+use xrf_error::{XrfError, XrfResult};
 use xrf_game_objects::ObjectId;
 use xrf_game_world::{Persistent, Store};
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::binder::script_binder::ScriptBinder;
-use crate::callback::callback_set::CallbackSet;
-use crate::callback::script_callbacks::ScriptCallback;
-use crate::event::script_event_kind::ScriptEventKind;
+use crate::handler::handler_scope::HandlerScope;
 use crate::value::named_store::NamedStore;
 use crate::value::script_value::ScriptValue;
 
@@ -77,31 +76,45 @@ impl GameObjectApi<'_> {
     }
   }
 
-  /// Sets the callback of `kind` on object `id` (`game_object:set_callback`), or clears it for `None`; `false` when the
-  /// object does not exist.
-  pub fn set_callback(&mut self, id: ObjectId, kind: ScriptEventKind, callback: Option<Arc<ScriptCallback>>) -> bool {
+  /// Subscribes object `id` to the handler `name`, which then hears the object's events until it is unsubscribed or the
+  /// object is gone. A save keeps the subscription, and a second one changes nothing.
+  ///
+  /// # Errors
+  ///
+  /// Returns an invalid error for an object that does not exist, for a name no script defines, and for a handler that
+  /// is called for every object.
+  pub fn subscribe(&mut self, id: ObjectId, name: &str) -> XrfResult<()> {
     if self.context.objects.get_records().get(id).is_none() {
-      return false;
+      return Err(XrfError::invalid(format!(
+        "No object '{id}' to subscribe to handler '{name}'"
+      )));
     }
 
-    let tick: u64 = self.context.tick;
-    let sets: &mut Store<CallbackSet, Persistent> = &mut self.context.stores.callbacks;
-    let mut set: CallbackSet = sets.get(id).copied().unwrap_or_default();
-
-    if callback.is_some() {
-      set.insert(kind);
-    } else {
-      set.remove(kind);
+    match self.context.hooks.find_scope(name) {
+      Some(HandlerScope::Object) => {}
+      Some(HandlerScope::Global) => {
+        return Err(XrfError::invalid(format!(
+          "Handler '{name}' is called for every object, so none is subscribed to it"
+        )));
+      }
+      None => return Err(XrfError::invalid(format!("No script defines the handler '{name}'"))),
     }
 
-    if set.is_empty() {
-      sets.remove(id);
-    } else {
-      sets.insert(id, set, tick);
+    if !self.context.stores.is_subscribed(id, name) {
+      self
+        .context
+        .stores
+        .subscriptions
+        .get_mut_or_default(id, self.context.tick)
+        .handlers
+        .insert(Arc::from(name));
     }
 
-    self.context.callbacks.set(id, kind, callback);
+    Ok(())
+  }
 
-    true
+  /// Ends the subscription of object `id` to the handler `name`; `false` when it had none.
+  pub fn unsubscribe(&mut self, id: ObjectId, name: &str) -> bool {
+    self.context.stores.unsubscribe(id, name, self.context.tick)
   }
 }

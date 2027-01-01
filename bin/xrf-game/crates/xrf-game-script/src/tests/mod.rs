@@ -1,5 +1,4 @@
 mod action_entities;
-mod callback_set;
 mod event_definitions;
 mod game_functions;
 mod rule_definitions;

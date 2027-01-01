@@ -9,7 +9,7 @@ pub type WeaponMisfireModifier = dyn Fn(&ObjectRegistry, ObjectId, f32) -> f32 +
 
 /// Script hooks of the firearms. Each holds a default that keeps the game's own choice until a script replaces it.
 ///
-/// Scripts receive the actions of a firearm as callbacks after the step, not through a hook.
+/// Scripts hear of the actions of a firearm by handlers after the step, not through a hook.
 #[derive(Clone, Debug)]
 pub struct WeaponHooks {
   /// Misfire chance of a shot of the weapon's own attack, X-Ray's script function

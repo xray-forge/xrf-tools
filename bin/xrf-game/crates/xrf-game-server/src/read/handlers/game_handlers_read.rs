@@ -18,6 +18,7 @@ impl GameHandlersRead {
       stage,
       name,
       modules,
+      subscribers,
       stats: HandlerStats {
         called,
         refused,
@@ -25,13 +26,16 @@ impl GameHandlersRead {
         last_error,
       },
     } = handler;
+    let subscribers: String = subscribers
+      .map(|count| format!(", for {count} subscribed objects"))
+      .unwrap_or_default();
     let error: String = last_error
       .as_ref()
       .map(|error| format!(": {error}"))
       .unwrap_or_default();
 
     format!(
-      "{} {}: {name} of {}, called {called}, refused {refused}, failed {failed}{error}",
+      "{} {}: {name} of {}{subscribers}, called {called}, refused {refused}, failed {failed}{error}",
       stage.get_name(),
       event.get_name(),
       modules.join(", overridden by ")
@@ -45,7 +49,10 @@ impl GameRead for GameHandlersRead {
   fn read(self, stepper: &LoopStepper<GameState>) -> Vec<HandlerListing> {
     let state: &GameState = stepper.get_state();
 
-    state.hooks.scripts.list_handlers(&state.handler_trace)
+    state
+      .hooks
+      .scripts
+      .list_handlers(&state.handler_trace, &state.world.stores.scripts)
   }
 
   fn describe(report: Vec<HandlerListing>) -> ConsoleAnswer {

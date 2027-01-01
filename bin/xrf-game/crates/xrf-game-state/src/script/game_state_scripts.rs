@@ -92,7 +92,6 @@ impl GameState {
         mesh: self.level.navigation_mesh.as_deref(),
         stores: &mut stores.navigation,
       },
-      callbacks: &mut self.script_callbacks,
       hooks: &self.hooks.scripts,
       handler_trace: &mut self.handler_trace,
       creature_types: &self.static_data.creature_types,
@@ -123,7 +122,7 @@ impl GameState {
 
   /// Returns `hits` as the before-hit handlers of scripts leave them, apart from those a handler refused.
   pub(crate) fn ask_before_hits(&mut self, hits: Vec<Hit>, tick: u64) -> AnsweredHits {
-    if !self.hooks.scripts.has_before_hit_handlers() {
+    if !self.hooks.scripts.has_before_hit_handlers(&self.world.stores.scripts) {
       return AnsweredHits {
         kept: hits,
         refused: Vec::new(),
@@ -260,8 +259,8 @@ impl GameState {
       .chain(volumes.iter().map(ScriptObjectEvent::of_volume))
   }
 
-  /// Returns whether a script may hear one of `events`: by a handler, or by any callback set on an object.
+  /// Returns whether a handler may hear one of `events`.
   fn has_handlers_of(&self, events: &[ScriptEventKind]) -> bool {
-    !self.script_callbacks.is_empty() || self.hooks.scripts.has_handlers_of(events)
+    self.hooks.scripts.has_handlers_of(events, &self.world.stores.scripts)
   }
 }

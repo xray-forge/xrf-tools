@@ -2,7 +2,6 @@
 
 pub(crate) mod api;
 pub(crate) mod binder;
-pub(crate) mod callback;
 pub(crate) mod event;
 pub(crate) mod function;
 pub(crate) mod handler;
@@ -28,8 +27,6 @@ pub use crate::api::script_navigation_context::ScriptNavigationContext;
 pub use crate::api::spawn_error::SpawnError;
 pub use crate::binder::binder_update::BinderUpdate;
 pub use crate::binder::script_binder::ScriptBinder;
-pub use crate::callback::callback_set::CallbackSet;
-pub use crate::callback::script_callbacks::{ScriptCallback, ScriptCallbacks};
 pub use crate::event::answered_hits::AnsweredHits;
 pub use crate::event::declaration::declared_event::DeclaredEvent;
 pub use crate::event::declaration::event_checks::EventChecks;
@@ -99,6 +96,7 @@ pub use crate::handler::handler_definition::HandlerOverride;
 pub use crate::handler::handler_listing::HandlerListing;
 pub use crate::handler::handler_stage::HandlerStage;
 pub use crate::handler::handler_stats::HandlerStats;
+pub use crate::handler::handler_subscriptions::HandlerSubscriptions;
 pub use crate::handler::handler_trace::HandlerTrace;
 pub use crate::hooks::script_hooks::ScriptHooks;
 pub use crate::logic::condition::condition_reads::ConditionReads;

@@ -10,7 +10,7 @@ use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectTransfer, PlacementKey};
 use xrf_game_script::{
-  GameAction, GameObjectApi, GiveLoadoutAction, LogicFiring, LogicSource, ScriptEvent, ScriptEventKind,
+  GameAction, GameObjectApi, GiveLoadoutAction, LogicFiring, LogicSource, ScriptEvent, ScriptModule,
 };
 use xrf_game_serialization::StateReadNote;
 use xrf_game_volumes::{LevelVolume, VolumeIndex, VolumeShape};
@@ -22,6 +22,7 @@ use crate::fixtures::fixture_states::{
   ARRIVAL, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, give_travel_graph, next_level, player_control, player_id, record, set_fact,
   state, static_data_mut, world_command,
 };
+use crate::script::resolved_hooks::ResolvedHooks;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
@@ -784,9 +785,9 @@ fn a_rule_knows_the_item_that_left_the_game_by_the_fact_that_held_it() {
   );
 }
 
-/// A callback uses the item up after the step has taken its events, so the next one tells of it.
+/// A handler uses the item up after the step has taken its events, so the next one tells of it.
 #[test]
-fn a_rule_knows_an_item_that_a_callback_of_the_step_before_used_up() {
+fn a_rule_knows_an_item_that_a_handler_of_the_step_before_used_up() {
   let (mut game, scanner) = open_with_key_item();
   let lying: ObjectRecord = record(String::from("other"), "scanner", Vec3::new(0.0, 0.0, 1.5));
   let other: ObjectId = game
@@ -805,32 +806,33 @@ fn a_rule_knows_an_item_that_a_callback_of_the_step_before_used_up() {
 
   stepper
     .restore(tick, |game| {
-      let mut api: GameObjectApi<'_> = game.open_scripts(tick);
       let strip: GiveLoadoutAction = GiveLoadoutAction {
         loadout: DefinitionReference::parse("prisoner").expect("a name"),
         is_replacing: true,
       };
 
-      assert!(api.set_callback(
-        player_id(),
-        ScriptEventKind::ItemAdded,
-        Some(Arc::new(
-          move |api: &mut GameObjectApi<'_>, player: ObjectId, _: &ScriptEvent| {
-            strip.run(api, player).expect("a loadout");
-          }
-        )),
-      ));
-      api.close();
+      let mut module: ScriptModule = ScriptModule::new("test");
+
+      module.add_handler(
+        "strip",
+        "item_added",
+        Arc::new(move |api: &mut GameObjectApi<'_>, player: ObjectId, _: &ScriptEvent| {
+          strip.run(api, player).expect("a loadout");
+
+          Ok(())
+        }),
+      );
+      game.hooks = ResolvedHooks::resolve(&[module]).expect("the script's hooks");
 
       Ok(())
     })
-    .expect("a callback");
+    .expect("a handler");
   stepper
     .step([give(InventoryCommand::Take { item: other.get_raw() })])
     .expect("a step");
   assert!(
     !stepper.get_state().world.objects.get_records().contains(scanner),
-    "the callback used it up"
+    "the handler used it up"
   );
   assert_eq!(
     get_key_facts(&stepper),

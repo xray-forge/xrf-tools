@@ -125,12 +125,6 @@ impl SyncTestStepper {
     Self::with_modes(create, &[SyncTestMode::Repeated, SyncTestMode::Reloaded])
   }
 
-  /// Creates the stepper of a game a save cannot keep whole, such as one with script functions on its objects. Its one
-  /// shadow is never saved.
-  pub fn new_unsaved<T: Debug + PartialEq>(create: impl Fn() -> (GameState, T)) -> (Self, T) {
-    Self::with_modes(create, &[SyncTestMode::Repeated])
-  }
-
   /// Creates the stepper as [`Self::new_with`] does and also checks that the order of a tick's commands changes
   /// nothing. Use it when each command is for another creature.
   pub fn new_in_any_order<T: Debug + PartialEq>(create: impl Fn() -> (GameState, T)) -> (Self, T) {

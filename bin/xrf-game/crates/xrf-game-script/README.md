@@ -235,20 +235,45 @@ module.add_handler("count_deaths", "death", Arc::new(|game, creature, event| Ok(
 The systems' own hooks stay in their crates, and `ResolvedHooks` in [xrf-game-state](../xrf-game-state/README.md) joins
 both.
 
-`ScriptCallbacks` holds the functions scripts set on single objects. They are not saved, so a load clears them.
+### Handlers of one object
+
+`add_object_handler` and `add_object_before_hit_handler` add a handler that no object has at first. A script subscribes
+an object to it by name during play, as a quest does that waits for the death of one stalker:
+
+```rust
+use std::sync::Arc;
+
+use xrf_error::XrfResult;
+use xrf_game_objects::ObjectId;
+use xrf_game_script::{GameObjectApi, ScriptModule};
+
+let mut module = ScriptModule::new("bounty");
+
+module.add_object_handler("target_died", "death", Arc::new(|game, target, event| Ok(())));
+
+fn take_bounty(game: &mut GameObjectApi<'_>, target: ObjectId) -> XrfResult<()> {
+  game.subscribe(target, "target_died")
+}
+```
+
+- **They are called before the global ones**, in load order among themselves, whatever order an object was subscribed
+  in.
+- **A save keeps the subscription by name** (`HandlerSubscriptions`), until `unsubscribe` or the end of the object. A
+  load drops one whose handler no script defines any more, with a note.
+- **A subscription that could never be heard is an error**: of an object that does not exist, or to a handler that is
+  unknown or global.
 
 ## Saved data
 
-- **`ScriptStores`** holds, per object, its binder, its named values and the events it has callbacks for. Every row is
+- **`ScriptStores`** holds, per object, its binder, its named values and the handlers subscribed to it. Every row is
   saved. Rows survive the object going offline, as a server object keeps its script data, and end with the object.
 - **`ScriptBinder`** is the class a script bound to an object (`object_binder`) and the bytes its `save` wrote at the
   last save. A replay digest reads those bytes and never calls `save`.
 - **`NamedStore`** holds values mods keep on an object by name (`ScriptValue`): bool, number, string, object id, vector,
   or a table ordered by key, so saves always read them in one order.
-- **`CallbackSet`** holds the events an object has callbacks for, one bit for each `ScriptEventKind`. A save keeps only
-  these, not the callback functions.
+- **`HandlerSubscriptions`** holds the names of the handlers an object is subscribed to, not their functions.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-game-script -p xrf-game-state` from the repository root. The state's
-`src/tests/game_scripts.rs` runs handlers, callbacks and binders in a whole game.
+`src/tests/game_scripts.rs` runs handlers and binders in a whole game.

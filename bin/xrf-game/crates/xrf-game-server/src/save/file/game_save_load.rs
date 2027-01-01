@@ -57,7 +57,7 @@ impl GameSaveLoad {
     };
 
     let changes: StateKeyChanges = SaveOrigin::list_changes(&differences);
-    let dropped: Vec<String> = saved.reconcile(&state.static_data, &changes);
+    let dropped: Vec<String> = saved.reconcile(state, &changes);
     let reconciled: GameStateDigest = GameStateDigest::of_saved(header.moment.tick, &saved);
 
     state.load_saved(saved)?;

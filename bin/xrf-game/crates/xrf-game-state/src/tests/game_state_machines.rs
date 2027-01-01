@@ -144,7 +144,7 @@ fn load(definitions: &str, body: &[u8]) -> GameState {
   let (mut saved, notes): (GameSaved, Vec<StateReadNote>) = loaded.read_saved(body).expect("read");
 
   assert!(notes.is_empty(), "{notes:?}");
-  saved.reconcile(&loaded.static_data, &StateKeyChanges::default());
+  saved.reconcile(&loaded, &StateKeyChanges::default());
   loaded.load_saved(saved).expect("loaded");
 
   loaded
@@ -835,7 +835,7 @@ fn a_save_keeps_each_subject_and_a_load_drops_those_a_definition_takes_no_more()
   let single: &str = "[state_machine.door]\ninitial = shut\nautostart = true\nstates.shut.final = true\n";
   let mut other: GameState = open(single);
   let (mut saved, _): (GameSaved, Vec<StateReadNote>) = other.read_saved(&body).expect("read");
-  let dropped: Vec<String> = saved.reconcile(&other.static_data, &StateKeyChanges::default());
+  let dropped: Vec<String> = saved.reconcile(&other, &StateKeyChanges::default());
 
   assert_eq!(
     dropped,

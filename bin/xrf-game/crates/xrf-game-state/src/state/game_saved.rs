@@ -8,6 +8,7 @@ use xrf_game_world::GameWorld;
 
 use crate::state::game_progress::GameProgress;
 use crate::state::game_rules::GameRules;
+use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
 use crate::state::level::game_saved_level::GameSavedLevel;
@@ -15,7 +16,7 @@ use crate::state::level::game_saved_level::GameSavedLevel;
 /// Saved parts of the game state, copied from the running game between ticks. A save encodes them off the loop's
 /// thread, and a load puts them in place.
 ///
-/// They write the same as [`GameState::write_saved`](crate::state::game_state::GameState::write_saved), which a test
+/// They write the same as [`GameState::write_saved`], which a test
 /// pins, so [`GameStateDigest::of_saved`](crate::state::digest::game_state_digest::GameStateDigest::of_saved) equals
 /// the game's digest.
 #[derive(Clone, Debug, PartialEq, StateSerialize)]
@@ -44,16 +45,15 @@ impl GameSaved {
     encoder.finish()
   }
 
-  /// Fits a save that was read to the game of `static_data`, whose definitions may have changed since as `changes`
+  /// Fits a save that was read to `game`, whose definitions and scripts may have changed since as `changes`
   /// tells, and returns a line for each part that no longer fits and is dropped, moved or added. Changed rules and
   /// state machines are evaluated on the next tick, the modifiers of effects are summed again, held items whose slot is
-  /// gone or full find another place, objects on a changed level take its nearest graph vertices, and a difficulty that
-  /// the save lacks starts at its default preset.
+  /// gone or full find another place, objects on a changed level take its nearest graph vertices, subscriptions to
+  /// handlers that are gone end, and a difficulty that the save lacks starts at its default preset.
   ///
   /// Prove the save by its digest before this, and put it in place ([`GameState::load_saved`]) after.
-  ///
-  /// [`GameState::load_saved`]: crate::state::game_state::GameState::load_saved
-  pub fn reconcile(&mut self, static_data: &GameStaticData, changes: &StateKeyChanges) -> Vec<String> {
+  pub fn reconcile(&mut self, game: &GameState, changes: &StateKeyChanges) -> Vec<String> {
+    let static_data: &GameStaticData = &game.static_data;
     let GameProgress {
       facts,
       world_rules,
@@ -93,6 +93,8 @@ impl GameSaved {
         .get_inventory_mut(&mut self.world.stores.inventory, tick)
         .reconcile(&self.world.objects),
     );
+
+    dropped.extend(self.world.stores.scripts.reconcile(&game.hooks.scripts, tick));
 
     let moved: usize = self.world.objects.reconcile(&static_data.graph, changes);
 

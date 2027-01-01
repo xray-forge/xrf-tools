@@ -6,7 +6,7 @@ use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::{LoopSpan, LoopState, LoopTime};
 use xrf_game_movement::Movement;
 use xrf_game_objects::ObjectLifecycle;
-use xrf_game_script::{HandlerTrace, LogicTimers, LogicTrace, ScriptCallbacks};
+use xrf_game_script::{HandlerTrace, LogicTimers, LogicTrace};
 use xrf_game_weapons::Weapons;
 use xrf_game_world::GameWorld;
 use xrf_job::parallel::ThreadPool;
@@ -37,7 +37,7 @@ use crate::state::level::game_level_state::GameLevelState;
 /// and builds each system's context from its fields.
 ///
 /// Data lives for the game (`world`, `progress`, `rules`, `difficulty`, `static_data`, `caches`, the movement layers,
-/// `hooks`, `script_callbacks`), for the played level (`level`) or for one tick (`channels`).
+/// `hooks`), for the played level (`level`) or for one tick (`channels`).
 ///
 /// A new system adds its stores to `GameStores` and to its `forget`, a command route in `apply` and its hooks to
 /// `ResolvedHooks`. It also adds a variant and a step arm to its phase, its place in `SYSTEMS` and its name in
@@ -60,8 +60,6 @@ pub struct GameState {
   /// Results the tick's phases pass to later phases.
   pub(crate) channels: GameChannels,
   pub hooks: ResolvedHooks,
-  /// Functions scripts set on objects; the world's script stores save only their kinds.
-  pub(crate) script_callbacks: ScriptCallbacks,
   /// Ticks at which time next wakes rules and state machines, which follow from the definitions and the states.
   pub(crate) logic_timers: LogicTimers,
   /// Record of what the world's rules and state machines did lately, for tools; nothing in play reads it.
@@ -232,7 +230,6 @@ impl LoopState for GameState {
       channels,
       // Functions resolved at the start, not keyed by objects.
       hooks: _,
-      script_callbacks,
       // The next step clears the times of the state machines that end here.
       logic_timers: _,
       logic_trace,
@@ -293,7 +290,6 @@ impl LoopState for GameState {
       &lifecycle,
       time.get_tick(),
     );
-    script_callbacks.forget(&lifecycle);
     transfers.extend_from_slice(lifecycle.get_transfers());
     life_changes.extend_from_slice(lifecycle.get_life_changes());
 

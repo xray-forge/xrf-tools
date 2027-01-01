@@ -22,6 +22,11 @@ impl<'a, 'w> GameReadApi<'a, 'w> {
     self.api.get_query_context()
   }
 
+  /// Returns the creature that the player plays.
+  pub fn get_actor(&self) -> ObjectId {
+    self.api.get_actor()
+  }
+
   /// Returns what kind of creature object `id` is, or `None` for no creature.
   pub fn get_creature_type(&self, id: ObjectId) -> Option<CreatureType> {
     self.api.get_creature_type(id)

@@ -1,4 +1,4 @@
-//! Scripts reach the world through handlers, callbacks and binders.
+//! Scripts reach the world through handlers and binders.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -13,8 +13,9 @@ use xrf_game_script::{
   BeforeHitHandler, BinderUpdate, CreatureError, EntityQuery, EventHandler, GameAction, GameActionError, GameCondition,
   GameObjectApi, GameReadApi, GameValueQuery, HandlerAnswer, HandlerListing, HandlerStats, HealthQuery,
   IsAliveCondition, KnockDownAction, LaunchAction, PositionQuery, ResurrectAction, RuleDefinitions, ScriptBinder,
-  ScriptEvent, ScriptEventKind, ScriptModule, ScriptValue, SetHealthAction, StaggerAction, VelocitySpace,
+  ScriptEvent, ScriptModule, ScriptValue, SetHealthAction, StaggerAction, VelocitySpace,
 };
+use xrf_game_serialization::StateKeyChanges;
 use xrf_game_weapons::WeaponMisfireModifier;
 use xrf_game_world::{Persistent, Store};
 use xrf_math::glam::Vec3;
@@ -28,6 +29,7 @@ use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_control::GameControl;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
+use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 
 /// A module whose one handler is asked before each hit.
@@ -236,6 +238,7 @@ fn binding() -> ScriptModule {
     },
   ));
 
+  module.add_object_handler("on_own_hit", "hit", Arc::new(|_, _, _| Ok(())));
   module.add_binder(
     "actor_binder",
     Arc::new(|api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
@@ -277,6 +280,54 @@ fn a_handlers_binder_bytes_and_named_values_move_the_digest_and_its_binder_updat
   assert_ne!(GameStateDigest::of(0, bound), GameStateDigest::of(0, passed));
 }
 
+/// A handler that is now global needs no subscription.
+#[test]
+fn a_load_ends_subscriptions_to_handlers_that_are_gone_or_global_now() {
+  let (mut game, stalker): (GameState, ObjectId) = scripted(&binding());
+  let mut api: GameObjectApi<'_> = game.open_scripts(0);
+
+  for object in [player_id(), stalker] {
+    api.subscribe(object, "on_own_hit").expect("an object's handler");
+  }
+
+  api.close();
+
+  let saved: GameSaved = game.take_saved();
+  let mut global: ScriptModule = ScriptModule::new("test");
+
+  global.add_handler("on_own_hit", "hit", Arc::new(|_, _, _| Ok(())));
+
+  for (module, lines) in [
+    (binding(), Vec::new()),
+    (
+      global,
+      vec!["2 subscribed objects lose the handler 'on_own_hit', which no script defines for single objects"],
+    ),
+    (
+      ScriptModule::new("test"),
+      vec!["2 subscribed objects lose the handler 'on_own_hit', which no script defines for single objects"],
+    ),
+  ] {
+    let (mut opened, _): (GameState, ObjectId) = scripted(&module);
+    let mut saved: GameSaved = saved.clone();
+
+    assert_eq!(saved.reconcile(&opened, &StateKeyChanges::default()), lines);
+    opened.load_saved(saved).expect("loaded");
+    assert_eq!(subscribed(&opened).is_empty(), !lines.is_empty());
+  }
+}
+
+/// Objects subscribed to `on_own_hit`.
+fn subscribed(game: &GameState) -> Vec<ObjectId> {
+  let subscriptions = &game.world.stores.scripts.subscriptions;
+
+  subscriptions
+    .iter()
+    .filter(|(_, row)| row.handlers.contains("on_own_hit"))
+    .map(|(object, _)| object)
+    .collect()
+}
+
 fn count_updates(game: &GameState, object: ObjectId) -> f64 {
   match value(game, object, "updates") {
     Some(ScriptValue::Number(updates)) => *updates,
@@ -284,13 +335,17 @@ fn count_updates(game: &GameState, object: ObjectId) -> f64 {
   }
 }
 
-/// Callbacks set later are gone, and an object whose class no script defines stays bound without updates.
+/// An object whose class no script defines stays bound without updates.
 #[test]
-fn a_load_updates_the_objects_the_save_bound_and_none_bound_since() {
+fn a_load_keeps_what_the_save_bound_and_subscribed_and_nothing_since() {
   let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
     let (mut game, stalker): (GameState, ObjectId) = scripted(&binding());
 
-    assert!(game.open_scripts(0).bind(player_id(), "actor_binder"));
+    let mut api: GameObjectApi<'_> = game.open_scripts(0);
+
+    assert!(api.bind(player_id(), "actor_binder"));
+    api.subscribe(player_id(), "on_own_hit").expect("an object's handler");
+    api.close();
 
     (game, stalker)
   });
@@ -306,13 +361,13 @@ fn a_load_updates_the_objects_the_save_bound_and_none_bound_since() {
     let mut api: GameObjectApi<'_> = game.open_scripts(tick);
 
     assert!(api.bind(stalker, "actor_binder"));
-    assert!(api.set_callback(stalker, ScriptEventKind::Hit, Some(Arc::new(|_, _, _| {}))));
+    api.subscribe(stalker, "on_own_hit").expect("an object's handler");
   });
   stepper.run([], 1);
   assert_eq!(count_updates(stepper.get_state(), stalker), 1.0);
 
   stepper.load(tick, &body);
-  assert!(stepper.get_state().script_callbacks.is_empty());
+  assert_eq!(subscribed(stepper.get_state()), [player_id()]);
   stepper.run([], 3);
   assert_eq!(count_updates(stepper.get_state(), player_id()), 5.0, "in place");
   assert_eq!(count_updates(stepper.get_state(), stalker), 0.0, "bound only since");
@@ -322,6 +377,7 @@ fn a_load_updates_the_objects_the_save_bound_and_none_bound_since() {
   opened.load(tick, &body);
   opened.run([], 3);
   assert_eq!(count_updates(opened.get_state(), player_id()), 5.0, "in a new state");
+  assert_eq!(subscribed(opened.get_state()), [player_id()]);
 
   let mut unscripted: SyncTestStepper = SyncTestStepper::new(|| scripted(&ScriptModule::new("test")).0);
 
@@ -422,41 +478,183 @@ fn a_shot_that_jams_tells_the_rounds_it_left_and_then_the_jam() {
   );
 }
 
+/// Writes `name` after what the object was told.
+fn telling(name: &'static str) -> Arc<EventHandler> {
+  Arc::new(move |api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
+    let told: String = match api.get_value(object, "told") {
+      Some(ScriptValue::String(told)) => format!("{told}, {name}"),
+      _ => String::from(name),
+    };
+
+    api.set_value(object, "told", ScriptValue::String(told));
+
+    Ok(())
+  })
+}
+
+/// The global handler is added first and called last, and an override is called as the one it replaces. The
+/// stepper saves and loads every tick, so the save keeps the subscription.
 #[test]
-fn an_objects_own_callback_fires_on_its_hits_and_its_kind_is_saved() {
-  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_unsaved(|| {
-    let (mut game, stalker): (GameState, ObjectId) = scripted(&ScriptModule::new("test"));
+fn a_subscribed_handler_hears_its_objects_events_alone_and_before_the_global_ones() {
+  let mut module: ScriptModule = ScriptModule::new("test");
+
+  module.add_handler("of_all", "jumped", telling("all"));
+  module.add_object_handler("of_one", "jumped", telling("one"));
+  module.add_object_handler("of_one_again", "jumped", telling("again"));
+  module.add_object_handler("of_nobody", "jumped", telling("nobody"));
+
+  let mut addon: ScriptModule = ScriptModule::new("addon");
+
+  addon.override_handler("of_one", Arc::new(|_: Arc<EventHandler>| telling("override")));
+
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let mut game: GameState = walking_state();
+
+    game.hooks = ResolvedHooks::resolve(&[module.clone(), addon.clone()]).expect("the script's hooks");
+
+    let mut api: GameObjectApi<'_> = game.open_scripts(0);
+    let player: ObjectId = api.get_actor();
+
+    api.subscribe(player, "of_one_again").expect("an object's handler");
+    api.subscribe(player, "of_one").expect("an object's handler");
+    api.close();
+
+    game
+  });
+  let jump = player_control(GameControl::Input(MovementInput {
+    at: Duration::ZERO,
+    kind: MovementInputKind::Action {
+      action: MovementAction::Up,
+      is_pressed: true,
+    },
+  }));
+
+  stepper.run([], 20);
+  stepper.run([jump], 1);
+  assert_eq!(
+    value(stepper.get_state(), player_id(), "told"),
+    Some(&ScriptValue::String(String::from("override, again, all")))
+  );
+
+  let game: &GameState = stepper.get_state();
+  let listings: Vec<(String, Option<usize>)> = game
+    .hooks
+    .scripts
+    .list_handlers(&game.handler_trace, &game.world.stores.scripts)
+    .into_iter()
+    .map(|listing| (listing.name.to_string(), listing.subscribers))
+    .collect();
+
+  assert_eq!(
+    listings,
+    [
+      (String::from("of_one"), Some(1)),
+      (String::from("of_one_again"), Some(1)),
+      (String::from("of_nobody"), Some(0)),
+      (String::from("of_all"), None)
+    ]
+  );
+}
+
+#[test]
+fn a_subscribed_before_hit_handler_guards_its_creature_until_it_is_unsubscribed() {
+  let mut module: ScriptModule = ScriptModule::new("test");
+
+  module.add_object_before_hit_handler("god_mode", Arc::new(|_, _| Ok(HandlerAnswer::Refuse)));
+
+  let health_after_attack = |is_kept: bool, guarded: fn(ObjectId) -> ObjectId| -> f32 {
+    let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+      let (mut game, stalker): (GameState, ObjectId) = scripted(&module);
+      let mut api: GameObjectApi<'_> = game.open_scripts(0);
+
+      api
+        .subscribe(guarded(stalker), "god_mode")
+        .expect("an object's handler");
+
+      if !is_kept {
+        assert!(api.unsubscribe(guarded(stalker), "god_mode"));
+        assert!(!api.unsubscribe(guarded(stalker), "god_mode"), "it has none left");
+      }
+
+      api.close();
+      assert_eq!(
+        game.hooks.scripts.has_before_hit_handlers(&game.world.stores.scripts),
+        is_kept,
+        "nobody to ask without a subscription"
+      );
+
+      (game, stalker)
+    });
+
+    attack(&mut stepper, stalker);
+
+    health(stepper.get_state(), player_id())
+  };
+
+  assert_eq!(health_after_attack(true, |_| player_id()), 1.0);
+  assert!(health_after_attack(true, |stalker| stalker) < 1.0, "another is guarded");
+  assert!(health_after_attack(false, |_| player_id()) < 1.0, "unsubscribed");
+}
+
+/// Both changes count from the handler's turn on, so the next handler hears the same hit.
+#[test]
+fn a_handler_ends_its_own_subscription_and_begins_the_next_within_an_event() {
+  let mut module: ScriptModule = ScriptModule::new("test");
+
+  module.add_object_handler(
+    "once",
+    "hit",
+    Arc::new(|api: &mut GameObjectApi<'_>, object: ObjectId, event: &ScriptEvent| {
+      assert!(api.unsubscribe(object, "once"));
+      api.subscribe(object, "then")?;
+      telling("once")(api, object, event)
+    }),
+  );
+  module.add_object_handler("then", "hit", telling("then"));
+
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let (mut game, stalker): (GameState, ObjectId) = scripted(&module);
     let mut api: GameObjectApi<'_> = game.open_scripts(0);
 
-    api.set_callback(
-      player_id(),
-      ScriptEventKind::Hit,
-      Some(Arc::new(
-        |api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
-          SetHealthAction { health: 1.0 }.run(api, object).expect("a creature");
-        },
-      )),
-    );
+    api.subscribe(player_id(), "once").expect("an object's handler");
     api.close();
 
     (game, stalker)
   });
 
-  assert!(
-    stepper
-      .get_state()
-      .world
-      .stores
-      .scripts
-      .callbacks
-      .get(player_id())
-      .is_some_and(|set| set.contains(ScriptEventKind::Hit))
-  );
-
   attack(&mut stepper, stalker);
 
-  // Each hit's callback heals the player, so it survives the whole attack.
-  assert_eq!(health(stepper.get_state(), player_id()), 1.0);
+  assert_eq!(
+    value(stepper.get_state(), player_id(), "told"),
+    Some(&ScriptValue::String(String::from("once, then, then")))
+  );
+}
+
+#[test]
+fn refuses_a_subscription_that_could_never_be_heard() {
+  let (mut game, _): (GameState, ObjectId) = scripted(&hearing_hits(Arc::new(|_, _, _| Ok(()))));
+  let gone: ObjectId = ObjectId::of_index(9_999);
+  let mut api: GameObjectApi<'_> = game.open_scripts(0);
+  let mut refuse = |object: ObjectId, name: &str| -> String {
+    api
+      .subscribe(object, name)
+      .expect_err("a subscription to refuse")
+      .to_string()
+  };
+
+  for (object, name, reason) in [
+    (gone, "on_hit", "No object '9999' to subscribe to handler 'on_hit'"),
+    (player_id(), "on_hti", "No script defines the handler 'on_hti'"),
+    (
+      player_id(),
+      "on_hit",
+      "Handler 'on_hit' is called for every object, so none is subscribed to it",
+    ),
+  ] {
+    let error: String = refuse(object, name);
+
+    assert!(error.contains(reason), "{error}");
+  }
 }
 
 fn killed(module: &ScriptModule) -> (SyncTestStepper, ObjectId) {
@@ -685,7 +883,7 @@ fn asks_modules_before_a_hit_in_load_order_until_one_refuses_and_tells_who() {
   let calls: Vec<(String, u64, u64)> = game
     .hooks
     .scripts
-    .list_handlers(&game.handler_trace)
+    .list_handlers(&game.handler_trace, &game.world.stores.scripts)
     .into_iter()
     .map(|handler| (handler.name.to_string(), handler.stats.called, handler.stats.refused))
     .collect();
@@ -704,27 +902,15 @@ fn asks_modules_before_a_hit_in_load_order_until_one_refuses_and_tells_who() {
 /// An override keeps the place of what it overrides, and may call it.
 #[test]
 fn an_override_runs_in_the_place_of_the_handler_it_wraps() {
-  let mark = |name: &'static str| {
-    Arc::new(move |api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
-      let before: String = match api.get_value(object, "order") {
-        Some(ScriptValue::String(before)) => before.clone(),
-        _ => String::new(),
-      };
-
-      api.set_value(object, "order", ScriptValue::String(before + name));
-
-      Ok(())
-    }) as Arc<EventHandler>
-  };
   let mut base: ScriptModule = ScriptModule::new("base");
   let mut addon: ScriptModule = ScriptModule::new("addon");
 
-  base.add_handler("first", "death", mark("a"));
-  base.add_handler("second", "death", mark("b"));
+  base.add_handler("first", "death", telling("a"));
+  base.add_handler("second", "death", telling("b"));
   addon.override_handler(
     "first",
     Arc::new(move |previous: Arc<EventHandler>| {
-      let own: Arc<EventHandler> = mark("x");
+      let own: Arc<EventHandler> = telling("x");
 
       Arc::new(
         move |api: &mut GameObjectApi<'_>, object: ObjectId, event: &ScriptEvent| {
@@ -738,15 +924,15 @@ fn an_override_runs_in_the_place_of_the_handler_it_wraps() {
   let (stepper, stalker): (SyncTestStepper, ObjectId) = killed_by(&[base, addon]);
 
   assert_eq!(
-    value(stepper.get_state(), stalker, "order"),
-    Some(&ScriptValue::String(String::from("xab")))
+    value(stepper.get_state(), stalker, "told"),
+    Some(&ScriptValue::String(String::from("x, a, b")))
   );
 
-  let listed: Vec<HandlerListing> = stepper
-    .get_state()
+  let game: &GameState = stepper.get_state();
+  let listed: Vec<HandlerListing> = game
     .hooks
     .scripts
-    .list_handlers(&stepper.get_state().handler_trace);
+    .list_handlers(&game.handler_trace, &game.world.stores.scripts);
 
   assert_eq!(listed[0].modules.join(", "), "base, addon");
 }

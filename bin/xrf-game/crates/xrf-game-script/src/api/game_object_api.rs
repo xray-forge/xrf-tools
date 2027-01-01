@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use xrf_game_expression::{Condition, ConditionReport, ExpressionContext, ExpressionEntity, ExpressionRoles};
 use xrf_game_facts::FactValues;
 use xrf_game_objects::ObjectId;
@@ -7,12 +5,13 @@ use xrf_random::{RandomAddress, RandomStream};
 
 use crate::api::game_query_context::GameQueryContext;
 use crate::api::script_context::ScriptContext;
-use crate::callback::script_callbacks::ScriptCallback;
 use crate::event::script_event::ScriptEvent;
 use crate::event::script_event_kind::ScriptEventKind;
 use crate::function::action::game_action_call::GameActionCall;
 use crate::function::action::game_action_error::GameActionError;
 use crate::handler::handler_answer::HandlerAnswer;
+use crate::handler::handler_scope::HandlerScope;
+use crate::handler::script_handler::ScriptHandler;
 use crate::hooks::script_hooks::ScriptHooks;
 use crate::logic::state_machine::run::state_machine_values::StateMachineValues;
 use crate::logic::trace::logic_action_outcome::LogicActionOutcome;
@@ -59,6 +58,11 @@ impl<'w> GameObjectApi<'w> {
 
   pub(crate) fn get_subject(&self) -> ObjectId {
     self.subject
+  }
+
+  /// Returns the creature that the player plays.
+  pub fn get_actor(&self) -> ObjectId {
+    self.context.player
   }
 
   /// Returns the game as conditions and value queries read it, with every change made so far.
@@ -110,19 +114,23 @@ impl<'w> GameObjectApi<'w> {
       .next_f64()
   }
 
-  /// Fires `event` on `object`: first its own callback of the kind, then every handler of the event in load order. One
-  /// that fails is reported, and the next runs.
+  /// Returns whether `handler` is called for the events of `object`. Asked at the handler's turn, so one before it may
+  /// have changed that.
+  pub(crate) fn is_called<H: ?Sized>(&self, handler: &ScriptHandler<H>, object: ObjectId) -> bool {
+    handler.scope == HandlerScope::Global || self.context.stores.is_subscribed(object, &handler.name)
+  }
+
+  /// Fires `event` on `object`: every handler of the event that is called for it, in call order. One that fails is
+  /// reported, and the next runs.
   pub(crate) fn fire(&mut self, object: ObjectId, event: &ScriptEvent) {
     let kind: ScriptEventKind = event.get_kind();
-    let own: Option<Arc<ScriptCallback>> = self.context.callbacks.get(object, kind);
     let hooks: &ScriptHooks = self.context.hooks;
 
-    if let Some(callback) = own {
-      self.enter(object);
-      callback(self, object, event);
-    }
-
     for handler in hooks.after.get(&kind).into_iter().flatten() {
+      if !self.is_called(handler, object) {
+        continue;
+      }
+
       self.enter(object);
 
       match (handler.function)(self, object, event) {

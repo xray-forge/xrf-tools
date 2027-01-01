@@ -19,8 +19,8 @@ use crate::hooks::script_hooks::ScriptHooks;
 
 /// Runs of the game's scripts, each a whole yield. They take the API by value, so no script can start one.
 impl GameObjectApi<'_> {
-  /// Asks every before-hit handler about each of `hits`, in order, and returns the hits that go on, as the handlers
-  /// left them, and those refused. The first refusal of a hit ends its questions.
+  /// Asks the before-hit handlers of each target about each of `hits`, in order, and returns the hits that go on, as
+  /// the handlers left them, and those refused. The first refusal of a hit ends its questions.
   ///
   /// A handler that fails is reported, and the hit goes on as it was before it.
   pub fn ask_before_hits(mut self, hits: Vec<Hit>) -> AnsweredHits {
@@ -87,6 +87,10 @@ impl GameObjectApi<'_> {
     let target: ObjectId = hit.target;
 
     for handler in handlers {
+      if !self.is_called(handler, target) {
+        continue;
+      }
+
       let before: Hit = hit.clone();
 
       self.enter(target);

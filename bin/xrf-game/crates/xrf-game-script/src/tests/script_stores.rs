@@ -1,13 +1,14 @@
 //! Digest, order and lifetime of the script stores' rows.
 
-use xrf_collections::BTreeMap;
+use std::sync::Arc;
+
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_game_serialization::StateHasher;
 use xrf_math::glam::Vec3;
 
 use crate::binder::script_binder::ScriptBinder;
-use crate::callback::callback_set::CallbackSet;
-use crate::event::script_event_kind::ScriptEventKind;
+use crate::handler::handler_subscriptions::HandlerSubscriptions;
 use crate::store::script_stores::ScriptStores;
 use crate::value::named_store::NamedStore;
 use crate::value::script_value::ScriptValue;
@@ -32,10 +33,13 @@ fn stores() -> ScriptStores {
     0,
   );
 
-  let mut callbacks: CallbackSet = CallbackSet::default();
-
-  callbacks.insert(ScriptEventKind::Hit);
-  stores.callbacks.insert(id(1), callbacks, 0);
+  stores.subscriptions.insert(
+    id(1),
+    HandlerSubscriptions {
+      handlers: BTreeSet::from([Arc::from("on_hit")]),
+    },
+    0,
+  );
 
   stores
 }
@@ -68,7 +72,7 @@ fn digests_every_row_and_each_change() {
   );
   assert_ne!(
     digest(|stores| {
-      stores.callbacks.remove(id(1));
+      assert!(stores.unsubscribe(id(1), "on_hit", 1));
     }),
     base
   );
@@ -99,7 +103,7 @@ fn keeps_rows_offline_and_forgets_them_on_release() {
   let mut stores: ScriptStores = ScriptStores::default();
 
   stores.values.insert(object, NamedStore::default(), 0);
-  stores.callbacks.insert(object, CallbackSet::default(), 0);
+  stores.subscriptions.insert(object, HandlerSubscriptions::default(), 0);
   registry.bring_online(object, 0);
   registry.take_offline(object);
   stores.forget(&registry.take_lifecycle());
@@ -110,7 +114,7 @@ fn keeps_rows_offline_and_forgets_them_on_release() {
   stores.forget(&registry.take_lifecycle());
 
   assert!(!stores.values.contains(object));
-  assert!(!stores.callbacks.contains(object));
+  assert!(!stores.subscriptions.contains(object));
 }
 
 fn record() -> ObjectRecord {

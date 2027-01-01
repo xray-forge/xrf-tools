@@ -27,7 +27,7 @@ use xrf_game_objects::{
 };
 use xrf_game_relations::FactionId;
 use xrf_game_script::{
-  CallbackSet, HandlerAnswer, LogicEvent, NamedStore, ScriptBinder, ScriptEventKind, ScriptModule, ScriptValue,
+  HandlerAnswer, HandlerSubscriptions, LogicEvent, NamedStore, ScriptBinder, ScriptModule, ScriptValue,
 };
 use xrf_game_serialization::StateKeyChanges;
 use xrf_game_sound::{
@@ -367,7 +367,6 @@ fn moves_with_each_part_of_the_state() {
       },
     channels: _,
     hooks: _,
-    script_callbacks: _,
     logic_timers: _,
     logic_trace: _,
     handler_trace: _,
@@ -743,10 +742,16 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     game.world.stores.scripts.values.insert(game.world.player, values, 0);
   });
   moves(&["world.stores.scripts"], |game| {
-    let mut set: CallbackSet = CallbackSet::default();
+    let subscriptions: HandlerSubscriptions = HandlerSubscriptions {
+      handlers: BTreeSet::from([Arc::from("on_hit")]),
+    };
 
-    set.insert(ScriptEventKind::Hit);
-    game.world.stores.scripts.callbacks.insert(game.world.player, set, 0);
+    game
+      .world
+      .stores
+      .scripts
+      .subscriptions
+      .insert(game.world.player, subscriptions, 0);
   });
   moves(&["world.stores.last_steps"], |game| {
     let set: MaterialSoundSet = MaterialSoundSet {
@@ -1083,7 +1088,7 @@ fn leaves_the_patrols_graph_and_settings_the_movement_layers_share_out_of_the_di
   );
 }
 
-/// Physics is compared through the player it moves, and hooks and callbacks hold functions.
+/// Physics is compared through the player it moves, and hooks hold functions.
 #[test]
 fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
   let base: GameStateDigest = changed(|_| {});
@@ -1104,16 +1109,6 @@ fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
 
       module.add_before_hit_handler("harmless", Arc::new(|_, _| Ok(HandlerAnswer::Refuse)));
       game.hooks = ResolvedHooks::resolve(&[module]).expect("the script's hooks");
-    }),
-    base
-  );
-  assert_eq!(
-    changed(|game| {
-      let player: ObjectId = game.world.player;
-
-      game
-        .script_callbacks
-        .set(player, ScriptEventKind::Hit, Some(Arc::new(|_, _, _| {})));
     }),
     base
   );

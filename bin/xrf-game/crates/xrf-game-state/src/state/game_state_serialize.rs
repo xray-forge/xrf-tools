@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_graph::{LevelId, WorldGraph};
 use xrf_game_movement::Movement;
-use xrf_game_script::{HandlerTrace, LogicTimers, LogicTrace, ScriptCallbacks};
+use xrf_game_script::{HandlerTrace, LogicTimers, LogicTrace};
 use xrf_game_serialization::{StateKeys, StateReadNote, StateSerialize, StateWriter};
 use xrf_game_world::GameWorld;
 
@@ -55,8 +55,6 @@ impl GameState {
       channels: _,
       // Functions resolved at the game's start, which no step writes; script data is in the world's stores.
       hooks: _,
-      // Functions set by scripts, cleared by a load; the world's script stores save only their kinds.
-      script_callbacks: _,
       // Kept for tools, which no step reads; a load empties it.
       logic_trace: _,
       handler_trace: _,
@@ -118,8 +116,7 @@ impl GameState {
   /// obstacles leave it; the next step adds the new obstacles. Channels start empty, and the view keeps its saved
   /// recoil.
   ///
-  /// Saved binders update by their classes, with a warning for a class no script defines. Callback functions set by
-  /// scripts are cleared, because a save keeps only their kinds.
+  /// Saved binders update by their classes, with a warning for a class no script defines.
   ///
   /// # Errors
   ///
@@ -176,7 +173,6 @@ impl GameState {
     self.level.volumes.forget_objects();
     self.channels = GameChannels::default();
     self.caches.fallen_poses_mut().clear();
-    self.script_callbacks = ScriptCallbacks::default();
     self.logic_timers = LogicTimers::default();
     self.logic_trace = LogicTrace::default();
     self.handler_trace = HandlerTrace::default();

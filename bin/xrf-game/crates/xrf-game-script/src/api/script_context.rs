@@ -12,7 +12,6 @@ use crate::api::script_effect_context::ScriptEffectContext;
 use crate::api::script_logic_context::ScriptLogicContext;
 use crate::api::script_movement_context::ScriptMovementContext;
 use crate::api::script_navigation_context::ScriptNavigationContext;
-use crate::callback::script_callbacks::ScriptCallbacks;
 use crate::handler::handler_trace::HandlerTrace;
 use crate::hooks::script_hooks::ScriptHooks;
 use crate::store::script_stores::ScriptStores;
@@ -33,8 +32,6 @@ pub struct ScriptContext<'w> {
   pub combat: ScriptCombatContext<'w>,
   pub effects: ScriptEffectContext<'w>,
   pub navigation: ScriptNavigationContext<'w>,
-  /// Functions scripts set on objects.
-  pub callbacks: &'w mut ScriptCallbacks,
   pub hooks: &'w ScriptHooks,
   pub handler_trace: &'w mut HandlerTrace,
   /// Type of each creature by entity, by which scripts tell what an object is.

@@ -2,8 +2,6 @@ use xrf_game_definition::{DefinitionChoice, DefinitionValue};
 use xrf_game_expression::ExpressionRole;
 
 /// Kind of an event the game tells, which rules name in `when.event` and scripts handle.
-///
-/// A save keeps the callbacks of an object by the order here, so a new kind goes last.
 #[derive(Clone, Copy, Debug, DefinitionChoice, Eq, Ord, PartialEq, PartialOrd)]
 pub enum ScriptEventKind {
   /// A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject, and

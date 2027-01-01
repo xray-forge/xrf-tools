@@ -1,12 +1,17 @@
 //! Loads of a save's body into the game's state, proven or refused.
 
+use std::sync::Arc;
+
+use xrf_collections::BTreeSet;
 use xrf_error::XrfError;
 use xrf_game_loop::LoopStepper;
 use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SaveName, SavePlayer};
-use xrf_game_script::LogicSource;
+use xrf_game_script::{HandlerSubscriptions, LogicSource, ScriptHooks, ScriptModule};
 use xrf_game_serialization::StateReadNote;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
-use xrf_game_state::fixtures::fixture_states::{NEXT_LEVEL, STEP, set_fact, squad_state, state, static_data_mut};
+use xrf_game_state::fixtures::fixture_states::{
+  NEXT_LEVEL, STEP, hooked_state, set_fact, squad_state, state, static_data_mut,
+};
 use xrf_game_state::{GameDefinitions, GameSaved, GameState, GameStateDigest};
 
 use crate::fixtures::fixture_saves::save_context;
@@ -238,6 +243,38 @@ states.fallen.final = true
     ["corrected", "gate", "renamed", "fallen"],
     "a rule whose condition held before and holds still has nothing new to say"
   );
+}
+
+/// A subscription to a handler that is gone ends before the loaded state is compared with the save.
+#[test]
+fn a_save_of_a_game_with_other_scripts_loses_their_subscriptions_and_stays_kept() {
+  let mut game: GameState = hooked_state();
+  let mut module: ScriptModule = ScriptModule::new("test");
+
+  module.add_object_handler("target_died", "death", Arc::new(|_, _, _| Ok(())));
+  game.hooks.scripts = ScriptHooks::resolve(&[module]).expect("modules that fit");
+  game.world.stores.scripts.subscriptions.insert(
+    game.world.player,
+    HandlerSubscriptions {
+      handlers: BTreeSet::from([Arc::from("target_died")]),
+    },
+    0,
+  );
+
+  let played: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+  let context: GameSaveContext = save_context(&played.get_state().static_data);
+  let snapshot: GameSaveSnapshot = GameSaveSnapshot::take(&played);
+  let header: SaveHeader = snapshot.create_header(&context, &SaveName::new("Scripted").expect("a name"), 0);
+  let body: Vec<u8> = snapshot.saved.encode(&context.get_keys()).expect("a save");
+  let mut unscripted: GameState = hooked_state();
+  let load: GameSaveLoad = GameSaveLoad::apply(&mut unscripted, &header, &body, &context).expect("loaded");
+
+  assert_eq!(
+    load.notes,
+    ["1 subscribed objects lose the handler 'target_died', which no script defines for single objects"]
+  );
+  assert_ne!(load.proof, GameSaveProof::Parted);
+  assert!(unscripted.world.stores.scripts.subscriptions.is_empty());
 }
 
 #[test]

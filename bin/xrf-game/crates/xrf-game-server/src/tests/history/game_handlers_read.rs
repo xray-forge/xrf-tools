@@ -24,6 +24,7 @@ fn lists_handlers_by_event_with_those_asked_before_it_first_and_their_modules() 
     Arc::new(|_, _, _| Err(XrfError::invalid("no ground"))),
   );
   base.add_handler("on_hit", "hit", Arc::new(|_, _, _| Ok(())));
+  addon.add_object_handler("boss_hit", "hit", Arc::new(|_, _, _| Ok(())));
   addon.add_before_hit_handler("armour", Arc::new(|_, _| Ok(HandlerAnswer::Continue)));
   addon.override_handler("on_hit", Arc::new(|previous| previous));
 
@@ -37,6 +38,7 @@ fn lists_handlers_by_event_with_those_asked_before_it_first_and_their_modules() 
     answer.lines,
     [
       "before hit: armour of addon, called 0, refused 0, failed 0",
+      "after hit: boss_hit of addon, for 0 subscribed objects, called 0, refused 0, failed 0",
       "after hit: on_hit of base, overridden by addon, called 0, refused 0, failed 0",
       "after jumped: on_jump of base, called 0, refused 0, failed 0",
     ]
@@ -50,6 +52,7 @@ fn tells_how_often_a_handler_ran_and_why_it_last_failed() {
     stage: HandlerStage::Before,
     name: Arc::from("armour"),
     modules: vec![Arc::from("addon")],
+    subscribers: None,
     stats: HandlerStats {
       called: 7,
       refused: 2,

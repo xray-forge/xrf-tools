@@ -141,7 +141,7 @@ fn load(game: &mut GameState, body: &[u8]) -> Result<Vec<String>, String> {
 
   assert!(notes.is_empty(), "{notes:?}");
 
-  let lines: Vec<String> = saved.reconcile(&game.static_data, &StateKeyChanges::default());
+  let lines: Vec<String> = saved.reconcile(game, &StateKeyChanges::default());
 
   game
     .load_saved(saved)
@@ -613,7 +613,7 @@ fn places_again_what_a_save_held_in_a_slot_that_nothing_declares_any_more() {
 
   assert!(!notes.is_empty(), "the lost slot is noted");
   assert_eq!(
-    saved.reconcile(&other.static_data, &StateKeyChanges::default()),
+    saved.reconcile(&other, &StateKeyChanges::default()),
     ["1 held items are placed again, as nothing declares the slots they were in"]
   );
   assert_eq!(

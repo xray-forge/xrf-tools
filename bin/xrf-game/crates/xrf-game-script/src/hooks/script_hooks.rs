@@ -11,6 +11,7 @@ use crate::handler::before_hit_handler::BeforeHitHandler;
 use crate::handler::event_handler::EventHandler;
 use crate::handler::handler_definition::HandlerDefinition;
 use crate::handler::handler_listing::HandlerListing;
+use crate::handler::handler_scope::HandlerScope;
 use crate::handler::handler_stage::HandlerStage;
 use crate::handler::handler_trace::HandlerTrace;
 use crate::handler::script_handler::ScriptHandler;
@@ -18,7 +19,7 @@ use crate::module::script_module::ScriptModule;
 use crate::store::script_stores::ScriptStores;
 
 /// What the game calls of its script modules, resolved once at its start: handlers by their event and stage, each list
-/// in load order, and binder classes by name.
+/// in call order, and binder classes by name.
 #[derive(Clone, Default)]
 pub struct ScriptHooks {
   /// Handlers asked before each hit.
@@ -32,7 +33,8 @@ pub struct ScriptHooks {
 impl ScriptHooks {
   /// Resolves what `modules` define, in load order.
   ///
-  /// An override takes the place that the handler has among those of its event.
+  /// The handlers of an event are in load order, those of single objects before those of all. An override takes the
+  /// place that the handler has among those of its event.
   ///
   /// # Errors
   ///
@@ -59,8 +61,9 @@ impl ScriptHooks {
     Ok(hooks)
   }
 
-  /// Returns every handler with what `trace` tells of it: by event, those asked before it first, each in call order.
-  pub fn list_handlers(&self, trace: &HandlerTrace) -> Vec<HandlerListing> {
+  /// Returns every handler with what `trace` tells of it and how many objects of `stores` are subscribed: by event,
+  /// those asked before it first, each in call order.
+  pub fn list_handlers(&self, trace: &HandlerTrace, stores: &ScriptStores) -> Vec<HandlerListing> {
     ScriptEventKind::LIST
       .into_iter()
       .flat_map(|event| {
@@ -72,20 +75,38 @@ impl ScriptHooks {
 
         before
           .iter()
-          .map(move |handler| Self::list_handler(handler, event, HandlerStage::Before, trace))
-          .chain(after.map(move |handler| Self::list_handler(handler, event, HandlerStage::After, trace)))
+          .map(move |handler| Self::list_handler(handler, event, HandlerStage::Before, trace, stores))
+          .chain(after.map(move |handler| Self::list_handler(handler, event, HandlerStage::After, trace, stores)))
       })
       .collect()
   }
 
-  /// Returns whether a handler is asked before each hit.
-  pub fn has_before_hit_handlers(&self) -> bool {
-    !self.before_hit.is_empty()
+  /// Returns whether a handler may be asked before a hit, by the subscriptions of `stores`.
+  pub fn has_before_hit_handlers(&self, stores: &ScriptStores) -> bool {
+    Self::has_callable(&self.before_hit, stores)
   }
 
-  /// Returns whether a handler is told after one of `events`.
-  pub fn has_handlers_of(&self, events: &[ScriptEventKind]) -> bool {
-    events.iter().any(|event| self.after.contains_key(event))
+  /// Returns whether a handler may be told after one of `events`, by the subscriptions of `stores`.
+  pub fn has_handlers_of(&self, events: &[ScriptEventKind], stores: &ScriptStores) -> bool {
+    events
+      .iter()
+      .filter_map(|event| self.after.get(event))
+      .any(|handlers| Self::has_callable(handlers, stores))
+  }
+
+  /// Returns the scope of the handler `name`, in either stage.
+  pub(crate) fn find_scope(&self, name: &str) -> Option<HandlerScope> {
+    let before = self.before_hit.iter().map(|handler| (&handler.name, handler.scope));
+    let after = self
+      .after
+      .values()
+      .flatten()
+      .map(|handler| (&handler.name, handler.scope));
+
+    before
+      .chain(after)
+      .find(|(other, _)| &***other == name)
+      .map(|(_, scope)| scope)
   }
 
   /// Warns once of all binder classes that bound objects of `stores` name and no script defines, as in a save from a
@@ -103,23 +124,22 @@ impl ScriptHooks {
     }
   }
 
-  /// Adds what `module` defines as the handler `name`, after the handlers that the event has.
+  /// Adds what `module` defines as the handler `name`, after the handlers of its scope that the event has.
   fn add_handler(&mut self, module: &Arc<str>, name: &str, definition: &HandlerDefinition) -> XrfResult<()> {
     match definition {
-      HandlerDefinition::BeforeHit(function) => {
+      HandlerDefinition::BeforeHit(scope, function) => {
         self.ensure_new(module, name)?;
-        self.before_hit.push(ScriptHandler::new(name, module, function));
+        Self::push(&mut self.before_hit, ScriptHandler::new(name, module, *scope, function));
       }
-      HandlerDefinition::Event(event, function) => {
+      HandlerDefinition::Event(scope, event, function) => {
         let kind: ScriptEventKind = ScriptEventKind::parse(event)
           .map_err(|problem| XrfError::invalid(format!("The event of handler '{name}' of '{module}' {problem}")))?;
 
         self.ensure_new(module, name)?;
-        self
-          .after
-          .entry(kind)
-          .or_default()
-          .push(ScriptHandler::new(name, module, function));
+        Self::push(
+          self.after.entry(kind).or_default(),
+          ScriptHandler::new(name, module, *scope, function),
+        );
       }
       HandlerDefinition::OverrideBeforeHit(make) => {
         let error: XrfError = self.describe_missing(module, name, HandlerStage::Before);
@@ -179,6 +199,24 @@ impl ScriptHooks {
     before.chain(after).next()
   }
 
+  /// Adds `handler` as the last of its scope, those of single objects standing first.
+  fn push<H: ?Sized>(handlers: &mut Vec<ScriptHandler<H>>, handler: ScriptHandler<H>) {
+    let end: usize = match handler.scope {
+      HandlerScope::Object => handlers.partition_point(|other| other.scope == HandlerScope::Object),
+      HandlerScope::Global => handlers.len(),
+    };
+
+    handlers.insert(end, handler);
+  }
+
+  /// Returns whether one of `handlers` may be called: a global one, or any at all once an object of `stores` has a
+  /// subscription. Whose it is, each call asks for its object, as asking here would read every row on each tick.
+  fn has_callable<H: ?Sized>(handlers: &[ScriptHandler<H>], stores: &ScriptStores) -> bool {
+    handlers
+      .iter()
+      .any(|handler| handler.scope == HandlerScope::Global || !stores.subscriptions.is_empty())
+  }
+
   fn find<'h, H: ?Sized + 'h>(
     handlers: impl IntoIterator<Item = &'h mut ScriptHandler<H>>,
     name: &str,
@@ -191,12 +229,14 @@ impl ScriptHooks {
     event: ScriptEventKind,
     stage: HandlerStage,
     trace: &HandlerTrace,
+    stores: &ScriptStores,
   ) -> HandlerListing {
     HandlerListing {
       event,
       stage,
       name: Arc::clone(&handler.name),
       modules: handler.modules.clone(),
+      subscribers: (handler.scope == HandlerScope::Object).then(|| stores.count_subscribers(&handler.name)),
       stats: trace.get(&handler.name),
     }
   }

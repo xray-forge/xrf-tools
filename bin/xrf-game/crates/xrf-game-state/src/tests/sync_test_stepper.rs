@@ -2,14 +2,15 @@
 
 use std::cell::Cell;
 use std::sync::Arc;
+use std::time::Duration;
 
 use xrf_game_contract::MovementAction;
 use xrf_game_objects::{ObjectCreature, ObjectId};
-use xrf_game_script::{GameAction, GameActionCommand, GameObjectApi, ScriptEvent, ScriptEventKind, SetHealthAction};
+use xrf_game_script::{GameActionCommand, GameObjectApi, ScriptModule, ScriptValue};
 
-use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, attack};
 use crate::fixtures::fixture_states::{player_id, press, state, walking_state, world_command};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
+use crate::script::resolved_hooks::ResolvedHooks;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
@@ -32,33 +33,36 @@ fn finds_a_game_that_differs_from_run_to_run() {
   stepper.step([]);
 }
 
-/// A save keeps that a callback was set, but not the function.
+/// The count of a tick's draws is left out of a save, as nothing in play draws before the tick.
 #[test]
 #[should_panic(expected = "the Reloaded game parts from the test's")]
 fn finds_what_a_save_leaves_out() {
-  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
-    let mut game: GameState = armed_state();
-    let stalker: ObjectId = add_shooter(&mut game);
+  let mut module: ScriptModule = ScriptModule::new("test");
 
-    arm(&mut game, (stalker, 30));
+  module.add_binder(
+    "drawing",
+    Arc::new(|api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
+      let draw: f64 = api.draw();
+
+      api.set_value(object, "draw", ScriptValue::Number(draw));
+    }),
+  );
+
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let mut game: GameState = walking_state();
+
+    game.hooks = ResolvedHooks::resolve(std::slice::from_ref(&module)).expect("the script's hooks");
 
     let mut api: GameObjectApi<'_> = game.open_scripts(0);
 
-    api.set_callback(
-      player_id(),
-      ScriptEventKind::Hit,
-      Some(Arc::new(
-        |api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
-          SetHealthAction { health: 1.0 }.run(api, object).expect("a creature");
-        },
-      )),
-    );
+    assert!(api.bind(player_id(), "drawing"));
+    api.draw();
     api.close();
 
-    (game, stalker)
+    game
   });
 
-  attack(&mut stepper, stalker);
+  stepper.step([]);
 }
 
 #[test]

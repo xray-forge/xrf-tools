@@ -102,7 +102,7 @@ fn affected_state(names: &[&str]) -> GameState {
   game
 }
 
-/// The callback hears of the death before the systems that end these see it.
+/// The handler hears of the death before the systems that end these see it.
 #[test]
 fn a_creature_resurrected_as_it_dies_keeps_no_effect_attack_or_walk() {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
@@ -285,7 +285,7 @@ fn a_save_read_with_changed_effects_sums_their_modifiers_again() {
   assert_eq!(get_flat(&saved), Some(10.0));
 
   static_data_mut(&mut game).effects = read_effects(&EFFECTS.replace("magnitude = 5", "magnitude = 7"));
-  saved.reconcile(&game.static_data, &Default::default());
+  saved.reconcile(&game, &Default::default());
 
   assert_eq!(get_flat(&saved), Some(14.0));
 }

@@ -117,7 +117,7 @@ fn loads_saved_facts_into_changed_definitions_at_the_defaults_they_do_not_fit() 
 
   assert_eq!(notes.len(), 2, "its value and its change: {notes:?}");
   assert_eq!(
-    saved.reconcile(&changed.static_data, &StateKeyChanges::default()),
+    saved.reconcile(&changed, &StateKeyChanges::default()),
     ["Fact 'brought' starts at its default: '3' is of another type"]
   );
   changed.load_saved(saved).expect("loaded");

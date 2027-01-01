@@ -121,7 +121,7 @@ update, logic, perceive, publish. Systems pass results to each other only throug
 
 - **Requests** (`GameStores::requests`) are one-time actions for a creature. Each system that acts on them takes its
   own part, and empty rows are removed, so consumed requests leave no trace in the digest. A request made after its
-  system ran, for example by a script callback, waits for the next tick, across a save as well.
+  system ran, for example by a script handler, waits for the next tick, across a save as well.
 - **Think** writes each creature's `CreatureIntent` ([xrf-game-contract](../xrf-game-contract/README.md)) whole while
   nobody moves. It steps patrols, formations, making way and attacks, each on its own rows. Their rules are in
   [xrf-game-behaviour](../xrf-game-behaviour/README.md) and [xrf-game-navigation](../xrf-game-navigation/README.md),

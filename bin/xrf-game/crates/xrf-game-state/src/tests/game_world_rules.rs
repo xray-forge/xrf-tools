@@ -481,9 +481,9 @@ do.2 = { action = emit_event, event = echo }
   assert!(stepper.get_state().progress.emitted_events.is_empty());
 }
 
-/// The callbacks of the same attack are counted in `game_scripts`: two shots, two hits and a death.
+/// The handlers of the same attack are counted in `game_scripts`: two shots, two hits and a death.
 #[test]
-fn runs_for_each_shot_hit_and_death_that_callbacks_hear_and_knows_who_caused_it() {
+fn runs_for_each_shot_hit_and_death_that_handlers_hear_and_knows_who_caused_it() {
   let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
     let mut game: GameState = with(
       armed_state(),

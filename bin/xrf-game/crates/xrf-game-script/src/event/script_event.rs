@@ -4,7 +4,7 @@ use xrf_game_objects::ObjectId;
 
 use crate::event::script_event_kind::ScriptEventKind;
 
-/// Event of an object, with the arguments the engine passes a callback after the object.
+/// Event of an object, with the arguments a handler gets after the object.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ScriptEvent {
   /// Hit on the object (`eHit`): its power, the striker and the bone. A hit carries no direction yet.

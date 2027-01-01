@@ -5,6 +5,7 @@ use crate::binder::binder_update::BinderUpdate;
 use crate::handler::before_hit_handler::BeforeHitHandler;
 use crate::handler::event_handler::EventHandler;
 use crate::handler::handler_definition::{HandlerDefinition, HandlerOverride};
+use crate::handler::handler_scope::HandlerScope;
 
 /// What the scripts of one mod, or of the game itself, define: handlers of events by name, and binder classes.
 ///
@@ -31,12 +32,30 @@ impl ScriptModule {
 
   /// Adds the handler `name`, called after each event named `event` on any object.
   pub fn add_handler(&mut self, name: &str, event: &str, function: Arc<EventHandler>) {
-    self.push(name, HandlerDefinition::Event(String::from(event), function));
+    self.push(
+      name,
+      HandlerDefinition::Event(HandlerScope::Global, String::from(event), function),
+    );
+  }
+
+  /// Adds the handler `name`, called after each event named `event` on the objects that scripts subscribe to it
+  /// ([`subscribe`](crate::GameObjectApi::subscribe)).
+  pub fn add_object_handler(&mut self, name: &str, event: &str, function: Arc<EventHandler>) {
+    self.push(
+      name,
+      HandlerDefinition::Event(HandlerScope::Object, String::from(event), function),
+    );
   }
 
   /// Adds the handler `name`, called before any creature takes a hit.
   pub fn add_before_hit_handler(&mut self, name: &str, function: Arc<BeforeHitHandler>) {
-    self.push(name, HandlerDefinition::BeforeHit(function));
+    self.push(name, HandlerDefinition::BeforeHit(HandlerScope::Global, function));
+  }
+
+  /// Adds the handler `name`, called before a hit on the creatures that scripts subscribe to it
+  /// ([`subscribe`](crate::GameObjectApi::subscribe)).
+  pub fn add_object_before_hit_handler(&mut self, name: &str, function: Arc<BeforeHitHandler>) {
+    self.push(name, HandlerDefinition::BeforeHit(HandlerScope::Object, function));
   }
 
   /// Puts what `make` returns for the event handler `name`, defined before, in its place.
