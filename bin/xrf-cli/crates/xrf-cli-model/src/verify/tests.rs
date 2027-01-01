@@ -424,7 +424,7 @@ fn finds_clips_and_bones_that_the_text_names_and_the_file_has_not() -> XrfResult
   tree.edit_text(
     ModelTreeFixture::CLIPS_TEXT,
     "blend_out = 0.3333\n",
-    "blend_out = 0.3333\n\n[clip_set.walk_animation.clips]\nrun.layer_bone = tail\nswim.speed = 2\n",
+    "blend_out = 0.3333\n\n[clip_set.walk_animation.clips]\nrun.layer_bone = tail\nswim.layer_bone = BIP01_Bone_01\nswim.speed = 2\n",
   )?;
   tree.edit(ModelTreeFixture::CLIPS, |document, _| {
     document["animations"][0]["name"] = json!("run_0");

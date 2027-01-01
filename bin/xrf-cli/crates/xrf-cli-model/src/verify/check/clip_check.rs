@@ -178,11 +178,11 @@ impl ClipCheck {
       )));
     }
 
-    let bones: BTreeSet<&str> = model.list_bones();
+    let bones: BTreeSet<String> = model.list_bones().iter().map(|it| it.to_ascii_lowercase()).collect();
     let lost: Vec<String> = set
       .collect_field("layer_bone")
       .into_iter()
-      .filter(|it| !bones.contains(it))
+      .filter(|it| !bones.contains(&it.to_ascii_lowercase()))
       .map(String::from)
       .collect();
 
