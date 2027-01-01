@@ -10,7 +10,7 @@ use xrf_game_inventory::{
   CreatureInventories, CreatureInventoryDefinition, InventoryError, InventoryMut, ItemDefinition, ItemDefinitions,
   Loadouts, SupplyItem, SupplyList,
 };
-use xrf_game_loop::{LoopOutcome, LoopState};
+use xrf_game_loop::LoopState;
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, ObjectVisual};
 use xrf_game_script::GameActionError;
 use xrf_game_simulation::SimulationCreature;
@@ -268,8 +268,8 @@ items.ration = { item = ration, count = 2 }
 
   game.world.objects.bring_online(player_id(), 0);
 
-  assert_eq!(game.apply(order("medkits", false)), LoopOutcome::Taken);
-  assert_eq!(game.apply(order("devices", false)), LoopOutcome::Taken);
+  assert_eq!(game.apply(order("medkits", false)), Ok(()));
+  assert_eq!(game.apply(order("devices", false)), Ok(()));
   assert_eq!(
     held(&game.world.objects, player_id()),
     ["medkit", "medkit", "device_pda", "device_pda"]
@@ -278,13 +278,13 @@ items.ration = { item = ration, count = 2 }
   // Refused before anything held goes.
   assert_eq!(
     game.apply(order("rations", true)),
-    LoopOutcome::Refused(GameError::Action(GameActionError::Inventory(
+    Err(GameError::Action(GameActionError::Inventory(
       InventoryError::NoLoadoutItem
     )))
   );
   assert_eq!(held(&game.world.objects, player_id()).len(), 4);
 
-  assert_eq!(game.apply(order("medkits", true)), LoopOutcome::Taken);
+  assert_eq!(game.apply(order("medkits", true)), Ok(()));
   assert_eq!(held(&game.world.objects, player_id()), ["medkit", "medkit"]);
 }
 

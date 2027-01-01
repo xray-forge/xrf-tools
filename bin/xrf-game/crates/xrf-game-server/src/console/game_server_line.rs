@@ -2,7 +2,7 @@ use std::fmt::Display;
 use std::sync::mpsc::Receiver;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue, ConsoleVariable, Pending};
-use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome, LoopReply};
+use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopReply};
 use xrf_game_state::{GameCommand, GameCommandKind, GameCommandSource, GameError, GameState};
 use xrf_logging::LogLevels;
 
@@ -100,13 +100,9 @@ impl GameServerLine<'_> {
     let outcome: Pending<ConsoleAnswer> = Pending::new(
       answer,
       move |reply: LoopReply<GameError>| match reply {
+        Ok(LoopAnswer { tick, outcome: Ok(()) }) => taken(Some(tick)),
         Ok(LoopAnswer {
-          tick,
-          outcome: LoopOutcome::Taken,
-        }) => taken(Some(tick)),
-        Ok(LoopAnswer {
-          outcome: LoopOutcome::Refused(refusal),
-          ..
+          outcome: Err(refusal), ..
         }) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
         Err(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
       },

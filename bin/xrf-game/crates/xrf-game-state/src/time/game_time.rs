@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use xrf_error::XrfResult;
 use xrf_game_effects::EffectTime;
-use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
+use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::ObjectLifecycle;
 use xrf_game_serialization::StateSerialize;
 
@@ -106,10 +106,10 @@ impl LoopSystem for GameTime {
 
   /// Applies a new time factor from now on, or advances to a time of day. Refuses a factor that is not finite and above
   /// zero.
-  fn apply(&mut self, command: GameTimeCommand, (): ()) -> LoopOutcome<GameTimeError> {
+  fn apply(&mut self, command: GameTimeCommand, (): ()) -> Result<(), GameTimeError> {
     match command {
       GameTimeCommand::SetFactor { factor } if !(factor.is_finite() && factor > 0.0) => {
-        return LoopOutcome::Refused(GameTimeError::Factor { factor });
+        return Err(GameTimeError::Factor { factor });
       }
       GameTimeCommand::SetFactor { factor } => self.clock.factor = factor,
       GameTimeCommand::AdvanceTo { time_of_day } => {
@@ -121,7 +121,7 @@ impl LoopSystem for GameTime {
       }
     }
 
-    LoopOutcome::Taken
+    Ok(())
   }
 
   /// Advances by the tick's step and keeps the next tick and the step's length.

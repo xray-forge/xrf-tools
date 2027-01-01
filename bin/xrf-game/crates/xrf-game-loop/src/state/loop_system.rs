@@ -1,7 +1,6 @@
 use xrf_error::XrfResult;
 
 use crate::clock::loop_time::LoopTime;
-use crate::state::loop_outcome::LoopOutcome;
 
 /// Part of the game state with its rules, such as movement or A-Life, stepped by the game state in a fixed order.
 ///
@@ -24,8 +23,12 @@ pub trait LoopSystem {
   /// Changes the game state passes on after every command and system step, such as created or released objects.
   type Deferred;
 
-  /// Applies an external change between steps; a refused one changes nothing.
-  fn apply(&mut self, command: Self::Command, context: Self::CommandContext<'_>) -> LoopOutcome<Self::Error>;
+  /// Applies an external change between steps.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason the change is refused, which then changes nothing.
+  fn apply(&mut self, command: Self::Command, context: Self::CommandContext<'_>) -> Result<(), Self::Error>;
 
   /// Advances one tick from `time`.
   ///

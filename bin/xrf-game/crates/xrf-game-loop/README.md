@@ -17,9 +17,8 @@ system reach all systems before the next one runs.
   agent. It routes commands to systems, steps each system, emits events, publishes a frame, and lists its systems in
   step order. `get_span` names each system's timing span. The stepper opens a profiler zone of the same name around the
   system's step.
-- **`LoopOutcome`** is what `apply` returns: `Taken`, or `Refused` with a one-line error and no state change. Refused
-  commands still count as taken by their tick, so recordings keep them and replays reach the same refusal. Outcomes are
-  never recorded.
+- **Refused commands:** `apply` returns a one-line error for a command it refuses, and changes nothing. The command
+  still counts as taken by its tick, so recordings keep it and replays refuse it too. Results are never recorded.
 - **`LoopSystem`** is one part of the state with its rules, such as movement or A-Life. It owns its state and reaches
   the rest only through the context the root passes to each command and step (`()` when it needs none). Dependencies are
   typed parameters, so the borrow checker proves no two systems write the same data, and tests can build a context

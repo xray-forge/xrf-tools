@@ -5,7 +5,7 @@ use xrf_game_behaviour::{AttackJump, AttackOrder};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_contract::{SoundCue, SoundKind};
 use xrf_game_graph::LevelId;
-use xrf_game_loop::{LoopOutcome, LoopState};
+use xrf_game_loop::LoopState;
 use xrf_game_movement::{
   Knockdown, MovementCamera, MovementEvent, MovementMode, Mover, MoverEvent, WalkMode, WalkStance,
 };
@@ -328,11 +328,11 @@ fn refuses_to_explode_what_does_not_and_where_no_body_can_be() {
 
   assert_eq!(
     state.apply(explode("stalker", PLAYER)),
-    LoopOutcome::Refused(GameError::Action(ExplosionError::NoExplosion { entity }.into()))
+    Err(GameError::Action(ExplosionError::NoExplosion { entity }.into()))
   );
   assert!(matches!(
     state.apply(blast(Vec3::X * 1e9)),
-    LoopOutcome::Refused(GameError::Action(GameActionError::Explosion(
+    Err(GameError::Action(GameActionError::Explosion(
       ExplosionError::OutsidePhysics { .. }
     )))
   ));

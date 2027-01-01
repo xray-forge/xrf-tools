@@ -1,6 +1,6 @@
 //! A spawn that cannot be built creates nothing.
 
-use xrf_game_loop::{LoopOutcome, LoopState};
+use xrf_game_loop::LoopState;
 use xrf_game_script::{GameActionError, SpawnError};
 use xrf_math::glam::Vec3;
 
@@ -25,14 +25,14 @@ fn refuses_a_spawn_outside_the_physics_world_or_with_no_configs_to_read_its_sect
       None,
       &[("creature", "stalker"), ("position", "10000000, 0, 0")]
     )),
-    LoopOutcome::Refused(GameError::Action(GameActionError::Spawn(SpawnError::OutsidePhysics {
+    Err(GameError::Action(GameActionError::Spawn(SpawnError::OutsidePhysics {
       position
     })))
   );
 
   assert_eq!(
     state.apply(run_action("spawn", None, &[("creature", "stalker")])),
-    LoopOutcome::Refused(GameError::Action(GameActionError::Spawn(SpawnError::NoConfigs)))
+    Err(GameError::Action(GameActionError::Spawn(SpawnError::NoConfigs)))
   );
   assert_eq!(state.world.objects.get_records().len(), count);
 }

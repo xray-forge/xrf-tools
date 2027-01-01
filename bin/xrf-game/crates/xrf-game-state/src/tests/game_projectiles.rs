@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use xrf_game_ballistics::Projectile;
 use xrf_game_inventory::{InventoryCommand, InventoryError};
-use xrf_game_loop::{LoopOutcome, LoopState};
+use xrf_game_loop::LoopState;
 use xrf_game_movement::{MovementCamera, MovementMode, WalkMode, WalkStance};
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRecord, ObjectSwitching};
 use xrf_game_script::{GameActionError, SpawnError};
@@ -78,8 +78,8 @@ fn an_explosion_is_dealt_by_the_attacker_it_names_or_else_by_the_player() {
   let attacker: String = walker_id().to_string();
   let named: Vec<(&str, &str)> = [explosion.as_slice(), &[("attacker", &attacker)]].concat();
 
-  assert_eq!(state.apply(run_action("explode", None, &named)), LoopOutcome::Taken);
-  assert_eq!(state.apply(run_action("explode", None, &explosion)), LoopOutcome::Taken);
+  assert_eq!(state.apply(run_action("explode", None, &named)), Ok(()));
+  assert_eq!(state.apply(run_action("explode", None, &explosion)), Ok(()));
 
   let owners: Vec<ObjectId> = state.world.stores.explosions.iter().map(|it| it.owner).collect();
 

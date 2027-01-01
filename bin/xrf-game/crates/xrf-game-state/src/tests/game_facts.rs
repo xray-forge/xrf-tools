@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use xrf_game_definition::{DefinitionPart, DefinitionReference, DefinitionValue};
 use xrf_game_facts::{FactDefinitions, FactValue, FactValues};
-use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
+use xrf_game_loop::{LoopState, LoopStepper};
 use xrf_game_script::{AddFactAction, FactSetting, GameAction, GameActionError, GameObjectApi, SetFactAction};
 use xrf_game_serialization::{StateKeyChanges, StateReadNote};
 
@@ -55,7 +55,7 @@ fn sets_facts_by_commands_alike_on_two_runs_and_refuses_an_undeclared_one() {
     GameStateDigest::of(1, played().get_state())
   );
 
-  let LoopOutcome::Refused(refusal) = declared(FACTS).apply(set_fact("robed", None)) else {
+  let Err(refusal) = declared(FACTS).apply(set_fact("robed", None)) else {
     panic!("no fact is named so");
   };
 
@@ -99,8 +99,8 @@ fn sets_a_fact_by_its_action_and_reports_a_value_the_fact_does_not_take() {
 fn loads_saved_facts_into_changed_definitions_at_the_defaults_they_do_not_fit() {
   let mut game: GameState = declared(FACTS);
 
-  game.apply(set_fact("robbed", None));
-  game.apply(set_fact("brought", Some("3")));
+  game.apply(set_fact("robbed", None)).expect("taken");
+  game.apply(set_fact("brought", Some("3"))).expect("taken");
 
   let body: Vec<u8> = game
     .take_saved()

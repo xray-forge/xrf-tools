@@ -22,7 +22,6 @@ use crate::snapshot::loop_frame::LoopFrame;
 use crate::snapshot::loop_pace::LoopPace;
 use crate::snapshot::loop_snapshots::LoopSnapshots;
 use crate::snapshot::loop_status::LoopStatus;
-use crate::state::loop_outcome::LoopOutcome;
 use crate::state::loop_state::LoopState;
 use crate::thread::loop_answer::LoopAnswer;
 use crate::thread::loop_control::{LoopControl, LoopModelRefresh};
@@ -937,7 +936,7 @@ impl<S: LoopState> LoopThread<S> {
 struct LoopTickCommands<S: LoopState> {
   commands: Vec<S::Command>,
   replies: Vec<Option<Sender<LoopReply<S::Error>>>>,
-  outcomes: Vec<LoopOutcome<S::Error>>,
+  outcomes: Vec<Result<(), S::Error>>,
 }
 
 impl<S: LoopState> Default for LoopTickCommands<S> {
@@ -960,7 +959,7 @@ impl<S: LoopState> LoopTickCommands<S> {
   /// Replies to each sender that listens with its command's outcome at `tick`, logs refusals, and clears both lists.
   fn answer(&mut self, tick: u64) {
     for (reply, outcome) in self.replies.drain(..).zip(self.outcomes.drain(..)) {
-      if let LoopOutcome::Refused(refusal) = &outcome {
+      if let Err(refusal) = &outcome {
         log::info!("Game loop refused a command at tick {tick}: {refusal}");
       }
 

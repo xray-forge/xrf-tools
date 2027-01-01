@@ -3,7 +3,6 @@ use std::convert::Infallible;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::clock::loop_time::LoopTime;
-use crate::state::loop_outcome::LoopOutcome;
 use crate::state::loop_state::LoopState;
 use crate::state::loop_system::LoopSystem;
 use crate::timing::loop_span::LoopSpan;
@@ -40,10 +39,10 @@ impl LoopSystem for TestCounter {
   type Context<'a> = &'a f32;
   type Deferred = ();
 
-  fn apply(&mut self, value: f32, (): ()) -> LoopOutcome<Infallible> {
+  fn apply(&mut self, value: f32, (): ()) -> Result<(), Infallible> {
     self.value += value;
 
-    LoopOutcome::Taken
+    Ok(())
   }
 
   fn step(&mut self, time: &LoopTime, speed: &f32) -> XrfResult<()> {
@@ -77,15 +76,15 @@ impl LoopState for TestState {
     LoopSpan::new("counter")
   }
 
-  fn apply(&mut self, command: TestCommand) -> LoopOutcome<String> {
+  fn apply(&mut self, command: TestCommand) -> Result<(), String> {
     match command {
-      TestCommand::Add(value) => return self.counter.apply(value, ()).map_error(|never| match never {}),
+      TestCommand::Add(value) => return self.counter.apply(value, ()).map_err(|never| match never {}),
       TestCommand::SetSpeed(speed) => self.speed = speed,
       TestCommand::Fail => self.counter.is_failing = true,
-      TestCommand::Refuse => return LoopOutcome::Refused(String::from(Self::REFUSAL)),
+      TestCommand::Refuse => return Err(String::from(Self::REFUSAL)),
     }
 
-    LoopOutcome::Taken
+    Ok(())
   }
 
   fn step_system(&mut self, (): (), time: &LoopTime, events: &mut Vec<f32>) -> XrfResult<()> {

@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use xrf_game_contract::{CreatureIntent, MovementHeading, MovementInputKind, WeaponCommand};
-use xrf_game_loop::{LoopOutcome, LoopState};
+use xrf_game_loop::LoopState;
 use xrf_game_movement::MovementInput;
 use xrf_game_objects::ObjectId;
 
@@ -51,7 +51,7 @@ fn refuses_a_control_for_no_object_or_a_creature_without_an_intent_changing_noth
   ] {
     assert_eq!(
       game.apply(control(stalker.get_raw(), refused)),
-      LoopOutcome::Refused(GameError::Control(GameControlError::NoIntent {
+      Err(GameError::Control(GameControlError::NoIntent {
         creature: stalker.get_raw()
       }))
     );
@@ -61,7 +61,7 @@ fn refuses_a_control_for_no_object_or_a_creature_without_an_intent_changing_noth
 
   assert_eq!(
     game.apply(control(nobody, face)),
-    LoopOutcome::Refused(GameError::Control(GameControlError::NoObject { creature: nobody }))
+    Err(GameError::Control(GameControlError::NoObject { creature: nobody }))
   );
   assert_eq!(digest(&game), before);
 }
@@ -77,7 +77,7 @@ fn a_face_for_a_creature_with_an_intent_turns_it_alone() {
 
   assert_eq!(
     game.apply(control(stalker.get_raw(), GameControl::Face(heading))),
-    LoopOutcome::Taken
+    Ok(())
   );
   assert_eq!(
     game.world.stores.intents.get(stalker).map(|intent| intent.heading),

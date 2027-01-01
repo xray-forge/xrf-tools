@@ -4,7 +4,7 @@ use std::time::Duration;
 use xrf_game_contract::{CreatureRequests, SoundCue, SoundKind, SoundReference, WeaponCommand};
 use xrf_game_effects::{EffectEvent, EffectEventKind, EffectSource};
 use xrf_game_inventory::{InventoryCommand, InventoryError};
-use xrf_game_loop::{LoopOutcome, LoopState};
+use xrf_game_loop::LoopState;
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
 use xrf_game_script::{
   BinderUpdate, GameAction, GameObjectApi, ScriptFunction, ScriptModule, ScriptValue, SetHealthAction,
@@ -197,7 +197,7 @@ fn a_use_is_refused_at_once_for_a_dead_or_offline_owner_and_dropped_for_an_item_
 
   assert_eq!(
     dead.apply(use_command(medkit)),
-    LoopOutcome::Refused(GameError::Inventory(InventoryError::CannotUse))
+    Err(GameError::Inventory(InventoryError::CannotUse))
   );
 
   let (mut offline, medkit) = holding_a_medkit();
@@ -206,14 +206,14 @@ fn a_use_is_refused_at_once_for_a_dead_or_offline_owner_and_dropped_for_an_item_
 
   assert_eq!(
     offline.apply(use_command(medkit)),
-    LoopOutcome::Refused(GameError::Inventory(InventoryError::CannotUse))
+    Err(GameError::Inventory(InventoryError::CannotUse))
   );
 
   // Released after it was queued, so the tick's second check makes nothing.
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
     let (mut game, medkit) = holding_a_medkit();
 
-    assert_eq!(game.apply(use_command(medkit)), LoopOutcome::Taken);
+    assert_eq!(game.apply(use_command(medkit)), Ok(()));
     game.world.objects.release(medkit);
 
     game

@@ -5,7 +5,7 @@ use xrf_collections::BTreeMap;
 use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits, CreatureKind};
 use xrf_game_contract::{CreatureType, MovementAction, MovementHeading, MovementInputKind};
 use xrf_game_graph::{GraphVertexId, LevelId};
-use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopModelRead, LoopOutcome, LoopSession, LoopState, LoopStepper};
+use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopModelRead, LoopSession, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementError, MovementInput, WalkMode, WalkStance};
 use xrf_game_objects::{
   EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports,
@@ -701,7 +701,9 @@ fn takes_the_custom_data_of_the_level_entered() {
   entry.level.contents = read_level_contents(text, "hilltop", &GameDefinitions::default()).0;
   assert!(game.caches.custom_data_mut().get_placed(&key).is_none());
 
-  game.apply(world_command(GameWorldCommand::ReplaceLevel(Box::new(entry))));
+  game
+    .apply(world_command(GameWorldCommand::ReplaceLevel(Box::new(entry))))
+    .expect("taken");
 
   assert!(game.caches.custom_data_mut().get_placed(&key).is_some());
 }
@@ -872,7 +874,7 @@ fn refuses_a_pose_outside_the_physics_world_and_steps_on() {
 #[test]
 fn refuses_a_level_the_graph_leads_to_no_vertex_of_keeping_the_level_played() {
   let refusal = |mut state: GameState, entered: Option<LevelId>| {
-    let LoopOutcome::Refused(error) = state.apply(world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
+    let Err(error) = state.apply(world_command(GameWorldCommand::ReplaceLevel(Box::new(next_level(
       entered, None,
     ))))) else {
       panic!("the level change was taken");

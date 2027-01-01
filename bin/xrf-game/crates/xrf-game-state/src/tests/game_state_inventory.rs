@@ -5,7 +5,7 @@ use xrf_game_contract::ItemType;
 use xrf_game_inventory::{
   InventoryCommand, InventoryError, InventoryMut, ItemDefinition, ItemDefinitions, ItemGear, ItemPlace,
 };
-use xrf_game_loop::{LoopOutcome, LoopState};
+use xrf_game_loop::LoopState;
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::{EntityName, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry};
 use xrf_game_vitals::WornPowerLoss;
@@ -62,13 +62,13 @@ fn the_player_takes_only_within_reach_of_its_eye() {
 
   assert!(matches!(
     far.apply(command(take)),
-    LoopOutcome::Refused(GameError::Inventory(InventoryError::OutOfReach))
+    Err(GameError::Inventory(InventoryError::OutOfReach))
   ));
 
   let (mut near, item) = game_with_rifle_at(Vec3::new(0.0, 0.0, 1.5));
   let take: InventoryCommand = InventoryCommand::Take { item: item.get_raw() };
 
-  assert_eq!(near.apply(command(take)), LoopOutcome::Taken);
+  assert_eq!(near.apply(command(take)), Ok(()));
   assert_eq!(near.get_inventory().get_place_name(item), Some(PRIMARY_SLOT));
   assert_eq!(
     near.get_inventory().get_active_item(&near.world.objects, player_id()),
@@ -90,11 +90,11 @@ fn a_dropped_item_lands_half_a_metre_ahead_of_the_player() {
 
   assert_eq!(
     game.apply(command(InventoryCommand::Take { item: item.get_raw() })),
-    LoopOutcome::Taken
+    Ok(())
   );
   assert_eq!(
     game.apply(command(InventoryCommand::Drop { item: item.get_raw() })),
-    LoopOutcome::Taken
+    Ok(())
   );
 
   game.apply_deferred();

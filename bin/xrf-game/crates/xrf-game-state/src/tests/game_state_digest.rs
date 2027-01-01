@@ -17,7 +17,7 @@ use xrf_game_effects::{
 };
 use xrf_game_expression::ExpressionRoles;
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
-use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
+use xrf_game_loop::{LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{CharacterBody, MovementCamera};
 use xrf_game_navigation::{GiveWay, MoveGoal, MoveStatus, PathFollower};
 use xrf_game_objects::{
@@ -398,7 +398,11 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     game.progress.time.advance(Duration::from_millis(10));
   });
   moves(&["progress.time.clock"], |game| {
-    game.progress.time.apply(GameTimeCommand::SetFactor { factor: 2.0 }, ());
+    game
+      .progress
+      .time
+      .apply(GameTimeCommand::SetFactor { factor: 2.0 }, ())
+      .expect("taken");
   });
   moves(&["progress.time.clock"], |game| {
     game.progress.time = GameTime::new(GameClock {
@@ -408,7 +412,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   });
   moves(&["progress.facts.changed", "progress.facts.stored"], |game| {
     static_data_mut(game).facts = read_definitions("[fact.test]\n").facts;
-    game.apply(set_fact("test", None));
+    game.apply(set_fact("test", None)).expect("taken");
   });
   moves(&["progress.world_rules.rows"], |game| {
     static_data_mut(game).world_rules =
@@ -422,7 +426,9 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
 
     data.facts = definitions.facts;
     data.state_machines = definitions.state_machines;
-    game.apply(run_action("enter_state", None, &[("state_machine", "test")]));
+    game
+      .apply(run_action("enter_state", None, &[("state_machine", "test")]))
+      .expect("taken");
   });
   moves(
     &["progress.state_machines.changed", "progress.state_machines.rows"],
@@ -512,13 +518,15 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   moves(&["level.graph_level"], |game| game.level.graph_level = None);
   moves(&["level.entered"], |game| game.level.entered += 1);
   moves(&["world.stores.intents"], |game| {
-    game.apply(player_control(GameControl::Face(MovementHeading {
-      yaw: 1.0,
-      pitch: 0.0,
-    })));
+    game
+      .apply(player_control(GameControl::Face(MovementHeading {
+        yaw: 1.0,
+        pitch: 0.0,
+      })))
+      .expect("taken");
   });
   moves(&["world.stores.movers"], |game| {
-    game.apply(world_command(GameWorldCommand::Noclip));
+    game.apply(world_command(GameWorldCommand::Noclip)).expect("taken");
   });
   moves(&["world.stores.character_bodies"], |game| {
     let camera: MovementCamera = MovementCamera::looking_at(Vec3::Y, Vec3::ZERO);
@@ -632,10 +640,12 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     game.world.stores.effect_requests.insert(game.world.player, requests, 0);
   });
   moves(&["world.stores.requests"], |game| {
-    game.apply(player_control(GameControl::Use));
+    game.apply(player_control(GameControl::Use)).expect("taken");
   });
   moves(&["world.stores.requests"], |game| {
-    game.apply(player_control(GameControl::Weapon(WeaponCommand::Reload)));
+    game
+      .apply(player_control(GameControl::Weapon(WeaponCommand::Reload)))
+      .expect("taken");
   });
   moves(&["world.objects.secondary_weapons"], |game| {
     let magazine: ObjectMagazine = ObjectMagazine {
@@ -803,13 +813,13 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   moves(&["world.stores.navigation"], |game| {
     let mut followed: GameState = patrol_state();
 
-    assert_eq!(followed.apply(follow_patrol()), LoopOutcome::Taken);
+    assert_eq!(followed.apply(follow_patrol()), Ok(()));
     game.world.stores.navigation.routes = followed.world.stores.navigation.routes;
   });
   moves(&["world.stores.navigation"], |game| {
     let mut followed: GameState = squad_state();
 
-    assert_eq!(followed.apply(walk_patrol(squad_id(), PATROL)), LoopOutcome::Taken);
+    assert_eq!(followed.apply(walk_patrol(squad_id(), PATROL)), Ok(()));
     assert!(!followed.world.stores.navigation.slots.is_empty());
     game.world.stores.navigation.slots = followed.world.stores.navigation.slots;
   });

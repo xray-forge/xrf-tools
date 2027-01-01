@@ -10,7 +10,7 @@ use xrf_game_definition::DefinitionReference;
 use xrf_game_effects::{Effects, EffectsContext};
 use xrf_game_graph::{GraphVertex, GraphVertexId, LevelId, WorldGraph};
 use xrf_game_inventory::{InventoryMut, ItemAppearance};
-use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
+use xrf_game_loop::{LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{
   CharacterBody, Knockdowns, Movement, MovementCamera, MovementCrash, MovementError, MovementEvent, MovementMode,
   Mover, WalkState,
@@ -273,29 +273,14 @@ impl GameState {
   }
 
   /// Routes a world `command` to its system.
-  fn apply_world(&mut self, command: GameWorldCommand) -> LoopOutcome<GameError> {
+  fn apply_world(&mut self, command: GameWorldCommand) -> Result<(), GameError> {
     match command {
-      GameWorldCommand::Pose(camera) => match self.apply_pose(camera) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Movement(error)),
-      },
-      GameWorldCommand::Noclip => match self.apply_noclip() {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Movement(error)),
-      },
-      GameWorldCommand::Time(command) => self.progress.time.apply(command, ()).map_error(GameError::Time),
-      GameWorldCommand::ReplaceLevel(entry) => match self.enter_level(*entry) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Level(error)),
-      },
-      GameWorldCommand::RunAction(command) => match self.run_action(&command) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Action(error)),
-      },
-      GameWorldCommand::ChangeDifficulty(command) => match self.change_difficulty(command) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Difficulty(error)),
-      },
+      GameWorldCommand::Pose(camera) => self.apply_pose(camera).map_err(GameError::Movement),
+      GameWorldCommand::Noclip => self.apply_noclip().map_err(GameError::Movement),
+      GameWorldCommand::Time(command) => self.progress.time.apply(command, ()).map_err(GameError::Time),
+      GameWorldCommand::ReplaceLevel(entry) => self.enter_level(*entry).map_err(GameError::Level),
+      GameWorldCommand::RunAction(command) => self.run_action(&command).map_err(GameError::Action),
+      GameWorldCommand::ChangeDifficulty(command) => self.change_difficulty(command).map_err(GameError::Difficulty),
     }
   }
 
@@ -529,12 +514,9 @@ impl LoopState for GameState {
   }
 
   /// Routes `command` to its creature's controller or to its world system.
-  fn apply(&mut self, command: GameCommand) -> LoopOutcome<GameError> {
+  fn apply(&mut self, command: GameCommand) -> Result<(), GameError> {
     match command.kind {
-      GameCommandKind::Control(command) => match self.apply_control(command) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(error),
-      },
+      GameCommandKind::Control(command) => self.apply_control(command),
       GameCommandKind::World(command) => self.apply_world(command),
     }
   }

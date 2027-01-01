@@ -3,7 +3,6 @@ use std::fmt;
 use xrf_error::XrfResult;
 
 use crate::clock::loop_time::LoopTime;
-use crate::state::loop_outcome::LoopOutcome;
 use crate::timing::loop_span::LoopSpan;
 
 /// Whole game state and the loop's only view of gameplay.
@@ -28,8 +27,13 @@ pub trait LoopState: Send + 'static {
   /// Returns the timing span of `system`, also the name of the profiler zone around its step.
   fn get_span(system: Self::System) -> LoopSpan;
 
-  /// Applies an external change between steps, in arrival order; a refused command changes nothing.
-  fn apply(&mut self, command: Self::Command) -> LoopOutcome<Self::Error>;
+  /// Applies an external change between steps, in arrival order.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason the command is refused, which then changes nothing. Its tick still counts it as taken, so
+  /// recordings keep it and replays refuse it too.
+  fn apply(&mut self, command: Self::Command) -> Result<(), Self::Error>;
 
   /// Steps `system` one tick from `time`, appending its events to `events`.
   ///

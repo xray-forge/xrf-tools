@@ -5,7 +5,6 @@ use xrf_error::XrfResult;
 
 use crate::clock::loop_time::LoopTime;
 use crate::loop_stepper::LoopStepper;
-use crate::state::loop_outcome::LoopOutcome;
 use crate::state::loop_state::LoopState;
 use crate::state::loop_system::LoopSystem;
 use crate::timing::loop_span::LoopSpan;
@@ -37,10 +36,10 @@ impl LoopSystem for TestNotes {
   type Context<'a> = &'a mut Vec<&'static str>;
   type Deferred = Vec<&'static str>;
 
-  fn apply(&mut self, note: &'static str, deferred: &mut Vec<&'static str>) -> LoopOutcome<Infallible> {
+  fn apply(&mut self, note: &'static str, deferred: &mut Vec<&'static str>) -> Result<(), Infallible> {
     deferred.push(note);
 
-    LoopOutcome::Taken
+    Ok(())
   }
 
   fn step(&mut self, _: &LoopTime, deferred: &mut Vec<&'static str>) -> XrfResult<()> {
@@ -71,11 +70,11 @@ impl LoopState for TestNotesState {
     }
   }
 
-  fn apply(&mut self, note: &'static str) -> LoopOutcome<String> {
+  fn apply(&mut self, note: &'static str) -> Result<(), String> {
     self
       .first
       .apply(note, &mut self.deferred)
-      .map_error(|never| match never {})
+      .map_err(|never| match never {})
   }
 
   fn step_system(&mut self, system: TestNotesSystem, time: &LoopTime, _: &mut Vec<()>) -> XrfResult<()> {

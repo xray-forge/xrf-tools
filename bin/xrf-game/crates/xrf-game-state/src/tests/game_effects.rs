@@ -3,7 +3,7 @@ use xrf_game_effects::{
   EffectApplication, EffectDefinitions, EffectEvent, EffectEventKind, EffectId, EffectSource, EffectTime, Effects,
   EffectsContext,
 };
-use xrf_game_loop::{LoopModelRead, LoopOutcome, LoopState, LoopStepper, LoopTime};
+use xrf_game_loop::{LoopModelRead, LoopState, LoopStepper, LoopTime};
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
 use xrf_game_script::{CreatureError, GameActionError};
 
@@ -284,7 +284,7 @@ fn a_load_keeps_the_requests_that_no_step_has_answered() {
     let mut game: GameState = affected_state(&["game_day"]);
 
     for command in [remove_command("game_day"), apply_command("play")] {
-      assert!(matches!(game.apply(command), LoopOutcome::Taken));
+      assert!(matches!(game.apply(command), Ok(())));
     }
 
     game
@@ -325,7 +325,7 @@ fn a_command_sets_a_stored_attribute_within_its_range() {
 fn refuses_effects_and_attributes_it_does_not_know_and_creatures_that_cannot_have_them() {
   let mut game: GameState = affected_state(&[]);
   let mut refuse = |command: GameCommand| match game.apply(command) {
-    LoopOutcome::Refused(GameError::Action(error)) => error,
+    Err(GameError::Action(error)) => error,
     outcome => panic!("{outcome:?}"),
   };
 
@@ -353,7 +353,7 @@ fn refuses_effects_and_attributes_it_does_not_know_and_creatures_that_cannot_hav
 
   assert_eq!(
     game.apply(apply_command("play")),
-    LoopOutcome::Refused(GameError::Action(GameActionError::Creature(CreatureError::Dead {
+    Err(GameError::Action(GameActionError::Creature(CreatureError::Dead {
       object: player_id().get_raw()
     })))
   );

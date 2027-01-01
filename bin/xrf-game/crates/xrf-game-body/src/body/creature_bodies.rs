@@ -2,7 +2,7 @@ use std::convert::Infallible;
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
-use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
+use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry, ObjectVisual};
 use xrf_game_serialization::StateSerialize;
 use xrf_game_world::{Online, Store};
@@ -107,7 +107,7 @@ impl LoopSystem for CreatureBodies {
   type Context<'a> = CreatureBodiesContext<'a>;
   type Deferred = ObjectLifecycle;
 
-  fn apply(&mut self, command: Infallible, (): ()) -> LoopOutcome<Infallible> {
+  fn apply(&mut self, command: Infallible, (): ()) -> Result<(), Infallible> {
     match command {}
   }
 

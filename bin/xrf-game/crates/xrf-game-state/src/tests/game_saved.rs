@@ -11,7 +11,7 @@ use xrf_game_contract::{DamageTypeId, ItemType, MovementAction, MovementInputKin
 use xrf_game_graph::{GraphVertex, LevelId, WorldGraphBuilder};
 use xrf_game_health::CreatureWounds;
 use xrf_game_inventory::{InventoryMut, ItemDefinitions, ItemPlace, SlotDefinitions};
-use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
+use xrf_game_loop::{LoopState, LoopStepper};
 use xrf_game_movement::{MovementInput, WalkStance};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_serialization::{StateEncoder, StateKeyChanges, StateKeys, StateReadNote, StateSerialize, StateWriter};
@@ -167,7 +167,7 @@ fn keeps_through_a_save_the_preset_and_the_value_that_world_commands_set_moving_
   ] {
     assert!(matches!(
       game.apply(world_command(GameWorldCommand::ChangeDifficulty(command))),
-      LoopOutcome::Taken
+      Ok(())
     ));
   }
 
@@ -190,7 +190,7 @@ fn keeps_through_a_save_the_preset_and_the_value_that_world_commands_set_moving_
 fn refuses_a_change_of_difficulty_that_does_not_read_and_keeps_what_was_played() {
   let mut game: GameState = difficult_state();
   let rules: GameRules = game.rules.clone();
-  let LoopOutcome::Refused(refusal) = game.apply(world_command(GameWorldCommand::ChangeDifficulty(
+  let Err(refusal) = game.apply(world_command(GameWorldCommand::ChangeDifficulty(
     DifficultyCommand::SetValue {
       difficulty: String::from("my_mod.survival"),
       path: String::from("damage_dealt"),

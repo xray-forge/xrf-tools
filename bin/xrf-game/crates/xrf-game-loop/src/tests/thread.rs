@@ -18,7 +18,6 @@ use crate::record::loop_session::LoopSession;
 use crate::snapshot::loop_frame::LoopFrame;
 use crate::snapshot::loop_pace::LoopPace;
 use crate::snapshot::loop_status::LoopStatus;
-use crate::state::loop_outcome::LoopOutcome;
 use crate::tests::test_state::{TestCommand, TestFrame, TestState};
 use crate::thread::game_loop::GameLoop;
 use crate::thread::loop_answer::LoopAnswer;
@@ -619,14 +618,14 @@ fn answers_a_command_sent_with_a_reply_at_the_tick_that_takes_it_taken_or_refuse
     added.recv_timeout(WAIT),
     Ok(Ok(LoopAnswer {
       tick: paused,
-      outcome: LoopOutcome::Taken
+      outcome: Ok(())
     }))
   );
   assert_eq!(
     refused.recv_timeout(WAIT),
     Ok(Ok(LoopAnswer {
       tick: paused,
-      outcome: LoopOutcome::Refused(String::from(TestState::REFUSAL))
+      outcome: Err(String::from(TestState::REFUSAL))
     }))
   );
   assert_eq!(
@@ -663,7 +662,7 @@ fn takes_a_command_sent_past_its_holds_in_one_tick_after_those_waiting_and_stand
       answer.recv_timeout(WAIT),
       Ok(Ok(LoopAnswer {
         tick: paused,
-        outcome: LoopOutcome::Taken
+        outcome: Ok(())
       }))
     );
   }
@@ -763,7 +762,7 @@ fn replays_a_refused_command_to_the_same_values_answering_nobody_and_refuses_an_
     .expect("taken");
 
   assert!(answer.tick >= end, "{answer:?}");
-  assert_eq!(answer.outcome, LoopOutcome::Refused(String::from(TestState::REFUSAL)));
+  assert_eq!(answer.outcome, Err(String::from(TestState::REFUSAL)));
 }
 
 #[test]
@@ -1313,7 +1312,7 @@ fn waits_at_its_tick_for_a_command_its_log_does_not_hold() {
     speed,
     LoopAnswer {
       tick: 3,
-      outcome: LoopOutcome::Taken
+      outcome: Ok(())
     }
   );
   assert_eq!(wait_awaited(thread), "four");
@@ -1352,7 +1351,7 @@ fn takes_a_command_supplied_under_a_pause_once_it_is_let_go() {
       .expect("the command is answered")
       .expect("taken")
       .outcome,
-    LoopOutcome::Refused(String::from(TestState::REFUSAL))
+    Err(String::from(TestState::REFUSAL))
   );
   assert_eq!(wait_still(&watched.thread), 4);
   resume(&watched.thread, DEVELOPER);

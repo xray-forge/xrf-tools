@@ -5,7 +5,6 @@ use xrf_error::XrfResult;
 use crate::clock::loop_time::LoopTime;
 use crate::record::loop_round_trip::LoopRoundTrip;
 use crate::snapshot::loop_frame::LoopFrame;
-use crate::state::loop_outcome::LoopOutcome;
 use crate::state::loop_state::LoopState;
 use crate::timing::loop_spans::LoopSpans;
 
@@ -96,7 +95,7 @@ impl<S: LoopState> LoopStepper<S> {
     &mut self,
     commands: impl IntoIterator<Item = S::Command>,
     mut spans: LoopSpans<'_>,
-    mut answer: impl FnMut(LoopOutcome<S::Error>),
+    mut answer: impl FnMut(Result<(), S::Error>),
   ) -> XrfResult<Vec<S::Event>> {
     xrf_profiler::scope!("loop step");
 

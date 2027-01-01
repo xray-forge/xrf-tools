@@ -5,7 +5,7 @@ use std::fmt::Debug;
 use std::ops::Deref;
 
 use xrf_error::XrfResult;
-use xrf_game_loop::{LoopOutcome, LoopSpans, LoopState, LoopStepper};
+use xrf_game_loop::{LoopSpans, LoopState, LoopStepper};
 
 use crate::fixtures::fixture_states::{STEP, load_body, save_body};
 use crate::phase::game_channels::GameChannels;
@@ -41,7 +41,7 @@ impl SyncTestTick {
     let mut refusals: Vec<GameError> = Vec::new();
     let events: Vec<GameEvent> = stepper
       .step_answered(commands, LoopSpans::untimed(), |outcome| {
-        if let LoopOutcome::Refused(error) = outcome {
+        if let Err(error) = outcome {
           refusals.push(error);
         }
       })

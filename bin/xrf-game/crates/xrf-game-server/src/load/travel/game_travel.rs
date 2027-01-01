@@ -3,7 +3,7 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::task::Waker;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome, LoopReply};
+use xrf_game_loop::{GameLoop, LoopError, LoopReply};
 use xrf_game_state::{
   GameCommand, GameCommandKind, GameCommandSource, GameError, GamePauseReason, GameState, GameWorldCommand,
 };
@@ -161,14 +161,7 @@ impl<P: GameLoadParts> GameTravel<P> {
     }
 
     let taken: Result<(), String> = match self.arrival.as_ref()?.answer.try_recv() {
-      Ok(Ok(LoopAnswer {
-        outcome: LoopOutcome::Taken,
-        ..
-      })) => Ok(()),
-      Ok(Ok(LoopAnswer {
-        outcome: LoopOutcome::Refused(error),
-        ..
-      })) => Err(error.to_string()),
+      Ok(Ok(answer)) => answer.outcome.map_err(|error| error.to_string()),
       Ok(Err(error)) => Err(error.to_string()),
       Err(TryRecvError::Empty) => return None,
       Err(TryRecvError::Disconnected) => Err(String::from("the game loop stopped before entering it")),

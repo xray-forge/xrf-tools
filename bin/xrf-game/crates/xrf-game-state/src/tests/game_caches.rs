@@ -5,7 +5,7 @@ use std::sync::Arc;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_contract::SoundReference;
-use xrf_game_loop::{LoopOutcome, LoopState};
+use xrf_game_loop::LoopState;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectVisual};
 use xrf_game_sound::SoundRangeCache;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
@@ -130,7 +130,7 @@ fn a_game_moving_to_another_level_reads_the_visuals_only_that_level_holds() {
       Some(*NEXT_LEVEL),
       None
     ))))),
-    LoopOutcome::Taken
+    Ok(())
   );
   assert!(
     game.caches.shells_mut().find_or_read(FixtureShells::CRATE).is_ok(),
