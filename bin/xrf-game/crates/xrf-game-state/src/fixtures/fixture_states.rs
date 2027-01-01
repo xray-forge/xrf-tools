@@ -512,6 +512,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       loot_counts: Arc::default(),
       body_zones: Arc::default(),
       damage_types: Arc::default(),
+      relations: Arc::default(),
       difficulties: Arc::default(),
       body_release: BodyReleaseConfig::default(),
       characters: Arc::default(),

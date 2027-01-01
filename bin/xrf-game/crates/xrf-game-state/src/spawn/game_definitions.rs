@@ -25,6 +25,7 @@ use xrf_game_inventory::{
 };
 use xrf_game_navigation::CreatureLocomotionDefinition;
 use xrf_game_objects::EntityName;
+use xrf_game_relations::{FactionDefinition, RelationDefinitions, RelationScaleDefinition, SpeciesDefinition};
 use xrf_game_script::{
   ConditionReads, EventChecks, EventDefinition, EventDefinitions, RuleDefinition, RuleDefinitions,
   StateMachineDefinition, StateMachineDefinitions, WorldRead,
@@ -83,6 +84,8 @@ pub struct GameDefinitions {
   pub difficulties: Arc<DifficultyDefinitions>,
   pub creatures: GameCreatures,
   pub entities: Arc<GameEntities>,
+  /// Regard of factions and species for each other.
+  pub relations: Arc<RelationDefinitions>,
   pub facts: Arc<FactDefinitions>,
   pub events: Arc<EventDefinitions>,
   pub state_machines: Arc<StateMachineDefinitions>,
@@ -165,6 +168,7 @@ impl GameDefinitions {
     let effects: EffectDefinitions = EffectDefinitions::read(loader, &attributes);
     let creatures: GameCreatures =
       GameCreatures::read(loader, &entities, items.get_types(), &visuals, &armors, &body_zones);
+    let relations: RelationDefinitions = RelationDefinitions::read(loader);
     // Read after those, as a fact may name a definition of any of them.
     let facts: FactDefinitions = FactDefinitions::read(loader);
     let events: EventDefinitions = EventDefinitions::read(loader, &facts);
@@ -208,6 +212,7 @@ impl GameDefinitions {
       difficulties: Arc::new(difficulties),
       creatures,
       entities: Arc::new(entities),
+      relations: Arc::new(relations),
       facts: Arc::new(facts),
       events: Arc::new(events),
       state_machines: Arc::new(state_machines),
@@ -388,6 +393,9 @@ impl GameDefinitions {
       .with::<CreatureInventoryDefinition>()
       .with::<LoadoutDefinition>()
       .with::<LootCountsDefinition>()
+      .with::<RelationScaleDefinition>()
+      .with::<FactionDefinition>()
+      .with::<SpeciesDefinition>()
       .with::<DifficultyDefinition>()
       .with::<FactDefinition>()
       .with::<EventDefinition>()

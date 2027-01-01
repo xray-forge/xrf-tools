@@ -12,6 +12,7 @@ use crate::console::commands::movement::game_movement_commands::GameMovementComm
 use crate::console::commands::pace::game_pace_commands::GamePaceCommands;
 use crate::console::commands::patrol::game_patrol_commands::GamePatrolCommands;
 use crate::console::commands::play::game_play_commands::GamePlayCommands;
+use crate::console::commands::relations::game_relation_commands::GameRelationCommands;
 use crate::console::commands::rules::game_rules_commands::GameRulesCommands;
 use crate::console::commands::save::game_save_commands::GameSaveCommands;
 use crate::console::commands::state::game_state_commands::GameStateCommands;
@@ -31,6 +32,7 @@ impl GameServerCommands {
     GameRulesCommands::register(&mut registry);
     GameFactCommands::register(&mut registry);
     GameLogicCommands::register(&mut registry);
+    GameRelationCommands::register(&mut registry);
     GameSaveCommands::register(&mut registry);
     GameTimeCommands::register(&mut registry);
     GamePaceCommands::register(&mut registry);

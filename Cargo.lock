@@ -10860,6 +10860,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-game-relations"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "xrf-collections",
+ "xrf-definition",
+ "xrf-game-definition",
+ "xrf-text",
+]
+
+[[package]]
 name = "xrf-game-save"
 version = "0.1.0"
 dependencies = [
@@ -10970,6 +10981,7 @@ dependencies = [
  "xrf-game-movement",
  "xrf-game-navigation",
  "xrf-game-objects",
+ "xrf-game-relations",
  "xrf-game-save",
  "xrf-game-script",
  "xrf-game-serialization",
@@ -11102,6 +11114,7 @@ dependencies = [
  "xrf-game-movement",
  "xrf-game-navigation",
  "xrf-game-objects",
+ "xrf-game-relations",
  "xrf-game-script",
  "xrf-game-serialization",
  "xrf-game-simulation",

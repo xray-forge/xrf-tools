@@ -283,6 +283,7 @@ object in another one exists for the whole game. The game reads each of these ki
 | `loot_counts`                                                | How many of each item the dead drop                                | [xrf-game-death](crates/xrf-game-death/README.md)           |
 | `creature`, `creature_health`, `hit_immunities`              | A creature, naming its other parts; its health and immunities      | [xrf-game-health](crates/xrf-game-health/README.md)         |
 | `damage_type`                                                | What a hit does to a creature, and what weakens it                 | [xrf-game-state](crates/xrf-game-state/README.md)           |
+| `relation_scale`, `faction`, `species`                       | Who is friend or foe: levels, and the factions and species         | [xrf-game-relations](crates/xrf-game-relations/README.md)   |
 | `body_zone`                                                  | A name for bones that armour, hit scales and staggers list         | [xrf-game-health](crates/xrf-game-health/README.md)         |
 | `input_action`                                               | An action for a key, which takes the item of a slot in hand        | [xrf-game-state](crates/xrf-game-state/README.md)           |
 | `creature_body`                                              | A creature's body                                                  | [xrf-game-collision](crates/xrf-game-collision/README.md)   |
@@ -423,6 +424,7 @@ Common commands; `help` lists all of them:
 | `logic events [text]`                           | List the events rules can wait for, with their roles and who emits each.          |
 | `logic stats [text]`                            | Show how often rules and state machines were triggered, evaluated and fired.      |
 | `facts test <condition>`                        | Show whether a condition holds, with the value of each part of it.                |
+| `relations faction <name> [other]`              | Show how factions regard each other; `relations species` does for species.        |
 | `patrol list [count]`                           | List the level's patrols, nearest first.                                          |
 | `action set_fact <fact> [value]`                | Set a fact of the world; without a value, a boolean becomes true.                 |
 | `action emit_event <event> [role=id]..`         | Wake what waits for an event, as if it had happened.                              |
@@ -850,6 +852,7 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 - [xrf-game-contract](crates/xrf-game-contract/README.md): messages between systems: intents, shots, hits, sound cues.
 - [xrf-game-attributes](crates/xrf-game-attributes/README.md): creature attributes with modifiers.
 - [xrf-game-facts](crates/xrf-game-facts/README.md): the world's facts, declared in definitions and changed in play.
+- [xrf-game-relations](crates/xrf-game-relations/README.md): how factions and species regard each other.
 
 **System**
 

@@ -3374,6 +3374,64 @@
         "answer": null
       },
       {
+        "name": "relations faction",
+        "about": "shows how a faction regards every other and each regards it, by the definitions, or, with another faction, those two alone with the line that decides each way",
+        "availability": "development",
+        "usage": "<name> [other]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "description": "Name of the one whose relations to show",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "other": {
+              "description": "Name of another of its kind, to show the two alone and the line that decides each way; every one by default",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "relations species",
+        "about": "shows how a species regards every other and each regards it, by the definitions, or, with another species, those two alone with the line that decides each way",
+        "availability": "development",
+        "usage": "<name> [other]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "description": "Name of the one whose relations to show",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "other": {
+              "description": "Name of another of its kind, to show the two alone and the line that decides each way; every one by default",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "rules",
         "about": "lists the rules of the running game, which its saves keep",
         "availability": "release",
@@ -14209,6 +14267,82 @@
       ]
     },
     {
+      "name": "faction",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "A faction that people belong to, and how it regards the others. X-Ray's community.",
+          "fields": [
+            {
+              "name": "derives_from",
+              "about": "Faction whose relations this one has, both ways, where it says nothing itself. That one derives from none.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "faction",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "others",
+              "about": "Regard for each faction that `regards` leaves out, but for itself and those it shares a base with.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "from_others",
+              "about": "Regard for this faction by each one that says nothing of it, but for itself and those it shares a base with.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "regards",
+              "about": "Regard for each faction named, this one among them: the higher the number, the friendlier.",
+              "shape": "reference_values",
+              "kind": "faction",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
       "name": "hit_immunities",
       "parts": [
         {
@@ -17323,6 +17457,87 @@
       ]
     },
     {
+      "name": "relation_scale",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "Levels that the number of a relation falls into. The scale `faction` is for factions, and `species` for species.",
+          "fields": [
+            {
+              "name": "levels",
+              "about": "Levels by name, such as `enemy`.",
+              "shape": "map",
+              "part": "levels",
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "levels"
+          ],
+          "container": "map",
+          "about": "A level of a scale, which reaches up to where the next begins.",
+          "fields": [
+            {
+              "name": "from",
+              "about": "Least number of the level. The lowest level alone leaves it out, and takes every number below the next.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "attitude",
+              "about": "Attitude to those at this level.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "hostile",
+                    "neutral",
+                    "friendly"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "hostile",
+                    "about": "Takes the other for an enemy."
+                  },
+                  {
+                    "name": "neutral",
+                    "about": "Leaves the other alone."
+                  },
+                  {
+                    "name": "friendly",
+                    "about": "Takes the other for a friend."
+                  }
+                ]
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
       "name": "rig",
       "parts": [
         {
@@ -19637,6 +19852,67 @@
               "value": {
                 "schema": {
                   "type": "boolean"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
+      "name": "species",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "A species of creatures, and how it regards the others. X-Ray's monster community.",
+          "fields": [
+            {
+              "name": "others",
+              "about": "Regard for each species that `regards` leaves out, but for itself.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "from_others",
+              "about": "Regard for this species by each other one that says nothing of it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "regards",
+              "about": "Regard for each species named, this one among them: the higher the number, the friendlier.",
+              "shape": "reference_values",
+              "kind": "species",
+              "value": {
+                "schema": {
+                  "type": "number"
                 },
                 "unit": null,
                 "reference": null,

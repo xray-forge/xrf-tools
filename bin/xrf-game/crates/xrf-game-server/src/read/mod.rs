@@ -20,6 +20,7 @@ pub(crate) mod movement;
 pub(crate) mod navigation;
 pub(crate) mod paths;
 pub(crate) mod patrol;
+pub(crate) mod relations;
 pub(crate) mod rules;
 pub(crate) mod state_check;
 pub(crate) mod weapon;

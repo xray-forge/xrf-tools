@@ -84,6 +84,9 @@ patrol - lists its commands: list
 pause [on|off] - pauses the game's ticks or resumes them; switches by default, as Escape and Pause do. Drawing goes on while paused, and a running step stops where it is
 preload <level> - loads another level of the game graph while the game goes on, and keeps it beside the current one. It replaces the level preloaded before
 quit - quits the game
+relations - lists its commands: faction, species
+  relations faction <name> [other] - shows how a faction regards every other and each regards it, by the definitions, or, with another faction, those two alone with the line that decides each way
+  relations species <name> [other] - shows how a species regards every other and each regards it, by the definitions, or, with another species, those two alone with the line that decides each way
 rules - lists the rules of the running game, which its saves keep
   rules difficulty [difficulty] [preset] [value] - shows the difficulties of the running game or the values of one, picks its preset, as X-Ray's g_game_difficulty, or sets one of its values by hand. A preset drops the values set by hand, and saves keep both
 save [name] - saves the running game under a name, or as the next of three quick saves
@@ -454,6 +457,17 @@ level: one of the levels, none listed now
 
 > help quit
 quit - quits the game
+
+> help relations
+relations - lists its commands: faction, species
+  relations faction <name> [other] - shows how a faction regards every other and each regards it, by the definitions, or, with another faction, those two alone with the line that decides each way
+  relations species <name> [other] - shows how a species regards every other and each regards it, by the definitions, or, with another species, those two alone with the line that decides each way
+
+> help relations faction
+relations faction <name> [other] - shows how a faction regards every other and each regards it, by the definitions, or, with another faction, those two alone with the line that decides each way
+
+> help relations species
+relations species <name> [other] - shows how a species regards every other and each regards it, by the definitions, or, with another species, those two alone with the line that decides each way
 
 > help rules
 rules - lists the rules of the running game, which its saves keep

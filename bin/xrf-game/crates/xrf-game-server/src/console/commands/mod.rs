@@ -12,6 +12,7 @@ pub(crate) mod movement;
 pub(crate) mod pace;
 pub(crate) mod patrol;
 pub(crate) mod play;
+pub(crate) mod relations;
 pub(crate) mod rules;
 pub(crate) mod save;
 pub(crate) mod state;

@@ -19,6 +19,7 @@ use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{Inventory, InventoryConfig, InventoryMut, InventoryStores, ItemDefinitions, SupplyList};
 use xrf_game_navigation::LocomotionSettings;
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, Placements};
+use xrf_game_relations::RelationDefinitions;
 use xrf_game_script::{EventDefinitions, RuleDefinitions, ScriptModule, StateMachineDefinitions};
 use xrf_game_simulation::{
   SimulationCharacters, SimulationConfig, SimulationConfigParts, SimulationStart, SimulationStartReport, SmartSpawn,
@@ -115,6 +116,8 @@ pub struct GameStart {
   pub(crate) body_zones: Arc<BodyZones>,
   /// Damage types that the tree defines.
   pub(crate) damage_types: Arc<DamageTypeDefinitions>,
+  /// Relations that the tree defines.
+  pub(crate) relations: Arc<RelationDefinitions>,
   /// Difficulties that the tree defines.
   pub(crate) difficulties: Arc<DifficultyDefinitions>,
   /// Body release rules from `managers\release_body_manager.ltx`.
@@ -410,6 +413,7 @@ impl GameStart {
       loot_counts: Arc::clone(&definitions.loot_counts),
       body_zones: Arc::clone(&definitions.body_zones),
       damage_types: Arc::clone(&definitions.damage_types),
+      relations: Arc::clone(&definitions.relations),
       difficulties: Arc::clone(&definitions.difficulties),
       body_release,
       custom_data,

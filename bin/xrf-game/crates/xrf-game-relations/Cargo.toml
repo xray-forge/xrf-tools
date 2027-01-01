@@ -1,0 +1,26 @@
+[package]
+name = "xrf-game-relations"
+version = "0.1.0"
+publish = false
+description = "XRF game: how factions and species regard each other, declared in definitions"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[package.metadata.xrf]
+tier = "vocabulary"
+
+[dependencies]
+serde = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-game-definition = { workspace = true }
+xrf-text = { workspace = true }
+
+[dev-dependencies]
+xrf-definition = { workspace = true }
+
+[lints]
+workspace = true
