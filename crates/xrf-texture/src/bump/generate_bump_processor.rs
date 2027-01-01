@@ -50,12 +50,7 @@ impl GenerateBumpProcessor {
   ///
   /// Returns the errors of [`Self::generate_into`], or an IO error when a half cannot be put in place.
   pub fn generate(options: &GenerateBumpOptions) -> XrfResult<GenerateBumpResult> {
-    let mut writer: TextureDiskWriter = TextureDiskWriter::default();
-    let result: GenerateBumpResult = Self::generate_into(options, &mut writer)?;
-
-    writer.publish()?;
-
-    Ok(result)
+    TextureDiskWriter::write_together(|writer| Self::generate_into(options, writer))
   }
 
   /// Generates the pair and passes both halves to `writer`, bump first; a cancelled run passes neither.

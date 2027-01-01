@@ -30,19 +30,14 @@ fn main() -> xrf_error::XrfResult {
 
   println!("{:?}, omitting {:?}", described.recipe, described.omissions);
 
-  let mut writer = TextureDiskWriter::default();
-  let built = BuildThmTextureProcessor::build_into(
-    BuildThmTextureOptions {
-      destination: "output/example.dds".into(),
-      source: RgbaImage::from_pixel(64, 64, Rgba([128, 128, 255, 255])),
-      descriptor,
-      normal_map: None,
-      quality: Quality::Normal,
-    },
-    &mut writer,
-  )?;
-
-  writer.publish()?;
+  let options = BuildThmTextureOptions {
+    destination: "output/example.dds".into(),
+    source: RgbaImage::from_pixel(64, 64, Rgba([128, 128, 255, 255])),
+    descriptor,
+    normal_map: None,
+    quality: Quality::Normal,
+  };
+  let built = TextureDiskWriter::write_together(|writer| BuildThmTextureProcessor::build_into(options, writer))?;
 
   println!("{} levels written to {}", built.texture.mipmap_levels, built.texture.destination.display());
 

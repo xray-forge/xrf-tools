@@ -36,27 +36,22 @@ use xrf_texture::{
 };
 
 fn main() -> xrf_error::XrfResult {
-  let mut writer = TextureDiskWriter::default();
-  let built = BuildTextureProcessor::build_into(
-    BuildTextureOptions {
-      destination: "output/example.dds".into(),
-      source: RgbaImage::from_pixel(64, 64, Rgba([128, 128, 255, 255])),
-      recipe: BuildTextureRecipe::Texture(BuildTextureSettings {
-        layout: BuildTextureLayout::Planar,
-        format: ImageFormat::BC3RgbaUnorm,
-        is_cut_out: false,
-        mipmaps: BuildTextureMipmaps::Filtered {
-          filter: DdsMipFilter::Kaiser,
-          fade: BuildTextureFade::NONE,
-        },
-      }),
-      normal_map: None,
-      quality: Quality::Normal,
-    },
-    &mut writer,
-  )?;
-
-  writer.publish()?;
+  let options = BuildTextureOptions {
+    destination: "output/example.dds".into(),
+    source: RgbaImage::from_pixel(64, 64, Rgba([128, 128, 255, 255])),
+    recipe: BuildTextureRecipe::Texture(BuildTextureSettings {
+      layout: BuildTextureLayout::Planar,
+      format: ImageFormat::BC3RgbaUnorm,
+      is_cut_out: false,
+      mipmaps: BuildTextureMipmaps::Filtered {
+        filter: DdsMipFilter::Kaiser,
+        fade: BuildTextureFade::NONE,
+      },
+    }),
+    normal_map: None,
+    quality: Quality::Normal,
+  };
+  let built = TextureDiskWriter::write_together(|writer| BuildTextureProcessor::build_into(options, writer))?;
 
   println!("{} levels written to {}", built.mipmap_levels, built.destination.display());
 
