@@ -1,8 +1,8 @@
 use xray_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xray_spawn::{GameVertexId, Patrol, SpawnFile, SpawnGraphsChunk, SpawnPatrolsChunk, SpawnPlacedObjects};
 use xrf_collections::HashMap;
+use xrf_definition::DefinitionKey;
 use xrf_error::XrfResult;
-use xrf_game_objects::EntityName;
 use xrf_level_source::LevelSpawnRelease;
 
 /// Contents that an import takes from a spawn file: the objects it places, its patrols and the graph that says where
@@ -41,7 +41,7 @@ impl XraySpawn {
       .graph
       .levels
       .iter()
-      .map(|level| (level.id, String::from(EntityName::new(&level.name).as_str())))
+      .map(|level| (level.id, DefinitionKey::clean_name(&level.name)))
       .collect()
   }
 

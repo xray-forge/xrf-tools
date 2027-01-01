@@ -33,7 +33,7 @@ pub struct LogicStep<'s> {
 impl LogicStep<'_> {
   /// Runs the tick's logic on the game `api` lends, and ends its yield.
   pub fn run(self, mut api: GameObjectApi<'_>) {
-    let definitions: &StateMachineDefinitions = api.context.logic.state_machine_definitions;
+    let definitions: &StateMachineDefinitions = api.context.logic.definitions.state_machines;
     let timers: &mut LogicTimers = self.timers;
     let mut tick: LogicTick = LogicTick::take(&mut api, &self.changes, self.step);
     let mut rules: RuleStep<'_> = RuleStep {

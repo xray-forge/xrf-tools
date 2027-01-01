@@ -34,9 +34,9 @@ const SYSTEM: &str = "\
 [wpn_ak74]
 class = WP_AK74
 
-[ammo_5.45x39_fmj]
+[ammo_5_45x39_fmj]
 
-[ammo_5.45x39_ap]
+[ammo_5_45x39_ap]
 ";
 
 /// Entities of the fixtures' player and stalkers, which take every hit whole, and the zone of their heads.
@@ -247,14 +247,14 @@ fn arm_game(mut game: GameState) -> GameState {
     ItemDefinitions::new(
       [
         (EntityName::new("wpn_ak74"), rifle),
-        (EntityName::new("ammo_5.45x39_fmj"), ammo.clone()),
-        (EntityName::new("ammo_5.45x39_ap"), ammo),
+        (EntityName::new("ammo_5_45x39_fmj"), ammo.clone()),
+        (EntityName::new("ammo_5_45x39_ap"), ammo),
       ],
       &AttributeRegistry::default(),
     )
     .with_ammo_classes(
       &EntityName::new("wpn_ak74"),
-      vec![EntityName::new("ammo_5.45x39_fmj"), EntityName::new("ammo_5.45x39_ap")],
+      vec![EntityName::new("ammo_5_45x39_fmj"), EntityName::new("ammo_5_45x39_ap")],
     ),
   );
   game.caches.enter_level(fixture_visuals());

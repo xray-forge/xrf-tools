@@ -1,6 +1,6 @@
 use serde::{Serialize, Serializer};
 use xrf_collections::{BTreeMap, BTreeSet};
-use xrf_game_definition::{DefinitionChoice, DefinitionLoader, DefinitionTable};
+use xrf_game_definition::{DefinitionChoice, DefinitionLoader, DefinitionPart, DefinitionTable};
 use xrf_game_expression::{Condition, ExpressionRole, ExpressionRoleEntity};
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 use xrf_game_serialization::StateKeySpace;
@@ -35,7 +35,7 @@ impl Default for EventDefinitions {
 impl EventDefinitions {
   /// Reads every event of `loader`, beside the game's own. Read them after `facts`, whose names no role can have.
   ///
-  /// It is a failure to have a role that a condition cannot name.
+  /// It is a failure to have a role that a condition cannot name, or that a line of `emit_event` cannot fill.
   pub fn read(loader: &mut DefinitionLoader, facts: &FactDefinitions) -> Self {
     let mut events: Vec<DeclaredEvent> = Self::list_native();
 
@@ -182,13 +182,21 @@ impl EventDefinitions {
     events.iter().flat_map(|event| event.roles.iter().cloned()).collect()
   }
 
-  /// Returns the reason a condition cannot name every one of `roles`, if any.
+  /// Returns the reason a condition cannot name, or the action `emit_event` cannot fill, every one of `roles`, if any.
   fn find_role_problem(roles: &[String], facts: &FactDefinitions) -> Option<String> {
     roles.iter().enumerate().find_map(|(place, role)| {
       if !Condition::is_fact_name(role) || role.contains('.') {
         Some(format!("'{role}' is no name by which a condition can tell an entity"))
       } else if facts.find(role).is_some() {
         Some(format!("'{role}' is the name of a fact: name the role otherwise"))
+      } else if EmitEventAction::describe()
+        .fields
+        .iter()
+        .any(|field| field.name == role)
+      {
+        Some(format!(
+          "'{role}' is the name of an argument of the action 'emit_event': name the role otherwise"
+        ))
       } else if roles[..place].contains(role) {
         Some(format!("names '{role}' twice"))
       } else {

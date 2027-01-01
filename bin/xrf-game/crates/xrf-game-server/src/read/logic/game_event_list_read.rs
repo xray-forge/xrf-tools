@@ -43,7 +43,7 @@ impl GameRead for GameEventListRead {
       .events
       .iter()
       .filter(|(_, event)| event.name.contains(text))
-      .map(|(id, event)| (event, state.static_data.waits_for(id)))
+      .map(|(id, event)| (event, state.static_data.get_logic().waits_for(id)))
       .collect();
     let width: usize = asked
       .iter()

@@ -7,8 +7,8 @@ use xrf_game_serialization::{StateReader, StateSerialize, StateWriter};
 
 /// Name of an entity definition, which says what the objects made from it are.
 ///
-/// Configs name the same entities with dots and capitals, so every name is respelled as definitions are when created,
-/// and two spellings of one entity are equal.
+/// A name may have dots, as `my_mod.vest` has. X-Ray's configs name the same entities by their sections, whose dots a
+/// definition's name has as underscores.
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct EntityName(Arc<str>);
 
@@ -31,24 +31,34 @@ impl Serialize for EntityName {
 }
 
 impl<'de> Deserialize<'de> for EntityName {
-  /// Reads text in any spelling.
+  /// Reads the name of a definition, as [`Self::new`] does.
   fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
     String::deserialize(deserializer).map(|text| Self::new(&text))
   }
 }
 
 impl EntityName {
-  /// Creates the name of the entity that `text` spells: in lowercase letters, digits, `_` and `-`, with `_` for any
-  /// other character.
+  /// Creates the name of the entity whose definition `text` names: in lowercase letters, digits, `_`, `-` and dots,
+  /// with `_` for any other character.
   pub fn new(text: &str) -> Self {
-    Self(text.trim().chars().map(Self::normalize).collect::<String>().into())
+    let spell = |character: char| match character {
+      '.' => '.',
+      character => Self::normalize(character),
+    };
+
+    Self(text.trim().chars().map(spell).collect::<String>().into())
+  }
+
+  /// Creates the name of the entity that the config section `section` became, with `_` for a dot too.
+  pub fn of_section(section: &str) -> Self {
+    Self(section.trim().chars().map(Self::normalize).collect::<String>().into())
   }
 
   pub fn as_str(&self) -> &str {
     &self.0
   }
 
-  /// Returns `character` as a definition's name spells it.
+  /// Returns `character` as one part of a definition's name, between dots, spells it.
   pub(crate) fn normalize(character: char) -> char {
     match character.to_ascii_lowercase() {
       allowed @ ('a'..='z' | '0'..='9' | '_' | '-') => allowed,

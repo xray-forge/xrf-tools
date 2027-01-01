@@ -105,9 +105,10 @@ do.1 = { action = set_fact, fact = medic_died }
   do.1 = { action = emit_event, event = jup_b32.signal, roles.subject = subject, roles.scanner = item }
   ```
 
-  It is heard on the next tick, and saved until then. A definition may not emit one of the game's own. Three things are
-  warnings: an event nothing emits, one nothing waits for, and a role that a listener names and no action fills. The
-  action refuses to emit an event nothing waits for. `EventDefinitions` holds both sorts.
+  It is heard on the next tick, and saved until then. A definition may not emit one of the game's own. A role may not
+  have the name of a fact, nor be named `event` or `roles`, as a console line fills those arguments of `emit_event` by
+  name. Three things are warnings: an event nothing emits, one nothing waits for, and a role that a listener names and
+  no action fills. The action refuses to emit an event nothing waits for. `EventDefinitions` holds both sorts.
 
 - **Events that never end.** Rules that always emit what the others of a round run at are refused at load. Where an `if`
   might end the round, nothing can tell before play: then at most `LogicEvent::MAX_EMITTED` events wait for the next

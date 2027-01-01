@@ -304,11 +304,6 @@ impl StateMachineDefinitions {
     self.waiting.list_by_event(event)
   }
 
-  /// Returns whether a transition waits for `event`.
-  pub fn waits_for(&self, event: EventId) -> bool {
-    !self.list_by_event(event).is_empty()
-  }
-
   /// Returns every transition of `state_machine` with its number, in the order they are evaluated.
   pub fn iter_transitions(
     &self,

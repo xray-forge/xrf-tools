@@ -20,7 +20,7 @@ impl XraySectionCheck {
       .filter_map(|(name, section)| {
         let class: AlifeClass = AlifeClass::from_cls_id(&ClsId::from_class_name(section.get("class")?)?);
 
-        (class != AlifeClass::Unknown).then(|| (name, class, entities.get(&EntityName::new(name))))
+        (class != AlifeClass::Unknown).then(|| (name, class, entities.get(&EntityName::of_section(name))))
       })
       .collect();
 

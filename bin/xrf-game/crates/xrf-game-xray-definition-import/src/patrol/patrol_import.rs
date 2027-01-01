@@ -1,8 +1,8 @@
 use xray_spawn::{Patrol, PatrolPoint};
 use xrf_collections::btree_map::Entry;
 use xrf_collections::{BTreeMap, BTreeSet, HashMap};
+use xrf_definition::DefinitionKey;
 use xrf_game_definition::{DefinitionPart, DefinitionWriter, WrittenDefinition};
-use xrf_game_objects::EntityName;
 use xrf_game_state::{PatrolDefinition, PatrolPointDefinition};
 use xrf_math::glam::Vec3;
 
@@ -30,7 +30,7 @@ impl PatrolImport {
     let mut files: BTreeMap<&str, BTreeMap<String, WrittenDefinition>> = BTreeMap::new();
 
     for patrol in &spawn.patrols {
-      let own_name: String = String::from(EntityName::new(&patrol.name).as_str());
+      let own_name: String = DefinitionKey::clean_name(&patrol.name);
       let subject: String = format!("patrol {}", patrol.name);
       let (level, definition): (&str, WrittenDefinition) =
         match Self::read(patrol, spawn, &levels, &areas, &subject, notes) {

@@ -57,16 +57,16 @@ pub(crate) const SUPPRESSOR: &str = "suppressor";
 /// Scope of eight times, which zooms out to twice in two steps.
 pub(crate) const SCOPE: &str = "scope";
 /// Two ammo types of the rifle, 30 to a box, and one of the shotgun, 10 to a box.
-pub(crate) const FMJ: &str = "ammo_5.45x39_fmj";
-pub(crate) const AP: &str = "ammo_5.45x39_ap";
+pub(crate) const FMJ: &str = "ammo_5_45x39_fmj";
+pub(crate) const AP: &str = "ammo_5_45x39_ap";
 pub(crate) const BUCK: &str = "ammo_12x70_buck";
 
 pub(crate) const SYSTEM: &str = "\
 [wpn_ak74]
 
-[ammo_5.45x39_fmj]
+[ammo_5_45x39_fmj]
 
-[ammo_5.45x39_ap]
+[ammo_5_45x39_ap]
 
 [ammo_12x70_buck]
 

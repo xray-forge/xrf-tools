@@ -216,7 +216,7 @@ fn a_stalker_whose_magazine_is_empty_reloads_from_what_it_carries_before_it_fire
     let (mut inventory, objects) = edit_inventory(&mut game);
 
     inventory
-      .give(objects, stalker, &EntityName::new("ammo_5.45x39_fmj"))
+      .give(objects, stalker, &EntityName::new("ammo_5_45x39_fmj"))
       .expect("given");
 
     (game, stalker)
@@ -263,10 +263,10 @@ fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_box_the_inventory_carries
     let (mut inventory, objects) = edit_inventory(&mut game);
 
     inventory
-      .give(objects, player_id(), &EntityName::new("ammo_5.45x39_fmj"))
+      .give(objects, player_id(), &EntityName::new("ammo_5_45x39_fmj"))
       .expect("given");
     inventory
-      .give(objects, player_id(), &EntityName::new("ammo_5.45x39_ap"))
+      .give(objects, player_id(), &EntityName::new("ammo_5_45x39_ap"))
       .expect("given");
 
     game
@@ -308,7 +308,7 @@ fn fire_without_chance(health: f32) -> Vec<ObjectId> {
   let shot: Shot = Shot {
     weapon: ObjectId::of_index(91),
     shooter: ObjectId::of_index(90),
-    ammo: EntityName::new("ammo_5.45x39_fmj"),
+    ammo: EntityName::new("ammo_5_45x39_fmj"),
     aim: ShotAim {
       origin: chest + Vec3::Z * 20.0,
       direction: Vec3::NEG_Z,
@@ -760,7 +760,7 @@ fn launching_state() -> (GameState, [ObjectId; 2]) {
         },
       ),
       (EntityName::new("launcher"), create_item(ItemType::Attachment, "outfit")),
-      (EntityName::new("ammo_5.45x39_ap"), rounds),
+      (EntityName::new("ammo_5_45x39_ap"), rounds),
     ],
     &configs.attributes,
   ));
@@ -776,7 +776,7 @@ fn launching_state() -> (GameState, [ObjectId; 2]) {
     .expect("given");
 
   inventory
-    .give(objects, player_id(), &EntityName::new("ammo_5.45x39_ap"))
+    .give(objects, player_id(), &EntityName::new("ammo_5_45x39_ap"))
     .expect("given");
 
   (game, [rifle, launcher])
@@ -851,7 +851,7 @@ fn the_player_switches_to_a_fitted_launcher_and_a_save_keeps_the_attack_and_both
 #[test]
 fn a_launcher_taken_off_is_unloaded_into_the_players_ammo() {
   let (mut stepper, [rifle, launcher]): (SyncTestStepper, [ObjectId; 2]) = SyncTestStepper::new_with(launching_state);
-  let round: EntityName = EntityName::new("ammo_5.45x39_ap");
+  let round: EntityName = EntityName::new("ammo_5_45x39_ap");
   let count = |stepper: &SyncTestStepper| -> (u16, u32) {
     let state: &GameState = stepper.get_state();
     let objects: &ObjectRegistry = &state.world.objects;

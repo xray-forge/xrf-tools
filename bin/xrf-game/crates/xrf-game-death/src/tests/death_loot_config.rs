@@ -28,7 +28,7 @@ fn reads_kept_items_ammo_dependencies_and_a_communitys_drops_in_key_order_inheri
   assert_eq!(
     config.get_drops("bandit"),
     [
-      drop("ammo_5.45x39_fmj", 1.0),
+      drop("ammo_5_45x39_fmj", 1.0),
       drop("ammo_9x18_fmj", 1.0),
       drop("bandage", 0.5),
       drop("medkit", 1.0)

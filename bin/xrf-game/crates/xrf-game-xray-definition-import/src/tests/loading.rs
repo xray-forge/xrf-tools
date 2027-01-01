@@ -333,7 +333,7 @@ fn reads_every_field_of_a_firearm_and_a_round_an_import_writes() {
   );
   assert_eq!(
     definitions.items.get_ammo_classes(&EntityName::new("wpn_spas12")),
-    [EntityName::new("ammo_12.70_buck")],
+    [EntityName::of_section("ammo_12.70_buck")],
     "supplies bring its ammo"
   );
 
@@ -380,7 +380,7 @@ fn reads_every_field_of_an_explosion_an_import_writes() {
 
   assert!(issues.is_empty(), "{:?} {issues:?}", import.notes);
   assert_eq!(
-    definitions.explosions.get(&EntityName::new("grenade.f1")),
+    definitions.explosions.get(&EntityName::of_section("grenade.f1")),
     Some(&ExplosionDefinition {
       particles: None,
       sound: None,
@@ -520,7 +520,7 @@ fn reads_every_field_of_creatures_an_import_writes() {
   let boar: &DefinedCreature = definitions
     .creatures
     .healths
-    .get(&EntityName::new("boar.strong"))
+    .get(&EntityName::of_section("boar.strong"))
     .expect("read by its section");
   let condition: CreatureCondition = CreatureCondition {
     health_share: 0.1,

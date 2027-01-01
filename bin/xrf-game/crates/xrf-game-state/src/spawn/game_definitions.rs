@@ -27,7 +27,7 @@ use xrf_game_navigation::CreatureLocomotionDefinition;
 use xrf_game_objects::EntityName;
 use xrf_game_relations::{FactionDefinition, RelationDefinitions, RelationScaleDefinition, SpeciesDefinition};
 use xrf_game_script::{
-  ConditionReads, EventChecks, EventDefinition, EventDefinitions, RuleDefinition, RuleDefinitions,
+  ConditionReads, EventChecks, EventDefinition, EventDefinitions, LogicDefinitions, RuleDefinition, RuleDefinitions,
   StateMachineDefinition, StateMachineDefinitions, WorldRead,
 };
 use xrf_game_simulation::SquadDescription;
@@ -184,8 +184,10 @@ impl GameDefinitions {
     state_machines.check_graphs(loader, &rules);
     EventChecks {
       events: &events,
-      rules: &rules,
-      state_machines: &state_machines,
+      logic: LogicDefinitions {
+        rules: &rules,
+        state_machines: &state_machines,
+      },
     }
     .check(loader);
 
@@ -326,7 +328,7 @@ impl GameDefinitions {
     let mut members: BTreeSet<&str> = BTreeSet::new();
 
     for (section, squad) in squads {
-      if self.entities.get(&EntityName::new(section)).is_none() {
+      if self.entities.get(&EntityName::of_section(section)).is_none() {
         lines.push(format!(
           "squad [{section}] has no entity, so it is never updated offline"
         ));
@@ -338,7 +340,7 @@ impl GameDefinitions {
     lines.extend(
       members
         .into_iter()
-        .filter(|member| self.creatures.types.get(&EntityName::new(member)).is_none())
+        .filter(|member| self.creatures.types.get(&EntityName::of_section(member)).is_none())
         .map(|member| format!("squad member [{member}] has no entity that is a creature, so it does nothing")),
     );
 
@@ -420,7 +422,9 @@ impl GameDefinitions {
     slots: &SlotDefinitions,
   ) {
     let mut warn = |entity: &EntityName, message: &str| {
-      entities.push_warning(loader, entity, message);
+      if entities.get(entity).is_some() {
+        loader.push_warning::<EntityDefinition>(entity.as_str(), message);
+      }
     };
 
     for (entity, item) in items.iter() {

@@ -92,6 +92,7 @@ pub use crate::hooks::movement_listeners::MovementListener;
 pub use crate::hooks::script_hooks::ScriptHooks;
 pub use crate::logic::condition::condition_reads::ConditionReads;
 pub use crate::logic::logic_changes::LogicChanges;
+pub use crate::logic::logic_definitions::LogicDefinitions;
 pub use crate::logic::logic_event::LogicEvent;
 pub use crate::logic::logic_step::LogicStep;
 pub use crate::logic::rule::declared_rule::DeclaredRule;

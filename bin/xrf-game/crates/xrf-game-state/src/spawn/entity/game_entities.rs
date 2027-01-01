@@ -14,9 +14,6 @@ use crate::spawn::game_placements::GamePlacements;
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct GameEntities {
   entities: BTreeMap<EntityName, EntityDefinition>,
-  /// Name in its header of each entity read, which may have dots.
-  #[serde(skip)]
-  headers: BTreeMap<EntityName, String>,
   /// Solid props.
   #[serde(skip)]
   solids: HashSet<EntityName>,
@@ -43,34 +40,21 @@ impl GameEntities {
       solids: list_names(|entity| entity.is_solid),
       smart_terrains: list_names(|entity| entity.is_smart_terrain),
       entities,
-      headers: BTreeMap::default(),
       sections: SectionNames::default(),
     }
   }
 
-  /// Reads every entity of `loader`, named after `sections`.
-  ///
-  /// It is a failure for two to have one name, as `[entity.a.b]` and `[entity.a_b]` do. One with a loadout but no
-  /// inventory gets a warning.
+  /// Reads every entity of `loader`, named after `sections`. One with a loadout but no inventory gets a warning.
   pub(crate) fn read(loader: &mut DefinitionLoader, sections: SectionNames) -> Self {
     let entities: BTreeMap<String, EntityDefinition> = loader.read();
-    let mut headers: BTreeMap<EntityName, String> = BTreeMap::new();
 
     for (name, entity) in &entities {
       if entity.inventory.is_none() && entity.loadout.is_some() {
         loader.push_warning::<EntityDefinition>(name, "names a loadout and no inventory, so it starts with nothing");
       }
-
-      if let Some(other) = headers.insert(EntityName::new(name), name.clone()) {
-        loader.push_definition_failure::<EntityDefinition>(
-          name,
-          format!("is the same entity as [entity.{other}], since a dot in its name counts as '_'"),
-        );
-      }
     }
 
     Self {
-      headers,
       sections,
       ..Self::new(
         entities
@@ -82,13 +66,6 @@ impl GameEntities {
 
   pub fn get(&self, name: &EntityName) -> Option<&EntityDefinition> {
     self.entities.get(name)
-  }
-
-  /// Adds a warning of the entity `name` to `loader`, which read it.
-  pub(crate) fn push_warning(&self, loader: &mut DefinitionLoader, name: &EntityName, message: &str) {
-    if let Some(header) = self.headers.get(name) {
-      loader.push_warning::<EntityDefinition>(header, message);
-    }
   }
 
   /// Returns the config section of `name`, for what `system.ltx` alone still says of its objects.

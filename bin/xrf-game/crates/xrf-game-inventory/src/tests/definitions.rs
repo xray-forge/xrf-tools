@@ -159,7 +159,7 @@ fn gives_an_item_to_every_entity_that_names_it() {
 
   assert_eq!(items.len(), 2, "an item nothing declares is left out");
   assert_eq!(
-    items.get(&EntityName::new("bread_stale")),
+    items.get(&EntityName::new("bread.stale")),
     items.get(&EntityName::new("bread"))
   );
 }

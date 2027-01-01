@@ -20,7 +20,7 @@ fn counts_what_a_table_leaves_out_as_the_default_one_does() {
   assert!(counts.has_default());
   assert_eq!(find("default", "medkit"), Some((1.0, 1.0)));
   assert_eq!(find("scarce", "medkit"), Some((0.0, 1.0)));
-  assert_eq!(find("scarce", "ammo_5.45x39_fmj"), Some((10.0, 30.0)));
+  assert_eq!(find("scarce", "ammo_5_45x39_fmj"), Some((10.0, 30.0)));
   assert_eq!(find("undeclared", "bandage"), Some((1.0, 3.0)));
   assert_eq!(find("scarce", "af_medusa"), None);
 }

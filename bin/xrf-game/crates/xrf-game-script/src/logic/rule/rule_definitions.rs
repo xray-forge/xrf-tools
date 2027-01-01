@@ -123,11 +123,6 @@ impl RuleDefinitions {
     self.waiting.has_events()
   }
 
-  /// Returns whether a rule waits for `event`.
-  pub fn waits_for(&self, event: EventId) -> bool {
-    !self.list_by_event(event).is_empty()
-  }
-
   /// Returns the rules that a change of `read` wakes.
   pub(crate) fn list_by_read(&self, read: &WorldRead) -> &[RuleId] {
     self.waiting.list_by_read(read)

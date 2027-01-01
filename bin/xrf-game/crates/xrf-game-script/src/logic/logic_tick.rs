@@ -41,7 +41,7 @@ impl LogicTick {
     } = *changes;
     let facts: Vec<FactId> = api.context.facts.take_changed();
     let state_machines: Vec<StateMachineInstanceId> = api.context.logic.state_machines.take_changed();
-    let definitions: &StateMachineDefinitions = api.context.logic.state_machine_definitions;
+    let definitions: &StateMachineDefinitions = api.context.logic.definitions.state_machines;
     let facts = facts
       .into_iter()
       .map(|fact| WorldChange::new(WorldRead::Fact(fact.get_number())));

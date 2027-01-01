@@ -19,7 +19,7 @@ impl SupplyItem {
     let probability: f32 = Self::read_after(value, Self::PROBABILITY_KEY).unwrap_or(0.0);
 
     Self {
-      entity: EntityName::new(key),
+      entity: EntityName::of_section(key),
       count: Self::read_count(value),
       probability: if probability == 0.0 { 1.0 } else { probability },
     }

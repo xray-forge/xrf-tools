@@ -1,7 +1,7 @@
 use xrf_collections::BTreeMap;
+use xrf_definition::DefinitionKey;
 use xrf_game_definition::{DefinitionKind, DefinitionType};
 use xrf_game_graph::{GraphLevel, WorldGraph};
-use xrf_game_objects::EntityName;
 use xrf_text::EditDistance;
 
 /// Levels of a world graph as definitions name them, for a kind whose names are `<level>.<name>`. Counts what it finds
@@ -20,7 +20,7 @@ impl<'a> DefinitionLevels<'a> {
       levels: graph
         .get_levels()
         .iter()
-        .map(|level| (String::from(EntityName::new(&level.name).as_str()), level))
+        .map(|level| (DefinitionKey::clean_name(&level.name), level))
         .collect(),
       unknown: BTreeMap::new(),
     }

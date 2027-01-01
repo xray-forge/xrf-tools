@@ -2,6 +2,7 @@
 
 pub(crate) mod condition;
 pub(crate) mod logic_changes;
+pub(crate) mod logic_definitions;
 pub(crate) mod logic_event;
 pub(crate) mod logic_step;
 pub(crate) mod logic_tick;

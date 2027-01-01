@@ -23,7 +23,7 @@ use xrf_game_movement::{BodyBuild, MovementConfig};
 use xrf_game_navigation::NavigationConfig;
 use xrf_game_objects::EntityName;
 use xrf_game_relations::RelationDefinitions;
-use xrf_game_script::{EventDefinitions, EventId, RuleDefinitions, StateMachineDefinitions};
+use xrf_game_script::{EventDefinitions, LogicDefinitions, RuleDefinitions, StateMachineDefinitions};
 use xrf_game_serialization::StateKeys;
 use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
@@ -181,9 +181,12 @@ impl GameStaticData {
     self.difficulties.join(choices, self.facts.get_definition_names())
   }
 
-  /// Returns whether a rule or a state machine waits for `event`.
-  pub fn waits_for(&self, event: EventId) -> bool {
-    self.world_rules.waits_for(event) || self.state_machines.waits_for(event)
+  /// Returns the rules and the state machines, which emit events and wait for them.
+  pub fn get_logic(&self) -> LogicDefinitions<'_> {
+    LogicDefinitions {
+      rules: &self.world_rules,
+      state_machines: &self.state_machines,
+    }
   }
 
   /// Returns how blows move the bodies of creatures of `entity`; a man's for `None` and an entity without a shape.

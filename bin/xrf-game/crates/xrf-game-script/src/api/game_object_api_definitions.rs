@@ -68,7 +68,8 @@ impl GameObjectApi<'_> {
     self
       .context
       .logic
-      .state_machine_definitions
+      .definitions
+      .state_machines
       .find_instance(name, subject)
   }
 }

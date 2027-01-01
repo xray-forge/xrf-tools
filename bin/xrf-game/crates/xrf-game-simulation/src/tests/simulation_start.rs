@@ -26,13 +26,13 @@ static SMART_TERRAINS: LazyLock<HashSet<EntityName>> =
   LazyLock::new(|| HashSet::from_iter([EntityName::new("smart_terrain")]));
 
 static CREATURE_TYPES: LazyLock<CreatureTypes> = LazyLock::new(|| {
-  CreatureTypes::new(["sim_a", "sim_b", "boss"].map(|entity| (EntityName::new(entity), CreatureType::Stalker)))
+  CreatureTypes::new(["sim_a", "sim_1_5", "boss"].map(|entity| (EntityName::new(entity), CreatureType::Stalker)))
 });
 
 const SYSTEM: &str = concat!(
-  "[stalker_novice]\nclass = ON_OFF_S\nfaction = stalker\nnpc_random = sim_a, sim_b, sim_b\nnpc_in_squad = 2, 3\n",
+  "[stalker_novice]\nclass = ON_OFF_S\nfaction = stalker\nnpc_random = sim_a, sim_1.5, sim_1.5\nnpc_in_squad = 2, 3\n",
   "[story_squad]\nclass = ON_OFF_S\nfaction = bandit\nnpc = boss, sim_a\nspawn_point = absent_patrol\n",
-  "[sim_a]\nclass = AI_STL_S\n[sim_b]\nclass = AI_STL_S\n[boss]\nclass = AI_STL_S\n",
+  "[sim_a]\nclass = AI_STL_S\n[sim_1.5]\nclass = AI_STL_S\n[boss]\nclass = AI_STL_S\n",
   "[walk_squad]\nclass = ON_OFF_S\nfaction = stalker\nnpc = sim_a\nspawn_point = camp_walk\n",
   "[dog_squad]\nclass = ON_OFF_S\nfaction = monster\nnpc = dog_weak\n",
   "[dog_weak]\nclass = SM_P_DOG\nvisual = monsters\\dog\\dog_weak.ogf\n",
@@ -144,7 +144,7 @@ fn creates_each_start_squad_then_its_members_at_its_smart_and_assigns_it() {
   for (index, member) in members.into_iter().enumerate() {
     let record: &ObjectRecord = objects.get_records().get(member).expect("the member");
 
-    assert!(record.entity == EntityName::new("sim_a") || record.entity == EntityName::new("sim_b"));
+    assert!(record.entity == EntityName::new("sim_a") || record.entity == EntityName::new("sim_1_5"));
     // Members stand around the squad's point, on its game vertex and level node.
     assert_eq!(record.position, squad.position + ring.get_offset(index));
     assert_eq!(record.game_vertex, squad.game_vertex);

@@ -15,6 +15,7 @@ use xrf_game_objects::EntityName;
 
 use crate::spawn::creature_definition::CreatureDefinition;
 use crate::spawn::creature_kind::CreatureKind;
+use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
 
 /// Creatures of a tree's definitions, as one table per system, each keyed by entity but for the visuals they wear.
@@ -76,9 +77,8 @@ impl GameCreatures {
         .is_some_and(|creature| creature.r#type == CreatureType::Actor);
 
       if is_actor && entity.inventory.is_none() {
-        entities.push_warning(
-          loader,
-          name,
+        loader.push_warning::<EntityDefinition>(
+          name.as_str(),
           "is an actor and names no inventory, so the player holds no items",
         );
       }

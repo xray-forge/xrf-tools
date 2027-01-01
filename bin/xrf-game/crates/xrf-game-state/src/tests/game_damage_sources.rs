@@ -69,8 +69,8 @@ fn a_bullet_hits_with_the_type_of_its_round_or_explosion_and_one_without_a_type_
     hit(game, source, body)
   };
 
-  assert_eq!(bullet("ammo_5.45x39_fmj", body).as_deref(), Some("bullet"));
-  assert_eq!(bullet("ammo_5.45x39_fmj", None), None, "a level face");
+  assert_eq!(bullet("ammo_5_45x39_fmj", body).as_deref(), Some("bullet"));
+  assert_eq!(bullet("ammo_5_45x39_fmj", None), None, "a level face");
   assert_eq!(bullet("pebble", body), None, "no round is defined of it");
   assert_eq!(fragment(&game, "bomb"), None, "the game has no such type");
   assert_eq!(fragment(&game, "pebble"), None, "it does not explode");

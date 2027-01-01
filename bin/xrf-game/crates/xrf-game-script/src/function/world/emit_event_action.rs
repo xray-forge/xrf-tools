@@ -41,9 +41,7 @@ impl GameAction for EmitEventAction {
 
     declared.ensure_roles(self.roles.0.keys())?;
 
-    if !api.context.logic.rule_definitions.waits_for(event)
-      && !api.context.logic.state_machine_definitions.waits_for(event)
-    {
+    if !api.context.logic.definitions.waits_for(event) {
       return Err(
         EventError::NoListener {
           event: declared.name.clone(),

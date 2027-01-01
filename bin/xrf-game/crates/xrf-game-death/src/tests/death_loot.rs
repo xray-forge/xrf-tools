@@ -29,7 +29,7 @@ impl Body {
     let mut objects: ObjectRegistry = ObjectRegistry::default();
     let body: ObjectId = create(&mut objects, "stalker", None);
     let rifle: ObjectId = create(&mut objects, "wpn_ak74", Some(body));
-    let ammo: ObjectId = create(&mut objects, "ammo_5.45x39_fmj", Some(body));
+    let ammo: ObjectId = create(&mut objects, "ammo_5_45x39_fmj", Some(body));
     let pda: ObjectId = create(&mut objects, "device_pda", Some(body));
     let binoculars: ObjectId = create(&mut objects, "wpn_binoc", Some(body));
 

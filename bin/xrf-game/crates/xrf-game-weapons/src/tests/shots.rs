@@ -51,7 +51,7 @@ fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
 
   assert_eq!((shot.weapon, shot.shooter), (rifle, scene.player));
   assert_eq!(shot.aim, aim, "it leaves the holder's eye along its view");
-  assert_eq!(shot.ammo, EntityName::new("ammo_5.45x39_ap"));
+  assert_eq!(shot.ammo, EntityName::new("ammo_5_45x39_ap"));
   assert!((shot.power - 0.66).abs() < 1e-6);
   assert!((shot.speed - 945.0).abs() < 1e-3);
   assert!((shot.range - 720.0).abs() < 1e-3);
@@ -234,5 +234,5 @@ fn aiming_and_crouching_narrow_the_players_share() {
 fn a_type_the_weapon_does_not_take_fires_as_its_first() {
   let (mut scene, _) = drawn_rifle(5, 9);
 
-  assert_eq!(fire_once(&mut scene)[0].ammo, EntityName::new("ammo_5.45x39_fmj"));
+  assert_eq!(fire_once(&mut scene)[0].ammo, EntityName::new("ammo_5_45x39_fmj"));
 }

@@ -35,7 +35,7 @@ impl GameAction for StartStateMachineAction {
       .context
       .logic
       .state_machines
-      .start(api.context.logic.state_machine_definitions, instance)?;
+      .start(api.context.logic.definitions.state_machines, instance)?;
 
     Ok(())
   }

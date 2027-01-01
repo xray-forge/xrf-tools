@@ -24,7 +24,7 @@ impl SupplyLoadout {
   /// where the value has `level=`.
   pub fn of_line(key: &str, value: &str) -> Self {
     Self {
-      entity: EntityName::new(key),
+      entity: EntityName::of_section(key),
       boxes: SupplyItem::read_count(value),
       ammo_type: SupplyItem::read_after(value, Self::AMMO_TYPE_KEY).map_or(0, |index| index.max(0.0) as usize),
       levels: value.contains(Self::LEVEL_KEY).then(|| value.to_owned()),

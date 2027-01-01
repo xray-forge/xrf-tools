@@ -52,10 +52,10 @@ fn supplied(list: &SupplyList, level: &str, seed: u64) -> Vec<String> {
 #[test]
 fn reads_loadouts_spawn_lines_and_the_character_switch() {
   let read: SupplyList = list(
-    "[spawn_loadout]\nwpn_ak74 = 2, ammo_type=1\nwpn_pm = level=shore hilltop\n\
+    "[spawn_loadout]\nwpn_ak_5.45 = 2, ammo_type=1\nwpn_pm = level=shore hilltop\n\
      [spawn_loadout2]\ndevice_torch\n\
      [spawn_loadout4]\nnever = 1\n\
-     [spawn]\nbandage = 3, prob=0.5\nmedkit = prob=0\n\
+     [spawn]\nammo_5.45x39_fmj = 3, prob=0.5\nmedkit = prob=0\n\
      [dont_spawn_character_supplies]\n",
   );
 
@@ -67,7 +67,7 @@ fn reads_loadouts_spawn_lines_and_the_character_switch() {
   assert_eq!(
     read.loadouts[0][0],
     SupplyLoadout {
-      entity: EntityName::new("wpn_ak74"),
+      entity: EntityName::new("wpn_ak_5_45"),
       boxes: 2,
       ammo_type: 1,
       levels: None,
@@ -79,7 +79,7 @@ fn reads_loadouts_spawn_lines_and_the_character_switch() {
     read.items,
     vec![
       SupplyItem {
-        entity: EntityName::new("bandage"),
+        entity: EntityName::new("ammo_5_45x39_fmj"),
         count: 3,
         probability: 0.5,
       },

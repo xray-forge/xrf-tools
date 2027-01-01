@@ -157,12 +157,10 @@ fn warns_of_an_actor_and_of_a_loadout_without_an_inventory() {
 }
 
 #[test]
-fn refuses_two_entities_of_one_name_and_warns_of_one_with_dots_under_its_own() {
+fn tells_apart_entities_that_differ_by_a_dot_and_names_each_as_written() {
   assert_eq!(
     list_issues("[entity.my.vest]\n[entity.my_vest]\n"),
-    [
-      "game.ltx:2: failure: [entity.my_vest]: is the same entity as [entity.my.vest], since a dot in its name counts as '_'"
-    ]
+    Vec::<String>::new()
   );
   assert_eq!(
     list_issues("[entity.my.hero]\ncreature = hero\n[creature.hero]\ntype = actor\n"),
@@ -244,7 +242,7 @@ states.done.final = true
 #[test]
 fn tells_of_each_squad_without_an_entity_and_of_each_member_that_is_no_creature() {
   let definitions: GameDefinitions = read_definitions(
-    "[entity.patrol]\n[entity.crate]\n[entity.bandit]\ncreature = bandit\n[creature.bandit]\ntype = stalker\n",
+    "[entity.patrol_1_5]\n[entity.crate]\n[entity.bandit_1_5]\ncreature = bandit\n[creature.bandit]\ntype = stalker\n",
   );
   let squad = |section: &str, members: [&str; 2], random: &str| -> (String, SquadDescription) {
     (
@@ -264,8 +262,8 @@ fn tells_of_each_squad_without_an_entity_and_of_each_member_that_is_no_creature(
     )
   };
   let squads: BTreeMap<String, SquadDescription> = BTreeMap::from([
-    squad("patrol", ["bandit", "crate"], "lost"),
-    squad("raid", ["bandit", "crate"], "bandit"),
+    squad("patrol_1.5", ["bandit_1.5", "crate"], "lost"),
+    squad("raid", ["bandit_1.5", "crate"], "bandit_1.5"),
   ]);
 
   assert_eq!(

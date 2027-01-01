@@ -219,7 +219,7 @@ fn a_take_a_drop_and_a_search_move_the_inventory_and_search_keys_and_an_unmoved_
       let mut game: GameState = armed_state();
       let lying: ObjectId = create(&mut game, "wpn_ak74", Vec3::new(0.0, 0.0, 1.0));
       let holder: ObjectId = create(&mut game, "inventory_box", Vec3::new(0.0, 0.0, 1.0));
-      let boxed: ObjectId = create(&mut game, "ammo_5.45x39_fmj", Vec3::new(0.0, 0.0, 1.0));
+      let boxed: ObjectId = create(&mut game, "ammo_5_45x39_fmj", Vec3::new(0.0, 0.0, 1.0));
 
       game.world.objects.set_box(holder, ObjectBox::default());
       game.world.objects.transfer(boxed, Some(holder), 0);

@@ -30,17 +30,18 @@ impl GameFindRead {
   pub const MOST_TEXT_CHARS: usize = 200;
 
   /// Returns whether object `id` matches `needle` by name, entity, placement key or story id, ignoring ASCII case, or
-  /// is the object `asked`. `entity` is `needle` as an entity's name spells it.
+  /// is the object `asked`. `section` is the entity that a config section spelled as `needle` became.
   pub(crate) fn is_match(
     id: ObjectId,
     record: &ObjectRecord,
     needle: &str,
-    entity: &EntityName,
+    section: &EntityName,
     asked: Option<ObjectId>,
   ) -> bool {
     asked == Some(id)
       || Self::holds(&record.name, needle)
-      || Self::holds(record.entity.as_str(), entity.as_str())
+      || Self::holds(record.entity.as_str(), needle)
+      || Self::holds(record.entity.as_str(), section.as_str())
       || record
         .placement
         .as_ref()
@@ -100,13 +101,13 @@ impl GameRead for GameFindRead {
       .filter(|_| actor_level.is_some())
       .map(|record| record.position);
     let needle: &str = self.text.trim();
-    let entity: EntityName = EntityName::new(needle);
+    let section: EntityName = EntityName::of_section(needle);
     let asked: Option<ObjectId> = needle.parse::<u64>().ok().and_then(ObjectId::of_raw);
     let mut near: Vec<GameAlifeNear> = Vec::new();
     let mut elsewhere: Vec<ObjectId> = Vec::new();
 
     for (id, record) in records.iter() {
-      if !Self::is_match(id, record, needle, &entity, asked) {
+      if !Self::is_match(id, record, needle, &section, asked) {
         continue;
       }
 

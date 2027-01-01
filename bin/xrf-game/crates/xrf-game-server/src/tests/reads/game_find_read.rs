@@ -230,12 +230,16 @@ fn answers_the_console_a_row_a_line_from_the_running_game() {
 
 #[test]
 fn finds_an_entity_by_the_spelling_of_configs_and_by_its_own() {
-  let record: ObjectRecord = record(String::from("rounds"), "ammo_5.45x39_fmj", Vec3::ZERO);
-  let is_found =
-    |text: &str| GameFindRead::is_match(ObjectId::of_index(1), &record, text, &EntityName::new(text), None);
+  let rounds: ObjectRecord = record(String::from("rounds"), "ammo_5_45x39_fmj", Vec3::ZERO);
+  let vest: ObjectRecord = record(String::from("armor"), "my_mod.vest", Vec3::ZERO);
+  let is_found = |record: &ObjectRecord, text: &str| {
+    GameFindRead::is_match(ObjectId::of_index(1), record, text, &EntityName::of_section(text), None)
+  };
 
-  assert!(is_found("ammo_5.45"));
-  assert!(is_found("Ammo_5_45X39"));
-  assert!(is_found("ROUND"));
-  assert!(!is_found("ammo_9"));
+  assert!(is_found(&rounds, "ammo_5.45"));
+  assert!(is_found(&rounds, "Ammo_5_45X39"));
+  assert!(is_found(&rounds, "ROUND"));
+  assert!(!is_found(&rounds, "ammo_9"));
+  assert!(is_found(&vest, "My_Mod.Vest"));
+  assert!(!is_found(&vest, "my_mod_vest"));
 }

@@ -7,6 +7,7 @@ use xrf_game_facts::{FactDefinition, FactDefinitions};
 use crate::event::declaration::event_checks::EventChecks;
 use crate::event::declaration::event_definition::EventDefinition;
 use crate::event::declaration::event_definitions::EventDefinitions;
+use crate::logic::logic_definitions::LogicDefinitions;
 use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
@@ -50,8 +51,10 @@ fn read(text: &str) -> Vec<String> {
 
   EventChecks {
     events: &events,
-    rules: &rules,
-    state_machines: &state_machines,
+    logic: LogicDefinitions {
+      rules: &rules,
+      state_machines: &state_machines,
+    },
   }
   .check(&mut loader);
   loader.finish().iter().map(|issue| issue.describe()).collect()
@@ -68,6 +71,14 @@ fn refuses_an_event_that_nothing_could_name_or_that_is_the_games_own() {
     ("[event.death]\n", "[event.death]: is one the game declares itself"),
     ("[event.a]\nroles = met\n", "roles: 'met' is the name of a fact"),
     ("[event.a]\nroles = one, one\n", "roles: names 'one' twice"),
+    (
+      "[event.a]\nroles = event\n",
+      "roles: 'event' is the name of an argument of the action 'emit_event'",
+    ),
+    (
+      "[event.a]\nroles = roles\n",
+      "roles: 'roles' is the name of an argument of the action 'emit_event'",
+    ),
     ("[event.a]\nroles = actor\n", "roles: 'actor' is no name"),
     ("[event.a]\nroles = one.two\n", "roles: 'one.two' is no name"),
     (

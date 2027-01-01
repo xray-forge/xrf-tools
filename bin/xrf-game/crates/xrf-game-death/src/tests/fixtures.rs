@@ -86,7 +86,7 @@ pub(crate) fn item_types() -> ItemTypes {
     [
       ("wpn_ak74", ItemType::Firearm),
       ("wpn_ak74_quest", ItemType::Firearm),
-      ("ammo_5.45x39_fmj", ItemType::Ammo),
+      ("ammo_5_45x39_fmj", ItemType::Ammo),
       ("ammo_9x18_fmj", ItemType::Ammo),
       ("device_pda", ItemType::Miscellaneous),
       ("device_pda_quest", ItemType::Miscellaneous),

@@ -34,7 +34,7 @@ impl GameAction for EnterStateAction {
     let instance: StateMachineInstanceId = api.require_state_machine(self.state_machine.get_name(), subject)?;
 
     api.context.logic.state_machines.request(
-      api.context.logic.state_machine_definitions,
+      api.context.logic.definitions.state_machines,
       instance,
       self.state.as_deref(),
     )?;

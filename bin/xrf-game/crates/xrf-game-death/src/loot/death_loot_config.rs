@@ -48,16 +48,20 @@ impl DeathLootConfig {
       };
 
       match name {
-        Self::KEPT_SECTION => config.kept.extend(section.get_keys().into_iter().map(EntityName::new)),
-        Self::AMMO_SECTION => config.ammo.extend(section.get_keys().into_iter().map(EntityName::new)),
+        Self::KEPT_SECTION => config
+          .kept
+          .extend(section.get_keys().into_iter().map(EntityName::of_section)),
+        Self::AMMO_SECTION => config
+          .ammo
+          .extend(section.get_keys().into_iter().map(EntityName::of_section)),
         Self::DEPENDENCY_SECTION => {
           for key in section.get_keys() {
             config.dependencies.insert(
-              EntityName::new(key),
+              EntityName::of_section(key),
               section
                 .read_names(key)
                 .iter()
-                .map(|name| EntityName::new(name))
+                .map(|name| EntityName::of_section(name))
                 .collect(),
             );
           }
@@ -123,10 +127,10 @@ impl DeathLootConfig {
       };
 
       drops.push(DeathDrop {
-        entity: EntityName::new(key),
+        entity: EntityName::of_section(key),
         chance: value,
       });
-      multipliers.insert(EntityName::new(key), value);
+      multipliers.insert(EntityName::of_section(key), value);
     }
 
     self.drops.insert(String::from(section.get_name()), drops);

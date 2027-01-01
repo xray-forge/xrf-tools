@@ -339,7 +339,7 @@ pub fn loaded_rifle(fire_mode: Option<i8>) -> GameWeaponModel {
   GameWeaponModel {
     rounds: 27,
     magazine_size: 30,
-    ammo: Some(EntityName::new("ammo_5.45x39_fmj")),
+    ammo: Some(EntityName::new("ammo_5_45x39_fmj")),
     carried: 90,
     fire_mode,
   }

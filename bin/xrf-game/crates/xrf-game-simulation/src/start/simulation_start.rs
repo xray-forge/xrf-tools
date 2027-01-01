@@ -166,7 +166,7 @@ impl SimulationStart<'_> {
 
   /// Creates an object of the entity that `section` names at `place`.
   fn create_object(&self, objects: &mut ObjectRegistry, section: &str, place: SimulationPlace) -> Option<ObjectId> {
-    objects.create_in_play(&EntityName::new(section), self.place_of(place, Vec3::ZERO))
+    objects.create_in_play(&EntityName::of_section(section), self.place_of(place, Vec3::ZERO))
   }
 
   /// Chooses the spawn point of squad `id` (`create_npc`'s `spawn_point`).

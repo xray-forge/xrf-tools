@@ -50,8 +50,7 @@ impl GameState {
       facts: &mut self.progress.facts,
       fact_definitions: &self.static_data.facts,
       logic: ScriptLogicContext {
-        rule_definitions: &self.static_data.world_rules,
-        state_machine_definitions: &self.static_data.state_machines,
+        definitions: self.static_data.get_logic(),
         state_machines: &mut self.progress.state_machines,
         event_definitions: &self.static_data.events,
         emitted_events: &mut self.progress.emitted_events,
@@ -177,7 +176,7 @@ impl GameState {
 
     let events: Vec<LogicEvent> = if has_waiting {
       let data: &GameStaticData = &self.static_data;
-      let hear = |told: &ScriptObjectEvent| data.events.hear(told, |event| data.waits_for(event));
+      let hear = |told: &ScriptObjectEvent| data.events.hear(told, |event| data.get_logic().waits_for(event));
       let earlier = self.channels.list_script_events().filter_map(|told| hear(&told));
 
       earlier.chain(told.iter().filter_map(hear)).chain(emitted).collect()
