@@ -12,7 +12,8 @@ pub type WeaponMisfireModifier = dyn Fn(&ObjectRegistry, ObjectId, f32) -> f32 +
 /// Scripts receive the actions of a firearm as callbacks after the step, not through a hook.
 #[derive(Clone, Debug)]
 pub struct WeaponHooks {
-  /// Misfire chance of a shot, X-Ray's script function `xr_weapon_jam.GetConditionMisfireProbability` for stalkers.
+  /// Misfire chance of a shot of the weapon's own attack, X-Ray's script function
+  /// `xr_weapon_jam.GetConditionMisfireProbability` for stalkers.
   pub misfire: Hook<WeaponMisfireModifier>,
 }
 

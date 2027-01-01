@@ -1,5 +1,8 @@
 //! Second attack of a weapon, built in or of what is fitted in it.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use xrf_game_contract::WeaponCommand;
 use xrf_game_definition::DefinitionReference;
 use xrf_game_objects::{EntityName, ObjectId, ObjectItem, ObjectMagazine, ObjectWeapon};
@@ -175,7 +178,8 @@ fn a_second_attack_never_jams_and_the_weapons_jam_waits_for_it() {
   let mut scene: Scene = Scene::new();
   let (rifle, _) = drawn_with_launcher(&mut scene);
 
-  scene.jam_every_shot();
+  let hook_calls: Arc<AtomicUsize> = scene.jam_every_shot();
+
   pull(&mut scene);
   assert!(scene.get_item(rifle).expect("a row").is_misfired);
 
@@ -184,6 +188,11 @@ fn a_second_attack_never_jams_and_the_weapons_jam_waits_for_it() {
 
   assert_eq!(scene.take_launches().len(), 1);
   assert!(scene.get_item(rifle).expect("a row").is_misfired);
+  assert_eq!(
+    hook_calls.load(Ordering::Relaxed),
+    1,
+    "asked for the weapon's shot alone"
+  );
 }
 
 #[test]

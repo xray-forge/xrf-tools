@@ -130,8 +130,8 @@ impl Weapons<'_> {
     }
   }
 
-  /// Stops a reload by single cartridges by the trigger: one more goes in, and the action closes after the current
-  /// motion (`CWeaponShotgun::Action`).
+  /// Stops a reload by single cartridges by the trigger: one more goes in, and the weapon idles after the current
+  /// motion without one that closes the action (`CWeaponShotgun::Action`).
   fn stop_round_reload(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let is_adding: bool = matches!(
       hand.reload_stage,

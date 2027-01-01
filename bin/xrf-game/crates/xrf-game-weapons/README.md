@@ -388,8 +388,8 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
   sounds come first. The `SoundKind` of a cue is a draw, a holster, a shot, a strike, an empty click, or a reload for
   any other handling.
 - **Random draws** (motion variants, misfires, recoil) come from the game's keyed random streams.
-- **Hooks:** the `weapon.misfire` modifier changes the misfire chance of a shot. Scripts receive each `WeaponEvent`
-  after the step.
+- **Hooks:** the `weapon.misfire` modifier changes the misfire chance of a shot of the weapon's own attack, since a
+  second attack never jams. Scripts receive each `WeaponEvent` after the step.
 
 ## Values of an attack
 

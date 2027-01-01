@@ -107,8 +107,7 @@ impl Weapons<'_> {
     context: &mut HolderContext<'_>,
   ) -> bool {
     let condition: f32 = context.get_condition(hand);
-    let chance: f32 = misfire(context.objects, hand.item, config.misfire.get_probability(condition));
-    let is_misfired: bool = self.jam(hand, config, chance, context);
+    let is_misfired: bool = self.jam(hand, config, misfire, context);
 
     self.emit_shot(hand, config, is_misfired, context);
     self.play_shot(hand, config, context);
@@ -159,20 +158,28 @@ impl Weapons<'_> {
     is_misfired
   }
 
-  /// Draws by `chance` whether the shot jams the weapon in `hand`, and returns whether it did (`CheckForMisfire`). Only
-  /// the weapon's own attack jams. A jam lets go of the trigger.
+  /// Draws whether the shot jams the weapon in `hand`, by the chance of its condition as `misfire` modifies it, and
+  /// returns whether it did (`CheckForMisfire`). Only the weapon's own attack jams. A jam lets go of the trigger.
   fn jam(
     &mut self,
     hand: &mut WeaponHand,
     config: &WeaponConfig,
-    chance: f32,
+    misfire: &WeaponMisfireModifier,
     context: &mut HolderContext<'_>,
   ) -> bool {
-    let is_misfired: bool = hand.attack == WeaponAttack::Primary
-      && self
-        .next_stream(Self::MISFIRE_DOMAIN, hand.item, context.random)
-        .next_f32()
-        < chance.clamp(0.0, 1.0);
+    if hand.attack != WeaponAttack::Primary {
+      return false;
+    }
+
+    let chance: f32 = misfire(
+      context.objects,
+      hand.item,
+      config.misfire.get_probability(context.get_condition(hand)),
+    );
+    let is_misfired: bool = self
+      .next_stream(Self::MISFIRE_DOMAIN, hand.item, context.random)
+      .next_f32()
+      < chance.clamp(0.0, 1.0);
 
     if is_misfired {
       self.get_item_or_new(hand.item, config).is_misfired = true;

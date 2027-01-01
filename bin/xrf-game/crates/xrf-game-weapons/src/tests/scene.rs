@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use xrf_collections::{HashMap, OrderedMap};
@@ -160,11 +161,21 @@ impl Scene {
     self.objects.set_weapon(weapon, ObjectWeapon { rounds, ammo_type });
   }
 
-  pub(crate) fn jam_every_shot(&mut self) {
+  /// Makes the misfire hook jam every shot, and returns the count of its calls.
+  pub(crate) fn jam_every_shot(&mut self) -> Arc<AtomicUsize> {
+    let calls: Arc<AtomicUsize> = Arc::default();
+    let counted: Arc<AtomicUsize> = Arc::clone(&calls);
+
     self
       .hooks
       .misfire
-      .replace(Arc::new(|_: &ObjectRegistry, _: ObjectId, _: f32| -> f32 { 1.0 }) as Arc<WeaponMisfireModifier>);
+      .replace(Arc::new(move |_: &ObjectRegistry, _: ObjectId, _: f32| -> f32 {
+        counted.fetch_add(1, Ordering::Relaxed);
+
+        1.0
+      }) as Arc<WeaponMisfireModifier>);
+
+    calls
   }
 
   pub(crate) fn command(&mut self, command: WeaponCommand) {
