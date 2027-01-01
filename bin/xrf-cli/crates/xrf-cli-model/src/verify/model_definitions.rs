@@ -248,9 +248,10 @@ impl ModelDefinitions {
       .to_physical_path()
       .unwrap_or_else(|| Path::new(&asset.format_container()).join(asset.get_logical_path().as_str()));
 
+    // By its root, as a further one may be given by a way through `tree`, such as `mod/../game`.
     Ok(match path.strip_prefix(tree) {
-      Ok(place) => xrf_fs::format_portable_path(place),
-      Err(_) => xrf_fs::format_portable_path(&std::path::absolute(&path)?),
+      Ok(place) if asset.get_root() == Some(tree) => xrf_fs::format_portable_path(place),
+      _ => xrf_fs::format_portable_path(&xrf_fs::resolve_absolute_path(&path)?),
     })
   }
 

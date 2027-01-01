@@ -208,6 +208,17 @@ fn nothing_is_written_beside_a_file_that_does_not_read() -> XrfResult {
 }
 
 #[test]
+fn finds_the_sounds_by_a_path_that_goes_up_to_them() -> XrfResult {
+  let shot: Vec<u8> = SoundFixture::heard_up_to(50.0).render_ogg()?;
+  let (tree, destination) = create_tree("up", &[("sounds/weapons/shot.ogg", &shot)])?;
+
+  assert!(import(&tree.join("sounds/weapons/.."), &destination, &[]).0.is_ok());
+  assert!(destination.join("sounds/weapons/shot.ogg").is_file());
+
+  Ok(())
+}
+
+#[test]
 fn writes_the_rules_alone_into_the_tree_that_has_the_sounds() -> XrfResult {
   let shot: Vec<u8> = SoundFixture::heard_up_to(50.0).render_ogg()?;
   let (tree, _) = create_tree("definitions-only", &[("sounds/weapons/Shot.ogg", &shot)])?;

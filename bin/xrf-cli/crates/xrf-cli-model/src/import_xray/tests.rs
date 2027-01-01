@@ -509,6 +509,21 @@ fn writes_the_other_models_when_one_does_not_read() -> XrfResult {
 }
 
 #[test]
+fn finds_the_place_of_a_model_by_a_path_that_goes_up() -> XrfResult {
+  let root: PathBuf = create_tree("up")?;
+  let written: PathBuf = root.join("written");
+
+  xrf_fs::create_dir_all(root.join("tree/meshes/people"))?;
+
+  let (verdict, _) = import(&root.join("tree/meshes/people/../weapons/first.ogf"), &written, &[]);
+
+  assert!(verdict.is_ok());
+  assert!(written.join("models/weapons/first.glb").exists());
+
+  Ok(())
+}
+
+#[test]
 fn keeps_models_of_no_tree_apart_as_they_lie_below_the_input() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir("model-import-xray/loose")?;
   let model: Vec<u8> = PartFixture::render_model(&[PartFixture::new("wpn\\gun", "models\\model")])?;

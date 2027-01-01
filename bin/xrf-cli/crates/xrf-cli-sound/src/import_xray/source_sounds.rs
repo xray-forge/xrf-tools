@@ -111,9 +111,15 @@ impl SourceSounds {
           .is_some_and(|it| it.eq_ignore_ascii_case(SoundPaths::DIRECTORY))
     };
 
-    // Absolute, since a relative path may not show the name of its directory.
-    if is_sounds(&std::path::absolute(input)?) {
+    if is_sounds(input) {
       return Ok(input.to_path_buf());
+    }
+
+    // A relative path may not show the name of its directory.
+    let absolute: PathBuf = xrf_fs::resolve_absolute_path(input)?;
+
+    if is_sounds(&absolute) {
+      return Ok(absolute);
     }
 
     for entry in xrf_fs::read_dir(input)

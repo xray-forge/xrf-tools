@@ -36,7 +36,7 @@ impl ModelTree {
   ///
   /// Returns the errors of [`Self::find`].
   pub(crate) fn find_with(source: &Path, instead: Option<XrayExtension>) -> XrfResult<Self> {
-    let source: PathBuf = std::path::absolute(source)?;
+    let source: PathBuf = xrf_fs::resolve_absolute_path(source)?;
     let is_model = |it: &Path| GltfFormat::find_by_path(it).is_some();
     let mut paths: Vec<PathBuf> = HostWalk::files_matching(&source, is_model)
       .into_iter()

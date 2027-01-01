@@ -53,17 +53,18 @@ pub fn format_portable_path<T: AsRef<Path>>(path: T) -> String {
 ///
 /// # Errors
 ///
-/// Returns an IO error when the path is relative and the current directory cannot be read.
+/// Returns an IO error when the path is relative and the current directory cannot be read, or when Windows refuses it.
 pub fn resolve_absolute_path<T: AsRef<Path>>(path: T) -> XrfResult<PathBuf> {
   let path: &Path = path.as_ref();
-  // The current directory is absolute and holds no `.` or `..`, so only the relative part needs folding.
-  let mut normalized: PathBuf = if path.is_absolute() {
-    PathBuf::with_capacity(path.as_os_str().len())
-  } else {
+  // An empty path is the current directory. One such as `C:name` starts from the current directory of its drive.
+  let absolute: PathBuf = if path.as_os_str().is_empty() {
     std::env::current_dir()?
+  } else {
+    std::path::absolute(path)?
   };
+  let mut normalized: PathBuf = PathBuf::with_capacity(absolute.as_os_str().len());
 
-  for component in path.components() {
+  for component in absolute.components() {
     match component {
       Component::CurDir => {}
       // A root has no parent, so `pop` leaves it alone.

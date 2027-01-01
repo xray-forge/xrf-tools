@@ -248,6 +248,12 @@ fn reports_the_faults_of_the_input_and_not_those_of_a_root() -> XrfResult {
   )?;
   assert_eq!(verify_over(&tree, "", &[&game]), []);
 
+  let game_through_mod: ModelTreeFixture = ModelTreeFixture {
+    root: tree.root.join("../../game/models"),
+  };
+
+  assert_eq!(verify_over(&tree, "", &[&game_through_mod]), []);
+
   xrf_fs::write(
     tree.root.join("definitions/models/patch.ltx"),
     "![model.walker]\nsource = \"models/gone.glb\"\n",
@@ -902,6 +908,7 @@ fn takes_the_root_of_a_model_from_its_own_tree() -> XrfResult {
 
   assert_eq!(verify(&tree, ""), []);
   assert_eq!(verify(&tree, ModelTreeFixture::MODEL), []);
+  assert_eq!(verify(&tree, "models/weapons/../walker.glb"), []);
 
   // A directory of models may have one of that name below it.
   let nested: &str = "models/props/models/walker.glb";

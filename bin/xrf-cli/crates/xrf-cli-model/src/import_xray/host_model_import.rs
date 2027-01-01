@@ -61,7 +61,7 @@ impl HostModelImport<'_> {
     };
 
     // Absolute, since the tree may be above what a relative path shows.
-    let tree: Option<PathBuf> = XrayRootProbe::implied_root(std::path::absolute(first)?);
+    let tree: Option<PathBuf> = XrayRootProbe::implied_root(xrf_fs::resolve_absolute_path(first)?);
     let mut report: ModelImportReport = ModelTreeImport {
       destination: self.destination,
       search: FurtherRootsArgument::open_search(tree.as_deref(), self.roots)?,
@@ -84,7 +84,7 @@ impl HostModelImport<'_> {
   ///
   /// Returns an error when a file is outside `tree`.
   fn place_files(files: Vec<PathBuf>, source: &Path, tree: Option<&Path>) -> XrfResult<Vec<ModelSourceFile>> {
-    let source: PathBuf = std::path::absolute(source)?;
+    let source: PathBuf = xrf_fs::resolve_absolute_path(source)?;
     // A source that is a file has its name alone below it.
     let base: &Path = match tree {
       Some(tree) => tree,
@@ -95,7 +95,7 @@ impl HostModelImport<'_> {
     files
       .into_iter()
       .map(|file| {
-        let absolute: PathBuf = std::path::absolute(&file)?;
+        let absolute: PathBuf = xrf_fs::resolve_absolute_path(&file)?;
         let place: &Path = absolute.strip_prefix(base).map_err(|_| {
           XrfError::invalid(format!(
             "{} is not in {}: import one game data tree at a time",
