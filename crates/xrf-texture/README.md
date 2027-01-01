@@ -36,6 +36,7 @@ use xrf_texture::{
 };
 
 fn main() -> xrf_error::XrfResult {
+  let mut writer = TextureDiskWriter::default();
   let built = BuildTextureProcessor::build_into(
     BuildTextureOptions {
       destination: "output/example.dds".into(),
@@ -52,8 +53,10 @@ fn main() -> xrf_error::XrfResult {
       normal_map: None,
       quality: Quality::Normal,
     },
-    &mut TextureDiskWriter,
+    &mut writer,
   )?;
+
+  writer.publish()?;
 
   println!("{} levels written to {}", built.mipmap_levels, built.destination.display());
 

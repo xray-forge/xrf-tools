@@ -30,6 +30,7 @@ fn main() -> xrf_error::XrfResult {
 
   println!("{:?}, omitting {:?}", described.recipe, described.omissions);
 
+  let mut writer = TextureDiskWriter::default();
   let built = BuildThmTextureProcessor::build_into(
     BuildThmTextureOptions {
       destination: "output/example.dds".into(),
@@ -38,8 +39,10 @@ fn main() -> xrf_error::XrfResult {
       normal_map: None,
       quality: Quality::Normal,
     },
-    &mut TextureDiskWriter,
+    &mut writer,
   )?;
+
+  writer.publish()?;
 
   println!("{} levels written to {}", built.texture.mipmap_levels, built.texture.destination.display());
 

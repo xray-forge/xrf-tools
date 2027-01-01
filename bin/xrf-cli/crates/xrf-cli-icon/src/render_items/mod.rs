@@ -1,4 +1,5 @@
 pub(crate) mod command;
+pub(crate) mod encoded_icon;
 pub(crate) mod report;
 pub(crate) mod skipped_item;
 

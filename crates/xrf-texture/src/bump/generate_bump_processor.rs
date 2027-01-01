@@ -43,13 +43,19 @@ const GENERATE_STEPS: u64 = 7;
 pub struct GenerateBumpProcessor {}
 
 impl GenerateBumpProcessor {
-  /// Generates the pair and writes both halves beside each other.
+  /// Generates the pair and puts both halves beside each other, neither before both are written, so that one that
+  /// cannot be written leaves the old pair.
   ///
   /// # Errors
   ///
-  /// Returns the errors of [`Self::generate_into`].
+  /// Returns the errors of [`Self::generate_into`], or an IO error when a half cannot be put in place.
   pub fn generate(options: &GenerateBumpOptions) -> XrfResult<GenerateBumpResult> {
-    Self::generate_into(options, &mut TextureDiskWriter)
+    let mut writer: TextureDiskWriter = TextureDiskWriter::default();
+    let result: GenerateBumpResult = Self::generate_into(options, &mut writer)?;
+
+    writer.publish()?;
+
+    Ok(result)
   }
 
   /// Generates the pair and passes both halves to `writer`, bump first; a cancelled run passes neither.

@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Instant;
 
 use clap::builder::PossibleValuesParser;
@@ -6,8 +6,8 @@ use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedBatch, WrittenFiles, create_dir_all, format_path};
-use xrf_icon_renderer::{IconPicture, IconQuality, IconRenderConfig, ItemTree};
+use xrf_fs::{WrittenFiles, format_path};
+use xrf_icon_renderer::{IconQuality, IconRenderConfig, ItemTree};
 use xrf_image::RgbaImage;
 use xrf_item::Item;
 use xrf_job::JobScope;
@@ -16,20 +16,12 @@ use xrf_output::OutputOptions;
 
 use crate::arguments::{IconPictureArguments, ItemRenderArguments, ItemSelection, ItemTreeArguments};
 use crate::icon_rendering::IconRendering;
+use crate::render_items::encoded_icon::EncodedIcon;
 use crate::render_items::report::IconRenderItemsReport;
 use crate::render_items::skipped_item::SkippedItem;
 
 #[derive(Default)]
 pub(crate) struct RenderItemsCommand;
-
-impl RenderItemsCommand {
-  /// Encodes `icon` in the format `path` names and stages it in `icons`.
-  fn stage(icons: &StagedBatch, path: &Path, icon: &RgbaImage) -> XrfResult {
-    icons.stage(path, &IconPicture::encode(icon, path)?)?;
-
-    Ok(())
-  }
-}
 
 impl GenericCommand for RenderItemsCommand {
   fn operation(&self) -> &'static str {
@@ -119,6 +111,11 @@ impl GenericCommand for RenderItemsCommand {
       .map(|(item, _)| format!("{}.{format}", item.section))
       .collect();
 
+    // Found here, since the icons are written only after all of them are drawn.
+    if destination.is_file() {
+      return Err(XrfError::invalid(format!("{} is a file, not a directory", format_path(destination))).into());
+    }
+
     WrittenFiles::new(destination)
       .with_files(names.iter().map(String::as_str))
       .ensure_free(matches.get_flag("force"))?;
@@ -126,23 +123,22 @@ impl GenericCommand for RenderItemsCommand {
     xrf_output::info!(output, "Drawing the icons of {} items", renders.len());
 
     let mut rendering: IconRendering = IconRendering::start(&tree.files)?;
-    let icons: StagedBatch = StagedBatch::default();
     let working: JobScope = CliJob::for_output(&output).enter("Drawing icons", Some(renders.len() as u64));
     let mut rendered: Vec<String> = Vec::new();
     let mut skipped: Vec<SkippedItem> = Vec::new();
     // The last icon is encoded while the next one is drawn, so the renderer never waits for an encode.
     let mut last: Option<(PathBuf, RgbaImage)> = None;
-
-    create_dir_all(destination)?;
+    // Held until all are drawn, so that a refused run leaves no directory either.
+    let mut encoded: Vec<EncodedIcon> = Vec::with_capacity(renders.len());
 
     for ((item, render), name) in renders.into_iter().zip(names) {
       let before: Option<(PathBuf, RgbaImage)> = last.take();
-      let (drawn, staged): (XrfResult<RgbaImage>, XrfResult) = join(
+      let (drawn, before): (XrfResult<RgbaImage>, XrfResult<Option<EncodedIcon>>) = join(
         || rendering.get_icons().render_item(item, &render, quality, &tree.files),
-        || before.map_or(Ok(()), |(path, icon)| Self::stage(&icons, &path, &icon)),
+        || before.map(|(path, icon)| EncodedIcon::new(path, &icon)).transpose(),
       );
 
-      staged?;
+      encoded.extend(before?);
       working.advance();
 
       match drawn {
@@ -160,7 +156,7 @@ impl GenericCommand for RenderItemsCommand {
     }
 
     if let Some((path, icon)) = last {
-      Self::stage(&icons, &path, &icon)?;
+      encoded.push(EncodedIcon::new(path, &icon)?);
     }
 
     for SkippedItem { section, reason } in &skipped {
@@ -172,7 +168,7 @@ impl GenericCommand for RenderItemsCommand {
     let is_refused: bool = matches.get_flag("strict") && left > 0;
 
     if !is_refused {
-      icons.publish()?;
+      EncodedIcon::write_all(&encoded)?;
     }
 
     context.set_result(|| {

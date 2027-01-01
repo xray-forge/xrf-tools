@@ -22,7 +22,7 @@ pub struct BuildTextureProcessor {}
 impl BuildTextureProcessor {
   /// Builds the recipe and passes each output file to `writer`: the texture, or a bump pair.
   ///
-  /// [`crate::TextureDiskWriter`] writes them to their paths.
+  /// [`crate::TextureDiskWriter`] puts them at their paths once it is published.
   ///
   /// # Errors
   ///

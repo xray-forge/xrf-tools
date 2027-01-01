@@ -49,7 +49,12 @@ fn options(case: &str, descriptor: ThmFile, source: RgbaImage) -> BuildThmTextur
 }
 
 fn build(options: BuildThmTextureOptions) -> XrfResult<BuildThmTextureResult> {
-  BuildThmTextureProcessor::build_into(options, &mut TextureDiskWriter)
+  let mut writer: TextureDiskWriter = TextureDiskWriter::default();
+  let result: BuildThmTextureResult = BuildThmTextureProcessor::build_into(options, &mut writer)?;
+
+  writer.publish()?;
+
+  Ok(result)
 }
 
 fn bump_descriptor(normal_map: Option<&str>) -> ThmFile {
