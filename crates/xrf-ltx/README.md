@@ -92,6 +92,7 @@ Files are decoded as strict Windows-1251: a byte outside it is an error, not rep
 - Parsing, include resolution and inheritance fail at different stages, all as `XrfError`; text that does not parse
   is `Syntax`, placed at its line and column.
 - A document that parses need not resolve under the selected dialect.
+- Includes nested deeper than 64 configs, and a config included more than 1000 times, are refused.
 
 ## Checks
 

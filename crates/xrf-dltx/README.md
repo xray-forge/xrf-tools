@@ -104,7 +104,8 @@ operation prefix.
 - **Diagnostics** come with a successful result and report what the engine does silently: an orphan override, a missing
   parent, a field before any section.
 - **Errors** are conditions the engine refuses to start on, such as a duplicate plain section or an inheritance cycle,
-  and includes or parents nested deeper than the crate follows: 64 configs and 256 sections.
+  and what passes the crate's own limits: includes nested deeper than 64 configs, parents deeper than 256 sections, and
+  a config included more than 1000 times.
 
 The dialect reads documents and listings through `xrf_ltx::LtxDocumentSource`, so the same rules apply to loose files,
 archives and documents in memory. It splits paths at either slash, so a host path from

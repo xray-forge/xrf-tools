@@ -450,6 +450,34 @@ fn refuses_includes_that_form_a_loop() {
 }
 
 #[test]
+fn refuses_a_config_that_too_many_paths_of_includes_reach() {
+  // Each level includes both configs of the next, so the paths to a config double with every level.
+  let levels: Vec<(String, String)> = (0..30)
+    .flat_map(|level| {
+      let next: usize = level + 1;
+
+      ["a", "b"].map(|it| {
+        (
+          format!("{it}{level}.ltx"),
+          format!("#include \"a{next}.ltx\"\n#include \"b{next}.ltx\"\n"),
+        )
+      })
+    })
+    .chain(["a30.ltx", "b30.ltx"].map(|it| (String::from(it), String::new())))
+    .collect();
+  let files: Vec<(&str, &str)> = levels
+    .iter()
+    .map(|(name, text)| (name.as_str(), text.as_str()))
+    .collect();
+
+  let error: String = dump_full(&tree("include_paths", &files), "a0.ltx")
+    .expect_err("the config to be refused")
+    .to_string();
+
+  assert!(error.contains("it is included more than 1000 times"), "{error}");
+}
+
+#[test]
 fn a_later_parent_wins_over_an_earlier_one_and_own_keys_win_over_both() -> XrfResult {
   let ltx: Ltx = Ltx::read_from_str(
     "[first]\nshared = first\nonly_first = 1\n\n[second]\nshared = second\nonly_second = 2\n\n[child]:first,second\nshared = own\n",
