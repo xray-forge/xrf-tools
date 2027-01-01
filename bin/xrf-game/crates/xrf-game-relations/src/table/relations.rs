@@ -19,8 +19,8 @@ pub struct Relations<'a> {
 }
 
 impl<'a> Relations<'a> {
-  /// Returns how `holder` regards `target`, or `None` where nothing tells: one of them has neither a faction nor a
-  /// species, or they have one each.
+  /// Returns how `holder` regards `target`, or `None` where nothing tells: they are not both people, and one has no
+  /// species.
   pub fn find(&self, holder: ObjectId, target: ObjectId) -> Option<Relation<'a>> {
     self.definitions.get(self.find_pair(holder, target)?)
   }
@@ -37,16 +37,25 @@ impl<'a> Relations<'a> {
 
   /// Returns what decides how `holder` regards `target`.
   ///
-  /// It is their factions where both have one, as two people and squads do, and otherwise their species, as X-Ray's
-  /// stalkers and monsters judge (`CAI_Stalker::tfGetRelationType`).
+  /// Two people are judged by their factions, and never by species, which would make friends of any two humans. Every
+  /// other pair is judged by species, as X-Ray's stalkers and monsters judge (`CAI_Stalker::tfGetRelationType`).
   pub fn find_pair(&self, holder: ObjectId, target: ObjectId) -> Option<RelationPair> {
     if let (Some(holder), Some(target)) = (self.factions.get(holder), self.factions.get(target)) {
       return Some(RelationPair::Factions(*holder, *target));
+    }
+
+    if !self.definitions.factions.is_empty() && self.is_person(holder) && self.is_person(target) {
+      return Some(RelationPair::NoFaction);
     }
 
     Some(RelationPair::Species(
       self.species.find(self.objects, holder)?,
       self.species.find(self.objects, target)?,
     ))
+  }
+
+  /// Returns whether object `id` is the player, a stalker, or a squad or creature with a faction.
+  fn is_person(&self, id: ObjectId) -> bool {
+    self.factions.contains(id) || self.objects.get_traders().contains(id)
   }
 }

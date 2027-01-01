@@ -8553,7 +8553,7 @@
     },
     {
       "name": "relation",
-      "about": "how a creature or squad and the player, or another one, regard each other: `toOther` and `fromOther`, each with its `value`, `level`, `attitude` and the `source` that decides it. Two with a `faction` are judged by it, and others by `species`; null where nothing tells",
+      "about": "how a creature or squad and the player, or another one, regard each other: `toOther` and `fromOther`, each with its `value`, `level`, `attitude` and the `source` that decides it. Two people are judged by `faction`, and others by `species`; null where nothing tells",
       "input": {
         "additionalProperties": false,
         "properties": {

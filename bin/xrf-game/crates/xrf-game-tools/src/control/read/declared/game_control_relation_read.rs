@@ -21,8 +21,8 @@ pub(crate) struct GameControlRelationRead;
 impl CommandDeclaration for GameControlRelationRead {
   const NAME: &'static str = "relation";
   const ABOUT: &'static str = "how a creature or squad and the player, or another one, regard each other: \
-    `toOther` and `fromOther`, each with its `value`, `level`, `attitude` and the `source` that decides it. Two with a \
-    `faction` are judged by it, and others by `species`; null where nothing tells";
+    `toOther` and `fromOther`, each with its `value`, `level`, `attitude` and the `source` that decides it. Two \
+    people are judged by `faction`, and others by `species`; null where nothing tells";
 
   type Availability = Release;
   type Arguments = GameControlRelationArguments;

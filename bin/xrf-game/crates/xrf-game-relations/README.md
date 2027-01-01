@@ -63,8 +63,9 @@ removes one, so that a default decides again.
 
 `Relations::find` answers how one object of a running game regards another:
 
-- where both have a faction, the factions decide, as for two people or squads;
-- otherwise their species decide, where both have one;
+- two people are judged by their factions. The player, every stalker, and whatever else has a faction, as a squad does,
+  are people. Where one of the two has no faction, nothing is said, which makes 0, as in X-Ray;
+- every other pair is judged by species, where both have one. So are two people in a game without factions;
 - otherwise nothing tells, and the answer is `None`. A squad of monsters without a faction and a stalker are such a pair.
 
 A creature's species is its definition's (`CreatureSpecies`), never saved. A faction is state of its own, a `FactionId`

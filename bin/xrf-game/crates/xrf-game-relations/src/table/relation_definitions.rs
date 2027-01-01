@@ -62,6 +62,7 @@ impl RelationDefinitions {
   pub fn get(&self, pair: RelationPair) -> Option<Relation<'_>> {
     match pair {
       RelationPair::Factions(holder, target) => self.factions.get(holder, target),
+      RelationPair::NoFaction => self.factions.get_undeclared(),
       RelationPair::Species(holder, target) => self.species.get(holder, target),
     }
   }
@@ -70,6 +71,7 @@ impl RelationDefinitions {
   pub fn get_source(&self, pair: RelationPair) -> Option<RelationSource<'_>> {
     match pair {
       RelationPair::Factions(holder, target) => self.factions.get_source(holder, target),
+      RelationPair::NoFaction => Some(RelationSource::Undeclared),
       RelationPair::Species(holder, target) => self.species.get_source(holder, target),
     }
   }

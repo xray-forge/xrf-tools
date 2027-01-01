@@ -33,6 +33,9 @@ where
 }
 
 impl<I: DefinitionId> RelationTable<I> {
+  /// Number of a relation that nothing is said of.
+  const UNDECLARED: f32 = 0.0;
+
   /// Reads every definition of `D`, whose relations `scale` cuts into levels.
   ///
   /// It is a failure to derive from one that derives from another.
@@ -61,7 +64,7 @@ impl<I: DefinitionId> RelationTable<I> {
     let values: Vec<f32> = rules
       .iter()
       .flat_map(|(holder, _)| rules.iter().map(move |(target, _)| (holder, target)))
-      .map(|(holder, target)| Self::decide(&rules, holder, target).map_or(0.0, |(value, _)| value))
+      .map(|(holder, target)| Self::decide(&rules, holder, target).map_or(Self::UNDECLARED, |(value, _)| value))
       .collect();
 
     Self { rules, scale, values }
@@ -77,12 +80,12 @@ impl<I: DefinitionId> RelationTable<I> {
       return None;
     }
 
-    let value: f32 = *self.values.get(holder * count + target)?;
+    self.create_relation(*self.values.get(holder * count + target)?)
+  }
 
-    Some(Relation {
-      value,
-      level: self.scale.get_level(value)?,
-    })
+  /// Returns the relation of two that nothing is said of, or `None` in a table without levels.
+  pub(crate) fn get_undeclared(&self) -> Option<Relation<'_>> {
+    self.create_relation(Self::UNDECLARED)
   }
 
   /// Returns the field that decides how `holder` regards `target`, or `None` for ids of other definitions.
@@ -119,6 +122,13 @@ impl<I: DefinitionId> RelationTable<I> {
     self.rules.is_empty()
   }
 
+  fn create_relation(&self, value: f32) -> Option<Relation<'_>> {
+    Some(Relation {
+      value,
+      level: self.scale.get_level(value)?,
+    })
+  }
+
   /// Returns the number at which `holder` regards `target` by `rules`, with the field that decides it.
   ///
   /// The holder's own rules come before those of its base, and both before what the target says of others' regard.
@@ -152,7 +162,7 @@ impl<I: DefinitionId> RelationTable<I> {
       }
     }
 
-    Some((0.0, RelationSource::Undeclared))
+    Some((Self::UNDECLARED, RelationSource::Undeclared))
   }
 
   /// Returns the name of the definition `id`, then that of its base, or `None` for an id of other definitions.

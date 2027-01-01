@@ -27,6 +27,7 @@ use crate::state::game_state::GameState;
 const SCALES: &str = "\
 [relation_scale.faction]
 levels.enemy = { attitude = hostile }
+levels.neutral = { from = 0, attitude = neutral }
 levels.friend = { from = 1, attitude = friendly }
 
 [relation_scale.species]
@@ -205,6 +206,49 @@ fn judges_by_factions_where_both_have_one_and_by_species_otherwise() {
   assert_eq!(
     relations.find_pair(guard, dog),
     Some(RelationPair::Species(species("human"), species("dog")))
+  );
+}
+
+#[test]
+fn takes_people_without_a_faction_for_neutral_and_never_judges_them_by_species() {
+  let definitions: GameDefinitions = read_relations(RELATIONS);
+  let mut game: GameState = state();
+  let objects: &mut ObjectRegistry = &mut game.world.objects;
+  let [guard, stray, other] = ["guard", "stray", "nobody"].map(|name| create(objects, "stalker", Some(name)));
+  let dog: ObjectId = create(objects, "dog", None);
+  let dolg: FactionId = definitions.relations.factions.find("dolg").expect("a faction");
+
+  game.world.stores.factions.insert(guard, dolg, 0);
+
+  let data = static_data_mut(&mut game);
+
+  data.creature_species = Arc::new(CreatureSpecies::new(
+    &definitions.relations.species,
+    [("stalker", "human"), ("dog", "dog")].map(|(entity, name)| (EntityName::new(entity), String::from(name))),
+  ));
+  data.relations = Arc::clone(&definitions.relations);
+
+  let find = |game: &GameState, holder: ObjectId, target: ObjectId| {
+    game
+      .get_relations()
+      .find(holder, target)
+      .map(|relation| (relation.value, relation.level.name.clone()))
+  };
+  let neutral = Some((0.0, String::from("neutral")));
+
+  for (holder, target) in [(guard, stray), (stray, guard), (stray, other)] {
+    assert_eq!(find(&game, holder, target), neutral);
+  }
+
+  assert_eq!(find(&game, dog, stray), Some((-2.0, String::from("enemy"))));
+
+  static_data_mut(&mut game).relations =
+    read_relations("[species.human]\nregards.human = 1\n[species.dog]\n").relations;
+
+  assert_eq!(
+    find(&game, stray, other),
+    Some((1.0, String::from("friend"))),
+    "a game without factions has species alone"
   );
 }
 
