@@ -52,11 +52,24 @@ holder regards a target:
 `others` and `from_others` never apply between a faction and itself, its base, or another with the same base.
 
 In the example `actor_dolg` regards `freedom` at -5000, by the line of `dolg`, and `freedom` regards `military` at
--5000, by `from_others`. `RelationTable::find` gives the number, its level, and the field that decided
-(`RelationSource`). The console shows them by `relations faction` and `relations species`.
+-5000, by `from_others`. `RelationTable::get` gives the number and its level, worked out once for every pair at the
+load, and `get_source` the field that decided (`RelationSource`). The console shows them by `relations faction` and
+`relations species`.
 
 In a patch, `regards = { .. }` replaces every value, `regards.freedom = 0` changes one, and `!regards.freedom`
 removes one, so that a default decides again.
+
+## Who is asked about
+
+`Relations::find` answers how one object of a running game regards another:
+
+- where both have a faction, the factions decide, as for two people or squads;
+- otherwise their species decide, where both have one;
+- otherwise nothing tells, and the answer is `None`. A squad of monsters without a faction and a stalker are such a pair.
+
+A creature's species is its definition's (`CreatureSpecies`), never saved. A faction is state of its own, a `FactionId`
+for each person and squad, which the game gives a new object and saves by name. The console shows both, and the relation
+both ways, by `relations object`.
 
 ## Issues
 
@@ -71,7 +84,7 @@ level has a worse attitude. A scale of another name is a warning, since nothing 
 
 ## Limits
 
-Relations are as declared: nothing changes them in play yet, and no creature has a faction or a species yet.
+Relations are as declared: nothing changes them, or anyone's faction, in play yet.
 
 ## Checks
 

@@ -25,6 +25,7 @@ use xrf_game_objects::{
   ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, ObjectTrader, ObjectTransfer, ObjectVisual,
   ObjectWeapon, PlacementKey, TeleportCause,
 };
+use xrf_game_relations::FactionId;
 use xrf_game_script::{
   CallbackKind, CallbackSet, LogicEvent, NamedStore, ScriptBinder, ScriptFunction, ScriptModule, ScriptValue,
 };
@@ -94,7 +95,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "63170c0457d47395";
+const PINNED: &str = "0eb8100a6c0e7cb3";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
@@ -151,6 +152,7 @@ const PINNED_FIELDS: &str = "
   world.stores.bodies dbfa2a37
   world.stores.volumes e754364a
   world.stores.corpses e754364a
+  world.stores.factions e754364a
   progress.time.clock bc417627
   progress.time.elapsed 6ab6c301
   progress.time.tick 1d5ea25e
@@ -333,6 +335,7 @@ fn moves_with_each_part_of_the_state() {
             bodies: _,
             volumes: _,
             corpses: _,
+            factions: _,
           },
       },
     progress:
@@ -612,6 +615,15 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
         .expect("the player takes a given item");
     },
   );
+  moves(&["world.stores.factions"], |game| {
+    static_data_mut(game).relations =
+      read_definitions("[relation_scale.faction]\nlevels.neutral = { attitude = neutral }\n[faction.loner]\n")
+        .relations;
+
+    let faction: FactionId = game.static_data.relations.factions.find("loner").expect("a faction");
+
+    game.world.stores.factions.insert(game.world.player, faction, 0);
+  });
   moves(&["world.stores.effect_requests"], |game| {
     let requests: EffectRequests = EffectRequests {
       requests: vec![EffectRequest::RemoveAll],

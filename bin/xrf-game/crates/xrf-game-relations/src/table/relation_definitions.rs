@@ -3,21 +3,26 @@ use xrf_collections::BTreeMap;
 use xrf_game_definition::{DefinitionKind, DefinitionLoader, DefinitionType};
 
 use crate::faction::faction_definition::FactionDefinition;
+use crate::faction::faction_id::FactionId;
 use crate::faction::faction_kind::FactionKind;
 use crate::scale::relation_scale::RelationScale;
 use crate::scale::relation_scale_definition::RelationScaleDefinition;
 use crate::scale::relation_scale_kind::RelationScaleKind;
 use crate::species::species_definition::SpeciesDefinition;
+use crate::species::species_id::SpeciesId;
 use crate::species::species_kind::SpeciesKind;
+use crate::table::relation::Relation;
+use crate::table::relation_pair::RelationPair;
+use crate::table::relation_source::RelationSource;
 use crate::table::relation_table::RelationTable;
 
 /// Relations that a game's definitions declare. They are read once at its start and never saved or digested.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct RelationDefinitions {
   /// Relations between two people, by their factions.
-  pub factions: RelationTable,
+  pub factions: RelationTable<FactionId>,
   /// Relations of every other pair, by their species.
-  pub species: RelationTable,
+  pub species: RelationTable<SpeciesId>,
 }
 
 impl RelationDefinitions {
@@ -50,6 +55,22 @@ impl RelationDefinitions {
     Self {
       factions: RelationTable::read::<FactionDefinition>(loader, scales.remove(FactionKind::NAME).unwrap_or_default()),
       species: RelationTable::read::<SpeciesDefinition>(loader, scales.remove(SpeciesKind::NAME).unwrap_or_default()),
+    }
+  }
+
+  /// Returns the relation that `pair` decides, or `None` for ids of other definitions.
+  pub fn get(&self, pair: RelationPair) -> Option<Relation<'_>> {
+    match pair {
+      RelationPair::Factions(holder, target) => self.factions.get(holder, target),
+      RelationPair::Species(holder, target) => self.species.get(holder, target),
+    }
+  }
+
+  /// Returns the field that decides the relation of `pair`, or `None` for ids of other definitions.
+  pub fn get_source(&self, pair: RelationPair) -> Option<RelationSource<'_>> {
+    match pair {
+      RelationPair::Factions(holder, target) => self.factions.get_source(holder, target),
+      RelationPair::Species(holder, target) => self.species.get_source(holder, target),
     }
   }
 

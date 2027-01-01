@@ -9,7 +9,8 @@ use xrf_game_objects::{
   ObjectSwitching, ObjectTrader, ObjectWeapon, PlacementKey, StoryId,
 };
 use xrf_game_state::GameState;
-use xrf_game_state::fixtures::fixture_states::{LEVEL, record, state};
+use xrf_game_state::fixtures::definition_fixtures::read_definitions;
+use xrf_game_state::fixtures::fixture_states::{LEVEL, player_id, record, state, static_data_mut};
 use xrf_math::glam::Vec3;
 
 use crate::read::game_object_reference::GameObjectReference;
@@ -264,4 +265,40 @@ fn finds_an_object_by_its_placement_key_before_a_story_id_of_the_same_text() {
   assert_eq!(find(&other.to_string()), Some(other));
   assert_eq!(find("zat_gate"), None);
   assert!(GameObjectReference::parse(&u64::MAX.to_string()).is_err());
+}
+
+#[test]
+fn shows_the_faction_of_an_object_and_how_it_and_the_player_regard_each_other() {
+  let (mut game, added) = create_field();
+
+  static_data_mut(&mut game).relations = read_definitions(
+    "[relation_scale.faction]\nlevels.enemy.attitude = hostile\nlevels.friend = { from = 1, attitude = friendly }\n\
+     [faction.dolg]\nregards.loner = 5\n[faction.loner]\n",
+  )
+  .relations;
+
+  for (id, name) in [(added.member, "dolg"), (player_id(), "loner")] {
+    let faction = game.static_data.relations.factions.find(name).expect("a faction");
+
+    game.world.stores.factions.insert(id, faction, 0);
+  }
+
+  let stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+  let describe = |id: ObjectId| -> Vec<String> {
+    read(&stepper, GameObjectReference::Id(id))
+      .object
+      .expect("the object stands")
+      .describe_relations()
+  };
+
+  assert!(describe(added.member).ends_with(&[
+    String::from("faction dolg, species none"),
+    String::from("regards the player: 5 friend (friendly), by [faction.dolg] regards.loner"),
+    String::from("the player regards it: 0 enemy (hostile), as no field decides"),
+  ]));
+  assert_eq!(
+    describe(player_id()).last().map(String::as_str),
+    Some("faction loner, species none"),
+    "nobody is told to regard itself"
+  );
 }

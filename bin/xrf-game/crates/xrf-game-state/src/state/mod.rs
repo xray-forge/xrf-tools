@@ -41,6 +41,7 @@ pub(crate) mod game_state_look;
 pub(crate) mod game_state_parts;
 pub(crate) mod game_state_projectiles;
 pub(crate) mod game_state_read_ahead;
+pub(crate) mod game_state_relations;
 pub(crate) mod game_state_release;
 pub(crate) mod game_state_rigid_bodies;
 pub(crate) mod game_state_searchable;

@@ -9,7 +9,9 @@ use crate::entity::entity_file::EntityFile;
 use crate::entity::entity_section::EntitySection;
 use crate::entity::entity_sections::EntitySections;
 use crate::entity::imported_references::ImportedReferences;
+use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
+use crate::relation::relation_import::RelationImport;
 
 /// Import of what a section's objects are: the definitions written for it, and what X-Ray's class and two of its keys
 /// say.
@@ -17,25 +19,39 @@ pub(crate) struct EntityImport;
 
 impl EntityImport {
   /// Reads the entity of each of `sections`, into one file for each group of classes. Each names the definitions that
-  /// `references` has for it.
-  pub(crate) fn read_all(sections: &EntitySections<'_>, references: &ImportedReferences) -> Vec<DefinitionText> {
+  /// `references` has for it, and a squad its faction of `relations`.
+  pub(crate) fn read_all(
+    sections: &EntitySections<'_>,
+    references: &ImportedReferences,
+    relations: &RelationImport,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) -> Vec<DefinitionText> {
     let mut texts: BTreeMap<EntityFile, DefinitionText> = BTreeMap::new();
 
     for EntitySection {
-      name: _,
+      name,
       definition_name,
       section,
       class,
     } in sections.iter()
     {
       let file: EntityFile = EntityFile::of_class(class);
+      let faction: Option<&str> = if *class == AlifeClass::SimSquadScripted {
+        relations.read_squad_faction(section).unwrap_or_else(|reason| {
+          notes.push(DefinitionImportNote::of_key(name, "faction", reason));
+
+          None
+        })
+      } else {
+        None
+      };
 
       texts
         .entry(file)
         .or_insert_with(|| DefinitionText::new(file.get_path()))
         .push(
           definition_name,
-          &Self::read(class, section, references.get(definition_name)),
+          &Self::read(class, section, references.get(definition_name), faction),
         );
     }
 
@@ -59,12 +75,21 @@ impl EntityImport {
     )
   }
 
-  /// Reads the entity of `class` from `section`, naming the definitions of `references` by field.
-  fn read(class: &AlifeClass, section: &Section, references: &[(&'static str, String)]) -> WrittenDefinition {
+  /// Reads the entity of `class` and `faction` from `section`, naming the definitions of `references` by field.
+  fn read(
+    class: &AlifeClass,
+    section: &Section,
+    references: &[(&'static str, String)],
+    faction: Option<&str>,
+  ) -> WrittenDefinition {
     let mut entity: DefinitionWriter = DefinitionWriter::new::<EntityDefinition>();
 
     for (field, definition) in references {
       entity.write(field, definition);
+    }
+
+    if let Some(faction) = faction {
+      entity.write("faction", faction);
     }
 
     entity.write("is_solid", Self::is_solid(class));

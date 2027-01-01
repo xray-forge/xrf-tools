@@ -26,6 +26,7 @@ use crate::import::xray_definition_import::XrayDefinitionImport;
 use crate::import::xray_spawn::XraySpawn;
 use crate::placement::placed_item_import::PlacedItemImport;
 use crate::placement::placement_import::PlacementImport;
+use crate::relation::relation_import::RelationImport;
 use crate::tests::fixtures::create_spawn;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
 
@@ -702,12 +703,17 @@ ammo_mag_size = 15
 
 #[test]
 fn writes_who_a_creature_is_where_its_section_does_not_say() {
+  let system: ConfigFile = ConfigFile::parse(
+    "system.ltx",
+    "[game_relations]\ncommunities = actor, 0, dolg, 1\n[communities_relations]\nactor = 0, 0\ndolg = 0, 0\n",
+  )
+  .expect("the config");
+  let relations: RelationImport = RelationImport::read(&ConfigReader::new(system.get_ltx()), &mut Vec::new());
   let write_character = |trader: &AlifeObjectTraderAbstract, section: &Section| {
     let mut placement: DefinitionWriter = DefinitionWriter::new::<PlacementDefinition>();
+    let written: Result<(), String> = PlacementImport::write_character(&mut placement, trader, section, &relations);
 
-    PlacementImport::write_character(&mut placement, trader, section);
-
-    write(placement)
+    (write(placement), written)
   };
   let trader: AlifeObjectTraderAbstract = AlifeObjectTraderAbstract {
     money: 0,
@@ -729,16 +735,39 @@ fn writes_who_a_creature_is_where_its_section_does_not_say() {
         specific_character: String::from("zat_noah"),
         rank: 300,
         reputation: (-20_i32).cast_unsigned(),
+        community_index: 1,
         ..trader.clone()
       },
       &section
     ),
-    "[placement.x]\ncharacter.profile = sim_default_stalker_0\ncharacter.id = zat_noah\ncharacter.rank = 300\ncharacter.reputation = -20\n"
+    (
+      String::from(
+        "[placement.x]\ncharacter.profile = sim_default_stalker_0\ncharacter.id = zat_noah\n\
+         character.rank = 300\ncharacter.reputation = -20\ncharacter.faction = dolg\n"
+      ),
+      Ok(())
+    )
   );
 
   section.insert("character_profile", "sim_default_stalker_0");
 
-  assert_eq!(write_character(&trader, &section), "[placement.x]\n");
+  assert_eq!(
+    write_character(&trader, &section),
+    (String::from("[placement.x]\n"), Ok(()))
+  );
+  assert_eq!(
+    write_character(
+      &AlifeObjectTraderAbstract {
+        community_index: 2,
+        ..trader
+      },
+      &section
+    ),
+    (
+      String::from("[placement.x]\n"),
+      Err(String::from("is left out: no definition is imported for 'community 2'"))
+    )
+  );
 }
 
 #[test]

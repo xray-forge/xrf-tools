@@ -126,6 +126,16 @@ impl GameWorldStart {
       ))
     })?;
 
+    // The character that the placement gives is of the actor placed.
+    if let Some(key) = self
+      .objects
+      .get_records()
+      .get(self.player)
+      .and_then(|record| record.placement.as_ref())
+    {
+      self.placed.parts.characters.remove(key);
+    }
+
     self.objects.set_entity(self.player, actor.clone());
     creature.set_rows(&mut self.objects, self.player, r#type);
 

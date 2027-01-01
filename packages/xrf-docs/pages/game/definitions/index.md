@@ -72,8 +72,10 @@ burn = 0.1
 - A `faction` says how the people in it regard other factions, as numbers in `regards`:
   `regards = { dolg = 5000, freedom = -5000 }`. A `species` says the same for every pair that is not two people. A
   `relation_scale` for each of the two cuts the numbers into levels, such as enemy and friend. A tree with factions
-  needs `[relation_scale.faction]`, and one with species `[relation_scale.species]`. Nothing in the game acts on them
-  yet: `relations faction dolg` in the console of a development run shows them.
+  needs `[relation_scale.faction]`, and one with species `[relation_scale.species]`. A `creature` names its `species`,
+  a squad's `entity` its `faction`, and a stalker has the faction of its character unless its `placement` names one.
+  Nobody in the game acts on relations yet. In the console of a development run, `relations faction dolg` shows them,
+  and `relations object <object>` shows how somebody and the player regard each other.
 - A condition joins facts and functions by `and`, `or`, `not` and brackets, as in
   `robbed and item_count(actor, medkit) >= 2`. [Conditions](../conditions.md) explains how to write one.
 

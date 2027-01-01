@@ -214,8 +214,8 @@ Noted:
 
 Every section whose class makes a creature gives a `[creature.<section>]` in `creatures/creatures.ltx`. Its `type` comes
 from the class: `actor`, `stalker`, `monster`, `phantom`, or `critter` for a crow. X-Ray's own trader class (`AI_TRD_S`)
-gives none and is noted, so make such a section a stalker. The definition refers to its parts, and its entity to its
-inventory and loadout:
+gives none and is noted, so make such a section a stalker. Its `species` is the section's own. The definition refers to
+its parts, and its entity to its inventory and loadout:
 
 - `[creature_health.<name>]` in `creatures/health.ltx`, for one that names an `immunities_sect` and whose condition
   section (`condition_sect`, else the section itself) holds `health_hit_part`: its condition, the bones of its `damage`
@@ -261,7 +261,9 @@ in the file of its group: `entities/creatures.ltx`, `items.ltx`, `projectiles.lt
 - `alife.schedule` for stalkers, monsters, smart terrains and squads, which are updated offline;
 
 - `item`, `weapon`, `ammo`, `armor`, `explosion`, `projectile`, `creature`, `inventory` and `loadout`, each naming the
-  definition that the section gave.
+  definition that the section gave;
+- `faction` for squads, whose members' own may differ. X-Ray's scripts count every `faction` that begins with `monster_`
+  as `monster`, and so does the import.
 
 Every section with a known class gets one, even an empty one, since only an entity can be placed or made. The keys of
 these sections that nothing reads are not noted.
@@ -393,7 +395,7 @@ says only what its entity does not:
 - `item`: a condition below new, the rounds of a box that is not full or of a loaded weapon, and the attachments
   `fitted` to it, by the first item of the kind that fits. A weapon's come from its update packet, as X-Ray reads them;
 - `character`: an actor's or a stalker's profile that its section does not name, and its own character, rank or
-  reputation;
+  reputation. Its `faction` is the spawn's `community_index`, a place in `communities`, where there is one;
 - `light`, for a lamp that X-Ray lights with its R2 renderer: a broken one and a signal rocket, which a script lights,
   get none. The `shadow` and `ambient_shadow` of its section replace its own. Without a visual it names no bone;
 - `ladder` and `volume`, from its shapes: whole sides, and a turn in degrees. A smart cover's shape gives no volume;

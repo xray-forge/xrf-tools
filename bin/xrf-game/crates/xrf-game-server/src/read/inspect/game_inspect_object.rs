@@ -17,6 +17,9 @@ use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 use crate::read::inspect::game_inspect_rigid_body::GameInspectRigidBody;
 use crate::read::inspect::game_inspect_stimulus::GameInspectStimulus;
 use crate::read::inspect::game_inspect_worn_item::GameInspectWornItem;
+use crate::read::relations::game_object_relation_report::GameObjectRelationReport;
+use crate::read::relations::game_object_relation_subject::GameObjectRelationSubject;
+use crate::read::relations::game_relation_reading::GameRelationReading;
 use crate::read::weapon::game_attack_reading::GameAttackReading;
 
 /// Object copied by the inspect read. The inspector and the console both show its lines.
@@ -40,6 +43,14 @@ pub struct GameInspectObject {
   pub(crate) volumes: GameInspectRelatives,
   /// Creatures inside the object's own volume.
   pub(crate) occupants: GameInspectRelatives,
+  /// Faction of a person or a squad; `None` for any other.
+  pub(crate) faction: Option<String>,
+  /// Species of a creature; `None` for any other.
+  pub(crate) species: Option<String>,
+  /// Its regard for the player; `None` for the player and where nothing tells.
+  pub(crate) to_player: Option<GameRelationReading>,
+  /// Regard of the player for it.
+  pub(crate) from_player: Option<GameRelationReading>,
   pub(crate) schedule: Option<ObjectSchedule>,
   pub(crate) creature: Option<ObjectCreature>,
   /// Damage model of a creature; `None` for an object without one.
@@ -127,7 +138,8 @@ impl GameInspectObject {
     ]
   }
 
-  /// Describes the relations: parent, children, squad or members, assigned smart terrain, and who is inside what.
+  /// Describes the relations: parent, children, squad or members, assigned smart terrain, who is inside what, and who
+  /// it and the player are to each other.
   pub fn describe_relations(&self) -> Vec<String> {
     let mut lines: Vec<String> = vec![match (&self.parent, &self.place) {
       (None, _) => String::from("held by nothing"),
@@ -159,6 +171,25 @@ impl GameInspectObject {
     for (title, list) in [("inside volumes", &self.volumes), ("creatures inside", &self.occupants)] {
       if list.count > 0 {
         lines.extend(list.describe(title));
+      }
+    }
+
+    if self.faction.is_some() || self.species.is_some() {
+      lines.push(GameObjectRelationSubject::describe_kinds(
+        self.faction.as_deref(),
+        self.species.as_deref(),
+      ));
+    }
+
+    for (title, reading) in [
+      ("regards the player", &self.to_player),
+      ("the player regards it", &self.from_player),
+    ] {
+      if reading.is_some() {
+        lines.push(format!(
+          "{title}: {}",
+          GameObjectRelationReport::describe_regard(reading.as_ref())
+        ));
       }
     }
 

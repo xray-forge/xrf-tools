@@ -14,6 +14,7 @@ use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 use crate::read::inspect::game_inspect_rigid_body::GameInspectRigidBody;
 use crate::read::inspect::game_inspect_stimulus_reading::GameInspectStimulusReading;
 use crate::read::inspect::game_inspect_worn_item::GameInspectWornItem;
+use crate::read::relations::game_relation_reading::GameRelationReading;
 use crate::read::weapon::game_attack_reading::GameAttackReading;
 
 /// Inspected object as agents read it. Positions are in engine space.
@@ -60,6 +61,14 @@ pub struct GameInspectReading<'a> {
   pub(crate) volumes: &'a GameInspectRelatives,
   /// Creatures inside the object's own volume.
   pub(crate) occupants: &'a GameInspectRelatives,
+  /// Faction of a person or a squad; null for any other.
+  pub(crate) faction: Option<&'a str>,
+  /// Species of a creature; null for any other.
+  pub(crate) species: Option<&'a str>,
+  /// Its regard for the player, as `relation` gives it; null for the player and where nothing tells.
+  pub(crate) to_player: Option<&'a GameRelationReading>,
+  /// Regard of the player for it.
+  pub(crate) from_player: Option<&'a GameRelationReading>,
   /// Schedule row kind: `creature`, `smartTerrain` or `group`; null when A-Life never updates the object offline.
   pub(crate) schedule_kind: Option<&'static str>,
   /// Whether a script controls the object directly; null without a schedule row.
@@ -138,6 +147,10 @@ impl<'a> GameInspectReading<'a> {
       smart: object.smart.as_ref(),
       volumes: &object.volumes,
       occupants: &object.occupants,
+      faction: object.faction.as_deref(),
+      species: object.species.as_deref(),
+      to_player: object.to_player.as_ref(),
+      from_player: object.from_player.as_ref(),
       schedule_kind: object.schedule.map(|schedule| Self::name_schedule(schedule.kind)),
       is_directly_controlled: object.schedule.map(|schedule| schedule.direct_control),
       schedule_updated_tick: object.schedule.and_then(|schedule| schedule.updated),

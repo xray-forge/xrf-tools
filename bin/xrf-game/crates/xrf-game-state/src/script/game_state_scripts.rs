@@ -98,6 +98,7 @@ impl GameState {
         static_data: &self.static_data,
         character_hooks: &self.hooks.characters,
         custom_data: self.caches.custom_data_mut(),
+        factions: &mut stores.factions,
         seed,
         tick,
       }),

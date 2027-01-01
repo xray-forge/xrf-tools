@@ -2,7 +2,7 @@ use serde::Serialize;
 use xrf_collections::BTreeMap;
 use xrf_game_definition::{DefinitionKind, DefinitionReferenceMap};
 
-/// What one faction or species says of its relations.
+/// Rules of one faction or species about its relations.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub(crate) struct RelationRules {
   /// Name of the definition whose rules apply where these say nothing.

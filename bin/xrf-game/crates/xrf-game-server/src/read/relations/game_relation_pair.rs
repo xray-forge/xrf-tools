@@ -4,8 +4,8 @@ use crate::read::relations::game_relation_reading::GameRelationReading;
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameRelationPair {
   pub(crate) other: String,
-  /// How the one asked for regards `other`.
+  /// Regard of the one asked for for `other`.
   pub(crate) to_other: GameRelationReading,
-  /// How `other` regards the one asked for.
+  /// Regard of `other` for the one asked for.
   pub(crate) from_other: GameRelationReading,
 }

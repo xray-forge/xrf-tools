@@ -513,6 +513,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       body_zones: Arc::default(),
       damage_types: Arc::default(),
       relations: Arc::default(),
+      creature_species: Arc::default(),
       difficulties: Arc::default(),
       body_release: BodyReleaseConfig::default(),
       characters: Arc::default(),

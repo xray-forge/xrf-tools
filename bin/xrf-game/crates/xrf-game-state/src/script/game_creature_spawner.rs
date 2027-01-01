@@ -4,10 +4,13 @@ use xrf_game_config::ConfigSource;
 use xrf_game_contract::CreatureType;
 use xrf_game_inventory::InventoryMut;
 use xrf_game_objects::{EntityName, ObjectId, ObjectPlace, ObjectRegistry};
+use xrf_game_relations::FactionId;
 use xrf_game_script::{CreatureSpawner, SpawnError};
 use xrf_game_simulation::{CharacterHooks, SimulationCharacters, SimulationCreature};
+use xrf_game_world::{Persistent, Store};
 use xrf_physics::PhysicsWorld;
 
+use crate::spawn::faction_assignment::FactionAssignment;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_supplies::GameSupplies;
 use crate::state::game_static_data::GameStaticData;
@@ -17,6 +20,8 @@ pub(crate) struct GameCreatureSpawner<'a> {
   pub(crate) static_data: &'a GameStaticData,
   pub(crate) character_hooks: &'a CharacterHooks,
   pub(crate) custom_data: &'a mut GameCustomData,
+  /// Faction of each person and squad.
+  pub(crate) factions: &'a mut Store<FactionId, Persistent>,
   /// Seed of the game, by which characters and supplies are drawn.
   pub(crate) seed: u64,
   pub(crate) tick: u64,
@@ -26,9 +31,10 @@ impl GameCreatureSpawner<'_> {
   /// Completes the created object `id` as a creature of the section `creature` was read from, as for every creature
   /// made in play.
   ///
-  /// [`SimulationCreature::make`] sets its visual and picks a stalker's character from the game seed.
-  /// [`GameSupplies`] then gives it its supplies, as `CALifeSimulatorBase::spawn_item` calls
-  /// `spawn_supplies`; they come online with it. Returns an issue for each character or supply that could not be made.
+  /// [`SimulationCreature::make`] sets its visual and picks a stalker's character from the game seed, and
+  /// [`FactionAssignment`] gives it its faction. [`GameSupplies`] then gives it its supplies, as
+  /// `CALifeSimulatorBase::spawn_item` calls `spawn_supplies`; they come online with it. Returns an issue for each
+  /// character, faction or supply that could not be made.
   pub(crate) fn complete_creature(
     &mut self,
     objects: &mut ObjectRegistry,
@@ -44,6 +50,23 @@ impl GameCreatureSpawner<'_> {
       seed: self.seed,
     };
     let mut issues: Vec<String> = creature.make(objects, id, &picker).err().into_iter().collect();
+    let assignment: FactionAssignment<'_> = FactionAssignment {
+      relations: &self.static_data.relations,
+      entities: &self.static_data.entities,
+      characters: &self.static_data.characters,
+    };
+
+    match assignment.find(objects, id, None) {
+      Ok(Some(faction)) => {
+        self.factions.insert(id, faction, self.tick);
+      }
+      Ok(None) => {}
+      Err(name) => issues.push(format!(
+        "its character is of '{name}' and it gets no faction: {}",
+        FactionAssignment::describe_undeclared(name)
+      )),
+    }
+
     let mut supplies: GameSupplies<'_> = GameSupplies {
       characters: &self.static_data.characters,
       custom_data: &mut *self.custom_data,

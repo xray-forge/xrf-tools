@@ -1,10 +1,10 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_definition::{DefinitionChoice, DefinitionKind, DefinitionType, DefinitionWriter};
+use xrf_game_definition::{DefinitionChoice, DefinitionId, DefinitionKind, DefinitionType, DefinitionWriter};
 use xrf_game_relations::{
-  Attitude, FactionDefinition, FactionKind, RelationDefinitions, RelationScaleDefinition, SpeciesDefinition,
-  SpeciesKind,
+  Attitude, FactionDefinition, FactionKind, RelationDefinitions, RelationScaleDefinition, RelationTable,
+  SpeciesDefinition, SpeciesKind,
 };
-use xrf_ltx::read_engine_float;
+use xrf_ltx::{Section, read_engine_float};
 
 use crate::import::config_reader::ConfigReader;
 use crate::import::config_section::ConfigSection;
@@ -46,6 +46,15 @@ impl RelationImport {
 
   /// Numbers that X-Ray's code has a level for, from the worst enemy to the friend (`CEntityAlive::tfGetRelationType`).
   const SPECIES_NUMBERS: [i32; 4] = [-2, -1, 0, 1];
+
+  /// Index that an object without a community of its own has (`NO_COMMUNITY_INDEX`).
+  const NO_COMMUNITY: i32 = -1;
+
+  /// Community of monsters, by which the scripts compare a squad of them with people.
+  const MONSTER_COMMUNITY: &'static str = "monster";
+
+  /// Beginning of the other names by which squads say what monsters they are, as `monster_predatory_day`.
+  const MONSTER_PREFIX: &'static str = "monster_";
 
   /// Sections of relations that no definition has yet, with what each holds.
   const LEFT_OUT: [(&'static str, &'static str); 5] = [
@@ -116,6 +125,64 @@ impl RelationImport {
     }
   }
 
+  /// Returns the species that the `species` of a creature's `section` names, or `None` for a creature
+  /// without one and in a tree without species.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason to note for a species that is not imported.
+  pub(crate) fn read_species(&self, section: ConfigSection<'_>) -> Result<Option<&str>, String> {
+    let Some(name) = section.get("species").map(str::trim) else {
+      return Ok(None);
+    };
+
+    Self::require(&self.species, self.species.find(name), name)
+  }
+
+  /// Returns the faction that the `faction` of a squad's `section` names, as [`Self::read_species`] does.
+  ///
+  /// Squads name their behaviour there. Those of people are communities, and the scripts give all those of monsters
+  /// one community (`squadCommunityByBehaviour`).
+  pub(crate) fn read_squad_faction(&self, section: &Section) -> Result<Option<&str>, String> {
+    let Some(name) = section.get("faction").map(str::trim) else {
+      return Ok(None);
+    };
+    let found: Option<&str> = self.factions.find(name).or_else(|| {
+      name
+        .starts_with(Self::MONSTER_PREFIX)
+        .then(|| self.factions.find(Self::MONSTER_COMMUNITY))
+        .flatten()
+    });
+
+    Self::require(&self.factions, found, name)
+  }
+
+  /// Returns the faction at the community `index` of a spawned object, as [`Self::read_species`] does.
+  pub(crate) fn read_spawned_faction(&self, index: u32) -> Result<Option<&str>, String> {
+    let index: i32 = index.cast_signed();
+
+    if index == Self::NO_COMMUNITY {
+      return Ok(None);
+    }
+
+    Self::require(
+      &self.factions,
+      usize::try_from(index)
+        .ok()
+        .and_then(|place| self.factions.find_at(place)),
+      &format!("community {index}"),
+    )
+  }
+
+  /// Returns `found`, or the reason to note when `matrix` has names but not this one, `name`.
+  fn require<'m>(matrix: &RelationMatrix, found: Option<&'m str>, name: &str) -> Result<Option<&'m str>, String> {
+    if found.is_none() && !matrix.get_names().is_empty() {
+      return Err(format!("is left out: no definition is imported for '{name}'"));
+    }
+
+    Ok(found)
+  }
+
   /// Writes the factions and the species, each after the scale of their kind.
   pub(crate) fn write(&self) -> [DefinitionText; 2] {
     [
@@ -147,16 +214,27 @@ impl RelationImport {
   ///
   /// Returns an error at the first number that they do not give.
   pub(crate) fn check(&self, relations: &RelationDefinitions) -> XrfResult {
-    for (kind, matrix, table) in [
-      (FactionKind::NAME, &self.factions, &relations.factions),
-      (SpeciesKind::NAME, &self.species, &relations.species),
-    ] {
-      for (holder, target, number) in matrix.iter_cells() {
-        if table.find(holder, target).map(|relation| relation.value) != Some(number as f32) {
-          return Err(XrfError::invalid(format!(
-            "the written definitions do not give that the {kind} '{holder}' regards '{target}' at {number}"
-          )));
-        }
+    Self::check_table(FactionKind::NAME, &self.factions, &relations.factions)?;
+    Self::check_table(SpeciesKind::NAME, &self.species, &relations.species)
+  }
+
+  /// Checks that `table`, of the definitions of `kind`, gives every number of `matrix`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error at the first number that it does not give.
+  fn check_table<I: DefinitionId>(kind: &str, matrix: &RelationMatrix, table: &RelationTable<I>) -> XrfResult {
+    for (holder, target, number) in matrix.iter_cells() {
+      let value: Option<f32> = table
+        .find(holder)
+        .zip(table.find(target))
+        .and_then(|(holder, target)| table.get(holder, target))
+        .map(|relation| relation.value);
+
+      if value != Some(number as f32) {
+        return Err(XrfError::invalid(format!(
+          "the written definitions do not give that the {kind} '{holder}' regards '{target}' at {number}"
+        )));
       }
     }
 

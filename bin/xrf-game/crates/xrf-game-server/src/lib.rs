@@ -120,6 +120,8 @@ pub use crate::read::paths::game_creature_path::GameCreaturePath;
 pub use crate::read::paths::game_creature_path_state::GameCreaturePathState;
 pub use crate::read::paths::game_creature_paths_read::GameCreaturePathsRead;
 pub use crate::read::paths::game_creature_paths_report::GameCreaturePathsReport;
+pub use crate::read::relations::game_object_relation_read::GameObjectRelationRead;
+pub use crate::read::relations::game_object_relation_report::GameObjectRelationReport;
 pub use crate::read::rules::game_difficulty_report::GameDifficultyReport;
 pub use crate::read::weapon::game_weapon_report::GameWeaponReport;
 pub use crate::save::file::game_save_context::GameSaveContext;

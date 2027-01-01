@@ -30,7 +30,10 @@ use xrf_game_server::fixtures::fixture_effect_history::effect_history;
 use xrf_game_server::{GameAlifeRead, GameEventHistories, GameMovementReading, GameObjectReference, GameServerLine};
 use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::fixtures::combat_fixtures::armed_state;
-use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, latest_frame, record, start_loop, state};
+use xrf_game_state::fixtures::definition_fixtures::read_definitions;
+use xrf_game_state::fixtures::fixture_states::{
+  CommandCount, LEVEL, latest_frame, record, start_loop, state, static_data_mut,
+};
 use xrf_game_state::{GamePauseReason, GameState};
 use xrf_math::glam::Vec3;
 use xrf_process::ProcessMemory;
@@ -503,6 +506,7 @@ fn assembles_the_status_reads_presentation_for_a_status_read_alone() {
     ("events", json!({})),
     ("find", json!({ "text": "stalker" })),
     ("object", json!({ "object": "1" })),
+    ("relation", json!({ "object": "1" })),
     ("paths", json!({})),
     ("falls", json!({})),
     ("effects", json!({})),
@@ -990,6 +994,61 @@ fn answers_an_alife_read_with_as_many_rows_as_asked() {
 }
 
 #[test]
+fn reads_how_two_objects_regard_each_other_with_what_decides_it() {
+  let mut state: GameState = state();
+
+  static_data_mut(&mut state).relations = read_definitions(
+    "[relation_scale.faction]\nlevels.enemy.attitude = hostile\nlevels.friend = { from = 1, attitude = friendly }\n\
+     [faction.dolg]\nregards.loner = 5\n[faction.loner]\n",
+  )
+  .relations;
+
+  for (index, name) in [(1, "dolg"), (2, "loner")] {
+    let faction = state.static_data.relations.factions.find(name).expect("a faction");
+
+    state
+      .world
+      .stores
+      .factions
+      .insert(ObjectId::of_index(index), faction, 0);
+  }
+
+  let game: GameLoop<GameState> = start_loop(state, LoopSession::default());
+  let lending: Lending = Lending::new();
+  let mut read: ReadsFixture = ReadsFixture::default();
+  let mut relation = |values: Value| answer(read.read("relation", values, &lending.lend(Some(&game)), never_shown));
+
+  assert_eq!(
+    relation(json!({ "object": "1", "other": "2" })),
+    Ok(json!({
+      "object": { "id": 1, "name": "stalker_1", "faction": "dolg", "species": null },
+      "other": { "id": 2, "name": "stalker_2", "faction": "loner", "species": null },
+      "toOther": {
+        "kind": "faction",
+        "value": 5.0,
+        "level": "friend",
+        "attitude": "friendly",
+        "isDefault": false,
+        "source": "[faction.dolg] regards.loner"
+      },
+      "fromOther": {
+        "kind": "faction",
+        "value": 0.0,
+        "level": "enemy",
+        "attitude": "hostile",
+        "isDefault": true,
+        "source": null
+      }
+    }))
+  );
+
+  let to_player: Value = relation(json!({ "object": "1" })).expect("the player without another");
+
+  assert_eq!(to_player["toOther"], Value::Null, "the player has no faction");
+  assert!(relation(json!({ "object": "9999" })).is_err());
+}
+
+#[test]
 fn answers_an_object_read_with_why_there_is_none() {
   let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let lending: Lending = Lending::new();
@@ -1071,6 +1130,7 @@ fn fails_a_read_of_what_no_running_game_holds() {
     ("state_machines", json!({}), GameReadLine::NO_LOOP),
     ("state_machine", json!({ "name": "jup.door" }), GameReadLine::NO_LOOP),
     ("object", json!({ "object": "1" }), GameReadLine::NO_LOOP),
+    ("relation", json!({ "object": "1" }), GameReadLine::NO_LOOP),
     ("find", json!({ "text": "stalker" }), GameReadLine::NO_LOOP),
     ("weather", json!({}), GameServerLine::NO_GAME),
     ("sound", json!({}), GameServerLine::NO_GAME),

@@ -230,6 +230,9 @@ The server owns the save file around the body, its origin and the digest check.
 - An object without a story id of its own takes the one its entity gives: in `[story_object]` of the entity's custom
   data file, else its `story_id`. A new game's objects are named at its start, and those created in play by the end of
   their step. Of two objects with one story id the first keeps it, and the other is logged.
+- `FactionAssignment` (`spawn/`) gives each new person and squad its faction: the one of its placement, else of its
+  character, else of its entity. A character's faction that nothing declares is logged, and gives none. The player has
+  the faction of the actor that the new game chooses, not of the one placed.
 - `GameStart::read` builds the start from it, a `ConfigSource`, pre-read characters (`GameStartCharacters`), the engine
   and the seed (`GameStartParts`).
 - `GameState::of_start` builds the state from the start and `GameStateParts`: the player's movement mode, the

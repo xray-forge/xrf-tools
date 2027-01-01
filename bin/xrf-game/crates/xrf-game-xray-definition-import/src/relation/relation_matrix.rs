@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use xrf_definition::DefinitionKey;
 use xrf_game_config::SectionNames;
 
@@ -10,6 +12,8 @@ use crate::import::definition_import_note::DefinitionImportNote;
 pub(crate) struct RelationMatrix {
   /// Names of the definitions, in the order of the config.
   names: Vec<String>,
+  /// Name at each place of the config's list, those left out too, as a spawn names one by its place.
+  places: Vec<String>,
   /// A row for each name that regards, with a number for each name regarded.
   rows: Vec<Vec<i32>>,
 }
@@ -35,10 +39,13 @@ impl RelationMatrix {
     let listed: Vec<&str> = Self::split_items(listed).into_iter().step_by(2).collect();
     let section: Option<ConfigSection<'_>> = reader.find(table);
     let mut names: Vec<String> = Vec::new();
+    let mut places: Vec<String> = Vec::new();
     let mut columns: Vec<usize> = Vec::new();
 
     for (column, key) in listed.iter().enumerate() {
       let name: String = SectionNames::get_name(key).into_owned();
+
+      places.push(name.clone());
 
       if let Err(problem) = DefinitionKey::check_name(&name) {
         notes.push(DefinitionImportNote::of_key(
@@ -79,7 +86,7 @@ impl RelationMatrix {
       })
       .collect();
 
-    Self { names, rows }
+    Self { names, places, rows }
   }
 
   /// Returns the numbers of the row `key` of `section`, and notes a row that is missing or has not `count` of them.
@@ -130,6 +137,18 @@ impl RelationMatrix {
 
   pub(crate) fn get_names(&self) -> &[String] {
     &self.names
+  }
+
+  /// Finds the definition of the config's `name`, or `None` for one that is not listed or is left out.
+  pub(crate) fn find(&self, name: &str) -> Option<&str> {
+    let name: Cow<'_, str> = SectionNames::get_name(name);
+
+    self.names.iter().find(|it| **it == name).map(String::as_str)
+  }
+
+  /// Finds the definition at `place` of the config's list, as [`Self::find`] does by name.
+  pub(crate) fn find_at(&self, place: usize) -> Option<&str> {
+    self.find(self.places.get(place)?)
   }
 
   /// Returns the numbers at which the name at `holder` regards each name.

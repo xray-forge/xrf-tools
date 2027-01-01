@@ -166,9 +166,16 @@ impl GameDefinitions {
     let loot_counts: LootCountsDefinitions = LootCountsDefinitions::read(loader, items.get_types());
     let difficulties: DifficultyDefinitions = DifficultyDefinitions::read(loader);
     let effects: EffectDefinitions = EffectDefinitions::read(loader, &attributes);
-    let creatures: GameCreatures =
-      GameCreatures::read(loader, &entities, items.get_types(), &visuals, &armors, &body_zones);
     let relations: RelationDefinitions = RelationDefinitions::read(loader);
+    let creatures: GameCreatures = GameCreatures::read(
+      loader,
+      &entities,
+      items.get_types(),
+      &visuals,
+      &armors,
+      &body_zones,
+      &relations,
+    );
     // Read after those, as a fact may name a definition of any of them.
     let facts: FactDefinitions = FactDefinitions::read(loader);
     let events: EventDefinitions = EventDefinitions::read(loader, &facts);

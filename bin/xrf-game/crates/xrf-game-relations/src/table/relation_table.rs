@@ -1,21 +1,38 @@
 use serde::Serialize;
-use xrf_collections::BTreeMap;
-use xrf_game_definition::{DefinitionLoader, DefinitionType};
-use xrf_text::EditDistance;
+use xrf_game_definition::{DefinitionId, DefinitionLoader, DefinitionTable, DefinitionType};
+use xrf_game_serialization::StateKeySpace;
 
 use crate::scale::relation_scale::RelationScale;
 use crate::table::relation::Relation;
 use crate::table::relation_rules::RelationRules;
 use crate::table::relation_source::RelationSource;
 
-/// Relations between every two definitions of one kind.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
-pub struct RelationTable {
-  rules: BTreeMap<String, RelationRules>,
+/// Relations between every two definitions of one kind, by their ids.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(bound = "I: DefinitionId")]
+pub struct RelationTable<I> {
+  /// Rules of each definition, in name order.
+  rules: DefinitionTable<I, RelationRules>,
   scale: RelationScale,
+  /// Number at which each holder regards each target, a row for each holder, worked out from `rules` once.
+  #[serde(skip)]
+  values: Vec<f32>,
 }
 
-impl RelationTable {
+impl<I> Default for RelationTable<I>
+where
+  DefinitionTable<I, RelationRules>: Default,
+{
+  fn default() -> Self {
+    Self {
+      rules: DefinitionTable::default(),
+      scale: RelationScale::default(),
+      values: Vec::new(),
+    }
+  }
+}
+
+impl<I: DefinitionId> RelationTable<I> {
   /// Reads every definition of `D`, whose relations `scale` cuts into levels.
   ///
   /// It is a failure to derive from one that derives from another.
@@ -23,15 +40,15 @@ impl RelationTable {
     loader: &mut DefinitionLoader,
     scale: RelationScale,
   ) -> Self {
-    let rules: BTreeMap<String, RelationRules> = loader
+    let rules: DefinitionTable<I, RelationRules> = loader
       .read::<D>()
       .into_iter()
       .map(|(name, definition)| (name, definition.into()))
       .collect();
 
-    for (name, derived) in &rules {
+    for (name, (_, derived)) in rules.iter_names().zip(rules.iter()) {
       if let Some(base) = &derived.derives_from
-        && rules.get(base).is_some_and(|base| base.derives_from.is_some())
+        && Self::find_rules(&rules, base).is_some_and(|base| base.derives_from.is_some())
       {
         loader.push_failure::<D>(
           name,
@@ -41,77 +58,113 @@ impl RelationTable {
       }
     }
 
-    Self { rules, scale }
+    let values: Vec<f32> = rules
+      .iter()
+      .flat_map(|(holder, _)| rules.iter().map(move |(target, _)| (holder, target)))
+      .map(|(holder, target)| Self::decide(&rules, holder, target).map_or(0.0, |(value, _)| value))
+      .collect();
+
+    Self { rules, scale, values }
   }
 
-  /// Returns how `holder` regards `target`, or `None` for a name that nothing declares and in a table without
-  /// levels, which a load refuses.
+  /// Returns how `holder` regards `target`, or `None` for ids of other definitions and in a table without levels,
+  /// which a load refuses.
+  pub fn get(&self, holder: I, target: I) -> Option<Relation<'_>> {
+    let [holder, target] = [holder, target].map(|id| id.get_key().get_index() as usize);
+    let count: usize = self.rules.len();
+
+    if target >= count {
+      return None;
+    }
+
+    let value: f32 = *self.values.get(holder * count + target)?;
+
+    Some(Relation {
+      value,
+      level: self.scale.get_level(value)?,
+    })
+  }
+
+  /// Returns the field that decides how `holder` regards `target`, or `None` for ids of other definitions.
+  pub fn get_source(&self, holder: I, target: I) -> Option<RelationSource<'_>> {
+    Self::decide(&self.rules, holder, target).map(|(_, source)| source)
+  }
+
+  /// Returns the id of the definition `name`, or `None` for a name that nothing declares.
+  pub fn find(&self, name: &str) -> Option<I> {
+    self.rules.find(name)
+  }
+
+  /// Returns the name of the definition `id`, or `None` for an id of other definitions.
+  pub fn get_name(&self, id: I) -> Option<&str> {
+    self.rules.get_name(id)
+  }
+
+  /// Returns the name of every definition, in order.
+  pub fn iter_names(&self) -> impl Iterator<Item = &str> {
+    self.rules.iter_names()
+  }
+
+  /// Returns the declared name closest to the misspelt `name`, if any is close.
+  pub fn find_closest(&self, name: &str) -> Option<&str> {
+    self.rules.find_closest(name)
+  }
+
+  /// Returns the key space by which a save names the definitions.
+  pub fn get_key_space(&self) -> &dyn StateKeySpace {
+    &self.rules
+  }
+
+  pub fn is_empty(&self) -> bool {
+    self.rules.is_empty()
+  }
+
+  /// Returns the number at which `holder` regards `target` by `rules`, with the field that decides it.
   ///
   /// The holder's own rules come before those of its base, and both before what the target says of others' regard.
-  pub fn find(&self, holder: &str, target: &str) -> Option<Relation<'_>> {
-    let holders: Vec<&str> = self.list_with_base(holder)?;
-    let targets: Vec<&str> = self.list_with_base(target)?;
+  fn decide(rules: &DefinitionTable<I, RelationRules>, holder: I, target: I) -> Option<(f32, RelationSource<'_>)> {
+    let holders: Vec<&str> = Self::list_with_base(rules, holder)?;
+    let targets: Vec<&str> = Self::list_with_base(rules, target)?;
     // The last of each is the base, or the definition itself without one. No default applies between kin.
     let is_kin: bool = holders.last() == targets.last();
 
     for name in holders {
-      let rules: &RelationRules = self.rules.get(name)?;
+      let rules: &RelationRules = Self::find_rules(rules, name)?;
 
       for target in &targets {
         if let Some(value) = rules.regards.get(*target) {
-          return self.create_relation(*value, RelationSource::Regards { name, target });
+          return Some((*value, RelationSource::Regards { name, target }));
         }
       }
 
       if let Some(value) = rules.others
         && !is_kin
       {
-        return self.create_relation(value, RelationSource::Others { name });
+        return Some((value, RelationSource::Others { name }));
       }
     }
 
     for name in targets {
-      if let Some(value) = self.rules.get(name)?.from_others
+      if let Some(value) = Self::find_rules(rules, name)?.from_others
         && !is_kin
       {
-        return self.create_relation(value, RelationSource::FromOthers { name });
+        return Some((value, RelationSource::FromOthers { name }));
       }
     }
 
-    self.create_relation(0.0, RelationSource::Undeclared)
+    Some((0.0, RelationSource::Undeclared))
   }
 
-  /// Returns the name of every definition, in order.
-  pub fn iter_names(&self) -> impl Iterator<Item = &str> {
-    self.rules.keys().map(String::as_str)
-  }
-
-  pub fn contains(&self, name: &str) -> bool {
-    self.rules.contains_key(name)
-  }
-
-  /// Returns the declared name closest to the misspelt `name`, if any is close.
-  pub fn find_closest(&self, name: &str) -> Option<&str> {
-    EditDistance::find_closest(name, self.iter_names())
-  }
-
-  /// Creates the relation of `value`, which `source` decided, or `None` without a scale.
-  fn create_relation<'a>(&'a self, value: f32, source: RelationSource<'a>) -> Option<Relation<'a>> {
-    Some(Relation {
-      value,
-      level: self.scale.get_level(value)?,
-      source,
-    })
-  }
-
-  /// Returns the name of the definition `name`, then that of its base, or `None` when nothing declares it.
-  fn list_with_base(&self, name: &str) -> Option<Vec<&str>> {
-    let (name, rules) = self.rules.get_key_value(name)?;
-
+  /// Returns the name of the definition `id`, then that of its base, or `None` for an id of other definitions.
+  fn list_with_base(rules: &DefinitionTable<I, RelationRules>, id: I) -> Option<Vec<&str>> {
     Some(
-      std::iter::once(name.as_str())
-        .chain(rules.derives_from.as_deref())
+      std::iter::once(rules.get_name(id)?)
+        .chain(rules.get(id)?.derives_from.as_deref())
         .collect(),
     )
+  }
+
+  fn find_rules<'a>(rules: &'a DefinitionTable<I, RelationRules>, name: &str) -> Option<&'a RelationRules> {
+    rules.get(rules.find(name)?)
   }
 }

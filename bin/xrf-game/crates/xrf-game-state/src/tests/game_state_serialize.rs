@@ -74,6 +74,7 @@ fn names_every_part_of_the_state_a_save_keeps() {
       "world.stores.bodies",
       "world.stores.volumes",
       "world.stores.corpses",
+      "world.stores.factions",
       "progress",
       "rules",
       "level.graph_level",

@@ -3403,6 +3403,35 @@
         "answer": null
       },
       {
+        "name": "relations object",
+        "about": "shows the faction and species of a creature or squad and how it and the player, or another one, regard each other, with the line that decides each way",
+        "availability": "development",
+        "usage": "<object> [other]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "object": {
+              "description": "Id of the creature or squad, as `find` shows it, its placement key or its story id",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "other": {
+              "description": "The other one, named the same way; the player by default",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "object"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "relations species",
         "about": "shows how a species regards every other and each regards it, by the definitions, or, with another species, those two alone with the line that decides each way",
         "availability": "development",
@@ -8523,6 +8552,31 @@
       }
     },
     {
+      "name": "relation",
+      "about": "how a creature or squad and the player, or another one, regard each other: `toOther` and `fromOther`, each with its `value`, `level`, `attitude` and the `source` that decides it. Two with a `faction` are judged by it, and others by `species`; null where nothing tells",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "object": {
+            "description": "Id of the creature or squad, as `find` and `alife` list it, its placement key or its story id",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "other": {
+            "description": "The other one, named the same way; the player by default",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "object"
+        ],
+        "type": "object"
+      }
+    },
+    {
       "name": "paths",
       "about": "creatures on their way somewhere, and those nearest the player: who moves each, its goal, its progress and who is in its way",
       "input": {
@@ -10826,6 +10880,21 @@
               },
               "default": null,
               "required": true
+            },
+            {
+              "name": "species",
+              "about": "Species, by which it and others regard each other unless both have a faction; without it, neither side takes the other for friend or foe.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "species",
+                "words": []
+              },
+              "default": null,
+              "required": false
             },
             {
               "name": "health",
@@ -13590,6 +13659,21 @@
                 },
                 "unit": null,
                 "reference": "creature",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "faction",
+              "about": "Faction of the squad or the creature it is, unless its placement or its character gives another. A creature with a faction is a person, whom others with one regard by it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "faction",
                 "words": []
               },
               "default": null,
@@ -16550,6 +16634,21 @@
                 },
                 "unit": null,
                 "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "faction",
+              "about": "Faction it belongs to, in place of its character's.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "faction",
                 "words": []
               },
               "default": null,

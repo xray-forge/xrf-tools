@@ -5,6 +5,7 @@ use xrf_game_contract::{EntityKind, ItemKind};
 use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_health::ArmorKind;
 use xrf_game_inventory::{CreatureInventoryKind, LoadoutKind};
+use xrf_game_relations::FactionKind;
 use xrf_game_weapons::{AmmoKind, WeaponAttachmentKind, WeaponDefinitionKind};
 
 use crate::spawn::creature_kind::CreatureKind;
@@ -30,6 +31,9 @@ pub struct EntityDefinition {
   pub armor: Option<DefinitionReference<ArmorKind>>,
   /// Creature it is; without it, the object neither lives nor moves.
   pub creature: Option<DefinitionReference<CreatureKind>>,
+  /// Faction of the squad or the creature it is, unless its placement or its character gives another. A creature with a
+  /// faction is a person, whom others with one regard by it.
+  pub faction: Option<DefinitionReference<FactionKind>>,
   /// Inventory it carries items in; without it, the object holds none and nobody searches its body.
   pub inventory: Option<DefinitionReference<CreatureInventoryKind>>,
   /// Items it starts with, beside those of its character and of its place in the world. A new game may choose other

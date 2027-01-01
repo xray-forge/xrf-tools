@@ -10866,8 +10866,11 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-definition",
+ "xrf-error",
  "xrf-game-definition",
- "xrf-text",
+ "xrf-game-objects",
+ "xrf-game-serialization",
+ "xrf-game-world",
 ]
 
 [[package]]
@@ -11052,6 +11055,7 @@ dependencies = [
  "xrf-game-graph",
  "xrf-game-hooks",
  "xrf-game-objects",
+ "xrf-game-relations",
  "xrf-math",
  "xrf-random",
 ]

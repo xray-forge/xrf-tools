@@ -73,6 +73,7 @@ fn complete(game: &mut GameState, id: ObjectId, creature: &SimulationCreature) -
     static_data,
     character_hooks: &hooks.characters,
     custom_data: caches.custom_data_mut(),
+    factions: &mut world.stores.factions,
     seed: world.random.get_seed(),
     tick: 0,
   };
@@ -301,4 +302,41 @@ fn makes_a_stalker_whose_profile_no_list_declares_with_its_supplies_and_an_issue
   assert_eq!(issues.len(), 1, "{issues:?}");
   assert!(issues[0].contains("stalker_lost"), "{issues:?}");
   assert_eq!(held(&game.world.objects, stalker), ["device_pda"]);
+}
+
+#[test]
+fn makes_a_stalker_of_its_characters_faction_or_tells_why_not() {
+  let make = |factions: &str| -> (Option<String>, Vec<String>) {
+    let mut game: GameState = game();
+    let stalker: ObjectId = create(&mut game.world.objects, "stalker");
+    let configs: &mut GameStaticData = static_data_mut(&mut game);
+
+    configs.characters = fixture_states::characters(
+      &CHARACTERS.replace("<class>", "<community>dolg</community><class>"),
+      PROFILES,
+    );
+    configs.relations = read_definitions(&format!(
+      "[relation_scale.faction]\nlevels.neutral.attitude = neutral\n{factions}"
+    ))
+    .relations;
+
+    let creature: SimulationCreature = SimulationCreature {
+      visual: None,
+      profile: String::from("stalker_novice"),
+    };
+    let issues: Vec<String> = complete(&mut game, stalker, &creature);
+
+    (game.get_relations().get_faction_name(stalker).map(String::from), issues)
+  };
+
+  assert_eq!(make("[faction.dolg]\n"), (Some(String::from("dolg")), Vec::new()));
+  assert_eq!(
+    make("[faction.army]\n"),
+    (
+      None,
+      vec![String::from(
+        "its character is of 'dolg' and it gets no faction: nothing declares [faction.dolg]"
+      )]
+    )
+  );
 }

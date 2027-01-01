@@ -22,7 +22,7 @@ use xrf_game_inventory::{Inventory, InventoryConfig, InventoryMut, InventoryStor
 use xrf_game_movement::{BodyBuild, MovementConfig};
 use xrf_game_navigation::NavigationConfig;
 use xrf_game_objects::EntityName;
-use xrf_game_relations::RelationDefinitions;
+use xrf_game_relations::{CreatureSpecies, RelationDefinitions};
 use xrf_game_script::{EventDefinitions, LogicDefinitions, RuleDefinitions, StateMachineDefinitions};
 use xrf_game_serialization::StateKeys;
 use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
@@ -123,6 +123,8 @@ pub struct GameStaticData {
   pub damage_types: Arc<DamageTypeDefinitions>,
   /// Regard of factions and species for each other.
   pub relations: Arc<RelationDefinitions>,
+  /// Species of each creature, by entity.
+  pub creature_species: Arc<CreatureSpecies>,
   /// Difficulties known to the game; its rules keep what is chosen of each.
   pub difficulties: Arc<DifficultyDefinitions>,
   /// Cap on corpses, and how long and how near the player they stay.
@@ -135,7 +137,7 @@ pub struct GameStaticData {
 }
 
 impl GameStaticData {
-  /// Returns the key spaces a save names game data by: slots, effects, attributes, damage types, facts,
+  /// Returns the key spaces a save names game data by: slots, effects, attributes, damage types, factions, facts,
   /// events, rules, state machines and levels, whose indexes are valid only within one game.
   pub fn get_state_keys(&self) -> StateKeys<'_> {
     StateKeys::default()
@@ -143,6 +145,7 @@ impl GameStaticData {
       .with(self.effects.get_key_space())
       .with(&self.attributes)
       .with(self.damage_types.get_key_space())
+      .with(self.relations.factions.get_key_space())
       .with(self.facts.get_key_space())
       .with(self.events.get_key_space())
       .with(self.world_rules.get_key_space())

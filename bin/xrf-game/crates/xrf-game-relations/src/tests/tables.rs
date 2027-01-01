@@ -1,7 +1,8 @@
+use crate::faction::faction_id::FactionId;
 use crate::table::relation_definitions::RelationDefinitions;
 use crate::table::relation_source::RelationSource;
 use crate::table::relation_table::RelationTable;
-use crate::tests::fixtures::{SCALES, declare, load};
+use crate::tests::fixtures::{SCALES, declare, find, load};
 
 /// Two bases, those derived from them, and two that say little.
 const FACTIONS: &str = "\
@@ -32,19 +33,16 @@ from_others = 20
 ";
 
 /// Returns how each of `pairs` regards the other, with the field that decides.
-fn describe(table: &RelationTable, pairs: &[(&str, &str)]) -> Vec<String> {
+fn describe(table: &RelationTable<FactionId>, pairs: &[(&str, &str)]) -> Vec<String> {
   pairs
     .iter()
     .map(|(holder, target)| {
-      let relation = table.find(holder, target).expect("a relation");
+      let (relation, source) = find(table, holder, target);
 
       format!(
         "{holder} {target} {} {}",
         relation.value,
-        relation
-          .source
-          .describe("faction")
-          .unwrap_or_else(|| String::from("none"))
+        source.describe("faction").unwrap_or_else(|| String::from("none"))
       )
     })
     .collect()
@@ -132,14 +130,7 @@ fn keeps_defaults_from_a_faction_and_those_it_shares_a_base_with() {
 #[test]
 fn tells_a_default_from_a_line_for_the_pair() {
   let definitions: RelationDefinitions = declare(&[FACTIONS]);
-  let is_default = |holder, target| {
-    definitions
-      .factions
-      .find(holder, target)
-      .expect("a relation")
-      .source
-      .is_default()
-  };
+  let is_default = |holder, target| find(&definitions.factions, holder, target).1.is_default();
 
   assert!(!is_default("army", "scholar"));
   assert!(is_default("army", "rebel"));
@@ -184,18 +175,15 @@ fn keeps_factions_and_species_of_one_name_apart() {
     "[faction.zombie]\nregards.zombie = 5000\n[species.zombie]\nregards.dog = -1\n[species.dog]\nfrom_others = -2\n",
   ]);
 
-  assert_eq!(definitions.factions.find("zombie", "dog"), None);
+  assert_eq!(definitions.factions.find("dog"), None);
   assert_eq!(
-    definitions.species.find("zombie", "dog").expect("a relation").source,
+    find(&definitions.species, "zombie", "dog").1,
     RelationSource::Regards {
       name: "zombie",
       target: "dog",
     }
   );
-  assert_eq!(
-    definitions.species.find("zombie", "zombie").expect("a relation").value,
-    0.0
-  );
+  assert_eq!(find(&definitions.species, "zombie", "zombie").0.value, 0.0);
   assert_eq!(definitions.species.find_closest("zombi"), Some("zombie"));
 }
 

@@ -381,7 +381,7 @@ fn says_why_a_game_that_cannot_describe_itself_leaves_the_bridges_own_tools_alon
 #[test]
 fn refuses_an_argument_the_read_named_does_not_take_and_no_read_at_all_before_a_game_is_asked() {
   let mut server: McpServer = server();
-  let unnamed: &str = "'what' names the read, one of status, alife, events, find, object, paths, falls, effects, effect_events, damage_events, damage_table, navigation, state_machines, state_machine, frame, weather, sound";
+  let unnamed: &str = "'what' names the read, one of status, alife, events, find, object, relation, paths, falls, effects, effect_events, damage_events, damage_table, navigation, state_machines, state_machine, frame, weather, sound";
 
   for (arguments, refusal) in [
     (

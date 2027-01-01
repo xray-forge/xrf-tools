@@ -1,6 +1,6 @@
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
-use xrf_game_relations::RelationTable;
+use xrf_game_relations::RelationDefinitions;
 use xrf_game_state::GameState;
 
 use crate::read::game_read::GameRead;
@@ -24,21 +24,10 @@ impl GameRelationRead {
   /// # Errors
   ///
   /// Returns the reason for a name that nothing declares.
-  fn read_pair(&self, table: &RelationTable, other: &str) -> Result<GameRelationPair, String> {
-    let kind: &str = self.table.get_kind();
+  fn read_pair(&self, definitions: &RelationDefinitions, other: &str) -> Result<GameRelationPair, String> {
     let read = |holder: &str, target: &str| -> Result<GameRelationReading, String> {
-      table
-        .find(holder, target)
-        .map(|relation| GameRelationReading::new(&relation, kind))
-        .ok_or_else(|| {
-          let unknown: &str = if table.contains(holder) { target } else { holder };
-          let advice: String = table
-            .find_closest(unknown)
-            .map(|closest| format!("; did you mean '{closest}'?"))
-            .unwrap_or_default();
-
-          format!("Nothing declares [{kind}.{unknown}]{advice}")
-        })
+      GameRelationReading::of(definitions, self.table.find_pair(definitions, holder, target)?)
+        .ok_or_else(|| String::from("The game has no levels to tell a relation by"))
     };
 
     Ok(GameRelationPair {
@@ -53,21 +42,23 @@ impl GameRead for GameRelationRead {
   type Report = Result<GameRelationReport, String>;
 
   fn read(self, stepper: &LoopStepper<GameState>) -> Self::Report {
-    let table: &RelationTable = self.table.get(&stepper.get_state().static_data.relations);
+    let definitions: &RelationDefinitions = &stepper.get_state().static_data.relations;
 
     if let Some(other) = &self.other {
       return Ok(GameRelationReport::One {
-        pair: self.read_pair(table, other)?,
+        pair: self.read_pair(definitions, other)?,
         name: self.name,
       });
     }
 
     // Read first, so that an undeclared name is refused even where nothing is declared.
-    let own: GameRelationPair = self.read_pair(table, &self.name)?;
+    let own: GameRelationPair = self.read_pair(definitions, &self.name)?;
     let mut pairs: Vec<GameRelationPair> = vec![own];
 
-    for other in table.iter_names().filter(|other| *other != self.name) {
-      pairs.push(self.read_pair(table, other)?);
+    for other in self.table.list_names(definitions) {
+      if other != self.name {
+        pairs.push(self.read_pair(definitions, other)?);
+      }
     }
 
     Ok(GameRelationReport::Every { name: self.name, pairs })

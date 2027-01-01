@@ -12,10 +12,14 @@ use xrf_game_attributes::AttributeRegistry;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::fixtures::sound_fixtures::sound;
 use xrf_game_contract::{ItemType, SoundReference};
+use xrf_game_definition::{DefinitionReference, DefinitionValue};
 use xrf_game_graph::GraphLevel;
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemUsage, ItemUses, LoadoutChoice, LoadoutItem};
 use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
-use xrf_game_objects::{EntityName, ObjectId, ObjectPlace, PlacementKey, TeleportCause};
+use xrf_game_objects::{
+  EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, PlacementKey, TeleportCause,
+};
+use xrf_game_simulation::CharacterPart;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
@@ -292,4 +296,80 @@ max_weight = 100
 
   assert_eq!(start.objects.get_children(filled).len(), 3);
   assert!(start.objects.get_children(empty).is_empty());
+}
+
+#[test]
+fn gives_the_player_the_faction_of_its_placement_only_as_the_actor_placed() {
+  let definitions: GameDefinitions = read_definitions(&format!(
+    "{LOADOUTS}
+[entity.bandit]
+creature = actor
+inventory = actor
+faction = bandit
+
+[relation_scale.faction]
+levels.neutral.attitude = neutral
+
+[faction.bandit]
+
+[faction.loner]
+"
+  ));
+  let configs: TextConfigSource = TextConfigSource::new(&format!("{SYSTEM}\n[bandit]\n"), &[]);
+
+  for (actor, faction) in [("actor", "loner"), ("bandit", "bandit")] {
+    let mut world: GameWorldStart = world_start();
+    let key: PlacementKey = PlacementKey::new(Some("shore"), "actor").expect("a key");
+
+    world.objects = ObjectRegistry::default();
+    world.player = world
+      .objects
+      .create(
+        ObjectRecord {
+          placement: Some(key.clone()),
+          ..record(String::from("actor"), "actor", START)
+        },
+        Some(world.level.id),
+      )
+      .expect("the actor's record");
+    assert!(world.objects.set_creature(world.player, ObjectCreature { health: 1.0 }));
+    world.placed.parts.characters.insert(
+      key,
+      CharacterPart {
+        faction: Some(DefinitionReference::parse("loner").expect("a name")),
+        ..CharacterPart::default()
+      },
+    );
+    world
+      .set_actor(&EntityName::new(actor), &definitions, &configs)
+      .expect("the actor plays");
+
+    let start: GameStart = read_start(world, &configs, &definitions, None).expect("the start reads");
+
+    assert_eq!(
+      start.factions.get(start.player).copied(),
+      definitions.relations.factions.find(faction),
+      "{actor}"
+    );
+  }
+}
+
+#[test]
+fn starts_the_player_in_the_faction_of_its_entity() {
+  let definitions: GameDefinitions = read_definitions(&format!(
+    "{LOADOUTS}\n![entity.actor]\nfaction = loner\n\n[relation_scale.faction]\nlevels.neutral.attitude = neutral\n\n\
+     [faction.loner]\n"
+  ));
+  let mut world: GameWorldStart = world_start();
+
+  // A placed actor is a creature.
+  assert!(world.objects.set_creature(world.player, ObjectCreature { health: 1.0 }));
+
+  let start: GameStart =
+    read_start(world, &TextConfigSource::new(SYSTEM, &[]), &definitions, None).expect("the start reads");
+
+  assert_eq!(
+    start.factions.get(start.player).copied(),
+    definitions.relations.factions.find("loner")
+  );
 }

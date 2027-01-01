@@ -5,6 +5,8 @@ pub(crate) struct ImportedCreature<'a> {
   pub(crate) name: String,
   /// Text of its type.
   pub(crate) r#type: &'static str,
+  /// Name of its species; `None` when it has none that is imported.
+  pub(crate) species: Option<&'a str>,
   /// Creature's `immunities_sect`; `None` for a creature without health and for the player of a tree whose difficulties
   /// give them.
   pub(crate) immunities: Option<&'a str>,

@@ -24,6 +24,7 @@ use crate::placement::custom_data_import::CustomDataImport;
 use crate::placement::light_import::LightImport;
 use crate::placement::placed_item_import::PlacedItemImport;
 use crate::placement::volume_import::VolumeImport;
+use crate::relation::relation_import::RelationImport;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
 
 /// Import of the objects that a spawn places, each as what its entity does not say already.
@@ -52,6 +53,7 @@ impl PlacementImport {
     spawn: &XraySpawn,
     entities: &EntitySections<'_>,
     mounts: &WeaponMountImport,
+    relations: &RelationImport,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> Vec<DefinitionText> {
     let placed: &SpawnPlacedObjects = &spawn.objects;
@@ -70,7 +72,7 @@ impl PlacementImport {
       let name: &str = &object.header.name;
       let level: Option<&str> = level.and_then(|level| levels.get(&level)).map(String::as_str);
 
-      match Self::read(object, level, &spawn.released, entities, mounts, notes) {
+      match Self::read(object, level, &spawn.released, entities, mounts, relations, notes) {
         Ok((_, key, _, _)) if keys.contains(&key) => {
           notes.push(DefinitionImportNote::of_section(
             name,
@@ -117,6 +119,7 @@ impl PlacementImport {
     released: &HashMap<String, LevelSpawnRelease>,
     entities: &EntitySections<'_>,
     mounts: &WeaponMountImport,
+    relations: &RelationImport,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> Result<(&'l str, PlacementKey, WrittenDefinition, bool), String> {
     let level: &str = level.ok_or("it stands on no level")?;
@@ -157,7 +160,7 @@ impl PlacementImport {
       ));
     }
 
-    let placement: WrittenDefinition = Self::write(object, &header, entity, mounts, notes);
+    let placement: WrittenDefinition = Self::write(object, &header, entity, mounts, relations, notes);
 
     if !placement.get_issues().is_empty() {
       return Err(placement.get_issues().join("; "));
@@ -176,6 +179,7 @@ impl PlacementImport {
     header: &str,
     entity: &EntitySection<'_>,
     mounts: &WeaponMountImport,
+    relations: &RelationImport,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> WrittenDefinition {
     let inherited: &AlifeObjectInherited = &object.inherited;
@@ -209,7 +213,10 @@ impl PlacementImport {
     VolumeImport::write(&mut placement, header, inherited, notes);
 
     if let Some(trader) = inherited.get_trader() {
-      Self::write_character(&mut placement, trader, entity.section);
+      if let Err(reason) = Self::write_character(&mut placement, trader, entity.section, relations) {
+        notes.push(DefinitionImportNote::of_key(header, "character.faction", reason));
+      }
+
       Self::note_ammo(trader, header, inherited, notes);
     }
 
@@ -359,12 +366,17 @@ impl PlacementImport {
     }
   }
 
-  /// Writes who `trader` is where a new one of its `section` is not.
+  /// Writes who `trader` is where a new one of its `section` is not, and its faction of `relations`.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason to note for a faction that is not imported, after the rest is written.
   pub(crate) fn write_character(
     placement: &mut DefinitionWriter,
     trader: &AlifeObjectTraderAbstract,
     section: &Section,
-  ) {
+    relations: &RelationImport,
+  ) -> Result<(), String> {
     let profile: &str = section
       .get(SimulationCreature::PROFILE_KEY)
       .map_or(SimulationCreature::DEFAULT_PROFILE, str::trim);
@@ -387,5 +399,11 @@ impl PlacementImport {
         placement.write(field, value);
       }
     }
+
+    if let Some(faction) = relations.read_spawned_faction(trader.community_index)? {
+      placement.write("character.faction", faction);
+    }
+
+    Ok(())
   }
 }

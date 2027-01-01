@@ -15,6 +15,7 @@ use xrf_game_loop::LoopSystem;
 use xrf_game_movement::{CharacterBody, Knockdown, MovementCamera, MovementMode, Mover};
 use xrf_game_navigation::NavigationStores;
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry};
+use xrf_game_relations::FactionId;
 use xrf_game_script::ScriptStores;
 use xrf_game_serialization::StateSerialize;
 use xrf_game_sound::LastStepSound;
@@ -81,6 +82,8 @@ pub struct GameStores {
   pub volumes: VolumeOccupants,
   /// Dead stalkers' bodies waiting to be released, in the order they died.
   pub corpses: Corpses,
+  /// Faction of each person and squad. Those without a row have none.
+  pub factions: Store<FactionId, Persistent>,
 }
 
 impl GameStores {
@@ -222,6 +225,7 @@ impl GameStores {
       animation: _,
       scripts: _,
       last_steps: _,
+      factions: _,
       // The next step tells that they exited the old level's volumes.
       volumes: _,
     } = self;
@@ -269,6 +273,7 @@ impl GameStores {
       // The next step tells of their exit.
       volumes: _,
       corpses,
+      factions,
     } = self;
 
     inventory.forget(lifecycle);
@@ -292,5 +297,6 @@ impl GameStores {
     animation.forget(lifecycle, tick);
     bodies.apply_deferred(lifecycle);
     corpses.forget(lifecycle);
+    factions.forget(lifecycle);
   }
 }

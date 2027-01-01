@@ -28,12 +28,14 @@ use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
+use crate::relation::relation_import::RelationImport;
 use crate::slot::slot_import::SlotImport;
 use crate::visual::creature_visual_import::CreatureVisualImport;
 
 /// Import of every creature section, with the definitions creatures share.
 pub(crate) struct CreatureImport<'a> {
   creatures: Vec<ImportedCreature<'a>>,
+  relations: &'a RelationImport,
   /// Parts of creatures and of their entities, in the order they are written.
   parts: Vec<CreaturePart<'a>>,
 }
@@ -74,11 +76,12 @@ impl<'a> CreatureImport<'a> {
 
   /// Reads every section of `config` whose class makes a creature. Sections with an equal part share its definition.
   /// Each creature is added to `references`, with its inventory and loadout. The immunities that `visuals` name are
-  /// written with those of creatures.
+  /// written with those of creatures, and `relations` have their species.
   pub(crate) fn read_all(
     config: &'a ConfigReader<'a>,
     visuals: &CreatureVisualImport<'a>,
     slots: &'a SlotImport,
+    relations: &'a RelationImport,
     references: &mut ImportedReferences,
     notes: &'a mut Vec<DefinitionImportNote>,
   ) -> Vec<DefinitionText> {
@@ -89,6 +92,7 @@ impl<'a> CreatureImport<'a> {
     let mut sections: CreatureSections<'a> = CreatureSections::new(config, notes);
     let mut import: Self = Self {
       creatures: Vec::new(),
+      relations,
       parts: Self::list_parts(slots),
     };
 
@@ -187,9 +191,16 @@ impl<'a> CreatureImport<'a> {
     // Each difficulty gives the player its immunities, over those the actor names (`CActor::OnDifficultyChanged`).
     let is_immune_by_difficulty: bool = r#type == "actor" && DifficultyImport::has_immunities(sections);
 
+    let species: Option<&str> = self.relations.read_species(section).unwrap_or_else(|reason| {
+      sections.note(object.name, "species", &reason);
+
+      None
+    });
+
     self.creatures.push(ImportedCreature {
       name: object.definition_name.clone(),
       r#type,
+      species,
       immunities: section
         .get("immunities_sect")
         .filter(|_| has_health && !is_immune_by_difficulty)
@@ -223,6 +234,10 @@ impl<'a> CreatureImport<'a> {
 
       references.add(&creature.name, "creature", &creature.name);
       writer.write("type", creature.r#type);
+
+      if let Some(species) = creature.species {
+        writer.write("species", species);
+      }
 
       for ((part, names), index) in self.parts.iter().zip(&names).zip(&creature.parts) {
         match index {

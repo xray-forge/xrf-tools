@@ -1,5 +1,5 @@
 use crate::table::relation_definitions::RelationDefinitions;
-use crate::tests::fixtures::{SCALES, declare, load};
+use crate::tests::fixtures::{SCALES, declare, find, load};
 
 #[test]
 fn cuts_each_kind_by_its_own_levels_which_begin_at_their_number() {
@@ -8,24 +8,8 @@ fn cuts_each_kind_by_its_own_levels_which_begin_at_their_number() {
      [faction.c]\nregards = { a = 500, b = -1e9 }\n\
      [species.a]\nregards.a = -1.5\n\
      [species.b]\nregards = { a = -1, b = 500 }\n"]);
-  let factions = |holder, target| {
-    definitions
-      .factions
-      .find(holder, target)
-      .expect("a relation")
-      .level
-      .name
-      .as_str()
-  };
-  let species = |holder, target| {
-    definitions
-      .species
-      .find(holder, target)
-      .expect("a relation")
-      .level
-      .name
-      .as_str()
-  };
+  let factions = |holder, target| find(&definitions.factions, holder, target).0.level.name.as_str();
+  let species = |holder, target| find(&definitions.species, holder, target).0.level.name.as_str();
 
   assert_eq!(factions("a", "a"), "enemy");
   assert_eq!(factions("b", "a"), "neutral");

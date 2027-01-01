@@ -5,6 +5,7 @@ use xrf_game_health::Health;
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectGroup, ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_relations::Relations;
 use xrf_game_state::GameState;
 use xrf_game_volumes::VolumeOccupants;
 use xrf_game_world::{Online, Store};
@@ -23,6 +24,7 @@ use crate::read::inspect::game_inspect_report::GameInspectReport;
 use crate::read::inspect::game_inspect_rigid_body::GameInspectRigidBody;
 use crate::read::inspect::game_inspect_stimulus::GameInspectStimulus;
 use crate::read::inspect::game_inspect_worn_item::GameInspectWornItem;
+use crate::read::relations::game_relation_reading::GameRelationReading;
 use crate::read::weapon::game_attack_reading::GameAttackReading;
 
 /// Read of one object, for the inspector and the console's `inspect`.
@@ -54,6 +56,14 @@ impl GameInspectRead {
     let is_affected: bool = is_creature && objects.is_online(id);
     let now: EffectTime = state.progress.time.get_effect_time(stepper.get_time());
 
+    let relations: Relations<'_> = state.get_relations();
+    let player: ObjectId = state.world.player;
+    let read_relation = |holder: ObjectId, target: ObjectId| {
+      (id != player)
+        .then(|| GameRelationReading::of_objects(&relations, holder, target))
+        .flatten()
+    };
+
     let inside: &VolumeOccupants = &state.world.stores.volumes;
     let volumes: Vec<ObjectId> = inside.list_volumes(id).collect();
     let occupants: Vec<ObjectId> = inside.list_occupants(id).collect();
@@ -76,6 +86,10 @@ impl GameInspectRead {
       smart: smart.and_then(|smart| GameInspectRelative::find(objects, smart)),
       volumes: GameInspectRelatives::find(objects, &volumes, Self::LISTED),
       occupants: GameInspectRelatives::find(objects, &occupants, Self::LISTED),
+      faction: relations.get_faction_name(id).map(String::from),
+      species: relations.get_species_name(id).map(String::from),
+      to_player: read_relation(id, player),
+      from_player: read_relation(player, id),
       schedule: objects.get_schedules().get(id).copied(),
       creature: objects.get_creatures().get(id).copied(),
       damage_model: state.get_damage_model(id).map(|model| {

@@ -196,3 +196,91 @@ fn refuses_definitions_that_give_another_number_than_the_table() {
     );
   }
 }
+
+#[test]
+fn gives_creatures_their_species_and_squads_their_faction() {
+  let import: XrayDefinitionImport = import(&format!(
+    "[game_relations]\n{LEVELS}communities = dolg, 0, monster, 1\n\
+     [communities_relations]\ndolg = 0, 0\nmonster = 0, 0\n\
+     [monster_communities]\ncommunities = human, 255, dog, 40\n\
+     [monster_relations]\nhuman = 1, -1\ndog = -2, 1\n\
+     [stalker]\nclass = AI_STL_S\nspecies = human\n\
+     [dog_weak]\nclass = SM_DOG_S\nspecies = Dog\n\
+     [cat]\nclass = SM_CAT_S\nspecies = cat\n\
+     [squad_base]\nclass = ON_OFF_S\n\
+     [dolg_squad]\nclass = ON_OFF_S\nfaction = dolg\n\
+     [dog_squad]\nclass = ON_OFF_S\nfaction = monster_predatory_day\n\
+     [lost_squad]\nclass = ON_OFF_S\nfaction = lost\n"
+  ));
+  let creatures: String = find(&import, "creatures/creatures.ltx").expect("the creatures");
+  let squads: String = import
+    .files
+    .iter()
+    .filter(|file| file.path.starts_with("entities/"))
+    .map(|file| file.text.replace("\r\n", "\n"))
+    .collect();
+  let species = |name: &str| find_field(&creatures, &format!("[creature.{name}]"), "species");
+  let faction = |name: &str| find_field(&squads, &format!("[entity.{name}]"), "faction");
+
+  assert_eq!(species("stalker"), Some("human"));
+  assert_eq!(species("dog_weak"), Some("dog"));
+  assert_eq!(species("cat"), None);
+  assert_eq!(faction("dolg_squad"), Some("dolg"));
+  assert_eq!(
+    faction("dog_squad"),
+    Some("monster"),
+    "as the scripts compare squads of monsters"
+  );
+  assert_eq!(faction("squad_base"), None);
+  assert_eq!(faction("stalker"), None, "a stalker has its character's");
+
+  let notes: Vec<String> = list_notes(&import);
+
+  for note in [
+    "[cat] species: is left out: no definition is imported for 'cat'",
+    "[lost_squad] faction: is left out: no definition is imported for 'lost'",
+  ] {
+    assert!(notes.iter().any(|it| it == note), "{note}: {notes:#?}");
+  }
+}
+
+/// Returns the value of `field` under `header` in `text`.
+fn find_field<'a>(text: &'a str, header: &str, field: &str) -> Option<&'a str> {
+  text
+    .split_once(header)?
+    .1
+    .lines()
+    .skip(1)
+    .take_while(|line| !line.starts_with('['))
+    .find_map(|line| line.strip_prefix(field)?.strip_prefix(" = "))
+}
+
+#[test]
+fn finds_a_spawned_faction_by_its_place_in_the_list() {
+  let system: ConfigFile = ConfigFile::parse(
+    "system.ltx",
+    &format!(
+      "[game_relations]\n{LEVELS}communities = actor, 5, b c, 1, dolg, 9\n\
+       [communities_relations]\nactor = 0, 0, 0\ndolg = 0, 0, 0\n"
+    ),
+  )
+  .expect("the config");
+  let relations: RelationImport = RelationImport::read(&ConfigReader::new(system.get_ltx()), &mut Vec::new());
+
+  assert_eq!(relations.read_spawned_faction(0), Ok(Some("actor")));
+  assert_eq!(
+    relations.read_spawned_faction(2),
+    Ok(Some("dolg")),
+    "the one left out keeps its place"
+  );
+  assert_eq!(relations.read_spawned_faction(u32::MAX), Ok(None), "none of its own");
+
+  for place in [1, 3] {
+    assert_eq!(
+      relations.read_spawned_faction(place),
+      Err(format!(
+        "is left out: no definition is imported for 'community {place}'"
+      ))
+    );
+  }
+}

@@ -12,6 +12,7 @@ use xrf_game_health::{
 use xrf_game_inventory::{CreatureInventories, CreatureInventoryDefinition, Loadouts, SupplyList};
 use xrf_game_navigation::{CreatureLocomotionDefinition, LocomotionSettings};
 use xrf_game_objects::EntityName;
+use xrf_game_relations::{CreatureSpecies, RelationDefinitions};
 
 use crate::spawn::creature_definition::CreatureDefinition;
 use crate::spawn::creature_kind::CreatureKind;
@@ -23,6 +24,7 @@ use crate::spawn::entity::game_entities::GameEntities;
 pub struct GameCreatures {
   /// Type of every entity that is a creature.
   pub types: Arc<CreatureTypes>,
+  pub species: Arc<CreatureSpecies>,
   pub healths: Arc<DefinedCreatures>,
   /// Protection that visuals give, by the name of their definition.
   pub visuals: Arc<DefinedVisuals>,
@@ -38,7 +40,7 @@ pub struct GameCreatures {
 impl GameCreatures {
   /// Reads every creature of `loader` with the definitions it names, and the inventories and loadouts of `entities`,
   /// each by entity. `types` tells the items that loadouts may list. `visuals` name their armour among `armors`, and
-  /// hits and staggers their bones by `zones`.
+  /// hits and staggers their bones by `zones`. `relations` have their species.
   ///
   /// A creature with immunities but no health gets a warning, and so does an actor whose entity names no inventory.
   pub(crate) fn read(
@@ -48,6 +50,7 @@ impl GameCreatures {
     visuals: &BTreeMap<String, CreatureVisualDefinition>,
     armors: &ArmorDefinitions,
     zones: &BodyZones,
+    relations: &RelationDefinitions,
   ) -> Self {
     let healths: CreatureHealthDefinitions = CreatureHealthDefinitions::read(loader, zones);
     let bodies: CreatureBodies = CreatureBodies::read(loader);
@@ -89,6 +92,15 @@ impl GameCreatures {
       types: Arc::new(CreatureTypes::new(Self::collect(&creatures, |creature| {
         Some(creature.r#type)
       }))),
+      species: Arc::new(CreatureSpecies::new(
+        &relations.species,
+        Self::collect(&creatures, |creature| {
+          creature
+            .species
+            .as_ref()
+            .map(|species| String::from(species.get_name()))
+        }),
+      )),
       healths: Arc::new(DefinedCreatures::new(Self::collect(&creatures, |creature| {
         let immunities: Option<&str> = creature.immunities.as_ref().map(|immunities| immunities.get_name());
 
@@ -158,9 +170,11 @@ impl GameCreatures {
   /// Logs the number of creatures and of each part.
   pub(crate) fn log(&self) {
     log::info!(
-      "Creatures: {} defined, {} with a health, {} visuals protect, {} with a body, {} notice others, {} stagger, \
-       {} attack with their bodies, {} walk, {} have an inventory, {} start with a loadout",
+      "Creatures: {} defined, {} with a species, {} with a health, {} visuals protect, {} with a body, \
+       {} notice others, {} stagger, {} attack with their bodies, {} walk, {} have an inventory, \
+       {} start with a loadout",
       self.types.len(),
+      self.species.len(),
       self.healths.len(),
       self.visuals.len(),
       self.shapes.len(),

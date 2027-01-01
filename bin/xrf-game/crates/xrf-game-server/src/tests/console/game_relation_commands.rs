@@ -1,7 +1,11 @@
+use std::sync::Arc;
+
 use xrf_game_console::ConsoleAnswer;
+use xrf_game_objects::{EntityName, ObjectId};
+use xrf_game_relations::CreatureSpecies;
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
-use xrf_game_state::fixtures::fixture_states::{state, static_data_mut};
+use xrf_game_state::fixtures::fixture_states::{player_id, state, static_data_mut};
 
 use crate::fixtures::fixture_server::wait_line;
 use crate::tests::fixtures::ServerConsole;
@@ -86,4 +90,56 @@ fn refuses_a_name_that_nothing_declares() {
   ] {
     assert_eq!(answer(line), ConsoleAnswer::fail(problem), "{line}");
   }
+}
+
+#[test]
+fn shows_how_two_objects_regard_each_other_with_what_decides_it() {
+  let mut game: GameState = state();
+  let relations = read_definitions(RELATIONS).relations;
+  let [first, second, third]: [ObjectId; 3] = [1, 2, 3].map(ObjectId::of_index);
+
+  for (id, name) in [(first, "dolg"), (second, "freedom"), (player_id(), "military")] {
+    let faction = relations.factions.find(name).expect("a faction");
+
+    game.world.stores.factions.insert(id, faction, 0);
+  }
+
+  let entity: EntityName = game.world.objects.get_entity(third).expect("an entity").clone();
+  let data = static_data_mut(&mut game);
+
+  data.creature_species = Arc::new(CreatureSpecies::new(
+    &relations.species,
+    [(entity, String::from("dog"))],
+  ));
+  data.relations = relations;
+
+  let mut console: ServerConsole = ServerConsole::over(game);
+  let mut answer = |line: &str| -> ConsoleAnswer { wait_line(&mut console.ask(line)) };
+
+  assert_eq!(
+    answer("relations object 1 2").lines,
+    [
+      "1 stalker_1: faction dolg, species dog",
+      "2 stalker_2: faction freedom, species dog",
+      "stalker_1 regards stalker_2: -5000 enemy (hostile), by [faction.dolg] regards.freedom",
+      "stalker_2 regards stalker_1: -450.5 enemy (hostile), by [faction.freedom] regards.dolg",
+    ]
+  );
+  assert_eq!(
+    answer("relations object 1").lines[2],
+    "stalker_1 regards actor: -500 enemy (hostile), by default, [faction.military] from_others",
+    "the player without another"
+  );
+  assert_eq!(
+    answer("relations object 3 1").lines[2],
+    "stalker_3 regards stalker_1: 1 friend (friendly), by [species.dog] regards.dog"
+  );
+  assert_eq!(
+    answer("relations object 3").lines[2],
+    "stalker_3 regards actor: nothing tells, without a faction or a species for both"
+  );
+  assert_eq!(
+    answer("relations object 9999"),
+    ConsoleAnswer::fail("No object 9999: the registry holds none by that id, or let it go")
+  );
 }

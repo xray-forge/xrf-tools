@@ -138,12 +138,17 @@ impl XrayDefinitionImport {
       huds,
     ]);
 
+    let relations: RelationImport = RelationImport::read(&reader, &mut notes);
+
+    texts.extend(relations.write());
+
     let visuals: CreatureVisualImport<'_> = CreatureVisualImport::read(&reader, &files.visuals, &mut notes);
 
     texts.extend(CreatureImport::read_all(
       &reader,
       &visuals,
       &slots,
+      &relations,
       &mut references,
       &mut notes,
     ));
@@ -163,14 +168,10 @@ impl XrayDefinitionImport {
       &mut references,
       &mut notes,
     ));
-    texts.extend(EntityImport::read_all(&entities, &references));
+    texts.extend(EntityImport::read_all(&entities, &references, &relations, &mut notes));
     texts.push(InfoPortionImport::read_all(&files.partners, &mut notes));
     texts.push(DamageTypeImport::read_all());
     texts.push(BodyZoneImport::read_all());
-
-    let relations: RelationImport = RelationImport::read(&reader, &mut notes);
-
-    texts.extend(relations.write());
 
     let mut loot_names: BTreeSet<&str> = BTreeSet::new();
 
@@ -199,7 +200,9 @@ impl XrayDefinitionImport {
 
       texts.extend(levels);
       graphs = level_graphs;
-      texts.extend(PlacementImport::read_all(spawn, &entities, &mounts, &mut notes));
+      texts.extend(PlacementImport::read_all(
+        spawn, &entities, &mounts, &relations, &mut notes,
+      ));
       texts.extend(PatrolImport::read_all(spawn, &mut notes));
     }
 

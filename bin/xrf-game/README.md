@@ -919,16 +919,16 @@ crate.
 With `--mcp` or `--listen`, the game takes requests from the [xrf-game-mcp](../xrf-game-mcp/README.md) bridge through
 [xrf-game-endpoint](crates/xrf-game-endpoint/README.md). Without them it reads no input and opens no port.
 
-| Request    | Does                                                                                                                               |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `input`    | Plays keys and mouse as if from the window; answers after the last step runs.                                                      |
-| `command`  | Runs an exposed command with values, as `game_pose` runs `camera pose`.                                                            |
-| `describe` | Answers the game's description with the run's level (`development`).                                                               |
-| `wait`     | Waits for a tick, game time, a log line or a flow stage (`menu`, `loading`, `playing`).                                            |
-| `capture`  | Takes a screenshot and answers its path, size and metadata.                                                                        |
-| `console`  | Runs a console line.                                                                                                               |
-| `read`     | Answers a developer panel's reading as JSON: status, A-Life, events, find, object, paths, falls, effects, frame, weather or sound. |
-| `quit`     | Quits.                                                                                                                             |
+| Request    | Does                                                                                                                                         |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`    | Plays keys and mouse as if from the window; answers after the last step runs.                                                                |
+| `command`  | Runs an exposed command with values, as `game_pose` runs `camera pose`.                                                                      |
+| `describe` | Answers the game's description with the run's level (`development`).                                                                         |
+| `wait`     | Waits for a tick, game time, a log line or a flow stage (`menu`, `loading`, `playing`).                                                      |
+| `capture`  | Takes a screenshot and answers its path, size and metadata.                                                                                  |
+| `console`  | Runs a console line.                                                                                                                         |
+| `read`     | Answers a developer panel's reading as JSON: status, A-Life, events, find, object, relation, paths, falls, effects, frame, weather or sound. |
+| `quit`     | Quits.                                                                                                                                       |
 
 - `command` refuses a name that the description exposes no call for, and values that the command's signature refuses, in
   the console's words. `camera pose` moves the actor, answers at the tick that takes it, and is refused during a replay;

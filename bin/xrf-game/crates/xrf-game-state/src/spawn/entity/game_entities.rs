@@ -1,6 +1,6 @@
 use serde::Serialize;
 use xrf_collections::{BTreeMap, HashSet};
-use xrf_game_alife::AlifePart;
+use xrf_game_alife::{AlifePart, AlifeScheduleRule};
 use xrf_game_config::{ConfigIssue, ConfigIssues, ConfigSource, SectionNames, Severity};
 use xrf_game_contract::EntityReferences;
 use xrf_game_definition::{DefinitionKind, DefinitionLoader, DefinitionReference};
@@ -44,13 +44,24 @@ impl GameEntities {
     }
   }
 
-  /// Reads every entity of `loader`, named after `sections`. One with a loadout but no inventory gets a warning.
+  /// Reads every entity of `loader`, named after `sections`. One with a loadout but no inventory gets a warning,
+  /// and so does one with a faction that is neither a creature nor a squad.
   pub(crate) fn read(loader: &mut DefinitionLoader, sections: SectionNames) -> Self {
     let entities: BTreeMap<String, EntityDefinition> = loader.read();
 
     for (name, entity) in &entities {
       if entity.inventory.is_none() && entity.loadout.is_some() {
         loader.push_warning::<EntityDefinition>(name, "names a loadout and no inventory, so it starts with nothing");
+      }
+
+      if entity.faction.is_some()
+        && entity.creature.is_none()
+        && entity.alife.schedule != Some(AlifeScheduleRule::Group)
+      {
+        loader.push_warning::<EntityDefinition>(
+          name,
+          "names a faction and is neither a creature nor a squad, so it has none",
+        );
       }
     }
 

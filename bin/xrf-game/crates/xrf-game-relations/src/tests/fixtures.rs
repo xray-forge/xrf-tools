@@ -1,12 +1,15 @@
 //! Relations loaded from text.
 
 use xrf_definition::{DefinitionLayer, DefinitionSource};
-use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
+use xrf_game_definition::{DefinitionId, DefinitionKinds, DefinitionLoader};
 
 use crate::faction::faction_definition::FactionDefinition;
 use crate::scale::relation_scale_definition::RelationScaleDefinition;
 use crate::species::species_definition::SpeciesDefinition;
+use crate::table::relation::Relation;
 use crate::table::relation_definitions::RelationDefinitions;
+use crate::table::relation_source::RelationSource;
+use crate::table::relation_table::RelationTable;
 
 /// A scale of each kind.
 pub(crate) const SCALES: &str = "\
@@ -53,4 +56,18 @@ pub(crate) fn declare(texts: &[&str]) -> RelationDefinitions {
   assert!(issues.is_empty(), "{issues:?}");
 
   definitions
+}
+
+/// Returns how `holder` regards `target` by `table`, with the field that decides.
+pub(crate) fn find<'a, I: DefinitionId>(
+  table: &'a RelationTable<I>,
+  holder: &str,
+  target: &str,
+) -> (Relation<'a>, RelationSource<'a>) {
+  let [holder, target] = [holder, target].map(|name| table.find(name).expect("an id"));
+
+  (
+    table.get(holder, target).expect("a relation"),
+    table.get_source(holder, target).expect("a source"),
+  )
 }

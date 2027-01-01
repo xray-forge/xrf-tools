@@ -113,6 +113,7 @@ impl GameState {
         random: RandomStreams::new(seed),
         stores: GameStores {
           inventory: start.inventory_stores,
+          factions: start.factions,
           ..GameStores::of_player(start.player, camera, mode)
         },
       },
@@ -140,6 +141,7 @@ impl GameState {
         inventory: start.inventory,
         items: start.items,
         creature_types: start.creatures.types,
+        creature_species: start.creatures.species,
         creature_shapes: start.creatures.shapes,
         entities: start.entities,
         lights: start.lights,

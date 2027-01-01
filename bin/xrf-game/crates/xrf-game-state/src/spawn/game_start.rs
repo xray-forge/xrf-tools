@@ -19,7 +19,7 @@ use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{Inventory, InventoryConfig, InventoryMut, InventoryStores, ItemDefinitions, SupplyList};
 use xrf_game_navigation::LocomotionSettings;
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry, Placements};
-use xrf_game_relations::RelationDefinitions;
+use xrf_game_relations::{FactionId, RelationDefinitions};
 use xrf_game_script::{EventDefinitions, RuleDefinitions, ScriptModule, StateMachineDefinitions};
 use xrf_game_simulation::{
   SimulationCharacters, SimulationConfig, SimulationConfigParts, SimulationStart, SimulationStartReport, SmartSpawn,
@@ -27,6 +27,7 @@ use xrf_game_simulation::{
 use xrf_game_sound::MaterialSoundsConfig;
 use xrf_game_volumes::LevelVolume;
 use xrf_game_weapons::WeaponDefinitions;
+use xrf_game_world::{Persistent, Store};
 
 use crate::damage::damage_type_definitions::DamageTypeDefinitions;
 use crate::difficulty::difficulty_definitions::DifficultyDefinitions;
@@ -35,6 +36,7 @@ use crate::spawn::config::game_alife_config::GameAlifeConfig;
 use crate::spawn::config::game_player_config::GamePlayerConfig;
 use crate::spawn::config::game_start_configs::GameStartConfigs;
 use crate::spawn::entity::game_entities::GameEntities;
+use crate::spawn::faction_assignment::FactionAssignment;
 use crate::spawn::game_creatures::GameCreatures;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_definitions::GameDefinitions;
@@ -118,6 +120,8 @@ pub struct GameStart {
   pub(crate) damage_types: Arc<DamageTypeDefinitions>,
   /// Relations that the tree defines.
   pub(crate) relations: Arc<RelationDefinitions>,
+  /// Faction of each person and squad the game starts with.
+  pub(crate) factions: Store<FactionId, Persistent>,
   /// Difficulties that the tree defines.
   pub(crate) difficulties: Arc<DifficultyDefinitions>,
   /// Body release rules from `managers\release_body_manager.ltx`.
@@ -146,7 +150,7 @@ impl GameStart {
         GameWorldStart {
           graph,
           mut contents,
-          placed: GamePlacements { placements, .. },
+          placed: GamePlacements { placements, parts, .. },
           level_placed,
           mut objects,
           player,
@@ -369,6 +373,12 @@ impl GameStart {
 
     log::info!("The entities give {named} of the new game's objects their story ids, beside those placed with one");
 
+    let factions: Store<FactionId, Persistent> = FactionAssignment {
+      relations: &definitions.relations,
+      entities: &definitions.entities,
+      characters: &characters,
+    }
+    .assign_all(&objects, &parts.characters);
     let gaits: CreatureGaits = Self::read_gaits(&creatures);
     let death_motions: CreatureDeathMotions =
       Self::read_death_motions(configs.get_system(), &definitions.entities, &creatures.locomotions);
@@ -414,6 +424,7 @@ impl GameStart {
       body_zones: Arc::clone(&definitions.body_zones),
       damage_types: Arc::clone(&definitions.damage_types),
       relations: Arc::clone(&definitions.relations),
+      factions,
       difficulties: Arc::clone(&definitions.difficulties),
       body_release,
       custom_data,

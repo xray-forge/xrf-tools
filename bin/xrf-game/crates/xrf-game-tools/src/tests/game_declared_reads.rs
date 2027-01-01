@@ -104,6 +104,7 @@ fn lists_each_read_once_and_runs_every_one_it_lists() {
       "events",
       "find",
       "object",
+      "relation",
       "paths",
       "falls",
       "effects",
@@ -135,7 +136,7 @@ fn refuses_an_unknown_read_and_another_reads_argument_naming_what_there_is() {
     (
       "dreams",
       json!({}),
-      "'dreams' is no read: one of status, alife, events, find, object, paths, falls, effects, effect_events, damage_events, damage_table, navigation, state_machines, state_machine, frame, weather, sound",
+      "'dreams' is no read: one of status, alife, events, find, object, relation, paths, falls, effects, effect_events, damage_events, damage_table, navigation, state_machines, state_machine, frame, weather, sound",
     ),
     (
       "alife",
