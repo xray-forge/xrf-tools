@@ -378,6 +378,73 @@ fn records_a_load_with_its_save_and_replays_it_where_it_was_taken() {
 }
 
 #[test]
+fn a_recording_stopped_right_after_a_load_replays_on_the_loop_to_a_verdict_at_the_load() {
+  const SAVED_AT: u64 = 50;
+  const LOADED_AT: u64 = 2 * GameStateDigest::INTERVAL;
+  let file: PathBuf = recording_file("stopped-after-load");
+  let codec: GameSaveCodec = save_codec();
+
+  {
+    let mut recorder: GameRecorder = recorder(&file);
+    let mut stepper: LoopStepper<GameState> = walking_stepper();
+    let mut save: Vec<u8> = Vec::new();
+
+    for tick in 0..LOADED_AT {
+      if tick == SAVED_AT {
+        save = codec.encode(tick, stepper.get_state(), "Quick save").expect("a save");
+      }
+
+      let commands: Vec<GameCommand> = begun_commands_at(tick);
+
+      recorder.on_commands(tick, &commands);
+      stepper.step(commands).expect("a step");
+      recorder.on_step(&stepper);
+    }
+
+    stepper
+      .restore(SAVED_AT, |state: &mut GameState| {
+        codec.load(SAVED_AT, state, &save).map(|_| ())
+      })
+      .expect("loaded");
+    recorder.on_restore(LOADED_AT, &stepper);
+  }
+
+  let GameReplaySession { session, verdict } = GameReplay::read(&file)
+    .expect("the recording reads back")
+    .into_session(None, &codec)
+    .expect("a session");
+  let game_loop: GameLoop<GameState> = GameLoop::start(
+    walking_stepper(),
+    LoopClock::new(Instant::now(), 1_000),
+    LoopSession {
+      is_fast_forward: true,
+      ..session
+    },
+  )
+  .expect("the loop starts");
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while game_loop.is_replaying() {
+    assert!(Instant::now() < deadline, "the replay never ended");
+    std::thread::sleep(Duration::from_millis(1));
+  }
+
+  assert_eq!(
+    verdict.get().cloned(),
+    Some(GameReplayVerdict {
+      end: SAVED_AT,
+      matched: 2,
+      recorded: 2,
+      parted_at: None,
+      parted_fields: Some(Vec::new()),
+      is_recorded_again: false,
+    })
+  );
+
+  xrf_fs::remove_file(&file).expect("the recording is removed");
+}
+
+#[test]
 fn records_a_session_from_a_save_with_the_state_it_started_from_and_replays_it_from_there() {
   const SAVED_AT: u64 = 300;
   let file: PathBuf = recording_file("from-save");

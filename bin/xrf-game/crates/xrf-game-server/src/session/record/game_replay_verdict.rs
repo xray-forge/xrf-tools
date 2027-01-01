@@ -37,10 +37,15 @@ impl GameReplayVerdict {
 }
 
 impl fmt::Display for GameReplayVerdict {
-  /// Formats the verdict for the log: every digest matched, or the first mismatch, the count before it and the
-  /// differing fields by tick.
+  /// Formats the verdict for the log: every digest matched, the recording holds none, or the first mismatch, the count
+  /// before it and the differing fields by tick.
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     match self.parted_at {
+      None if self.recorded == 0 => write!(
+        formatter,
+        "The replay reached its recording's end at tick {}, which holds no state digest to compare",
+        self.end
+      ),
       None => write!(
         formatter,
         "The replay followed its recording to its end at tick {}: all {} state digests matched",
