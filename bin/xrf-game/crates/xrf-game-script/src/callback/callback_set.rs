@@ -1,10 +1,11 @@
 use xrf_game_serialization::StateSerialize;
 
-use crate::callback::callback_kind::CallbackKind;
+use crate::event::script_event_kind::ScriptEventKind;
 
-/// Callback kinds a script set on one object (`set_callback` with a function), one bit each in `ECallbackType`'s order.
+/// Events a script set a callback for on one object (`set_callback` with a function), one bit each in the order
+/// [`ScriptEventKind`] declares them.
 ///
-/// The functions live outside the state, so a save keeps only their kinds.
+/// The functions live outside the state, so a save keeps only which events have one.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, StateSerialize)]
 pub struct CallbackSet {
   bits: u64,
@@ -12,17 +13,17 @@ pub struct CallbackSet {
 
 impl CallbackSet {
   /// Returns whether a callback of `kind` is set.
-  pub fn contains(self, kind: CallbackKind) -> bool {
+  pub fn contains(self, kind: ScriptEventKind) -> bool {
     self.bits & Self::get_bit(kind) != 0
   }
 
   /// Sets `kind`.
-  pub fn insert(&mut self, kind: CallbackKind) {
+  pub fn insert(&mut self, kind: ScriptEventKind) {
     self.bits |= Self::get_bit(kind);
   }
 
   /// Clears `kind` (`set_callback` with no function).
-  pub fn remove(&mut self, kind: CallbackKind) {
+  pub fn remove(&mut self, kind: ScriptEventKind) {
     self.bits &= !Self::get_bit(kind);
   }
 
@@ -30,12 +31,7 @@ impl CallbackSet {
     self.bits == 0
   }
 
-  /// Returns every set kind, in `ECallbackType`'s order.
-  pub fn iter(self) -> impl Iterator<Item = CallbackKind> {
-    CallbackKind::ALL.into_iter().filter(move |kind| self.contains(*kind))
-  }
-
-  fn get_bit(kind: CallbackKind) -> u64 {
-    1 << kind.get_index()
+  fn get_bit(kind: ScriptEventKind) -> u64 {
+    1 << kind as u8
   }
 }

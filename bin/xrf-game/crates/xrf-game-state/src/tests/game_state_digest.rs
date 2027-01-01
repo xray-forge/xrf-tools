@@ -27,7 +27,7 @@ use xrf_game_objects::{
 };
 use xrf_game_relations::FactionId;
 use xrf_game_script::{
-  CallbackKind, CallbackSet, LogicEvent, NamedStore, ScriptBinder, ScriptFunction, ScriptModule, ScriptValue,
+  CallbackSet, LogicEvent, NamedStore, ScriptBinder, ScriptEventKind, ScriptFunction, ScriptModule, ScriptValue,
 };
 use xrf_game_serialization::StateKeyChanges;
 use xrf_game_sound::{
@@ -744,7 +744,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   moves(&["world.stores.scripts"], |game| {
     let mut set: CallbackSet = CallbackSet::default();
 
-    set.insert(CallbackKind::Hit);
+    set.insert(ScriptEventKind::Hit);
     game.world.stores.scripts.callbacks.insert(game.world.player, set, 0);
   });
   moves(&["world.stores.last_steps"], |game| {
@@ -1118,7 +1118,7 @@ fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
 
       game
         .script_callbacks
-        .set(player, CallbackKind::Hit, Some(Arc::new(|_, _, _| {})));
+        .set(player, ScriptEventKind::Hit, Some(Arc::new(|_, _, _| {})));
     }),
     base
   );

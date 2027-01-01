@@ -6,8 +6,8 @@ use xrf_game_serialization::StateHasher;
 use xrf_math::glam::Vec3;
 
 use crate::binder::script_binder::ScriptBinder;
-use crate::callback::callback_kind::CallbackKind;
 use crate::callback::callback_set::CallbackSet;
+use crate::event::script_event_kind::ScriptEventKind;
 use crate::store::script_stores::ScriptStores;
 use crate::value::named_store::NamedStore;
 use crate::value::script_value::ScriptValue;
@@ -34,7 +34,7 @@ fn stores() -> ScriptStores {
 
   let mut callbacks: CallbackSet = CallbackSet::default();
 
-  callbacks.insert(CallbackKind::Hit);
+  callbacks.insert(ScriptEventKind::Hit);
   stores.callbacks.insert(id(1), callbacks, 0);
 
   stores

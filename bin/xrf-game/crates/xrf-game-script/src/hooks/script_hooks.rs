@@ -3,11 +3,12 @@ use std::sync::Arc;
 
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_definition::{DefinitionChoice, DefinitionValue};
 use xrf_game_hooks::{HookKind, HookListing};
 
 use crate::binder::binder_update::BinderUpdate;
-use crate::callback::callback_kind::CallbackKind;
 use crate::callback::script_callbacks::ScriptCallback;
+use crate::event::script_event_kind::ScriptEventKind;
 use crate::hooks::before_hit_guards::BeforeHitGuards;
 use crate::hooks::movement_listeners::MovementListeners;
 use crate::module::script_function::ScriptFunction;
@@ -21,8 +22,8 @@ pub struct ScriptHooks {
   pub(crate) before_hit: BeforeHitGuards,
   /// Jump and landing listeners of the actor.
   pub(crate) movement: MovementListeners,
-  /// Global callbacks by event kind, in registration order.
-  pub(crate) callbacks: BTreeMap<CallbackKind, Vec<Arc<ScriptCallback>>>,
+  /// Global callbacks by event, in registration order.
+  pub(crate) callbacks: BTreeMap<ScriptEventKind, Vec<Arc<ScriptCallback>>>,
   /// Updates of binder classes, by class name.
   pub(crate) binders: BTreeMap<String, Arc<BinderUpdate>>,
 }
@@ -31,11 +32,12 @@ impl ScriptHooks {
   /// Resolves the functions and callbacks of `module` over the defaults.
   ///
   /// A before-hit guard or movement listener replaces the one of its global name, a binder defines the class of its
-  /// name, and a callback is added to those of its kind.
+  /// name, and a callback is added to those of its event.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when a function's name or shape matches no hook, or a callback names an unknown kind.
+  /// Returns an invalid error when a function's name or shape matches no hook, or a callback names an
+  /// unknown event.
   pub fn resolve(module: &ScriptModule) -> XrfResult<Self> {
     let mut hooks: Self = Self::default();
 
@@ -73,9 +75,9 @@ impl ScriptHooks {
       }
     }
 
-    for (kind, callback) in module.get_callbacks() {
-      let kind: CallbackKind = CallbackKind::from_name(kind)
-        .ok_or_else(|| XrfError::invalid(format!("No callback kind is named '{kind}'")))?;
+    for (event, callback) in module.get_callbacks() {
+      let kind: ScriptEventKind = ScriptEventKind::parse(event)
+        .map_err(|problem| XrfError::invalid(format!("The event of a callback {problem}")))?;
 
       hooks.callbacks.entry(kind).or_default().push(Arc::clone(callback));
     }
@@ -83,7 +85,7 @@ impl ScriptHooks {
     Ok(hooks)
   }
 
-  /// Returns every hook with its kind and whether it is the default, with global callbacks as `callback.<kind>`.
+  /// Returns every hook with its kind and whether it is the default, with global callbacks as `callback.<event>`.
   pub fn list(&self) -> Vec<HookListing> {
     let mut listings: Vec<HookListing> = [self.movement.list(), self.before_hit.list()].concat();
 

@@ -10,10 +10,10 @@ use xrf_game_health::CreatureDeath;
 use xrf_game_movement::{MovementEvent, MovementInput};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_script::{
-  BeforeHitGuard, BinderUpdate, CallbackKind, CreatureError, EntityQuery, GameAction, GameActionError, GameCondition,
-  GameObjectApi, GameValueQuery, HealthQuery, IsAliveCondition, KnockDownAction, LaunchAction, MovementListener,
-  PositionQuery, ResurrectAction, ScriptBinder, ScriptCallback, ScriptEvent, ScriptFunction, ScriptModule, ScriptValue,
-  SetHealthAction, StaggerAction, VelocitySpace,
+  BeforeHitGuard, BinderUpdate, CreatureError, EntityQuery, GameAction, GameActionError, GameCondition, GameObjectApi,
+  GameValueQuery, HealthQuery, IsAliveCondition, KnockDownAction, LaunchAction, MovementListener, PositionQuery,
+  ResurrectAction, ScriptBinder, ScriptCallback, ScriptEvent, ScriptEventKind, ScriptFunction, ScriptModule,
+  ScriptValue, SetHealthAction, StaggerAction, VelocitySpace,
 };
 use xrf_game_weapons::WeaponMisfireModifier;
 use xrf_game_world::{Persistent, Store};
@@ -291,7 +291,7 @@ fn a_load_updates_the_objects_the_save_bound_and_none_bound_since() {
     let mut api: GameObjectApi<'_> = game.open_scripts(tick);
 
     assert!(api.bind(stalker, "actor_binder"));
-    assert!(api.set_callback(stalker, CallbackKind::Hit, Some(Arc::new(|_, _, _| {}))));
+    assert!(api.set_callback(stalker, ScriptEventKind::Hit, Some(Arc::new(|_, _, _| {}))));
   });
   stepper.run([], 1);
   assert_eq!(count_updates(stepper.get_state(), stalker), 1.0);
@@ -408,7 +408,7 @@ fn an_objects_own_callback_fires_on_its_hits_and_its_kind_is_saved() {
 
     api.set_callback(
       player_id(),
-      CallbackKind::Hit,
+      ScriptEventKind::Hit,
       Some(Arc::new(
         |api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
           SetHealthAction { health: 1.0 }.run(api, object).expect("a creature");
@@ -428,7 +428,7 @@ fn an_objects_own_callback_fires_on_its_hits_and_its_kind_is_saved() {
       .scripts
       .callbacks
       .get(player_id())
-      .is_some_and(|set| set.contains(CallbackKind::Hit))
+      .is_some_and(|set| set.contains(ScriptEventKind::Hit))
   );
 
   attack(&mut stepper, stalker);
@@ -528,9 +528,9 @@ fn refuses_a_function_no_hook_of_its_shape_takes() {
 
     ResolvedHooks::resolve(&module).map(|_| ())
   };
-  let mut unknown_kind: ScriptModule = ScriptModule::default();
+  let mut unknown_event: ScriptModule = ScriptModule::default();
 
-  unknown_kind.add_callback("on_weapon_fired", Arc::new(|_, _, _| {}));
+  unknown_event.add_callback("trade_start", Arc::new(|_, _, _| {}));
 
   assert!(resolve("CAI_Stalker__BeforeHitCallback", guard()).is_ok());
   assert!(resolve("CPseudo__BeforeHitCallback", guard()).is_err(), "no such hook");
@@ -538,7 +538,10 @@ fn refuses_a_function_no_hook_of_its_shape_takes() {
     resolve("CActor__BeforeHitCallback", callback()).is_err(),
     "the wrong shape"
   );
-  assert!(ResolvedHooks::resolve(&unknown_kind).is_err(), "no such callback kind");
+  assert!(
+    ResolvedHooks::resolve(&unknown_event).is_err(),
+    "the game tells no such event"
+  );
 }
 
 fn counting_listener(module: &mut ScriptModule, name: &'static str) {

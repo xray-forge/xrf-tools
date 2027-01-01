@@ -1,27 +1,20 @@
 //! Bits of callback sets.
 
-use crate::callback::callback_kind::CallbackKind;
 use crate::callback::callback_set::CallbackSet;
+use crate::event::script_event_kind::ScriptEventKind;
 
 #[test]
 fn sets_and_clears_each_kind_alone() {
-  let mut set: CallbackSet = CallbackSet::default();
+  for kind in ScriptEventKind::LIST {
+    let mut set: CallbackSet = CallbackSet::default();
 
-  assert!(set.is_empty());
+    set.insert(kind);
+    assert_eq!(
+      ScriptEventKind::LIST.map(|other| set.contains(other)),
+      ScriptEventKind::LIST.map(|other| other == kind)
+    );
 
-  set.insert(CallbackKind::NetSpawnAfter);
-  set.insert(CallbackKind::TradeStart);
-  set.insert(CallbackKind::Hit);
-
-  assert!(set.contains(CallbackKind::Hit));
-  assert!(!set.contains(CallbackKind::Death));
-  assert_eq!(
-    set.iter().collect::<Vec<CallbackKind>>(),
-    vec![CallbackKind::TradeStart, CallbackKind::Hit, CallbackKind::NetSpawnAfter]
-  );
-
-  set.remove(CallbackKind::Hit);
-
-  assert!(!set.contains(CallbackKind::Hit));
-  assert!(set.contains(CallbackKind::TradeStart));
+    set.remove(kind);
+    assert!(set.is_empty());
+  }
 }

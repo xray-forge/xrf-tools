@@ -5,23 +5,23 @@ use xrf_collections::BTreeMap;
 use xrf_game_objects::{ObjectId, ObjectLifecycle};
 
 use crate::api::game_object_api::GameObjectApi;
-use crate::callback::callback_kind::CallbackKind;
 use crate::event::script_event::ScriptEvent;
+use crate::event::script_event_kind::ScriptEventKind;
 
 /// Event callback, called with the object the event fires on.
 pub type ScriptCallback = dyn Fn(&mut GameObjectApi<'_>, ObjectId, &ScriptEvent) + Send + Sync;
 
 /// Callback functions scripts set on objects, by object and kind.
 ///
-/// They are not saved: a save keeps only which kinds are set, and a load clears the functions.
+/// They are not saved: a save keeps only which events have one, and a load clears the functions.
 #[derive(Clone, Default)]
 pub struct ScriptCallbacks {
-  functions: BTreeMap<(ObjectId, CallbackKind), Arc<ScriptCallback>>,
+  functions: BTreeMap<(ObjectId, ScriptEventKind), Arc<ScriptCallback>>,
 }
 
 impl ScriptCallbacks {
   /// Sets `object`'s callback of `kind` to `function`, or clears it for `None`.
-  pub fn set(&mut self, object: ObjectId, kind: CallbackKind, function: Option<Arc<ScriptCallback>>) {
+  pub fn set(&mut self, object: ObjectId, kind: ScriptEventKind, function: Option<Arc<ScriptCallback>>) {
     match function {
       Some(function) => self.functions.insert((object, kind), function),
       None => self.functions.remove(&(object, kind)),
@@ -29,7 +29,7 @@ impl ScriptCallbacks {
   }
 
   /// Returns `object`'s callback of `kind`, shared so the caller can lend out the world during the call.
-  pub(crate) fn get(&self, object: ObjectId, kind: CallbackKind) -> Option<Arc<ScriptCallback>> {
+  pub(crate) fn get(&self, object: ObjectId, kind: ScriptEventKind) -> Option<Arc<ScriptCallback>> {
     self.functions.get(&(object, kind)).map(Arc::clone)
   }
 
@@ -44,7 +44,7 @@ impl ScriptCallbacks {
 }
 
 impl Debug for ScriptCallbacks {
-  /// Formats the callback kinds set on each object, without the functions.
+  /// Formats the events each object has callbacks for, without the functions.
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     formatter
       .debug_struct("ScriptCallbacks")

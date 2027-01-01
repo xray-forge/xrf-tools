@@ -7,9 +7,9 @@ use xrf_random::{RandomAddress, RandomStream};
 
 use crate::api::game_query_context::GameQueryContext;
 use crate::api::script_context::ScriptContext;
-use crate::callback::callback_kind::CallbackKind;
 use crate::callback::script_callbacks::ScriptCallback;
 use crate::event::script_event::ScriptEvent;
+use crate::event::script_event_kind::ScriptEventKind;
 use crate::function::action::game_action_call::GameActionCall;
 use crate::function::action::game_action_error::GameActionError;
 use crate::hooks::script_hooks::ScriptHooks;
@@ -111,7 +111,7 @@ impl<'w> GameObjectApi<'w> {
 
   /// Fires `event` on `object`: first its own callback of the kind, then every global one in registration order.
   pub(crate) fn fire(&mut self, object: ObjectId, event: &ScriptEvent) {
-    let kind: CallbackKind = event.get_kind().get_callback();
+    let kind: ScriptEventKind = event.get_kind();
     let own: Option<Arc<ScriptCallback>> = self.context.callbacks.get(object, kind);
     let hooks: &ScriptHooks = self.context.hooks;
 

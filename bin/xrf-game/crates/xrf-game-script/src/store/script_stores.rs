@@ -6,8 +6,8 @@ use crate::binder::script_binder::ScriptBinder;
 use crate::callback::callback_set::CallbackSet;
 use crate::value::named_store::NamedStore;
 
-/// Script data kept for each object of the game world, saved and digested: binders, named values and set callback
-/// kinds.
+/// Script data kept for each object of the game world, saved and digested: binders, named values and the events it
+/// has callbacks for.
 ///
 /// Rows are kept while an object is offline, as a server object keeps its script data, and end with the object.
 #[derive(Clone, Debug, Default, PartialEq, StateSerialize)]

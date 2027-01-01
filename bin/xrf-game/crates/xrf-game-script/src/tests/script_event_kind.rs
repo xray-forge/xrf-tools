@@ -21,6 +21,24 @@ fn names_each_kind_by_the_word_a_definition_writes() {
   }
 }
 
+/// A save keeps which events an object has callbacks for by this order.
+#[test]
+fn keeps_the_order_of_the_kinds() {
+  assert_eq!(
+    ScriptEventKind::LIST.map(|kind| kind.get_name()),
+    [
+      "hit",
+      "death",
+      "weapon_fired",
+      "weapon_jammed",
+      "item_added",
+      "item_removed",
+      "volume_entered",
+      "volume_exited"
+    ]
+  );
+}
+
 #[test]
 fn an_event_gives_an_entity_for_each_role_of_its_kind() {
   let (object, other): (ObjectId, ObjectId) = (ObjectId::of_index(1), ObjectId::of_index(2));

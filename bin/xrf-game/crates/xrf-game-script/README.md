@@ -77,8 +77,8 @@ do.1 = { action = set_fact, fact = medic_died }
   many of an item (`item_count`), who is inside a volume (`in_volume`) and which creatures are alive (`is_alive`). Each
   function says by `get_read` whether its answer is one of them, never changes (`entity`), or changes without telling
   (`health`). A rule or a transition that waits by an `if` with the last kind is refused, as it could miss its moment.
-- **Its events** are the game's own, which script callbacks hear too, and those that definitions declare. The game's own
-  come once each (`src/event/`):
+- **Its events** are the game's own, which script callbacks hear too, by the same names, and those that definitions
+  declare. The game's own come once each (`src/event/`):
 
   | Event                             | Happens when                                  | Also names |
   | --------------------------------- | --------------------------------------------- | ---------- |
@@ -198,23 +198,22 @@ states.done.final = true
 ## Hooks
 
 `ScriptHooks::resolve` binds a module's functions to typed fields once at game start and refuses an unknown name, a
-wrong shape (`ScriptFunction`) or an unknown callback kind. It holds the before-hit guards, the actor's jump and landing
-listeners, the global callbacks and the binder classes. The systems' own hooks stay in their crates, and `ResolvedHooks`
-in [xrf-game-state](../xrf-game-state/README.md) joins both.
+wrong shape (`ScriptFunction`) or a callback for an event the game never tells. It holds the before-hit guards, the
+actor's jump and landing listeners, the global callbacks and the binder classes. The systems' own hooks stay in their
+crates, and `ResolvedHooks` in [xrf-game-state](../xrf-game-state/README.md) joins both.
 
 `ScriptCallbacks` holds the functions scripts set on single objects. They are not saved, so a load clears them.
 
 ## Saved data
 
-- **`ScriptStores`** holds, per object, its binder, its named values and the callback kinds set on it. Every row is
+- **`ScriptStores`** holds, per object, its binder, its named values and the events it has callbacks for. Every row is
   saved. Rows survive the object going offline, as a server object keeps its script data, and end with the object.
 - **`ScriptBinder`** is the class a script bound to an object (`object_binder`) and the bytes its `save` wrote at the
   last save. A replay digest reads those bytes and never calls `save`.
 - **`NamedStore`** holds values mods keep on an object by name (`ScriptValue`): bool, number, string, object id, vector,
   or a table ordered by key, so saves always read them in one order.
-- **`CallbackKind`** lists X-Ray's `GameObject::ECallbackType` in its order, including every optional kind the engine's
-  build enables (58 in all), each found by its `callback` table name. A `CallbackSet` holds one bit per kind. A save
-  keeps only the kinds, not the callback functions.
+- **`CallbackSet`** holds the events an object has callbacks for, one bit for each `ScriptEventKind`. A save keeps only
+  these, not the callback functions.
 
 ## Checks
 

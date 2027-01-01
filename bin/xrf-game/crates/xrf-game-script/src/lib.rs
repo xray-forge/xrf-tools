@@ -27,7 +27,6 @@ pub use crate::api::script_navigation_context::ScriptNavigationContext;
 pub use crate::api::spawn_error::SpawnError;
 pub use crate::binder::binder_update::BinderUpdate;
 pub use crate::binder::script_binder::ScriptBinder;
-pub use crate::callback::callback_kind::CallbackKind;
 pub use crate::callback::callback_set::CallbackSet;
 pub use crate::callback::script_callbacks::{ScriptCallback, ScriptCallbacks};
 pub use crate::event::declaration::declared_event::DeclaredEvent;

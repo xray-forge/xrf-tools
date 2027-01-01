@@ -5,9 +5,9 @@ use xrf_game_world::{Persistent, Store};
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::binder::script_binder::ScriptBinder;
-use crate::callback::callback_kind::CallbackKind;
 use crate::callback::callback_set::CallbackSet;
 use crate::callback::script_callbacks::ScriptCallback;
+use crate::event::script_event_kind::ScriptEventKind;
 use crate::value::named_store::NamedStore;
 use crate::value::script_value::ScriptValue;
 
@@ -79,7 +79,7 @@ impl GameObjectApi<'_> {
 
   /// Sets the callback of `kind` on object `id` (`game_object:set_callback`), or clears it for `None`; `false` when the
   /// object does not exist.
-  pub fn set_callback(&mut self, id: ObjectId, kind: CallbackKind, callback: Option<Arc<ScriptCallback>>) -> bool {
+  pub fn set_callback(&mut self, id: ObjectId, kind: ScriptEventKind, callback: Option<Arc<ScriptCallback>>) -> bool {
     if self.context.objects.get_records().get(id).is_none() {
       return false;
     }
