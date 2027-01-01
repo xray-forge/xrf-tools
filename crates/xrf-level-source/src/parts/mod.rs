@@ -10,7 +10,7 @@ mod spawn;
 
 pub use console::LevelConsolePart;
 pub use drawn::{
-  LevelDetailsPart, LevelLightsPart, LevelObjectMotionsPart, PackedLevelDetails, PackedLevelLights, PackedObjectLights,
+  LevelDetailsInputs, LevelDetailsPart, LevelLightsPart, LevelObjectMotionsPart, PackedLevelLights, PackedObjectLights,
 };
 pub use environment::{LevelEnvironment, LevelEnvironmentPart, LevelWeatherPart};
 pub use level::{

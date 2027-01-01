@@ -516,7 +516,7 @@ fn a_commit_to_a_file_only_a_part_read_names_that_part_stale() {
   );
 
   // Each read finds nothing in the synthetic level, and records the lookup as it would a file.
-  assert!(source.read_details().unwrap().is_none());
+  assert!(source.read_grass().unwrap().is_none());
   assert!(source.read_particles().is_err());
   assert!(source.read_lights().is_ok());
   assert!(source.read_object_motion("zone.anm").is_err());

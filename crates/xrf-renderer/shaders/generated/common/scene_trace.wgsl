@@ -20,7 +20,7 @@ enable wgpu_ray_query;
 @group(3) @binding(14) var trace_sun_maps_cascades: texture_depth_2d_array;
 @group(3) @binding(15) var<uniform> trace_sun_shadows: Shadows;
 @group(3) @binding(16) var<storage, read> trace_grass_grid: array<u32>;
-@group(3) @binding(17) var<storage, read> trace_grass_slots: array<u32>;
+@group(3) @binding(17) var<storage, read> trace_grass_slots: array<GrassSlot>;
 @group(3) @binding(18) var<storage, read> trace_grass_models: array<GrassModel>;
 @group(3) @binding(19) var<storage, read> trace_grass_colours: array<vec4<f32>>;
 @group(3) @binding(20) var<uniform> trace_grass: TraceGrass;

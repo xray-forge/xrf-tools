@@ -101,7 +101,7 @@ fn run(source: &LevelRenderSource, read: WorldLevelRead) {
       drop(source.read_skinned_models(&names));
       drop(source.read_visual_bounds("fixture"));
     }
-    WorldLevelRead::Details => drop(source.read_details()),
+    WorldLevelRead::Grass => drop(source.read_grass()),
     WorldLevelRead::AiMap => drop(source.read_ai_map()),
     WorldLevelRead::Particles => drop(source.read_particles()),
     WorldLevelRead::Zones => drop(source.read_zones()),

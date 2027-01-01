@@ -1,4 +1,5 @@
 use xrf_error::XrfResult;
+use xrf_renderer_contract::RenderGrassSlot;
 use xrf_renderer_core::{PassParameters, PipelineSet, RasterContext};
 
 use crate::feature::scene::grass::slots::grass_slot_light_parameters::GrassSlotLightParameters;
@@ -7,12 +8,12 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Writes the stored light value of the detail slot under each drawn pixel over the light target, for a debug view.
+/// Writes the stored light value of the grass slot under each drawn pixel over the light target, for a debug view.
 pub(crate) struct GrassSlotLightPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
   pipeline: PipelineSet<wgpu::RenderPipeline>,
-  /// Bound as grid and records while a level has no grass; the uniform's empty grid then finds no slot.
+  /// One slot's bytes, bound as grid and slots while a level has no grass; the uniform's empty grid then finds no slot.
   empty: wgpu::Buffer,
 }
 
@@ -29,14 +30,14 @@ impl GrassSlotLightPass {
       layout,
       empty: source.device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("grass slot light empty"),
-        size: 4,
+        size: size_of::<RenderGrassSlot>() as u64,
         usage: wgpu::BufferUsages::STORAGE,
         mapped_at_creation: false,
       }),
     })
   }
 
-  /// Returns the buffer bound as grid and records while a level has no grass.
+  /// Returns the buffer bound as grid and slots while a level has no grass.
   pub(crate) fn get_empty(&self) -> &wgpu::Buffer {
     &self.empty
   }

@@ -716,29 +716,24 @@ fn scene_grass_slot(slot: vec2<i32>, within: vec2<f32>, standing: f32) -> SceneG
     return out;
   }
 
-  let at: u32 = (record - 1u) * GRASS_SLOT_WORDS;
-  let w0: u32 = trace_grass_slots[at];
-  let w1: u32 = trace_grass_slots[at + 1u];
-  let w2: u32 = trace_grass_slots[at + 2u];
-  let w3: u32 = trace_grass_slots[at + 3u];
-  let ids: array<u32, 4> = array<u32, 4>((w0 >> 20u) & 0x3fu, (w0 >> 26u) & 0x3fu, w1 & 0x3fu, (w1 >> 6u) & 0x3fu);
-  let palettes: array<u32, 4> = array<u32, 4>(w2 & 0xffffu, w2 >> 16u, w3 & 0xffffu, w3 >> 16u);
+  let source: GrassSlot = trace_grass_slots[record - 1u];
   var densities: vec4<f32> = vec4<f32>(0.0);
   var missed: f32 = 1.0;
 
-  let heights: vec2<f32> = grass_slot_heights(w0);
+  out.base = source.base;
+  out.top = source.base + source.height;
+  out.hemi = grass_slot_hemi(source);
 
-  out.base = heights.x;
-  out.top = heights.y;
-  out.hemi = grass_slot_hemi(w1);
+  for (var layer: u32 = 0u; layer < GRASS_LAYERS; layer++) {
+    let model: u32 = grass_slot_model(source, layer);
 
-  for (var object: u32 = 0u; object < 4u; object++) {
-    if (ids[object] != GRASS_EMPTY_ID && ids[object] < trace_grass.model_count) {
-      let corners: vec4<f32> = vec4<f32>(f32(palettes[object] & 0xfu), f32((palettes[object] >> 4u) & 0xfu),
-        f32((palettes[object] >> 8u) & 0xfu), f32((palettes[object] >> 12u) & 0xfu)) / 15.0;
+    if (model != GRASS_NO_MODEL && model < trace_grass.model_count) {
+      let stored: u32 = grass_slot_densities(source, layer);
+      let corners: vec4<f32> = vec4<f32>(f32(stored & 0xfu), f32((stored >> 4u) & 0xfu), f32((stored >> 8u) & 0xfu),
+        f32((stored >> 12u) & 0xfu)) / 15.0;
 
-      densities[object] = mix(mix(corners.x, corners.y, within.x), mix(corners.z, corners.w, within.x), within.y);
-      missed *= 1.0 - densities[object];
+      densities[layer] = mix(mix(corners.x, corners.y, within.x), mix(corners.z, corners.w, within.x), within.y);
+      missed *= 1.0 - densities[layer];
     }
   }
 
@@ -754,13 +749,14 @@ fn scene_grass_slot(slot: vec2<i32>, within: vec2<f32>, standing: f32) -> SceneG
     (GRASS_SLOT_METERS * GRASS_SLOT_METERS);
   var counted: f32 = 0.0;
 
-  for (var object: u32 = 0u; object < 4u; object++) {
-    if (densities[object] > 0.0) {
-      let model: GrassModel = trace_grass_models[ids[object]];
-      let colour: vec4<f32> = trace_grass_colours[ids[object]];
-      let size: f32 = (model.shape.x * 0.5 + model.shape.y * 0.9) * 0.5 * trace_grass.height;
+  for (var layer: u32 = 0u; layer < GRASS_LAYERS; layer++) {
+    if (densities[layer] > 0.0) {
+      let index: u32 = grass_slot_model(source, layer);
+      let model: GrassModel = trace_grass_models[index];
+      let colour: vec4<f32> = trace_grass_colours[index];
+      let size: f32 = (model.shape.x + model.shape.y) * 0.5 * trace_grass.height;
       let radius: f32 = model.spread * size;
-      let count: f32 = tufts * densities[object] / total;
+      let count: f32 = tufts * densities[layer] / total;
       let blades: f32 = count * colour.a;
 
       out.cover += blades * 3.14159265 * radius * radius;

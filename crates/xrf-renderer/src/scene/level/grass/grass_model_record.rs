@@ -1,9 +1,11 @@
-use xrf_math::glam::Vec4;
+use xrf_math::glam::{Vec2, Vec3, Vec3Swizzles, Vec4};
+use xrf_renderer_contract::{RenderGrassModel, StaticVertex};
 use xrf_renderer_core::ShaderStruct;
-use xrf_visual::DetailsModel;
 
-/// Detail model as the grass's passes read it: its scale range, bounds, waving, texture slot, alpha reference and first
-/// index in the arena.
+/// Model as the grass's passes read it: its waving, texture slot, alpha reference and its run of indices in the arena.
+///
+/// The shape is its smallest and largest planted scale, then the radius of the sphere around its box and the box's
+/// height.
 ///
 /// The spread is how far its vertices reach from its foot across the ground, by which a traced hit counts the ground as
 /// covered.
@@ -22,24 +24,31 @@ pub(crate) struct GrassModelRecord {
 }
 
 impl GrassModelRecord {
-  /// Creates the record of `model`, with its texture slot, its alpha `cutoff`, its
-  /// `(first_index, index_count)` in the arena, and its `spread` across the ground.
-  pub(crate) fn of(
-    model: &DetailsModel,
-    texture: u32,
-    cutoff: f32,
-    (first_index, index_count): (u32, u32),
-    spread: f32,
-  ) -> Self {
+  /// Creates the record of `model`, which samples the slot `texture` and whose indices start at `first_index` of the
+  /// arena.
+  pub(crate) fn of(model: &RenderGrassModel, texture: u32, first_index: u32) -> Self {
+    let positions = || model.vertices.iter().map(|vertex: &StaticVertex| vertex.position);
+    let size: Vec3 = positions()
+      .reduce(Vec3::max)
+      .zip(positions().reduce(Vec3::min))
+      .map_or(Vec3::ZERO, |(highest, lowest)| highest - lowest);
+
     Self {
-      shape: Vec4::new(model.min_scale, model.max_scale, model.radius, model.height),
+      shape: Vec4::new(model.min_scale, model.max_scale, size.length() * 0.5, size.y),
       is_waving: if model.is_waving { 1.0 } else { 0.0 },
       texture,
-      alpha_reference: cutoff,
-      index_count,
+      alpha_reference: model.cutoff,
+      index_count: model.indices.len() as u32,
       first_index,
-      spread,
+      spread: positions()
+        .map(|position| Vec2::length(position.xz()))
+        .fold(0.0, f32::max),
       pad: [0; 2],
     }
+  }
+
+  /// Returns how far the largest tuft of the model reaches past the ground under it, in metres.
+  pub(crate) fn get_reach(&self) -> f32 {
+    self.shape.x.max(self.shape.y) * (self.shape.z + self.shape.w)
   }
 }

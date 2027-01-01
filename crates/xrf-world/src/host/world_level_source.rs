@@ -5,7 +5,7 @@ use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
 use xrf_renderer_contract::{
-  RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
+  RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderSpawnModels, StaticObjectHemisphere, StaticSectorSize,
 };
 use xrf_streaming::{LoadNode, LoadWorkers};
@@ -149,7 +149,7 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// # Errors
   ///
   /// Returns an error when the library or the collision form cannot be read.
-  fn read_details(&self) -> XrfResult<Option<RenderLevelDetails>>;
+  fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>>;
 
   /// Reads the level's AI map for the debug views; `None` for a level without one or a source without a level.
   ///

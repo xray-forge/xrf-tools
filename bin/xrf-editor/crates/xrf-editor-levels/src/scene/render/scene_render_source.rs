@@ -12,7 +12,7 @@ use xrf_level_source::SpawnVisual;
 use xrf_material::Material;
 use xrf_material_xray_import::{XraySurfaceResolver, XrayTextureScope};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
+  RenderAssetSource, RenderLevelGrass, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderLoadFailure, RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject,
   StaticObjectHemisphere,
 };
@@ -353,7 +353,7 @@ impl WorldLevelSource for SceneRenderSource {
     Some(StaticObjectHemisphere::OPEN)
   }
 
-  fn read_details(&self) -> XrfResult<Option<RenderLevelDetails>> {
+  fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {
     Ok(None)
   }
 

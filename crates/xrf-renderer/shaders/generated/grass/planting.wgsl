@@ -3,7 +3,7 @@
 #import "generated/structs"
 
 @group(1) @binding(0) var<storage, read> grid: array<u32>;
-@group(1) @binding(1) var<storage, read> slot_records: array<u32>;
+@group(1) @binding(1) var<storage, read> slots: array<GrassSlot>;
 @group(1) @binding(2) var<storage, read> bins: array<u32>;
 @group(1) @binding(3) var<storage, read> triangles: array<f32>;
 @group(1) @binding(4) var<storage, read> dither: array<u32, 256>;

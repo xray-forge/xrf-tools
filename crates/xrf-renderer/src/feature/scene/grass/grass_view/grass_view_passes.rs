@@ -64,7 +64,7 @@ impl GrassView {
       },
       planting: GrassPlantingParameters {
         grid: StorageArray::new(import("grass grid", &level.cells)),
-        slot_records: StorageArray::new(import("grass slots", &level.slots)),
+        slots: StorageArray::new(import("grass slots", &level.slots)),
         bins: StorageArray::new(import("grass bins", &level.bins)),
         triangles: StorageArray::new(import("grass triangles", &level.triangles)),
         dither: StorageValue::new(import("grass dither", &level.dither)),
@@ -299,7 +299,7 @@ impl GrassView {
         "grass grid",
         level.map_or(empty, |level| &level.cells),
       )),
-      slot_records: StorageArray::new(bindings.import_buffer(
+      slots: StorageArray::new(bindings.import_buffer(
         &mut *graph,
         "grass slots",
         level.map_or(empty, |level| &level.slots),

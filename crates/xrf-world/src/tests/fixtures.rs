@@ -9,7 +9,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_material::Material;
 use xrf_math::{Aabb, Affine3d, Sphere, Vector3d};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
+  RenderAssetSource, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
   RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSky, RenderSkyTextures, RenderSpawnModel,
   RenderSpawnModels, StaticObjectHemisphere, StaticSectorSize, WeatherTextureKind,
 };
@@ -44,7 +44,7 @@ pub(crate) struct TestLevelReads {
   pub weather: AtomicU32,
   pub spawn: AtomicU32,
   pub particles: AtomicU32,
-  pub details: AtomicU32,
+  pub grass: AtomicU32,
   /// Batches that object lights were read in.
   pub object_lights: AtomicU32,
   /// Batches of models the spawn's visuals were read in.
@@ -54,7 +54,7 @@ pub(crate) struct TestLevelReads {
 impl TestLevelReads {
   /// Returns the number of lights, weather, spawn, particle and grass reads so far.
   pub(crate) fn count(&self) -> [u32; 5] {
-    [&self.lights, &self.weather, &self.spawn, &self.particles, &self.details].map(|count| count.load(Ordering::SeqCst))
+    [&self.lights, &self.weather, &self.spawn, &self.particles, &self.grass].map(|count| count.load(Ordering::SeqCst))
   }
 }
 
@@ -358,8 +358,8 @@ impl WorldLevelSource for TestLevelSource {
     self.skeletons.get(visual).cloned().ok_or_else(Self::none)
   }
 
-  fn read_details(&self) -> XrfResult<Option<RenderLevelDetails>> {
-    self.reads.details.fetch_add(1, Ordering::SeqCst);
+  fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {
+    self.reads.grass.fetch_add(1, Ordering::SeqCst);
 
     Ok(None)
   }

@@ -1,5 +1,4 @@
 pub(crate) mod buffer;
-pub(crate) mod details;
 pub(crate) mod lights;
 pub(crate) mod shape;
 pub(crate) mod visual;

@@ -11,8 +11,8 @@ use xrf_material_xray_import::{XrayMaterialBump, XrayMaterialDescriptor};
 use xrf_mesh::Mesh;
 use xrf_mesh_xray_import::XrayMaterialName;
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject, StaticObjectHemisphere,
+  RenderAssetSource, RenderLevelGrass, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn, RenderSpawnCategory,
+  RenderSpawnModel, RenderSpawnModels, RenderSpawnObject, StaticObjectHemisphere,
 };
 use xrf_vfs::{XrayAsset, XrayRoots};
 use xrf_visual::{LightDescription, VisualPacker, VisualShape};
@@ -290,7 +290,7 @@ impl WorldLevelSource for TextureRenderSource {
     Some(StaticObjectHemisphere::OPEN)
   }
 
-  fn read_details(&self) -> XrfResult<Option<RenderLevelDetails>> {
+  fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {
     Ok(None)
   }
 

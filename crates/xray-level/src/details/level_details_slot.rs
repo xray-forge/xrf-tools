@@ -89,6 +89,19 @@ impl LevelDetailsSlot {
     Self::with_bitfield(words, word)
   }
 
+  /// Returns the densities of a corner's object at the slot's four corners, each four bits.
+  ///
+  /// # Panics
+  ///
+  /// Panics in debug builds for a corner past [`Self::CORNERS`].
+  pub fn get_densities(words: &[u32; Self::WORDS], corner: usize) -> [u8; Self::CORNERS] {
+    debug_assert!(corner < Self::CORNERS, "a slot has four corners, not {corner}");
+
+    let palette: u32 = words[2 + corner / 2] >> (16 * (corner % 2));
+
+    std::array::from_fn(|value| ((palette >> (4 * value)) & 0xF) as u8)
+  }
+
   /// Returns whether any of a corner's four densities is above zero.
   ///
   /// # Panics
@@ -97,7 +110,7 @@ impl LevelDetailsSlot {
   pub fn has_density(words: &[u32; Self::WORDS], corner: usize) -> bool {
     debug_assert!(corner < Self::CORNERS, "a slot has four corners, not {corner}");
 
-    (words[2 + corner / 2] >> (16 * (corner % 2))) & 0xFFFF != 0
+    Self::get_densities(words, corner) != [0; Self::CORNERS]
   }
 
   /// Returns `words` with every corner of zero densities planting nothing, as the detail lighter leaves a slot

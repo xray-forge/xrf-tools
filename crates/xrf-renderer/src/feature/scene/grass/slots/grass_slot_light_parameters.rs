@@ -1,3 +1,4 @@
+use xrf_renderer_contract::RenderGrassSlot;
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageArray, UniformBinding};
 
 use crate::feature::scene::grass::slots::grass_slot_light_uniform::GrassSlotLightUniform;
@@ -11,7 +12,7 @@ pub(crate) struct GrassSlotLightParameters {
   #[storage]
   pub grid: StorageArray<u32>,
   #[storage]
-  pub slot_records: StorageArray<u32>,
+  pub slots: StorageArray<RenderGrassSlot>,
   #[uniform]
   pub slot_light: UniformBinding<GrassSlotLightUniform>,
 }

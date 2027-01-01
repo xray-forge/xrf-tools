@@ -484,6 +484,16 @@ struct TraceRecord {
   first_density: u32,
 }
 
+struct GrassSlot {
+  base: f32,
+  height: f32,
+  models: u32,
+  light: u32,
+  densities: vec2<u32>,
+  first_triangle: u32,
+  triangle_count: u32,
+}
+
 struct Froxels {
   size: vec4<f32>,
   params: vec4<f32>,

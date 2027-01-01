@@ -17,8 +17,8 @@ pub enum WorldLevelRead {
   Helpers,
   /// Visuals of the objects ([`crate::WorldLevelSource::read_spawn_models`]).
   Models,
-  /// Grass ([`crate::WorldLevelSource::read_details`]).
-  Details,
+  /// Grass ([`crate::WorldLevelSource::read_grass`]).
+  Grass,
   /// AI map ([`crate::WorldLevelSource::read_ai_map`]).
   AiMap,
   /// Particle systems ([`crate::WorldLevelSource::read_particles`]).
@@ -44,7 +44,7 @@ impl WorldLevelRead {
     Self::Spawn,
     Self::Helpers,
     Self::Models,
-    Self::Details,
+    Self::Grass,
     Self::AiMap,
     Self::Particles,
     Self::Zones,
@@ -63,7 +63,7 @@ impl WorldLevelRead {
       Self::Spawn => "spawn",
       Self::Helpers => "helpers",
       Self::Models => "models",
-      Self::Details => "details",
+      Self::Grass => "grass",
       Self::AiMap => "ai map",
       Self::Particles => "particles",
       Self::Zones => "zones",
@@ -81,7 +81,7 @@ impl WorldLevelRead {
       // Objects, their models and skeletons, the hemi cubes that light them, and the zones placed by the spawn.
       LevelPart::Spawn => &[Self::Spawn, Self::Models, Self::Animations, Self::Hemi, Self::Zones],
       LevelPart::Lights => &[Self::Lights],
-      LevelPart::Grass => &[Self::Details],
+      LevelPart::Grass => &[Self::Grass],
       // The level's sounds name their level objects by helper index.
       LevelPart::Helpers => &[Self::Helpers, Self::Sounds],
       // The camera's hemi estimator traces the collision form the particles collide with.

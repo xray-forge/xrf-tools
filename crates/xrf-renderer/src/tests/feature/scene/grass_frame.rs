@@ -1,13 +1,15 @@
 use std::sync::Arc;
 
-use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{CameraView, RenderAssetSource, RenderGrassSettings, RenderLevelDetails};
+use xrf_math::glam::{Mat4, Vec2, Vec3};
+use xrf_renderer_contract::{
+  CameraView, RenderAssetSource, RenderGrassLayer, RenderGrassLight, RenderGrassModel, RenderGrassSettings,
+  RenderGrassSlot, RenderLevelGrass, StaticVertex,
+};
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, GraphTexture, PipelineCache,
 };
 use xrf_streaming::LoadWorkers;
 use xrf_testing::TestSkip;
-use xrf_visual::{DetailsDescription, DetailsModel, DetailsPackage, VisualSection};
 
 use crate::context::gpu_context::GpuContext;
 use crate::context::gpu_requirements::can_trace;
@@ -51,79 +53,68 @@ const GRID_SIDE: u32 = 128;
 const MODEL_TRIANGLES: [usize; 2] = [3, 1];
 
 /// Every cell of the grid is the same slot over flat ground at no height, over the same two triangles, one facing each
-/// way.
-fn create_details(models: usize) -> RenderLevelDetails {
-  /// Stored words of `DetailSlot`, then its bin: base at zero, a metre high, the first model at full density in each
-  /// corner, full light; then the same with the second model.
-  const SLOT: [u32; 6] = [1000 | (10 << 12) | (0x3f << 26), 0xffff_ffff, 0xffff, 0, 0, 2];
-  const SLOT_OF_TWO: [u32; 6] = [1000 | (10 << 12) | (1 << 26), 0xffff_ffff, 0xffff_ffff, 0, 0, 2];
+/// way: a metre high, fully lit, with the first model at full density, and the second too where there are two.
+fn create_level_grass(models: usize) -> RenderLevelGrass {
   const EDGE: f32 = 1000.0;
+  const FULL: u8 = RenderGrassSlot::FULL;
 
-  let positions: [[f32; 3]; 4] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-  let uvs: [[f32; 2]; 4] = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]];
-  let indices: [[u16; 3]; MODEL_TRIANGLES[0]] = [[0, 1, 2], [0, 2, 3], [0, 3, 1]];
-  let grid: Vec<u32> = vec![1; (GRID_SIDE * GRID_SIDE) as usize];
-  let bins: [u32; 2] = [0, 1];
-  let ground: [[f32; 3]; 6] = [
-    [-EDGE, 0.0, -EDGE],
-    [EDGE, 0.0, -EDGE],
-    [0.0, 0.0, EDGE],
-    [-EDGE, 0.0, -EDGE],
-    [0.0, 0.0, EDGE],
-    [EDGE, 0.0, -EDGE],
+  let layer = |model: u8| {
+    (usize::from(model) < models).then_some(RenderGrassLayer {
+      model,
+      densities: [FULL; 4],
+    })
+  };
+  let light: RenderGrassLight = RenderGrassLight {
+    sun: FULL,
+    hemi: FULL,
+    red: FULL,
+    green: FULL,
+    blue: FULL,
+  };
+  let vertex = |position: [f32; 3], uv: [f32; 2]| StaticVertex {
+    position: Vec3::from(position),
+    uv: Vec2::from(uv),
+  };
+  let indices: [[u32; 3]; MODEL_TRIANGLES[0]] = [[0, 1, 2], [0, 2, 3], [0, 3, 1]];
+  let ground: [Vec3; 3] = [
+    Vec3::new(-EDGE, 0.0, -EDGE),
+    Vec3::new(EDGE, 0.0, -EDGE),
+    Vec3::new(0.0, 0.0, EDGE),
   ];
-  let mut buffer: Vec<u8> = Vec::new();
-  let mut section = |bytes: &[u8]| -> VisualSection {
-    let byte_offset: u32 = buffer.len() as u32;
 
-    buffer.extend_from_slice(bytes);
-
-    VisualSection {
-      byte_offset,
-      byte_length: bytes.len() as u32,
-    }
-  };
-  let positions: VisualSection = section(bytemuck::cast_slice(&positions));
-  let uvs: VisualSection = section(bytemuck::cast_slice(&uvs));
-  let grid: VisualSection = section(bytemuck::cast_slice(&grid));
-  let slots: VisualSection = section(bytemuck::cast_slice(if models > 1 { &SLOT_OF_TWO } else { &SLOT }));
-  let bins: VisualSection = section(bytemuck::cast_slice(&bins));
-  let triangles: VisualSection = section(bytemuck::cast_slice(&ground));
-  let mut create_model = |triangles: usize| DetailsModel {
-    texture: String::from("detail\\grass"),
-    is_waving: true,
-    min_scale: 0.5,
-    max_scale: 1.0,
-    height: 1.0,
-    radius: 1.0,
-    positions,
-    uvs,
-    indices: section(bytemuck::cast_slice(&indices[..triangles])),
-  };
-  let models: Vec<DetailsModel> = (0..models)
-    .map(|index| create_model(MODEL_TRIANGLES[index % MODEL_TRIANGLES.len()]))
-    .collect();
-  let cutoffs: Vec<f32> = vec![0.5; models.len()];
-  let buffer_length: u32 = buffer.len() as u32;
-
-  RenderLevelDetails {
-    package: DetailsPackage {
-      description: DetailsDescription {
-        size_x: GRID_SIDE,
-        size_z: GRID_SIDE,
-        offset_x: (GRID_SIDE / 2).cast_signed(),
-        offset_z: (GRID_SIDE / 2).cast_signed(),
-        models,
-        grid,
-        slots,
-        slot_count: 1,
-        bins,
-        triangles,
-        buffer_length,
-      },
-      buffer,
-    },
-    cutoffs,
+  RenderLevelGrass {
+    size_x: GRID_SIDE,
+    size_z: GRID_SIDE,
+    offset_x: (GRID_SIDE / 2).cast_signed(),
+    offset_z: (GRID_SIDE / 2).cast_signed(),
+    cells: vec![1; (GRID_SIDE * GRID_SIDE) as usize],
+    slots: vec![RenderGrassSlot::new(
+      0.0,
+      1.0,
+      [layer(0), layer(1), None, None],
+      light,
+      0..2,
+    )],
+    slot_triangles: vec![0, 1],
+    triangles: vec![ground, [ground[0], ground[2], ground[1]]],
+    models: (0..models)
+      .map(|index| RenderGrassModel {
+        texture: String::from("detail\\grass"),
+        cutoff: 0.5,
+        is_waving: true,
+        min_scale: 0.25,
+        max_scale: 0.9,
+        vertices: vec![
+          vertex([0.0, 0.0, 0.0], [0.0, 0.0]),
+          vertex([1.0, 0.0, 0.0], [1.0, 0.0]),
+          vertex([0.0, 1.0, 0.0], [0.0, 1.0]),
+          vertex([0.0, 0.0, 1.0], [1.0, 1.0]),
+        ],
+        indices: indices[..MODEL_TRIANGLES[index % MODEL_TRIANGLES.len()]]
+          .as_flattened()
+          .to_vec(),
+      })
+      .collect(),
   }
 }
 
@@ -145,10 +136,10 @@ struct GrassFrames {
 
 impl GrassFrames {
   fn create_level(&mut self, context: &GpuContext, models: usize) -> GrassLevel {
-    let details: RenderLevelDetails = create_details(models);
-    let textures: GrassTextures = GrassTextures::request(&details, &mut self.textures, &self.assets);
+    let grass: RenderLevelGrass = create_level_grass(models);
+    let textures: GrassTextures = GrassTextures::request(&grass, &mut self.textures, &self.assets);
 
-    GrassLevel::new(&context.device, &details, textures)
+    GrassLevel::new(&context.device, &grass, textures)
   }
 
   fn new(context: &GpuContext) -> Self {
@@ -569,7 +560,7 @@ fn a_replaced_grass_is_planted_again_and_drawn_without_a_validation_error() {
       scene.replace(
         &context.device,
         &workers,
-        Some(create_details(models)),
+        Some(create_level_grass(models)),
         &mut frames.textures,
         &frames.assets,
       );

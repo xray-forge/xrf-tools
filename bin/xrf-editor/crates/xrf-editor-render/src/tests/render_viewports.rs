@@ -15,7 +15,7 @@ use xrf_job::testing::create_test_pool;
 use xrf_material::Material;
 use xrf_renderer::{RenderCommand, RenderQueue};
 use xrf_renderer_contract::{
-  LibraryLocator, RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
+  LibraryLocator, RenderAssetSource, RenderLevelGrass, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderRetainId, RenderSpawnModels, RenderViewportId, RenderWindowHost, SurfaceTargetUnsafe,
 };
 use xrf_streaming::LoadWorkers;
@@ -102,7 +102,7 @@ impl WorldLevelSource for EmptyLevel {
     Err(XrfError::not_found("models"))
   }
 
-  fn read_details(&self) -> XrfResult<Option<RenderLevelDetails>> {
+  fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {
     Ok(None)
   }
 

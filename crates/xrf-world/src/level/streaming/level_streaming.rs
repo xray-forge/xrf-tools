@@ -4,7 +4,7 @@ use std::time::Instant;
 use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
-  LevelPart, LevelParts, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelPart, RenderLoadFailure,
+  LevelPart, LevelParts, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelPart, RenderLoadFailure,
   RenderModel, RenderModelFailure, RenderPlacedLight, RenderSceneUpdate, RenderSector, RenderSectorFailure,
   RenderStreamingProgress,
 };
@@ -41,7 +41,7 @@ pub(crate) struct LevelStreaming {
   /// Scene objects, from the level's spawn or a host's provider.
   objects: LevelObjects,
   lights: LoaderOnce<Vec<LightDescription>>,
-  grass: LoaderOnce<Option<RenderLevelDetails>>,
+  grass: LoaderOnce<Option<RenderLevelGrass>>,
   helpers: LoaderOnce<RenderLevelHelpers>,
   ai_map: LoaderOnce<Option<RenderLevelAiMap>>,
   /// Campfire ids and object motion names that the lights follow.
@@ -96,16 +96,16 @@ impl LevelStreaming {
   }
 
   /// Reads the level's grass on the workers.
-  fn read_grass(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<Option<RenderLevelDetails>> {
+  fn read_grass(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<Option<RenderLevelGrass>> {
     let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
     LoaderOnce::spawn(
       workers,
       "grass",
-      &source.launch_inputs(workers, WorldLevelRead::Details),
+      &source.launch_inputs(workers, WorldLevelRead::Grass),
       move || {
         source
-          .read_details()
+          .read_grass()
           .inspect_err(|error| log::warn!("The level's grass cannot be drawn: {error}"))
           .ok()
       },

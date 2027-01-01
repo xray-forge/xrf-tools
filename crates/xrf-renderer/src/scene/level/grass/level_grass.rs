@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeSet;
-use xrf_renderer_contract::{RenderAssetSource, RenderLevelDetails};
+use xrf_renderer_contract::{RenderAssetSource, RenderLevelGrass};
 use xrf_streaming::LoadWorkers;
 
 use crate::scene::level::grass::grass_level::GrassLevel;
@@ -45,11 +45,11 @@ impl LevelGrass {
     &mut self,
     device: &wgpu::Device,
     workers: &LoadWorkers,
-    details: Option<RenderLevelDetails>,
+    grass: Option<RenderLevelGrass>,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
   ) {
-    let Some(details) = details else {
+    let Some(grass) = grass else {
       self.level = None;
       self.staging.cancel();
       self.staged_slots.clear();
@@ -57,12 +57,12 @@ impl LevelGrass {
       return;
     };
     let (device, textures): (wgpu::Device, GrassTextures) =
-      (device.clone(), GrassTextures::request(&details, textures, source));
+      (device.clone(), GrassTextures::request(&grass, textures, source));
 
     self.staged_slots.clone_from(&textures.slots);
     self
       .staging
-      .stage(workers, "grass", move || GrassLevel::new(&device, &details, textures));
+      .stage(workers, "grass", move || GrassLevel::new(&device, &grass, textures));
   }
 
   /// Takes the posted grass once it is built.

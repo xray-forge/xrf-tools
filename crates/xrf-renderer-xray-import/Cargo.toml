@@ -14,6 +14,7 @@ xray-level = { workspace = true }
 xray-ogf = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
+xrf-job = { workspace = true }
 xrf-math = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-visual = { workspace = true }
@@ -21,6 +22,11 @@ xrf-visual = { workspace = true }
 [dev-dependencies]
 xray-level = { workspace = true, features = ["fixtures"] }
 xrf-bench = { workspace = true }
+
+# Importing a detail grid the size of Zaton's.
+[[bench]]
+name = "grass"
+harness = false
 
 # Importing a sector the size of marsh's.
 [[bench]]

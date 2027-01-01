@@ -7,6 +7,7 @@ Turns what X-Ray's files hold into what [xrf-renderer](../xrf-renderer/README.md
 | ---------------------- | ---------------------------------------------------------------------------------- |
 | `XraySectorImport`     | The geometry of one sector of a level, as a `StaticSector`                         |
 | `XraySectorSize`       | An upper bound of that geometry from the visuals' headers, as a `StaticSectorSize` |
+| `XrayGrassImport`      | The grass of a level, as a `RenderLevelGrass`                                      |
 | `RenderSkeletonImport` | The skeleton of a skinned visual, as a `RenderModelSkeleton`                       |
 
 It needs no graphics device, so a loader thread can run it.
@@ -40,6 +41,24 @@ fn print_sector<D: ChunkDataSource>(visuals: &LevelVisualsChunk, geometry: &Leve
   none.
 
 Importing never fails: a visual that cannot be read is left out and listed in `ImportedSector::skipped`.
+
+## Import the grass
+
+```rust,no_run
+use xray_level::{LevelCformGeometry, LevelDetailsFile};
+use xrf_renderer_xray_import::XrayGrassImport;
+
+fn print_grass(details: &LevelDetailsFile, cutoffs: &[f32], collision: &LevelCformGeometry) {
+  let grass = XrayGrassImport::new(details, cutoffs, collision, &|_material| false).import();
+
+  println!("{} planted slots", grass.slots.len());
+}
+```
+
+- **Slots.** A slot is kept when it plants something and a collision triangle lies under it. Each lists the triangles its
+  tufts may stand on, without those of a material `is_passable` names.
+- **Models.** Each keeps the range of scales it is planted at: half of the file's least, and 0.9 of its most.
+- **Cutoffs.** One alpha cutoff a model, in the file's order. A model past the end of the list takes zero.
 
 ## Checks
 

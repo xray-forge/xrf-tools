@@ -1,4 +1,5 @@
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::RenderGrassSlot;
 use xrf_renderer_core::{AccelerationStructureBinding, GraphTexture, PassParameters, StorageArray, UniformBinding};
 
 use crate::feature::lighting::lights::lights_uniform::LightsUniform;
@@ -54,7 +55,7 @@ pub(crate) struct TraceParameters<'a> {
   #[storage]
   pub trace_grass_grid: StorageArray<u32>,
   #[storage]
-  pub trace_grass_slots: StorageArray<u32>,
+  pub trace_grass_slots: StorageArray<RenderGrassSlot>,
   #[storage]
   pub trace_grass_models: StorageArray<GrassModelRecord>,
   #[storage]

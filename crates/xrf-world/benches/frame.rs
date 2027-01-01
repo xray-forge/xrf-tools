@@ -39,7 +39,7 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_particles::{ParticleEngineProfile, ParticleLibrary};
 use xrf_renderer_contract::{
-  LevelPart, RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
+  LevelPart, RenderAssetSource, RenderLevelGrass, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderModelSkeleton, RenderParticlePlacement, RenderParticleSource, RenderSceneFeedback, RenderSceneFrame,
   RenderSceneId, RenderSceneUpdate, RenderSky, RenderSkyTextures, RenderSpawnModel, RenderSpawnModels, RenderViewFrame,
   RenderViewInput, RenderViewOptions, RenderViewportId, RenderWorld, WeatherTextureKind,
@@ -224,7 +224,7 @@ impl WorldLevelSource for Level {
     })
   }
 
-  fn read_details(&self) -> XrfResult<Option<RenderLevelDetails>> {
+  fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {
     Ok(None)
   }
 

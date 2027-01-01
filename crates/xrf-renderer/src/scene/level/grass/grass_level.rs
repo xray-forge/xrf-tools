@@ -1,9 +1,9 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use xrf_collections::BTreeSet;
-use xrf_renderer_contract::{RenderLevelDetails, read_pods};
+use xrf_math::glam::{Vec2, Vec3};
+use xrf_renderer_contract::{RenderGrassModel, RenderLevelGrass};
 use xrf_renderer_core::BufferInit;
-use xrf_visual::{DetailsDescription, VisualSection};
 
 use crate::scene::level::grass::grass_model_record::GrassModelRecord;
 use crate::scene::level::grass::grass_textures::GrassTextures;
@@ -42,85 +42,60 @@ pub(crate) struct GrassLevel {
 }
 
 impl GrassLevel {
+  /// Bytes an empty array is bound as: one model's record, the largest element of them.
+  const EMPTY_BYTES: usize = size_of::<GrassModelRecord>();
+
   /// Bytes of one indexed indirect draw.
   pub(crate) const DRAW_BYTES: u64 = size_of::<wgpu::util::DrawIndexedIndirectArgs>() as u64;
 
-  /// Creates the grass of `details`, whose models sample `textures`.
-  pub(crate) fn new(device: &wgpu::Device, details: &RenderLevelDetails, textures: GrassTextures) -> Self {
-    let description: &DetailsDescription = &details.package.description;
-    let buffer: &[u8] = &details.package.buffer;
+  /// Creates the GPU's copy of `grass`, whose models sample `textures`.
+  pub(crate) fn new(device: &wgpu::Device, grass: &RenderLevelGrass, textures: GrassTextures) -> Self {
     let storage = |label: &str, bytes: &[u8], usage: wgpu::BufferUsages| -> wgpu::Buffer {
-      // A binding cannot be empty, so an empty array is bound as one element.
-      let padded: Vec<u8> = if bytes.is_empty() { vec![0; 4] } else { bytes.to_vec() };
-
       BufferInit::create(
         device,
         &wgpu::util::BufferInitDescriptor {
           label: Some(label),
-          contents: &padded,
+          // A binding cannot be empty, so an empty array is bound as one element.
+          contents: if bytes.is_empty() {
+            &[0; Self::EMPTY_BYTES]
+          } else {
+            bytes
+          },
           usage,
         },
       )
     };
     let read = wgpu::BufferUsages::STORAGE;
-    let section = |section: &VisualSection| -> &[u8] {
-      let start: usize = (section.byte_offset as usize).min(buffer.len());
-
-      &buffer[start..(start + section.byte_length as usize).min(buffer.len())]
-    };
-    let mut positions: Vec<f32> = Vec::new();
-    let mut uvs: Vec<f32> = Vec::new();
+    let mut positions: Vec<Vec3> = Vec::new();
+    let mut uvs: Vec<Vec2> = Vec::new();
     let mut indices: Vec<u32> = Vec::new();
     let mut records: Vec<GrassModelRecord> = Vec::new();
 
-    for (index, (model, texture)) in description.models.iter().zip(textures.models).enumerate() {
-      let base: u32 = (positions.len() / 3) as u32;
+    for (index, (model, texture)) in grass.models.iter().zip(textures.models).enumerate() {
+      let base: u32 = positions.len() as u32;
       let first_index: u32 = indices.len() as u32;
-      let model_indices: Vec<u16> = read_pods(buffer, &model.indices);
-      let cutoff: f32 = details.cutoffs.get(index).copied().unwrap_or_default();
 
-      let model_positions: Vec<f32> = read_pods(buffer, &model.positions);
-      let model_uvs: Vec<f32> = read_pods(buffer, &model.uvs);
-      let vertices: usize = model_positions.len() / 3;
-
-      // A model whose sections disagree draws nothing but keeps its index, which the slots name, and later models keep
-      // their own vertices.
-      if !model_positions.len().is_multiple_of(3)
-        || model_uvs.len() != vertices * 2
-        || model_indices.iter().any(|it| usize::from(*it) >= vertices)
-      {
+      // A model that names vertices it does not have draws nothing but keeps its index, which the slots name.
+      if model.indices.iter().any(|it| *it as usize >= model.vertices.len()) {
         log::warn!("Grass model {index} ({}) is damaged and draws nothing", model.texture);
-        records.push(GrassModelRecord::of(model, texture, cutoff, (first_index, 0), 0.0));
+        records.push(GrassModelRecord::of(&RenderGrassModel::default(), texture, first_index));
 
         continue;
       }
 
-      let spread: f32 = model_positions
-        .as_chunks::<3>()
-        .0
-        .iter()
-        .map(|[x, _, z]| x.hypot(*z))
-        .fold(0.0, f32::max);
-
-      positions.extend(model_positions);
-      uvs.extend(model_uvs);
-      indices.extend(model_indices.iter().map(|it| u32::from(*it) + base));
-      records.push(GrassModelRecord::of(
-        model,
-        texture,
-        cutoff,
-        (first_index, model_indices.len() as u32),
-        spread,
-      ));
+      positions.extend(model.vertices.iter().map(|vertex| vertex.position));
+      uvs.extend(model.vertices.iter().map(|vertex| vertex.uv));
+      indices.extend(model.indices.iter().map(|it| it + base));
+      records.push(GrassModelRecord::of(model, texture, first_index));
     }
 
     let model_count: u32 = records.len() as u32;
     let records_bytes: &[u8] = bytemuck::cast_slice(&records);
     let models: wgpu::Buffer = storage("grass models", records_bytes, read);
-    let grid: wgpu::Buffer = storage("grass grid", section(&description.grid), read);
-    let slots: wgpu::Buffer = storage("grass slots", section(&description.slots), read);
-    let bins: wgpu::Buffer = storage("grass bins", section(&description.bins), read);
-    let triangles: wgpu::Buffer = storage("grass triangles", section(&description.triangles), read);
+    let cells: wgpu::Buffer = storage("grass grid", bytemuck::cast_slice(&grass.cells), read);
+    let slots: wgpu::Buffer = storage("grass slots", bytemuck::cast_slice(&grass.slots), read);
+    let bins: wgpu::Buffer = storage("grass bins", bytemuck::cast_slice(&grass.slot_triangles), read);
+    let triangles: wgpu::Buffer = storage("grass triangles", bytemuck::cast_slice(&grass.triangles), read);
     let dither: wgpu::Buffer = storage("grass dither", bytemuck::cast_slice(&Self::create_dither()), read);
     let counted = wgpu::BufferUsages::STORAGE;
     let counts: wgpu::Buffer = storage(
@@ -140,17 +115,13 @@ impl GrassLevel {
     Self {
       key: Self::next_key(),
       grid: [
-        description.size_x.cast_signed(),
-        description.size_z.cast_signed(),
-        description.offset_x,
-        description.offset_z,
+        grass.size_x.cast_signed(),
+        grass.size_z.cast_signed(),
+        grass.offset_x,
+        grass.offset_z,
       ],
       model_count,
-      tuft_reach: description
-        .models
-        .iter()
-        .map(|model| model.max_scale * (model.radius + model.height))
-        .fold(0.0, f32::max),
+      tuft_reach: records.iter().map(GrassModelRecord::get_reach).fold(0.0, f32::max),
       texture_slots: textures.slots,
       positions: storage("grass positions", bytemuck::cast_slice(&positions), vertex),
       uvs: storage("grass coordinates", bytemuck::cast_slice(&uvs), vertex),
@@ -160,7 +131,7 @@ impl GrassLevel {
         wgpu::BufferUsages::INDEX | read,
       ),
       models,
-      cells: grid,
+      cells,
       slots,
       bins,
       triangles,

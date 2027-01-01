@@ -21,7 +21,6 @@ xray-spawn = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-geometry = { workspace = true }
-xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-math = { workspace = true }
 xrf-mesh = { workspace = true }
@@ -43,7 +42,6 @@ typescript-bindings = [
 workspace = true
 
 [dev-dependencies]
-xray-level = { workspace = true, features = ["fixtures"] }
 xray-ogf = { workspace = true, features = ["fixtures"] }
 xray-skeleton = { workspace = true, features = ["fixtures"] }
 xrf-bench = { workspace = true }
@@ -52,9 +50,4 @@ xrf-testing = { workspace = true }
 # Posing a stalker's skeleton a frame, under a motion keyed as the shipped banks key theirs.
 [[bench]]
 name = "animation"
-harness = false
-
-# Packing a detail grid the size of Zaton's.
-[[bench]]
-name = "pack"
 harness = false

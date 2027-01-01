@@ -178,24 +178,23 @@ fn triangle_corner(triangle: u32, corner: u32) -> vec3<f32> {
   return vec3<f32>(triangles[at], triangles[at + 1u], triangles[at + 2u]);
 }
 
-// Returns the model a place plants out of a slot's four, or `GRASS_EMPTY_ID` when none passes.
+// Returns the model a place plants out of a slot's layers, or `GRASS_NO_MODEL` when none passes.
 //
-// A model passes when its density (`palettes`) at the dither `cell` is over `threshold`. `selection` picks one when
-// several pass.
-fn choose_model(ids: array<u32, 4>, palettes: array<u32, 4>, cell: vec2<u32>, threshold: i32,
-  selection: ptr<function, u32>) -> u32 {
+// A layer passes when its density at the dither `cell` is over `threshold`. `selection` picks one when several pass.
+fn choose_model(slot: GrassSlot, cell: vec2<u32>, threshold: i32, selection: ptr<function, u32>) -> u32 {
   var mask: u32 = 0u;
   var selected: u32 = 0u;
 
-  for (var object: u32 = 0u; object < 4u; object++) {
-    if (ids[object] != GRASS_EMPTY_ID && density(palettes[object], cell.x, cell.y) > threshold) {
-      mask |= 1u << object;
+  for (var layer: u32 = 0u; layer < GRASS_LAYERS; layer++) {
+    if (grass_slot_model(slot, layer) != GRASS_NO_MODEL
+      && density(grass_slot_densities(slot, layer), cell.x, cell.y) > threshold) {
+      mask |= 1u << layer;
       selected += 1u;
     }
   }
 
   if (selected == 0u) {
-    return GRASS_EMPTY_ID;
+    return GRASS_NO_MODEL;
   }
 
   var pick: u32 = 0u;
@@ -207,17 +206,17 @@ fn choose_model(ids: array<u32, 4>, palettes: array<u32, 4>, cell: vec2<u32>, th
   var chosen: u32 = 0u;
   var seen: u32 = 0u;
 
-  for (var object: u32 = 0u; object < 4u; object++) {
-    if ((mask & (1u << object)) != 0u) {
+  for (var layer: u32 = 0u; layer < GRASS_LAYERS; layer++) {
+    if ((mask & (1u << layer)) != 0u) {
       if (seen == pick) {
-        chosen = object;
+        chosen = layer;
       }
 
       seen += 1u;
     }
   }
 
-  return ids[chosen];
+  return grass_slot_model(slot, chosen);
 }
 
 // Height and triangle where a ray cast down meets a slot's ground.
@@ -283,20 +282,11 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
     return;
   }
 
-  let at: u32 = (record - 1u) * GRASS_SLOT_WORDS;
-  let w0: u32 = slot_records[at];
-  let w1: u32 = slot_records[at + 1u];
-  let w2: u32 = slot_records[at + 2u];
-  let w3: u32 = slot_records[at + 3u];
-  let bin_start: u32 = slot_records[at + 4u];
-  let bin_count: u32 = slot_records[at + 5u];
-  let heights: vec2<f32> = grass_slot_heights(w0);
-  let base: f32 = heights.x;
-  let top: f32 = heights.y;
-  let ids: array<u32, 4> = array<u32, 4>((w0 >> 20u) & 0x3fu, (w0 >> 26u) & 0x3fu, w1 & 0x3fu, (w1 >> 6u) & 0x3fu);
-  let sun: f32 = grass_slot_light(w1, GRASS_LIGHT_SUN);
-  let hemi: f32 = grass_slot_hemi(w1);
-  let palettes: array<u32, 4> = array<u32, 4>(w2 & 0xffffu, w2 >> 16u, w3 & 0xffffu, w3 >> 16u);
+  let source: GrassSlot = slots[record - 1u];
+  let base: f32 = source.base;
+  let top: f32 = base + source.height;
+  let sun: f32 = grass_slot_light(source, GRASS_LIGHT_SUN);
+  let hemi: f32 = grass_slot_hemi(source);
 
   shapes[cell] = vec4<f32>((base + top) * 0.5, (top - base) * 0.5, hemi, sun);
 
@@ -322,9 +312,9 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
       let column: u32 = u32(min(x, steps - 1));
       let row: u32 = u32(min(z, steps - 1));
       let threshold: i32 = i32(dither[((column + shift_x) % 16u) * 16u + (row + shift_z) % 16u]);
-      let model: u32 = choose_model(ids, palettes, vec2<u32>(column, row), threshold, &selection);
+      let model: u32 = choose_model(source, vec2<u32>(column, row), threshold, &selection);
 
-      if (model == GRASS_EMPTY_ID || model >= params.model_count) {
+      if (model == GRASS_NO_MODEL || model >= params.model_count) {
         continue;
       }
 
@@ -334,7 +324,8 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
       let px: f32 = f32(x) / f32(steps) * GRASS_SLOT_METERS + min_x + jitter_x;
       let pz: f32 = f32(z) / f32(steps) * GRASS_SLOT_METERS + min_z + jitter_z;
       // The slot is walked in the engine's space, while its triangles are in the renderer's with `z` negated.
-      let hit: GroundHit = cast_ground(vec3<f32>(px, max_y, -pz), vec2<u32>(bin_start, bin_count), min_y - 5.0);
+      let hit: GroundHit = cast_ground(vec3<f32>(px, max_y, -pz),
+        vec2<u32>(source.first_triangle, source.triangle_count), min_y - 5.0);
       let y: f32 = hit.y;
       let ground: u32 = hit.triangle;
 
@@ -355,9 +346,8 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
       }
 
       let shape: vec4<f32> = models[model].shape;
-      let least: f32 = shape.x * 0.5;
       // Size before the height setting, which is applied every frame, so changing the height does not replant.
-      let size: f32 = random_float(&scale) * (shape.y * 0.9 - least) + least;
+      let size: f32 = random_float(&scale) * (shape.y - shape.x) + shape.x;
       let turn: f32 = random_float(&yaw) * TAU;
       // The engine picks a tuft's wave with an unseeded generator. This picks it by place, so it stays the same.
       let wave: f32 = select(1.0, 2.0, abs((x + z * 7 + slot.x * 3 + slot.z * 5) % 3) == 0);
@@ -412,8 +402,11 @@ fn cs_cull(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups
     return;
   }
 
-  // `testSAABB`: skips a slot whose sphere, grown by the largest tuft, is outside the view.
-  let bound: f32 = sqrt(2.0 + ring.ground.y * ring.ground.y) + BOX_GROWTH + params.height * params.tuft_reach;
+  // Skips a slot whose sphere is outside the view. It is grown by the largest tuft, and by how far past the slot's edge
+  // a foot may be moved.
+  let half_side: f32 = GRASS_SLOT_METERS * 0.5 + params.jitter;
+  let bound: f32 = length(vec3<f32>(half_side, ring.ground.y, half_side)) + BOX_GROWTH
+    + params.height * params.tuft_reach;
 
   if (is_outside(vec3<f32>(center.x, center.y, -center.z), bound)) {
     return;

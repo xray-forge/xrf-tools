@@ -7,10 +7,10 @@ use xrf_audio::{AudioAssetSource, AudioSceneGeometry, AudioSceneProducer};
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level_source::{
-  LevelCollisionPart, LevelDetailsPart, LevelEnvironment, LevelEnvironmentPart, LevelGeometryPart, LevelGraphPart,
-  LevelLightsPart, LevelObjectMotionsPart, LevelPlacementsPart, LevelSectionsPart, LevelSpawnPart,
+  LevelCollisionPart, LevelDetailsInputs, LevelDetailsPart, LevelEnvironment, LevelEnvironmentPart, LevelGeometryPart,
+  LevelGraphPart, LevelLightsPart, LevelObjectMotionsPart, LevelPlacementsPart, LevelSectionsPart, LevelSpawnPart,
   LevelSpawnVisualsPart, LevelSurfacesPart, LevelTextureReference, LevelTexturesPart, LevelWeatherPart,
-  PackedLevelDetails, PackedLevelLights, PackedObjectLights, SelectedLevel,
+  PackedLevelLights, PackedObjectLights, SelectedLevel,
 };
 use xrf_ltx::Ltx;
 use xrf_material::Material;
@@ -18,11 +18,13 @@ use xrf_material_xray_import::XraySurfaceDescriptor;
 use xrf_math::Aabb;
 use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
+  RenderAssetSource, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
   RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSpawnModel, RenderSpawnModels, StaticSectorSize,
 };
 use xrf_renderer_host::TextureResolver;
-use xrf_renderer_xray_import::{ImportedSector, RenderSkeletonImport, XraySectorImport, XraySectorSize};
+use xrf_renderer_xray_import::{
+  ImportedSector, RenderSkeletonImport, XrayGrassImport, XraySectorImport, XraySectorSize,
+};
 use xrf_session::{SessionPartId, SessionSnapshot};
 use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_vfs::{XraySearch, XrayVfsHost};
@@ -244,7 +246,7 @@ impl LevelRenderSource {
         }
       }
       WorldLevelRead::Models | WorldLevelRead::Animations => &const { [SessionPartId::of::<LevelSpawnVisualsPart>()] },
-      WorldLevelRead::Details => &const { [SessionPartId::of::<LevelDetailsPart>()] },
+      WorldLevelRead::Grass => &const { [SessionPartId::of::<LevelDetailsPart>()] },
       WorldLevelRead::AiMap => &const { [SessionPartId::of::<LevelAiMapPart>()] },
       WorldLevelRead::Particles => {
         &const {
@@ -451,22 +453,28 @@ impl WorldLevelSource for LevelRenderSource {
     Ok(cycle.list_descriptors(environment.catalog.engine))
   }
 
-  fn read_details(&self) -> XrfResult<Option<RenderLevelDetails>> {
-    let packed: Option<PackedLevelDetails> = self.read_as(WorldLevelRead::Details, |search| {
-      LevelDetailsPart::pack(&self.level, search)
+  fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {
+    let inputs: Option<LevelDetailsInputs> = self.read_as(WorldLevelRead::Grass, |search| {
+      LevelDetailsPart::read(&self.level, search)
     })?;
-    let Some(packed) = packed else {
+    let Some(inputs) = inputs else {
       return Ok(None);
     };
+    let is_passable = |material: u16| inputs.passable_materials.contains(&material);
 
     self
       .textures
-      .extend(packed.textures.iter().map(convert_texture_reference));
+      .extend(inputs.textures.iter().map(convert_texture_reference));
 
-    Ok(Some(RenderLevelDetails {
-      package: packed.package,
-      cutoffs: packed.cutoffs,
-    }))
+    Ok(Some(
+      XrayGrassImport::new(
+        &inputs.details,
+        &inputs.cutoffs,
+        &inputs.collision.geometry,
+        &is_passable,
+      )
+      .import(),
+    ))
   }
 
   fn read_ai_map(&self) -> XrfResult<Option<RenderLevelAiMap>> {

@@ -1,4 +1,5 @@
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::RenderGrassSlot;
 use xrf_renderer_core::{
   PassParameters, ShaderAtomicU32, StorageArray, StorageArrayMut, StorageValue, StorageValueMut,
 };
@@ -12,7 +13,7 @@ pub(crate) struct GrassPlantingParameters {
   #[storage]
   pub grid: StorageArray<u32>,
   #[storage]
-  pub slot_records: StorageArray<u32>,
+  pub slots: StorageArray<RenderGrassSlot>,
   #[storage]
   pub bins: StorageArray<u32>,
   #[storage]

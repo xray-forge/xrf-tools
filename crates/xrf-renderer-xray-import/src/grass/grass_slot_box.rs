@@ -10,12 +10,12 @@ type EdgeAxes = (Vec3, [Vec3; 2], [Vec3; 2], [Vec3; 2]);
 /// [`Self::overlaps`] is the triangle test of the engine's box query (`xrCDB/xrCDB_box.cpp`, `box_collider::_tri` with
 /// class III tests).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct DetailsSlotBox {
+pub(crate) struct GrassSlotBox {
   center: Vec3,
   extents: Vec3,
 }
 
-impl DetailsSlotBox {
+impl GrassSlotBox {
   /// Growth of the box on every side, `EPS_L`.
   const GROWTH: f32 = EPS_L;
 

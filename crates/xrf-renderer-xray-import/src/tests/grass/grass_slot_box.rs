@@ -1,7 +1,7 @@
-use crate::pack::details::details_slot_box::DetailsSlotBox;
+use crate::grass::grass_slot_box::GrassSlotBox;
 
-fn slot() -> DetailsSlotBox {
-  DetailsSlotBox::of(1, 2, 1.0, 2.0)
+fn slot() -> GrassSlotBox {
+  GrassSlotBox::of(1, 2, 1.0, 2.0)
 }
 
 #[test]

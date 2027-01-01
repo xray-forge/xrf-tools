@@ -5,9 +5,9 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_material::Material;
 use xrf_material_xray_import::XrayTextureScope;
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderModelSkeleton, RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject,
-  RenderTextureQuality, StaticObjectHemisphere,
+  RenderAssetSource, RenderLevelGrass, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn, RenderModelSkeleton,
+  RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject, RenderTextureQuality,
+  StaticObjectHemisphere,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_renderer_xray_import::RenderSkeletonImport;
@@ -163,7 +163,7 @@ impl WorldLevelSource for ModelScene {
     Some(StaticObjectHemisphere::OPEN)
   }
 
-  fn read_details(&self) -> XrfResult<Option<RenderLevelDetails>> {
+  fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {
     Ok(None)
   }
 

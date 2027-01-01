@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeSet;
-use xrf_renderer_contract::{RenderAssetSource, RenderLevelDetails};
+use xrf_renderer_contract::{RenderAssetSource, RenderLevelGrass};
 
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
@@ -15,16 +15,14 @@ pub(crate) struct GrassTextures {
 }
 
 impl GrassTextures {
-  /// Requests the textures of the models in `details`.
+  /// Requests the textures of the models in `grass`.
   pub(crate) fn request(
-    details: &RenderLevelDetails,
+    grass: &RenderLevelGrass,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
   ) -> Self {
     let mut slots: BTreeSet<u32> = BTreeSet::new();
-    let models: Vec<u32> = details
-      .package
-      .description
+    let models: Vec<u32> = grass
       .models
       .iter()
       .map(|model| textures.request_atlas(&model.texture, TextureRole::CutOutBase, source, &mut slots))

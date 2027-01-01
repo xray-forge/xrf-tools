@@ -2,12 +2,10 @@
 #import "common/fullscreen"
 #import "grass/records"
 
-// Debug view of the light stored in the level's detail slots (`xrDO_Light`'s output), as a grey or, for the lamps, a
-// colour.
+// Debug view of the light baked into the level's grass slots, as a grey or, for the lamps, a colour.
 //
-// Each drawn pixel finds its slot by world position as `CDetailManager::QueryDB` does, and shows it only within the
-// slot's heights. The sixteen stored steps are not smoothed, and slot edges are darkened. Alpha is 1 where a slot is
-// shown and 0 elsewhere.
+// Each drawn pixel finds its slot by world position, and shows it only within the slot's heights. The sixteen stored
+// steps are not smoothed, and slot edges are darkened. Alpha is 1 where a slot is shown and 0 elsewhere.
 
 #import "generated/grass/slot_light"
 
@@ -33,15 +31,15 @@ fn fs_slot_light(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let position: vec3<f32> = camera_view_position(in.clip.xy, depth);
   let world: vec3<f32> = (transpose(camera.view) * vec4<f32>(position, 0.0)).xyz + camera.position.xyz;
   // Engine ground plane in slots, with the renderer's `z` negated.
-  let slots: vec2<f32> = vec2<f32>(world.x, -world.z) / GRASS_SLOT_METERS;
+  let place: vec2<f32> = vec2<f32>(world.x, -world.z) / GRASS_SLOT_METERS;
   // Taken before any branch, since a derivative needs every pixel of the quad running.
-  let pixel_slots: vec2<f32> = max(fwidth(slots), vec2<f32>(1e-6));
+  let pixel_slots: vec2<f32> = max(fwidth(place), vec2<f32>(1e-6));
 
   if (depth <= 0.0) {
     return vec4<f32>(0.0);
   }
 
-  let cell: vec2<i32> = vec2<i32>(floor(slots)) + slot_light.grid.zw;
+  let cell: vec2<i32> = vec2<i32>(floor(place)) + slot_light.grid.zw;
 
   if (any(cell < vec2<i32>(0)) || any(cell >= slot_light.grid.xy)) {
     return vec4<f32>(0.0);
@@ -53,30 +51,28 @@ fn fs_slot_light(in: FullscreenVarying) -> @location(0) vec4<f32> {
     return vec4<f32>(0.0);
   }
 
-  let at: u32 = (record - 1u) * GRASS_SLOT_WORDS;
-  let heights: vec2<f32> = grass_slot_heights(slot_records[at]);
+  let slot: GrassSlot = slots[record - 1u];
 
-  if (world.y < heights.x - SLOT_BELOW || world.y > heights.y + SLOT_ABOVE) {
+  if (world.y < slot.base - SLOT_BELOW || world.y > slot.base + slot.height + SLOT_ABOVE) {
     return vec4<f32>(0.0);
   }
 
-  let word: u32 = slot_records[at + 1u];
   var shown: vec3<f32>;
 
   switch (slot_light.value) {
     case SLOT_VALUE_SUN: {
-      shown = vec3<f32>(grass_slot_light(word, GRASS_LIGHT_SUN));
+      shown = vec3<f32>(grass_slot_light(slot, GRASS_LIGHT_SUN));
     }
     case SLOT_VALUE_HEMI: {
-      shown = vec3<f32>(grass_slot_light(word, GRASS_LIGHT_HEMI));
+      shown = vec3<f32>(grass_slot_light(slot, GRASS_LIGHT_HEMI));
     }
     case SLOT_VALUE_LIGHT, default: {
-      shown = vec3<f32>(grass_slot_light(word, GRASS_LIGHT_RED), grass_slot_light(word, GRASS_LIGHT_GREEN),
-        grass_slot_light(word, GRASS_LIGHT_BLUE));
+      shown = vec3<f32>(grass_slot_light(slot, GRASS_LIGHT_RED), grass_slot_light(slot, GRASS_LIGHT_GREEN),
+        grass_slot_light(slot, GRASS_LIGHT_BLUE));
     }
   }
 
-  let inside: vec2<f32> = fract(slots);
+  let inside: vec2<f32> = fract(place);
   let from_edge: vec2<f32> = min(inside, 1.0 - inside) / pixel_slots;
 
   if (max(pixel_slots.x, pixel_slots.y) < SLOT_EDGE_SPAN && min(from_edge.x, from_edge.y) < 1.0) {

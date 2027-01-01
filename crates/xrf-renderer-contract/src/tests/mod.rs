@@ -4,6 +4,7 @@ mod frame_rate;
 mod lighting;
 mod render_asset_source;
 mod render_backend;
+mod render_grass_slot;
 mod render_helper_icon;
 mod render_overlay;
 mod render_rect;

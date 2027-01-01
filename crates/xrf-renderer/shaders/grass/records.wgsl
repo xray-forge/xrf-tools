@@ -1,7 +1,8 @@
 #import "generated/structs"
 
 // Grass records, as `scene/level/grass/grass_level.rs` writes them. `GrassParams` is declared in
-// `feature/scene/grass/grass_uniform.rs`, and `GrassModel` in `scene/level/grass/grass_model_record.rs`.
+// `feature/scene/grass/grass_uniform.rs`, `GrassModel` in `scene/level/grass/grass_model_record.rs`, and `GrassSlot` is
+// the contract's `RenderGrassSlot`.
 
 // Steps of a packed ground normal's `x` and of its `z`.
 const GROUND_NORMAL_STEPS: u32 = 1024u;
@@ -9,8 +10,8 @@ const GROUND_NORMAL_STEPS: u32 = 1024u;
 // Words of a cached slot's key: its world slot on each axis, the generation it was planted under, and its tuft count.
 const GRASS_KEY_WORDS: u32 = 4u;
 
-// Words of a planted slot in the level's records: its sixteen stored bytes, then its triangle bin's start and length.
-const GRASS_SLOT_WORDS: u32 = 6u;
+// Models that may share a slot.
+const GRASS_LAYERS: u32 = 4u;
 
 // Floats of a collision triangle: its three corners.
 const GRASS_TRIANGLE_FLOATS: u32 = 9u;
@@ -23,38 +24,39 @@ const SLOPE_THINNING: f32 = 0.2;
 // steps over four thirds.
 const GRASS_MATERIAL_SLICE: f32 = 32.0 / 93.0;
 
-// `DetailSlot::ID_Empty`: marks a model a slot does not plant.
-const GRASS_EMPTY_ID: u32 = 0x3fu;
+// Model of a layer that plants nothing.
+const GRASS_NO_MODEL: u32 = 0xffu;
 
-// Side of a detail slot in metres, `dm_slot_size`.
+// Side of a slot in metres, `RenderLevelGrass::SLOT_METERS`.
 const GRASS_SLOT_METERS: f32 = 2.0;
 
-// Places of the light values in a slot's second stored word: `c_dir`, `c_hemi`, `c_r`, `c_g`, `c_b`.
+// Places of the values in a slot's light.
 const GRASS_LIGHT_SUN: u32 = 0u;
 const GRASS_LIGHT_HEMI: u32 = 1u;
 const GRASS_LIGHT_RED: u32 = 2u;
 const GRASS_LIGHT_GREEN: u32 = 3u;
 const GRASS_LIGHT_BLUE: u32 = 4u;
 
-// Returns a slot's base and top in metres from its first stored word: `y_base` in fifths of a metre from -200,
-// `y_height` in tenths above it.
-fn grass_slot_heights(first: u32) -> vec2<f32> {
-  let base: f32 = f32(first & 0xfffu) * 0.2 - 200.0;
-
-  return vec2<f32>(base, base + f32((first >> 12u) & 0xffu) * 0.1);
+// Returns the model a slot plants in `layer`, or `GRASS_NO_MODEL`.
+fn grass_slot_model(slot: GrassSlot, layer: u32) -> u32 {
+  return (slot.models >> (layer * 8u)) & 0xffu;
 }
 
-// Returns the light value at `place` (`GRASS_LIGHT_*`) of a slot's second stored word, 0 to 1: four bits each from bit
-// 12.
-fn grass_slot_light(second: u32, place: u32) -> f32 {
-  return f32((second >> (12u + place * 4u)) & 0xfu) / 15.0;
+// Returns the densities of a slot's `layer`, four bits a corner.
+fn grass_slot_densities(slot: GrassSlot, layer: u32) -> u32 {
+  return (slot.densities[layer / 2u] >> (16u * (layer % 2u))) & 0xffffu;
+}
+
+// Returns a slot's light value at `place` (`GRASS_LIGHT_*`), 0 to 1.
+fn grass_slot_light(slot: GrassSlot, place: u32) -> f32 {
+  return f32((slot.light >> (place * 4u)) & 0xfu) / 15.0;
 }
 
 // Least hemisphere a tuft is lit by, about what the ground in a wood's shade takes. A slot stores its light in sixteen
 // steps, so a dim one reads none at all, which alone would leave its tufts black on lit ground.
 const GRASS_LEAST_HEMI: f32 = 0.15;
 
-// Returns the hemisphere a slot's tufts are lit by, from its second stored word.
-fn grass_slot_hemi(second: u32) -> f32 {
-  return max(grass_slot_light(second, GRASS_LIGHT_HEMI), GRASS_LEAST_HEMI);
+// Returns the hemisphere a slot's tufts are lit by.
+fn grass_slot_hemi(slot: GrassSlot) -> f32 {
+  return max(grass_slot_light(slot, GRASS_LIGHT_HEMI), GRASS_LEAST_HEMI);
 }
