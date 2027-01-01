@@ -155,6 +155,27 @@ fn writes_models_where_there_are_none_and_replaces_them_only_when_both_are_asked
 }
 
 #[test]
+fn writes_models_and_definitions_to_one_tree_by_a_path_that_goes_up() -> XrfResult {
+  let root: PathBuf = create_tree("game/import-models-up")?;
+
+  GameRunImportXrayDefinitions::run(&GameImportXrayDefinitionsPlan {
+    tree: GameTreeOptions {
+      root: Some(root.clone()),
+      is_caching: false,
+    },
+    directory: root.join("written/definitions/models/.."),
+    spawn: None,
+    is_forced: false,
+    models: GameModelImportMode::Always,
+  })?;
+
+  assert!(root.join("written/models/weapons/gun.glb").is_file());
+  assert!(root.join("written/definitions/items/consumables.ltx").is_file());
+
+  Ok(())
+}
+
+#[test]
 fn says_why_it_writes_no_models_unless_told_not_to() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir("game/import-no-models")?;
   let choose = |mode: GameModelImportMode, directory: &str| {
@@ -187,10 +208,10 @@ fn says_why_it_writes_no_models_unless_told_not_to() -> XrfResult {
 
 #[test]
 fn takes_models_only_beside_a_directory_that_the_game_reads() {
-  assert!(GameModelImport::new(Path::new("gamedata/definitions")).is_ok());
-  assert!(GameModelImport::new(Path::new("definitions")).is_ok());
+  assert!(GameModelImport::new(Path::new("/gamedata/definitions")).is_ok());
+  assert!(GameModelImport::new(Path::new("/definitions")).is_ok());
 
-  let error: String = GameModelImport::new(Path::new("out"))
+  let error: String = GameModelImport::new(Path::new("/out"))
     .err()
     .expect("the game reads no such directory")
     .to_string();

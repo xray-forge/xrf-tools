@@ -1,5 +1,5 @@
 use std::io::{self, StdoutLock, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigSource;
@@ -42,9 +42,11 @@ impl GameRunImportXrayDefinitions {
   /// Returns an error as [`Self::run`] does.
   fn import(plan: &GameImportXrayDefinitionsPlan) -> XrfResult<GameExit> {
     let directory: &Path = &plan.directory;
-    let definitions: DefinitionImportDirectory<'_> = DefinitionImportDirectory::new(directory);
+    // One for both, since a `..` after a link would lead the models and the definitions to different trees.
+    let destination: PathBuf = xrf_fs::resolve_absolute_path(directory)?;
+    let definitions: DefinitionImportDirectory<'_> = DefinitionImportDirectory::new(&destination);
     let mut notes: Vec<String> = Vec::new();
-    let models: Option<GameModelImport> = GameModelImport::choose(plan.models, directory, &mut notes)?;
+    let models: Option<GameModelImport> = GameModelImport::choose(plan.models, &destination, &mut notes)?;
     let files: GameFileSystem = GameFileSystem::mount(&plan.tree.read_root()?)?;
     let spawn: Option<String> = match &plan.spawn {
       Some(name) => Some(name.clone()),

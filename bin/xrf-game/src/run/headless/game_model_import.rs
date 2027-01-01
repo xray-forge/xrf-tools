@@ -20,14 +20,12 @@ impl GameModelImport {
   /// Name of the directory that the game reads definitions from. Those of models are in `models` below it.
   const DEFINITIONS: &'static str = "definitions";
 
-  /// Creates the import into the tree whose definitions are in `directory`.
+  /// Creates the import into the tree whose definitions are in `directory`, an absolute path with no `..`.
   ///
   /// # Errors
   ///
   /// Returns an error when `directory` has another name, since the game would not find the models from it.
   pub(crate) fn new(directory: &Path) -> XrfResult<Self> {
-    let directory: PathBuf = std::path::absolute(directory)?;
-
     directory
       .parent()
       .filter(|_| directory.file_name() == Some(OsStr::new(Self::DEFINITIONS)))
@@ -38,12 +36,12 @@ impl GameModelImport {
         XrfError::invalid(format!(
           "'--models' writes to 'models' beside the directory of the definitions, which must be named '{}': {}",
           Self::DEFINITIONS,
-          format_path(&directory)
+          format_path(directory)
         ))
       })
   }
 
-  /// Creates the import that `mode` asks for, into the tree whose definitions are in `directory`; `None` when no
+  /// Creates the import that `mode` asks for, into the tree of `directory` as [`Self::new`] takes it; `None` when no
   /// models are to be written. Adds to `notes` why, when that was not asked for.
   ///
   /// # Errors
