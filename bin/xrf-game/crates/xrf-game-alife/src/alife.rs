@@ -1,7 +1,6 @@
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
-use xrf_game_hooks::EventBuffer;
 use xrf_game_loop::LoopTime;
 
 use crate::alife_context::AlifeContext;
@@ -49,7 +48,7 @@ impl Alife {
     let started: Option<Instant> = (time.tick == 0 || log::log_enabled!(log::Level::Debug)).then(Instant::now);
 
     let on_switched: &AlifeListener = hooks.on_switched.get();
-    let mut told: EventBuffer<AlifeEvent> = EventBuffer::default();
+    let mut told: Vec<AlifeEvent> = Vec::new();
 
     // While the actor is on no level of the graph, the switch rests and offline objects still update.
     state.last_switch = {
@@ -70,11 +69,11 @@ impl Alife {
       )
     };
 
-    // Events go out in id order after all the update's writes, first to the hook and then to the game.
+    // Events go out after all the update's writes, first to the hook and then to the game.
     {
       xrf_profiler::scope!("alife hooks");
 
-      for event in told.drain() {
+      for event in told {
         on_switched(objects, &event);
         events.push(event);
       }

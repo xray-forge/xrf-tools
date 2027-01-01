@@ -60,18 +60,6 @@ impl ScriptHooks {
         ScriptFunction::Binder(update) => {
           hooks.binders.insert(name.clone(), Arc::clone(update));
         }
-        ScriptFunction::Callback(_) if hooks.before_hit.find_by_name(name).is_some() => {
-          return Err(XrfError::invalid(format!(
-            "Hook '{name}' takes a before-hit guard, not a {}",
-            function.get_shape()
-          )));
-        }
-        ScriptFunction::Callback(_) => {
-          return Err(XrfError::invalid(format!(
-            "No hook named '{name}' takes a {}; register callbacks by kind",
-            function.get_shape()
-          )));
-        }
       }
     }
 

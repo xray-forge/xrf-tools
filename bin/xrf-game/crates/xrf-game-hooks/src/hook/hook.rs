@@ -38,11 +38,6 @@ impl<H: ?Sized> Hook<H> {
     std::mem::replace(&mut self.function, function)
   }
 
-  /// Returns a shared handle to the function, for calls made while the hooks' owner is mutably borrowed.
-  pub fn share(&self) -> Arc<H> {
-    Arc::clone(&self.function)
-  }
-
   pub fn get_name(&self) -> &'static str {
     self.name
   }

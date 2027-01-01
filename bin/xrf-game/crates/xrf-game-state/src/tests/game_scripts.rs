@@ -520,7 +520,7 @@ fn a_stalker_resurrected_as_it_dies_leaves_no_corpse() {
 #[test]
 fn refuses_a_function_no_hook_of_its_shape_takes() {
   let guard = || ScriptFunction::BeforeHit(Arc::new(|_: &mut GameObjectApi<'_>, _: &mut Hit| true));
-  let callback = || ScriptFunction::Callback(Arc::new(|_: &mut GameObjectApi<'_>, _: ObjectId, _: &ScriptEvent| {}));
+  let listener = || ScriptFunction::Movement(Arc::new(|_: &mut GameObjectApi<'_>, _: &MovementEvent| {}));
   let resolve = |name: &str, function: ScriptFunction| {
     let mut module: ScriptModule = ScriptModule::default();
 
@@ -535,7 +535,7 @@ fn refuses_a_function_no_hook_of_its_shape_takes() {
   assert!(resolve("CAI_Stalker__BeforeHitCallback", guard()).is_ok());
   assert!(resolve("CPseudo__BeforeHitCallback", guard()).is_err(), "no such hook");
   assert!(
-    resolve("CActor__BeforeHitCallback", callback()).is_err(),
+    resolve("CActor__BeforeHitCallback", listener()).is_err(),
     "the wrong shape"
   );
   assert!(

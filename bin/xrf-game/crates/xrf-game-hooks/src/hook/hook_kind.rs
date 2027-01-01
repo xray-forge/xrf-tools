@@ -1,7 +1,7 @@
 /// Kind of a hook point, as scripts see it beside the name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum HookKind {
-  /// Notified after the step in id order; cannot change anything.
+  /// Notified afterwards; cannot change what happened.
   Event,
   /// Called before an action, which it may refuse; it may also allow a refused one when it receives the game's answer.
   Guard,

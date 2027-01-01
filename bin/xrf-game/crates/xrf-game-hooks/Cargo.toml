@@ -13,8 +13,5 @@ path = "src/lib.rs"
 [package.metadata.xrf]
 tier = "foundation"
 
-[dependencies]
-xrf-game-objects = { workspace = true }
-
 [lints]
 workspace = true

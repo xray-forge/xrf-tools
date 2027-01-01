@@ -2,7 +2,6 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::BTreeSet;
 use xrf_game_alife::{AlifeEvent, AlifeStatus, AlifeSwitchDirection};
-use xrf_game_hooks::ObjectEvent;
 use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_objects::ObjectId;
 use xrf_game_state::fixtures::fixture_states::{start_loop, state};

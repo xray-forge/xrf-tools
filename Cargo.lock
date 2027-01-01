@@ -10631,9 +10631,6 @@ dependencies = [
 [[package]]
 name = "xrf-game-hooks"
 version = "0.1.0"
-dependencies = [
- "xrf-game-objects",
-]
 
 [[package]]
 name = "xrf-game-inventory"

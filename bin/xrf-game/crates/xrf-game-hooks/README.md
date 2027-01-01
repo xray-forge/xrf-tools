@@ -11,11 +11,9 @@ the default behaviour; scripts may override it. No script engine runs yet.
   even a wrapper, clears that flag for good. The console's `hooks` command lists them. A step reads the flag only to
   skip calling a default, so it is not part of the saved state.
 - **Kinds:**
-  - events: notified afterwards, in id order;
+  - events: notified afterwards;
   - guards: called before an action, which they may refuse;
   - modifiers: may change a value.
-- **`EventBuffer`** collects a system's events during a step. Afterwards the game drains it in id order, keeping each
-  object's own order, first to the event hooks and then to presentation.
 
 ## Checks
 

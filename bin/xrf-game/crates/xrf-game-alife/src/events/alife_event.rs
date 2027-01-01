@@ -1,4 +1,3 @@
-use xrf_game_hooks::ObjectEvent;
 use xrf_game_objects::ObjectId;
 
 use crate::switch::alife_switch_direction::AlifeSwitchDirection;
@@ -14,8 +13,9 @@ pub enum AlifeEvent {
   },
 }
 
-impl ObjectEvent for AlifeEvent {
-  fn get_object(&self) -> ObjectId {
+impl AlifeEvent {
+  /// Returns the object the event is about.
+  pub fn get_object(&self) -> ObjectId {
     match self {
       Self::Switched { id, .. } => *id,
     }

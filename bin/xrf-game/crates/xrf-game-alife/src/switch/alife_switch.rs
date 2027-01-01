@@ -1,5 +1,4 @@
 use xrf_game_graph::LevelId;
-use xrf_game_hooks::EventBuffer;
 use xrf_game_objects::{ObjectId, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
 
@@ -20,11 +19,12 @@ use crate::switch::alife_switch_report::AlifeSwitchReport;
 pub struct AlifeSwitch;
 
 impl AlifeSwitch {
-  /// Sweeps `level` once at `tick`, with the actor at `actor` in engine space, and sends each switch to `events`.
+  /// Sweeps `level` once at `tick`, with the actor at `actor` in engine space, and adds each switch to `events`,
+  /// in id order.
   pub fn sweep(
     objects: &mut ObjectRegistry,
     hooks: &AlifeHooks,
-    events: &mut EventBuffer<AlifeEvent>,
+    events: &mut Vec<AlifeEvent>,
     level: LevelId,
     actor: Vec3,
     settings: &AlifeSettings,
@@ -107,6 +107,8 @@ impl AlifeSwitch {
       }
     }
 
+    // What a holder or squad takes with it comes out of order.
+    events.sort_by_key(AlifeEvent::get_object);
     report
   }
 

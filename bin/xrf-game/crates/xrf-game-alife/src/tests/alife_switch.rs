@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use xrf_game_graph::GraphVertexId;
-use xrf_game_hooks::EventBuffer;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSwitching, TeleportCause};
 use xrf_math::glam::Vec3;
 
@@ -14,7 +13,7 @@ use crate::switch::alife_switch_report::AlifeSwitchReport;
 use crate::tests::fixtures::{LEVEL, OTHER_LEVEL, id, object, registry};
 
 fn sweep_with(objects: &mut ObjectRegistry, hooks: &AlifeHooks, actor_x: f32) -> Vec<AlifeEvent> {
-  let mut events: EventBuffer<AlifeEvent> = EventBuffer::default();
+  let mut events: Vec<AlifeEvent> = Vec::new();
 
   AlifeSwitch::sweep(
     objects,
@@ -26,14 +25,14 @@ fn sweep_with(objects: &mut ObjectRegistry, hooks: &AlifeHooks, actor_x: f32) ->
     1,
   );
 
-  events.drain().collect()
+  events
 }
 
 fn sweep(objects: &mut ObjectRegistry, actor_x: f32) -> AlifeSwitchReport {
   AlifeSwitch::sweep(
     objects,
     &AlifeHooks::default(),
-    &mut EventBuffer::default(),
+    &mut Vec::new(),
     *LEVEL,
     Vec3::new(actor_x, 0.0, 0.0),
     &AlifeSettings::default(),

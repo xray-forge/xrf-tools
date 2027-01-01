@@ -1,6 +1,5 @@
 use serde::Serialize;
 use xrf_game_alife::AlifeEvent;
-use xrf_game_hooks::ObjectEvent;
 use xrf_game_objects::ObjectId;
 
 use crate::read::events::game_alife_event_kind_reading::GameAlifeEventKindReading;
