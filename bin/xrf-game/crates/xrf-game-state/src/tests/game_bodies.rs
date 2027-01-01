@@ -12,7 +12,6 @@ use xrf_game_objects::{
 use xrf_game_simulation::RingFormation;
 use xrf_math::glam::Vec3;
 
-use crate::body::creature_poser::CreaturePoser;
 use crate::fixtures::fixture_states::{LEVEL, record, squad_id, squad_members, squad_state, state};
 use crate::hit::game_bullet_targets::GameBulletTargets;
 use crate::phase::simulate_system::SimulateSystem;
@@ -56,20 +55,10 @@ fn step_bodies(state: &mut GameState, tick: u64) {
 }
 
 fn targets(state: &GameState, tick: u64) -> GameBulletTargets<'_> {
-  GameBulletTargets {
-    poser: CreaturePoser {
-      bodies: &state.world.stores.bodies,
-      motions: &state.world.stores.animation.motions,
-      time: LoopTime {
-        tick,
-        step: Duration::from_millis(10),
-      },
-    },
-    body_models: state.caches.get_body_models(),
-    knockdowns: &state.world.stores.knockdowns,
-    fallen_poses: state.caches.get_fallen_poses(),
-    objects: &state.world.objects,
-  }
+  state.lend_bodies(LoopTime {
+    tick,
+    step: Duration::from_millis(10),
+  })
 }
 
 fn cast(state: &GameState, start: Vec3, tick: u64) -> Vec<ObjectId> {

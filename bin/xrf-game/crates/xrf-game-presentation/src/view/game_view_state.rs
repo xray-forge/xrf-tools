@@ -4,7 +4,7 @@ use crate::view::game_view_target::GameViewTarget;
 ///
 /// Placing or leaving the free camera is a cut the loop never sees, so it is counted here.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub(crate) struct GameView {
+pub(crate) struct GameViewState {
   pub(crate) target: GameViewTarget,
   pub(crate) cuts: u64,
   /// Number of the latest declared cut, counted from 1 across every level; 0 before any.

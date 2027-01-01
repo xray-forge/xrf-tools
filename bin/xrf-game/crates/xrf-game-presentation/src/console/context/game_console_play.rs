@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_game_server::{GameFlowStage, GameSaveFrame, GameServerSaves};
 use xrf_game_settings::GameSettingsStore;
 
@@ -13,7 +15,7 @@ pub struct GameConsolePlay<'a> {
   pub(crate) source: GameConsoleSource,
   pub(crate) settings: &'a mut GameSettingsStore,
   pub(crate) window_input: &'a mut GameWindowInput,
-  pub(crate) hud_visibility: &'a GameHudVisibility,
+  pub(crate) hud_visibility: Arc<GameHudVisibility>,
   pub(crate) main_times: &'a GameMainTimes,
   pub(crate) flow: GameFlowStage,
   /// Whether a load runs, also over a game being played.

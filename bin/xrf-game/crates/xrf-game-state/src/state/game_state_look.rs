@@ -1,5 +1,6 @@
 use xrf_game_ballistics::BulletTargets;
 use xrf_game_inventory::InventoryMut;
+use xrf_game_loop::LoopTime;
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
@@ -45,13 +46,15 @@ impl GameState {
     self.find_item_looked_at(eye, forward).map(GameLookTarget::Item)
   }
 
-  /// Returns the creatures' bodies, standing or lying, as targets for a ray.
-  pub(crate) fn lend_bodies(&self) -> GameBulletTargets<'_> {
+  /// Returns the creatures' bodies as they stand or lie at `time`, as targets.
+  ///
+  /// The steps that also change a store of the world lend the same parts one by one.
+  pub(crate) fn lend_bodies(&self, time: LoopTime) -> GameBulletTargets<'_> {
     GameBulletTargets {
       poser: CreaturePoser {
         bodies: &self.world.stores.bodies,
         motions: &self.world.stores.animation.motions,
-        time: self.progress.time.get_loop_time(),
+        time,
       },
       body_models: self.caches.get_body_models(),
       knockdowns: &self.world.stores.knockdowns,
@@ -82,7 +85,7 @@ impl GameState {
       .cast_sight(eye, forward * Self::USE_REACH)
       .unwrap_or(Self::USE_REACH);
     let bodies = self
-      .lend_bodies()
+      .lend_bodies(self.progress.time.get_loop_time())
       .cast_ray(eye, forward * wall, Some(creature))
       .into_iter()
       .map(|hit| GameLookCandidate {

@@ -165,10 +165,10 @@ fn bullets_meet_a_body_where_it_lies() {
   step_until(&mut stepper, |stepper| is_lying(stepper, walker_id()));
 
   let spine: Vec3 = bones(&stepper)[1].w_axis.truncate();
+  let state: &GameState = stepper.get_state();
   let hits: Vec<BodyRayHit> =
-    stepper
-      .get_state()
-      .lend_bodies()
+    state
+      .lend_bodies(state.progress.time.get_loop_time())
       .cast_ray(spine + Vec3::Y * 2.0, Vec3::NEG_Y * 3.0, None);
 
   assert!(spine.y < 0.5, "its spine lies: {spine}");

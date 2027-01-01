@@ -14,14 +14,13 @@ use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::{GameControl, GamePauseReason};
 use xrf_renderer_contract::RenderDeviceReport;
 
-use crate::console::context::game_console_game::GameConsoleGame;
+use crate::console::context::game_console_call::GameConsoleCall;
 use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::flight::game_console_flights::GameConsoleFlights;
 use crate::console::flight::game_console_request_id::GameConsoleRequestId;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
-use crate::hud::game_hud_visibility::GameHudVisibility;
 use crate::input::game_background::GameBackground;
 use crate::input::game_input_actions::GameInputActions;
 use crate::input::game_window_input::GameWindowInput;
@@ -122,7 +121,7 @@ impl<'a> GameLayerContext<'a> {
   ///
   /// Lines show in entry order. An agent takes its answer by the returned id (`take_console_answer`).
   pub fn run_console(&mut self, text: &str, source: GameConsoleSource) -> GameConsoleRequestId {
-    self.run_console_by(text, source, |console, play, game| console.execute(play, game, text))
+    self.run_console_by(text, source, |call| call.console.execute(call.play, call.game, text))
   }
 
   /// Returns the signature of the command with the whole name `name` (`camera pose`), or `None` for an unknown name.
@@ -143,8 +142,8 @@ impl<'a> GameLayerContext<'a> {
   ) -> GameConsoleRequestId {
     let name: String = signature.format_name();
 
-    self.run_console_by(&values.create_line(signature), source, |console, play, game| {
-      console.execute_values(play, game, &name, values)
+    self.run_console_by(&values.create_line(signature), source, |call| {
+      call.console.execute_values(call.play, call.game, &name, values)
     })
   }
 
@@ -155,36 +154,9 @@ impl<'a> GameLayerContext<'a> {
     &mut self,
     text: &str,
     source: GameConsoleSource,
-    execute: impl FnOnce(&mut GameConsole, GameConsolePlay<'_>, Option<GameConsoleGame<'_>>) -> ConsoleReply,
+    execute: impl FnOnce(GameConsoleCall<'_>) -> ConsoleReply,
   ) -> GameConsoleRequestId {
-    let view: &GameView = self.view;
-    let flow: GameFlowStage = self.server.get_stage();
-    let is_loading: bool = self.server.is_loading();
-    let levels: Vec<String> = self.list_levels();
-    let actions: GameInputActions = self.collect_actions();
-    let hud_visibility: Arc<GameHudVisibility> = Arc::clone(self.flow.get_hud_visibility());
-    let reply: ConsoleReply = execute(
-      &mut self.console,
-      GameConsolePlay {
-        source,
-        settings: &mut self.settings,
-        window_input: &mut self.window_input,
-        main_times: &self.main_times,
-        flow,
-        is_loading,
-        levels,
-        actions,
-        saves: self.server.get_saves(),
-        hud_visibility: &hud_visibility,
-        frame: Some(GameSaveThumbnail::create_frame(view)),
-        is_development: self.run.get_info().is_development,
-      },
-      self
-        .flow
-        .get_running_mut()
-        .zip(self.server.get_simulation())
-        .map(|(running, simulation)| running.lend_console(view, simulation)),
-    );
+    let reply: ConsoleReply = execute(self.lend_console(source));
 
     for effect in self.console.take_server_effects() {
       let Some(effect) = self.server.apply(effect) else {
@@ -213,6 +185,36 @@ impl<'a> GameLayerContext<'a> {
     }
 
     self.console_flights.begin(text, reply, source, Instant::now())
+  }
+
+  /// Lends the console what a line from `source` runs against: play's state, and the game once it runs.
+  fn lend_console(&mut self, source: GameConsoleSource) -> GameConsoleCall<'_> {
+    let view: &GameView = self.view;
+    let levels: Vec<String> = self.list_levels();
+    let actions: GameInputActions = self.collect_actions();
+
+    GameConsoleCall {
+      console: &mut self.console,
+      play: GameConsolePlay {
+        source,
+        settings: &mut self.settings,
+        window_input: &mut self.window_input,
+        hud_visibility: Arc::clone(self.flow.get_hud_visibility()),
+        main_times: &self.main_times,
+        flow: self.server.get_stage(),
+        is_loading: self.server.is_loading(),
+        levels,
+        actions,
+        saves: self.server.get_saves(),
+        frame: Some(GameSaveThumbnail::create_frame(view)),
+        is_development: self.run.get_info().is_development,
+      },
+      game: self
+        .flow
+        .get_running_mut()
+        .zip(self.server.get_simulation())
+        .map(|(running, simulation)| running.lend_console(view, simulation)),
+    }
   }
 
   /// Silences the game, frees the cursor and hides the window, so a run that ends shows and plays nothing more.
@@ -350,28 +352,9 @@ impl<'a> GameLayerContext<'a> {
 
   /// Completes console line `text` as Tab does, with choices and hints.
   pub fn complete_console(&mut self, text: &str) -> ConsoleCompletion {
-    let flow: GameFlowStage = self.server.get_stage();
-    let is_loading: bool = self.server.is_loading();
-    let levels: Vec<String> = self.list_levels();
-    let actions: GameInputActions = self.collect_actions();
+    let GameConsoleCall { console, play, .. } = self.lend_console(GameConsoleSource::Drawer);
 
-    self.console.complete(
-      GameConsolePlay {
-        source: GameConsoleSource::Drawer,
-        settings: &mut self.settings,
-        window_input: &mut self.window_input,
-        main_times: &self.main_times,
-        flow,
-        is_loading,
-        levels,
-        actions,
-        saves: self.server.get_saves(),
-        hud_visibility: self.flow.get_hud_visibility(),
-        frame: None,
-        is_development: self.run.get_info().is_development,
-      },
-      text,
-    )
+    console.complete(play, text)
   }
 
   /// Takes the lines answered since the last call, in entry order.

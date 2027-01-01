@@ -64,6 +64,6 @@ impl CommandDeclaration for GameHudCommand {
 
 impl ConsoleDeclaration<GameConsoleFamily> for GameHudCommand {
   fn run(state: &mut GameConsoleState<'_>, arguments: GameHudArguments) -> ConsoleReply {
-    ConsoleReply::Now(Self::switch(state.hud_visibility, arguments))
+    ConsoleReply::Now(Self::switch(&state.hud_visibility, arguments))
   }
 }

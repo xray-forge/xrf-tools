@@ -7,7 +7,7 @@ pub(crate) struct GameViewMarks {
   pub(crate) restores: u64,
   /// Teleports of the actor (`GameFrame::teleports`).
   pub(crate) teleports: ObjectTeleports,
-  /// Cuts of the view itself (`GameView::cuts`).
+  /// Cuts of the view itself (`GameViewState::cuts`).
   pub(crate) cuts: u64,
 }
 

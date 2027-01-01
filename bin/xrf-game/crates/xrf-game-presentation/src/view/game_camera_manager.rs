@@ -15,8 +15,8 @@ use crate::view::game_cover::GameCover;
 use crate::view::game_drawn_camera::GameDrawnCamera;
 use crate::view::game_free_flight::GameFreeFlight;
 use crate::view::game_sight_view::GameSightView;
-use crate::view::game_view::GameView;
 use crate::view::game_view_marks::GameViewMarks;
+use crate::view::game_view_state::GameViewState;
 use crate::view::game_view_target::GameViewTarget;
 
 /// Owner of the view target (`GameViewTarget`), the actor's control rotation and the camera effects of the actor's
@@ -32,7 +32,7 @@ use crate::view::game_view_target::GameViewTarget;
 pub struct GameCameraManager {
   /// Control rotation of the actor.
   control_rotation: Arc<GameControlRotation>,
-  view: Mutex<GameView>,
+  view: Mutex<GameViewState>,
   /// Camera effects of the drawn actor view, advanced by the view provider's frames.
   effects: Mutex<GameCameraEffects>,
   /// Way of the actor's eye to the sight aimed through, advanced by the view provider's frames.
@@ -77,7 +77,7 @@ impl GameCameraManager {
   ) -> GameDrawnCamera {
     // The view is read once, so a target changed meanwhile never gives the actor's effects or teleports to a free
     // camera.
-    let view: GameView = *self.lock();
+    let view: GameViewState = *self.lock();
     let mut effects: MutexGuard<'_, GameCameraEffects> = self.effects.lock().unwrap_or_else(PoisonError::into_inner);
     let seconds: f32 = effects.advance_to(now, read.is_paused);
     let camera: MovementCamera = match view.target {
@@ -140,7 +140,7 @@ impl GameCameraManager {
 
   /// Returns the number of a newly declared cut, recording it as the latest restore's when `is_restore`.
   fn declare_cut(&self, is_restore: bool) -> u64 {
-    let mut view: MutexGuard<'_, GameView> = self.lock();
+    let mut view: MutexGuard<'_, GameViewState> = self.lock();
 
     view.declared += 1;
 
@@ -207,7 +207,7 @@ impl GameCameraManager {
   ///
   /// The view continues from there without a jump; `stand_free` places the camera elsewhere.
   pub fn follow_free(&self, camera: MovementCamera, now: Instant) -> bool {
-    let mut view: MutexGuard<'_, GameView> = self.lock();
+    let mut view: MutexGuard<'_, GameViewState> = self.lock();
 
     if matches!(view.target, GameViewTarget::FreeCamera(_)) {
       return false;
@@ -250,7 +250,7 @@ impl GameCameraManager {
 
   /// Places the free camera at `camera` as a cut, starting one when none flies.
   pub fn stand_free(&self, camera: MovementCamera, now: Instant) {
-    let mut view: MutexGuard<'_, GameView> = self.lock();
+    let mut view: MutexGuard<'_, GameViewState> = self.lock();
 
     match &mut view.target {
       GameViewTarget::FreeCamera(flight) => flight.stand(camera, now),
@@ -262,7 +262,7 @@ impl GameCameraManager {
 
   /// Returns the view to the actor as a cut, returning whether it followed something else.
   pub(crate) fn follow_actor(&self) -> bool {
-    let mut view: MutexGuard<'_, GameView> = self.lock();
+    let mut view: MutexGuard<'_, GameViewState> = self.lock();
 
     if view.target == GameViewTarget::Actor {
       return false;
@@ -291,14 +291,14 @@ impl GameCameraManager {
 
   /// Runs `act` on the free camera's flight, if one flies.
   fn with_flight(&self, act: impl FnOnce(&mut GameFreeFlight)) {
-    let mut view: MutexGuard<'_, GameView> = self.lock();
+    let mut view: MutexGuard<'_, GameViewState> = self.lock();
 
     if let GameViewTarget::FreeCamera(flight) = &mut view.target {
       act(flight);
     }
   }
 
-  fn lock(&self) -> MutexGuard<'_, GameView> {
+  fn lock(&self) -> MutexGuard<'_, GameViewState> {
     self.view.lock().unwrap_or_else(PoisonError::into_inner)
   }
 

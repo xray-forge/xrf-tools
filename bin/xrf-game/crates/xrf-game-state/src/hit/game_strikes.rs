@@ -3,8 +3,6 @@ use xrf_game_ballistics::{StrikeContext, StrikeTarget, Strikes};
 use xrf_game_contract::{Hit, MovementHeading};
 use xrf_game_loop::LoopTime;
 
-use crate::body::creature_poser::CreaturePoser;
-use crate::hit::game_bullet_targets::GameBulletTargets;
 use crate::state::game_state::GameState;
 
 impl GameState {
@@ -14,17 +12,10 @@ impl GameState {
   ///
   /// Returns an error when a strike is outside the physics world's range.
   pub(crate) fn find_strike_hits(&self, time: &LoopTime) -> XrfResult<Vec<Hit>> {
-    let bodies: GameBulletTargets<'_> = self.lend_bodies();
     let context: StrikeContext<'_> = StrikeContext {
       materials: &self.static_data.bullet_materials,
       physics: &self.level.physics,
-      targets: &GameBulletTargets {
-        poser: CreaturePoser {
-          time: *time,
-          ..bodies.poser
-        },
-        ..bodies
-      },
+      targets: &self.lend_bodies(*time),
     };
     let mut hits: Vec<Hit> = Vec::new();
 

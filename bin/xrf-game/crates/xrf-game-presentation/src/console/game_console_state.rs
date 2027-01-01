@@ -1,5 +1,5 @@
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use xrf_collections::BTreeMap;
 use xrf_game_command::CommandDeclaration;
@@ -34,7 +34,7 @@ pub struct GameConsoleState<'a> {
   /// Actions that keys may be bound to.
   pub(crate) actions: GameInputActions,
   pub(crate) window_input: &'a mut GameWindowInput,
-  pub(crate) hud_visibility: &'a GameHudVisibility,
+  pub(crate) hud_visibility: Arc<GameHudVisibility>,
   pub(crate) main_times: &'a GameMainTimes,
   pub(crate) flow: GameFlowStage,
   /// Screenshots the line requests, taken by play after it ran.

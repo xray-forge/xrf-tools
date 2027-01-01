@@ -90,7 +90,7 @@ impl GameState {
     let line: Vec3 = aim.direction * Self::AIMED_RANGE;
     let ground: Option<f32> = self.level.physics.cast_solid_ray(aim.origin, line)?;
     let distance: Option<f32> = self
-      .lend_bodies()
+      .lend_bodies(self.progress.time.get_loop_time())
       .cast_ray(aim.origin, line, Some(shooter))
       .into_iter()
       .map(|hit| hit.distance)

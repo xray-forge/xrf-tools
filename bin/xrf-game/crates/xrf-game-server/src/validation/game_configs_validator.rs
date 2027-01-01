@@ -58,35 +58,61 @@ impl GameConfigsValidator {
       )));
     }
 
-    let configs: GameConfigs = match files.open_configs() {
-      Ok(configs) => configs,
+    let mut refusals: Vec<Finding> = Vec::new();
+    let configs: Option<GameConfigs> = match files.open_configs() {
+      Ok(configs) => Some(configs),
       Err(error @ (XrfError::Syntax { .. } | XrfError::Invalid { .. } | XrfError::NotFound { .. })) => {
-        let sounds: GameDefinitionFiles<SoundDefinitions> = GameDefinitionFiles::read_sounds(files)?;
-        let definitions: GameDefinitionFiles<GameDefinitions> =
-          GameDefinitionFiles::read(files, None, &sounds.definitions)?;
-        let models: GameDefinitionFiles<ModelDefinitions> = GameDefinitionFiles::read_models(files)?;
-        let levels: GameDefinitionFiles<BTreeMap<String, LevelContents>> =
-          GameDefinitionFiles::read_levels(files, &definitions.definitions)?;
-        let refusal: Finding = Finding::failure(Self::create_rule(Self::RESOLVE_CHECK)?, None, error.to_string());
+        refusals.push(Finding::failure(
+          Self::create_rule(Self::RESOLVE_CHECK)?,
+          None,
+          error.to_string(),
+        ));
 
-        return Ok(Report::new(vec![
-          Self::judge(Self::RESOLVE_CHECK, started.elapsed(), vec![refusal])?,
-          Self::report_definitions(files, &definitions, &sounds, &models, &levels)?,
-          Self::report_models(files, &definitions.definitions)?,
-          Self::report_world(files, &definitions.definitions, &levels.definitions, None)?,
-        ]));
+        None
       }
       Err(error) => return Err(error),
     };
-    let resolved: CheckReport = Self::judge(Self::RESOLVE_CHECK, started.elapsed(), Vec::new())?;
+    let mut reports: Vec<CheckReport> = vec![Self::judge(Self::RESOLVE_CHECK, started.elapsed(), refusals)?];
     let sounds: GameDefinitionFiles<SoundDefinitions> = GameDefinitionFiles::read_sounds(files)?;
-    let definitions: GameDefinitionFiles<GameDefinitions> =
-      GameDefinitionFiles::read(files, Some(configs.get_system()), &sounds.definitions)?;
+    let definitions: GameDefinitionFiles<GameDefinitions> = GameDefinitionFiles::read(
+      files,
+      configs.as_ref().map(GameConfigs::get_system),
+      &sounds.definitions,
+    )?;
     let models: GameDefinitionFiles<ModelDefinitions> = GameDefinitionFiles::read_models(files)?;
     let levels: GameDefinitionFiles<BTreeMap<String, LevelContents>> =
       GameDefinitionFiles::read_levels(files, &definitions.definitions)?;
+
+    if let Some(configs) = &configs {
+      reports.extend(Self::report_configs(files, configs, &definitions)?);
+    }
+
+    reports.push(Self::report_definitions(
+      files,
+      &definitions,
+      &sounds,
+      &models,
+      &levels,
+    )?);
+    reports.push(Self::report_models(files, &definitions.definitions)?);
+    reports.push(Self::report_world(
+      files,
+      &definitions.definitions,
+      &levels.definitions,
+      configs.as_ref(),
+    )?);
+
+    Ok(Report::new(reports))
+  }
+
+  /// Reports each kind of config read as a new game reads it, and what `definitions` leave out of them.
+  fn report_configs(
+    files: &GameFileSystem,
+    configs: &GameConfigs,
+    definitions: &GameDefinitionFiles<GameDefinitions>,
+  ) -> XrfResult<Vec<CheckReport>> {
     let mut checks: Vec<GameConfigCheck> = GameConfigCheck::run_all(
-      &configs,
+      configs,
       &GameTreeVisualSource::new(files.search()?),
       &definitions.definitions,
     );
@@ -107,25 +133,7 @@ impl GameConfigsValidator {
       }
     }));
 
-    let mut reports: Vec<CheckReport> = vec![resolved];
-
-    reports.extend(Self::report_checks(&configs, &checks)?);
-    reports.push(Self::report_definitions(
-      files,
-      &definitions,
-      &sounds,
-      &models,
-      &levels,
-    )?);
-    reports.push(Self::report_models(files, &definitions.definitions)?);
-    reports.push(Self::report_world(
-      files,
-      &definitions.definitions,
-      &levels.definitions,
-      Some(&configs),
-    )?);
-
-    Ok(Report::new(reports))
+    Self::report_checks(configs, &checks)
   }
 
   /// Reports the definition files, those of the sounds, the models and every level too, and the directories of levels
