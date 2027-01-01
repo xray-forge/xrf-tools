@@ -3,6 +3,7 @@
 pub(crate) mod failed_condition;
 pub(crate) mod logic_action_outcome;
 pub(crate) mod logic_cause;
+pub(crate) mod logic_failure;
 pub(crate) mod logic_firing;
 pub(crate) mod logic_id;
 pub(crate) mod logic_source;

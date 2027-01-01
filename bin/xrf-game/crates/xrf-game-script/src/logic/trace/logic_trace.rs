@@ -1,7 +1,10 @@
+use std::sync::Arc;
+
 use xrf_collections::{HashMap, VecDeque};
 use xrf_game_objects::ObjectLifecycle;
 
 use crate::logic::trace::failed_condition::FailedCondition;
+use crate::logic::trace::logic_failure::LogicFailure;
 use crate::logic::trace::logic_firing::LogicFiring;
 use crate::logic::trace::logic_id::LogicId;
 use crate::logic::trace::logic_stats::LogicStats;
@@ -15,8 +18,10 @@ pub struct LogicTrace {
   firings: VecDeque<LogicFiring>,
   /// Those that were woken.
   entries: HashMap<LogicId, LogicTraceEntry>,
-  /// Whether the log was told of more events than a tick takes.
-  pub(crate) is_flood_told: bool,
+  /// Actions that were not done, each once, as a rule may run on every tick.
+  failures: Vec<LogicFailure>,
+  /// How many of [`Self::failures`] the log was told of.
+  told_failures: usize,
 }
 
 impl LogicTrace {
@@ -88,10 +93,32 @@ impl LogicTrace {
 
   /// Adds `firing`, dropping the oldest when full. Alone for a state entered on request, which nothing evaluates.
   pub(crate) fn push(&mut self, firing: LogicFiring) {
+    for action in &firing.actions {
+      let Some(error) = &action.error else {
+        continue;
+      };
+      let failure: LogicFailure = LogicFailure {
+        source: firing.source.clone(),
+        text: Arc::clone(&action.text),
+        error: error.clone(),
+      };
+
+      if !self.failures.iter().any(|told| failure.is_told_by(told)) {
+        self.failures.push(failure);
+      }
+    }
+
     if self.firings.len() == Self::CAPACITY {
       self.firings.pop_front();
     }
 
     self.firings.push_back(firing);
+  }
+
+  /// Returns the failures that the log was not told of yet, in the order in which they came.
+  pub(crate) fn take_failures(&mut self) -> &[LogicFailure] {
+    let told: usize = std::mem::replace(&mut self.told_failures, self.failures.len());
+
+    self.failures.get(told..).unwrap_or_default()
   }
 }

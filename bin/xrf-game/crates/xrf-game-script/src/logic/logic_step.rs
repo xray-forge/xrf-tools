@@ -2,7 +2,6 @@ use std::time::Duration;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::logic::logic_changes::LogicChanges;
-use crate::logic::logic_event::LogicEvent;
 use crate::logic::logic_tick::LogicTick;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::rule::rule_step::RuleStep;
@@ -57,26 +56,10 @@ impl LogicStep<'_> {
     rules.run(&mut api, woken, self.trace);
     state_machines.run(&mut api, &tick, wakes, self.trace);
 
-    if api.context.logic.emitted_events.len() >= LogicEvent::MAX_EMITTED && !self.trace.is_flood_told {
-      self.trace.is_flood_told = true;
-      Self::tell_flood(self.rules, definitions, self.trace);
+    for failure in self.trace.take_failures() {
+      log::log!(failure.get_level(), "{}", failure.describe(self.rules, definitions));
     }
 
     api.close();
-  }
-
-  /// Logs that actions emitted more events than a tick takes. Once in a game, as it would go on every tick.
-  fn tell_flood(rules: &RuleDefinitions, state_machines: &StateMachineDefinitions, trace: &LogicTrace) {
-    let latest: Option<&str> = trace
-      .iter()
-      .next()
-      .and_then(|firing| firing.source.find_name(rules, state_machines));
-
-    log::error!(
-      "The world's logic emitted {} events in a tick, the most that wait for the next, and lost the rest. '{}' ran \
-       last: rules or state machines emit what they run at. 'logic stats' lists those that run most",
-      LogicEvent::MAX_EMITTED,
-      latest.unwrap_or_default()
-    );
   }
 }

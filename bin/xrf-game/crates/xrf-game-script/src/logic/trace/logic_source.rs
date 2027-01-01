@@ -28,4 +28,23 @@ impl LogicSource {
       Self::StateMachine { id, .. } => Some(&state_machines.get(id.state_machine)?.name),
     }
   }
+
+  /// Returns whether `other` is a run of the same rule or state machine, for whatever subject and state.
+  pub(crate) fn is_of_same_definition(&self, other: &Self) -> bool {
+    match (self, other) {
+      (Self::Rule(rule), Self::Rule(other)) => rule == other,
+      (Self::StateMachine { id, .. }, Self::StateMachine { id: other, .. }) => id.state_machine == other.state_machine,
+      _ => false,
+    }
+  }
+
+  /// Returns what ran with its name, as `rule 'alarm'`.
+  pub(crate) fn describe(&self, rules: &RuleDefinitions, state_machines: &StateMachineDefinitions) -> String {
+    let kind: &str = match self {
+      Self::Rule(_) => "rule",
+      Self::StateMachine { .. } => "state machine",
+    };
+
+    format!("{kind} '{}'", self.find_name(rules, state_machines).unwrap_or_default())
+  }
 }

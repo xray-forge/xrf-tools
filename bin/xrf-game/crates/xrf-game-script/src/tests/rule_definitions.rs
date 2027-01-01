@@ -1,16 +1,26 @@
-//! Rules read from definitions: what each trigger wakes and what is refused.
+//! Rules read from definitions: what each trigger wakes, what is refused and what the log is told of.
+
+use std::sync::Arc;
 
 use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
+use xrf_game_expression::ExpressionRoles;
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 use xrf_text::ValueRows;
 
 use crate::event::declaration::event_definition::EventDefinition;
 use crate::event::declaration::event_definitions::EventDefinitions;
+use crate::event::event_error::EventError;
+use crate::function::action::game_action_error::GameActionError;
 use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::rule::rule_trigger::RuleTrigger;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
+use crate::logic::trace::logic_action_outcome::LogicActionOutcome;
+use crate::logic::trace::logic_cause::LogicCause;
+use crate::logic::trace::logic_firing::LogicFiring;
+use crate::logic::trace::logic_source::LogicSource;
+use crate::logic::trace::logic_trace::LogicTrace;
 use crate::logic::wake::world_read::WorldRead;
 
 const FACTS: &str = "\
@@ -241,4 +251,66 @@ fn exports_a_rule_by_its_texts_and_names_no_fact_by_its_number() {
     export("when.event = death"),
     [r#"["test"].condition = null"#, r#"["test"].trigger.event = "death""#]
   );
+}
+
+#[test]
+fn tells_once_of_an_action_that_is_not_done() {
+  let (rules, _) = read("if = robbed\ndo.1 = { action = set_fact, fact = brought, value = 1 }");
+  let machines: StateMachineDefinitions = StateMachineDefinitions::default();
+  let mut trace: LogicTrace = LogicTrace::default();
+  let mut fail = |tick: u64, error: Option<GameActionError>| -> Vec<String> {
+    trace.push(LogicFiring {
+      tick,
+      source: LogicSource::Rule(rules.find("test").expect("the rule")),
+      cause: LogicCause::Start,
+      roles: ExpressionRoles::default(),
+      terms: Vec::new(),
+      actions: vec![LogicActionOutcome {
+        text: Arc::from("action = set_fact"),
+        error,
+      }],
+    });
+
+    trace
+      .take_failures()
+      .iter()
+      .map(|failure| failure.describe(&rules, &machines))
+      .collect()
+  };
+
+  assert_eq!(fail(1, None), Vec::<String>::new());
+  assert_eq!(
+    fail(2, Some(GameActionError::EntityNotFound)),
+    ["An action of rule 'test' is not done, 'action = set_fact': the entity it names is not there"]
+  );
+  assert_eq!(
+    fail(3, Some(GameActionError::EntityNotFound)),
+    Vec::<String>::new(),
+    "it runs on every tick"
+  );
+  assert_eq!(fail(4, Some(GameActionError::Event(EventError::TooMany))).len(), 1);
+  assert!(fail(5, Some(GameActionError::Event(EventError::TooMany))).is_empty());
+}
+
+#[test]
+fn keeps_a_failure_for_the_log_when_later_firings_push_it_out() {
+  let (rules, _) = read("if = robbed\ndo.1 = { action = set_fact, fact = brought, value = 1 }");
+  let mut trace: LogicTrace = LogicTrace::default();
+
+  for number in 0..=LogicTrace::CAPACITY {
+    trace.push(LogicFiring {
+      tick: 1,
+      source: LogicSource::Rule(rules.find("test").expect("the rule")),
+      cause: LogicCause::Start,
+      roles: ExpressionRoles::default(),
+      terms: Vec::new(),
+      actions: vec![LogicActionOutcome {
+        text: Arc::from("action = set_fact"),
+        error: (number == 0).then_some(GameActionError::EntityNotFound),
+      }],
+    });
+  }
+
+  assert!(trace.iter().all(|firing| firing.actions[0].error.is_none()));
+  assert_eq!(trace.take_failures().len(), 1);
 }
