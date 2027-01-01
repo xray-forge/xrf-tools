@@ -22,7 +22,7 @@ use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_presentation::StubView;
 use crate::hud::game_hud_visibility::GameHudVisibility;
-use crate::input::game_actions::GameActions;
+use crate::input::game_input_actions::GameInputActions;
 use crate::input::game_window_input::GameWindowInput;
 use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -61,7 +61,7 @@ pub fn lend_play<'a>(
     flow: GameFlowStage::Playing,
     is_loading: false,
     levels: Vec::new(),
-    actions: GameActions::default(),
+    actions: GameInputActions::default(),
     saves: None,
     frame: None,
     is_development: true,

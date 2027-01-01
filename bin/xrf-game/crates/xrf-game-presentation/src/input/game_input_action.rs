@@ -5,7 +5,7 @@ use crate::input::game_binding_press::GameBindingPress;
 /// Bindable action that the game has itself, called by its X-Ray name in `default_controls.ltx`, the settings file and
 /// the console's `bind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) enum GameAction {
+pub(crate) enum GameInputAction {
   Forward,
   Back,
   StrafeLeft,
@@ -56,7 +56,7 @@ pub(crate) enum GameAction {
   QuickUse4,
 }
 
-impl GameAction {
+impl GameInputAction {
   /// Every bound action.
   pub(crate) const ALL: [Self; 31] = [
     Self::Forward,

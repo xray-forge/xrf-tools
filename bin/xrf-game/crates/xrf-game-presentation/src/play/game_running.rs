@@ -18,10 +18,10 @@ use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::hud::game_hud_visibility::GameHudVisibility;
-use crate::input::game_actions::GameActions;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
+use crate::input::game_input_actions::GameInputActions;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::load::game_presentation_start::GamePresentationStart;
@@ -56,7 +56,7 @@ pub struct GameRunning {
   one_shots: Option<WorldOneShotSounds>,
   /// Controls of the tree, under the player's bindings.
   controls: GameControls,
-  actions: GameActions,
+  actions: GameInputActions,
   bindings: GameBindings,
   /// Host of the run, which the server keeps for the next game.
   host: Arc<GamePresentationHost>,

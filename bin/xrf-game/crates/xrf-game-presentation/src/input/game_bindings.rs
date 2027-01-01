@@ -4,11 +4,11 @@ use xrf_game_movement::MovementInput;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind};
 use xrf_game_settings::{GameBindingSettings, GameInputSettings};
 
-use crate::input::game_action::GameAction;
-use crate::input::game_actions::GameActions;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bound_action::GameBoundAction;
 use crate::input::game_controls::GameControls;
+use crate::input::game_input_action::GameInputAction;
+use crate::input::game_input_actions::GameInputActions;
 use crate::input::game_input_key::GameInputKey;
 
 /// Key bindings that turn platform events into commands.
@@ -28,7 +28,7 @@ impl Default for GameBindings {
   fn default() -> Self {
     Self::new(
       &GameControls::default(),
-      &GameActions::default(),
+      &GameInputActions::default(),
       &GameInputSettings::default(),
     )
   }
@@ -38,7 +38,7 @@ impl GameBindings {
   /// Creates bindings of `actions` from the tree's `controls`, overridden by `input`'s keys: a key of the player's does
   /// their action, whatever the tree has on it. Unknown names of keys are logged and ignored, and unknown actions
   /// ignored.
-  pub(crate) fn new(controls: &GameControls, actions: &GameActions, input: &GameInputSettings) -> Self {
+  pub(crate) fn new(controls: &GameControls, actions: &GameInputActions, input: &GameInputSettings) -> Self {
     let mut keys: HashMap<GameInputKey, GameBoundAction> = HashMap::new();
 
     let mut players: Vec<(GameInputKey, GameBoundAction)> = Vec::new();
@@ -89,7 +89,7 @@ impl GameBindings {
       }
       _ => return None,
     };
-    let action: GameAction = match self.keys.get(&key)? {
+    let action: GameInputAction = match self.keys.get(&key)? {
       GameBoundAction::BuiltIn(action) => *action,
       GameBoundAction::Slots(slots) => return is_down.then(|| GameBindingPress::Slots(slots.clone())),
     };

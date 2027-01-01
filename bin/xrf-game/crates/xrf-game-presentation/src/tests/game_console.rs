@@ -15,7 +15,7 @@ use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedResources;
 
 use crate::console::flight::game_console_source::GameConsoleSource;
-use crate::input::game_action::GameAction;
+use crate::input::game_input_action::GameInputAction;
 use crate::tests::fixtures::{Played, create_actions};
 
 #[test]
@@ -136,7 +136,10 @@ fn binds_main_and_second_keys_and_sets_the_sensitivity_through_the_store() {
 #[test]
 fn helps_with_and_completes_binds_actions_from_every_action_the_game_binds() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
-  let names: Vec<&str> = GameAction::ALL.into_iter().map(GameAction::get_name).collect();
+  let names: Vec<&str> = GameInputAction::ALL
+    .into_iter()
+    .map(GameInputAction::get_name)
+    .collect();
   let listed: String = format!("action: {}", names.join(", "));
 
   let help: ConsoleAnswer = played.run("help bind");

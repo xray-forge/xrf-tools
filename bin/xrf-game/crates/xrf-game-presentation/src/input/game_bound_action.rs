@@ -1,10 +1,10 @@
-use crate::input::game_action::GameAction;
+use crate::input::game_input_action::GameInputAction;
 
 /// Action of a bound key.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum GameBoundAction {
   /// Action that the game has itself.
-  BuiltIn(GameAction),
+  BuiltIn(GameInputAction),
   /// Takes in hand the item of the next of the slots, by name, or puts it away.
   Slots(Vec<String>),
 }

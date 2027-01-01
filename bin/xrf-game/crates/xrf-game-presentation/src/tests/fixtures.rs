@@ -19,7 +19,7 @@ use xrf_math::glam::Vec3;
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_played::{GamePlayedAssembly, GamePlayedFixture};
 use crate::fixtures::fixture_presentation::temporary_directory;
-use crate::input::game_actions::GameActions;
+use crate::input::game_input_actions::GameInputActions;
 use crate::load::game_presentation_load::GamePresentationLoad;
 
 /// Creates the crate's console with log commands from the default rules, without the tools' commands or state.
@@ -144,8 +144,8 @@ pub(crate) fn inventory_box(game: &mut GameState, row: ObjectBox, ahead: f32) ->
 }
 
 /// Creates the actions of a game whose definitions declare `actions`, each with the slots it draws.
-pub(crate) fn create_actions(actions: &[(&str, &[&str])]) -> GameActions {
-  GameActions::new(&create_input_actions(actions))
+pub(crate) fn create_actions(actions: &[(&str, &[&str])]) -> GameInputActions {
+  GameInputActions::new(&create_input_actions(actions))
 }
 
 /// Creates the definitions of `actions`, each with the slots it draws.

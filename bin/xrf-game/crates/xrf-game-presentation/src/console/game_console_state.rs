@@ -16,8 +16,8 @@ use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::hud::game_hud_visibility::GameHudVisibility;
-use crate::input::game_actions::GameActions;
 use crate::input::game_bindings::GameBindings;
+use crate::input::game_input_actions::GameInputActions;
 use crate::input::game_key_names::GameKeyNames;
 use crate::input::game_window_input::GameWindowInput;
 use crate::play::timing::game_main_times::GameMainTimes;
@@ -32,7 +32,7 @@ pub struct GameConsoleState<'a> {
   pub server: GameServerLine<'a>,
   pub(crate) settings: &'a mut GameSettingsStore,
   /// Actions that keys may be bound to.
-  pub(crate) actions: GameActions,
+  pub(crate) actions: GameInputActions,
   pub(crate) window_input: &'a mut GameWindowInput,
   pub(crate) hud_visibility: &'a GameHudVisibility,
   pub(crate) main_times: &'a GameMainTimes,

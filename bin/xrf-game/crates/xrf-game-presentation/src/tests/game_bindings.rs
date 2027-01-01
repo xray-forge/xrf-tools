@@ -9,10 +9,10 @@ use xrf_game_server::{GameConfigs, GameFileSystem};
 use xrf_game_settings::GameInputSettings;
 use xrf_testing::GeneratedTree;
 
-use crate::input::game_actions::GameActions;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
+use crate::input::game_input_actions::GameInputActions;
 use crate::input::game_input_key::GameInputKey;
 use crate::input::game_key_names::GameKeyNames;
 use crate::tests::fixtures::{create_actions, create_input_actions};
@@ -83,7 +83,7 @@ fn leans_on_q_and_e_while_held_or_toggles_on_their_presses_alone() {
   let held: GameBindings = GameBindings::default();
   let toggled: GameBindings = GameBindings::new(
     &GameControls::default(),
-    &GameActions::default(),
+    &GameInputActions::default(),
     &GameInputSettings {
       lookout_toggle: true,
       ..GameInputSettings::default()
@@ -116,8 +116,8 @@ fn leans_on_q_and_e_while_held_or_toggles_on_their_presses_alone() {
 fn screenshot_reads_the_trees_f12_and_rebinds() {
   let screenshot: Option<GameBindingPress> = Some(GameBindingPress::Screenshot);
   let mut issues: ConfigIssues = ConfigIssues::default();
-  let controls: GameControls = GameControls::read("bind screenshot kF12\n", &GameActions::default(), &mut issues);
-  let tree: GameBindings = GameBindings::new(&controls, &GameActions::default(), &GameInputSettings::default());
+  let controls: GameControls = GameControls::read("bind screenshot kF12\n", &GameInputActions::default(), &mut issues);
+  let tree: GameBindings = GameBindings::new(&controls, &GameInputActions::default(), &GameInputSettings::default());
 
   assert!(issues.iter().next().is_none());
   assert_eq!(tree.read(&key(69, true, false)), screenshot, "pressed, once");
@@ -133,7 +133,7 @@ fn screenshot_reads_the_trees_f12_and_rebinds() {
 
   input.bindings.set("screenshot", Some(String::from("F11")));
 
-  let rebound: GameBindings = GameBindings::new(&controls, &GameActions::default(), &input);
+  let rebound: GameBindings = GameBindings::new(&controls, &GameInputActions::default(), &input);
 
   assert_eq!(rebound.read(&key(68, true, false)), screenshot);
   assert_eq!(rebound.read(&key(69, true, false)), None, "F12 let go once rebound");
@@ -145,7 +145,7 @@ fn reads_the_trees_controls_and_lays_the_players_bindings_over_them() {
   let controls: GameControls = GameControls::read(
     "unbindall\nbind forward kUP ; the arrows\nbind_sec forward kW\nbind back kDOWN\nbind wpn_fire mouse1\n\
      bind jump mouse2\nbind wpn_2 k2\nbind fly kNOWHERE\n",
-    &GameActions::default(),
+    &GameInputActions::default(),
     &mut issues,
   );
   let mut input: GameInputSettings = GameInputSettings::default();
@@ -155,7 +155,7 @@ fn reads_the_trees_controls_and_lays_the_players_bindings_over_them() {
   input.bindings.set("crouch", Some(String::from("Nowhere")));
   input.bindings.set("fly", Some(String::from("X")));
 
-  let bindings: GameBindings = GameBindings::new(&controls, &GameActions::default(), &input);
+  let bindings: GameBindings = GameBindings::new(&controls, &GameInputActions::default(), &input);
   let pressed = |action: MovementAction| {
     movement(MovementInputKind::Action {
       action,
@@ -223,7 +223,7 @@ fn reads_the_trigger_and_sights_both_ways_and_other_weapon_keys_on_their_press()
 
 #[test]
 fn draws_the_slots_of_the_actions_the_definitions_declare_by_the_keys_of_the_tree_and_the_players() {
-  let actions: GameActions = create_actions(&[
+  let actions: GameInputActions = create_actions(&[
     ("wpn_3", &["back"]),
     ("draw_tool", &["wrist", "belt"]),
     ("draw_nothing", &["legs"]),
@@ -267,7 +267,7 @@ fn draws_the_slots_of_the_actions_the_definitions_declare_by_the_keys_of_the_tre
 
 #[test]
 fn a_key_of_the_players_does_their_action_whatever_the_tree_has_on_it() {
-  let actions: GameActions = create_actions(&[("wpn_1", &["knife"])]);
+  let actions: GameInputActions = create_actions(&[("wpn_1", &["knife"])]);
   let controls: GameControls = GameControls::read(
     "bind wpn_1 k1\nbind forward kW\nbind jump kSPACE\n",
     &actions,
@@ -299,7 +299,7 @@ fn a_key_of_the_players_does_their_action_whatever_the_tree_has_on_it() {
 fn tells_of_a_declared_action_with_the_name_of_the_games_own() {
   let mut issues: ConfigIssues = ConfigIssues::default();
 
-  GameActions::check(
+  GameInputActions::check(
     &create_input_actions(&[("wpn_3", &["back"]), ("forward", &["legs"])]),
     &mut issues,
   );
@@ -353,7 +353,7 @@ fn takes_call_of_pripyats_controls_from_a_tree_holding_no_default_controls() {
   let configs: GameConfigs = GameFileSystem::mount(&root).unwrap().open_configs().unwrap();
   let mut issues: ConfigIssues = ConfigIssues::default();
   let controls: GameControls =
-    GameControls::of_project(configs.get_project(), &GameActions::default(), &mut issues).unwrap();
+    GameControls::of_project(configs.get_project(), &GameInputActions::default(), &mut issues).unwrap();
 
   assert_eq!(controls, GameControls::default());
   assert!(issues.iter().next().is_none());
@@ -366,7 +366,7 @@ fn binds_the_pause_key_as_x_rays_trees_do() {
 
   assert_eq!(GameControls::default().get_primary("pause"), Some(pause));
   assert_eq!(
-    GameControls::read("bind pause kPAUSE", &GameActions::default(), &mut issues).get_primary("pause"),
+    GameControls::read("bind pause kPAUSE", &GameInputActions::default(), &mut issues).get_primary("pause"),
     Some(pause)
   );
   assert!(issues.is_empty(), "{issues:?}");

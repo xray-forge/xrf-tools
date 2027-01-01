@@ -4,23 +4,23 @@ use xrf_game_definition::DefinitionReference;
 use xrf_game_settings::GameInputSettings;
 use xrf_game_state::InputActionDefinitions;
 
-use crate::input::game_action::GameAction;
 use crate::input::game_bound_action::GameBoundAction;
+use crate::input::game_input_action::GameInputAction;
 
 /// Every bindable action by name: the game's own, and those that its definitions declare.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub(crate) struct GameActions {
+pub(crate) struct GameInputActions {
   /// Slots of each action that the definitions declare.
   slots: BTreeMap<String, Vec<String>>,
 }
 
-impl GameActions {
+impl GameInputActions {
   /// Collects the actions of `definitions`. One with the name of an action of the game's own is left out.
   pub(crate) fn new(definitions: &InputActionDefinitions) -> Self {
     Self {
       slots: definitions
         .iter()
-        .filter(|(name, _)| GameAction::of_name(name).is_none())
+        .filter(|(name, _)| GameInputAction::of_name(name).is_none())
         .map(|(name, action)| {
           let slots: Vec<String> = action
             .slots
@@ -39,7 +39,7 @@ impl GameActions {
   pub(crate) fn check(definitions: &InputActionDefinitions, issues: &mut ConfigIssues) {
     for (name, _) in definitions
       .iter()
-      .filter(|(name, _)| GameAction::of_name(name).is_some())
+      .filter(|(name, _)| GameInputAction::of_name(name).is_some())
     {
       issues.push(ConfigIssue {
         file: String::from("definitions"),
@@ -66,14 +66,14 @@ impl GameActions {
   pub(crate) fn find(&self, name: &str) -> Option<GameBoundAction> {
     let name: &str = name.trim();
 
-    GameAction::of_name(name)
+    GameInputAction::of_name(name)
       .map(GameBoundAction::BuiltIn)
       .or_else(|| self.slots.get(name).cloned().map(GameBoundAction::Slots))
   }
 
   /// Lists each action with its name, the game's own first.
   pub(crate) fn list(&self) -> Vec<(&str, GameBoundAction)> {
-    GameAction::ALL
+    GameInputAction::ALL
       .into_iter()
       .map(|action| (action.get_name(), GameBoundAction::BuiltIn(action)))
       .chain(

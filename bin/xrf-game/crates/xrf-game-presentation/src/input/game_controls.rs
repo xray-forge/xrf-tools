@@ -5,8 +5,8 @@ use xrf_game_platform::{PlatformMouseButton, PlatformScancode};
 use xrf_ltx_project::LtxProject;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 
-use crate::input::game_action::GameAction;
-use crate::input::game_actions::GameActions;
+use crate::input::game_input_action::GameInputAction;
+use crate::input::game_input_actions::GameInputActions;
 use crate::input::game_input_key::GameInputKey;
 
 /// Controls of the tree from `configs\default_controls.ltx`: the main and secondary key of each action (`bind`,
@@ -87,7 +87,11 @@ impl GameControls {
   /// # Errors
   ///
   /// Returns an error when the tree's file cannot be read.
-  pub(crate) fn of_project(project: &LtxProject, actions: &GameActions, issues: &mut ConfigIssues) -> XrfResult<Self> {
+  pub(crate) fn of_project(
+    project: &LtxProject,
+    actions: &GameInputActions,
+    issues: &mut ConfigIssues,
+  ) -> XrfResult<Self> {
     let logical: XrayLogicalPath = project.config_path(Self::FILE)?;
     let search: &XraySearch = project.search();
 
@@ -107,7 +111,7 @@ impl GameControls {
   ///
   /// An unknown key is added to `issues` and leaves the action unbound. `noclip` gets its default key unless the text
   /// binds it.
-  pub(crate) fn read(text: &str, actions: &GameActions, issues: &mut ConfigIssues) -> Self {
+  pub(crate) fn read(text: &str, actions: &GameInputActions, issues: &mut ConfigIssues) -> Self {
     let mut controls: Self = Self {
       primary: BTreeMap::new(),
       secondary: BTreeMap::new(),
@@ -149,7 +153,7 @@ impl GameControls {
 
     controls
       .primary
-      .entry(String::from(GameAction::Noclip.get_name()))
+      .entry(String::from(GameInputAction::Noclip.get_name()))
       .or_insert(GameInputKey::Key(Self::NOCLIP));
     controls
   }
