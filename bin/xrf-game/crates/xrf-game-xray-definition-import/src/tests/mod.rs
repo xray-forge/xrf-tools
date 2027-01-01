@@ -16,6 +16,7 @@ mod loot_counts;
 mod patrols;
 mod placements;
 mod projectiles;
+mod relations;
 mod slots;
 mod sounds;
 mod strikes;

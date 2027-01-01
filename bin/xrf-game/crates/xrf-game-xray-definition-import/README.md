@@ -301,6 +301,32 @@ X-Ray's hit types have their rules in its code, so every tree gets the same `gam
 is, and `DamageTypeImport` tells why three of X-Ray's have none. Immunities, armour, difficulties and boosters name
 these types, and so does what deals damage.
 
+## Factions and species
+
+X-Ray judges two people by their communities and every other pair by monster communities. They become the factions of
+`game/factions.ltx` and the species of `game/species.ltx`, each after the `[relation_scale.<kind>]` of its levels, in
+the form of [xrf-game-relations](../xrf-game-relations/README.md):
+
+- a `[faction.<name>]` for each name of `communities` in `[game_relations]`, and its row of `[communities_relations]`.
+  The level `neutral` begins at `attitude_neutal_threshold`, `friend` at `attitude_friend_threshold`, and `enemy` is
+  below;
+- a `[species.<name>]` for each name of `communities` in `[monster_communities]`, and its row of `[monster_relations]`.
+  The levels are those of X-Ray's code: `worst_enemy`, `enemy` from -1, `neutral` from 0 and `friend` from 1;
+- `others` and `from_others` stand in for the number that most of a row or a column has, wherever that makes the file
+  shorter. Every other number but 0 is a line of `regards`, and so is a 0 that they would hide.
+
+Once the files are loaded as the game loads them, the import asks the game for every relation. It stops at a number
+other than the one it read of the configs, and writes nothing.
+
+Noted: a row that has not a number for each name, read as X-Ray reads it, by place and with 0 for what is missing; a
+missing row, imported as 0 where X-Ray refuses the whole table; a name that no definition can have or that is there
+twice, left out; a missing level, which the game refuses until one is written; a number between species that X-Ray has
+no level for; and each section of relations by rank, by reputation, of sympathy or of what deeds change that has a
+number other than 0, as no definition has them yet.
+
+Not imported, and not noted: the number of each name's team. A faction that differs little from another, such as the
+player's own in Clear Sky, is written whole, without `derives_from`.
+
 ## Body zones
 
 X-Ray has no zones, but its armour and critical wounds of humans list the same few groups of bones many times. So every

@@ -41,6 +41,7 @@ xrf-game-inventory = { workspace = true }
 xrf-game-lighting = { workspace = true }
 xrf-game-navigation = { workspace = true }
 xrf-game-objects = { workspace = true }
+xrf-game-relations = { workspace = true }
 xrf-game-simulation = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-weapons = { workspace = true }
@@ -51,6 +52,7 @@ xrf-ltx-project = { workspace = true }
 xrf-math = { workspace = true }
 xrf-sound-definition = { workspace = true }
 xrf-sound-xray-import = { workspace = true }
+xrf-text = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
 xrf-weapon = { workspace = true }

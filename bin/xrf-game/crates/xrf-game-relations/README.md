@@ -61,8 +61,13 @@ removes one, so that a default decides again.
 ## Issues
 
 A load fails for a name that nothing declares, a faction whose base derives from another, factions or species with no
-scale, and a scale with no levels, with two that begin at one number, without exactly one lowest, or where a higher level has a worse attitude. A scale of another
-name is a warning, since nothing reads it.
+scale, and a scale with no levels, with two that begin at one number, without exactly one lowest, or where a higher
+level has a worse attitude. A scale of another name is a warning, since nothing reads it.
+
+## X-Ray's tables
+
+[xrf-game-xray-definition-import](../xrf-game-xray-definition-import/README.md) writes these definitions from a tree's
+`game_relations.ltx`.
 
 ## Limits
 

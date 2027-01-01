@@ -1,4 +1,5 @@
 use xrf_ltx::{LtxSectionRead, Section, read_engine_float};
+use xrf_text::read_engine_integer;
 
 use crate::import::config_reader::ConfigReader;
 
@@ -61,6 +62,30 @@ impl<'a> ConfigSection<'a> {
 
       self.reader.note_malformed(self.name, key, message);
     }
+  }
+
+  /// Returns the whole number of `key` as X-Ray reads it, and notes one that is not wholly a whole number.
+  pub(crate) fn get_i32(self, key: &str) -> Option<i32> {
+    self.get(key).map(|text| self.read_i32(key, text))
+  }
+
+  /// Returns the whole number that `text`, the value of `key` or an item of its list, is to X-Ray, and notes one that
+  /// is not wholly a whole number.
+  ///
+  /// X-Ray drops the space inside a value as it loads a config (`_parse`), so `1 7` without its comma is 17.
+  pub(crate) fn read_i32(self, key: &str, text: &str) -> i32 {
+    let text: &str = text.trim();
+    let joined: String = text.split_whitespace().collect();
+    let number: i32 = read_engine_integer(&joined);
+
+    if text.parse::<i32>().is_err() {
+      let message: String =
+        format!("'{text}' is no whole number, and is imported as {number}, which X-Ray reads of it");
+
+      self.reader.note_malformed(self.name, key, message);
+    }
+
+    number
   }
 
   /// Returns the switch of `key` as X-Ray reads it, and notes a word that is none of its own.

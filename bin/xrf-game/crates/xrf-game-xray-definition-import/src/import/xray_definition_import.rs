@@ -39,6 +39,7 @@ use crate::level::level_import::LevelImport;
 use crate::loot::loot_counts_import::LootCountsImport;
 use crate::patrol::patrol_import::PatrolImport;
 use crate::placement::placement_import::PlacementImport;
+use crate::relation::relation_import::RelationImport;
 use crate::slot::slot_import::SlotImport;
 use crate::sound::sound_definition_import::SoundDefinitionImport;
 use crate::sound::sound_import::SoundImport;
@@ -75,7 +76,7 @@ impl XrayDefinitionImport {
   ///
   /// Returns an error listing every value the game would refuse, when a list of what a new game takes away or of what
   /// the dead drop, or the material library, does not read, when the rules would give a sound other settings than its
-  /// own, or when a file's text cannot be formatted.
+  /// own or the definitions another relation than the configs, or when a file's text cannot be formatted.
   pub fn read_tree(project: &LtxProject, system: &ConfigFile, spawn: Option<Vec<u8>>) -> XrfResult<Self> {
     Self::read(
       system,
@@ -92,7 +93,8 @@ impl XrayDefinitionImport {
   ///
   /// # Errors
   ///
-  /// Returns an error listing every value the game would refuse, or when a file's text cannot be formatted.
+  /// Returns an error listing every value the game would refuse, when the definitions would give another relation than
+  /// the configs, or when a file's text cannot be formatted.
   pub(crate) fn read(config: &ConfigFile, files: &XrayConfigFiles, spawn: Option<&XraySpawn>) -> XrfResult<Self> {
     let reader: ConfigReader<'_> = ConfigReader::new(config.get_ltx());
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
@@ -166,6 +168,10 @@ impl XrayDefinitionImport {
     texts.push(DamageTypeImport::read_all());
     texts.push(BodyZoneImport::read_all());
 
+    let relations: RelationImport = RelationImport::read(&reader, &mut notes);
+
+    texts.extend(relations.write());
+
     let mut loot_names: BTreeSet<&str> = BTreeSet::new();
 
     if let Some(drops) = &files.drops {
@@ -220,6 +226,8 @@ impl XrayDefinitionImport {
     written.extend(SoundImport::read_all(&files.sounds, &mut notes)?);
 
     let (definitions, issues): (GameDefinitions, DefinitionIssues) = Self::load(&written, config);
+
+    relations.check(&definitions.relations)?;
 
     if !graphs.is_empty() && issues.count_failures() == 0 {
       Self::check_graph(&definitions, &graphs)?;
