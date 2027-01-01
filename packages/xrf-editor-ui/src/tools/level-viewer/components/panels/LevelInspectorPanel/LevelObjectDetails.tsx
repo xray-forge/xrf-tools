@@ -84,7 +84,7 @@ export function LevelObjectDetails({
       {volume ? (
         <>
           <EditorPanelProperty label={"Restricts"} value={describeLevelRestriction(volume.restriction)} />
-          {volume.destination ? <EditorPanelProperty label={"Leads to"} value={volume.destination} /> : null}
+          {volume.destination ? <EditorPanelProperty label={"Leads to"} value={volume.destination.level} /> : null}
           <EditorPanelProperty
             label={"Shapes"}
             value={

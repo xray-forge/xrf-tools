@@ -13,10 +13,10 @@ pub(crate) mod weather;
 
 pub use crate::helpers::{HelperColor, HelperLinkLines};
 pub use crate::objects::{
-  LEVEL_OBJECT_KINDS, LEVEL_SOUND_EMITTERS_HELPER_KIND, LevelObject, LevelObjectGroup, LevelObjectId, LevelObjectKind,
-  LevelObjectKindEntry, LevelObjectPatrol, LevelObjectPatrolPoint, LevelObjectPlacement, LevelObjectShape,
-  LevelObjectSources, LevelObjectVolume, LevelObjectsDescription, LevelPatrolLink, LevelPlacementDetails,
-  LevelPlacementFile, LevelRestriction, LevelSoundWindow,
+  LEVEL_OBJECT_KINDS, LEVEL_SOUND_EMITTERS_HELPER_KIND, LevelObject, LevelObjectDestination, LevelObjectGroup,
+  LevelObjectId, LevelObjectKind, LevelObjectKindEntry, LevelObjectPatrol, LevelObjectPatrolPoint,
+  LevelObjectPlacement, LevelObjectShape, LevelObjectSources, LevelObjectVolume, LevelObjectsDescription,
+  LevelPatrolLink, LevelPlacementDetails, LevelPlacementFile, LevelRestriction, LevelSoundWindow,
 };
 pub use crate::parts::{LevelAiMapPart, LevelHemiPart, LevelParticlesPart, NamedSpawnVisual, PackedLevelParticles};
 pub use crate::render::{

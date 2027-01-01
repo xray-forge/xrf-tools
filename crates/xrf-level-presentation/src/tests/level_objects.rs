@@ -1,7 +1,8 @@
 use xray_spawn::{
-  AlifeGraphPoint, AlifeObject, AlifeObjectAbstract, AlifeObjectDynamicVisual, AlifeObjectHangingLamp,
-  AlifeObjectInherited, AlifeObjectItem, AlifeObjectPhysic, AlifeObjectSkeleton, AlifeObjectSpaceRestrictor, ClsId,
-  GameVertexId, Patrol, PatrolLink, PatrolPoint, PhysicsClosingState, Shape, SpawnLevelGraph, SpawnLevelGraphPoint,
+  AlifeGraphPoint, AlifeLevelChanger, AlifeObject, AlifeObjectAbstract, AlifeObjectDynamicVisual,
+  AlifeObjectHangingLamp, AlifeObjectInherited, AlifeObjectItem, AlifeObjectPhysic, AlifeObjectSkeleton,
+  AlifeObjectSpaceRestrictor, ClsId, GameVertexId, GraphLevel, Patrol, PatrolLink, PatrolPoint, PhysicsClosingState,
+  Shape, SpawnLevelGraph, SpawnLevelGraphPoint,
 };
 use xrf_collections::HashMap;
 use xrf_level_source::fixtures::{new_abstract, new_object};
@@ -10,8 +11,8 @@ use xrf_math::{Affine3d, Sphere, Vector3d};
 use xrf_renderer_contract::{RenderHelperIcon, RenderHelperShape, RenderLevelHelpers};
 
 use crate::objects::{
-  LEVEL_OBJECT_KINDS, LevelObject, LevelObjectId, LevelObjectKind, LevelObjectKindEntry, LevelObjectShape,
-  LevelObjectSources, LevelObjectsDescription, LevelPatrolLink, LevelRestriction,
+  LEVEL_OBJECT_KINDS, LevelObject, LevelObjectDestination, LevelObjectId, LevelObjectKind, LevelObjectKindEntry,
+  LevelObjectShape, LevelObjectSources, LevelObjectsDescription, LevelPatrolLink, LevelRestriction,
 };
 
 fn new_visual(visual: &str, story_id: u32) -> AlifeObjectDynamicVisual {
@@ -452,4 +453,72 @@ fn keeps_a_volumes_shapes_in_its_own_renderer_space_and_whom_it_restricts() {
       ),
     ]
   );
+}
+
+#[test]
+fn points_a_level_changer_toward_its_destination_across_the_world() {
+  let new_level = |id: u8, name: &str, offset: Vector3d| GraphLevel {
+    id,
+    name: String::from(name),
+    section: String::from(name),
+    guid: Default::default(),
+    offset,
+  };
+  let graph: SpawnLevelGraph = SpawnLevelGraph {
+    levels: vec![
+      new_level(1, "zaton", Vector3d::new(0.0, 0.0, 0.0)),
+      new_level(2, "pripyat", Vector3d::new(300.0, 50.0, 400.0)),
+      new_level(3, "labx8", Vector3d::new(0.0, 70.0, 0.0)),
+    ],
+    ..SpawnLevelGraph::default()
+  };
+  let lead_to = |name: &str, graph: Option<&SpawnLevelGraph>| -> Option<LevelObjectDestination> {
+    let changer: AlifeLevelChanger = AlifeLevelChanger {
+      base: AlifeObjectSpaceRestrictor {
+        base: new_abstract(AlifeObjectAbstract::INVALID_STORY_ID),
+        shape: Vec::new(),
+        restrictor_type: 3,
+      },
+      dest_game_vertex_id: GameVertexId(0),
+      dest_level_vertex_id: 0,
+      dest_position: Vector3d::new(0.0, 0.0, 0.0),
+      dest_direction: Vector3d::new(0.0, 0.0, 0.0),
+      dest_level_name: String::from(name),
+      dest_graph_point: String::new(),
+      silent_mode: 0,
+      enabled: 1,
+      hint: String::new(),
+    };
+    let spawn: LevelSpawn = new_spawn(vec![new_object(
+      "exit",
+      "level_changer",
+      ClsId::SpcRsS,
+      AlifeObjectInherited::SeLevelChanger(Box::new(changer)),
+    )]);
+
+    LevelObjectsDescription::describe(&LevelObjectSources {
+      level: Some("zaton"),
+      graph,
+      ..LevelObjectSources::of_spawn(&spawn)
+    })
+    .objects[0]
+      .volume
+      .as_ref()
+      .and_then(|volume| volume.destination.clone())
+  };
+  let expect = |level: &str, direction: Option<Vector3d>| {
+    Some(LevelObjectDestination {
+      level: String::from(level),
+      direction,
+    })
+  };
+
+  assert_eq!(
+    lead_to("pripyat", Some(&graph)),
+    expect("pripyat", Some(Vector3d::new(0.6, 0.0, -0.8)))
+  );
+  // Under the level itself, outside the graph, and without one.
+  assert_eq!(lead_to("labx8", Some(&graph)), expect("labx8", None));
+  assert_eq!(lead_to("jupiter", Some(&graph)), expect("jupiter", None));
+  assert_eq!(lead_to("pripyat", None), expect("pripyat", None));
 }

@@ -312,6 +312,13 @@ export type LevelObject = {
   light: LevelObjectLight | null;
 };
 
+/** Level that a level changer leads to. */
+export type LevelObjectDestination = {
+  level: string;
+  /** Horizontal unit direction toward the level in renderer space, when the graph places both levels apart. */
+  direction: Vector3d | null;
+};
+
 /** Family of level object kinds, used for nesting in the Outliner and Show popover. */
 export enum ELevelObjectGroup {
   /** Spawn objects drawn as models. */
@@ -500,8 +507,8 @@ export type LevelObjectVolume = {
   /** Shapes in renderer space relative to the object; empty when the spawn gives none. */
   shapes: Array<LevelObjectShape>;
   restriction: LevelRestriction;
-  /** Level changer destination, by name. */
-  destination: string | null;
+  /** Where a level changer leads. */
+  destination: LevelObjectDestination | null;
 };
 
 /** Every object of a level in source order, with the visuals they are drawn as, each listed once. */

@@ -57,7 +57,10 @@ impl LevelPresentationReport {
 
   /// Logs that the spawn graph is unreadable, so no patrol or graph point is listed.
   pub(crate) fn missing_level_graph(source: &LevelSource, error: &impl Display) {
-    log::warn!("No patrol paths or graph points for {}: {error}", source.get_label());
+    log::warn!(
+      "No patrol paths, graph points or directions of level changers for {}: {error}",
+      source.get_label()
+    );
   }
 
   /// Logs the object count and the visuals they are drawn as.

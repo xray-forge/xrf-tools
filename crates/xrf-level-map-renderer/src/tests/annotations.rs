@@ -1,93 +1,48 @@
-use uuid::Uuid;
-use xray_spawn::{
-  AlifeLevelChanger, AlifeObject, AlifeObjectAbstract, AlifeObjectInherited, AlifeObjectSpaceRestrictor, ClsId,
-  GameVertexId, GraphLevel, Patrol, PatrolLink, PatrolPoint, Shape, SpawnLevelGraph, SpawnLevelGraphPoint,
-};
-use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_level_presentation::{
-  LEVEL_OBJECT_KINDS, LevelObject, LevelObjectId, LevelObjectKind, LevelObjectPlacement, LevelObjectShape,
-  LevelObjectSources, LevelObjectsDescription, LevelPlacementDetails, LevelPlacementFile,
+  LEVEL_OBJECT_KINDS, LevelObject, LevelObjectDestination, LevelObjectId, LevelObjectKind, LevelObjectPatrol,
+  LevelObjectPlacement, LevelObjectShape, LevelObjectVolume, LevelObjectsDescription, LevelPatrolLink,
+  LevelPlacementDetails, LevelPlacementFile, LevelRestriction,
 };
-use xrf_level_source::{LevelMapArea, LevelSpawn, fixtures};
-use xrf_math::{Affine3d, Sphere, Vector3d};
+use xrf_level_source::LevelMapArea;
+use xrf_math::Vector3d;
 use xrf_visual::VisualTransform;
 
 use crate::annotations::{AnnotationCanvas, AnnotationMarker, AnnotationOutline, AnnotationVolume, LevelAnnotations};
 
-fn new_restrictor(shape: Vec<Shape>, restrictor_type: u8) -> AlifeObjectSpaceRestrictor {
-  AlifeObjectSpaceRestrictor {
-    base: fixtures::new_abstract(AlifeObjectAbstract::INVALID_STORY_ID),
-    shape,
-    restrictor_type,
-  }
-}
-
-fn new_object(name: &str, position: Vector3d, heading: f32, inherited: AlifeObjectInherited) -> AlifeObject {
-  let mut object: AlifeObject = fixtures::new_object(name, "space_restrictor", ClsId::SpcRsS, inherited);
-
-  object.header.position = position;
-  object.header.direction = Vector3d::new(0.0, heading, 0.0);
-
-  object
-}
-
-fn new_level(id: u8, name: &str, offset: Vector3d) -> GraphLevel {
-  GraphLevel {
+/// An object at an engine-space position, turned by `heading`.
+fn new_object(id: LevelObjectId, kind: LevelObjectKind, name: &str, position: Vector3d, heading: f32) -> LevelObject {
+  LevelObject::new(
     id,
-    name: String::from(name),
-    section: String::from(name),
-    guid: Uuid::nil(),
-    offset,
+    kind,
+    String::from(name),
+    VisualTransform::of_spawn(&position, &Vector3d::new(0.0, heading, 0.0)),
+  )
+}
+
+fn new_volume(kind: LevelObjectKind, position: Vector3d, heading: f32, volume: LevelObjectVolume) -> LevelObject {
+  LevelObject {
+    volume: Some(volume),
+    ..new_object(LevelObjectId::Spawn { index: 0 }, kind, "zat_space", position, heading)
   }
 }
 
-fn new_box() -> Shape {
-  Shape::Box(Affine3d {
-    x_axis: Vector3d::new(4.0, 0.0, 0.0),
-    y_axis: Vector3d::new(0.0, 2.0, 0.0),
-    z_axis: Vector3d::new(0.0, 0.0, 4.0),
-    translation: Vector3d::new(0.0, 0.0, 0.0),
-  })
-}
-
-fn new_spawn(objects: Vec<AlifeObject>) -> LevelSpawn {
-  LevelSpawn {
-    objects,
-    arrivals: Vec::new(),
-    releases: HashMap::new(),
-  }
-}
-
-fn new_graph() -> SpawnLevelGraph {
-  SpawnLevelGraph {
-    levels: vec![
-      new_level(1, "zaton", Vector3d::new(0.0, 0.0, 0.0)),
-      new_level(2, "pripyat", Vector3d::new(0.0, 0.0, 500.0)),
+fn new_box() -> LevelObjectShape {
+  LevelObjectShape::Box {
+    axes: [
+      Vector3d::new(4.0, 0.0, 0.0),
+      Vector3d::new(0.0, 2.0, 0.0),
+      Vector3d::new(0.0, 0.0, -4.0),
     ],
-    points: vec![SpawnLevelGraphPoint {
-      game_vertex_id: GameVertexId(321),
-      level_point: Vector3d::new(5.0, 0.0, 6.0),
-    }],
-    patrols: vec![Patrol {
-      name: String::from("zat_walk"),
-      points: ["wp00", "wp01"]
-        .iter()
-        .enumerate()
-        .map(|(index, name)| PatrolPoint {
-          name: String::from(*name),
-          position: Vector3d::new(index as f32 * 10.0, 0.0, 0.0),
-          flags: 0,
-          level_vertex_id: 0,
-          game_vertex_id: GameVertexId(0),
-        })
-        .collect(),
-      links: vec![PatrolLink {
-        index: 0,
-        links: vec![(1, 1.0), (7, 1.0)],
-      }],
-    }],
+    center: Vector3d::new(0.0, 0.0, 0.0),
   }
+}
+
+fn annotate(objects: Vec<LevelObject>) -> LevelAnnotations {
+  LevelAnnotations::of(&LevelObjectsDescription {
+    visuals: Vec::new(),
+    objects,
+  })
 }
 
 fn zaton_area() -> LevelMapArea {
@@ -124,20 +79,16 @@ fn zaton_canvas(kinds: Vec<LevelObjectKind>) -> AnnotationCanvas {
 
 #[test]
 fn outlines_a_box_from_above_at_its_place() {
-  let spawn: LevelSpawn = new_spawn(vec![new_object(
-    "zat_space",
+  let annotations: LevelAnnotations = annotate(vec![new_volume(
+    LevelObjectKind::Restrictors,
     Vector3d::new(10.0, 0.0, 20.0),
     0.0,
-    AlifeObjectInherited::CseAlifeSpaceRestrictor(Box::new(new_restrictor(vec![new_box()], 3))),
+    LevelObjectVolume {
+      shapes: vec![new_box()],
+      restriction: LevelRestriction::None,
+      destination: None,
+    },
   )]);
-  let annotations: LevelAnnotations = LevelAnnotations::of(
-    &LevelObjectsDescription::describe(&LevelObjectSources {
-      graph: Some(&new_graph()),
-      ..LevelObjectSources::of_spawn(&spawn)
-    }),
-    &new_graph(),
-    "zaton",
-  );
   let [volume] = annotations.volumes.as_slice() else {
     panic!("one volume expected, not {}", annotations.volumes.len());
   };
@@ -159,24 +110,19 @@ fn outlines_a_box_from_above_at_its_place() {
 
 #[test]
 fn turns_a_sphere_with_its_object_and_keeps_its_radius() {
-  let sphere: Shape = Shape::Sphere(Sphere {
-    center: Vector3d::new(5.0, 0.0, 0.0),
-    radius: 3.0,
-  });
-  let spawn: LevelSpawn = new_spawn(vec![new_object(
-    "zat_in",
+  let volume: &AnnotationVolume = &annotate(vec![new_volume(
+    LevelObjectKind::Restrictors,
     Vector3d::new(100.0, 0.0, 0.0),
     std::f32::consts::FRAC_PI_2,
-    AlifeObjectInherited::CseAlifeSpaceRestrictor(Box::new(new_restrictor(vec![sphere], 4))),
-  )]);
-  let volume: &AnnotationVolume = &LevelAnnotations::of(
-    &LevelObjectsDescription::describe(&LevelObjectSources {
-      graph: Some(&new_graph()),
-      ..LevelObjectSources::of_spawn(&spawn)
-    }),
-    &new_graph(),
-    "zaton",
-  )
+    LevelObjectVolume {
+      shapes: vec![LevelObjectShape::Sphere {
+        center: Vector3d::new(5.0, 0.0, 0.0),
+        radius: 3.0,
+      }],
+      restriction: LevelRestriction::In,
+      destination: None,
+    },
+  )])
   .volumes[0];
   let AnnotationOutline::Circle { center, radius } = volume.outlines[0] else {
     panic!("a sphere is a circle from above");
@@ -192,41 +138,75 @@ fn turns_a_sphere_with_its_object_and_keeps_its_radius() {
 }
 
 #[test]
-fn points_a_level_changer_toward_its_destination_across_the_world() {
-  let changer: AlifeLevelChanger = AlifeLevelChanger {
-    base: new_restrictor(vec![new_box()], 3),
-    dest_game_vertex_id: GameVertexId(0),
-    dest_level_vertex_id: 0,
-    dest_position: Vector3d::new(0.0, 0.0, 0.0),
-    dest_direction: Vector3d::new(0.0, 0.0, 0.0),
-    dest_level_name: String::from("pripyat"),
-    dest_graph_point: String::new(),
-    silent_mode: 0,
-    enabled: 1,
-    hint: String::new(),
+fn points_a_level_changer_toward_its_destination() {
+  let lead_to = |direction: Option<Vector3d>| -> LevelAnnotations {
+    annotate(vec![new_volume(
+      LevelObjectKind::LevelChangers,
+      Vector3d::new(0.0, 0.0, 0.0),
+      0.0,
+      LevelObjectVolume {
+        shapes: vec![new_box()],
+        restriction: LevelRestriction::None,
+        destination: Some(LevelObjectDestination {
+          level: String::from("pripyat"),
+          direction,
+        }),
+      },
+    )])
   };
-  let spawn: LevelSpawn = new_spawn(vec![new_object(
-    "zat_to_pripyat",
-    Vector3d::new(0.0, 0.0, 0.0),
-    0.0,
-    AlifeObjectInherited::SeLevelChanger(Box::new(changer)),
-  )]);
-  let annotations: LevelAnnotations = LevelAnnotations::of(
-    &LevelObjectsDescription::describe(&LevelObjectSources {
-      graph: Some(&new_graph()),
-      ..LevelObjectSources::of_spawn(&spawn)
-    }),
-    &new_graph(),
-    "zaton",
-  );
+  let placed: LevelAnnotations = lead_to(Some(Vector3d::new(0.0, 0.0, -1.0)));
+  let unplaced: LevelAnnotations = lead_to(None);
+  let canvas: AnnotationCanvas = zaton_canvas(vec![LevelObjectKind::LevelChangers]);
 
   assert_eq!(
-    annotations.volumes[0].destination,
+    placed.volumes[0].destination,
     Some((String::from("pripyat"), Some([0.0, 1.0])))
   );
-  // A link to a point the patrol lacks is left out, and its points are not drawn as separate dots.
+  assert_eq!(unplaced.volumes[0].destination, Some((String::from("pripyat"), None)));
+  assert!(canvas.draw(&placed).contains("<line") && !canvas.draw(&unplaced).contains("<line"));
+}
+
+#[test]
+fn draws_a_patrol_as_one_path_and_tags_a_graph_point_with_its_vertex() {
+  let path: LevelObjectId = LevelObjectId::Patrol { path: 0 };
+  let vertex = Default::default();
+  let graph_point: LevelObjectId = LevelObjectId::GraphPoint { vertex };
+  let at = |x: f32, z: f32| Vector3d::new(x, 0.0, z);
+  let mut patrol: LevelObject = new_object(path, LevelObjectKind::Patrols, "zat_walk", at(0.0, 0.0), 0.0);
+  let mut point: LevelObject = new_object(
+    LevelObjectId::PatrolPoint { path: 0, point: 0 },
+    LevelObjectKind::Patrols,
+    "wp00",
+    at(0.0, 0.0),
+    0.0,
+  );
+
+  patrol.patrol = Some(LevelObjectPatrol {
+    points: vec![at(0.0, 0.0), at(10.0, -2.0)],
+    links: vec![LevelPatrolLink {
+      from: 0,
+      to: 1,
+      weight: 1.0,
+    }],
+  });
+  point.parent = Some(path);
+
+  let annotations: LevelAnnotations = annotate(vec![
+    patrol,
+    point,
+    new_object(graph_point, LevelObjectKind::GraphPoints, "vertex", at(5.0, 6.0), 0.0),
+  ]);
+
+  assert_eq!(annotations.patrols[0].points, vec![[0.0, 0.0], [10.0, 2.0]]);
   assert_eq!(annotations.patrols[0].links, vec![(0, 1)]);
-  assert_eq!(annotations.markers, vec![vertex_marker([5.0, 6.0])]);
+
+  // The path's points are not drawn as separate dots.
+  let [marker] = annotations.markers.as_slice() else {
+    panic!("one dot expected, not {}", annotations.markers.len());
+  };
+
+  assert_eq!((marker.kind, marker.point), (LevelObjectKind::GraphPoints, [5.0, 6.0]));
+  assert_eq!(marker.tag, Some(vertex.to_string()));
 }
 
 #[test]
@@ -268,14 +248,7 @@ fn outlines_a_placement_covering_a_space_and_dots_what_stands_at_a_point() {
     },
   });
 
-  let annotations: LevelAnnotations = LevelAnnotations::of(
-    &LevelObjectsDescription {
-      visuals: Vec::new(),
-      objects: vec![environment, particles],
-    },
-    &new_graph(),
-    "zaton",
-  );
+  let annotations: LevelAnnotations = annotate(vec![environment, particles]);
   let [volume] = annotations.volumes.as_slice() else {
     panic!("one volume expected, not {}", annotations.volumes.len());
   };

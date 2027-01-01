@@ -40,12 +40,14 @@ impl LevelObjectsDescription {
     let started: Instant = Instant::now();
     let spawn: Arc<LevelSpawn> = LevelSpawnPart::get(current, search)
       .inspect_err(|error| LevelPresentationReport::missing_level_objects(&current.source, error))?;
+    let level: Option<String> = current.source.get_name();
     let graph: Option<Arc<SpawnLevelGraph>> = LevelGraphPart::get(current, search)
       .inspect_err(|error| LevelPresentationReport::missing_level_graph(&current.source, error))
       .ok();
     let placements: Arc<LevelPlacements> = LevelPlacementsPart::get(current, search);
     let described: Self = Self::describe(&LevelObjectSources {
       spawn: &spawn,
+      level: level.as_deref(),
       graph: graph.as_deref(),
       placements: Some(&placements),
       lights: current
@@ -93,7 +95,7 @@ impl LevelObjectsDescription {
           release: spawn.get_release(index),
           visual,
         }),
-        volume: LevelObjectVolume::of(&object.inherited),
+        volume: LevelObjectVolume::of(&object.inherited, sources),
         ..LevelObject::new(
           LevelObjectId::Spawn { index: index as u32 },
           kind,

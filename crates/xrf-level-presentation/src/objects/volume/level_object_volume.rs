@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xray_spawn::{AlifeObjectInherited, AlifeObjectSpaceRestrictor};
 
-use crate::objects::{LevelObjectShape, LevelRestriction};
+use crate::objects::{LevelObjectDestination, LevelObjectShape, LevelObjectSources, LevelRestriction};
 
 /// Logic volume: shapes, restriction, and a level changer's destination.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -11,14 +11,14 @@ pub struct LevelObjectVolume {
   /// Shapes in renderer space relative to the object; empty when the spawn gives none.
   pub shapes: Vec<LevelObjectShape>,
   pub restriction: LevelRestriction,
-  /// Level changer destination, by name.
-  pub destination: Option<String>,
+  /// Where a level changer leads.
+  pub destination: Option<LevelObjectDestination>,
 }
 
 impl LevelObjectVolume {
-  /// Returns a spawned object's volume; `None` unless it is a smart terrain, restrictor, team base, anomalous or torrid
-  /// zone, level changer or ladder.
-  pub fn of(inherited: &AlifeObjectInherited) -> Option<Self> {
+  /// Returns the volume of a spawned object of `sources`; `None` unless it is a smart terrain, restrictor, team
+  /// base, anomalous or torrid zone, level changer or ladder.
+  pub(crate) fn of(inherited: &AlifeObjectInherited, sources: &LevelObjectSources<'_>) -> Option<Self> {
     let (restrictor, destination): (&AlifeObjectSpaceRestrictor, Option<&String>) = match inherited {
       AlifeObjectInherited::SeSmartTerrain(terrain) => (&terrain.base.base, None),
       AlifeObjectInherited::ClearSkySeSmartTerrain(terrain) => (&terrain.base.base, None),
@@ -41,7 +41,7 @@ impl LevelObjectVolume {
     Some(Self {
       shapes: restrictor.shape.iter().map(LevelObjectShape::from).collect(),
       restriction: restrictor.restrictor_type.into(),
-      destination: destination.cloned(),
+      destination: destination.map(|level| LevelObjectDestination::of(level, sources)),
     })
   }
 }

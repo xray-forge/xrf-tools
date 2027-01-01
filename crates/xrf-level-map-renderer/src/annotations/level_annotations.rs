@@ -1,6 +1,3 @@
-use std::sync::Arc;
-
-use xray_spawn::SpawnLevelGraph;
 use xrf_error::XrfResult;
 use xrf_level_presentation::LevelObjectsDescription;
 use xrf_level_source::{LevelGraphPart, SelectedLevel};
@@ -19,30 +16,22 @@ pub struct LevelAnnotations {
 }
 
 impl LevelAnnotations {
-  /// Reads the open level's annotations, with the directions of its level changers from the level's graph.
+  /// Reads the open level's annotations.
   ///
   /// # Errors
   ///
-  /// Returns an error when the level has no name, or its spawn or graph cannot be read.
+  /// Returns an error when the spawn or the graph cannot be read, or the level has no name to find its graph by.
   pub fn read(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Self> {
-    let graph: Arc<SpawnLevelGraph> = LevelGraphPart::get(current, search)?;
+    // The objects are described without an unreadable graph, and a map would silently lack all that comes from it.
+    LevelGraphPart::get(current, search)?;
 
-    Ok(Self::of(
-      &LevelObjectsDescription::read(current, search)?,
-      &graph,
-      &current.source.require_name()?,
-    ))
+    Ok(Self::of(&LevelObjectsDescription::read(current, search)?))
   }
 
-  /// Creates the annotations of `objects` on the level named `level`; `graph` gives the directions of its level
-  /// changers.
-  pub(crate) fn of(objects: &LevelObjectsDescription, graph: &SpawnLevelGraph, level: &str) -> Self {
+  /// Creates the annotations of `objects`.
+  pub(crate) fn of(objects: &LevelObjectsDescription) -> Self {
     Self {
-      volumes: objects
-        .objects
-        .iter()
-        .filter_map(|object| AnnotationVolume::of(object, graph, level))
-        .collect(),
+      volumes: objects.objects.iter().filter_map(AnnotationVolume::of).collect(),
       patrols: objects.objects.iter().filter_map(AnnotationPatrol::of).collect(),
       markers: objects.objects.iter().filter_map(AnnotationMarker::of).collect(),
     }
