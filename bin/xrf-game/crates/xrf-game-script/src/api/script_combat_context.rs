@@ -5,10 +5,11 @@ use xrf_game_ballistics::{Explosion, ExplosionDefinitions, Projectile, Projectil
 use xrf_game_behaviour::{AttackOrder, CreatureAttackDefinition, CreatureStaggerDefinition};
 use xrf_game_body::CreatureBodies;
 use xrf_game_contract::DamageTypes;
-use xrf_game_health::HealthConfigs;
+use xrf_game_death::Corpses;
+use xrf_game_health::{HealthConfigs, HealthStores};
 use xrf_game_objects::EntityName;
 use xrf_game_weapons::WeaponHolder;
-use xrf_game_world::{Online, Persistent, Store};
+use xrf_game_world::{Online, Store};
 
 /// Parts of the game lent to scripts for its fights: hits, explosions, projectiles and attacks.
 pub struct ScriptCombatContext<'w> {
@@ -17,8 +18,11 @@ pub struct ScriptCombatContext<'w> {
   pub health_configs: &'w HealthConfigs,
   /// Bodies of creatures, whose bones a hit may name.
   pub bodies: &'w CreatureBodies,
-  /// Creatures taken to no health outside a hit, with the tick; the next health step reports their deaths.
-  pub killed: &'w mut Store<u64, Persistent>,
+  /// Condition of creatures. One taken to no health outside a hit joins `killed` with the tick, and the next health
+  /// step reports its death.
+  pub health: &'w mut HealthStores,
+  /// Bodies of dead stalkers that wait for their release.
+  pub corpses: &'w mut Corpses,
   /// Stagger settings of creatures, by entity.
   pub staggers: &'w BTreeMap<EntityName, Arc<CreatureStaggerDefinition>>,
   pub explosion_definitions: &'w ExplosionDefinitions,

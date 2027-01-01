@@ -438,7 +438,8 @@ Common commands; `help` lists all of them:
 | `action launch <object> <x> <y> <z> [local]`        | Throw an online creature off its feet, in m/s; `local` is right, up and ahead.    |
 | `action knock_down <object> <x> <y> <z> [local]`    | Knock a creature or the player down, in m/s; it gets up again.                    |
 | `action stagger <object>`                           | Have a creature stagger as if hits wore it down.                                  |
-| `action set_health <object> <health>`               | Set a creature's health, 1 being full; one left with none dies.                   |
+| `action set_health <object> <health>`               | Set a living creature's health, 1 being full; one left with none dies.            |
+| `action resurrect <object> [health]`                | Bring a dead creature back to life, its wounds closed.                            |
 | `action set_attribute <object> <attribute> <value>` | Set a stored attribute of a creature, such as satiety.                            |
 | `action give_item <object> <item>`                  | Create an item in a creature's inventory.                                         |
 | `action spawn <creature> [<x> <y> <z>]`             | Create a creature at a place; by default 4 m ahead of the player.                 |

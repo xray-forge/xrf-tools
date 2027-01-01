@@ -272,7 +272,7 @@ type = entity
 [rule.mourn]
 when.event = death
 if = not is_alive(subject)
-do.1 = { action = set_health, entity = subject, health = 0.5 }
+do.1 = { action = resurrect, entity = subject, health = 0.5 }
 do.2 = { action = set_health, entity = victim, health = 0.5 }
 ",
   );
@@ -573,7 +573,7 @@ do.1 = { action = set_health, entity = boss, health = 0 }
 
 [rule.b_heals]
 if = healed
-do.1 = { action = set_health, entity = boss, health = 1 }
+do.1 = { action = resurrect, entity = boss }
 
 [rule.c_is_dead]
 if = hunted and not is_alive(boss)

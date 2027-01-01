@@ -18,7 +18,8 @@ use xrf_math::glam::{Mat4, Vec3};
 use crate::fixtures::combat_fixtures::{arm, armed_walking_state};
 use crate::fixtures::fixture_falls::{PLAYER, WALKER, creature_shapes, fall_state, fallen_stepper, knock_down};
 use crate::fixtures::fixture_states::{
-  PRIMARY_SLOT, create_item, edit_inventory, player_control, player_id, static_data_mut, walker_id, world_command,
+  PRIMARY_SLOT, create_item, edit_inventory, player_control, player_id, run_action, static_data_mut, walker_id,
+  world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::script::resolved_hooks::ResolvedHooks;
@@ -238,6 +239,83 @@ fn the_dead_fall_once_and_lie_as_they_fell_offline_and_back() {
     &*stepper.get_state().find_fallen_bones(walker_id()).expect("bones"),
     &bones[..]
   );
+}
+
+/// Creates a stepper whose dead walker lies online again after a time offline.
+fn lying_dead_stepper() -> SyncTestStepper {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(fall_state);
+
+  stepper.step([]);
+  stepper.step([run_action("set_health", Some(walker_id()), &[("health", "0")])]);
+  stepper.step([]);
+  step_until(&mut stepper, |stepper| is_lying(stepper, walker_id()));
+  switch(&mut stepper, false);
+  switch(&mut stepper, true);
+  assert_eq!(mode(&stepper, walker_id()), Some(MovementMode::Down));
+
+  stepper
+}
+
+/// Takes the walker offline or brings it online, and steps once.
+fn switch(stepper: &mut SyncTestStepper, is_online: bool) {
+  stepper.edit(|state, tick| {
+    if is_online {
+      state.world.objects.bring_online(walker_id(), tick);
+    } else {
+      state.world.objects.take_offline(walker_id());
+    }
+  });
+  stepper.step([]);
+}
+
+#[test]
+fn a_body_brought_back_to_life_gets_up_where_it_lay() {
+  let mut stepper: SyncTestStepper = lying_dead_stepper();
+  let lain: Vec3 = feet(stepper.get_state(), walker_id());
+
+  stepper.step([run_action("resurrect", Some(walker_id()), &[])]);
+  step_until(&mut stepper, |stepper| down(stepper, walker_id()).is_none());
+  stepper.step([]);
+
+  assert_eq!(mode(&stepper, walker_id()), Some(MovementMode::NavWalk));
+  assert!(feet(stepper.get_state(), walker_id()).distance(lain) < 2.0);
+}
+
+#[test]
+fn a_body_brought_back_to_life_that_goes_offline_before_it_is_up_stays_where_it_lay() {
+  let mut stepper: SyncTestStepper = lying_dead_stepper();
+  let lain: Vec3 = feet(stepper.get_state(), walker_id());
+
+  stepper.step([run_action("resurrect", Some(walker_id()), &[])]);
+  switch(&mut stepper, false);
+
+  assert!(feet(stepper.get_state(), walker_id()).distance(lain) < 2.0);
+}
+
+#[test]
+fn a_creature_brought_back_to_life_offline_is_up_when_it_comes_online() {
+  let mut stepper: SyncTestStepper = lying_dead_stepper();
+
+  switch(&mut stepper, false);
+  stepper.step([run_action("resurrect", Some(walker_id()), &[])]);
+  switch(&mut stepper, true);
+
+  assert!(down(&stepper, walker_id()).is_none());
+  assert_eq!(mode(&stepper, walker_id()), Some(MovementMode::NavWalk));
+}
+
+#[test]
+fn the_player_brought_back_to_life_gets_up_and_walks() {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(fall_state);
+
+  stepper.step([]);
+  stepper.step([run_action("set_health", Some(player_id()), &[("health", "0")])]);
+  stepper.step([]);
+  step_until(&mut stepper, |stepper| is_lying(stepper, player_id()));
+  stepper.step([run_action("resurrect", Some(player_id()), &[])]);
+  step_until(&mut stepper, |stepper| down(stepper, player_id()).is_none());
+
+  assert_eq!(mode(&stepper, player_id()), Some(MovementMode::Walk));
 }
 
 #[test]

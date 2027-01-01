@@ -15,7 +15,7 @@ impl GameState {
 
   /// Handles each stalker killed this tick, as xrf-engine's managers handle `STALKER_DEATH`: leaves its loot
   /// ([`Self::leave_body_loot`]), then registers its corpse ([`Self::register_corpse`]). The player and other creatures
-  /// are skipped.
+  /// are skipped, and so is a stalker that a script already brought back to life.
   pub(crate) fn step_deaths(&mut self, time: &LoopTime) {
     let bodies: Vec<ObjectId> = self
       .channels
@@ -25,6 +25,7 @@ impl GameState {
       .map(|death| death.creature)
       .filter(|body| {
         *body != self.world.player
+          && !self.world.objects.is_alive(*body)
           && self.static_data.creature_types.find(&self.world.objects, *body) == Some(CreatureType::Stalker)
       })
       .collect();

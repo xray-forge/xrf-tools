@@ -47,6 +47,7 @@ fn declares_a_command_by_the_parameters_of_its_action() {
       "action knock_down <object> <x> <y> <z> [space]",
       "action launch <object> <x> <y> <z> [space]",
       "action remove_effect <object> <effect>",
+      "action resurrect <object> [health]",
       "action set_attribute <object> <attribute> <value>",
       "action set_fact <fact> [value]",
       "action set_health <object> <health>",

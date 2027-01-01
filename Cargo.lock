@@ -10890,6 +10890,7 @@ dependencies = [
  "xrf-game-behaviour",
  "xrf-game-body",
  "xrf-game-contract",
+ "xrf-game-death",
  "xrf-game-definition",
  "xrf-game-effects",
  "xrf-game-expression",

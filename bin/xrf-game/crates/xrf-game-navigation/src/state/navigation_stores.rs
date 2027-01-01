@@ -63,7 +63,7 @@ impl NavigationStores {
       .or_else(|| routes.get(id).map(|route| request(MoveSource::Patrol, route.goal)))
   }
 
-  /// Removes every row of creature `id`, which died.
+  /// Removes every row of creature `id`, which died or came back to life.
   pub fn end(&mut self, id: ObjectId) {
     let Self {
       routes,

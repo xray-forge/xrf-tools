@@ -1759,6 +1759,35 @@
         "answer": null
       },
       {
+        "name": "action resurrect",
+        "about": "brings a dead creature back to life at once, its wounds closed, with no effect, attack or walk of before. It keeps its items and attributes, such as radiation. One that is alive is left as it is",
+        "availability": "development",
+        "usage": "<object> [health]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "health": {
+              "description": "Health it comes back with, 1 being full",
+              "exclusiveMinimum": 0.0,
+              "maximum": 1.0,
+              "type": "number"
+            },
+            "object": {
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "object"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "action set_attribute",
         "about": "sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply",
         "availability": "development",
@@ -1824,7 +1853,7 @@
       },
       {
         "name": "action set_health",
-        "about": "sets the health of a creature at once. A creature left with none dies in the next health step",
+        "about": "sets the health of a living creature at once. One left with none dies in the next health step, and only `resurrect` brings it back",
         "availability": "development",
         "usage": "<object> <health>",
         "input": {
@@ -9515,6 +9544,32 @@
           "result": null
         },
         {
+          "name": "resurrect",
+          "kind": "action",
+          "subject": "entity",
+          "about": "Brings a dead creature back to life at once, its wounds closed, with no effect, attack or walk of before. It keeps its items and attributes, such as radiation. One that is alive is left as it is.",
+          "parameters": [
+            {
+              "name": "health",
+              "about": "Health it comes back with, 1 being full.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 1.0,
+                  "type": "number"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1.0",
+              "required": false
+            }
+          ],
+          "result": null
+        },
+        {
           "name": "set_attribute",
           "kind": "action",
           "subject": "entity",
@@ -9649,7 +9704,7 @@
           "name": "set_health",
           "kind": "action",
           "subject": "entity",
-          "about": "Sets the health of a creature at once. A creature left with none dies in the next health step.",
+          "about": "Sets the health of a living creature at once. One left with none dies in the next health step, and only `resurrect` brings it back.",
           "parameters": [
             {
               "name": "health",
@@ -18138,6 +18193,7 @@
                     "knock_down",
                     "launch",
                     "remove_effect",
+                    "resurrect",
                     "set_attribute",
                     "set_fact",
                     "set_health",
@@ -18207,6 +18263,10 @@
                     "about": "Takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing."
                   },
                   {
+                    "name": "resurrect",
+                    "about": "Brings a dead creature back to life at once, its wounds closed, with no effect, attack or walk of before. It keeps its items and attributes, such as radiation. One that is alive is left as it is."
+                  },
+                  {
                     "name": "set_attribute",
                     "about": "Sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply."
                   },
@@ -18216,7 +18276,7 @@
                   },
                   {
                     "name": "set_health",
-                    "about": "Sets the health of a creature at once. A creature left with none dies in the next health step."
+                    "about": "Sets the health of a living creature at once. One left with none dies in the next health step, and only `resurrect` brings it back."
                   },
                   {
                     "name": "spawn",
@@ -18888,6 +18948,44 @@
                     },
                     "default": null,
                     "required": true
+                  }
+                ]
+              },
+              {
+                "name": "resurrect",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "health",
+                    "about": "Health it comes back with, 1 being full.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "exclusiveMinimum": 0.0,
+                        "maximum": 1.0,
+                        "type": "number"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "1.0",
+                    "required": false
                   }
                 ]
               },
@@ -20153,6 +20251,7 @@
                     "knock_down",
                     "launch",
                     "remove_effect",
+                    "resurrect",
                     "set_attribute",
                     "set_fact",
                     "set_health",
@@ -20222,6 +20321,10 @@
                     "about": "Takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing."
                   },
                   {
+                    "name": "resurrect",
+                    "about": "Brings a dead creature back to life at once, its wounds closed, with no effect, attack or walk of before. It keeps its items and attributes, such as radiation. One that is alive is left as it is."
+                  },
+                  {
                     "name": "set_attribute",
                     "about": "Sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply."
                   },
@@ -20231,7 +20334,7 @@
                   },
                   {
                     "name": "set_health",
-                    "about": "Sets the health of a creature at once. A creature left with none dies in the next health step."
+                    "about": "Sets the health of a living creature at once. One left with none dies in the next health step, and only `resurrect` brings it back."
                   },
                   {
                     "name": "spawn",
@@ -20903,6 +21006,44 @@
                     },
                     "default": null,
                     "required": true
+                  }
+                ]
+              },
+              {
+                "name": "resurrect",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "health",
+                    "about": "Health it comes back with, 1 being full.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "exclusiveMinimum": 0.0,
+                        "maximum": 1.0,
+                        "type": "number"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "1.0",
+                    "required": false
                   }
                 ]
               },

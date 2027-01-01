@@ -5,26 +5,27 @@ use std::time::Duration;
 
 use xrf_collections::BTreeMap;
 use xrf_game_behaviour::CreatureStaggerDefinition;
-use xrf_game_contract::{CreatureRequests, Hit, MovementAction, MovementInputKind};
+use xrf_game_contract::{CreatureRequests, DamageTypeId, Hit, HitRequest, MovementAction, MovementInputKind};
 use xrf_game_health::CreatureDeath;
 use xrf_game_movement::{MovementEvent, MovementInput};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_script::{
   BeforeHitGuard, BinderUpdate, CallbackKind, CreatureError, EntityQuery, GameAction, GameActionError, GameCondition,
   GameObjectApi, GameValueQuery, HealthQuery, IsAliveCondition, KnockDownAction, LaunchAction, MovementListener,
-  PositionQuery, ScriptBinder, ScriptCallback, ScriptEvent, ScriptFunction, ScriptModule, ScriptValue, SetHealthAction,
-  StaggerAction, VelocitySpace,
+  PositionQuery, ResurrectAction, ScriptBinder, ScriptCallback, ScriptEvent, ScriptFunction, ScriptModule, ScriptValue,
+  SetHealthAction, StaggerAction, VelocitySpace,
 };
 use xrf_game_weapons::WeaponMisfireModifier;
 use xrf_game_world::{Persistent, Store};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, attack};
-use crate::fixtures::fixture_states::{player_control, player_id, static_data_mut, walking_state};
+use crate::fixtures::fixture_states::{player_control, player_id, run_action, static_data_mut, walking_state};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_control::GameControl;
+use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 
@@ -434,6 +435,86 @@ fn an_objects_own_callback_fires_on_its_hits_and_its_kind_is_saved() {
 
   // Each hit's callback heals the player, so it survives the whole attack.
   assert_eq!(health(stepper.get_state(), player_id()), 1.0);
+}
+
+/// Strikes the stalker dead with `module`'s scripts in the game, and steps past its death.
+fn killed(module: &ScriptModule) -> (SyncTestStepper, ObjectId) {
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| scripted(module));
+
+  stepper.edit(|game, tick| {
+    let damage_type: DamageTypeId = game
+      .static_data
+      .damage_types
+      .get_names()
+      .find("bullet")
+      .expect("a damage type");
+
+    game
+      .world
+      .stores
+      .requests
+      .get_mut_or_default(stalker, tick)
+      .hits
+      .push(HitRequest {
+        owner: player_id(),
+        damage_type,
+        power: 50.0,
+        armor_piercing: 0.0,
+        bone: None,
+      });
+  });
+  stepper.run([], 2);
+
+  (stepper, stalker)
+}
+
+fn is_corpse(stepper: &SyncTestStepper, object: ObjectId) -> bool {
+  stepper.get_state().world.stores.corpses.contains(object)
+}
+
+#[test]
+fn only_resurrection_brings_the_dead_back_and_it_ends_the_corpse_and_its_wounds() {
+  let (mut stepper, stalker): (SyncTestStepper, ObjectId) = killed(&ScriptModule::default());
+
+  assert!(is_corpse(&stepper, stalker));
+  assert!(stepper.get_state().world.stores.health.wounds.contains(stalker));
+  assert_eq!(
+    stepper.step_refused(run_action("set_health", Some(stalker), &[("health", "1")])),
+    GameError::Action(GameActionError::Creature(CreatureError::Dead {
+      object: stalker.get_raw()
+    }))
+  );
+
+  stepper.run([run_action("resurrect", Some(stalker), &[("health", "0.5")])], 1);
+
+  assert_eq!(health(stepper.get_state(), stalker), 0.5);
+  assert!(!is_corpse(&stepper, stalker));
+  assert!(!stepper.get_state().world.stores.health.wounds.contains(stalker));
+
+  stepper.run([run_action("resurrect", Some(stalker), &[])], 1);
+  assert_eq!(
+    health(stepper.get_state(), stalker),
+    0.5,
+    "the living are left as they are"
+  );
+}
+
+/// Its death is told, but it leaves no loot and no corpse.
+#[test]
+fn a_stalker_resurrected_as_it_dies_leaves_no_corpse() {
+  let mut module: ScriptModule = ScriptModule::default();
+
+  module.add_callback(
+    "death",
+    Arc::new(|api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
+      ResurrectAction { health: 1.0 }.run(api, object).expect("a creature");
+    }),
+  );
+
+  let (stepper, stalker): (SyncTestStepper, ObjectId) = killed(&module);
+
+  assert_eq!(health(stepper.get_state(), stalker), 1.0);
+  assert!(!is_corpse(&stepper, stalker));
 }
 
 #[test]

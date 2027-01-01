@@ -59,6 +59,7 @@ pub use crate::function::creature::knock_down_action::KnockDownAction;
 pub use crate::function::creature::launch_action::LaunchAction;
 pub use crate::function::creature::patrol::stop_patrol_action::StopPatrolAction;
 pub use crate::function::creature::patrol::walk_patrol_action::WalkPatrolAction;
+pub use crate::function::creature::resurrect_action::ResurrectAction;
 pub use crate::function::creature::set_health_action::SetHealthAction;
 pub use crate::function::creature::velocity_space::VelocitySpace;
 pub use crate::function::declaration::game_function_declaration::GameFunctionDeclaration;

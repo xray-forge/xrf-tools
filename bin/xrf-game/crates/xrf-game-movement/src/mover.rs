@@ -38,6 +38,15 @@ impl Mover {
     }
   }
 
+  /// Creates the mover of a body that lies at `place`, its way back if it comes to life and finds no ground or goes
+  /// offline.
+  pub fn lying_at(place: Vec3) -> Self {
+    Self {
+      fall: FallState::begin(place),
+      ..Self::new(MovementMode::Down)
+    }
+  }
+
   pub fn get_mode(&self) -> MovementMode {
     self.mode
   }

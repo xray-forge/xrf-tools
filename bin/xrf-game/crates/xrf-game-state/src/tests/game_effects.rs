@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_game_attributes::{AttributeError, AttributeId, CreatureAttributes};
 use xrf_game_effects::{
   EffectApplication, EffectDefinitions, EffectEvent, EffectEventKind, EffectId, EffectSource, EffectTime, Effects,
@@ -5,15 +7,18 @@ use xrf_game_effects::{
 };
 use xrf_game_loop::{LoopModelRead, LoopState, LoopStepper, LoopTime};
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
-use xrf_game_script::{CreatureError, GameActionError};
+use xrf_game_script::{
+  CreatureError, GameAction, GameActionError, GameObjectApi, ResurrectAction, ScriptEvent, ScriptModule,
+};
 
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{
-  NEXT_LEVEL, STEP, give_travel_graph, next_level, patrol_state, player_id, run_action, state, static_data_mut,
-  time_of_day_ms, walker_id, world_command,
+  NEXT_LEVEL, STEP, follow_patrol, give_travel_graph, next_level, order_attack, patrol_state, player_id, run_action,
+  state, static_data_mut, time_of_day_ms, walker_id, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::model::condition::game_condition_model_read::GameConditionModelRead;
+use crate::script::resolved_hooks::ResolvedHooks;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
@@ -95,6 +100,50 @@ fn affected_state(names: &[&str]) -> GameState {
   put_on(&mut game, player_id(), names);
 
   game
+}
+
+/// The callback hears of the death before the systems that end these see it.
+#[test]
+fn a_creature_resurrected_as_it_dies_keeps_no_effect_attack_or_walk() {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let mut game: GameState = patrol_state();
+    let mut module: ScriptModule = ScriptModule::default();
+
+    module.add_callback(
+      "death",
+      Arc::new(|api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
+        ResurrectAction { health: 1.0 }.run(api, object).expect("a creature");
+      }),
+    );
+    game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
+    static_data_mut(&mut game).effects = read_effects(EFFECTS);
+    game
+      .world
+      .objects
+      .set_creature(player_id(), ObjectCreature { health: 1.0 });
+    game.world.objects.bring_online(player_id(), 0);
+    put_on(&mut game, walker_id(), &["lasting"]);
+
+    game
+  });
+  let has = |stepper: &SyncTestStepper| {
+    let stores = &stepper.get_state().world.stores;
+
+    [
+      stores.effects.contains(walker_id()),
+      stores.attacks.contains(walker_id()),
+      stores.navigation.routes.contains(walker_id()),
+    ]
+  };
+
+  stepper.step([follow_patrol(), order_attack(walker_id(), player_id())]);
+  assert_eq!(has(&stepper), [true; 3]);
+
+  stepper.step([run_action("set_health", Some(walker_id()), &[("health", "0")])]);
+  stepper.run([], 2);
+
+  assert!(stepper.get_state().world.objects.is_alive(walker_id()));
+  assert_eq!(has(&stepper), [false; 3]);
 }
 
 fn list_remaining(game: &GameState) -> Vec<Option<u64>> {

@@ -1,6 +1,6 @@
 > help
 help [name] - lists the commands. With the name of a command or variable, describes it
-action - lists its commands: add_fact, apply_effect, attack, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, knock_down, launch, remove_effect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
+action - lists its commands: add_fact, apply_effect, attack, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, knock_down, launch, remove_effect, resurrect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
   action add_fact <fact> [amount] - adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end
   action apply_effect <object> <effect> - puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking
   action attack <object> <target> - orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
@@ -14,9 +14,10 @@ action - lists its commands: add_fact, apply_effect, attack, clear_effects, emit
   action knock_down <object> <x> <y> <z> [space] - knocks an online creature down: it falls limp, thrown with a velocity
   action launch <object> <x> <y> <z> [space] - launches an online creature off the ground, as a jump or a blast does
   action remove_effect <object> <effect> - takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing
+  action resurrect <object> [health] - brings a dead creature back to life at once, its wounds closed, with no effect, attack or walk of before. It keeps its items and attributes, such as radiation. One that is alive is left as it is
   action set_attribute <object> <attribute> <value> - sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
   action set_fact <fact> [value] - sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing
-  action set_health <object> <health> - sets the health of a creature at once. A creature left with none dies in the next health step
+  action set_health <object> <health> - sets the health of a living creature at once. One left with none dies in the next health step, and only `resurrect` brings it back
   action spawn <creature> [<x> <y> <z>] - creates a monster or stalker online at full health at once. A stalker gets a character and its supplies
   action stagger <object> - makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not
   action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again
@@ -135,7 +136,7 @@ window_input [on|off] - shows or sets whether the window's keyboard and mouse co
 help [name] - lists the commands. With the name of a command or variable, describes it
 
 > help action
-action - lists its commands: add_fact, apply_effect, attack, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, knock_down, launch, remove_effect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
+action - lists its commands: add_fact, apply_effect, attack, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, knock_down, launch, remove_effect, resurrect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
   action add_fact <fact> [amount] - adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end
   action apply_effect <object> <effect> - puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking
   action attack <object> <target> - orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
@@ -149,9 +150,10 @@ action - lists its commands: add_fact, apply_effect, attack, clear_effects, emit
   action knock_down <object> <x> <y> <z> [space] - knocks an online creature down: it falls limp, thrown with a velocity
   action launch <object> <x> <y> <z> [space] - launches an online creature off the ground, as a jump or a blast does
   action remove_effect <object> <effect> - takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing
+  action resurrect <object> [health] - brings a dead creature back to life at once, its wounds closed, with no effect, attack or walk of before. It keeps its items and attributes, such as radiation. One that is alive is left as it is
   action set_attribute <object> <attribute> <value> - sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
   action set_fact <fact> [value] - sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing
-  action set_health <object> <health> - sets the health of a creature at once. A creature left with none dies in the next health step
+  action set_health <object> <health> - sets the health of a living creature at once. One left with none dies in the next health step, and only `resurrect` brings it back
   action spawn <creature> [<x> <y> <z>] - creates a monster or stalker online at full health at once. A stalker gets a character and its supplies
   action stagger <object> - makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not
   action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again
@@ -202,6 +204,9 @@ space: world, local
 > help action remove_effect
 action remove_effect <object> <effect> - takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing
 
+> help action resurrect
+action resurrect <object> [health] - brings a dead creature back to life at once, its wounds closed, with no effect, attack or walk of before. It keeps its items and attributes, such as radiation. One that is alive is left as it is
+
 > help action set_attribute
 action set_attribute <object> <attribute> <value> - sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
 
@@ -209,7 +214,7 @@ action set_attribute <object> <attribute> <value> - sets the stored value of an 
 action set_fact <fact> [value] - sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing
 
 > help action set_health
-action set_health <object> <health> - sets the health of a creature at once. A creature left with none dies in the next health step
+action set_health <object> <health> - sets the health of a living creature at once. One left with none dies in the next health step, and only `resurrect` brings it back
 
 > help action spawn
 action spawn <creature> [<x> <y> <z>] - creates a monster or stalker online at full health at once. A stalker gets a character and its supplies

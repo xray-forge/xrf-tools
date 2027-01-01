@@ -149,15 +149,20 @@ impl GameStores {
   ) {
     for id in lifecycle.get_online() {
       if objects.get_creatures().contains(*id) && !self.movers.contains(*id) {
-        let mode: MovementMode = if self.knockdowns.contains(*id) {
-          MovementMode::Down
+        let lying: Option<ObjectPlace> = objects
+          .get_place(*id)
+          .filter(|_| self.knockdowns.contains(*id) && !objects.is_alive(*id));
+        let mover: Mover = if let Some(place) = lying {
+          Mover::lying_at(place.position)
         } else {
+          // One brought back to life offline is up by now.
+          self.knockdowns.remove(*id);
           Self::place_on_ground(objects, mesh, *id);
 
-          MovementMode::NavWalk
+          Mover::new(MovementMode::NavWalk)
         };
 
-        self.movers.insert(*id, Mover::new(mode), tick);
+        self.movers.insert(*id, mover, tick);
       }
     }
   }

@@ -24,6 +24,7 @@ xrf-game-ballistics = { workspace = true }
 xrf-game-behaviour = { workspace = true }
 xrf-game-body = { workspace = true }
 xrf-game-contract = { workspace = true }
+xrf-game-death = { workspace = true }
 xrf-game-definition = { workspace = true }
 xrf-game-effects = { workspace = true }
 xrf-game-expression = { workspace = true }

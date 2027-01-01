@@ -12,6 +12,7 @@ use crate::function::creature::knock_down_action::KnockDownAction;
 use crate::function::creature::launch_action::LaunchAction;
 use crate::function::creature::patrol::stop_patrol_action::StopPatrolAction;
 use crate::function::creature::patrol::walk_patrol_action::WalkPatrolAction;
+use crate::function::creature::resurrect_action::ResurrectAction;
 use crate::function::creature::set_health_action::SetHealthAction;
 use crate::function::declaration::game_function_declaration::GameFunctionDeclaration;
 use crate::function::object::entity_query::EntityQuery;
@@ -67,6 +68,7 @@ impl GameFunctions {
       GameFunctionDeclaration::of_action::<KnockDownAction>(),
       GameFunctionDeclaration::of_action::<LaunchAction>(),
       GameFunctionDeclaration::of_action::<SetFactAction>(),
+      GameFunctionDeclaration::of_action::<ResurrectAction>(),
       GameFunctionDeclaration::of_action::<SetHealthAction>(),
       GameFunctionDeclaration::of_action::<StaggerAction>(),
       GameFunctionDeclaration::of_action::<StartStateMachineAction>(),
