@@ -30,8 +30,8 @@ system reach all systems before the next one runs.
 
 ## Thread
 
-`GameLoop::start` runs a `LoopStepper` on a `LoopClock`. Tick `k` is due at `anchor + k × step`, 100 ticks per second by
-default (X-Ray's physics rate). The thread sleeps until each tick, then takes waiting commands, steps, queues events and
+`GameLoop::start` runs a `LoopStepper` on a `LoopClock`. Each tick is due a step after the one before,
+100 ticks per second by default (X-Ray's physics rate). The thread sleeps until each tick, then takes waiting commands, steps, queues events and
 publishes the frame. When more than 25 ticks behind, the clock drops the lost time instead of catching up.
 
 `LoopState::has_begun` returns false for a state that is incomplete until its first step, as the game's world is until

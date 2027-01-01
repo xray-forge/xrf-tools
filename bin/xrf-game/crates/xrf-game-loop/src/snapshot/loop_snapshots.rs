@@ -158,6 +158,12 @@ impl<F> LoopSnapshots<F> {
       .clone_from(timings);
   }
 
+  /// Records and logs the fault that stops the loop at `tick`, told by `message`.
+  pub(crate) fn fault(&self, tick: u64, message: String) {
+    log::error!("Game loop faulted at tick {tick} and steps no further: {message}");
+    self.end(LoopStatus::Faulted { tick, message });
+  }
+
   /// Records that the loop stopped and clears the awaited command, keeping a fault recorded earlier.
   pub(crate) fn end(&self, status: LoopStatus) {
     self.set_awaited(None);
