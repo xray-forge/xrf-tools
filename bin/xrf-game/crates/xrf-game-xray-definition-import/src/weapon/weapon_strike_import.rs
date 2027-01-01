@@ -149,14 +149,13 @@ impl<'a> WeaponStrikeImport<'a> {
     }
 
     weapon.write("max_targets", targets.min(Self::MOST_TARGETS));
-    weapon.write(
-      "next_target_share",
-      self
-        .section
-        .get_f32("splash_hit_divide_factor")
-        .unwrap_or(1.0)
-        .clamp(0.0, 1.0),
-    );
+    // A knife without a sphere keeps the share it gives, and needs none.
+    let share: f32 = self
+      .section
+      .get_f32("splash_hit_divide_factor")
+      .unwrap_or_else(|| self.read_spread(sphere, "splash_hit_divide_factor"));
+
+    weapon.write("next_target_share", share.clamp(0.0, 1.0));
   }
 
   /// Writes the second strike, whose hits are all of one creature.
@@ -253,27 +252,27 @@ impl<'a> WeaponStrikeImport<'a> {
     }
   }
 
-  /// Returns the count at `key`, at least 1, or 1 with a note that it is missing. A knife without a `sphere` strikes
-  /// once, whatever its counts.
+  /// Returns the count at `key` as [`Self::read_spread`] does, at least 1.
   fn read_count(&mut self, sphere: Option<StrikeSphere>, key: &str) -> f32 {
+    self.read_spread(sphere, key).trunc().max(1.0)
+  }
+
+  /// Returns the number at `key` that tells how a strike spreads in its `sphere`, or 1 with a note that it is missing.
+  /// A knife without one strikes once, whatever its numbers.
+  fn read_spread(&mut self, sphere: Option<StrikeSphere>, key: &str) -> f32 {
     if sphere.is_none() {
       return 1.0;
     }
 
-    self
-      .section
-      .get_f32(key)
-      .unwrap_or_else(|| {
-        self.notes.push(DefinitionImportNote::of_key(
-          self.name,
-          key,
-          "is missing, so it is read as 1",
-        ));
+    self.section.get_f32(key).unwrap_or_else(|| {
+      self.notes.push(DefinitionImportNote::of_key(
+        self.name,
+        key,
+        "is missing, so it is read as 1",
+      ));
 
-        1.0
-      })
-      .trunc()
-      .max(1.0)
+      1.0
+    })
   }
 
   /// Returns the number at `key`, or 0 with a note that it `is_missing`.

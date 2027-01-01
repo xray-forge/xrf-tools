@@ -208,6 +208,7 @@ fn a_knife_that_lacks_a_part_of_its_sphere_strikes_with_what_the_notes_say() {
     "[wpn_knife] splash1_direction: gives no direction, so the strike reaches straight ahead",
     "[wpn_knife] splash2_direction: gives no direction, so the strike reaches straight ahead",
     "[wpn_knife] splash2_hits_count: is missing, so it is read as 1",
+    "[wpn_knife] splash_hit_divide_factor: is missing, so it is read as 1",
   ] {
     assert!(notes.iter().any(|it| it == note), "{note}: {notes:#?}");
   }
