@@ -55,7 +55,7 @@ impl LostDevice {
   }
 
   #[cfg(not(windows))]
-  pub(crate) fn is_held(&self) -> bool {
+  pub fn is_held(&self) -> bool {
     false
   }
 
