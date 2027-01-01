@@ -3588,15 +3588,15 @@ export enum ERenderDebugView {
   /** Accumulated specular of the sun and the lamps, stored in the light target's alpha. */
   SPECULAR = "specular",
   /**
-   * Sun stored in the detail slots (`c_dir`), on their ground and tufts, in sixteen greys with darkened slot edges.
+   * Sun stored in the grass slots, on their ground and tufts, in sixteen greys with darkened slot edges.
    *
    * Empty slots and everything above a slot's height show dim albedo grey.
    */
-  DETAIL_SUN = "detailSun",
-  /** Hemisphere light stored in the detail slots (`c_hemi`), shown like `DetailSun`. */
-  DETAIL_HEMI = "detailHemi",
-  /** Lamp light stored in the detail slots (`c_r`, `c_g`, `c_b`) as one colour, shown like `DetailSun`. */
-  DETAIL_LIGHT = "detailLight",
+  GRASS_SUN = "grassSun",
+  /** Sky light stored in the grass slots, shown like `GrassSun`. */
+  GRASS_HEMI = "grassHemi",
+  /** Lamp light stored in the grass slots as one colour, shown like `GrassSun`. */
+  GRASS_LIGHT = "grassLight",
   /**
    * Standing cover of each AI map node: the mean of its four directions in sixteen greys, from black covered to white
    * open.
@@ -4150,11 +4150,7 @@ export type RenderGrassBendingSettings = {
   vertical: number | null;
 };
 
-/**
- * Settings of the grass (`CDetailManager`), planted on the GPU around the camera as the engine plants it.
- *
- * The engine's defaults are a radius of 49 metres and a density of 0.6 (`r__detail_radius`, `r__detail_density`).
- */
+/** Settings of the grass, which is planted on the GPU around the camera. */
 export type RenderGrassSettings = {
   /** Whether the grass is drawn. */
   isEnabled: boolean;

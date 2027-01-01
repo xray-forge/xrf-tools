@@ -87,8 +87,7 @@ impl GrassWindUniform {
     self
   }
 
-  /// Returns this sway bent by the camera at `eye` and by the first [`RenderGrassBender::LIMIT`] of `benders`, as
-  /// `CDetailManager::hw_Render_dump` fills `benders_pos`.
+  /// Returns this sway bent by the camera at `eye` and by the first [`RenderGrassBender::LIMIT`] of `benders`.
   ///
   /// The previous bend comes from `before`, or is this one for a first frame. Unused slots get a bender without
   /// strength.

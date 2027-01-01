@@ -1,5 +1,6 @@
 use xray_spawn::SpawnId;
 
+use crate::data::lights::light_group_id::LightGroupId;
 use crate::data::lights::light_motion::LightMotion;
 
 /// Owner of a light, which decides its switching, motion and glow size.
@@ -51,14 +52,17 @@ impl LightSource {
     }
   }
 
-  /// Returns the spawn id of the zone whose slow mode puts the light out.
-  pub fn get_slow_mode_zone(&self) -> Option<SpawnId> {
+  /// Returns the group the light is dimmed with, or `None` for a light that always shows whole.
+  ///
+  /// A campfire's light follows its switching, and a torrid zone's goes out in the zone's slow mode.
+  pub fn get_group(&self) -> Option<LightGroupId> {
     match self {
-      Self::Zone {
+      Self::Campfire { id }
+      | Self::Zone {
         id,
         is_lit_in_slow_mode: false,
         ..
-      } => Some(*id),
+      } => Some(LightGroupId::from(*id)),
       _ => None,
     }
   }

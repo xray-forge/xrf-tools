@@ -7,13 +7,16 @@ use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Mat4;
 use xrf_particles::ParticleLibrary;
 use xrf_renderer_contract::{
-  AmbientGust, LevelParts, PlacedEffect, RenderEmitter, RenderLevelPart, RenderLevelParticles, RenderMotionPose,
-  RenderParticleDefinitions, RenderParticleSource, RenderPlacedLight, RenderSceneUpdate, RenderViewOptions,
+  AmbientGust, LevelParts, PlacedEffect, RenderEmitter, RenderLevelPart, RenderMotionPose, RenderParticleDefinitions,
+  RenderPlacedLight, RenderSceneUpdate, RenderViewOptions,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::LoadWorkers;
+use xrf_visual::LightGroupId;
 
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
+use crate::host::particle::world_level_particles::WorldLevelParticles;
+use crate::host::particle::world_particle_source::WorldParticleSource;
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::ambient::ambient_systems::AmbientSystems;
@@ -41,7 +44,7 @@ use crate::sound::schedule::zone_states::ZoneStates;
 ///
 /// Its updates tell the scene what plays where; the scene simulates and draws it, and reports which effects finished.
 pub(crate) struct LevelEffects {
-  pending: LoaderOnce<Option<RenderLevelParticles>>,
+  pending: LoaderOnce<Option<WorldLevelParticles>>,
   systems: Option<EffectSystems>,
   /// Hemi at the camera, available even when the particles cannot be read.
   hemi: CameraHemi,
@@ -87,7 +90,7 @@ impl LevelEffects {
   fn read_particles(
     source: &Arc<dyn WorldLevelSource>,
     workers: &LoadWorkers,
-  ) -> LoaderOnce<Option<RenderLevelParticles>> {
+  ) -> LoaderOnce<Option<WorldLevelParticles>> {
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
     LoaderOnce::spawn(
@@ -261,18 +264,25 @@ impl LevelEffects {
     self.zones.advance(eye, &mut self.motions);
 
     let placed: &[PlacedEmitter] = self.systems.as_ref().map_or(&[], |systems| &systems.placed);
-    let mut campfire_shares: HashMap<SpawnId, f32> = HashMap::new();
+    // A zone running slow puts out the light that follows its slow mode (`o_switch_2_slow`). A campfire's light fades
+    // with its switching alone (`UpdateWorkload`), so its share replaces that of a slow zone.
+    let mut light_shares: HashMap<LightGroupId, f32> = self
+      .zones
+      .list_slow()
+      .iter()
+      .map(|id| (LightGroupId::from(*id), 0.0))
+      .collect();
     let mut motions: HashMap<String, RenderMotionPose> = HashMap::new();
 
     for id in placed
       .iter()
       .filter_map(|emitter| match *emitter.source {
-        RenderParticleSource::Campfire { id, .. } => Some(id),
+        WorldParticleSource::Campfire { id, .. } => Some(id),
         _ => None,
       })
       .chain(light_campfires.iter().copied())
     {
-      campfire_shares.insert(id, self.campfires.get_light_share(id));
+      light_shares.insert(LightGroupId::from(id), self.campfires.get_light_share(id));
     }
 
     for name in placed
@@ -305,8 +315,7 @@ impl LevelEffects {
 
     EffectsFrame {
       gust,
-      campfire_shares,
-      slow_zones: self.zones.list_slow().clone(),
+      light_shares,
       motions,
       camera_hemi: self.hemi.get_smooth(),
       open_sky: self.hemi.get_open_sky(),
@@ -319,7 +328,7 @@ impl LevelEffects {
     let Some(Some(read)) = self.pending.take() else {
       return;
     };
-    let RenderLevelParticles {
+    let WorldLevelParticles {
       library,
       profile,
       placements,
@@ -382,19 +391,19 @@ impl LevelEffects {
         emitter.move_to(updates, pose.transform, pose.velocity);
       }
 
-      let source: Arc<RenderParticleSource> = Arc::clone(&emitter.source);
+      let source: Arc<WorldParticleSource> = Arc::clone(&emitter.source);
       let is_idle_stopped: bool = source.get_zone().is_some_and(|id| zones.is_idle_stopped(id));
 
       match &*source {
-        RenderParticleSource::Static { name } => emitter.play(updates, PlacedEffect::Idle, name),
-        RenderParticleSource::Zone { .. } if is_idle_stopped => emitter.stop(updates, PlacedEffect::Idle),
-        RenderParticleSource::Zone { idle, .. } => emitter.play(updates, PlacedEffect::Idle, idle),
-        RenderParticleSource::Artefact {
+        WorldParticleSource::Static { name } => emitter.play(updates, PlacedEffect::Idle, name),
+        WorldParticleSource::Zone { .. } if is_idle_stopped => emitter.stop(updates, PlacedEffect::Idle),
+        WorldParticleSource::Zone { idle, .. } => emitter.play(updates, PlacedEffect::Idle, idle),
+        WorldParticleSource::Artefact {
           is_detector_hidden: true,
           ..
         } if !toggles.is_spawned_detector_hidden => emitter.stop(updates, PlacedEffect::Idle),
-        RenderParticleSource::Artefact { idle, .. } => emitter.play(updates, PlacedEffect::Idle, idle),
-        RenderParticleSource::Campfire {
+        WorldParticleSource::Artefact { idle, .. } => emitter.play(updates, PlacedEffect::Idle, idle),
+        WorldParticleSource::Campfire {
           id,
           idle,
           disabled,

@@ -5,15 +5,14 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_material::Material;
 use xrf_material_xray_import::XrayTextureScope;
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelGrass, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn, RenderModelSkeleton,
-  RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject, RenderTextureQuality,
-  StaticObjectHemisphere,
+  RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderLevelSpawn, RenderModelSkeleton, RenderSpawnCategory,
+  RenderSpawnModel, RenderSpawnModels, RenderSpawnObject, RenderTextureQuality, StaticObjectHemisphere,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_renderer_xray_import::RenderSkeletonImport;
 use xrf_vfs::XrayVfsHost;
 use xrf_visual::{AnimatedSkeleton, LightDescription, VisualPackage, VisualPoser};
-use xrf_world::{WorldLevelSource, WorldLevelWeather, WorldSector};
+use xrf_world::{WorldLevelParticles, WorldLevelSource, WorldLevelWeather, WorldSector};
 
 use crate::scene::SceneModel;
 
@@ -167,7 +166,7 @@ impl WorldLevelSource for ModelScene {
     Ok(None)
   }
 
-  fn read_particles(&self) -> XrfResult<Option<RenderLevelParticles>> {
+  fn read_particles(&self) -> XrfResult<Option<WorldLevelParticles>> {
     Ok(None)
   }
 

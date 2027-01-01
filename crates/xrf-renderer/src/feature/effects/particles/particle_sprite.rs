@@ -1,9 +1,6 @@
-use std::f32::consts::FRAC_PI_2;
-
-use xray_particles::ParticleEffectFlags;
 use xrf_math::EPS_S;
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
-use xrf_particles::{Particle, ParticleEffectInstance};
+use xrf_particles::{Particle, ParticleAlignment, ParticleEffectInstance, ParticleSpriteProperties};
 use xrf_renderer_contract::{CameraView, EngineSpace};
 
 use crate::feature::effects::particles::particle_vertex::ParticleVertex;
@@ -23,9 +20,6 @@ pub(crate) struct ParticleSprite {
   /// Flags of every corner (`ParticleVertex::flags`).
   flags: u32,
 }
-
-/// Default of `m_APDefaultRotation`: the angles of a still particle aligned to its path.
-const DEFAULT_ALIGNMENT: Vec3 = Vec3::new(-FRAC_PI_2, 0.0, 0.0);
 
 /// Scale of a colour channel in `FVF::LIT`.
 const CHANNEL: f32 = 255.0;
@@ -60,52 +54,56 @@ impl ParticleSprite {
 
   /// Appends an effect's quads, four corners a particle, each naming `surface`.
   pub(crate) fn push(&self, effect: &ParticleEffectInstance, surface: u32, vertices: &mut Vec<ParticleVertex>) {
-    let definition = effect.get_definition();
-    let flags: ParticleEffectFlags = effect.get_flags();
-    let alignment: Vec3 = definition.rotation.as_ref().map_or(DEFAULT_ALIGNMENT, Vec3::from);
-    let velocity_scale: Vec3 = definition.velocity_scale.as_ref().map_or(Vec3::ZERO, Vec3::from);
+    let ParticleSpriteProperties {
+      alignment,
+      velocity_scale,
+      sheet,
+    } = *effect.get_sprite();
 
     for m in effect.get_pool().get_particles() {
-      let (lt, rb) = match &definition.frame {
-        Some(frame) if flags.is(ParticleEffectFlags::FRAMED) => {
-          let index: u32 = m.get_frame_index();
-          let dimension: u32 = frame.frame_dimension_x.max(1);
-          let size: Vec2 = Vec2::from(frame.texture_size);
-          let lt: Vec2 = Vec2::new((index % dimension) as f32, (index / dimension) as f32) * size;
+      let (lt, rb) = sheet.map_or((Vec2::ZERO, Vec2::ONE), |sheet| {
+        let index: u32 = m.get_frame_index();
+        let lt: Vec2 = Vec2::new((index % sheet.columns) as f32, (index / sheet.columns) as f32) * sheet.frame_size;
 
-          (lt, lt + size)
-        }
-        _ => (Vec2::ZERO, Vec2::ONE),
-      };
-      let mut radius: Vec2 = Vec2::new(m.size.x, m.size.y) * 0.5;
+        (lt, lt + sheet.frame_size)
+      });
       let speed: f32 = m.velocity.length();
+      let mut radius: Vec2 = Vec2::new(m.size.x, m.size.y) * 0.5;
 
-      if flags.is(ParticleEffectFlags::VELOCITY_SCALE) {
-        radius += Vec2::new(velocity_scale.x, velocity_scale.y) * speed;
+      if let Some(scale) = velocity_scale {
+        radius += scale * speed;
       }
 
-      let (top, right): (Vec3, Vec3) = if flags.is(ParticleEffectFlags::ALIGN_TO_PATH) {
-        if speed < EPS_S && flags.is(ParticleEffectFlags::WORLD_ALIGN) {
-          let basis: [Vec3; 3] = Self::set_xyz(alignment);
+      let (top, right): (Vec3, Vec3) = match alignment {
+        ParticleAlignment::Camera => (self.top, self.right),
+        ParticleAlignment::Velocity {
+          is_still_fixed: true,
+          rotation,
+          ..
+        } if speed < EPS_S => {
+          let basis: [Vec3; 3] = Self::set_xyz(rotation);
 
           (basis[2], basis[0])
-        } else if speed >= EPS_S && flags.is(ParticleEffectFlags::FACE_ALIGN) {
+        }
+        ParticleAlignment::Velocity {
+          is_facing_velocity: true,
+          ..
+        } if speed >= EPS_S => {
           let k: Vec3 = m.velocity / speed;
           let up: Vec3 = if Vec3::Y.dot(k).abs() > 0.99 { Vec3::Z } else { Vec3::Y };
           let i: Vec3 = up.cross(k).normalize();
 
           (k.cross(i).normalize(), i)
-        } else {
+        }
+        ParticleAlignment::Velocity { rotation, .. } => {
           let direction: Vec3 = if speed >= EPS_S {
             m.velocity / speed
           } else {
-            Self::from_heading_pitch(-alignment.y, -alignment.x)
+            Self::from_heading_pitch(-rotation.y, -rotation.x)
           };
 
           (direction, Self::normalize_safe(direction.cross(self.direction)))
         }
-      } else {
-        (self.top, self.right)
       };
 
       self.fill(vertices, m, (top, right), (lt, rb), radius, surface);

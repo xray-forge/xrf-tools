@@ -15,12 +15,12 @@ use xrf_job::testing::create_test_pool;
 use xrf_material::Material;
 use xrf_renderer::{RenderCommand, RenderQueue};
 use xrf_renderer_contract::{
-  LibraryLocator, RenderAssetSource, RenderLevelGrass, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderRetainId, RenderSpawnModels, RenderViewportId, RenderWindowHost, SurfaceTargetUnsafe,
+  LibraryLocator, RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderLevelSpawn, RenderRetainId,
+  RenderSpawnModels, RenderViewportId, RenderWindowHost, SurfaceTargetUnsafe,
 };
 use xrf_streaming::LoadWorkers;
 use xrf_visual::LightDescription;
-use xrf_world::{WorldLevelSource, WorldLevelWeather, WorldSector};
+use xrf_world::{WorldLevelParticles, WorldLevelSource, WorldLevelWeather, WorldSector};
 
 use crate::renderer::Renderer;
 use crate::viewport::{RenderViewports, ViewportShows};
@@ -106,7 +106,7 @@ impl WorldLevelSource for EmptyLevel {
     Ok(None)
   }
 
-  fn read_particles(&self) -> XrfResult<Option<RenderLevelParticles>> {
+  fn read_particles(&self) -> XrfResult<Option<WorldLevelParticles>> {
     Ok(None)
   }
 }

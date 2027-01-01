@@ -15,8 +15,6 @@ notify = { workspace = true }
 pollster = { workspace = true }
 serde = { workspace = true }
 wgpu = { workspace = true }
-xray-particles = { workspace = true }
-xray-spawn = { workspace = true }
 xrf-cache = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
@@ -62,6 +60,8 @@ resvg = { workspace = true }
 serde_json = { workspace = true }
 # The engine's own light animation arithmetic, which the renderer's is held to.
 xray-light-anim = { workspace = true }
+xray-particles = { workspace = true }
+xray-spawn = { workspace = true }
 xrf-bench = { workspace = true }
 xrf-dds = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true, features = ["testing"] }

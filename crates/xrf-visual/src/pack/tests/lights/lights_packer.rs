@@ -16,6 +16,7 @@ use xrf_math::glam::Mat4;
 use xrf_math::{Color, Sphere, Vector3d};
 
 use crate::data::lights::light_description::LightDescription;
+use crate::data::lights::light_group_id::LightGroupId;
 use crate::data::lights::light_kind::LightKind;
 use crate::data::lights::light_motion::LightMotion;
 use crate::data::lights::light_source::LightSource;
@@ -584,7 +585,7 @@ fn carries_a_torrid_zones_light_along_its_motion() {
     })
   );
 
-  assert_eq!(fireball.source.get_slow_mode_zone(), Some(SpawnId(7)));
+  assert_eq!(fireball.source.get_group(), Some(LightGroupId(7)));
   assert_eq!(campfire.source, LightSource::Campfire { id: SpawnId(7) });
 }
 
@@ -609,7 +610,7 @@ fn keeps_a_still_zones_light_on_in_slow_mode() {
       is_lit_in_slow_mode: true,
     }
   );
-  assert_eq!(lights[0].source.get_slow_mode_zone(), None);
+  assert_eq!(lights[0].source.get_group(), None);
 }
 
 #[test]

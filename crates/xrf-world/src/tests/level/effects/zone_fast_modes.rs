@@ -4,11 +4,13 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xray_spawn::SpawnId;
-use xrf_collections::{HashMap, HashSet};
+use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
+use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
 use xrf_streaming::LoadWorkers;
+use xrf_visual::{LightDescription, LightGroupId, LightKind, LightSource};
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::zone::world_level_zones::WorldLevelZones;
@@ -148,42 +150,88 @@ fn measures_a_moving_zone_where_its_motion_carries_it() {
   assert!(modes.is_slow(SpawnId(4)));
 }
 
-// A viewport not yet drawn has its camera at the origin, a kilometre from the far zone and inside the near one.
-#[test]
-fn names_the_slow_zones_in_the_scene_frame() {
-  let mut world: World = World::new(create_workers());
-  let viewport: RenderViewportId = RenderViewportId(1);
-  let far: WorldZone = WorldZone {
-    id: SpawnId(9),
+fn far_zone(id: SpawnId) -> WorldZone {
+  WorldZone {
+    id,
     transform: Mat4::from_translation(Vec3::new(1000.0, 0.0, 0.0)),
     ..zone()
-  };
+  }
+}
+
+/// Shows a level and returns its scene's light shares once `until` accepts them, or the last ones after a while.
+fn share_lights(
+  source: TestLevelSource,
+  until: impl Fn(&HashMap<LightGroupId, f32>) -> bool,
+) -> HashMap<LightGroupId, f32> {
+  let mut world: World = World::new(create_workers());
+  let viewport: RenderViewportId = RenderViewportId(1);
 
   world.attach(viewport, Box::new(SilentSink));
   world
-    .show_level(
-      viewport,
-      Some(Arc::new(TestLevelSource {
-        zones: WorldLevelZones {
-          engine: XrayEngine::Vanilla,
-          zones: vec![zone(), far],
-        },
-        ..TestLevelSource::default()
-      })),
-    )
+    .show_level(viewport, Some(Arc::new(source)))
     .expect("the level shown");
 
   let started: Instant = Instant::now();
-  let mut slow: HashSet<SpawnId> = HashSet::new();
 
-  while slow.is_empty() && started.elapsed() < WAIT {
+  loop {
     let frames: HashMap<RenderSceneId, RenderSceneFrame> = world.advance_scenes(Instant::now(), HashMap::new());
+    let shares: HashMap<LightGroupId, f32> = frames.into_values().flat_map(|frame| frame.light_shares).collect();
 
-    slow = frames.into_values().flat_map(|frame| frame.slow_zones).collect();
+    if until(&shares) || started.elapsed() > WAIT {
+      return shares;
+    }
+
     std::thread::sleep(Duration::from_millis(5));
   }
+}
 
-  assert_eq!(slow, HashSet::from([SpawnId(9)]));
+// A viewport not yet drawn has its camera at the origin, a kilometre from the far zone and inside the near one.
+#[test]
+fn puts_out_the_lights_of_slow_zones_in_the_scene_frame() {
+  let source: TestLevelSource = TestLevelSource {
+    zones: WorldLevelZones {
+      engine: XrayEngine::Vanilla,
+      zones: vec![zone(), far_zone(SpawnId(9))],
+    },
+    ..TestLevelSource::default()
+  };
+
+  assert_eq!(
+    share_lights(source, |shares| !shares.is_empty()),
+    HashMap::from_iter([(LightGroupId(9), 0.0)])
+  );
+}
+
+// A campfire is a zone that runs slow too, but its light follows its switching alone.
+#[test]
+fn keeps_the_light_of_a_slow_campfire() {
+  let source: TestLevelSource = TestLevelSource {
+    zones: WorldLevelZones {
+      engine: XrayEngine::Vanilla,
+      zones: vec![far_zone(SpawnId(7)), far_zone(SpawnId(9))],
+    },
+    lights: Some(vec![LightDescription {
+      kind: LightKind::Point,
+      position: Vector3d::new(0.0, 0.0, 0.0),
+      direction: Vector3d::new(0.0, 0.0, 1.0),
+      right: Vector3d::new(1.0, 0.0, 0.0),
+      color: [1.0; 3],
+      range: 5.0,
+      range_jitter: 0.0,
+      cone: 0.0,
+      near: 0.0,
+      projector: None,
+      animator: None,
+      animator_scale: 1.0,
+      is_shadowed: false,
+      source: LightSource::Campfire { id: SpawnId(7) },
+      volumetric: None,
+    }]),
+    ..TestLevelSource::default()
+  };
+  let expected: HashMap<LightGroupId, f32> = HashMap::from_iter([(LightGroupId(7), 1.0), (LightGroupId(9), 0.0)]);
+
+  assert_eq!(share_lights(source, |shares| *shares == expected), expected);
 }
 
 // The zone's place and rotation move its sphere: `distance_to(XFORM().transform_tiny(s.P)) - s.R`.

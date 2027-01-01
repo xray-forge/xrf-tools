@@ -14,10 +14,10 @@ use xrf_material::ParticleMaterial;
 use xrf_material_xray_import::{XrayMaterialImport, XraySurfaceResolver, XrayTextureScope};
 use xrf_math::Vector3d;
 use xrf_particles::ParticleLibrary;
-use xrf_renderer_contract::{RenderParticlePlacement, RenderParticleSource};
 use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;
 use xrf_visual::{VisualRestPose, VisualTransform};
+use xrf_world::{WorldParticlePlacement, WorldParticleSource};
 
 use crate::parts::PackedLevelParticles;
 use crate::report::LevelPresentationReport;
@@ -68,14 +68,14 @@ impl LevelParticlesPart {
   }
 
   /// Places a `level.ps_static` system, lifted off the ground.
-  pub(crate) fn place_planted(placement: &LevelPsStaticPlacement) -> RenderParticlePlacement {
+  pub(crate) fn place_planted(placement: &LevelPsStaticPlacement) -> WorldParticlePlacement {
     let mut transform: [f32; 16] = placement.transform.values;
 
     // Column-major: `Fmatrix` rows are its columns, and the translation is the last.
     transform[13] += Self::PLANTED_LIFT;
 
-    RenderParticlePlacement {
-      source: RenderParticleSource::Static {
+    WorldParticlePlacement {
+      source: WorldParticleSource::Static {
         name: placement.effect.clone(),
       },
       transform,
@@ -91,7 +91,7 @@ impl LevelParticlesPart {
   ) -> XrfResult<PackedLevelParticles> {
     let started: Instant = Instant::now();
     let library: ParticleLibrary = Self::read_library(search)?;
-    let mut placements: Vec<RenderParticlePlacement> = Self::read_planted(&current.source, search)?;
+    let mut placements: Vec<WorldParticlePlacement> = Self::read_planted(&current.source, search)?;
 
     // todo: Play the systems of space restrictors whose logic starts in `sr_particle` (`name` at `path`'s points, after
     //  each point's delay, `looped` or once), as the b53 steam field's do; condition switches would stay unread.
@@ -157,7 +157,7 @@ impl LevelParticlesPart {
   }
 
   /// Reads the systems `level.ps_static` plants in single player; empty when the file is missing.
-  fn read_planted(source: &LevelSource, search: &XraySearch) -> XrfResult<Vec<RenderParticlePlacement>> {
+  fn read_planted(source: &LevelSource, search: &XraySearch) -> XrfResult<Vec<WorldParticlePlacement>> {
     let Some(bytes) = source.read_optional_file(search, LevelPsStaticFile::FILE_NAME)? else {
       return Ok(Vec::new());
     };
@@ -177,7 +177,7 @@ impl LevelParticlesPart {
   /// Places a zone's idle particles at its `XFORM` (`CCustomZone::PlayIdleParticles`), with a torrid zone's motion.
   ///
   /// A campfire with all three effects also carries its disabled and enabling particles.
-  pub(crate) fn place_zone(object: &AlifeObject, sections: &Ltx) -> Option<RenderParticlePlacement> {
+  pub(crate) fn place_zone(object: &AlifeObject, sections: &Ltx) -> Option<WorldParticlePlacement> {
     object.inherited.get_custom_zone()?;
 
     let section: &Section = sections.section(&object.header.section)?;
@@ -189,24 +189,24 @@ impl LevelParticlesPart {
         .map(str::to_owned)
     };
     let idle: String = read("idle_particles")?;
-    let source: RenderParticleSource = match (
+    let source: WorldParticleSource = match (
       read("class").as_deref().and_then(ClsId::from_class_name) == Some(ClsId::ZCFire),
       read("disabled_particles"),
       read("enabling_particles"),
     ) {
-      (true, Some(disabled), Some(enabling)) => RenderParticleSource::Campfire {
+      (true, Some(disabled), Some(enabling)) => WorldParticleSource::Campfire {
         id: object.header.spawn_id,
         idle,
         disabled,
         enabling,
       },
-      _ => RenderParticleSource::Zone {
+      _ => WorldParticleSource::Zone {
         id: object.header.spawn_id,
         idle,
       },
     };
 
-    Some(RenderParticlePlacement {
+    Some(WorldParticlePlacement {
       source,
       transform: VisualTransform::of_spawn(&object.header.position, &object.header.direction)
         .mirrored()
@@ -228,7 +228,7 @@ impl LevelParticlesPart {
     object: &AlifeObject,
     sections: &Ltx,
     pose_visual: &mut dyn FnMut(&str) -> Option<Arc<VisualRestPose>>,
-  ) -> Option<RenderParticlePlacement> {
+  ) -> Option<WorldParticlePlacement> {
     if !matches!(object.inherited, AlifeObjectInherited::CseAlifeItemArtefact(_)) || object.header.has_parent() {
       return None;
     }
@@ -251,8 +251,8 @@ impl LevelParticlesPart {
 
     // todo: Play at each bone a visual's `particle_bones` user data names, at its offset, as `LoadParticles` reads
     //  them; every artefact read so far names none, so it plays at its root alone.
-    Some(RenderParticlePlacement {
-      source: RenderParticleSource::Artefact {
+    Some(WorldParticlePlacement {
+      source: WorldParticleSource::Artefact {
         idle,
         is_detector_hidden: AlifeObjectItemArtefact::is_detector_hidden(section),
       },
@@ -273,15 +273,15 @@ impl LevelParticlesPart {
   /// Logs the names placements and ambients play that the library has neither as an effect nor as a group.
   fn report_unknown_effects(
     library: &ParticleLibrary,
-    placements: &[RenderParticlePlacement],
+    placements: &[WorldParticlePlacement],
     ambient_particles: &[String],
   ) {
     let names = placements
       .iter()
       .flat_map(|placement| match &placement.source {
-        RenderParticleSource::Static { name } => vec![name.as_str()],
-        RenderParticleSource::Zone { idle, .. } | RenderParticleSource::Artefact { idle, .. } => vec![idle.as_str()],
-        RenderParticleSource::Campfire {
+        WorldParticleSource::Static { name } => vec![name.as_str()],
+        WorldParticleSource::Zone { idle, .. } | WorldParticleSource::Artefact { idle, .. } => vec![idle.as_str()],
+        WorldParticleSource::Campfire {
           idle,
           disabled,
           enabling,

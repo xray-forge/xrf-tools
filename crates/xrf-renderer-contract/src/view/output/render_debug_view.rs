@@ -76,14 +76,14 @@ pub enum RenderDebugView {
   SampledMip,
   /// Accumulated specular of the sun and the lamps, stored in the light target's alpha.
   Specular,
-  /// Sun stored in the detail slots (`c_dir`), on their ground and tufts, in sixteen greys with darkened slot edges.
+  /// Sun stored in the grass slots, on their ground and tufts, in sixteen greys with darkened slot edges.
   ///
   /// Empty slots and everything above a slot's height show dim albedo grey.
-  DetailSun,
-  /// Hemisphere light stored in the detail slots (`c_hemi`), shown like `DetailSun`.
-  DetailHemi,
-  /// Lamp light stored in the detail slots (`c_r`, `c_g`, `c_b`) as one colour, shown like `DetailSun`.
-  DetailLight,
+  GrassSun,
+  /// Sky light stored in the grass slots, shown like `GrassSun`.
+  GrassHemi,
+  /// Lamp light stored in the grass slots as one colour, shown like `GrassSun`.
+  GrassLight,
   /// Standing cover of each AI map node: the mean of its four directions in sixteen greys, from black covered to white
   /// open.
   ///

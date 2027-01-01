@@ -2,7 +2,7 @@ use xray_spawn::SpawnId;
 
 /// Source of a placed particle system and the effects or groups it plays, by their names in `particles.xr`.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum RenderParticleSource {
+pub enum WorldParticleSource {
   /// System placed by the level (`level.ps_static`), playing from load.
   Static { name: String },
   /// `idle_particles` of a zone, playing while the zone is enabled.
@@ -26,7 +26,7 @@ pub enum RenderParticleSource {
   Artefact { idle: String, is_detector_hidden: bool },
 }
 
-impl RenderParticleSource {
+impl WorldParticleSource {
   /// Returns the spawn id of the zone or campfire, whose slow mode can stop the idle effect.
   pub fn get_zone(&self) -> Option<SpawnId> {
     match self {

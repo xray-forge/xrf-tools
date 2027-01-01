@@ -9,9 +9,9 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_material::Material;
 use xrf_math::{Aabb, Affine3d, Sphere, Vector3d};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
-  RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSky, RenderSkyTextures, RenderSpawnModel,
-  RenderSpawnModels, StaticObjectHemisphere, StaticSectorSize, WeatherTextureKind,
+  RenderAssetSource, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLevelSpawn,
+  RenderLoadFailure, RenderModelSkeleton, RenderSky, RenderSkyTextures, RenderSpawnModel, RenderSpawnModels,
+  StaticObjectHemisphere, StaticSectorSize, WeatherTextureKind,
 };
 use xrf_skeleton::{Bone, Skeleton};
 use xrf_streaming::{LoadNode, LoadWorkers};
@@ -22,6 +22,7 @@ use xrf_visual::{
 
 use crate::contract::world_viewport_event::WorldViewportEvent;
 use crate::host::object::world_object_light::WorldObjectLight;
+use crate::host::particle::world_level_particles::WorldLevelParticles;
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::host::sound::world_sound::WorldSound;
@@ -70,6 +71,8 @@ pub(crate) struct TestLevelSource {
   pub motions: HashMap<String, AnmFile>,
   pub sounds: WorldLevelSounds,
   pub zones: WorldLevelZones,
+  /// Lights of the level, which cannot be read by default.
+  pub lights: Option<Vec<LightDescription>>,
   /// Sink of the scene's sound frames, taken by the first scene that asks.
   pub sound_sink: Mutex<Option<Box<dyn WorldSoundSink>>>,
   pub reads: Arc<TestLevelReads>,
@@ -106,6 +109,7 @@ impl Default for TestLevelSource {
       motions: HashMap::new(),
       sounds: WorldLevelSounds::default(),
       zones: WorldLevelZones::default(),
+      lights: None,
       sound_sink: Mutex::new(None),
       reads: Arc::default(),
       helpers_delay: Duration::ZERO,
@@ -244,7 +248,7 @@ impl WorldLevelSource for TestLevelSource {
   fn read_lights(&self) -> XrfResult<Vec<LightDescription>> {
     self.reads.lights.fetch_add(1, Ordering::SeqCst);
 
-    Err(Self::none())
+    self.lights.clone().ok_or_else(Self::none)
   }
 
   /// Gives each light a main one at the object's own place, and a second above it when it has an ambient one.
@@ -364,7 +368,7 @@ impl WorldLevelSource for TestLevelSource {
     Ok(None)
   }
 
-  fn read_particles(&self) -> XrfResult<Option<RenderLevelParticles>> {
+  fn read_particles(&self) -> XrfResult<Option<WorldLevelParticles>> {
     self.reads.particles.fetch_add(1, Ordering::SeqCst);
 
     Ok(None)

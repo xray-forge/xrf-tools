@@ -1,7 +1,8 @@
 use std::cmp::Ordering;
 use std::sync::Arc;
 
-use xrf_collections::{HashMap, HashSet};
+use xray_spawn::SpawnId;
+use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_math::{Vector3d, glam};
@@ -9,7 +10,7 @@ use xrf_renderer_contract::{
   CameraView, RenderAssetSource, RenderLightsSettings, RenderPlacedLight, RenderShadowSettings,
 };
 use xrf_renderer_core::{FrameEncoder, ProxyAllocator};
-use xrf_visual::{LightDescription, LightKind, LightSource};
+use xrf_visual::{LightDescription, LightGroupId, LightKind, LightSource};
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::lighting::lights::asks::light_gates::LightGates;
@@ -62,7 +63,7 @@ fn light(kind: LightKind, x: f32) -> LightDescription {
 }
 
 /// Picks the lights that a camera at the origin, looking along `z`, sees.
-fn pick(lights: &LevelLights) -> LightAsks {
+fn pick(lights: &LevelLights, shares: &HashMap<LightGroupId, f32>) -> LightAsks {
   LightAsks::pick(
     lights,
     LightsFrame {
@@ -88,11 +89,36 @@ fn pick(lights: &LevelLights) -> LightAsks {
       time: at(1.0),
     },
     LightGates {
-      campfire_shares: &HashMap::new(),
-      slow_zones: &HashSet::new(),
+      shares,
       is_detector_hidden_lit: true,
     },
   )
+}
+
+#[test]
+fn dims_lights_by_the_share_of_their_group() {
+  let Some(context) = create_test_context("to hold the lights' textures") else {
+    return;
+  };
+  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
+  let mut textures: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let mut lights: LevelLights = LevelLights::new();
+  let campfires: Vec<LightDescription> = (0..3)
+    .map(|id| LightDescription {
+      source: LightSource::Campfire { id: SpawnId(id) },
+      ..light(LightKind::Spot, 0.0)
+    })
+    .collect();
+
+  lights.add_lights(campfires, &mut textures, &source);
+
+  let shares: HashMap<LightGroupId, f32> = HashMap::from_iter([(LightGroupId(0), 0.0), (LightGroupId(1), 0.5)]);
+  let asks: LightAsks = pick(&lights, &shares);
+  let mut shown: Vec<f32> = asks.in_view.iter().map(|light| light.share).collect();
+
+  shown.sort_by(f32::total_cmp);
+
+  assert_eq!(shown, [0.5, 1.0], "the light that is out is left out");
 }
 
 // Fifteen spots take fifteen of the atlas's sixteen largest squares, which leaves the point light a quarter size until
@@ -391,7 +417,7 @@ fn lets_every_face_go_once_the_levels_lights_are_read_again() {
 
   read(&mut lights);
 
-  let asks: LightAsks = pick(&lights);
+  let asks: LightAsks = pick(&lights, &HashMap::new());
 
   shadows.begin();
   shadows.settle(&[&asks], &lights, &statics);
@@ -430,7 +456,7 @@ fn gives_the_faces_of_a_placed_light_back_once_it_is_removed() {
   lights.set_placed(kept, light(LightKind::Spot, 0.0), &mut textures, &source);
   lights.set_placed(removed, light(LightKind::Spot, 1.0), &mut textures, &source);
 
-  let asks: LightAsks = pick(&lights);
+  let asks: LightAsks = pick(&lights, &HashMap::new());
 
   shadows.begin();
   shadows.settle(&[&asks], &lights, &statics);

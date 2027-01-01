@@ -45,9 +45,9 @@ const VIEW_CASCADES: u32 = 21u;
 const VIEW_LIGHTS_PER_CLUSTER: u32 = 22u;
 const VIEW_SAMPLED_MIP: u32 = 23u;
 const VIEW_SPECULAR: u32 = 24u;
-const VIEW_DETAIL_SUN: u32 = 25u;
-const VIEW_DETAIL_HEMI: u32 = 26u;
-const VIEW_DETAIL_LIGHT: u32 = 27u;
+const VIEW_GRASS_SUN: u32 = 25u;
+const VIEW_GRASS_HEMI: u32 = 26u;
+const VIEW_GRASS_LIGHT: u32 = 27u;
 const VIEW_AI_HIGH_COVER: u32 = 28u;
 const VIEW_AI_LOW_COVER: u32 = 29u;
 const VIEW_AI_LINKS: u32 = 30u;
@@ -73,7 +73,7 @@ const ALBEDO_MOST: f32 = 0.9;
 const ALBEDO_UNDER: vec3<f32> = vec3<f32>(0.1, 0.25, 0.95);
 const ALBEDO_OVER: vec3<f32> = vec3<f32>(0.95, 0.15, 0.1);
 
-// Brightness of the albedo in the detail slot, AI map and G-buffer flags views where they have nothing to show.
+// Brightness of the albedo in the grass slot, AI map and G-buffer flags views where they have nothing to show.
 const ALBEDO_DIM: f32 = 0.25;
 
 // Colours of the G-buffer flags view by kind of surface, and the share a plant not lit as foliage keeps.
@@ -264,7 +264,7 @@ fn shown_target(texel: vec2<i32>) -> vec3<f32> {
     }
     // The grass writes the slot's value, or the AI map the node's, over the light target, with alpha 1 where there is
     // one.
-    case VIEW_DETAIL_SUN, VIEW_DETAIL_HEMI, VIEW_DETAIL_LIGHT, VIEW_AI_HIGH_COVER, VIEW_AI_LOW_COVER, VIEW_AI_LINKS: {
+    case VIEW_GRASS_SUN, VIEW_GRASS_HEMI, VIEW_GRASS_LIGHT, VIEW_AI_HIGH_COVER, VIEW_AI_LOW_COVER, VIEW_AI_LINKS: {
       let slot: vec4<f32> = textureLoad(light_target, texel, 0);
 
       if (slot.a > 0.5) {

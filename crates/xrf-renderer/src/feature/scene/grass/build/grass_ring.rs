@@ -9,7 +9,7 @@ pub(crate) enum GrassRing {
 }
 
 impl GrassRing {
-  /// Side of a detail slot in metres, `dm_slot_size`.
+  /// Side of a slot in metres.
   pub(crate) const SLOT_METERS: f32 = 2.0;
 
   /// Returns the ring `camera` plants.

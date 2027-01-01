@@ -7,9 +7,7 @@ use crate::feature::scene::render_grass_bending_settings::RenderGrassBendingSett
 /// Largest planting radius in metres, whatever the settings ask; past it the buffers outgrow any device.
 pub(crate) const RENDER_MAX_GRASS_RADIUS: f32 = 512.0;
 
-/// Settings of the grass (`CDetailManager`), planted on the GPU around the camera as the engine plants it.
-///
-/// The engine's defaults are a radius of 49 metres and a density of 0.6 (`r__detail_radius`, `r__detail_density`).
+/// Settings of the grass, which is planted on the GPU around the camera.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]

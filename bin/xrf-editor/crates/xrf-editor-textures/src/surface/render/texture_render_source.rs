@@ -11,12 +11,12 @@ use xrf_material_xray_import::{XrayMaterialBump, XrayMaterialDescriptor};
 use xrf_mesh::Mesh;
 use xrf_mesh_xray_import::XrayMaterialName;
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelGrass, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn, RenderSpawnCategory,
-  RenderSpawnModel, RenderSpawnModels, RenderSpawnObject, StaticObjectHemisphere,
+  RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderLevelSpawn, RenderSpawnCategory, RenderSpawnModel,
+  RenderSpawnModels, RenderSpawnObject, StaticObjectHemisphere,
 };
 use xrf_vfs::{XrayAsset, XrayRoots};
 use xrf_visual::{LightDescription, VisualPacker, VisualShape};
-use xrf_world::{WorldLevelSource, WorldLevelWeather, WorldSector};
+use xrf_world::{WorldLevelParticles, WorldLevelSource, WorldLevelWeather, WorldSector};
 
 use crate::describe::TextureDescription;
 use crate::surface::{TextureSurfaceAlpha, TextureSurfaceShape, TexturesShowRequest};
@@ -294,7 +294,7 @@ impl WorldLevelSource for TextureRenderSource {
     Ok(None)
   }
 
-  fn read_particles(&self) -> XrfResult<Option<RenderLevelParticles>> {
+  fn read_particles(&self) -> XrfResult<Option<WorldLevelParticles>> {
     Ok(None)
   }
 }

@@ -12078,7 +12078,6 @@ dependencies = [
  "serde_json",
  "specta",
  "wgpu",
- "xray-spawn",
  "xrf-bench",
  "xrf-collections",
  "xrf-engine-target",

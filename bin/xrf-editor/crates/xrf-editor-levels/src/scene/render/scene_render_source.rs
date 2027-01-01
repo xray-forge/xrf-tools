@@ -12,14 +12,13 @@ use xrf_level_source::SpawnVisual;
 use xrf_material::Material;
 use xrf_material_xray_import::{XraySurfaceResolver, XrayTextureScope};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelGrass, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderLoadFailure, RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject,
-  StaticObjectHemisphere,
+  RenderAssetSource, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLevelSpawn, RenderLoadFailure,
+  RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject, StaticObjectHemisphere,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_vfs::XraySearch;
 use xrf_visual::{LightDescription, VisualPoser};
-use xrf_world::{WorldLevelSource, WorldLevelWeather, WorldSector};
+use xrf_world::{WorldLevelParticles, WorldLevelSource, WorldLevelWeather, WorldSector};
 
 use crate::render::ShownSource;
 use crate::report::SceneReport;
@@ -357,7 +356,7 @@ impl WorldLevelSource for SceneRenderSource {
     Ok(None)
   }
 
-  fn read_particles(&self) -> XrfResult<Option<RenderLevelParticles>> {
+  fn read_particles(&self) -> XrfResult<Option<WorldLevelParticles>> {
     Ok(None)
   }
 }

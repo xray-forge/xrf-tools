@@ -16,6 +16,7 @@ pub use crate::data::lights::hemi_estimate::HemiEstimate;
 pub use crate::data::lights::light_animator_description::LightAnimatorDescription;
 pub use crate::data::lights::light_animator_key::LightAnimatorKey;
 pub use crate::data::lights::light_description::LightDescription;
+pub use crate::data::lights::light_group_id::LightGroupId;
 pub use crate::data::lights::light_kind::LightKind;
 pub use crate::data::lights::light_motion::LightMotion;
 pub use crate::data::lights::light_source::LightSource;

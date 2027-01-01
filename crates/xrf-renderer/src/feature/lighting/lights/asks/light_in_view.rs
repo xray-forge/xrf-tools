@@ -14,6 +14,6 @@ pub(crate) struct LightInView {
   pub basis: LightBasis,
   pub bound: Vec4,
   pub fades: LightFades,
-  /// Share of the light its campfire shows; one for any other light.
+  /// Visible share of the light's group; one for a light without a group.
   pub share: f32,
 }

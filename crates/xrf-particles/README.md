@@ -55,6 +55,12 @@ and otherwise on a schedule from every 30 ms near the view to every 525 ms at 20
 nearest surface along a ray. Without a collider nothing collides. A collider is `Send + Sync`, since effects may step on
 several threads.
 
+## Drawing
+
+`ParticleEffectInstance::get_sprite` tells how an effect's particles are drawn: the direction a sprite is turned to
+(`ParticleAlignment`), how much its speed stretches it, and the frames of its texture (`ParticleTextureSheet`). The
+particles themselves are in `get_pool`, in engine space.
+
 ## Engine differences
 
 `ParticleEngineProfile` names the engine ([xrf-engine-target](../xrf-engine-target/README.md)) and its update

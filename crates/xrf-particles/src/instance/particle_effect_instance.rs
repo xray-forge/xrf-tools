@@ -12,11 +12,13 @@ use crate::pool::particle::Particle;
 use crate::pool::particle_bounds::ParticleBounds;
 use crate::pool::particle_event::ParticleEvent;
 use crate::pool::particle_pool::ParticlePool;
+use crate::sprite::particle_sprite_properties::ParticleSpriteProperties;
 
 /// `PS::CParticleEffect`: one playing copy of an effect, stepped at the engine's fixed rate.
 pub struct ParticleEffectInstance {
   definition: Arc<ParticleEffect>,
   flags: ParticleEffectFlags,
+  sprite: ParticleSpriteProperties,
   actions: Vec<ParticleRunningAction>,
   pool: ParticlePool,
   /// `m_Frame.m_iFrameCount` and `m_fSpeed`, or the engine's defaults when the effect has no frame chunk.
@@ -67,6 +69,7 @@ impl ParticleEffectInstance {
     Self {
       actions: definition.actions.iter().map(ParticleRunningAction::from).collect(),
       flags,
+      sprite: ParticleSpriteProperties::of(&definition),
       pool,
       frame_count,
       frame_speed,
@@ -90,8 +93,9 @@ impl ParticleEffectInstance {
     &self.definition
   }
 
-  pub fn get_flags(&self) -> ParticleEffectFlags {
-    self.flags
+  /// Returns how the effect's particles are drawn.
+  pub fn get_sprite(&self) -> &ParticleSpriteProperties {
+    &self.sprite
   }
 
   pub fn get_pool(&self) -> &ParticlePool {

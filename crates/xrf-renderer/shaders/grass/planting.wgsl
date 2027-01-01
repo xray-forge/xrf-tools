@@ -7,9 +7,9 @@
 #import "generated/grass/sort"
 #import "common/math"
 
-// Plants and culls the grass as `CDetailManager` does. A ring of slots around the camera is the cache: a slot entering
-// it is planted once, nearest first within a budget a frame. Every frame then culls the ring's tufts and sorts the kept
-// ones into one draw a model.
+// Plants and culls the grass. A ring of slots around the camera is the cache: a slot entering it is planted once,
+// nearest first within a budget a frame. Every frame then culls the ring's tufts and sorts the kept ones into one draw
+// a model.
 
 // `sort_dispatch`, the sort's indirect dispatch, is bound to `cs_arrange` alone, since the sort reads it as its
 // arguments while the rest stays bound.
@@ -30,7 +30,7 @@ const STOP_WORD: u32 = 0u;
 const LEFT_WORD: u32 = 1u;
 const TICKET_WORD: u32 = 2u;
 
-// Seed of a slot's four generators in `cache_Decompress`, before the slot is mixed in.
+// Seed of a slot's four generators, before the slot is mixed in.
 const SEED: u32 = 0x12071980u;
 
 // `EPS`: determinant below which a ray counts as lying in the triangle's plane.
@@ -243,10 +243,10 @@ fn cast_ground(origin: vec3<f32>, bin: vec2<u32>, lowest: f32) -> GroundHit {
   return hit;
 }
 
-// `cache_Decompress`, one thread a ring cell: plants the current world slot of a stale cell the schedule admits.
+// One thread a ring cell: plants the current world slot of a stale cell the schedule admits.
 //
-// The generators, their seeds and draw order, the dither and the ray cast match the engine's, so a slot grows the same
-// tufts.
+// The generators, their seeds and draw order, the dither and the ray cast decide which tufts a slot grows, so a change
+// to any of them moves every level's grass.
 @compute @workgroup_size(64)
 fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let cell: u32 = compute_index(id, groups, 64u);

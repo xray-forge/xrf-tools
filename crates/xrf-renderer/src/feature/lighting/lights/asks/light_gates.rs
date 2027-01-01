@@ -1,13 +1,11 @@
-use xray_spawn::SpawnId;
-use xrf_collections::{HashMap, HashSet};
+use xrf_collections::HashMap;
+use xrf_visual::LightGroupId;
 
-/// World state that limits a level's lights this frame: campfire shares, slow zones, and whether the lights of
+/// World state that limits a level's lights this frame: the share of each group, and whether the lights of
 /// detector-hidden artefacts are lit.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct LightGates<'a> {
-  /// Shown share of each campfire's idle light, by its spawn id; a missing campfire shows whole.
-  pub campfire_shares: &'a HashMap<SpawnId, f32>,
-  /// Spawn ids of the zones running slow; a torrid one's idle light is out meanwhile.
-  pub slow_zones: &'a HashSet<SpawnId>,
+  /// Visible share of each light group; a missing group shows whole.
+  pub shares: &'a HashMap<LightGroupId, f32>,
   pub is_detector_hidden_lit: bool,
 }

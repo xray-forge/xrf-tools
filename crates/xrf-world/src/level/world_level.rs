@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_collections::{HashMap, HashSet};
+use xrf_collections::HashMap;
 use xrf_renderer_contract::{
   AmbientGust, EngineSpace, LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderPlacedLight,
   RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderStreamingProgress,
@@ -380,8 +380,7 @@ impl WorldLevel {
       streaming: self.get_progress(),
       skeleton_segments: self.animation.list_segments(),
       gust: effects.gust,
-      campfire_shares: effects.campfire_shares,
-      slow_zones: effects.slow_zones,
+      light_shares: effects.light_shares,
       is_detector_hidden_lit,
       motions: effects.motions,
       camera_hemi: effects.camera_hemi,
@@ -446,8 +445,7 @@ impl WorldLevel {
       streaming: self.get_progress(),
       skeleton_segments: self.animation.list_segments(),
       gust: AmbientGust::default(),
-      campfire_shares: HashMap::new(),
-      slow_zones: HashSet::new(),
+      light_shares: HashMap::new(),
       is_detector_hidden_lit: toggles.is_spawned_detector_hidden,
       motions: HashMap::new(),
       camera_hemi: None,

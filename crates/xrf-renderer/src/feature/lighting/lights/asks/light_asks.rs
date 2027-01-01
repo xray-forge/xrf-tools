@@ -122,11 +122,10 @@ impl LightAsks {
     }
   }
 
-  /// Collects the lights in the view's frustum and the shadowed ones near the eye, each with its fades and its
-  /// campfire's share.
+  /// Collects the lights in the view's frustum and the shadowed ones near the eye, each with its fades and its group's
+  /// share.
   ///
-  /// It leaves out lights a campfire or a torrid zone has put out, and those of detector-hidden artefacts unless
-  /// `gates` lights them.
+  /// It leaves out lights of a group that is out, and those of detector-hidden artefacts unless `gates` lights them.
   fn collect_in_view(lights: &LevelLights, frame: &LightsFrame, gates: LightGates<'_>) -> Vec<LightInView> {
     let LightsFrame {
       camera, settings, lod, ..
@@ -139,19 +138,12 @@ impl LightAsks {
       .list()
       .filter(|(_, light)| settings.is_level_lights || light.source != LightSource::Level)
       .filter(|(_, light)| gates.is_detector_hidden_lit || !light.source.is_detector_hidden())
-      // A torrid zone's idle light is out while its zone runs slow (`o_switch_2_slow`).
-      .filter(|(_, light)| {
-        light
-          .source
-          .get_slow_mode_zone()
-          .is_none_or(|id| !gates.slow_zones.contains(&id))
-      })
       .filter_map(|(key, light)| {
-        // A campfire's idle light fades with it over a turn (`UpdateWorkload`).
         let share: f32 = light
           .source
-          .get_campfire()
-          .map_or(1.0, |id| gates.campfire_shares.get(&id).copied().unwrap_or(1.0));
+          .get_group()
+          .and_then(|group| gates.shares.get(&group).copied())
+          .unwrap_or(1.0);
 
         if share <= 0.0 {
           return None;

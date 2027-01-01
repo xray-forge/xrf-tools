@@ -1,8 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xray_spawn::SpawnId;
-use xrf_collections::{BTreeSet, HashMap, HashSet};
+use xrf_collections::{BTreeSet, HashMap};
 use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{
@@ -13,6 +12,7 @@ use xrf_renderer_contract::{
 };
 use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::{LoadWorkers, StagingReservation};
+use xrf_visual::LightGroupId;
 
 use crate::frame::frame_upload::FrameUpload;
 use crate::frame::level_time::LevelTime;
@@ -83,10 +83,10 @@ pub(crate) struct LevelScene {
   pub helpers: LevelHelpers,
   staged_helpers: LevelPartStaging<LevelHelpers>,
   pub sounding: Vec<u32>,
-  /// Wind of the ambient effects, visible share of each campfire's idle light, and the zones that run slow.
+  /// Wind of the ambient effects.
   pub gust: AmbientGust,
-  pub campfire_shares: HashMap<SpawnId, f32>,
-  pub slow_zones: HashSet<SpawnId>,
+  /// Visible share of each light group; a missing group shows whole.
+  pub light_shares: HashMap<LightGroupId, f32>,
   /// Whether the lights of artefacts only a detector reveals are lit.
   pub is_detector_hidden_lit: bool,
   /// Smoothed hemi of the driving camera, or `None` where it is not estimated.
@@ -153,8 +153,7 @@ impl LevelScene {
       staged_helpers: LevelPartStaging::default(),
       sounding: Vec::new(),
       gust: AmbientGust::default(),
-      campfire_shares: HashMap::new(),
-      slow_zones: HashSet::new(),
+      light_shares: HashMap::new(),
       is_detector_hidden_lit: true,
       camera_hemi: None,
       grass_benders: Vec::new(),
@@ -202,8 +201,7 @@ impl LevelScene {
       streaming,
       skeleton_segments,
       gust,
-      campfire_shares,
-      slow_zones,
+      light_shares,
       is_detector_hidden_lit,
       motions,
       camera_hemi,
@@ -302,8 +300,7 @@ impl LevelScene {
     self.driver = driver;
     self.skeleton_segments = skeleton_segments;
     self.gust = gust;
-    self.campfire_shares = campfire_shares;
-    self.slow_zones = slow_zones;
+    self.light_shares = light_shares;
     self.is_detector_hidden_lit = is_detector_hidden_lit;
     self.camera_hemi = camera_hemi;
     self.sounding = sounding;

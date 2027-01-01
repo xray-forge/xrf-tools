@@ -5,8 +5,8 @@ use xray_spawn::{AlifeObject, AlifeObjectInherited, ClsId};
 use xrf_level_source::fixtures::{new_artefact, new_item_base, new_object};
 use xrf_ltx::Ltx;
 use xrf_math::{Matrix4x4, Vector3d};
-use xrf_renderer_contract::{RenderParticlePlacement, RenderParticleSource};
 use xrf_visual::{VisualRestPose, VisualTransform};
+use xrf_world::{WorldParticlePlacement, WorldParticleSource};
 
 use crate::parts::LevelParticlesPart;
 
@@ -31,7 +31,7 @@ fn lifts_a_planted_system_a_centimetre() {
   assert_eq!(placement.transform[13], 2.0 + 0.01);
   assert_eq!(
     placement.source,
-    RenderParticleSource::Static {
+    WorldParticleSource::Static {
       name: String::from("zones\\zone_thermal_idle")
     }
   );
@@ -78,13 +78,13 @@ fn plays_an_artefacts_particles_upright_at_its_root_bone() {
 
   turned.header.direction = Vector3d::new(0.0, 1.0, 0.0);
 
-  let placement: RenderParticlePlacement =
+  let placement: WorldParticlePlacement =
     LevelParticlesPart::place_artefact(&turned, &ltx, &mut |_| Some(root_at(0.25)))
       .expect("the medusa to play its particles");
 
   assert_eq!(
     placement.source,
-    RenderParticleSource::Artefact {
+    WorldParticleSource::Artefact {
       idle: String::from("artefact\\af_gravi_idle"),
       is_detector_hidden: true,
     }
@@ -98,7 +98,7 @@ fn plays_an_artefacts_particles_upright_at_its_root_bone() {
   );
   assert_eq!(
     LevelParticlesPart::place_artefact(&new_artefact("junk", "af_junk"), &ltx, &mut |_| None).map(|it| it.source),
-    Some(RenderParticleSource::Artefact {
+    Some(WorldParticleSource::Artefact {
       idle: String::from("artefact\\af_acidic_idle"),
       is_detector_hidden: false,
     })
@@ -108,7 +108,7 @@ fn plays_an_artefacts_particles_upright_at_its_root_bone() {
 #[test]
 fn plays_an_artefacts_particles_at_its_origin_without_its_visual() {
   let ltx: Ltx = artefact_sections();
-  let placement: RenderParticlePlacement =
+  let placement: WorldParticlePlacement =
     LevelParticlesPart::place_artefact(&new_artefact("medusa", "af_medusa"), &ltx, &mut |_| None)
       .expect("the medusa to play its particles");
 

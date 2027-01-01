@@ -8,8 +8,8 @@ use xrf_collections::HashMap;
 use xrf_level_source::LevelSpawn;
 use xrf_level_source::fixtures::{new_abstract, new_object};
 use xrf_ltx::Ltx;
-use xrf_renderer_contract::RenderParticleSource;
 use xrf_vfs::{XraySearch, XrayVfs};
+use xrf_world::WorldParticleSource;
 
 use crate::parts::LevelParticlesPart;
 use crate::sound::{LevelSoundEmitters, LevelSoundFileCache, LevelSoundFiles};
@@ -79,11 +79,11 @@ fn knows_each_campfire_by_one_id_in_its_slow_mode_particles_and_sound() {
   let played: Vec<Option<SpawnId>> = spawn
     .list_kept()
     .map(|object| {
-      let source: RenderParticleSource = LevelParticlesPart::place_zone(object, &ltx)
+      let source: WorldParticleSource = LevelParticlesPart::place_zone(object, &ltx)
         .expect("the campfire to play its particles")
         .source;
 
-      assert!(matches!(source, RenderParticleSource::Campfire { .. }));
+      assert!(matches!(source, WorldParticleSource::Campfire { .. }));
 
       source.get_zone()
     })

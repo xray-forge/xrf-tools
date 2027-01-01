@@ -9,7 +9,7 @@ use crate::scene::level::grass::grass_textures::GrassTextures;
 use crate::scene::level::load::level_part_staging::LevelPartStaging;
 use crate::scene::texture::texture_cache::TextureCache;
 
-/// Grass slots and models of a level (`CDetailManager`), which each view plants around its own camera (`GrassView`).
+/// Grass slots and models of a level, which each view plants around its own camera (`GrassView`).
 #[derive(Default)]
 pub(crate) struct LevelGrass {
   level: Option<GrassLevel>,

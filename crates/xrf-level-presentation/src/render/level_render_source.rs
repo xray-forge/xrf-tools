@@ -18,8 +18,8 @@ use xrf_material_xray_import::XraySurfaceDescriptor;
 use xrf_math::Aabb;
 use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
-  RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSpawnModel, RenderSpawnModels, StaticSectorSize,
+  RenderAssetSource, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLevelSpawn,
+  RenderLoadFailure, RenderModelSkeleton, RenderSpawnModel, RenderSpawnModels, StaticSectorSize,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_renderer_xray_import::{
@@ -30,8 +30,8 @@ use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_vfs::{XraySearch, XrayVfsHost};
 use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightDescription, VisualPoser};
 use xrf_world::{
-  WorldLevelRead, WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldObjectLight,
-  WorldSector, WorldSound, WorldSoundSink,
+  WorldLevelParticles, WorldLevelRead, WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones,
+  WorldObjectLight, WorldSector, WorldSound, WorldSoundSink,
 };
 
 use crate::objects::LevelObjectsDescription;
@@ -518,7 +518,7 @@ impl WorldLevelSource for LevelRenderSource {
     })
   }
 
-  fn read_particles(&self) -> XrfResult<Option<RenderLevelParticles>> {
+  fn read_particles(&self) -> XrfResult<Option<WorldLevelParticles>> {
     let level: &SessionSnapshot<SelectedLevel> = &self.level;
     let (packed, collision) = self.read_as(WorldLevelRead::Particles, |search| {
       let packed: PackedLevelParticles =
@@ -531,7 +531,7 @@ impl WorldLevelSource for LevelRenderSource {
       .textures
       .extend(packed.textures.iter().map(convert_texture_reference));
 
-    Ok(Some(RenderLevelParticles {
+    Ok(Some(WorldLevelParticles {
       library: Arc::new(packed.library),
       profile: ParticleEngineProfile::new(level.engine.engine, ParticleEngineProfile::DEFAULT_UPDATE_COEFFICIENT),
       placements: packed.placements,

@@ -7,16 +7,16 @@ use crate::feature::scene::grass::wind::grass_wind_uniform::GrassWindUniform;
 use crate::feature::scene::wind::foliage_motion::FoliageMotion;
 use crate::frame::view_time::ViewTime;
 
-/// Step in seconds for a frame whose time ran back or jumped by more than a second, as in `hw_Render`.
+/// Step in seconds for a frame whose time ran back or jumped by more than a second.
 const STEP_FALLBACK: f32 = 0.03;
 
-/// Direction of the first wave through the level, before the division by a turn (`CDetailManager::hw_Render`).
+/// Direction of the first wave through the level, before the division by a turn.
 const FIRST_WAVE: [f32; 3] = [1.0 / 5.0, 1.0 / 7.0, 1.0 / 3.0];
 
 /// Direction of the second wave, the same components in another order.
 const SECOND_WAVE: [f32; 3] = [1.0 / 3.0, 1.0 / 7.0, 1.0 / 5.0];
 
-/// Sway of the grass (`CDetailManager::hw_Render`): two turning winds and a wave through the level.
+/// Sway of the grass: two turning winds and a wave through the level.
 ///
 /// Each advances by the frame's step, so a change of strength does not make it jump, and stays within a turn, which
 /// keeps it precise over any time.

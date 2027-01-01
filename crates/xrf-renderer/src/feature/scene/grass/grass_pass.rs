@@ -45,8 +45,8 @@ const CARDS_LAYOUT_ENTRIES: usize = 4;
 /// directly, so the indirect one wins only past about 1M.
 const SORT_INDIRECT_ABOVE: u32 = 1 << 21;
 
-/// Plants the grass around the camera on the GPU, as `CDetailManager` does, and draws it into the G-buffer a model at a
-/// time. Its draws bind the texture cache at group 1, as static draws do, and their own bindings at group 2.
+/// Plants the grass around the camera on the GPU and draws it into the G-buffer a model at a time. Its draws bind the
+/// texture cache at group 1, as static draws do, and their own bindings at group 2.
 pub(crate) struct GrassPass {
   /// Ring, at group 0 of the planting, the cull and the cards.
   ring_layout: wgpu::BindGroupLayout,
@@ -425,7 +425,7 @@ impl GrassPass {
   }
 
   /// Completes `description` with the tufts' bindings, their model's index as an immediate and their vertex buffers. It
-  /// draws both faces (`CULL_NONE`), as `CDetailManager::Render` does.
+  /// draws both faces.
   fn describe_tufts(
     description: RenderPipelineDescription,
     layouts: [&wgpu::BindGroupLayout; 3],

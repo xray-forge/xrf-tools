@@ -1,7 +1,7 @@
 use xrf_math::glam::{IVec2, IVec4, Vec4};
 use xrf_renderer_core::ShaderStruct;
 
-/// Camera and planting settings in `CDetailManager`'s terms, as `shaders/grass/planting.wgsl` reads them.
+/// Camera and planting settings, as `shaders/grass/planting.wgsl` reads them.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "GrassParams")]
@@ -11,7 +11,7 @@ pub(crate) struct GrassUniform {
   pub eye: Vec4,
   /// View's six inward planes, in renderer space.
   pub planes: [Vec4; 6],
-  /// Slot of the camera on each axis, `iFloor(EYE / dm_slot_size + 0.5)`.
+  /// Slot nearest to the camera on each axis.
   pub center: IVec2,
   /// `dm_size`: slots planted each way from the camera's.
   pub reach: i32,

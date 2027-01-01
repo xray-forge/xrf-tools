@@ -1,4 +1,4 @@
-use xrf_collections::{HashMap, HashSet};
+use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam;
 use xrf_math::glam::{Vec3, Vec4};
@@ -40,8 +40,7 @@ fn ask(eye: Vec3, is_enabled: bool, lights: &[RenderDirectionalLight]) -> LightA
       time: LevelTime::default(),
     },
     LightGates {
-      campfire_shares: &HashMap::default(),
-      slow_zones: &HashSet::default(),
+      shares: &HashMap::default(),
       is_detector_hidden_lit: true,
     },
   )

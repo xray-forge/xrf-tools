@@ -3,8 +3,8 @@ use crate::feature::scene::grass::build::grass_build_size::GrassBuildSize;
 /// Words of a cached slot's key.
 const KEY_WORDS: u64 = 4;
 
-/// Ring of planted slots and item lists of one size, `CDetailManager`'s cache on the GPU. It starts zeroed, and no
-/// planting runs under generation 0, so every cell starts stale.
+/// Ring of planted slots and item lists of one size. It starts zeroed, and no planting runs under generation 0, so
+/// every cell starts stale.
 pub(crate) struct GrassBuild {
   pub size: GrassBuildSize,
   /// The ring: a key a cell, a vector a cell (its ground's middle and half height, hemisphere and sun), and two vectors

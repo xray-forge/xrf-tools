@@ -1,9 +1,10 @@
 //! The emitter of a placement tells the scene to play and stop effects only when they change.
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{PlacedEffect, RenderEmitter, RenderParticleSource, RenderSceneUpdate};
+use xrf_renderer_contract::{PlacedEffect, RenderEmitter, RenderSceneUpdate};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
+use crate::host::particle::world_particle_source::WorldParticleSource;
 use crate::level::effects::placed_emitter::PlacedEmitter;
 
 fn emitter() -> PlacedEmitter {
@@ -11,7 +12,7 @@ fn emitter() -> PlacedEmitter {
 
   PlacedEmitter::new(
     handle,
-    RenderParticleSource::Static {
+    WorldParticleSource::Static {
       name: String::from("fire"),
     },
     Mat4::IDENTITY,

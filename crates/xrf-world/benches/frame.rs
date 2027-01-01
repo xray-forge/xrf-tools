@@ -39,10 +39,10 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_particles::{ParticleEngineProfile, ParticleLibrary};
 use xrf_renderer_contract::{
-  LevelPart, RenderAssetSource, RenderLevelGrass, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderModelSkeleton, RenderParticlePlacement, RenderParticleSource, RenderSceneFeedback, RenderSceneFrame,
-  RenderSceneId, RenderSceneUpdate, RenderSky, RenderSkyTextures, RenderSpawnModel, RenderSpawnModels, RenderViewFrame,
-  RenderViewInput, RenderViewOptions, RenderViewportId, RenderWorld, WeatherTextureKind,
+  LevelPart, RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderLevelSpawn, RenderModelSkeleton,
+  RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSky, RenderSkyTextures,
+  RenderSpawnModel, RenderSpawnModels, RenderViewFrame, RenderViewInput, RenderViewOptions, RenderViewportId,
+  RenderWorld, WeatherTextureKind,
 };
 use xrf_skeleton_xray_import::{XrayClipImport, XraySkeletonImport};
 use xrf_streaming::LoadWorkers;
@@ -51,11 +51,11 @@ use xrf_visual::{
   VisualGeometry, VisualPackage, VisualSubmesh,
 };
 use xrf_world::{
-  World, WorldEventSink, WorldHostAttachment, WorldHostCycle, WorldHostObject, WorldHostTransform, WorldLevelSounds,
-  WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldObjectFrame, WorldObjectKey, WorldObjectMobility,
-  WorldObjectModel, WorldObjectProvider, WorldObjectRead, WorldSector, WorldSound, WorldSoundFrame, WorldSoundInfo,
-  WorldSoundSink, WorldStaticSound, WorldViewportEvent, WorldWeatherControl, WorldWeatherPlay, WorldWeatherTransition,
-  WorldZone, WorldZoneSound,
+  World, WorldEventSink, WorldHostAttachment, WorldHostCycle, WorldHostObject, WorldHostTransform, WorldLevelParticles,
+  WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldObjectFrame, WorldObjectKey,
+  WorldObjectMobility, WorldObjectModel, WorldObjectProvider, WorldObjectRead, WorldParticlePlacement,
+  WorldParticleSource, WorldSector, WorldSound, WorldSoundFrame, WorldSoundInfo, WorldSoundSink, WorldStaticSound,
+  WorldViewportEvent, WorldWeatherControl, WorldWeatherPlay, WorldWeatherTransition, WorldZone, WorldZoneSound,
 };
 
 /// Posed creatures, and the motions they play.
@@ -166,7 +166,7 @@ fn model(name: &str) -> RenderSpawnModel {
 struct Level {
   sounds: WorldLevelSounds,
   zones: Vec<WorldZone>,
-  placements: Vec<RenderParticlePlacement>,
+  placements: Vec<WorldParticlePlacement>,
   weather: Option<WorldLevelWeather>,
 }
 
@@ -228,8 +228,8 @@ impl WorldLevelSource for Level {
     Ok(None)
   }
 
-  fn read_particles(&self) -> XrfResult<Option<RenderLevelParticles>> {
-    Ok((!self.placements.is_empty()).then(|| RenderLevelParticles {
+  fn read_particles(&self) -> XrfResult<Option<WorldLevelParticles>> {
+    Ok((!self.placements.is_empty()).then(|| WorldLevelParticles {
       library: Arc::new(ParticleLibrary::default()),
       profile: ParticleEngineProfile::new(XrayEngine::Extended, ParticleEngineProfile::DEFAULT_UPDATE_COEFFICIENT),
       placements: self.placements.clone(),
@@ -489,18 +489,18 @@ fn zones() -> Vec<WorldZone> {
     .collect()
 }
 
-fn placements() -> Vec<RenderParticlePlacement> {
+fn placements() -> Vec<WorldParticlePlacement> {
   (0..ZONES)
-    .map(|id| RenderParticlePlacement {
+    .map(|id| WorldParticlePlacement {
       source: if id % 8 == 0 {
-        RenderParticleSource::Campfire {
+        WorldParticleSource::Campfire {
           id: SpawnId(u32::from(id)),
           idle: String::from("campfires\\idle"),
           disabled: String::from("campfires\\disabled"),
           enabling: String::from("campfires\\enabling"),
         }
       } else {
-        RenderParticleSource::Zone {
+        WorldParticleSource::Zone {
           id: SpawnId(u32::from(id)),
           idle: format!("anomalies\\idle_{}", id % 8),
         }

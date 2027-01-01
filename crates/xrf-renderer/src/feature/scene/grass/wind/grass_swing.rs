@@ -1,5 +1,4 @@
-/// Swing of the grass (`CDetailManager::swing_desc`): the amplitudes of the two waves, the seconds of a turn of each
-/// wind, and the speed of the waves.
+/// Swing of the grass: the amplitudes of the two waves, the seconds of a turn of each wind, and the speed of the waves.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GrassSwing {
   pub amp1: f32,

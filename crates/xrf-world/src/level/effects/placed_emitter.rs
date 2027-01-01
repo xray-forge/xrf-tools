@@ -1,15 +1,17 @@
 use std::sync::Arc;
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{PlacedEffect, RenderEmitter, RenderParticleSource, RenderSceneUpdate};
+use xrf_renderer_contract::{PlacedEffect, RenderEmitter, RenderSceneUpdate};
 use xrf_renderer_core::ProxyHandle;
+
+use crate::host::particle::world_particle_source::WorldParticleSource;
 
 /// Placement of a level's particles: its emitter, source and place this frame, the effects the scene is playing there,
 /// and whether a campfire was lit when last placed.
 pub(crate) struct PlacedEmitter {
   pub handle: ProxyHandle<RenderEmitter>,
   /// Particle source, shared so a frame can read it while posting.
-  pub source: Arc<RenderParticleSource>,
+  pub source: Arc<WorldParticleSource>,
   pub transform: Mat4,
   /// Object motion that moves the placement's zone each frame.
   pub motion: Option<String>,
@@ -21,7 +23,7 @@ pub(crate) struct PlacedEmitter {
 impl PlacedEmitter {
   pub(crate) fn new(
     handle: ProxyHandle<RenderEmitter>,
-    source: RenderParticleSource,
+    source: WorldParticleSource,
     transform: Mat4,
     motion: Option<String>,
   ) -> Self {

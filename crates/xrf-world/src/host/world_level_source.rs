@@ -5,13 +5,14 @@ use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
 use xrf_renderer_contract::{
-  RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderSpawnModels, StaticObjectHemisphere, StaticSectorSize,
+  RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLevelSpawn, RenderSpawnModels,
+  StaticObjectHemisphere, StaticSectorSize,
 };
 use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightDescription};
 
 use crate::host::object::world_object_light::WorldObjectLight;
+use crate::host::particle::world_level_particles::WorldLevelParticles;
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::host::sound::world_sound::WorldSound;
@@ -165,7 +166,7 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// # Errors
   ///
   /// Returns an error when the game's particle library cannot be read.
-  fn read_particles(&self) -> XrfResult<Option<RenderLevelParticles>>;
+  fn read_particles(&self) -> XrfResult<Option<WorldLevelParticles>>;
 
   /// Reads the level's zones that slow down far from the camera, reloaded together with the spawn; none for a source
   /// without a level.
