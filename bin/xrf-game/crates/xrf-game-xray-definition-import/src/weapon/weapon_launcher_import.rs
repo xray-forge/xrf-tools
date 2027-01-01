@@ -80,8 +80,7 @@ impl<'a> WeaponLauncherImport<'a> {
     .list_launcher(gun.sounds, gun.notes);
 
     if status == WeaponAddonStatus::Permanent {
-      let launcher: String = format!("{name}_launcher");
-
+      let launcher: String = self.items.find_unique_name(&format!("{name}_launcher"));
       let written: WrittenDefinition = self.read(gun, gun.section, &sounds, fitted_huds.map(|(_, hud)| hud));
 
       self.launchers.insert(launcher.clone(), written);

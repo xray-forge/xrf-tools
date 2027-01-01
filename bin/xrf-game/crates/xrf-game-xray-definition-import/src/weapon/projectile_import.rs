@@ -11,7 +11,6 @@ use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::sound::sound_definition_import::SoundDefinitionImport;
-use crate::sound::sound_line_import::SoundLineImport;
 
 /// Import of the flight of each grenade and bolt (`CMissile::Load`, `CGrenade::Load`), and of each launcher's rocket or
 /// grenade (`CCustomRocket::Load`).
@@ -69,15 +68,7 @@ impl ProjectileImport {
         references.add(definition_name, "projectile", definition_name);
         text.push(
           definition_name,
-          &Self::read_launched(
-            &SoundLineImport {
-              name,
-              section: ConfigSection::new(config, name, section),
-              config,
-            },
-            &mut references.sounds,
-            notes,
-          ),
+          &Self::read_launched(ConfigSection::new(config, name, section), &mut references.sounds, notes),
         );
 
         continue;
@@ -135,14 +126,13 @@ impl ProjectileImport {
     section.get_f32(Self::FUSE_KEY).filter(|fuse| *fuse > 0.0)
   }
 
-  /// Reads the flight of the launched projectile of `lines`, which the first thing it hits ends, and adds its sound to
-  /// `sounds`.
+  /// Reads the flight of the launched projectile of `section`, which the first thing it hits ends, and adds its sound
+  /// to `sounds`.
   fn read_launched(
-    lines: &SoundLineImport<'_>,
+    section: ConfigSection<'_>,
     sounds: &mut SoundDefinitionImport,
     notes: &mut Vec<DefinitionImportNote>,
   ) -> WrittenDefinition {
-    let section: ConfigSection<'_> = lines.section;
     let mut projectile: DefinitionWriter = DefinitionWriter::new::<ProjectileDefinition>();
 
     if let Some(visual) = section.get("visual").map(str::trim).filter(|visual| !visual.is_empty()) {
@@ -158,7 +148,7 @@ impl ProjectileImport {
     projectile.start_part("trail");
     Self::write_particles(section, "fly_particles", &mut projectile);
 
-    if let Some(sound) = lines.add("snd_fly_sound", sounds, notes) {
+    if let Some(sound) = sounds.add_recording(section, "snd_fly_sound", notes) {
       projectile.write("sound", sound);
     }
 

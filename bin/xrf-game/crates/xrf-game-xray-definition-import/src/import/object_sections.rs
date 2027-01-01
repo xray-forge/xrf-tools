@@ -5,6 +5,7 @@ use xrf_game_config::SectionNames;
 use crate::import::config_reader::ConfigReader;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::object_section::ObjectSection;
+use crate::import::unique_name::UniqueName;
 
 /// Sections of `system.ltx` that define one sort of object, in the config's order.
 #[derive(Clone, Debug)]
@@ -72,6 +73,11 @@ impl<'a> ObjectSections<'a> {
 
   pub(crate) fn iter(&self) -> impl Iterator<Item = &ObjectSection<'a>> {
     self.sections.iter()
+  }
+
+  /// Returns a name for a definition of no section: `base`, with a number after it when a section has that name.
+  pub(crate) fn find_unique_name(&self, base: &str) -> String {
+    UniqueName::find(base, |name| self.find(name).is_none())
   }
 
   /// Returns the section that defines objects of section `name`.

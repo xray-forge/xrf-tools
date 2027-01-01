@@ -5,7 +5,6 @@ use crate::consumable::attribute_key::AttributeKey;
 use crate::consumable::consumable_effect::ConsumableEffect;
 use crate::import::config_section::ConfigSection;
 use crate::import::definition_import_note::DefinitionImportNote;
-use crate::sound::played_sound_layer::PlayedSoundLayer;
 use crate::sound::sound_definition_import::SoundDefinitionImport;
 
 /// Import of the use of one `S_FOOD` section, read as `CEatableItem` and `CActorCondition` do.
@@ -34,19 +33,7 @@ impl ConsumableImport<'_> {
     }
 
     let effects: Vec<ConsumableEffect> = self.read_effects();
-    let sound: Option<String> = self
-      .section
-      .get("use_sound")
-      .map(str::trim)
-      .filter(|sound| !sound.is_empty())
-      .and_then(|sound| {
-        let layer: PlayedSoundLayer<'_> = PlayedSoundLayer {
-          files: vec![sound],
-          volume: 1.0,
-        };
-
-        self.sounds.add(self.name, "use_sound", &[layer], self.notes)
-      });
+    let sound: Option<String> = self.sounds.add_recording(self.section, "use_sound", self.notes);
 
     if effects.is_empty() && sound.is_none() {
       self.note(None, "does nothing when used, so it is written as not for using");

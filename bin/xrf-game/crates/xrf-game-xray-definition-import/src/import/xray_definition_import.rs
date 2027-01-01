@@ -5,7 +5,7 @@ use xrf_collections::BTreeSet;
 use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_fs::{DirEntry, StagedFile, WrittenFiles};
+use xrf_fs::{DirEntry, StagedBatch, WrittenFiles};
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_graph::LevelGraph;
@@ -425,18 +425,22 @@ impl XrayDefinitionImport {
   ///
   /// # Errors
   ///
-  /// Returns an error of [`Self::check_directory`], with nothing written, or an IO error when a file cannot be written
-  /// or removed.
+  /// Returns an error of [`Self::check_directory`] or of a file that cannot be written, with nothing changed, or an IO
+  /// error when a written file cannot be put in place or an old one removed.
   pub fn write(&self, directory: &Path, is_forced: bool) -> XrfResult<Vec<String>> {
     let old_sounds: WrittenFiles = self.find_old_sounds(directory, is_forced)?;
 
+    let staged: StagedBatch = StagedBatch::default();
+
     for file in &self.files {
-      StagedFile::write_creating_directories(&directory.join(&file.path), file.text.as_bytes())?;
+      staged.stage_creating_directories(&directory.join(&file.path), file.text.as_bytes())?;
     }
 
     for graph in &self.graphs {
-      StagedFile::write_creating_directories(&directory.join(&graph.path), &graph.bytes)?;
+      staged.stage_creating_directories(&directory.join(&graph.path), &graph.bytes)?;
     }
+
+    staged.publish()?;
 
     let written: Vec<PathBuf> = self.files.iter().map(|file| directory.join(&file.path)).collect();
 

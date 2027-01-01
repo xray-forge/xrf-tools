@@ -8,6 +8,7 @@ pub(crate) mod definition_import_note;
 pub(crate) mod definition_text;
 pub(crate) mod object_section;
 pub(crate) mod object_sections;
+pub(crate) mod unique_name;
 pub(crate) mod xray_config_files;
 pub(crate) mod xray_definition_import;
 pub(crate) mod xray_spawn;

@@ -99,7 +99,7 @@ impl<'a> WeaponStrikeImport<'a> {
       let mut weapon: DefinitionWriter = DefinitionWriter::new::<WeaponDefinition>();
       let stab: Option<String> = section
         .contains_key("hit_power_2")
-        .then(|| format!("{definition_name}_stab"));
+        .then(|| items.find_unique_name(&format!("{definition_name}_stab")));
 
       weapon.write("hud", SectionNames::get_name(hud.get_name()));
       weapon.write("hud_field_of_view", WeaponImport::get_hud_field_of_view(*section));
@@ -201,13 +201,10 @@ impl<'a> WeaponStrikeImport<'a> {
         .find_map(|splash| self.section.get_f32(&format!("{splash}{index}_{key}")))
         .filter(|length| *length > 0.0)
     });
-    let direction: Vec3 = ConfigVector::read(self.section, &format!("splash{index}_direction"))
-      .map_or(Vec3::Z, |direction| Vec3::from_array(direction.get()))
-      .normalize_or(Vec3::Z);
 
     match (distance, radius) {
       (Some(distance), Some(radius)) => Some(StrikeSphere {
-        direction,
+        direction: self.read_direction(&format!("splash{index}_direction")),
         distance,
         radius,
       }),
@@ -222,6 +219,21 @@ impl<'a> WeaponStrikeImport<'a> {
         None
       }
     }
+  }
+
+  /// Returns the direction at `key` from the eye to a sphere, or straight ahead with a note when it gives none.
+  fn read_direction(&mut self, key: &str) -> Vec3 {
+    ConfigVector::read(self.section, key)
+      .and_then(|direction| Vec3::from_array(direction.get()).try_normalize())
+      .unwrap_or_else(|| {
+        self.notes.push(DefinitionImportNote::of_key(
+          self.name,
+          key,
+          "gives no direction, so the strike reaches straight ahead",
+        ));
+
+        Vec3::Z
+      })
   }
 
   /// Returns the reach that holds `sphere`, or the way of the bullet for a knife without spheres.
@@ -241,11 +253,25 @@ impl<'a> WeaponStrikeImport<'a> {
     }
   }
 
-  /// Returns the count at `key`, at least 1. A knife without a `sphere` strikes once, whatever its counts.
-  fn read_count(&self, sphere: Option<StrikeSphere>, key: &str) -> f32 {
-    sphere
-      .and_then(|_| self.section.get_f32(key))
-      .unwrap_or(1.0)
+  /// Returns the count at `key`, at least 1, or 1 with a note that it is missing. A knife without a `sphere` strikes
+  /// once, whatever its counts.
+  fn read_count(&mut self, sphere: Option<StrikeSphere>, key: &str) -> f32 {
+    if sphere.is_none() {
+      return 1.0;
+    }
+
+    self
+      .section
+      .get_f32(key)
+      .unwrap_or_else(|| {
+        self.notes.push(DefinitionImportNote::of_key(
+          self.name,
+          key,
+          "is missing, so it is read as 1",
+        ));
+
+        1.0
+      })
       .trunc()
       .max(1.0)
   }

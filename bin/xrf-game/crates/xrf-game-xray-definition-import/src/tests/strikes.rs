@@ -65,9 +65,45 @@ anm_attack_end = axe_end
 anm_attack_e = axe_unused
 ";
 
+/// A knife whose sphere lacks what X-Ray requires of it, and which strikes more than a definition holds, beside an
+/// item with the name of its second strike.
+const LACKING: &str = "\
+[wpn_knife]
+class = WP_KNIFE
+hit_power = 1
+hit_power_2 = 1
+hit_impulse = 0
+hit_impulse_2 = 0
+hit_type = wound
+hit_type_2 = wound
+spash1_dist = 1
+spash1_radius = 0.5
+splash1_direction = 0, 0, 0
+splash1_hits_count = 300
+splash1_pervictim_hcount = 1
+spash2_dist = 1
+spash2_radius = 0.5
+hud = knife_hud
+
+[wpn_knife_stab]
+class = WP_KNIFE
+hit_power = 1
+hit_impulse = 0
+hit_type = wound
+fire_distance = 1
+hud = knife_hud
+
+[knife_hud]
+item_visual = weapons\\knife_hud
+";
+
 fn import() -> XrayDefinitionImport {
+  import_config(SYSTEM)
+}
+
+fn import_config(system: &str) -> XrayDefinitionImport {
   XrayDefinitionImport::read(
-    &ConfigFile::parse("system.ltx", SYSTEM).expect("the config"),
+    &ConfigFile::parse("system.ltx", system).expect("the config"),
     &XrayConfigFiles::default(),
     None,
   )
@@ -157,6 +193,38 @@ reach.max_pitch = 0.1
   }
 
   assert!(!notes.iter().any(|note| note.contains("item alone")), "{notes:#?}");
+}
+
+#[test]
+fn a_knife_that_lacks_a_part_of_its_sphere_strikes_with_what_the_notes_say() {
+  let import: XrayDefinitionImport = import_config(LACKING);
+  let melee: String = text(&import, "weapons/melee.ltx");
+  let notes: Vec<String> = import.notes.iter().map(ToString::to_string).collect();
+
+  assert!(melee.contains("max_targets = 255\n"), "{melee}");
+
+  for note in [
+    "[wpn_knife] splash1_hits_count: strikes 300 at once, and 255 are written",
+    "[wpn_knife] splash1_direction: gives no direction, so the strike reaches straight ahead",
+    "[wpn_knife] splash2_direction: gives no direction, so the strike reaches straight ahead",
+    "[wpn_knife] splash2_hits_count: is missing, so it is read as 1",
+  ] {
+    assert!(notes.iter().any(|it| it == note), "{note}: {notes:#?}");
+  }
+}
+
+#[test]
+fn a_knifes_second_strike_takes_no_name_of_an_item() {
+  let import: XrayDefinitionImport = import_config(LACKING);
+  let melee: String = text(&import, "weapons/melee.ltx");
+
+  assert!(melee.contains("secondary = wpn_knife_stab_2\n"), "{melee}");
+  assert_eq!(
+    melee.matches("[weapon.wpn_knife_stab_2.strike]\n").count(),
+    1,
+    "{melee}"
+  );
+  assert_eq!(melee.matches("[weapon.wpn_knife_stab.strike]\n").count(), 1, "{melee}");
 }
 
 #[test]

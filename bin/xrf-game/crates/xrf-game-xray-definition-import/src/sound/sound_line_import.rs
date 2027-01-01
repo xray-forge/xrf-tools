@@ -4,7 +4,7 @@ use crate::import::definition_import_note::DefinitionImportNote;
 use crate::sound::played_sound_layer::PlayedSoundLayer;
 use crate::sound::sound_definition_import::SoundDefinitionImport;
 
-/// Import of the sound lines of a section that X-Ray plays in layers, read as
+/// Import of the sound lines of a section that X-Ray plays in layers and by a type of its own, read as
 /// `HUD_SOUND_COLLECTION_LAYERED::LoadSound` does.
 ///
 /// A line naming a section takes its layers from that section's `snd_1_layer`, `snd_2_layer` and so on. Any other line
@@ -40,6 +40,7 @@ impl SoundLineImport<'_> {
       layers.push(PlayedSoundLayer {
         files: layer.into_iter().map(|(file, _)| file).collect(),
         volume,
+        is_typed: true,
       });
     }
 

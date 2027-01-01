@@ -31,6 +31,26 @@ fn replaces_a_file_already_there_only_when_forced() {
 }
 
 #[test]
+fn a_file_that_cannot_be_written_leaves_the_others_as_they_were() {
+  // A file stands where the directory of the entities would be.
+  let root: PathBuf = GeneratedTree::fill(
+    "definition-import/unwritable",
+    &[("items/consumables.ltx", "[item.bread]\n"), ("entities", "a file")],
+  )
+  .expect("the tree is written");
+  let system: ConfigFile = ConfigFile::parse("system.ltx", "[bread]\nclass = S_FOOD\n").expect("the config");
+  let import: XrayDefinitionImport =
+    XrayDefinitionImport::read(&system, &XrayConfigFiles::default(), None).expect("imported");
+
+  assert!(import.files.iter().any(|file| file.path.starts_with("entities/")));
+  assert!(import.write(&root, true).is_err());
+  assert_eq!(
+    xrf_fs::read_to_string(root.join("items/consumables.ltx")).expect("the file"),
+    "[item.bread]\n"
+  );
+}
+
+#[test]
 fn refuses_values_the_game_does_not_take_and_tells_each_of_every_file() {
   let system: ConfigFile = ConfigFile::parse("system.ltx", 
     "[vest]\nclass = E_STLK\ninv_weight = -1\nhit_fraction_actor = 2\nfire_wound_param_1 = 0.4\nfire_wound_param_2 = 0\n",

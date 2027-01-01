@@ -227,17 +227,23 @@ noise_distance = 75
 }
 
 #[test]
-fn walls_muffle_every_layer_of_a_sound_as_its_first() -> XrfResult {
+fn walls_muffle_what_a_weapon_plays_and_pass_other_sounds_of_an_ambient_recording() -> XrfResult {
   let near: Vec<u8> = SoundFixture::heard_up_to(100.0).render_ogg()?;
   let distant: Vec<u8> = SoundFixture::heard_up_to(400.0).with_ambient_type().render_ogg()?;
+  let other: Vec<u8> = SoundFixture::heard_up_to(100.0).with_ambient_type().render_ogg()?;
   let import: XrayDefinitionImport = import_config(
     "walls",
-    "[wpn_pm]\nclass = WP_PM\nsnd_shoot = shot_layers\nsnd_draw = draw_layers\n\n\
-     [shot_layers]\nsnd_1_layer = weapons\\shot\nsnd_2_layer = weapons\\far\\shot\n\n\
-     [draw_layers]\nsnd_1_layer = weapons\\far\\shot\nsnd_2_layer = weapons\\shot\n",
+    "[wpn_pm]\nclass = WP_PM\nsnd_shoot = shot_layers\nsnd_draw = weapons\\far\\shot\n\n\
+     [shot_layers]\nsnd_1_layer = weapons\\shot\nsnd_1_layer1 = weapons\\other\n\
+     snd_2_layer = weapons\\far\\shot\n\n\
+     [bread]\nclass = S_FOOD\nuse_sound = weapons\\far\\eat\n\n\
+     [wpn_rocket]\nclass = G_RPG7\nsnd_fly_sound = weapons\\far\\fly\n",
     &[
       ("sounds/weapons/shot.ogg", &near),
+      ("sounds/weapons/other.ogg", &other),
       ("sounds/weapons/far/shot.ogg", &distant),
+      ("sounds/weapons/far/eat.ogg", &distant),
+      ("sounds/weapons/far/fly.ogg", &distant),
     ],
   )?;
   let sounds: &str = &import
@@ -252,10 +258,48 @@ fn walls_muffle_every_layer_of_a_sound_as_its_first() -> XrfResult {
     sounds.contains("layers.far = { files = [sounds\\weapons\\far\\shot.ogg], max_distance = 400 }\n"),
     "{sounds}"
   );
+
+  for (name, is_occluded) in [("shot", true), ("eat", false), ("fly", false)] {
+    let lines: &str = sounds
+      .split(&format!("[sound.weapons.far.{name}]\n"))
+      .nth(1)
+      .and_then(|it| it.split("\n\n").next())
+      .expect("the sound");
+
+    assert_eq!(!lines.contains("is_occluded = false"), is_occluded, "{sounds}");
+  }
+
   assert!(
-    sounds
-      .contains("layers.weapons = { files = [sounds\\weapons\\shot.ogg], max_distance = 100, is_occluded = false }\n"),
-    "{sounds}"
+    !import
+      .notes
+      .iter()
+      .any(|note| note.message.contains("first of its layer")),
+    "recordings that differ in their type alone play alike"
+  );
+
+  Ok(())
+}
+
+#[test]
+fn a_name_with_a_dot_plays_the_recording_that_x_ray_finds_by_it() -> XrfResult {
+  let near: Vec<u8> = SoundFixture::heard_up_to(20.0).render_ogg()?;
+  let import: XrayDefinitionImport = import_config(
+    "extensions",
+    "[water]\nclass = S_FOOD\nuse_sound = items\\drink.ogg\n\n[bread]\nclass = S_FOOD\nuse_sound = items\\eat.v2\n",
+    &[("sounds/items/drink.ogg", &near), ("sounds/items/eat.ogg", &near)],
+  )?;
+  let sounds: &str = &import
+    .files
+    .iter()
+    .find(|file| file.path == "sounds/named/items.ltx")
+    .expect("the sounds are written")
+    .text
+    .replace("\r\n", "\n");
+
+  assert_eq!(
+    sounds,
+    "[sound.items.drink]\nfiles = sounds\\items\\drink.ogg\nmax_distance = 20\n\n\
+     [sound.items.eat]\nfiles = sounds\\items\\eat.ogg\nmax_distance = 20\n"
   );
 
   Ok(())

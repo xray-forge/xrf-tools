@@ -106,7 +106,8 @@ A launcher that fits under a barrel (`grenade_launcher_status` of 2) gets a `[we
   sounds are those of the first gun that takes it, and the speed its own `grenade_vel`; a gun that differs is noted;
 - a gun whose launcher sounds differ writes them in `fitted_secondary.sounds`, and every gun that takes one names its
   two huds in `fitted_secondary`;
-- one that is built in (1) is a `[weapon.<gun>_launcher]` that the gun names as its `secondary`;
+- one that is built in (1) is a `[weapon.<gun>_launcher]` that the gun names as its `secondary`, with a number after
+  its name when an item has that one;
 - the node `grenade` of the model shows only while the launcher is loaded.
 
 Not imported, and not noted: `scope_texture`, the picture that X-Ray lays over the whole view, `scope_nightvision` and
@@ -129,7 +130,7 @@ its projectile, and a `[weapon_hud.<name>]` of its `hud`:
 ## Knives
 
 Every section of class `WP_KNIFE` gives a `[weapon.<section>]` in `weapons/melee.ltx` with a `strike`, and one with a
-`hit_power_2` a `[weapon.<section>_stab]` as its `secondary`:
+`hit_power_2` a `[weapon.<section>_stab]` as its `secondary`, with a number after its name when an item has that one:
 
 - X-Ray fires a short bullet at each creature in a sphere ahead of the eye (`splash<n>_direction`, `spash<n>_dist` and
   `spash<n>_radius`). The `reach` is the distance to the sphere's far side and the angles that hold it, rounded to a
@@ -434,8 +435,9 @@ under `sounds`:
   the settings of the `.ogg` beside it, or the defaults.
 - The settings are those in the comments of the recordings, and a layer's `volume` is also multiplied by the section's.
   The first layer has no name, and any other is named after its directory.
-- Walls muffle every layer of a sound or none, as X-Ray has it for the first. X-Ray's walls pass the distant recordings
-  of a shot, which play up close too, so its shots are as loud behind a wall as in the open.
+- Walls muffle every layer of the sounds of weapons, grenades and explosions, which X-Ray plays by types of its own. The
+  `use_sound` of a consumable and the `snd_fly_sound` of a rocket take this from their recording, and pass walls where
+  its type is ambient.
 - `noise_distance` is the farthest of the recordings, each times the section's volume where that is below 1. X-Ray's
   creatures also hear such a sound fainter within that distance, and ours do not.
 - A layer has one set of settings, those of the first of its recordings. A note names each recording with others.

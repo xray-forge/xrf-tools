@@ -6,8 +6,10 @@ use xrf_ltx::Ltx;
 use xrf_sound_definition::{SoundDefinition, SoundDefinitionWriter, SoundLayer, SoundSettings};
 use xrf_sound_xray_import::XraySoundImport;
 
+use crate::import::config_section::ConfigSection;
 use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
+use crate::import::unique_name::UniqueName;
 use crate::sound::named_sound::NamedSound;
 use crate::sound::played_sound_layer::PlayedSoundLayer;
 use crate::sound::xray_sound_file::XraySoundFile;
@@ -76,19 +78,13 @@ impl SoundDefinitionImport {
       let Some(first) = files.first() else {
         continue;
       };
-      let settings: SoundSettings = self.choose_settings(&files, &mut note);
+      let settings: SoundSettings = self.choose_settings(&files, played.is_typed, &mut note);
       let name: Option<String> = own.as_ref().map(|own| Self::name_layer(first, own, &sound.layers));
 
       own.get_or_insert_with(|| first.clone());
 
       // Creatures hear the whole sound as far as its farthest recording, and one played louder no farther than that.
       let factor: f32 = played.volume.min(1.0);
-      // Every layer goes by the first, since walls muffle a weapon's sound in X-Ray whatever its distant recordings
-      // say. One of those that passed them would leave a shot close behind a wall as loud as in the open.
-      let is_occluded: bool = sound
-        .layers
-        .first()
-        .map_or(settings.is_occluded, |first| first.is_occluded);
 
       loudest = loudest.max(factor);
 
@@ -103,7 +99,6 @@ impl SoundDefinitionImport {
         files.iter().map(|file| self.format_file(file)).collect(),
         &SoundSettings {
           volume: settings.volume * played.volume,
-          is_occluded,
           ..settings
         },
       ));
@@ -112,13 +107,31 @@ impl SoundDefinitionImport {
     sound.noise_distance = reach.unwrap_or(SoundSettings::default().noise_distance * loudest);
 
     let base: String = Self::name_sound(&own?);
-    let name: String = Self::name_free(&base, |name| {
+    let name: String = UniqueName::find(&base, |name| {
       self.definitions.get(name).is_none_or(|other| *other == sound)
     });
 
     self.definitions.insert(name.clone(), sound);
 
     Some(name)
+  }
+
+  /// Returns the name of the sound of the one recording that `key` of `section` names, which X-Ray plays by the
+  /// recording's own type; `None` for a key without any.
+  pub(crate) fn add_recording(
+    &mut self,
+    section: ConfigSection<'_>,
+    key: &str,
+    notes: &mut Vec<DefinitionImportNote>,
+  ) -> Option<String> {
+    let file: &str = section.get(key).map(str::trim).filter(|file| !file.is_empty())?;
+    let layer: PlayedSoundLayer<'_> = PlayedSoundLayer {
+      files: vec![file],
+      volume: 1.0,
+      is_typed: false,
+    };
+
+    self.add(section.get_name(), key, &[layer], notes)
   }
 
   /// Returns the files of the definitions, one for each directory right under `sounds`.
@@ -152,8 +165,8 @@ impl SoundDefinitionImport {
     let mut read: Vec<String> = Vec::new();
 
     for file in files {
-      // A name with a dot would lose what follows it as its extension.
-      match XraySoundImport::name_sound(&format!("{file}.ogg")) {
+      // X-Ray takes what follows the last dot of a name for its extension (`strext`), which a file's own has too.
+      match XraySoundImport::name_sound(file) {
         Ok(path) if read.contains(&path) => {}
         Ok(path) => read.push(path),
         Err(error) => note(format!("names no sound that can be written: {error}")),
@@ -164,21 +177,25 @@ impl SoundDefinitionImport {
   }
 
   /// Returns the settings of a layer of `files`: those of the first recording that the tree has, or the defaults
-  /// without any.
-  fn choose_settings(&self, files: &[String], note: &mut impl FnMut(String)) -> SoundSettings {
+  /// without any. Walls muffle one that `is_typed`, whatever its recordings say.
+  fn choose_settings(&self, files: &[String], is_typed: bool, note: &mut impl FnMut(String)) -> SoundSettings {
     let mut chosen: Option<SoundSettings> = None;
 
     for file in files {
-      let Some(settings) = self.recordings.get(file) else {
+      let Some(recorded) = self.recordings.get(file) else {
         if !self.recordings.is_empty() {
           note(format!("plays '{file}', which the tree does not have or cannot read"));
         }
 
         continue;
       };
-      let first: &SoundSettings = chosen.get_or_insert(*settings);
+      let settings: SoundSettings = SoundSettings {
+        is_occluded: is_typed || recorded.is_occluded,
+        ..*recorded
+      };
+      let first: &SoundSettings = chosen.get_or_insert(settings);
 
-      if !Self::play_alike(settings, first) {
+      if !Self::play_alike(&settings, first) {
         note(format!(
           "plays '{file}' as the first of its layer, at volume {} from {} to {} m; its own are {} and {} to {} m",
           first.volume,
@@ -236,21 +253,8 @@ impl SoundDefinitionImport {
       base.insert(0, '_');
     }
 
-    Self::name_free(&base, |name| {
+    UniqueName::find(&base, |name| {
       layers.iter().all(|layer| layer.name.as_deref() != Some(name))
     })
-  }
-
-  /// Returns `base`, with a number after it when it alone is not free.
-  fn name_free(base: &str, is_free: impl Fn(&str) -> bool) -> String {
-    let mut name: String = String::from(base);
-    let mut number: usize = 1;
-
-    while !is_free(&name) {
-      number += 1;
-      name = format!("{base}_{number}");
-    }
-
-    name
   }
 }
