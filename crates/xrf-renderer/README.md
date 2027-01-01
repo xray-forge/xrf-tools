@@ -32,7 +32,9 @@ one) until every viewport attached with it is detached and the render thread has
 (`RenderQueue::wait_handled` returns anything but a timeout). The renderer presents into it until then.
 
 Level content (packed sectors, lights, spawns, grass, particles, weather) is read by the host through `xrf-world`'s
-`WorldLevelSource`, which extends `RenderLevelSource`, and handed over each frame.
+`WorldLevelSource`, which extends `RenderLevelSource`, and handed over each frame. The contract's README lists
+[what a scene is made of](../xrf-renderer-contract/README.md#what-a-scene-is-made-of), type by type, and the importers
+that fill those types from a game's files.
 
 ## The render thread
 

@@ -45,7 +45,8 @@ the `RenderSceneId` that load reports name.
 The source is a `WorldLevelSource`, which the editor implements. It extends the renderer's `RenderLevelSource` with
 every read the world makes: packed sectors, lights, spawns and their models, grass, particles, motions, and the level's
 weather (a `WorldLevelWeather` whose `render` part the renderer draws with). Each read is called from loader threads,
-several at once.
+several at once. The world keeps the level's placed particles (`WorldLevelParticles`) and decides what plays
+where. The renderer gets emitters and the effects to play at them, and simulates those itself.
 
 ### Shared scenes
 

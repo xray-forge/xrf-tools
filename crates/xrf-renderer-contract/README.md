@@ -13,6 +13,31 @@ A host gives the renderer an [xrf-streaming](../xrf-streaming/README.md) worker 
 carries the workers of its level's load handle (`RenderSceneFrame::workers`), which stage sectors and load textures.
 These loads run at the level's priority, and a released level drops its queued ones.
 
+## What a scene is made of
+
+The renderer reads no file of a game. The application fills these types, in code or with an importer, and
+[xrf-world](../xrf-world/README.md) hands them over in the updates of a `RenderSceneFrame`. Two differ: the renderer
+asks `RenderLevelSource::get_materials` for the materials of a level's sectors, and a skeleton stays with the world,
+which sends the renderer its poses. The weather comes with each view, in `RenderViewFrame`.
+
+| Content                  | Type                        | Filled from X-Ray's data by                                                                              |
+| ------------------------ | --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| How a surface is drawn   | `Material`                  | [xrf-material-xray-import](../xrf-material-xray-import/README.md)                                        |
+| A part of a level        | `StaticSector`              | [xrf-renderer-xray-import](../xrf-renderer-xray-import/README.md)                                        |
+| The grass of a level     | `RenderLevelGrass`          | `xrf-renderer-xray-import`                                                                               |
+| The bones of a model     | `RenderModelSkeleton`       | `xrf-renderer-xray-import`                                                                               |
+| A model                  | `StaticModel`               | `StaticModel::pack_at`, from a package of [xrf-visual](../xrf-visual/README.md) in any format            |
+| The lights of a level    | `LightDescription`          | `LightsPacker` of `xrf-visual`                                                                           |
+| The particles of a level | `RenderParticleDefinitions` | `ParticleLibrary` of [xrf-particles](../xrf-particles/README.md), which the renderer simulates them with |
+
+- `Material` belongs to [xrf-material](../xrf-material/README.md) and `LightDescription` to `xrf-visual`; the other
+  types are this crate's. A sector's surface names its material by an index into the level's list. A model carries its
+  own materials, and so do particles.
+- A vertex of a sector or a model is the 8 words of `VertexLayout`, and a grass slot the 32 bytes of `RenderGrassSlot`.
+  Both go to the GPU as they are.
+- A frame also carries what changes while the scene plays, such as the visible share of each group of lights
+  (`RenderSceneFrame::light_shares`).
+
 ## IPC types
 
 Settings, options, reports, captures and overlays cross IPC to the editor's page, and their docs are copied into the

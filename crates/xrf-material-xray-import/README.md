@@ -18,6 +18,7 @@ Binary THM parsing is in [xray-thm](../xray-thm/README.md); the shader library a
 
 | Type                     | Says                                                                               |
 | ------------------------ | ---------------------------------------------------------------------------------- |
+| `XrayMaterialImport`     | The renderer's material of a described surface or sprite                           |
 | `XraySurfaceDescriptor`  | How one surface is drawn: its shader, draw mode, textures and lighting model       |
 | `XrayMaterialDescriptor` | What one texture's descriptor declares, and the bump pair and detail bound from it |
 | `XrayTextureScope`       | Where a texture is looked for: the shared tree, or a level's directory first       |
