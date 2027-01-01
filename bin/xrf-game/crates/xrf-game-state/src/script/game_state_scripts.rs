@@ -162,34 +162,54 @@ impl GameState {
   /// Fires the callbacks of items that changed holder and of volumes entered and exited, then runs the world's rules
   /// and state machines on the tick's events, what changed since they last ran and the time.
   pub(crate) fn step_logic(&mut self, step: Duration, tick: u64) {
-    let rules: Arc<RuleDefinitions> = Arc::clone(&self.static_data.world_rules);
     let transfers: Vec<ObjectTransfer> = std::mem::take(&mut self.progress.transfers);
     let life_changes: Vec<ObjectId> = std::mem::take(&mut self.progress.life_changes);
     let volume_events: Vec<VolumeEvent> = self.channels.volume_events.get().to_vec();
     let emitted: Vec<LogicEvent> = std::mem::take(&mut self.progress.emitted_events);
 
-    let has_callbacks: bool = self.has_script_callbacks();
-    let has_waiting: bool = rules.has_events() || self.static_data.state_machines.has_events();
-    let told: Vec<ScriptObjectEvent> = if has_callbacks || has_waiting {
-      Self::list_item_and_volume_events(&transfers, &volume_events).collect()
-    } else {
-      Vec::new()
-    };
+    let told: Vec<ScriptObjectEvent> = Self::list_item_and_volume_events(&transfers, &volume_events).collect();
 
-    if has_callbacks {
+    if self.has_script_callbacks() {
       self.open_scripts(tick).fire_all(&told);
     }
 
-    let events: Vec<LogicEvent> = if has_waiting {
-      let data: &GameStaticData = &self.static_data;
-      let hear = |told: &ScriptObjectEvent| data.events.hear(told, |event| data.get_logic().waits_for(event));
-      let earlier = self.channels.list_script_events().filter_map(|told| hear(&told));
+    let events: Vec<LogicEvent> = self.list_logic_events(&told, emitted);
 
-      earlier.chain(told.iter().filter_map(hear)).chain(emitted).collect()
-    } else {
-      Vec::new()
-    };
+    self.run_logic(
+      LogicChanges {
+        transfers: &transfers,
+        life_changes: &life_changes,
+        volume_events: &volume_events,
+        events: &events,
+      },
+      step,
+      tick,
+    );
+  }
 
+  /// Returns the events of the tick that a rule or a state machine waits for: those of weapons and health, then `told`,
+  /// the items' and volumes', and then those `emitted` in the last tick.
+  fn list_logic_events(&self, told: &[ScriptObjectEvent], emitted: Vec<LogicEvent>) -> Vec<LogicEvent> {
+    let data: &GameStaticData = &self.static_data;
+
+    if !data.world_rules.has_events() && !data.state_machines.has_events() {
+      return Vec::new();
+    }
+
+    let hear = |told: &ScriptObjectEvent| data.events.hear(told, |event| data.get_logic().waits_for(event));
+
+    self
+      .channels
+      .list_script_events()
+      .filter_map(|told| hear(&told))
+      .chain(told.iter().filter_map(hear))
+      .chain(emitted)
+      .collect()
+  }
+
+  /// Runs the world's rules and state machines on `changes` and the time.
+  fn run_logic(&mut self, changes: LogicChanges<'_>, step: Duration, tick: u64) {
+    let rules: Arc<RuleDefinitions> = Arc::clone(&self.static_data.world_rules);
     // Taken out while the logic runs, as its actions are lent the rest of the game.
     let mut states: RuleStates = std::mem::take(&mut self.progress.world_rules);
     let mut timers: LogicTimers = std::mem::take(&mut self.logic_timers);
@@ -200,12 +220,7 @@ impl GameState {
       states: &mut states,
       timers: &mut timers,
       trace: &mut trace,
-      changes: LogicChanges {
-        transfers: &transfers,
-        life_changes: &life_changes,
-        volume_events: &volume_events,
-        events: &events,
-      },
+      changes,
       step,
     }
     .run(self.open_scripts(tick));
