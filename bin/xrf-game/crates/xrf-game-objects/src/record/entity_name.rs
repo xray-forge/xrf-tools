@@ -2,6 +2,7 @@ use std::fmt::{self, Display, Formatter};
 use std::sync::Arc;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use xrf_definition::DefinitionKey;
 use xrf_error::XrfResult;
 use xrf_game_serialization::{StateReader, StateSerialize, StateWriter};
 
@@ -41,29 +42,16 @@ impl EntityName {
   /// Creates the name of the entity whose definition `text` names: in lowercase letters, digits, `_`, `-` and dots,
   /// with `_` for any other character.
   pub fn new(text: &str) -> Self {
-    let spell = |character: char| match character {
-      '.' => '.',
-      character => Self::normalize(character),
-    };
-
-    Self(text.trim().chars().map(spell).collect::<String>().into())
+    Self(DefinitionKey::clean_path(text.trim()).into())
   }
 
   /// Creates the name of the entity that the config section `section` became, with `_` for a dot too.
   pub fn of_section(section: &str) -> Self {
-    Self(section.trim().chars().map(Self::normalize).collect::<String>().into())
+    Self(DefinitionKey::clean_name(section.trim()).into())
   }
 
   pub fn as_str(&self) -> &str {
     &self.0
-  }
-
-  /// Returns `character` as one part of a definition's name, between dots, spells it.
-  pub(crate) fn normalize(character: char) -> char {
-    match character.to_ascii_lowercase() {
-      allowed @ ('a'..='z' | '0'..='9' | '_' | '-') => allowed,
-      _ => '_',
-    }
   }
 }
 

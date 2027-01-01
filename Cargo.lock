@@ -10453,6 +10453,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "xrf-collections",
+ "xrf-definition",
  "xrf-error",
  "xrf-ltx",
  "xrf-math",
@@ -10758,6 +10759,7 @@ dependencies = [
  "serde",
  "serde_json",
  "xrf-collections",
+ "xrf-definition",
  "xrf-error",
  "xrf-game-graph",
  "xrf-game-serialization",

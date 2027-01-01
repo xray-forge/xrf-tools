@@ -108,6 +108,6 @@ impl LaunchedProjectiles {
       ));
     }
 
-    is_projectile.then(|| SectionNames::get_name(name).into_owned())
+    is_projectile.then(|| SectionNames::get_name(name))
   }
 }

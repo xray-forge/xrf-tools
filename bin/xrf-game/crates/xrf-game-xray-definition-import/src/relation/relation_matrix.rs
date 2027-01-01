@@ -1,7 +1,4 @@
-use std::borrow::Cow;
-
 use xrf_definition::DefinitionKey;
-use xrf_game_config::SectionNames;
 
 use crate::import::config_reader::ConfigReader;
 use crate::import::config_section::ConfigSection;
@@ -12,8 +9,8 @@ use crate::import::definition_import_note::DefinitionImportNote;
 pub(crate) struct RelationMatrix {
   /// Names of the definitions, in the order of the config.
   names: Vec<String>,
-  /// Name at each place of the config's list, those left out too, as a spawn names one by its place.
-  places: Vec<String>,
+  /// Index in `names` for each place of the config's list, by which a spawn names one; `None` for one left out.
+  places: Vec<Option<usize>>,
   /// A row for each name that regards, with a number for each name regarded.
   rows: Vec<Vec<i32>>,
 }
@@ -39,13 +36,11 @@ impl RelationMatrix {
     let listed: Vec<&str> = Self::split_items(listed).into_iter().step_by(2).collect();
     let section: Option<ConfigSection<'_>> = reader.find(table);
     let mut names: Vec<String> = Vec::new();
-    let mut places: Vec<String> = Vec::new();
+    let mut places: Vec<Option<usize>> = Vec::new();
     let mut columns: Vec<usize> = Vec::new();
 
     for (column, key) in listed.iter().enumerate() {
-      let name: String = SectionNames::get_name(key).into_owned();
-
-      places.push(name.clone());
+      let name: String = Self::fold_name(key);
 
       if let Err(problem) = DefinitionKey::check_name(&name) {
         notes.push(DefinitionImportNote::of_key(
@@ -53,13 +48,16 @@ impl RelationMatrix {
           Self::NAMES,
           format!("'{key}' is left out: {problem}"),
         ));
-      } else if names.contains(&name) {
+        places.push(None);
+      } else if let Some(first) = names.iter().position(|it| *it == name) {
         notes.push(DefinitionImportNote::of_key(
           list,
           Self::NAMES,
           format!("'{key}' is there twice, and only the first is imported"),
         ));
+        places.push(Some(first));
       } else {
+        places.push(Some(names.len()));
         names.push(name);
         columns.push(column);
       }
@@ -87,6 +85,12 @@ impl RelationMatrix {
       .collect();
 
     Self { names, places, rows }
+  }
+
+  /// Returns the config's `name` in lower case with `_` for each dot. Other characters that no definition's name has
+  /// are kept, so that a name left out for one is never found as another.
+  fn fold_name(name: &str) -> String {
+    name.to_lowercase().replace('.', "_")
   }
 
   /// Returns the numbers of the row `key` of `section`, and notes a row that is missing or has not `count` of them.
@@ -141,14 +145,16 @@ impl RelationMatrix {
 
   /// Finds the definition of the config's `name`, or `None` for one that is not listed or is left out.
   pub(crate) fn find(&self, name: &str) -> Option<&str> {
-    let name: Cow<'_, str> = SectionNames::get_name(name);
+    let name: String = Self::fold_name(name);
 
     self.names.iter().find(|it| **it == name).map(String::as_str)
   }
 
-  /// Finds the definition at `place` of the config's list, as [`Self::find`] does by name.
+  /// Finds the definition at `place` of the config's list, or `None` for one that is not there or is left out.
   pub(crate) fn find_at(&self, place: usize) -> Option<&str> {
-    self.find(self.places.get(place)?)
+    let index: usize = (*self.places.get(place)?)?;
+
+    Some(&self.names[index])
   }
 
   /// Returns the numbers at which the name at `holder` regards each name.

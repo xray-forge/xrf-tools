@@ -39,7 +39,7 @@ impl<'a> ObjectSections<'a> {
         continue;
       }
 
-      let definition_name: String = SectionNames::get_name(name).into_owned();
+      let definition_name: String = SectionNames::get_name(name);
 
       if let Some(first) = indexes.get(&definition_name) {
         let first: &str = sections[*first].name;
@@ -84,7 +84,7 @@ impl<'a> ObjectSections<'a> {
   pub(crate) fn find(&self, name: &str) -> Option<&ObjectSection<'a>> {
     self
       .indexes
-      .get(&*SectionNames::get_name(name))
+      .get(&SectionNames::get_name(name))
       .map(|index| &self.sections[*index])
   }
 }

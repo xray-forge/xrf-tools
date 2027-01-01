@@ -152,7 +152,7 @@ impl WeaponMountImport {
     let mut items: Vec<String> = Vec::new();
 
     for WeaponAddon { section, .. } in &slot.addons {
-      let name: String = SectionNames::get_name(section).into_owned();
+      let name: String = SectionNames::get_name(section);
 
       if !items.contains(&name) {
         items.push(name);

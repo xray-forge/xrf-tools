@@ -101,10 +101,10 @@ impl LootCountsImport<'_> {
 
       match bounds.as_deref() {
         Some([min]) => {
-          read.insert(SectionNames::get_name(key).into_owned(), (*min, *min));
+          read.insert(SectionNames::get_name(key), (*min, *min));
         }
         Some([min, max]) => {
-          read.insert(SectionNames::get_name(key).into_owned(), (*min, *max));
+          read.insert(SectionNames::get_name(key), (*min, *max));
         }
         _ => self.notes.push(DefinitionImportNote::of_key(
           section,

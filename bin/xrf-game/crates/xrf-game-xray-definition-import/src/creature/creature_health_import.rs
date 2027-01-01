@@ -85,7 +85,7 @@ impl CreatureHealthImport {
   pub(crate) fn get_name(section: ConfigSection<'_>) -> Option<String> {
     let name: &str = section.get("damage")?.trim().strip_suffix("_damage")?;
 
-    Some(SectionNames::get_name(name.strip_prefix("m_").unwrap_or(name)).into_owned())
+    Some(SectionNames::get_name(name.strip_prefix("m_").unwrap_or(name)))
   }
 
   /// Reads the condition section `condition`, named `name`: the effects of hits, wounds and time.

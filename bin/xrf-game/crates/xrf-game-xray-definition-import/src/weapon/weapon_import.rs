@@ -246,9 +246,7 @@ impl WeaponImport<'_> {
     };
     let hud: &str = self.section.get("hud").unwrap_or_default();
 
-    let name: Option<String> = config
-      .find(hud)
-      .map(|hud| SectionNames::get_name(hud.get_name()).into_owned());
+    let name: Option<String> = config.find(hud).map(|hud| SectionNames::get_name(hud.get_name()));
 
     if let (Some(hud), Some(name)) = (config.find(hud), &name) {
       let hud: &str = hud.get_name();

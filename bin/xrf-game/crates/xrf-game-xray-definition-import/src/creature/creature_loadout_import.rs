@@ -1,5 +1,3 @@
-use std::borrow::Cow;
-
 use xray_spawn::AlifeClass;
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
@@ -35,7 +33,7 @@ impl CreatureLoadoutImport {
       "it is made without the item",
     )?;
 
-    let name: Cow<'_, str> = SectionNames::get_name(item);
+    let name: String = SectionNames::get_name(item);
 
     loadout.write(&format!("items.{name}.item"), &name);
     loadout.write(&format!("items.{name}.chance"), chance);

@@ -79,7 +79,7 @@ impl ConsumableImport<'_> {
 
   /// Returns the effects of a use in order: the immediate changes, then a lasting effect for each booster above 0.
   fn read_effects(&mut self) -> Vec<ConsumableEffect> {
-    let name: String = SectionNames::get_name(self.name).into_owned();
+    let name: String = SectionNames::get_name(self.name);
     let changes: Vec<(&'static str, f32)> = self.read_changes();
     let seconds: f32 = self.section.get_f32("boost_time").unwrap_or(0.0);
     let mut effects: Vec<ConsumableEffect> = Vec::new();

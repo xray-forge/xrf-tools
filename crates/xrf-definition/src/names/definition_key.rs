@@ -43,11 +43,25 @@ impl DefinitionKey {
 
   /// Returns `name` in lower case, with `_` for each character that [`Self::check_name`] refuses.
   pub fn clean_name(name: &str) -> String {
-    name
+    name.chars().map(Self::clean_character).collect()
+  }
+
+  /// Returns the dotted `path` with each name in it as [`Self::clean_name`] returns it.
+  pub fn clean_path(path: &str) -> String {
+    path
       .chars()
-      .map(|it| it.to_ascii_lowercase())
-      .map(|it| if Self::is_name_character(it) { it } else { '_' })
+      .map(|it| if it == '.' { it } else { Self::clean_character(it) })
       .collect()
+  }
+
+  fn clean_character(character: char) -> char {
+    let character: char = character.to_ascii_lowercase();
+
+    if Self::is_name_character(character) {
+      character
+    } else {
+      '_'
+    }
   }
 
   fn is_name_character(character: char) -> bool {

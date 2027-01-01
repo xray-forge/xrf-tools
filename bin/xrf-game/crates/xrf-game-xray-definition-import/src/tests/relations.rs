@@ -260,8 +260,9 @@ fn finds_a_spawned_faction_by_its_place_in_the_list() {
   let system: ConfigFile = ConfigFile::parse(
     "system.ltx",
     &format!(
-      "[game_relations]\n{LEVELS}communities = actor, 5, b c, 1, dolg, 9\n\
-       [communities_relations]\nactor = 0, 0, 0\ndolg = 0, 0, 0\n"
+      "[game_relations]\n{LEVELS}communities = actor, 5, b c, 1, dolg, 9, b_c, 2\n\
+       [communities_relations]\nactor = 0, 0, 0, 0\ndolg = 0, 0, 0, 0\nb_c = 0, 0, 0, 0\n\
+       [squad]\nfaction = b c\n"
     ),
   )
   .expect("the config");
@@ -275,7 +276,14 @@ fn finds_a_spawned_faction_by_its_place_in_the_list() {
   );
   assert_eq!(relations.read_spawned_faction(u32::MAX), Ok(None), "none of its own");
 
-  for place in [1, 3] {
+  assert!(
+    relations
+      .read_squad_faction(system.get_ltx().section("squad").expect("the squad"))
+      .is_err(),
+    "no other faction stands for the one left out"
+  );
+
+  for place in [1, 4] {
     assert_eq!(
       relations.read_spawned_faction(place),
       Err(format!(

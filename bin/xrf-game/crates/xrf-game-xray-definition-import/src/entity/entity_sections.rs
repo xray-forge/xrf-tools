@@ -29,7 +29,7 @@ impl<'a> EntitySections<'a> {
       let Some(class) = Self::read_class(section) else {
         continue;
       };
-      let definition_name: String = SectionNames::get_name(name).into_owned();
+      let definition_name: String = SectionNames::get_name(name);
 
       if let Some(first) = indexes.get(&definition_name) {
         let file: EntityFile = EntityFile::of_class(&class);
@@ -69,7 +69,7 @@ impl<'a> EntitySections<'a> {
   pub(crate) fn find(&self, name: &str) -> Option<&EntitySection<'a>> {
     self
       .indexes
-      .get(&*SectionNames::get_name(name))
+      .get(&SectionNames::get_name(name))
       .map(|index| &self.sections[*index])
   }
 

@@ -142,7 +142,7 @@ impl FactionAssignment<'_> {
     )
   }
 
-  /// Returns the faction that the community `name` of a character became, whose dots the import wrote as underscores.
+  /// Returns the faction that the community `name` of a character became, spelled as a definition's name is.
   fn find_community(relations: &RelationDefinitions, name: &str) -> Option<FactionId> {
     relations.factions.find(&SectionNames::get_name(name))
   }

@@ -210,7 +210,7 @@ impl<'a> WeaponHudImport<'a> {
         continue;
       };
 
-      let definition_name: String = SectionNames::get_name(name).into_owned();
+      let definition_name: String = SectionNames::get_name(name);
 
       for look in &used.looks {
         let written_name: String = look.get_name(&definition_name);

@@ -1,11 +1,8 @@
-use std::borrow::Cow;
-
 use xray_spawn::{AlifeClass, ClsId};
 use xrf_collections::BTreeSet;
 use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
 use xrf_game_state::CreatureDefinition;
-use xrf_ltx::fold_section_name;
 
 use crate::creature::creature_attack_import::CreatureAttackImport;
 use crate::creature::creature_body_import::CreatureBodyImport;
@@ -218,7 +215,7 @@ impl<'a> CreatureImport<'a> {
   ) -> Vec<DefinitionText> {
     let mut creatures: DefinitionText = DefinitionText::new("creatures/creatures.ltx");
     let mut immunities: DefinitionText = DefinitionText::new("creatures/immunities.ltx");
-    let mut written: BTreeSet<Cow<'_, str>> = BTreeSet::new();
+    let mut written: BTreeSet<String> = BTreeSet::new();
     let mut texts: Vec<DefinitionText> = Vec::new();
     let mut names: Vec<Vec<String>> = Vec::new();
 
@@ -260,11 +257,11 @@ impl<'a> CreatureImport<'a> {
       .filter_map(|creature| creature.immunities)
       .chain(visuals.list_immunities())
     {
-      if written.insert(fold_section_name(section)) {
-        immunities.push(
-          &SectionNames::get_name(section),
-          &HitImmunitiesImport::read(sections, section),
-        );
+      let name: String = SectionNames::get_name(section);
+
+      if !written.contains(&name) {
+        immunities.push(&name, &HitImmunitiesImport::read(sections, section));
+        written.insert(name);
       }
     }
 
