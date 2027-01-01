@@ -30,3 +30,17 @@ fn gives_up_the_time_it_fell_behind() {
   assert_eq!(clock.get_instant(40), now);
   assert_eq!(clock.get_tick_at(now), 40);
 }
+
+#[test]
+fn counts_from_the_tick_it_slipped_to_however_long_that_took_to_reach() {
+  // More time than an instant can go back by.
+  let tick: u64 = u64::MAX / 2;
+  let now: Instant = Instant::now();
+  let mut clock: LoopClock = LoopClock::new(now, 100);
+
+  clock.slip(tick, now);
+
+  assert_eq!(clock.get_instant(tick), now);
+  assert_eq!(clock.get_instant(tick + 1), now + clock.get_step());
+  assert_eq!(clock.get_tick_at(now + clock.get_step()), tick + 1);
+}
