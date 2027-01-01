@@ -5,8 +5,9 @@ use xrf_game_alife::{Alife, AlifeContext};
 use xrf_game_animation::{AnimationStores, CreatureMotions, CreatureMotionsContext};
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_loop::{LoopSystem, LoopTime};
-use xrf_game_movement::Mover;
-use xrf_game_sound::{MaterialContact, MaterialSounds, MaterialSoundsContext};
+use xrf_game_movement::{MovementEvent, Mover};
+use xrf_game_objects::ObjectId;
+use xrf_game_sound::{MaterialContact, MaterialContactKind, MaterialSounds, MaterialSoundsContext};
 use xrf_game_volumes::{Volumes, VolumesContext};
 use xrf_game_world::GameWorld;
 use xrf_job::parallel::ThreadPool;
@@ -155,5 +156,31 @@ impl GameState {
     }
 
     Ok(())
+  }
+
+  /// Returns the material contact of the movement `event` of `mover`, which chooses its sound.
+  fn get_contact(mover: ObjectId, event: &MovementEvent) -> MaterialContact {
+    let (kind, feet, material): (MaterialContactKind, Vec3, Option<u16>) = match *event {
+      MovementEvent::Step(step) => (
+        MaterialContactKind::Step {
+          power: step.pace.get_step_power(),
+        },
+        step.feet,
+        Some(step.material),
+      ),
+      MovementEvent::Jump(jump) => (MaterialContactKind::Jump, jump.feet, jump.material),
+      MovementEvent::Landing(landing) => (
+        MaterialContactKind::Landing { speed: landing.speed },
+        landing.feet,
+        landing.material,
+      ),
+    };
+
+    MaterialContact {
+      object: mover,
+      kind,
+      material,
+      feet,
+    }
   }
 }
