@@ -68,11 +68,9 @@ impl DefinitionPatch {
   ) {
     let mut told: BTreeSet<String> = BTreeSet::new();
 
-    // By line within an operation, as new parts take their places in the order written. The sort is stable, so the
-    // fields of one line keep theirs.
-    self
-      .statements
-      .sort_by(|left, right| (left.operation, &left.location).cmp(&(right.operation, &right.location)));
+    // New parts take their places in the order written: the tree adds its files by path, each by line, and the sort is
+    // stable.
+    self.statements.sort_by_key(|statement| statement.operation);
 
     for statement in self.statements {
       if statement.operation == DefinitionOperation::Set

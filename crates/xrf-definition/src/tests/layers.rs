@@ -1,5 +1,6 @@
 //! Repeats and changes of nothing, refused or warned of.
 
+use crate::names::definition_key::DefinitionKey;
 use crate::tests::fixtures::{BASE, Loaded, RIFLE, layer, load, load_layers, load_mod, weapon};
 
 #[test]
@@ -114,4 +115,39 @@ fn nothing_is_written_twice_in_a_layer() {
     .lines(),
     ["b.ltx:2: failure: [weapon.wpn_ak74] fire.rate: is changed already at a.ltx:2"]
   );
+}
+
+#[test]
+fn records_are_added_by_path_and_line_and_a_list_unset_beside_them_starts_anew() {
+  let effect: DefinitionKey = DefinitionKey {
+    kind: String::from("effect"),
+    name: String::from("a"),
+  };
+
+  for (unset, numbers) in [("", [2, 3, 4]), ("!changes\n", [1, 2, 3])] {
+    let loaded = load_layers(&[
+      layer(&[(BASE, "[effect.a]\nchanges.1 = { amount = 9 }\n")]),
+      layer(&[
+        ("b.ltx", &format!("![effect.a]\n>changes = {{ amount = 3 }}\n{unset}")),
+        (
+          "A.ltx",
+          "![effect.a]\n>changes = { amount = 1 }\n>changes = { amount = 2 }\n",
+        ),
+      ]),
+    ]);
+
+    assert_eq!(loaded.lines(), Vec::<String>::new());
+    assert_eq!(
+      numbers.map(|number| loaded
+        .find(&effect, &format!("changes.{number}.amount"))
+        .map(|(value, _)| value)),
+      ["1", "2", "3"].map(|value| Some(String::from(value)))
+    );
+    assert_eq!(
+      loaded
+        .find(&effect, "changes.1.amount")
+        .is_some_and(|(value, _)| value == "9"),
+      unset.is_empty()
+    );
+  }
 }

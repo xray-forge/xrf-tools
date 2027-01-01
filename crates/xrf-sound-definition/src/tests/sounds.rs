@@ -306,3 +306,24 @@ fn what_is_written_reads_back_exactly() {
     "{text}"
   );
 }
+
+#[test]
+fn distances_that_cut_a_sound_off_are_warned_of_once_where_they_are_set() {
+  let (sounds, issues) = read(&["[sound_preset.near]\nmax_distance = 0.5\n\n\
+     [sound.by_preset]\npreset = near\nfiles = sounds\\a.ogg\n\n\
+     [sound.by_itself]\nmin_distance = 400\n\
+     layers.a = { files = [sounds\\a.ogg] }\nlayers.b = { files = [sounds\\b.ogg] }\n\
+     layers.c = { files = [sounds\\c.ogg], max_distance = 350 }\n\
+     layers.d = { files = [sounds\\d.ogg], max_distance = 500 }\n"]);
+
+  assert!(sounds.is_some());
+  assert_eq!(
+    issues,
+    [
+      "a.ltx:2: warning: [sound_preset.near] max_distance: silences it from 0.5 m, and it plays at full volume up to 1 m",
+      "a.ltx:9: warning: [sound.by_itself] min_distance: silences it from 300 m, and it plays at full volume up to 400 m",
+      "a.ltx:12: warning: [sound.by_itself] layers.c.max_distance: silences it from 350 m, and it plays at full volume up \
+       to 400 m",
+    ]
+  );
+}

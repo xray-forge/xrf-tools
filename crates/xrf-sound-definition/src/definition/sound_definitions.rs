@@ -15,7 +15,6 @@ use crate::definition::sound_definition_tree::SoundDefinitionTree;
 use crate::rule::sound_rule::SoundRule;
 use crate::schema::sound_schemas::SoundSchemas;
 use crate::settings::sound_settings::SoundSettings;
-use crate::settings::sound_settings_override::SoundSettingsOverride;
 use crate::settings::sound_settings_table::SoundSettingsTable;
 use crate::sound::sound_definition::SoundDefinition;
 
@@ -74,9 +73,10 @@ impl SoundDefinitions {
     let presets: BTreeMap<String, SoundSettings> = tree
       .list_kind(SoundSettings::PRESET_KIND)
       .map(|(name, entry)| {
-        let settings: SoundSettingsOverride = SoundDefinitionFields { entry }.read_settings();
+        let key: DefinitionKey = Self::create_key(SoundSettings::PRESET_KIND, name);
+        let settings: SoundSettings = SoundDefinitionFields { entry }.read_preset(&key, found);
 
-        (String::from(name), settings.apply_to(&SoundSettings::default()))
+        (key.name, settings)
       })
       .collect();
     let mut sounds: BTreeMap<String, SoundDefinition> = BTreeMap::new();

@@ -18,8 +18,9 @@ impl<T: DefinitionValue> DefinitionField for DefinitionNamedValues<T> {
     DefinitionShape::NamedValues(T::describe())
   }
 
-  fn check_text(_text: &str) -> Result<(), String> {
-    Err(String::from("holds values, each under a name of its own, not one"))
+  /// Checks the text of one value.
+  fn check_text(text: &str) -> Result<(), String> {
+    T::parse(text).map(|_| ())
   }
 
   fn read(reader: &mut DefinitionReader<'_>, field: &DefinitionFieldSchema) -> Option<Self> {

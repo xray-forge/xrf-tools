@@ -1,8 +1,10 @@
+use xrf_collections::BTreeMap;
 use xrf_definition::DefinitionIssues;
 use xrf_math::glam::Vec3;
 
 use crate::load::definition_kinds::DefinitionKinds;
 use crate::load::definition_loader::DefinitionLoader;
+use crate::read::definition_named_values::DefinitionNamedValues;
 use crate::schema::definition_kind::DefinitionKind;
 use crate::tests::fixtures::{BASE, layer};
 use crate::write::definition_writer::DefinitionWriter;
@@ -36,6 +38,8 @@ struct Lamp {
   shade: Option<LampShade>,
   /// What hangs from it.
   charms: Vec<LampShade>,
+  /// How high each of its hooks is.
+  hooks: DefinitionNamedValues<i32>,
 }
 
 /// A shade.
@@ -106,6 +110,7 @@ fn leaves_out_defaults_however_they_are_written_and_keeps_parts_there_only_by_a_
       mode: LampMode::Flickering,
       shade: Some(shade(0.5)),
       charms: vec![shade(0.5), shade(2.0)],
+      hooks: DefinitionNamedValues(BTreeMap::new()),
     }
   );
 }
@@ -170,4 +175,29 @@ fn tells_of_each_field_the_game_would_not_take() {
 #[test]
 fn names_a_choice_as_definitions_write_it() {
   assert_eq!(LampMode::Steady.get_name(), "steady");
+}
+
+#[test]
+fn writes_values_under_names_of_their_own_and_reads_them_back() {
+  let mut writer: DefinitionWriter = DefinitionWriter::new::<Lamp>();
+
+  writer.start_part("hooks");
+  writer.write("left", 2);
+  writer.write("right", 3);
+
+  let text: String = write(&writer.finish());
+  let mut loader: DefinitionLoader =
+    DefinitionLoader::new(DefinitionKinds::default().with::<Lamp>(), &[layer(&[(BASE, &text)])]);
+  let lamp: Lamp = loader.read().remove("hall").expect("the lamp");
+
+  assert!(loader.finish().iter().next().is_none(), "{text}");
+  assert_eq!(
+    lamp
+      .hooks
+      .0
+      .iter()
+      .map(|(name, height)| (name.as_str(), *height))
+      .collect::<Vec<_>>(),
+    [("left", 2), ("right", 3)]
+  );
 }

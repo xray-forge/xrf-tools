@@ -29,11 +29,15 @@ impl DefinitionOperation {
     }
   }
 
-  /// Returns whether one layer may do both `self` and `other` to one field.
+  /// Returns whether one layer may do both `self` and `other` to one field. A list that is unset takes new records, which
+  /// replaces all it had.
   pub(crate) fn goes_with(self, other: Self) -> bool {
     matches!(
       (self, other),
-      (Self::Remove, Self::Append) | (Self::Append, Self::Remove) | (Self::AppendRecord, Self::AppendRecord)
+      (Self::Remove, Self::Append)
+        | (Self::Append, Self::Remove)
+        | (Self::Unset, Self::AppendRecord)
+        | (Self::AppendRecord, Self::Unset | Self::AppendRecord)
     )
   }
 }

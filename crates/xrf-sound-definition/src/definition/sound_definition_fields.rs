@@ -44,8 +44,19 @@ impl SoundDefinitionFields<'_> {
     }
   }
 
+  /// Returns the settings of the preset `key`. Distances that cut it off are added to `issues` as a warning.
+  pub(crate) fn read_preset(&self, key: &DefinitionKey, issues: &mut DefinitionIssues) -> SoundSettings {
+    let settings: SoundSettings = self.read_settings().apply_to(&SoundSettings::default());
+
+    if let Some(issue) = self.find_cut_off(key, "", &settings) {
+      issues.push(issue);
+    }
+
+    settings
+  }
+
   /// Returns the sound `key`, whose preset is one of `presets`. One with neither `files` nor `layers`, and each path
-  /// that no recording can have, is added to `issues`.
+  /// that no recording can have, is added to `issues`. A layer whose distances cut it off is added as a warning.
   pub(crate) fn read_sound(
     &self,
     key: &DefinitionKey,
@@ -79,12 +90,16 @@ impl SoundDefinitionFields<'_> {
       .filter_map(|name| {
         let prefix: String = name.map_or_else(String::new, |name| format!("layers.{name}."));
         let files: Vec<String> = self.read_paths(&format!("{prefix}files"), key, issues, Self::normalize_recording)?;
+        let settings: SoundSettings = self.read_settings_at(&prefix).apply_to(&settings);
 
-        Some(SoundLayer::new(
-          name.map(String::from),
-          files,
-          &self.read_settings_at(&prefix).apply_to(&settings),
-        ))
+        // Layers that take both distances from the sound share its issue.
+        if let Some(issue) = self.find_cut_off(key, &prefix, &settings)
+          && !issues.iter().any(|told| *told == issue)
+        {
+          issues.push(issue);
+        }
+
+        Some(SoundLayer::new(name.map(String::from), files, &settings))
       })
       .collect();
 
@@ -176,6 +191,35 @@ impl SoundDefinitionFields<'_> {
     }
 
     (paths.len() == texts.len()).then_some(paths)
+  }
+
+  /// Returns a warning where `settings`, those of the part under `prefix` of the definition `key`, silence a sound
+  /// before the distance up to which it plays at full volume. It is at the distance that the part sets, else at the
+  /// definition's own. One that takes both from its preset has none, as the preset has its own.
+  fn find_cut_off(&self, key: &DefinitionKey, prefix: &str, settings: &SoundSettings) -> Option<DefinitionIssue> {
+    let SoundSettings {
+      min_distance,
+      max_distance,
+      ..
+    } = settings;
+
+    if min_distance <= max_distance {
+      return None;
+    }
+
+    [prefix, ""]
+      .iter()
+      .flat_map(|prefix| ["max_distance", "min_distance"].map(|name| format!("{prefix}{name}")))
+      .find_map(|path| Some((self.entry.get_field(&path)?, path)))
+      .map(|(field, path)| {
+        DefinitionIssue::of_field(
+          &field.location,
+          key,
+          &path,
+          format!("silences it from {max_distance} m, and it plays at full volume up to {min_distance} m"),
+        )
+        .into_warning()
+      })
   }
 
   /// Creates the issue of the rule `key` that has both fields, at the one added to the other: by a patch in another file
