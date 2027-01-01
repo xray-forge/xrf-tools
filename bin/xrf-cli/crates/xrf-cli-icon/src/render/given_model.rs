@@ -24,12 +24,17 @@ impl GivenModel {
   /// Returns an error when a root does not open or the model does not read.
   pub(crate) fn read(source: &Path, gamedata: Option<XrayRoot>) -> XrfResult<Self> {
     let place: PathBuf = xrf_fs::resolve_absolute_path(source)?;
-    let root: Option<PathBuf> = Self::find_root(&place);
     let vfs: XrayVfsHost = XrayVfsHost::default();
+    let mut root: Option<PathBuf> = ModelTreeRoot::find(&place);
 
-    // A directory of no tree may hold any number of files that have nothing to do with the model.
-    if let Some(root) = root.as_deref().filter(|_| ModelTreeRoot::find(&place).is_none()) {
-      vfs.mount_unlisted(root)?;
+    // A glTF file outside any tree names its own files by their places in its directory, which may hold any number of
+    // files that have nothing to do with the model.
+    if root.is_none()
+      && GltfFormat::find_by_path(&place).is_some()
+      && let Some(directory) = place.parent()
+    {
+      vfs.mount_unlisted(directory)?;
+      root = Some(directory.to_path_buf());
     }
 
     let files: ModelFiles = ModelFiles::open(Arc::new(vfs), Self::list_roots(&place, root.clone(), gamedata))?;
@@ -70,16 +75,6 @@ impl GivenModel {
         .chain(installation.map(|it| XrayRoot::new(it, XrayMountMode::Installation))),
     )
   }
-
-  /// Finds the root of the tree that the model at `source` is in. A glTF file outside any tree has its directory for
-  /// one, since it names its own files by their places there.
-  fn find_root(source: &Path) -> Option<PathBuf> {
-    ModelTreeRoot::find(source).or_else(|| {
-      GltfFormat::find_by_path(source)?;
-
-      source.parent().map(Path::to_path_buf)
-    })
-  }
 }
 
 #[cfg(test)]
@@ -88,6 +83,7 @@ mod tests {
 
   use xrf_error::XrfResult;
   use xrf_gltf::GltfFormat;
+  use xrf_model_gltf_import::ModelTreeRoot;
   use xrf_model_gltf_import::fixtures::GltfPartFixture;
   use xrf_testing::{GeneratedResources, GeneratedTree};
   use xrf_vfs::{XrayMountMode, XrayRoot};
@@ -107,7 +103,7 @@ mod tests {
 
       GivenModel::list_roots(
         &source,
-        GivenModel::find_root(&source),
+        ModelTreeRoot::find(&source),
         Some(XrayRoot::new(PathBuf::from("told"), XrayMountMode::Directory)),
       )
       .roots

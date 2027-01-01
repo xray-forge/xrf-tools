@@ -1,20 +1,25 @@
 use std::ffi::OsString;
 use std::io::{Read, Result as IoResult};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
+use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{File, format_path};
 
 use crate::asset::XrayAssetContainer;
 use crate::source::{XrayAssetSource, XrayFileStamp, XraySourceKind, label_from_path};
 
-/// Directory of loose files that is not indexed: each lookup asks the disk for its file, and listings are empty.
+/// Directory of loose files that is not indexed: each lookup asks the disk for its file, and `list_entries` lists none.
 ///
 /// It serves a directory that is no game tree, which may hold any number of other files.
 #[derive(Debug)]
 pub(crate) struct XrayUnlistedSource {
   label: String,
   root: PathBuf,
+  /// Names in each directory that a lookup had to list, by the lowercase name. A file added later is found only by its
+  /// own spelling.
+  listed: Mutex<HashMap<PathBuf, HashMap<String, OsString>>>,
 }
 
 impl XrayUnlistedSource {
@@ -22,6 +27,7 @@ impl XrayUnlistedSource {
     Self {
       label: label_from_path(root),
       root: root.to_path_buf(),
+      listed: Mutex::default(),
     }
   }
 
@@ -30,23 +36,42 @@ impl XrayUnlistedSource {
     let mut found: PathBuf = PathBuf::new();
 
     for component in path.split('\\') {
-      found.push(Self::find_name(&self.root.join(&found), component)?);
+      found.push(self.find_name(&self.root.join(&found), component)?);
     }
 
     self.root.join(&found).is_file().then_some(found)
   }
 
-  /// Finds the entry of `directory` that has the logical `name`. The directory is read only when the disk tells cases
-  /// apart or has no such entry.
-  fn find_name(directory: &Path, name: &str) -> Option<OsString> {
+  /// Finds the entry of `directory` that has the logical `name`. The directory is listed only when the disk tells cases
+  /// apart or has no such entry, and once.
+  fn find_name(&self, directory: &Path, name: &str) -> Option<OsString> {
     if directory.join(name).exists() {
       return Some(OsString::from(name));
     }
 
-    xrf_fs::read_dir(directory)
-      .ok()?
-      .filter_map(|entry| Some(entry.ok()?.file_name()))
-      .find(|entry| entry.to_str().is_some_and(|entry| entry.eq_ignore_ascii_case(name)))
+    self
+      .listed
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .entry(directory.to_path_buf())
+      .or_insert_with(|| Self::list_names(directory))
+      .get(&name.to_ascii_lowercase())
+      .cloned()
+  }
+
+  /// Lists the names in `directory` by their lowercase spelling, or none when it does not read.
+  fn list_names(directory: &Path) -> HashMap<String, OsString> {
+    let mut names: HashMap<String, OsString> = HashMap::new();
+
+    for entry in xrf_fs::read_dir(directory).into_iter().flatten().flatten() {
+      let name: OsString = entry.file_name();
+
+      if let Some(folded) = name.to_str().map(str::to_ascii_lowercase) {
+        names.entry(folded).or_insert(name);
+      }
+    }
+
+    names
   }
 
   /// Returns the file on disk that holds a logical path.
@@ -159,5 +184,12 @@ mod tests {
     }
 
     assert_eq!(source.count_entries(), 0);
+
+    xrf_fs::write(root.join("Textures/Wpn/wpn_new.dds"), "new").expect("a later file");
+
+    assert!(
+      source.contains("textures\\wpn\\wpn_new.dds"),
+      "after its directory is listed"
+    );
   }
 }

@@ -59,9 +59,10 @@ impl<'a> AuthoredClips<'a> {
   /// `skeleton`: those of the clip sets it names, in their order. The clips in its own file come first when none of the
   /// sets is of that file. A set of another file that does not read is logged and left out.
   ///
-  /// The sets are read in parallel on the caller's pool, as a stalker's are in about a hundred files. Outside any pool no
-  /// plan limits the read, so it takes the calling thread alone. Every set is read even when one is refused, so all that
-  /// do not read are logged.
+  /// The sets are read in parallel on the caller's pool, as a stalker's are in about a hundred files. The pool that a
+  /// visual is read on has one thread, so [`Self::read_ahead`] reads its sets before. Outside any pool no plan limits
+  /// the read, so it takes the calling thread alone. Every set is read even when one is refused, so all that do not
+  /// read are logged.
   ///
   /// # Errors
   ///

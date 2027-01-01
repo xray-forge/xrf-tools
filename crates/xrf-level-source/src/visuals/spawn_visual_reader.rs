@@ -81,16 +81,20 @@ impl SpawnVisualReader {
       motion: motion.to_owned(),
     };
 
+    if let Some(read) = self.visuals.find(&key) {
+      return read;
+    }
+
+    let file: XrfResult<VisualFile> = self.find_file(name);
+
     // A visual is read on one thread, so what can be read on every worker is read before.
-    if !self.visuals.is_read(&key)
-      && let Ok(VisualFile::Authored(file)) = self.find_file(name)
-    {
-      self.open_clips(self.get_definitions()).read_ahead(&file);
+    if let Ok(VisualFile::Authored(file)) = &file {
+      self.open_clips(self.get_definitions()).read_ahead(file);
     }
 
     self.visuals.get_or_read(key, || {
       self
-        .read(name, motion)
+        .read(name, motion, file)
         .map(Arc::new)
         .inspect_err(|error| LevelReport::undrawn_visual(name, error))
     })
@@ -225,8 +229,9 @@ impl SpawnVisualReader {
     })
   }
 
-  fn read(&self, name: &str, motion: &str) -> XrfResult<SpawnVisual> {
-    let asset: XrayAsset = match self.find_file(name).map_err(|error| Self::refuse(name, &error))? {
+  /// Reads and packs the visual `name` from `file`, or returns the error of finding it.
+  fn read(&self, name: &str, motion: &str, file: XrfResult<VisualFile>) -> XrfResult<SpawnVisual> {
+    let asset: XrayAsset = match file.map_err(|error| Self::refuse(name, &error))? {
       VisualFile::Xray(asset) => asset,
       VisualFile::Authored(file) => {
         return Ok(self.read_authored(name, &file, motion).unwrap_or_else(|error| {

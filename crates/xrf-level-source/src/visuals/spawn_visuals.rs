@@ -30,9 +30,9 @@ impl SpawnVisuals {
     self.definitions.get_or_init(read)
   }
 
-  /// Returns whether the visual of `key` is read, or its read failed.
-  pub(crate) fn is_read(&self, key: &SpawnVisualKey) -> bool {
-    self.visuals.is_read(key)
+  /// Returns the visual of `key` or the error of its read, or `None` when it is not read yet.
+  pub(crate) fn find(&self, key: &SpawnVisualKey) -> Option<XrfResult<Arc<SpawnVisual>>> {
+    self.visuals.find(key)
   }
 
   /// Returns the visual of `key`, read by `read` on first request; concurrent requests wait for that read.

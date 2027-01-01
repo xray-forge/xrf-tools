@@ -32,9 +32,9 @@ impl<K: Clone + Eq + Hash, V: Clone + Send + Sync> ReadCache<K, V> {
     cell.get_or_init(read).clone()
   }
 
-  /// Returns whether the value of `key` is read, or its read failed.
-  pub(crate) fn is_read(&self, key: &K) -> bool {
-    self.lock().get(key).is_some_and(|cell| cell.get().is_some())
+  /// Returns the value of `key` or the error of its read, or `None` when it is not read yet.
+  pub(crate) fn find(&self, key: &K) -> Option<XrfResult<V>> {
+    self.lock().get(key)?.get().cloned()
   }
 
   /// Returns a cache of the values read so far, which later reads into this one do not reach.
