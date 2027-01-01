@@ -31,7 +31,7 @@ pub(crate) enum ModelRule {
   EmbeddedImage,
   /// A picture is one that the game does not draw.
   UnusedImage,
-  /// A picture is moved, turned or scaled on its UV map, which the game does not do.
+  /// A texture is moved, turned or scaled on its UV map, which the game does not do.
   TextureTransform,
   ForeignClip,
   ClipRate,

@@ -598,12 +598,11 @@ fn finds_a_picture_beside_a_model_where_the_game_does() -> XrfResult {
   let tree: ModelTreeFixture = ModelTreeFixture::create("model-verify/beside")?;
   let game: ModelTreeFixture = ModelTreeFixture::create("model-verify/beside-game")?;
   let picture: PathBuf = game.root.join("models/gun.png");
-  let name_picture = |uri: &str, extensions: &[&str]| -> XrfResult {
+  let name_picture = |uri: &str| -> XrfResult {
     tree.edit(ModelTreeFixture::MODEL, |document, _| {
       document["images"] = json!([{ "uri": uri }]);
       document["textures"] = json!([{ "source": 0 }]);
       document["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"] = json!({ "index": 0 });
-      document["extensionsUsed"] = json!(extensions);
     })
   };
   let list = || {
@@ -618,21 +617,54 @@ fn finds_a_picture_beside_a_model_where_the_game_does() -> XrfResult {
     xrf_fs::remove_file(path)?;
   }
 
-  name_picture("Gun.png", &[])?;
+  name_picture("Gun.png")?;
   assert_eq!(list(), ["model.missing-texture"]);
 
   ModelTreeFixture::write_picture(&picture, [0; 4])?;
   assert_eq!(list(), [""; 0]);
 
-  name_picture("Gun.png", &["KHR_texture_transform"])?;
-  assert_eq!(list(), ["model.texture-transform"]);
-
-  name_picture("https://host/gun.png", &[])?;
+  name_picture("https://host/gun.png")?;
   assert_eq!(list(), ["model.missing-texture", "model.unused-image"]);
 
-  name_picture("gun.png", &[])?;
+  name_picture("gun.png")?;
   xrf_fs::write(&picture, b"no picture")?;
   assert_eq!(list(), ["model.unreadable-image"]);
+
+  Ok(())
+}
+
+#[test]
+fn finds_a_texture_that_is_moved_on_its_uv_map_be_it_a_picture_or_a_reference() -> XrfResult {
+  for (name, uri, moved, expected) in [
+    (
+      "picture",
+      "gun.png",
+      "baseColorTexture",
+      &["model.texture-transform"][..],
+    ),
+    (
+      "reference",
+      "../textures/wpn/gun.png",
+      "baseColorTexture",
+      &["model.texture-transform"],
+    ),
+    ("other", "gun.png", "metallicRoughnessTexture", &[]),
+  ] {
+    let tree: ModelTreeFixture = ModelTreeFixture::create(&format!("model-verify/moved-{name}"))?;
+
+    ModelTreeFixture::write_picture(&tree.root.join("models/gun.png"), [0; 4])?;
+    tree.edit(ModelTreeFixture::MODEL, |document, _| {
+      let texture: &mut Value = &mut document["materials"][0]["pbrMetallicRoughness"];
+
+      texture["baseColorTexture"] = json!({ "index": 0 });
+      texture[moved] = json!({ "index": 0, "extensions": { "KHR_texture_transform": { "scale": [2, 2] } } });
+      document["images"] = json!([{ "uri": uri }]);
+      document["textures"] = json!([{ "source": 0 }]);
+      document["extensionsUsed"] = json!(["KHR_texture_transform"]);
+    })?;
+
+    assert_eq!(list_rules(&verify(&tree, "")), expected, "{name}");
+  }
 
   Ok(())
 }

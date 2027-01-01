@@ -172,7 +172,7 @@ A warning is a likely mistake:
 | `model.missing-texture`   | The texture of a material is not in the tree or a root, and the file has no picture for it      |
 | `model.embedded-image`    | An export put copies of textures into the file or beside it, which `link-textures` replaces     |
 | `model.unused-image`      | A picture is no base colour of a material, written as text or named by no path: it is not drawn |
-| `model.texture-transform` | A picture is moved, turned or scaled on its UV map, which the game does not do                  |
+| `model.texture-transform` | A texture is moved, turned or scaled on its UV map, which the game does not do                  |
 | `model.late-clip`         | A clip has no key at its start                                                                  |
 | `model.clip-target`       | A clip moves what is no bone                                                                    |
 | `model.missing-clip-set`  | A model plays a clip set that nothing declares                                                  |

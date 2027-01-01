@@ -65,23 +65,33 @@ impl MaterialCheck {
       )));
     }
 
-    if !drawn.is_empty()
-      && model
-        .get_document()
-        .as_json()
-        .extensions_used
-        .iter()
-        .any(|it| it == Self::TRANSFORM)
-    {
-      findings.push(ModelRule::TextureTransform.report(format!(
-        "a texture is moved, turned or scaled on its UV map by {}, which the game does not do. Change the UV map instead",
-        Self::TRANSFORM
-      )));
-    }
-
+    Self::check_transforms(model, findings);
     Self::check_pictures(search, &pictures, findings);
 
     Ok(())
+  }
+
+  /// Reports materials that place their texture on the UV map, be it a picture or a reference to a texture.
+  fn check_transforms(model: &CheckedModel<'_>, findings: &mut Vec<Finding>) {
+    let moved: Vec<String> = model
+      .get_document()
+      .materials()
+      .filter(|it| {
+        it.pbr_metallic_roughness()
+          .base_color_texture()
+          .is_some_and(|it| it.extension_value(Self::TRANSFORM).is_some())
+      })
+      .map(|it| String::from(it.name().unwrap_or("a material without a name")))
+      .collect();
+
+    if !moved.is_empty() {
+      findings.push(ModelRule::TextureTransform.report(format!(
+        "the texture of {} is moved, turned or scaled on its UV map by {}, which the game does not do. Change the UV map \
+         instead",
+        NameList(&moved),
+        Self::TRANSFORM
+      )));
+    }
   }
 
   /// Reports the pictures of the file that do not decode, that the game does not draw, and that are copies of textures.
