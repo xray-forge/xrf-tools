@@ -209,9 +209,21 @@ impl<P: GameLoadParts> GameServer<P> {
     );
   }
 
-  /// Returns the reason that a save of `header` opens nowhere in the running game's world, which lacks its level.
-  /// Returns `None` for one that may open, and with no game running.
+  /// Returns whether the running game replays a recording, which takes levels and loads only where the recording did.
+  fn is_replaying(&self) -> bool {
+    self
+      .simulation
+      .as_ref()
+      .is_some_and(|simulation| simulation.get_loop().is_replaying())
+  }
+
+  /// Returns the reason that a save of `header` does not open over the running game: it replays a recording, or its
+  /// world lacks the save's level. Returns `None` for one that may open, and with no game running.
   fn find_refusal(&self, header: &SaveHeader) -> Option<String> {
+    if self.is_replaying() {
+      return Some(String::from("a replay loads saves only where its recording did"));
+    }
+
     let level: &str = &header.origin.level.name;
     let graph: &WorldGraph = self.simulation.as_ref()?.get_levels().get_graph();
 
@@ -304,11 +316,7 @@ impl<P: GameLoadParts> GameServer<P> {
       ));
     }
 
-    if self
-      .simulation
-      .as_ref()
-      .is_some_and(|simulation| simulation.get_loop().is_replaying())
-    {
+    if self.is_replaying() {
       return Err(XrfError::invalid(
         "a replay changes levels only where its recording did",
       ));

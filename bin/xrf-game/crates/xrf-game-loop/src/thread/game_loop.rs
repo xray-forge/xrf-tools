@@ -492,6 +492,9 @@ impl<S: LoopState> LoopThread<S> {
 
     let heartbeat: ThreadHeartbeat = ThreadHeartbeat::start("xrf-game-loop");
 
+    // A recording cut off at its start ends before any step.
+    self.end_replay();
+
     while !is_stopping.load(Ordering::Acquire) {
       heartbeat.beat();
 
@@ -538,6 +541,8 @@ impl<S: LoopState> LoopThread<S> {
 
         break;
       }
+
+      self.end_replay();
 
       // Covers the tick from its commands to its observer, without the sleep.
       xrf_profiler::scope!("loop tick");
@@ -665,6 +670,8 @@ impl<S: LoopState> LoopThread<S> {
         observer.on_step(&self.stepper);
       }
 
+      self.end_replay();
+
       let now: Instant = Instant::now();
 
       self.times.tick = now.saturating_duration_since(started);
@@ -688,19 +695,13 @@ impl<S: LoopState> LoopThread<S> {
   /// their receivers get no answer. After a supply, the next call continues behind the supplied command.
   fn gather(&mut self, tick: u64) -> Option<String> {
     if let Some(replay) = &mut self.replay {
-      if !replay.is_ended(tick) {
-        self.sent.try_iter().for_each(drop);
+      self.sent.try_iter().for_each(drop);
 
-        for command in replay.take_at(tick) {
-          self.commands.push(LoopSentCommand { command, reply: None });
-        }
-
-        return replay.take_awaited(tick);
+      for command in replay.take_at(tick) {
+        self.commands.push(LoopSentCommand { command, reply: None });
       }
 
-      log::info!("Game loop replayed its recorded session to tick {tick} and takes live commands from here");
-      self.replay = None;
-      self.replayed.store(tick, Ordering::Release);
+      return replay.take_awaited(tick);
     }
 
     for sent in self.sent.try_iter().chain(self.past_holds.drain(..)) {
@@ -708,6 +709,23 @@ impl<S: LoopState> LoopThread<S> {
     }
 
     None
+  }
+
+  /// Ends the replay once its last part is over and notifies the observer. The next tick takes live commands.
+  fn end_replay(&mut self) {
+    let tick: u64 = self.stepper.get_time().tick;
+
+    if self.replay.take_if(|replay| replay.is_ended(tick)).is_none() {
+      return;
+    }
+
+    log::info!("Game loop replayed its recorded session to tick {tick} and takes live commands from here");
+
+    if let Some(observer) = &mut self.observer {
+      observer.on_replay_end(&self.stepper);
+    }
+
+    self.replayed.store(tick, Ordering::Release);
   }
 
   /// Drops every command no tick has taken, replying `LoopError::Restored` to the senders that listen.

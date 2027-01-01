@@ -5,10 +5,10 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Instant;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_loop::LoopPace;
+use xrf_game_loop::{LoopCommandLog, LoopPace};
 use xrf_game_save::{SaveListing, SaveName};
 use xrf_game_state::fixtures::fixture_states::travel_state;
-use xrf_game_state::{GameCommandSource, GamePauseReason, GameState, NewGameOptions};
+use xrf_game_state::{GameCommand, GameCommandSource, GamePauseReason, GameState, NewGameOptions};
 use xrf_job::testing::create_test_pool;
 use xrf_logging::{LogFilter, LogLevels};
 
@@ -33,6 +33,7 @@ use crate::save::game_load_outcome::GameLoadOutcome;
 use crate::save::game_save_load_report::GameSaveLoadReport;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
+use crate::session::game_session::GameSession;
 use crate::tests::fixtures::{ShownParts, apply_effect, define_effects};
 use crate::tests::session::fixtures::level_files;
 
@@ -60,8 +61,11 @@ fn create_saved_server_with<P: GameLoadParts<Start = (), Level = ()>>(
   name: &str,
   levels: &[(&str, Vec<u8>)],
 ) -> (GameServer<P>, u64) {
-  let server: GameServer<P> = create_played_server_with(name, levels, |_| {})
-    .with_saves(GameServerSaves::new(saves_directory(&format!("server-{name}"))));
+  save_played(name, create_played_server_with(name, levels, |_| {}))
+}
+
+fn save_played<P: GameLoadParts>(name: &str, server: GameServer<P>) -> (GameServer<P>, u64) {
+  let server: GameServer<P> = server.with_saves(GameServerSaves::new(saves_directory(&format!("server-{name}"))));
   let tick: u64 = saves(&server)
     .save(simulation(&server).lend_console(), Some(save_name()), None)
     .recv_timeout(WAIT)
@@ -413,6 +417,34 @@ fn refuses_a_save_of_a_level_the_world_lacks_the_game_playing_on() {
   );
   assert!(server.take_notices().is_empty());
   assert_eq!(server.get_stage(), GameFlowStage::Playing);
+}
+
+#[test]
+fn refuses_a_save_of_any_level_during_a_replay_which_plays_on() {
+  const NAME: &str = "restore-replaying";
+  let played: GameServer<()> = create_played_server_with(NAME, &[], |session: &mut GameSession| {
+    let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
+
+    log.end_at(u64::MAX);
+    session.loop_session.replay = Some(log.into());
+  });
+  let (mut server, _): (GameServer<()>, u64) = save_played(NAME, played);
+  let (own, own_answer) = read(&server);
+  let (mut other, other_answer) = read(&server);
+
+  other.read.file.header.origin.level.name = String::from("pripyat");
+
+  for (read, answer) in [(own, own_answer), (other, other_answer)] {
+    server.load_read(read);
+
+    assert_eq!(
+      answer.try_recv().expect("answered at once"),
+      Err(String::from("a replay loads saves only where its recording did"))
+    );
+  }
+
+  assert!(server.take_notices().is_empty());
+  assert!(simulation(&server).get_loop().is_replaying());
 }
 
 #[test]

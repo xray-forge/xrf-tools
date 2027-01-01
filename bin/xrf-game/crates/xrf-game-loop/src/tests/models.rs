@@ -82,6 +82,8 @@ impl LoopObserver<TestState> for CommandWitness {
 
     seen.push(format!("restore {from} to {}", stepper.get_time().tick));
   }
+
+  fn on_replay_end(&mut self, _: &LoopStepper<TestState>) {}
 }
 
 struct CloneBack;

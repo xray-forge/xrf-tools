@@ -127,6 +127,8 @@ impl LoopObserver<GameState> for CommandCount {
   fn on_step(&mut self, _: &LoopStepper<GameState>) {}
 
   fn on_restore(&mut self, _: u64, _: &LoopStepper<GameState>) {}
+
+  fn on_replay_end(&mut self, _: &LoopStepper<GameState>) {}
 }
 
 /// Senders of the commands taken, in order, for tests of who a command is sent as.
@@ -152,6 +154,8 @@ impl LoopObserver<GameState> for CommandSources {
   fn on_step(&mut self, _: &LoopStepper<GameState>) {}
 
   fn on_restore(&mut self, _: u64, _: &LoopStepper<GameState>) {}
+
+  fn on_replay_end(&mut self, _: &LoopStepper<GameState>) {}
 }
 
 /// Length of one tick at the game rate.

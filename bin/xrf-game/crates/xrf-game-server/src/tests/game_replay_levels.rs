@@ -24,7 +24,6 @@ use crate::save::file::game_save_codec::GameSaveCodec;
 use crate::save::file::game_save_round_trip::GameSaveRoundTrip;
 use crate::session::game_session::GameSession;
 use crate::session::record::game_recorder::GameRecorder;
-use crate::session::record::game_recorder_end::GameRecorderEnd;
 use crate::session::record::game_recording_file::GameRecordingFile;
 use crate::session::record::game_recording_header::GameRecordingHeader;
 use crate::session::record::game_replay::GameReplay;
@@ -78,7 +77,6 @@ fn recorder(file: &Path, session: &GameSession) -> GameRecorder {
     &session.state,
   )
   .expect("the recording's header is written")
-  .ending_at(GameRecorderEnd { tick: END, loads: 0 })
 }
 
 fn simulation<P: GameLoadParts>(server: &GameServer<P>) -> &GameSimulation {

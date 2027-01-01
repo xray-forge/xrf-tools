@@ -131,6 +131,8 @@ fn step_over(
     check.on_step(&stepper);
   }
 
+  check.on_replay_end(&stepper);
+
   stepper
 }
 
@@ -242,7 +244,7 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
   assert_eq!(replay.get_end(), WALK_TICKS);
 
   // Headings are read back from their text, so this also checks that they keep their exact values.
-  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), WALK_TICKS, recorded.fields.clone());
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), recorded.fields.clone());
 
   step_through(replay, &mut check);
 
@@ -354,6 +356,8 @@ fn records_a_load_with_its_save_and_replays_it_where_it_was_taken() {
     observer.on_step(&stepper);
   }
 
+  observer.on_replay_end(&stepper);
+
   let digests: usize =
     (LOADED_AT / GameStateDigest::INTERVAL + (WALK_TICKS - SAVED_AT) / GameStateDigest::INTERVAL) as usize;
 
@@ -461,6 +465,8 @@ fn records_a_session_from_a_save_with_the_state_it_started_from_and_replays_it_f
     observer.on_step(&stepper);
   }
 
+  observer.on_replay_end(&stepper);
+
   let digests: usize = (WALK_TICKS / GameStateDigest::INTERVAL - SAVED_AT / GameStateDigest::INTERVAL) as usize;
 
   assert_eq!(
@@ -531,8 +537,7 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_supplied_at_its_ti
     .expect("a session")
     .session;
   let mut log: LoopReplay<GameState> = replay.expect("a replay's commands");
-  let mut check: GameReplayCheck =
-    GameReplayCheck::new(read_lines(&file).digests, LEVEL_TICKS, recorded_header().fields);
+  let mut check: GameReplayCheck = GameReplayCheck::new(read_lines(&file).digests, recorded_header().fields);
   let mut replayed: LoopStepper<GameState> = create();
 
   for tick in 0..log.get_end() {
@@ -586,6 +591,10 @@ fn records_a_replay_again_line_for_line_to_its_end() {
     observer.on_commands(tick, &commands);
     stepper.step(commands).expect("a step");
     observer.on_step(&stepper);
+
+    if stepper.get_time().tick == log.get_end() {
+      observer.on_replay_end(&stepper);
+    }
   }
 
   // The recorder is still alive, so the recording ended at its tick and not on drop.
@@ -635,7 +644,7 @@ fn says_where_a_replay_parted_from_its_recording_and_since_when_each_field_did()
 
   log.end_at(WALK_TICKS);
 
-  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests, WALK_TICKS, recorded.fields);
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests, recorded.fields);
 
   step_through(log.into(), &mut check);
 
@@ -734,8 +743,8 @@ fn replays_a_recording_naming_no_fields_and_says_its_parting_names_none() {
       )
     })
     .collect();
-  let mut followed: GameReplayCheck = GameReplayCheck::new(digests.clone(), WALK_TICKS, Vec::new());
-  let mut parted: GameReplayCheck = GameReplayCheck::new(digests, WALK_TICKS, Vec::new());
+  let mut followed: GameReplayCheck = GameReplayCheck::new(digests.clone(), Vec::new());
+  let mut parted: GameReplayCheck = GameReplayCheck::new(digests, Vec::new());
   let mut turned: LoopCommandLog<GameCommand> = LoopCommandLog::default();
 
   assert!(!text.contains("\"fields\""), "{text}");
@@ -830,7 +839,7 @@ fn records_the_time_set_and_moved_on_and_replays_it_to_every_digest() {
   assert_eq!(recorded.digests.get(&300), untimed.digests.get(&300));
   assert_ne!(recorded.digests.get(&400), untimed.digests.get(&400));
 
-  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), WALK_TICKS, recorded.fields.clone());
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), recorded.fields.clone());
 
   step_through(recorded.log.into(), &mut check);
 
@@ -874,7 +883,7 @@ fn records_changes_of_a_difficulty_and_replays_them_to_every_digest_and_value() 
   let file: PathBuf = recording_file("harder");
   let played: LoopStepper<GameState> = record_over(&file, difficult_stepper(), harder_walk_at);
   let recorded: Lines = read_lines(&file);
-  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), WALK_TICKS, recorded.fields.clone());
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), recorded.fields.clone());
   let replayed: LoopStepper<GameState> = step_over(difficult_stepper(), recorded.log.into(), &mut check);
 
   assert_eq!(played.get_state().difficulty.damage_dealt, 0.65);
@@ -931,7 +940,7 @@ fn records_a_refused_command_and_replays_it_to_the_digests_of_the_walk_without_i
   );
   assert_eq!(recorded.digests, walked.digests);
 
-  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), WALK_TICKS, recorded.fields.clone());
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), recorded.fields.clone());
 
   step_through(recorded.log.into(), &mut check);
 
@@ -989,7 +998,7 @@ fn records_a_use_and_replays_it_to_the_digests_of_the_walk_without_it() {
   );
   assert_eq!(recorded.digests, walked.digests);
 
-  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), WALK_TICKS, recorded.fields.clone());
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), recorded.fields.clone());
 
   step_through(recorded.log.into(), &mut check);
 
@@ -1070,7 +1079,7 @@ fn records_a_drop_of_the_hand_and_replays_it_to_every_digest_with_the_item_let_g
   assert_eq!(count_held(&dropped), 0);
 
   let recorded: Lines = read_lines(&file);
-  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), WALK_TICKS, recorded.fields.clone());
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), recorded.fields.clone());
   let replayed: LoopStepper<GameState> = step_over(armed_stepper(), recorded.log.into(), &mut check);
 
   assert_eq!(check.get_parted_at(), None);
@@ -1150,7 +1159,7 @@ fn records_a_take_all_and_replays_it_to_every_digest_with_an_item_put_in_meanwhi
   assert!(list_held(&recorded, holder).is_empty());
 
   let lines: Lines = read_lines(&file);
-  let mut check: GameReplayCheck = GameReplayCheck::new(lines.digests.clone(), WALK_TICKS, lines.fields.clone());
+  let mut check: GameReplayCheck = GameReplayCheck::new(lines.digests.clone(), lines.fields.clone());
   let replayed: LoopStepper<GameState> = step_over(boxed_game().stepper, lines.log.into(), &mut check);
 
   assert_eq!(check.get_parted_at(), None);
@@ -1228,7 +1237,7 @@ fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked
     straight_digests
   );
 
-  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), WALK_TICKS, recorded.fields.clone());
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), recorded.fields.clone());
 
   step_through(recorded.log.into(), &mut check);
 

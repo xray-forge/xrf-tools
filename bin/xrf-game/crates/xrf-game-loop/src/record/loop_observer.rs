@@ -15,6 +15,9 @@ pub trait LoopObserver<S: LoopState>: Send {
   ///
   /// The stepper is at the tick the state was saved at.
   fn on_restore(&mut self, from: u64, stepper: &LoopStepper<S>);
+
+  /// Observes the state where a replay ends, after its last step or load. Everything after it is live.
+  fn on_replay_end(&mut self, stepper: &LoopStepper<S>);
 }
 
 /// Calls both observers in turn, such as a replay check and a recorder writing the replay again.
@@ -32,5 +35,10 @@ impl<S: LoopState, A: LoopObserver<S>, B: LoopObserver<S>> LoopObserver<S> for (
   fn on_restore(&mut self, from: u64, stepper: &LoopStepper<S>) {
     self.0.on_restore(from, stepper);
     self.1.on_restore(from, stepper);
+  }
+
+  fn on_replay_end(&mut self, stepper: &LoopStepper<S>) {
+    self.0.on_replay_end(stepper);
+    self.1.on_replay_end(stepper);
   }
 }

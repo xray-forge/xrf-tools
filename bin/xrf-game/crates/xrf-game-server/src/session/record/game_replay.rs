@@ -15,7 +15,6 @@ use crate::session::record::game_recorded_digest::GameRecordedDigest;
 use crate::session::record::game_recorded_level::{GameRecordedCommand, GameRecordedLevel};
 use crate::session::record::game_recorded_load::GameRecordedLoad;
 use crate::session::record::game_recorder::GameRecorder;
-use crate::session::record::game_recorder_end::GameRecorderEnd;
 use crate::session::record::game_recording_header::GameRecordingHeader;
 use crate::session::record::game_recording_line::GameRecordingLine;
 use crate::session::record::game_replay_check::GameReplayCheck;
@@ -215,8 +214,7 @@ impl GameReplay {
       ));
     }
 
-    let loads: usize = self.loads.len();
-    let mut digests: Vec<BTreeMap<u64, GameRecordedDigest>> = Vec::with_capacity(loads + 1);
+    let mut digests: Vec<BTreeMap<u64, GameRecordedDigest>> = Vec::with_capacity(self.loads.len() + 1);
     let mut replay: LoopReplay<GameState> = LoopReplay::from(Self::create_log(self.first.commands)?);
 
     digests.push(self.first.digests);
@@ -230,17 +228,10 @@ impl GameReplay {
 
     replay.end_at(self.end);
 
-    let check: GameReplayCheck = GameReplayCheck::of_parts(digests, self.end, self.header.fields);
+    let check: GameReplayCheck = GameReplayCheck::of_parts(digests, self.header.fields);
     let verdict: GameReplayVerdictSlot = check.share_verdict();
     let observer: Box<dyn LoopObserver<GameState>> = match recorder {
-      // The end lies past the last command, so the new recording holds every command.
-      Some(recorder) => Box::new((
-        check.recorded_again(),
-        recorder.ending_at(GameRecorderEnd {
-          tick: replay.get_end(),
-          loads,
-        }),
-      )),
+      Some(recorder) => Box::new((check.recorded_again(), recorder.recording_replay())),
       None => Box::new(check),
     };
 

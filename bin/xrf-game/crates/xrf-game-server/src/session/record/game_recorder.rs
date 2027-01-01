@@ -8,7 +8,6 @@ use xrf_text::UrlBase64;
 use crate::save::file::game_save_codec::GameSaveCodec;
 use crate::session::record::game_recorded_digest::GameRecordedDigest;
 use crate::session::record::game_recorded_level::GameRecordedLevel;
-use crate::session::record::game_recorder_end::GameRecorderEnd;
 use crate::session::record::game_recording_file::GameRecordingFile;
 use crate::session::record::game_recording_line::GameRecordingLine;
 
@@ -27,8 +26,8 @@ pub(crate) struct GameRecorder {
   tick: u64,
   /// Number of loads recorded, without the save the session started from.
   loads: usize,
-  /// End of the recording; `None` to record until dropped.
-  end: Option<GameRecorderEnd>,
+  /// Whether it records a replay again that has not ended yet.
+  is_replaying: bool,
   commands: usize,
   digests: usize,
   /// Longest time a digest took on the loop's thread.
@@ -53,17 +52,16 @@ impl GameRecorder {
       codec,
       tick: 0,
       loads: 0,
-      end: None,
+      is_replaying: false,
       commands: 0,
       digests: 0,
       slowest_digest: Duration::ZERO,
     })
   }
 
-  /// Sets the `end` of the recording, after its last digest. A replay recorded again stops where its recording did,
-  /// while the game plays on.
-  pub(crate) fn ending_at(mut self, end: GameRecorderEnd) -> Self {
-    self.end = Some(end);
+  /// Marks the session as a replay recorded again. The recording ends with the replay, while the game plays on.
+  pub(crate) fn recording_replay(mut self) -> Self {
+    self.is_replaying = true;
 
     self
   }
@@ -121,15 +119,6 @@ impl GameRecorder {
     self.file.close();
   }
 
-  /// Returns whether the recording reached its set end.
-  fn is_at_end(&self) -> bool {
-    self.end
-      == Some(GameRecorderEnd {
-        tick: self.tick,
-        loads: self.loads,
-      })
-  }
-
   /// Ends the recording at the current tick.
   fn end(&mut self) {
     if !self.file.is_open() {
@@ -142,14 +131,12 @@ impl GameRecorder {
       return;
     }
 
-    if let Some(end) = self.end.filter(|end| self.loads < end.loads || self.tick < end.tick) {
+    if self.is_replaying {
       log::warn!(
-        "The recording '{}' stopped at tick {} after {} loads, short of the replay's end at tick {} after {}",
+        "The recording '{}' stopped at tick {} after {} loads, short of its replay's end",
         self.file.get_path().display(),
         self.tick,
-        self.loads,
-        end.tick,
-        end.loads
+        self.loads
       );
     }
 
@@ -200,10 +187,6 @@ impl LoopObserver<GameState> for GameRecorder {
         digest: digest.whole,
       });
     }
-
-    if self.is_at_end() {
-      self.end();
-    }
   }
 
   fn on_restore(&mut self, from: u64, stepper: &LoopStepper<GameState>) {
@@ -213,6 +196,11 @@ impl LoopObserver<GameState> for GameRecorder {
       self.loads += 1;
       log::info!("Recorded the load at tick {from} of the state saved at tick {to}, {bytes} bytes");
     }
+  }
+
+  fn on_replay_end(&mut self, _stepper: &LoopStepper<GameState>) {
+    self.is_replaying = false;
+    self.end();
   }
 }
 

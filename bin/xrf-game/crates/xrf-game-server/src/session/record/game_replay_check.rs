@@ -19,9 +19,7 @@ pub(crate) struct GameReplayCheck {
   /// Fields named by the recording, in the order each digest holds their values; empty in a recording that names no
   /// fields.
   fields: Vec<String>,
-  /// End tick of the recording, counted in its last part.
-  end: u64,
-  /// Number of digests in the recording up to its end.
+  /// Number of digests in the recording.
   recorded: usize,
   matched: usize,
   /// Tick of the first mismatched digest.
@@ -35,33 +33,19 @@ pub(crate) struct GameReplayCheck {
 }
 
 impl GameReplayCheck {
-  /// Creates the check of a replay without loads, up to tick `end`. `digests` are by tick and hold the values of
-  /// `fields`.
+  /// Creates the check of a replay without loads. `digests` are by tick and hold the values of `fields`.
   #[cfg(test)]
-  pub(crate) fn new(digests: BTreeMap<u64, GameRecordedDigest>, end: u64, fields: Vec<String>) -> Self {
-    Self::of_parts(vec![digests], end, fields)
+  pub(crate) fn new(digests: BTreeMap<u64, GameRecordedDigest>, fields: Vec<String>) -> Self {
+    Self::of_parts(vec![digests], fields)
   }
 
-  /// Creates the check of a replay up to tick `end` of its last part. `parts` holds the digests of each part by tick,
-  /// with the values of `fields`.
-  pub(crate) fn of_parts(parts: Vec<BTreeMap<u64, GameRecordedDigest>>, end: u64, fields: Vec<String>) -> Self {
-    let last: usize = parts.len().saturating_sub(1);
-    let recorded: usize = parts
-      .iter()
-      .enumerate()
-      .map(|(index, digests)| {
-        if index == last {
-          digests.range(..=end).count()
-        } else {
-          digests.len()
-        }
-      })
-      .sum();
+  /// Creates the check of a replay. `parts` holds the digests of each part by tick, with the values of `fields`.
+  pub(crate) fn of_parts(parts: Vec<BTreeMap<u64, GameRecordedDigest>>, fields: Vec<String>) -> Self {
+    let recorded: usize = parts.iter().map(BTreeMap::len).sum();
 
     Self {
       parts: VecDeque::from(parts),
       fields,
-      end,
       recorded,
       matched: 0,
       parted_at: None,
@@ -153,10 +137,10 @@ impl GameReplayCheck {
     }
   }
 
-  /// Logs the verdict and sets it in the shared slot.
-  fn conclude(&self) {
+  /// Logs the verdict of a replay that ended at tick `end` and sets it in the shared slot.
+  fn conclude(&self, end: u64) {
     let verdict: GameReplayVerdict = GameReplayVerdict {
-      end: self.end,
+      end,
       matched: self.matched,
       recorded: self.recorded,
       parted_at: self.parted_at,
@@ -169,7 +153,7 @@ impl GameReplayCheck {
     };
 
     log::log!(level, "{verdict}");
-    // Never fails, as the end tick is stepped once.
+    // Never fails, as a replay ends once.
     let _ = self.verdict.set(verdict);
   }
 
@@ -187,26 +171,18 @@ impl LoopObserver<GameState> for GameReplayCheck {
   fn on_commands(&mut self, _tick: u64, _commands: &[GameCommand]) {}
 
   fn on_step(&mut self, stepper: &LoopStepper<GameState>) {
-    let tick: u64 = stepper.get_time().tick;
-    let is_last: bool = self.parts.len() <= 1;
-
-    // The replay is over once concluded. Live play after it is not checked, even when a load returns to the recording's
-    // ticks.
-    if self.verdict.get().is_some() || (is_last && tick > self.end) {
-      return;
-    }
-
-    self.compare(tick, stepper.get_state());
-
-    if is_last && tick == self.end {
-      self.conclude();
+    // Live play after the replay is not checked, even when a load returns to the recording's ticks.
+    if self.verdict.get().is_none() {
+      self.compare(stepper.get_time().tick, stepper.get_state());
     }
   }
 
   fn on_restore(&mut self, _from: u64, _stepper: &LoopStepper<GameState>) {
-    // A load starts the next part. The last part's digests stay, as a live load may follow the replay's end.
-    if self.parts.len() > 1 {
-      self.parts.pop_front();
-    }
+    // A load starts the next part.
+    self.parts.pop_front();
+  }
+
+  fn on_replay_end(&mut self, stepper: &LoopStepper<GameState>) {
+    self.conclude(stepper.get_time().tick);
   }
 }

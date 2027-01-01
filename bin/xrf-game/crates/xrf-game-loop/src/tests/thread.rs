@@ -60,6 +60,7 @@ struct Witnessed {
   values: Vec<f32>,
   restores: Vec<WitnessedRestore>,
   earlier: Vec<LoopCommandLog<TestCommand>>,
+  replay_ends: Vec<u64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -98,6 +99,12 @@ impl LoopObserver<TestState> for TestObserver {
       to: stepper.get_time().tick,
       value: stepper.get_state().counter.value,
     });
+  }
+
+  fn on_replay_end(&mut self, stepper: &LoopStepper<TestState>) {
+    let mut witnessed = self.0.lock().expect("the observer's lock");
+
+    witnessed.replay_ends.push(stepper.get_time().tick);
   }
 }
 
@@ -529,6 +536,8 @@ fn replays_a_witnessed_session_to_the_same_values_then_takes_live_commands() {
 
   let replayed: Witnessed = watched.read();
 
+  assert_eq!(replayed.replay_ends, [end]);
+
   assert_eq!(replayed.values[..end as usize], recorded.values[..]);
   assert_eq!(replayed.log.len(), 3, "{:?}", replayed.log);
 
@@ -541,6 +550,37 @@ fn replays_a_witnessed_session_to_the_same_values_then_takes_live_commands() {
     assert!(Instant::now() < deadline, "the loop never took a live command");
     std::thread::sleep(Duration::from_millis(1));
   }
+}
+
+#[test]
+fn ends_a_replay_cut_off_after_a_load_or_before_its_first_tick() {
+  let mut replay: LoopReplay<TestState> = LoopReplay::from(LoopCommandLog::default());
+
+  replay
+    .then(
+      4,
+      LoopLoggedRestore {
+        tick: 2,
+        load: Box::new(|_| Ok(())),
+      },
+      LoopCommandLog::default(),
+    )
+    .expect("the load follows the commands");
+  replay.end_at(2);
+
+  let loaded: Watched = Watched::start(Some(replay), None);
+
+  // The ticks after the load are live, and pass the one it was taken at.
+  wait_past(&loaded.thread, 5);
+
+  assert_eq!(loaded.read().restores.len(), 1);
+  assert_eq!(loaded.read().replay_ends, [2]);
+
+  let empty: Watched = Watched::start(Some(LoopCommandLog::default().into()), None);
+
+  wait_past(&empty.thread, 1);
+
+  assert_eq!(empty.read().replay_ends, [0]);
 }
 
 #[test]

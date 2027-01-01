@@ -4,7 +4,6 @@ pub(crate) mod game_recorded_digest;
 pub(crate) mod game_recorded_level;
 pub(crate) mod game_recorded_load;
 pub(crate) mod game_recorder;
-pub(crate) mod game_recorder_end;
 pub(crate) mod game_recording_file;
 pub(crate) mod game_recording_header;
 pub(crate) mod game_recording_line;

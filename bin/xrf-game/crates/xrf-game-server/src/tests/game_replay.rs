@@ -30,6 +30,8 @@ impl LoopObserver<GameState> for EndingCheck {
   }
 
   fn on_restore(&mut self, _from: u64, _stepper: &LoopStepper<GameState>) {}
+
+  fn on_replay_end(&mut self, _stepper: &LoopStepper<GameState>) {}
 }
 
 struct FaultAt(u64);
