@@ -1,15 +1,11 @@
 use std::fmt::Write;
-use std::sync::LazyLock;
 
-use resvg::usvg::FontdbResolver;
-use resvg::{tiny_skia, usvg};
-use xrf_error::{XrfError, XrfResult};
-use xrf_image::{Rgba, RgbaImage};
 use xrf_level_presentation::{LevelObjectKind, LevelObjectKindEntry};
 use xrf_level_source::LevelMapArea;
 
 use crate::annotations::{
-  AnnotationMarker, AnnotationOutline, AnnotationPatrol, AnnotationPoint, AnnotationVolume, LevelAnnotations,
+  AnnotationDestination, AnnotationLink, AnnotationMarker, AnnotationOutline, AnnotationPatrol, AnnotationPen,
+  AnnotationPoint, AnnotationVolume, LevelAnnotations,
 };
 
 /// Draws a map's annotations: the covered area mapped onto the map's pixels, and the object kinds drawn.
@@ -25,20 +21,6 @@ pub struct AnnotationCanvas {
 }
 
 impl AnnotationCanvas {
-  /// Longer map side, in pixels, at which the sizes below apply.
-  ///
-  /// A larger map is viewed zoomed in, so marks grow with the square root of its size: twice as large at four times the
-  /// side.
-  const BASE_SIDE: f32 = 4096.0;
-
-  /// Label height at the base side, in pixels, and its minimum on a smaller map.
-  const LABEL_AT_BASE: f32 = 9.0;
-  const LABEL_LEAST: f32 = 7.0;
-
-  /// Line width at the base side, in pixels, and its minimum on a smaller map.
-  const STROKE_AT_BASE: f32 = 0.6;
-  const STROKE_LEAST: f32 = 0.35;
-
   /// Size of a dot's tag, as a share of a label's.
   const TAG_SHARE: f32 = 0.75;
 
@@ -78,11 +60,7 @@ impl AnnotationCanvas {
   /// Draws the annotations as an SVG whose view box is the map's pixels, with one group per kind in its colour, lowest
   /// layer first.
   pub fn draw(&self, annotations: &LevelAnnotations) -> String {
-    let growth: f32 = (self.width.max(self.height) as f32 / Self::BASE_SIDE).sqrt();
-    let pen: AnnotationPen = AnnotationPen {
-      stroke: (Self::STROKE_AT_BASE * growth).max(Self::STROKE_LEAST),
-      label: (Self::LABEL_AT_BASE * growth).max(Self::LABEL_LEAST),
-    };
+    let pen: AnnotationPen = AnnotationPen::of_size(self.width.max(self.height));
     let AnnotationPen { stroke, label } = pen;
     let mut svg: String = String::new();
 
@@ -192,8 +170,8 @@ impl AnnotationCanvas {
     let (x, y): (f32, f32) = self.to_pixel(center);
 
     match &volume.destination {
-      Some((level, toward)) => {
-        if let Some([dx, dz]) = toward {
+      Some(AnnotationDestination { level, direction }) => {
+        if let Some([dx, dz]) = direction {
           // The map's `y` runs down, opposite to `z`.
           let (tx, ty): (f32, f32) = (x + dx * label * 3.0, y - dz * label * 3.0);
           let (side_x, side_y): (f32, f32) = (-dz * label * 0.6, -dx * label * 0.6);
@@ -222,11 +200,11 @@ impl AnnotationCanvas {
   /// Draws patrol links as lines and points as dots. When every object is named, each patrol is named at its first
   /// point.
   fn draw_patrols(&self, svg: &mut String, patrols: &[AnnotationPatrol], pen: AnnotationPen) {
-    let AnnotationPen { stroke, label } = pen;
-    let radius: f32 = (stroke * 2.5).max(1.0);
+    let label: f32 = pen.label;
+    let radius: f32 = pen.get_dot_radius();
 
     for patrol in patrols {
-      for (from, to) in &patrol.links {
+      for AnnotationLink { from, to } in &patrol.links {
         let (x1, y1): (f32, f32) = self.to_pixel(patrol.points[*from]);
         let (x2, y2): (f32, f32) = self.to_pixel(patrol.points[*to]);
         let _ = write!(svg, r#"<line x1="{x1:.1}" y1="{y1:.1}" x2="{x2:.1}" y2="{y2:.1}"/>"#);
@@ -255,7 +233,7 @@ impl AnnotationCanvas {
     markers: impl Iterator<Item = &'a AnnotationMarker>,
     pen: AnnotationPen,
   ) {
-    let radius: f32 = (pen.stroke * 2.5).max(1.0);
+    let radius: f32 = pen.get_dot_radius();
     let size: f32 = pen.label * Self::TAG_SHARE;
 
     for marker in markers {
@@ -292,47 +270,6 @@ impl AnnotationCanvas {
     );
   }
 
-  /// Rasterises `svg` to `width` by `height`, stretching its view box and using system fonts for text. The result has
-  /// straight alpha and is transparent where nothing is drawn.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error for an SVG that cannot be read, or an empty size.
-  pub fn rasterise(svg: &str, (width, height): (u32, u32)) -> XrfResult<RgbaImage> {
-    let resolvers: usvg::Resolvers<'_> = usvg::Resolvers {
-      font: Self::get_system_fonts(),
-      ..usvg::Resolvers::default()
-    };
-    let tree: usvg::Tree = usvg::Tree::from_str(svg, &usvg::Options::default(), &resolvers)
-      .map_err(|error| XrfError::invalid(format!("Failed to read the annotations: {error}")))?;
-    let mut pixmap: tiny_skia::Pixmap = tiny_skia::Pixmap::new(width, height)
-      .ok_or_else(|| XrfError::invalid(format!("Cannot draw the annotations at {width} by {height} pixels")))?;
-    let size: tiny_skia::Size = tree.size();
-
-    resvg::render(
-      &tree,
-      tiny_skia::Transform::from_scale(width as f32 / size.width(), height as f32 / size.height()),
-      &mut pixmap.as_mut(),
-    );
-
-    let mut image: RgbaImage = RgbaImage::new(width, height);
-
-    for (pixel, drawn) in image.pixels_mut().zip(pixmap.pixels()) {
-      let colour: tiny_skia::ColorU8 = drawn.demultiply();
-
-      *pixel = Rgba([colour.red(), colour.green(), colour.blue(), colour.alpha()]);
-    }
-
-    Ok(image)
-  }
-
-  /// Returns the system fonts, read once per run because reading takes a few hundred milliseconds.
-  fn get_system_fonts() -> &'static FontdbResolver {
-    static SYSTEM_FONTS: LazyLock<FontdbResolver> = LazyLock::new(FontdbResolver::system);
-
-    &SYSTEM_FONTS
-  }
-
   fn escape(text: &str) -> String {
     text
       .replace('&', "&amp;")
@@ -340,11 +277,4 @@ impl AnnotationCanvas {
       .replace('>', "&gt;")
       .replace('"', "&quot;")
   }
-}
-
-/// Line width and label height, in map pixels.
-#[derive(Clone, Copy)]
-struct AnnotationPen {
-  stroke: f32,
-  label: f32,
 }

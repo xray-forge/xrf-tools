@@ -30,7 +30,7 @@ The alpha of a map is its coverage, transparent where no geometry is. `LevelMapP
 backdrop and encodes it as a `LevelMapFormat`: PNG, TGA or DDS.
 
 To mark the level's objects, `LevelMapSource::read_annotations` or `LevelAnnotations::read` finds them.
-`AnnotationCanvas::draw` draws the kinds asked for as an SVG over the map's area, and `AnnotationCanvas::rasterise`
+`AnnotationCanvas::draw` draws the kinds asked for as an SVG over the map's area, and `AnnotationPicture::rasterise`
 turns that SVG into a picture to lay over the map.
 
 ## Limits
@@ -40,7 +40,7 @@ turns that SVG into a picture to lay over the map.
 - A host with its own viewport sets the weather, water, shadows and spawned objects there before the capture.
 - `LEVEL_MAP_WEATHER_CYCLE` names the weather of the engine's own maps, which not every game has.
 - Names in annotations use the system's fonts, so their pixels differ between machines. The SVG does not. On a system
-  with no fitting font, `AnnotationCanvas::rasterise` leaves the names out.
+  with no fitting font, `AnnotationPicture::rasterise` leaves the names out.
 - A supersampled tile must fit a texture of 8192 pixels, which every GPU draws.
 
 ## Checks

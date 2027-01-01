@@ -1,13 +1,13 @@
 use xrf_level_presentation::{LevelObject, LevelObjectPatrol};
 
-use crate::annotations::{AnnotationOutline, AnnotationPoint};
+use crate::annotations::{AnnotationLink, AnnotationOutline, AnnotationPoint};
 
 /// Patrol path from above: its points, and the links between them by index.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct AnnotationPatrol {
   pub name: String,
   pub points: Vec<AnnotationPoint>,
-  pub links: Vec<(usize, usize)>,
+  pub links: Vec<AnnotationLink>,
 }
 
 impl AnnotationPatrol {
@@ -25,7 +25,10 @@ impl AnnotationPatrol {
       links: patrol
         .links
         .iter()
-        .map(|link| (link.from as usize, link.to as usize))
+        .map(|link| AnnotationLink {
+          from: link.from as usize,
+          to: link.to as usize,
+        })
         .collect(),
     })
   }

@@ -1,6 +1,6 @@
 use xrf_level_presentation::{LevelObject, LevelObjectKind, LevelObjectShape, LevelObjectVolume, LevelRestriction};
 
-use crate::annotations::{AnnotationOutline, AnnotationPoint};
+use crate::annotations::{AnnotationDestination, AnnotationOutline};
 
 /// Level object with shapes, seen from above.
 #[derive(Clone, Debug, PartialEq)]
@@ -10,8 +10,8 @@ pub(crate) struct AnnotationVolume {
   pub outlines: Vec<AnnotationOutline>,
   /// Whether the volume keeps the actor inside, as an in-type restrictor does.
   pub is_in: bool,
-  /// Destination level of a level changer, and the unit direction toward it in engine `x` and `z` when it is known.
-  pub destination: Option<(String, Option<AnnotationPoint>)>,
+  /// Where a level changer leads.
+  pub destination: Option<AnnotationDestination>,
 }
 
 impl AnnotationVolume {
@@ -30,15 +30,7 @@ impl AnnotationVolume {
       is_in: volume.is_some_and(|volume| volume.restriction == LevelRestriction::In),
       destination: volume
         .and_then(|volume| volume.destination.as_ref())
-        .map(|destination| {
-          (
-            destination.level.clone(),
-            destination
-              .direction
-              .as_ref()
-              .map(AnnotationOutline::from_renderer_point),
-          )
-        }),
+        .map(AnnotationDestination::from),
     })
   }
 }

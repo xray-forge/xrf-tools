@@ -7,7 +7,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_fs::StagedFile;
 use xrf_image::{RgbaImage, imageops};
 use xrf_level_map_renderer::{
-  AnnotationCanvas, LevelMapDrawing, LevelMapFormat, LevelMapLook, LevelMapPicture, LevelMapPlan, LevelMapRequest,
+  AnnotationCanvas, AnnotationPicture, LevelMapDrawing, LevelMapFormat, LevelMapLook, LevelMapPicture, LevelMapPlan, LevelMapRequest,
   LevelMapSource, LevelMapTree,
 };
 use xrf_level_presentation::LevelObjectKind;
@@ -122,7 +122,7 @@ impl LevelMapRun<'_> {
     let mut picture: RgbaImage = LevelMapPicture::resize(map, LevelMapOutputArguments::get_format(matches), long_side);
 
     if let Some(svg) = over {
-      let annotations: RgbaImage = AnnotationCanvas::rasterise(svg, picture.dimensions())?;
+      let annotations: RgbaImage = AnnotationPicture::rasterise(svg, picture.dimensions())?;
 
       imageops::overlay(&mut picture, &annotations, 0, 0);
     }

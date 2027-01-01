@@ -8,7 +8,10 @@ use xrf_level_source::LevelMapArea;
 use xrf_math::Vector3d;
 use xrf_visual::VisualTransform;
 
-use crate::annotations::{AnnotationCanvas, AnnotationMarker, AnnotationOutline, AnnotationVolume, LevelAnnotations};
+use crate::annotations::{
+  AnnotationCanvas, AnnotationDestination, AnnotationLink, AnnotationMarker, AnnotationOutline, AnnotationPicture,
+  AnnotationVolume, LevelAnnotations,
+};
 
 /// An object at an engine-space position, turned by `heading`.
 fn new_object(id: LevelObjectId, kind: LevelObjectKind, name: &str, position: Vector3d, heading: f32) -> LevelObject {
@@ -160,9 +163,18 @@ fn points_a_level_changer_toward_its_destination() {
 
   assert_eq!(
     placed.volumes[0].destination,
-    Some((String::from("pripyat"), Some([0.0, 1.0])))
+    Some(AnnotationDestination {
+      level: String::from("pripyat"),
+      direction: Some([0.0, 1.0]),
+    })
   );
-  assert_eq!(unplaced.volumes[0].destination, Some((String::from("pripyat"), None)));
+  assert_eq!(
+    unplaced.volumes[0].destination,
+    Some(AnnotationDestination {
+      level: String::from("pripyat"),
+      direction: None,
+    })
+  );
   assert!(canvas.draw(&placed).contains("<line") && !canvas.draw(&unplaced).contains("<line"));
 }
 
@@ -198,7 +210,7 @@ fn draws_a_patrol_as_one_path_and_tags_a_graph_point_with_its_vertex() {
   ]);
 
   assert_eq!(annotations.patrols[0].points, vec![[0.0, 0.0], [10.0, 2.0]]);
-  assert_eq!(annotations.patrols[0].links, vec![(0, 1)]);
+  assert_eq!(annotations.patrols[0].links, vec![AnnotationLink { from: 0, to: 1 }]);
 
   // The path's points are not drawn as separate dots.
   let [marker] = annotations.markers.as_slice() else {
@@ -345,7 +357,7 @@ fn draws_a_group_a_kind_asked_and_names_only_what_it_names() {
 #[test]
 fn rasterises_the_svg_at_any_size_clear_where_it_draws_nothing() -> XrfResult {
   let svg: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="0" y="0" width="50" height="100" fill="#ff0000"/></svg>"##;
-  let image = AnnotationCanvas::rasterise(svg, (40, 20))?;
+  let image = AnnotationPicture::rasterise(svg, (40, 20))?;
 
   assert_eq!(image.dimensions(), (40, 20));
   assert_eq!(image.get_pixel(5, 10).0, [255, 0, 0, 255]);
@@ -357,9 +369,8 @@ fn rasterises_the_svg_at_any_size_clear_where_it_draws_nothing() -> XrfResult {
 #[test]
 fn names_each_graph_point_by_its_game_vertex() {
   let annotations: LevelAnnotations = LevelAnnotations {
-    volumes: Vec::new(),
-    patrols: Vec::new(),
     markers: vec![vertex_marker([0.0, -15.0])],
+    ..LevelAnnotations::default()
   };
   let svg: String = zaton_canvas(vec![LevelObjectKind::GraphPoints]).draw(&annotations);
 

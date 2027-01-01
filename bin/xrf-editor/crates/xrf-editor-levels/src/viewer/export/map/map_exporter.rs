@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use xrf_editor_core::TauriResult;
 use xrf_fs::StagedFile;
 use xrf_image::{ImageFileReader, PngFile, RgbaImage, imageops};
-use xrf_level_map_renderer::{AnnotationCanvas, LevelMapPicture};
+use xrf_level_map_renderer::{AnnotationPicture, LevelMapPicture};
 
 use crate::viewer::LevelViewerDirectory;
 use crate::viewer::export::map::{MapExportAnnotations, MapExportOutcome, MapExportRequest};
@@ -55,7 +55,7 @@ impl MapExporter {
     let (width, height): (u32, u32) = image.dimensions();
 
     if let (Some(annotations), Some(svg)) = (annotations, &svg) {
-      let drawn: RgbaImage = AnnotationCanvas::rasterise(svg, (width, height))?;
+      let drawn: RgbaImage = AnnotationPicture::rasterise(svg, (width, height))?;
 
       match annotations {
         MapExportAnnotations::Over => imageops::overlay(&mut image, &drawn, 0, 0),
