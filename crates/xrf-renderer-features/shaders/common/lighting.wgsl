@@ -258,10 +258,10 @@ fn is_light_anchored(state: Lighting) -> bool {
   return state.environment.w > 0.5;
 }
 
-// Returns whether the lighting is linear (`RenderColorSpace::Linear`), from `engine.w`. It equals the camera's
+// Returns whether the lighting is linear (`RenderColorSpace::Linear`), from `shading.w`. It equals the camera's
 // `output.w`, for shared functions that take the lighting and not the camera.
 fn is_lighting_physical(state: Lighting) -> bool {
-  return state.engine.w > 0.5;
+  return state.shading.w > 0.5;
 }
 
 // Returns the sun's colour as the engine binds it, for a pass mixing it into a shown colour.

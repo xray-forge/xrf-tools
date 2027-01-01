@@ -5,9 +5,8 @@ use xrf_collections::HashMap;
 use xrf_environment::{EnvironmentCatalog, ThunderboltKey, WeatherModifier};
 use xrf_level_source::{LevelEnvironment, SelectedLevel};
 use xrf_math::Vector3d;
-use xrf_renderer_contract::{
-  RenderLensFlare, RenderLevelWeather, RenderLightningAssets, RenderRain, RenderWetSurfaces,
-};
+use xrf_renderer_contract::{RenderLensFlare, RenderLevelWeather, RenderLightningAssets, RenderRain};
+use xrf_renderer_xray_import::XrayWetSurfacesImport;
 use xrf_session::SessionSnapshot;
 use xrf_vfs::XraySearch;
 use xrf_world::{WorldLevelWeather, WorldSound};
@@ -43,10 +42,11 @@ impl LevelWorldWeather {
           streak: rain.streak.reference,
           drop: rain.drop.map(Into::into),
         }),
-        wet: Some(RenderWetSurfaces {
-          splash: wet.splash.reference,
-          flow: wet.flow.reference,
-        }),
+        wet: Some(XrayWetSurfacesImport::import(
+          wet.splash.reference,
+          wet.flow.reference,
+          environment.catalog.engine,
+        )),
         lightning: Some(RenderLightningAssets::from(&thunder)),
         suns: Self::read_suns(&environment.catalog),
       }),

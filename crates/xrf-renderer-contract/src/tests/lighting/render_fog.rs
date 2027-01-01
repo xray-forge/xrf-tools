@@ -9,6 +9,7 @@ fn fogs_by_the_engine_ramp_and_ends_the_view_where_it_is_total() {
     density: 0.5,
     distance: 100.0,
     far_plane: 400.0,
+    is_fading_particles: false,
   };
   let (offset, scale) = fog.get_params();
   let amount = |distance: f32| (distance * scale + offset).clamp(0.0, 1.0);

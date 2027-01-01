@@ -10,7 +10,7 @@ use crate::host::weather::render_wet_surfaces::RenderWetSurfaces;
 pub struct RenderLevelWeather {
   /// Rain, or `None` for a level that draws none.
   pub rain: Option<RenderRain>,
-  /// Textures of surfaces wet with rain.
+  /// Wetting of the surfaces by rain, or `None` for a level whose surfaces stay dry.
   pub wet: Option<RenderWetSurfaces>,
   /// Lightning, or `None` for a level where none strikes.
   pub lightning: Option<RenderLightningAssets>,

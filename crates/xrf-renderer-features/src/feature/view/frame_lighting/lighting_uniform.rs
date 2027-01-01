@@ -1,8 +1,7 @@
-use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{
-  RenderAmbientOcclusionSettings, RenderFogSettings, RenderLightLevel, RenderLighting, RenderViewOptions,
-  get_light_specular,
+  RenderAmbientOcclusionSettings, RenderFogSettings, RenderLightLevel, RenderLighting, RenderSkyReflection,
+  RenderViewOptions, get_light_specular,
 };
 use xrf_renderer_core::ShaderStruct;
 use xrf_renderer_scene::{GpuTracing, anchored_light, authored_light};
@@ -51,17 +50,18 @@ pub struct LightingUniform {
   pub fog: Vec4,
   /// `sky_color`, then the blend between the keyframes' skies.
   pub sky: Vec4,
-  /// Rotations of the sky and of the clouds; the rest is unused.
+  /// Rotations of the sky and of the clouds, the brightness of the sky's cubes, then 1 where they are shown through the
+  /// tonemap.
   pub sky_params: Vec4,
   /// Drift of the two cloud layers over their textures, wrapped within the repeat (`SkyFeature::get_cloud_drift`): the
   /// first in `xy`, the second in `zw`.
   pub cloud_drift: Vec4,
   /// Cloud colour and cover; zero where clouds are hidden.
   pub clouds: Vec4,
-  /// 1 for the extended engine's shading, the rain's density, 1 where refractive glass replaces the translucent
-  /// surfaces, and 1 where lighting is linear (`RenderColorSpace`): the colours here are linear and the irradiance
-  /// cubes are decoded when read.
-  pub engine: Vec4,
+  /// 1 where the rain's gloss weighs the sky's reflection (`RenderSkyReflection`), 1 where the specular is tinted, 1
+  /// where refractive glass replaces the translucent surfaces, and 1 where lighting is linear (`RenderColorSpace`): the
+  /// colours here are linear and the irradiance cubes are decoded when read.
+  pub shading: Vec4,
   /// Pre-exposure per cd/m² (`PreExposure`) of this frame and of the last, which rescales a history, then the luminance
   /// of one engine light unit in cd/m² (`LightUnits`) for the weather, from the projected sky at the physical levels,
   /// and for the local lights.
@@ -79,8 +79,9 @@ pub struct LightingUniform {
   pub forward_sun: Vec4,
   /// Sun sprite colour times its fade, then half its side as a share of its distance; zero when none is drawn.
   pub sun_sprite: Vec4,
-  /// `x` is the density of the sun's shafts, zero where they are not drawn; the rest is unused.
-  pub shafts: Vec4,
+  /// Density of the sun's shafts, zero where they are not drawn, the density of the rain, then 1 where the fog fades
+  /// particles and distortion; the rest is unused.
+  pub weather: Vec4,
   /// 1 while flora is lit as foliage, the sunlight it transmits from behind, the share of the sun's colour that light
   /// keeps, and the share of the ambient occlusion plants take.
   pub flora: Vec4,
@@ -186,16 +187,21 @@ impl LightingUniform {
         flag(options.show.is_sky_visible),
       ),
       sky: lighting.sky.color.extend(frame.sky_blend),
-      sky_params: Vec4::new(lighting.sky.rotation, lighting.sky.clouds.rotation, 0.0, 0.0),
+      sky_params: Vec4::new(
+        lighting.sky.rotation,
+        lighting.sky.clouds.rotation,
+        lighting.sky.brightness,
+        flag(lighting.sky.is_tonemapped),
+      ),
       cloud_drift: frame.cloud_drift,
       clouds: if options.show.is_clouded {
         lighting.sky.clouds.color
       } else {
         Vec4::ZERO
       },
-      engine: Vec4::new(
-        flag(lighting.engine == XrayEngine::Extended),
-        lighting.rain.map_or(0.0, |rain| rain.density),
+      shading: Vec4::new(
+        flag(lighting.sky_reflection == RenderSkyReflection::RainGloss),
+        flag(lighting.is_specular_tinted),
         flag(options.mode.is_lit && !options.mode.is_wireframe && options.features.glass.is_refractive()),
         flag(is_linear),
       ),
@@ -219,11 +225,16 @@ impl LightingUniform {
       forward_hemi: lighting.hemisphere_color.extend(0.0),
       forward_sun: lighting.sun_color.extend(0.0),
       sun_sprite: frame.sun_sprite,
-      shafts: if options.show.is_sun_shafted && options.mode.is_lit {
-        Vec4::new(lighting.get_sun_shafts(&options.features.sun_shafts), 0.0, 0.0, 0.0)
-      } else {
-        Vec4::ZERO
-      },
+      weather: Vec4::new(
+        if options.show.is_sun_shafted && options.mode.is_lit {
+          lighting.get_sun_shafts(&options.features.sun_shafts)
+        } else {
+          0.0
+        },
+        lighting.rain.map_or(0.0, |rain| rain.density),
+        flag(fog.is_some_and(|fog| fog.is_fading_particles)),
+        0.0,
+      ),
       flora: Vec4::new(
         flag(options.features.grass.foliage.is_flow_field()),
         options.features.grass.foliage.sss_intensity,
@@ -278,7 +289,7 @@ impl LightingUniform {
   /// Returns whether surfaces are shaded by the shared BRDF, as `is_brdf_shared` in `common/lighting` does: the
   /// coloured specular of the sun and the lamps then has a target of its own.
   pub fn is_brdf_shared(&self) -> bool {
-    self.engine.w > 0.5 && self.summed_light.x <= 0.0
+    self.shading.w > 0.5 && self.summed_light.x <= 0.0
   }
 
   /// Returns whether the sun has a colour. A black sun, as at night between sun and moon, lights and shadows nothing.

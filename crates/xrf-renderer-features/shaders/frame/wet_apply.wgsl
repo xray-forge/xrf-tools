@@ -27,7 +27,7 @@ struct WetLook {
 
 // Returns the factor on the albedo at a pixel of the patch, `wetted`.
 fn darkened(wetted: vec4<f32>) -> vec3<f32> {
-  return vec3<f32>(wet_darkening(wetted.w, wet.puddles.x, wet.is_extended > 0.5, wet.reach.x > 0.5));
+  return vec3<f32>(wet_darkening(wetted.w, wet.darkening.x, wet.darkening.y));
 }
 
 // Writes the engine's wet look: the bent normal, the albedo's factor and the patch's added gloss.

@@ -1,4 +1,3 @@
-use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Vec2, Vec4};
 use xrf_renderer_contract::{RenderRainSettings, WeatherTextureKind};
 use xrf_renderer_core::{
@@ -91,7 +90,7 @@ impl WetFeature {
     self.uniform = WetUniform {
       density,
       time: LevelTime::wrap(clock.splashes, RainUniform::CLOCK_PERIOD),
-      is_extended: u32::from(lighting.engine == XrayEngine::Extended) as f32,
+      gloss_gain: wet.gloss_gain,
       is_puddled: f32::from(u8::from(is_puddled)),
       cover: windows.cover,
       cover_state: Vec4::new(
@@ -108,7 +107,7 @@ impl WetFeature {
       reach: Vec4::new(
         f32::from(u8::from(is_far)),
         options.features.reflections.reach,
-        0.0,
+        wet.distance,
         0.0,
       ),
       drift: self.drift.get(),
@@ -116,6 +115,14 @@ impl WetFeature {
       drying: Vec4::new(drying.get_peak(), drying.get_left(), 0.0, 0.0),
       rings: Vec4::ZERO,
       rings_aim: Vec4::ZERO,
+      patterns: WetUniform::get_patterns(wet),
+      darkening: Vec4::new(
+        wet.least_albedo,
+        // With the light of a traced film the gain would leave soaked ground paler than dry.
+        if is_far { 0.0 } else { wetness * wet.albedo_gain },
+        0.0,
+        0.0,
+      ),
     };
     self.views = Some([
       weather_textures

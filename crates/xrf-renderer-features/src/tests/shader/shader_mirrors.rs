@@ -140,18 +140,7 @@ fn the_water_and_rain_clocks_wrap_where_their_readers_repeat() {
   let steps: f32 = get_float_constant(&library, wet, "FLOW_SLIDE_STEPS");
   let ripple: f32 = get_float_constant(&library, wet, "RIPPLE_PACE");
 
-  for pace in get_vector_constant(&library, wet, "SPLASH_PACE") {
-    assert!(whole(period * f64::from(pace)), "splash {pace}");
-  }
-
-  for pace in get_vector_constant(&library, wet, "FLOW_SLIDE_PACE") {
-    for step in 1..=steps as u32 {
-      assert!(
-        whole(period * f64::from(pace) * f64::from(step) / f64::from(steps)),
-        "flow {pace} at {step}"
-      );
-    }
-  }
+  assert_eq!(f64::from(steps), WetUniform::FLOW_SLIDE_STEPS);
 
   for speed in get_vector_constant(&library, wet, "RIPPLE_LAYER_SPEEDS") {
     assert!(whole(period * f64::from(ripple) * f64::from(speed)), "ripple {speed}");

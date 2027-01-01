@@ -34,7 +34,7 @@ fn run_levels(setup: &str, answer: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<V
       "var state: Lighting; \
        var level: SkyLevel; \
        var sky: ProjectedSky; \
-       state.engine.w = 1.0; \
+       state.shading.w = 1.0; \
        state.pre_exposure = vec4<f32>(2.0, 2.0, 8.0, 8.0); \
        state.sky_reflected = vec4<f32>(1.0, 1.0, 1.0, 0.0); \
        state.pictures.x = 1.0; \

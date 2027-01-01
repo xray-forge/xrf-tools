@@ -63,13 +63,6 @@ fn reflected_sky(
   return saturate(lighting.sky.rgb) * cubes;
 }
 
-// Scale of the sky in `sky2.vs` and `sky2.ps`: the colour doubled on the tonemap's scale, times 0.33 of the blended
-// cubes.
-const SKY_FACTOR: f32 = 2.0 * 0.33;
-
-// Scale of the sky in the extended engine's `sky2.vs`, before its `sky2.ps` applies the tonemap's curve.
-const CURVED_SKY_FACTOR: f32 = 1.7;
-
 // Height above the fold, over the side, at which the averaged rim has faded back to single taps.
 const HAZE_TOP: f32 = 0.04;
 

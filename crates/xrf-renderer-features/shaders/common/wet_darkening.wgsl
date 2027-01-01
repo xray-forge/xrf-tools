@@ -16,11 +16,8 @@ fn darkening_wetness(wetness: f32, soaked: f32, gloss: f32, is_traced: bool) -> 
   return select(soaked, lost * lost, is_traced);
 }
 
-// Returns the engine's factor on the albedo for a `packed` wetness, darker the wetter. The extended engine adds half
-// the level's wetness (`level_wet`), which brightens what is least wet. It is left out where the reflections trace,
-// since with the light of their film it would leave soaked ground paler than dry.
-fn wet_darkening(packed: f32, level_wet: f32, is_extended: bool, is_traced: bool) -> f32 {
-  let darker: f32 = 1.0 - sqrt(packed);
-
-  return select(max(darker, 0.5), darker + level_wet * 0.5, is_extended && !is_traced);
+// Returns the factor on the albedo for a `packed` wetness, darker the wetter: the `gain` every surface has from the
+// level's wetness brightens what is least wet, and no surface keeps less than the share `least`.
+fn wet_darkening(packed: f32, least: f32, gain: f32) -> f32 {
+  return max(1.0 - sqrt(packed) + gain, least);
 }

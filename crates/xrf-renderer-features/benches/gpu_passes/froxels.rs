@@ -48,7 +48,7 @@ impl FroxelFill {
       .with("to_sun", &[view.view.transform_vector3(-SUN.normalize()).extend(0.0)])
       .with("sun", &[Vec4::ONE])
       .with("pre_exposure", &[Vec4::ONE])
-      .with("shafts", &[Vec4::ONE]);
+      .with("weather", &[Vec4::X]);
     let froxels: ShaderRecord = ShippedShader::declare_record(&code, "Froxels")
       .with(
         "size",

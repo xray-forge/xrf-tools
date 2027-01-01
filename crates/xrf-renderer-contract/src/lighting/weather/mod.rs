@@ -6,3 +6,4 @@ pub(crate) mod render_lightning_glow;
 pub(crate) mod render_lightning_strike;
 pub(crate) mod render_rainfall;
 pub(crate) mod render_sky;
+pub(crate) mod render_sky_reflection;

@@ -1,11 +1,12 @@
 use xrf_math::glam::{Vec2, Vec4};
-use xrf_renderer_contract::RenderWind;
+use xrf_renderer_contract::{RenderWetSurfaces, RenderWind};
 use xrf_renderer_core::ShaderStruct;
 
+use crate::feature::effects::rain::rain_uniform::RainUniform;
 use crate::pass::view::noise_turn::NoiseTurn;
 
-/// Settings of the wet surfaces, as the shaders' `Wet` (`shaders/common/wet.wgsl`): the rain, the clock, the engine,
-/// the rain shadow map, and the state of the puddles.
+/// Settings of the wet surfaces, as the shaders' `Wet` (`shaders/common/wet.wgsl`): the rain, the clock, what water
+/// does to a surface, the rain shadow map, and the state of the puddles.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Wet")]
@@ -14,8 +15,8 @@ pub struct WetUniform {
   pub density: f32,
   /// Clock of the splashes and ripples in seconds, within `RainUniform::CLOCK_PERIOD`.
   pub time: f32,
-  /// One on the extended engine.
-  pub is_extended: f32,
+  /// Gloss that a fully wet white surface gains.
+  pub gloss_gain: f32,
   /// One with the puddled rain's wetting.
   pub is_puddled: f32,
   /// Centre of the rain shadow map in `x` and `z`, its half width, and the height it is seen from.
@@ -36,7 +37,7 @@ pub struct WetUniform {
   /// soaked the level.
   pub puddle_state: Vec4,
   /// One when the reflections are drawn, so the gloss is wet as far as the rain reaches and not only over the engine's
-  /// metres, then that reach in metres; the rest is unused.
+  /// metres, then that reach in metres, then the depth in metres where the splashes end; the rest is unused.
   pub reach: Vec4,
   /// Drift of the gusts in metres along renderer `x` and `z`, within `GUST_REPEAT`, then the scroll of the calm waves
   /// within one repeat of their map (`WetDrift::get`).
@@ -57,6 +58,12 @@ pub struct WetUniform {
   /// Offset from the eye to the square of the drops, in renderer `x` and `z`; the rest is unused. A ring inside it
   /// belongs to a drop seen landing.
   pub rings_aim: Vec4,
+  /// Runs a second through the splashes' volume, repeats a second of the flow's map down a wall, how far the flow bends
+  /// a normal, and the lift of both normals (`get_patterns`).
+  pub patterns: Vec4,
+  /// Least share of its colour that a wet surface keeps, then the share the level's wetness gives back; the rest is
+  /// unused.
+  pub darkening: Vec4,
 }
 
 impl WetUniform {
@@ -68,6 +75,28 @@ impl WetUniform {
 
   /// Metres that wetness creeps under a cover from its wet edges, once a long rain has soaked the level.
   pub(crate) const CREEP_MOST: f32 = 1.5;
+
+  /// Steps in which the flow's rate falls from an upright wall to level ground (`FLOW_SLIDE_STEPS` in
+  /// `shaders/frame/wet_patch.wgsl`).
+  pub(crate) const FLOW_SLIDE_STEPS: f64 = 10.0;
+
+  /// Returns the rates, the bend and the lift of the water's patterns on `surfaces` (`patterns`).
+  pub(crate) fn get_patterns(surfaces: &RenderWetSurfaces) -> Vec4 {
+    Vec4::new(
+      Self::get_repeating_rate(surfaces.splash_rate, 1.0),
+      Self::get_repeating_rate(surfaces.flow_rate, Self::FLOW_SLIDE_STEPS),
+      surfaces.flow_strength,
+      surfaces.normal_lift,
+    )
+  }
+
+  /// Returns the rate nearest to `rate` whose every `steps`th part repeats a whole number of times in the clock's
+  /// period, so that the clock's wrap moves no pattern.
+  fn get_repeating_rate(rate: f32, steps: f64) -> f32 {
+    let repeats: f64 = f64::from(rate) * RainUniform::CLOCK_PERIOD / steps;
+
+    (repeats.round() * steps / RainUniform::CLOCK_PERIOD) as f32
+  }
 
   /// Returns the velocity of the gusts downwind, in renderer `x` and `z`.
   pub(crate) fn get_gust(wind: RenderWind) -> Vec2 {

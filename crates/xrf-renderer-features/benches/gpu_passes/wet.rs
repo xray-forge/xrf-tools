@@ -130,6 +130,7 @@ impl WetPatch {
     let wet: ShaderRecord = ShippedShader::declare_record(code, "Wet")
       .with("density", &[1.0_f32])
       .with("time", &[10.0_f32])
+      .with("gloss_gain", &[0.8_f32])
       .with("is_puddled", &[1.0_f32])
       // Cover map of one texel, far under the ground.
       .with("cover", &[Vec4::new(0.0, 0.0, 64.0, 20.0)])
@@ -142,7 +143,8 @@ impl WetPatch {
       .with("water", &[window])
       .with("puddles", &[Vec4::new(1.0, 0.5, 0.4, 1.0)])
       .with("puddle_state", &[Vec4::new(60.0, 1.0, 1.0, 1.0)])
-      .with("reach", &[Vec4::new(1.0, 60.0, 0.0, 0.0)])
+      .with("reach", &[Vec4::new(1.0, 60.0, 20.0, 0.0)])
+      .with("patterns", &[Vec4::new(3.0, 0.5, 0.3, 0.0)])
       .with("drying", &[Vec4::new(1.0, 1.0, 0.0, 0.0)])
       .with("rings", &[Vec4::new(30.0, 60.0, 1.0, 0.0)]);
 

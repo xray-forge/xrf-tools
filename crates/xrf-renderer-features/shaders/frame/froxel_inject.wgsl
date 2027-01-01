@@ -55,7 +55,7 @@ fn cs_froxel_inject(@builtin(global_invocation_id) id: vec3<u32>) {
   // engine's units, which the composite adds to the frame's display values (`fs_volumetric_composite_display`);
   // elsewhere as light.
   let is_display: bool = is_light_summed(lighting);
-  let sun_density: f32 = lighting.shafts.x * FROXEL_SUN * fog * intensity;
+  let sun_density: f32 = lighting.weather.x * FROXEL_SUN * fog * intensity;
   var scattered: vec3<f32> = vec3<f32>(0.0);
 
   if (sun_density > 0.0 && shadows.count > 0u) {

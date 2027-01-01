@@ -11,6 +11,8 @@ pub struct RenderFog {
   pub distance: f32,
   /// `far_plane`: distance at which the engine stops drawing, in metres.
   pub far_plane: f32,
+  /// Whether the fog fades particles and the distortion of surfaces, by the square of the light it lets through.
+  pub is_fading_particles: bool,
 }
 
 impl RenderFog {

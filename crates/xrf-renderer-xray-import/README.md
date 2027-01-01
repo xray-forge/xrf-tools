@@ -3,12 +3,13 @@
 Turns what X-Ray's files hold into what [xrf-renderer](../xrf-renderer/README.md) draws, in the types of
 [xrf-renderer-contract](../xrf-renderer-contract/README.md). The renderer then reads no X-Ray format itself.
 
-| Type               | Gives                                                                              |
-| ------------------ | ---------------------------------------------------------------------------------- |
-| `XraySectorImport` | The geometry of one sector of a level, as a `StaticSector`                         |
-| `XraySectorSize`   | An upper bound of that geometry from the visuals' headers, as a `StaticSectorSize` |
-| `XrayGrassImport`  | The grass of a level, as a `RenderLevelGrass`                                      |
-| `XrayLightImport`  | A light of a level or an object, as a `RenderLight`                                |
+| Type                    | Gives                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------- |
+| `XraySectorImport`      | The geometry of one sector of a level, as a `StaticSector`                         |
+| `XraySectorSize`        | An upper bound of that geometry from the visuals' headers, as a `StaticSectorSize` |
+| `XrayGrassImport`       | The grass of a level, as a `RenderLevelGrass`                                      |
+| `XrayLightImport`       | A light of a level or an object, as a `RenderLight`                                |
+| `XrayWetSurfacesImport` | How rain wets a level's surfaces, as `RenderWetSurfaces`                           |
 
 It needs no graphics device, so a loader thread can run it.
 

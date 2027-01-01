@@ -11,8 +11,8 @@ enable wgpu_binding_array;
 
 // Particle sprites of `CParticleEffect::Render`, drawn forward into a layer of display values over the finished scene
 // (`frame/display_blend`), so they blend as the engine blends them, a sprite's alpha being its cover. Each sprite is
-// coloured by its particle, textured by its effect, faded near the scene behind it (`USE_SOFT_PARTICLES`) and, on the
-// extended engine, faded by the fog. `particle.ps` is unlit: the vertex colour times the texture.
+// coloured by its particle, textured by its effect, faded near the scene behind it (`USE_SOFT_PARTICLES`) and,
+// where the fog fades particles, by the fog. `particle.ps` is unlit: the vertex colour times the texture.
 //
 // Under linear lighting a sprite that covers the scene (`ParticleBlend::is_covering`) is lit as matter, while an
 // additive one is light and shows as painted. Quads of a distorting effect draw again into the distortion target, as in
@@ -124,10 +124,10 @@ fn sample_surface(surface: ParticleSurface, texture: u32, uv: vec2<f32>) -> vec4
   return textureSampleGrad(textures[texture], texture_sampler, uv, dx, dy);
 }
 
-// Fades alpha by the square of the light the fog lets through, as the extended engine's `particle.ps` and
-// `particle_distort.ps` do; the vanilla engine does not fog particles.
+// Fades alpha by the square of the light the fog lets through, where the fog fades particles
+// (`RenderFog::is_fading_particles`).
 fn fogged(alpha: f32, view_position: vec3<f32>) -> f32 {
-  if (lighting.engine.x > 0.5) {
+  if (lighting.weather.z > 0.5) {
     let left: f32 = 1.0 - fog_amount(lighting, view_position);
 
     return alpha * left * left;

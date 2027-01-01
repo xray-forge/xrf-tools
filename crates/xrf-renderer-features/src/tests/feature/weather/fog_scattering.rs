@@ -39,6 +39,7 @@ fn fogged() -> RenderLighting {
       distance: 300.0,
       density: 0.5,
       far_plane: 400.0,
+      is_fading_particles: false,
     }),
     ..RenderLighting::default()
   }

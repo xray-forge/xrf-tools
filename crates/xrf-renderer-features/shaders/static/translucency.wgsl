@@ -287,7 +287,7 @@ fn fs_translucent(in: GBufferVarying) -> TranslucencyOutput {
   let surface: Surface = surfaces[in.surface];
 
   // The refractive glass pass draws glass after every translucent surface.
-  if ((surface.flags & SURFACE_IS_GLASS) != 0u && lighting.engine.z > 0.5) {
+  if ((surface.flags & SURFACE_IS_GLASS) != 0u && lighting.shading.z > 0.5) {
     discard;
   }
   let is_lit: bool = lighting.params.y > 0.5;
@@ -326,8 +326,8 @@ fn fs_translucent(in: GBufferVarying) -> TranslucencyOutput {
 //
 // The fade is `0.9 |dot(view, normal)|` for `model_distort4glass`, so a pane seen edge on bends nothing. For a faded
 // model it is the rim, `1 - |dot(view, normal)|`, or the facing fade, as in `model_distort` and `model_distort_inv`, so
-// an artefact's shell bends only at its edge. The extended engine's `particle_distort.ps` also fades it by the squared
-// remainder of the fog; the vanilla engine's does not.
+// an artefact's shell bends only at its edge. Where the fog fades particles it also fades the distortion, by the
+// square of the light it lets through.
 @fragment
 fn fs_translucent_distort(in: GBufferVarying) -> @location(0) vec4<f32> {
   let surface: Surface = surfaces[in.surface];
@@ -343,7 +343,7 @@ fn fs_translucent_distort(in: GBufferVarying) -> @location(0) vec4<f32> {
   let distort: vec4<f32> = sample_slot(surface.distortion, at.uv, at.dx, at.dy);
   var factor: f32 = distort.a * fade;
 
-  if (lighting.engine.x > 0.5 && lighting.params.y > 0.5) {
+  if (lighting.weather.z > 0.5 && lighting.params.y > 0.5) {
     let left: f32 = 1.0 - fog_amount(lighting, position);
 
     factor *= left * left;

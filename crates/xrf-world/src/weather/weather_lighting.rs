@@ -3,20 +3,30 @@ use xrf_environment::{WeatherDescriptor, WeatherMix, WeatherPlayedKeyframe};
 use xrf_math::EPS_L;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{
-  EngineSpace, RenderClouds, RenderFog, RenderLighting, RenderRainfall, RenderSky, RenderTreeWind, RenderWind,
-  WeatherTextureKind,
+  EngineSpace, RenderClouds, RenderFog, RenderLighting, RenderRainfall, RenderSky, RenderSkyReflection, RenderTreeWind,
+  RenderWind, WeatherTextureKind,
 };
 
 /// Conversion of a weather mix into scene lighting.
 pub(crate) struct WeatherLighting;
 
 impl WeatherLighting {
-  /// Returns the lighting of a weather mix in renderer space.
+  /// Brightness of the sky in the vanilla engine: its colour doubled on the tonemap's scale (`sky2.vs`), times 0.33 of
+  /// the blended cubes (`sky2.ps`).
+  const SKY_BRIGHTNESS: f32 = 2.0 * 0.33;
+  /// Brightness of the sky in the extended engine's `sky2.vs`, before its `sky2.ps` applies the tonemap's curve.
+  const EXTENDED_SKY_BRIGHTNESS: f32 = 1.7;
+
+  /// Returns the lighting of a weather mix in renderer space, as the shaders of `engine` draw it.
+  ///
+  /// The extended engine shows the sky through the tonemap, gives surfaces a gloss in rain alone, tints the specular,
+  /// fogs particles (`particle.ps`, `particle_distort.ps`) and blurs its bloom to one side (`bloom_filter.ps`).
   ///
   /// Skies and clouds of both keyframes are given by reference; the sky's irradiance is approximated until its cubes
   /// are loaded.
   pub(crate) fn of(mix: &WeatherMix, [a, b]: &[WeatherPlayedKeyframe; 2], engine: XrayEngine) -> RenderLighting {
     let [a, b]: [&WeatherDescriptor; 2] = [&a.descriptor, &b.descriptor];
+    let is_extended: bool = engine == XrayEngine::Extended;
 
     RenderLighting {
       sun_direction: EngineSpace::mirror(Vec3::from(mix.sun_direction)),
@@ -31,12 +41,19 @@ impl WeatherLighting {
         density: mix.fog_density,
         distance: mix.fog_distance,
         far_plane: mix.far_plane,
+        is_fading_particles: is_extended,
       }),
       sky: RenderSky {
         textures: [Self::find_named(&a.sky_texture), Self::find_named(&b.sky_texture)],
         environments: [Self::find_environment(a), Self::find_environment(b)],
         blend: mix.weight,
         color: Vec3::from(mix.sky_color),
+        brightness: if is_extended {
+          Self::EXTENDED_SKY_BRIGHTNESS
+        } else {
+          Self::SKY_BRIGHTNESS
+        },
+        is_tonemapped: is_extended,
         rotation: mix.sky_rotation,
         clouds: RenderClouds {
           textures: [Self::find_named(&a.clouds_texture), Self::find_named(&b.clouds_texture)],
@@ -62,7 +79,13 @@ impl WeatherLighting {
         direction: mix.wind_direction,
         speed: mix.wind_speed,
       },
-      engine,
+      sky_reflection: if is_extended {
+        RenderSkyReflection::RainGloss
+      } else {
+        RenderSkyReflection::SurfaceGloss
+      },
+      is_specular_tinted: is_extended,
+      is_bloom_one_sided: is_extended,
       lightning_strike: None,
       time_of_day: mix.time,
     }

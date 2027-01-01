@@ -1,4 +1,3 @@
-use xrf_engine_target::XrayEngine;
 use xrf_renderer_contract::{
   RenderAppliedReport, RenderBloomMode, RenderBloomSettings, RenderMipChainBloomSettings, RenderViewOptions,
 };
@@ -35,14 +34,15 @@ pub struct BloomFeature {
 }
 
 impl BloomFeature {
-  /// Selects this frame's bloom for a frame of `size` texels; none is drawn for an unlit or wireframe view.
+  /// Selects this frame's bloom for a frame of `size` texels, spread to both sides or to one; none is drawn for an
+  /// unlit or wireframe view.
   ///
   /// The mip-chain bloom's pipelines are requested when it draws and the cache has changed.
   pub fn prepare(
     &mut self,
     passes: LevelPasses<'_>,
     options: &RenderViewOptions,
-    engine: XrayEngine,
+    is_one_sided: bool,
     size: Option<(u32, u32)>,
   ) {
     let bloom: &RenderBloomSettings = &options.features.bloom;
@@ -72,7 +72,7 @@ impl BloomFeature {
           radius: bloom.radius,
           strength: bloom.strength,
           aspect: size.1 as f32 / size.0 as f32,
-          is_one_sided: engine == XrayEngine::Extended,
+          is_one_sided,
         };
 
         [

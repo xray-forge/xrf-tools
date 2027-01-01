@@ -16,30 +16,29 @@ const CLOUD_TILE_1: f32 = 2.8;
 const CLOUD_FADE: f32 = 25.0;
 
 // Returns the sky without clouds along a world direction as its shown colour: the cubes through the half box, times
-// `sky_color` and the exposure's `scale`. It skips the tonemap as vanilla's `sky2.ps` does, or goes through it as the
-// extended engine's does.
+// `sky_color` and the exposure's `scale`, past the tonemap or through it (`sky_box_scaled`).
 fn sky_box_shown(direction: vec3<f32>, state: Lighting, cube_0: texture_cube<f32>, cube_1: texture_cube<f32>,
   cube_sampler: sampler, scale: f32) -> vec3<f32> {
   return sky_box_scaled(sky_box_lit(direction, state, cube_0, cube_1, cube_sampler), state, scale);
 }
 
-// Returns the sky's light `lit` as its shown colour at `scale`, past the tonemap or through it.
+// Returns the sky's light `lit` at its brightness (`sky_params.z`) as its shown colour at `scale`, past the tonemap or
+// through it (`sky_params.w`).
 //
 // Under the physical light the picture is decoded into light before it is exposed, and written so that
 // `scene_from_shown` gives that light back. The sky then follows the exposure linearly, like the ground.
 fn sky_box_scaled(lit: vec3<f32>, state: Lighting, scale: f32) -> vec3<f32> {
-  let is_curved: bool = state.engine.x > 0.5;
-  let factor: f32 = select(SKY_FACTOR, CURVED_SKY_FACTOR, is_curved);
+  let shown: vec3<f32> = lit * state.sky_params.z;
 
   if (is_lighting_physical(state)) {
-    return sky_picture_shown(lit * factor, scale);
+    return sky_picture_shown(shown, scale);
   }
 
-  if (is_curved) {
-    return tonemap(lit * factor, scale);
+  if (state.sky_params.w > 0.5) {
+    return tonemap(shown, scale);
   }
 
-  return lit * scale * factor;
+  return shown * scale;
 }
 
 // Returns a sky picture (its cubes or clouds) as linear lighting shows it at `scale`: decoded into light, exposed, and

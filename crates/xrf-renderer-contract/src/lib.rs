@@ -170,6 +170,7 @@ pub use crate::lighting::weather::render_lightning_glow::RenderLightningGlow;
 pub use crate::lighting::weather::render_lightning_strike::RenderLightningStrike;
 pub use crate::lighting::weather::render_rainfall::RenderRainfall;
 pub use crate::lighting::weather::render_sky::RenderSky;
+pub use crate::lighting::weather::render_sky_reflection::RenderSkyReflection;
 pub use crate::lighting::wind::ambient_gust::AmbientGust;
 pub use crate::lighting::wind::render_tree_wind::RenderTreeWind;
 pub use crate::lighting::wind::render_wind::{RENDER_STRONGEST_WIND, RenderWind};

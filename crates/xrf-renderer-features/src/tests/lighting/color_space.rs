@@ -128,11 +128,11 @@ fn the_levels_whose_light_adds_shade_by_the_shared_brdf() {
 
   assert_eq!(shared, [false, true, true, false]);
 
-  let cases: Vec<(Vec4, Vec4)> = uniforms.iter().map(|it| (it.engine, it.summed_light)).collect();
+  let cases: Vec<(Vec4, Vec4)> = uniforms.iter().map(|it| (it.shading, it.summed_light)).collect();
   let Some(answers) = run_gpu_probe(
     "common/lighting",
     "var state: Lighting;
-  state.engine = first;
+  state.shading = first;
   state.summed_light = second;
   answer = vec3<f32>(f32(is_brdf_shared(state)));",
     &cases,
@@ -267,8 +267,8 @@ fn the_lighting_decodes_what_it_lights_with_and_flags_the_shaders() {
   let engine: LightingUniform = lighting_with(&RenderViewOptions::default(), &lighting);
   let physical: LightingUniform = lighting_with(&linear(), &lighting);
 
-  assert_eq!(engine.engine.w, 0.0);
-  assert_eq!(physical.engine.w, 1.0);
+  assert_eq!(engine.shading.w, 0.0);
+  assert_eq!(physical.shading.w, 1.0);
   let gain: f32 = LightUnits::get_key_gain(engine.sun.truncate());
   let sun: Vec3 = physical.sun.truncate() / PHYSICAL_LIGHT_UNIT;
 

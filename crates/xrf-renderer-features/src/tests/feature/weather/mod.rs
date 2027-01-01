@@ -11,3 +11,4 @@ mod water_uniform;
 mod water_visibility;
 mod wet_darkening;
 mod wet_drift;
+mod wet_uniform;

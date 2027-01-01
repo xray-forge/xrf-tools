@@ -2,9 +2,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
-use xrf_environment::{WeatherDescriptor, WeatherMix, WeatherMixPoint, WeatherMixer, WeatherSunSource};
+use xrf_engine_target::XrayEngine;
+use xrf_environment::{
+  WeatherDescriptor, WeatherMix, WeatherMixPoint, WeatherMixer, WeatherPlayedKeyframe, WeatherSunSource,
+};
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{RenderLighting, WeatherTextureKind};
+use xrf_renderer_contract::{RenderLighting, RenderSkyReflection, WeatherTextureKind};
 use xrf_visual::{LightAnimatorDescription, LightAnimatorKey};
 
 use crate::contract::weather::world_weather_control::WorldWeatherControl;
@@ -463,4 +466,24 @@ fn lists_a_keyframes_sky_textures_as_its_lighting_samples_them() {
     ]
   );
   assert_eq!(WeatherLighting::list_sky_textures(&skyless).count(), 0);
+}
+
+#[test]
+fn lights_by_the_shading_of_each_engine() {
+  let pair: [WeatherPlayedKeyframe; 2] =
+    [NOON, NOON].map(|time| WeatherPlayedKeyframe::of(Arc::new(keyframe(time, 1.0))));
+  let mix: WeatherMix = storm_mix();
+  let [vanilla, extended]: [RenderLighting; 2] =
+    [XrayEngine::Vanilla, XrayEngine::Extended].map(|engine| WeatherLighting::of(&mix, &pair, engine));
+
+  assert_eq!((vanilla.sky.brightness, vanilla.sky.is_tonemapped), (0.66, false));
+  assert_eq!((extended.sky.brightness, extended.sky.is_tonemapped), (1.7, true));
+  assert_eq!(vanilla.sky_reflection, RenderSkyReflection::SurfaceGloss);
+  assert_eq!(extended.sky_reflection, RenderSkyReflection::RainGloss);
+
+  for (lighting, is_extended) in [(&vanilla, false), (&extended, true)] {
+    assert_eq!(lighting.is_specular_tinted, is_extended);
+    assert_eq!(lighting.is_bloom_one_sided, is_extended);
+    assert_eq!(lighting.fog.map(|fog| fog.is_fading_particles), Some(is_extended));
+  }
 }

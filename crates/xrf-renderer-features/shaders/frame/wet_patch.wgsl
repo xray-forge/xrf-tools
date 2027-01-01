@@ -18,32 +18,20 @@
 // settings.
 #import "generated/frame/wet_patch"
 
-// Returns the value of the vanilla or of the extended engine.
-fn engine_value(vanilla: f32, extended: f32) -> f32 {
-  return select(vanilla, extended, wet.is_extended > 0.5);
-}
-
-// Rates per second of the rain's clock, each repeating a whole number of times in `RainUniform::CLOCK_PERIOD`: the runs
-// through the splashes' volume (vanilla, extended); the flow's slide down a wall, in steps of a tenth by how upright it
-// is, and its pace (vanilla, extended); and the rain rings, times each layer's speed (`RIPPLE_LAYER_SPEEDS`).
-const SPLASH_PACE: vec2<f32> = vec2<f32>(3.0, 1.0);
+// Steps in which the flow's slide (`patterns.y`) slows from an upright wall to level ground.
 const FLOW_SLIDE_STEPS: f32 = 10.0;
-const FLOW_SLIDE_PACE: vec2<f32> = vec2<f32>(0.5, 0.3);
+// Rate per second of the rain rings, times each layer's speed (`RIPPLE_LAYER_SPEEDS`). Like the patterns' rates, it
+// repeats a whole number of times in `RainUniform::CLOCK_PERIOD`.
 const RIPPLE_PACE: f32 = 0.85;
 
-// Returns the view depth in metres past which the engine's splashes and flow wet nothing.
-fn engine_reach() -> f32 {
-  return engine_value(20.0, 25.0);
-}
-
-// Returns the view depth in metres past which nothing wets a surface: the farthest of the engine's reach, the
+// Returns the view depth in metres past which nothing wets a surface: the farthest of the splashes' reach, the
 // reflections' where they trace, and the puddles' where they gather. The last two are measured from the camera, never
 // shorter than the view depth, so a point this deep is past them too.
 fn wet_limit() -> f32 {
   let traced: f32 = select(0.0, wet.reach.y, wet.reach.x > 0.5);
   let puddled: f32 = select(0.0, wet.puddle_state.x, wet.puddle_state.y > 0.0);
 
-  return max(engine_reach(), max(traced, puddled));
+  return max(wet.reach.z, max(traced, puddled));
 }
 
 // Returns the share of the rain that reaches a point facing `world_normal` (`cover_reached`), with the wetness creeping
@@ -69,14 +57,14 @@ fn splash_normal(place: vec2<f32>, moment: f32) -> vec3<f32> {
     along - first,
   ) - 0.5;
 
-  return vec3<f32>(water.w * 6.0, engine_value(0.0, 0.1), water.z * 6.0);
+  return vec3<f32>(water.w * 6.0, wet.patterns.w, water.z * 6.0);
 }
 
 // `GetWaterNMap`: samples the flow's normal, laid flat.
 fn flow_normal(at: vec2<f32>) -> vec3<f32> {
-  let water: vec3<f32> = (textureSampleLevel(flow, wet_sampler, at, 0.0).xzy - 0.5) * 2.0 * engine_value(0.3, 0.4);
+  let water: vec3<f32> = (textureSampleLevel(flow, wet_sampler, at, 0.0).xzy - 0.5) * 2.0 * wet.patterns.z;
 
-  return vec3<f32>(water.x, engine_value(0.0, 0.1), water.z);
+  return vec3<f32>(water.x, wet.patterns.w, water.z);
 }
 
 // The engine's wetting of a surface near the camera (`rain_patch_normal`): the view space bend of its normal by
@@ -99,7 +87,7 @@ fn engine_wetting(
   // The engine's axes, with `z` negated.
   let place: vec3<f32> = vec3<f32>(world.x, world.y, -world.z);
   let facing: vec3<f32> = vec3<f32>(world_normal.x, world_normal.y, -world_normal.z);
-  let fade: f32 = 1.0 - smoothstep(5.0, engine_reach(), -position.z);
+  let fade: f32 = 1.0 - smoothstep(5.0, wet.reach.z, -position.z);
   // `-dot(Ldynamic_dir, N)` for rain falling straight down.
   let up: f32 = facing.y;
   let near: f32 = reached * fade * fade * saturate(up * 10.0 + 10.0 * 0.5 + 0.5);
@@ -109,17 +97,16 @@ fn engine_wetting(
   let applied: f32 = near * wet.density * smoothstep(0.8, 0.9, length(position));
   var water: vec3<f32> = vec3<f32>(0.0);
 
-  // Read the splash and flow maps only where they bend the normal, not while the level dries or past the engine's
+  // Read the splash and flow maps only where they bend the normal, not while the level dries or past the splashes'
   // reach.
   if (applied > 0.0) {
     let along: vec3<f32> = place / 2.0;
-    let slide: f32 = ceil((1.0 - upward) * FLOW_SLIDE_STEPS) / FLOW_SLIDE_STEPS *
-      engine_value(FLOW_SLIDE_PACE.x, FLOW_SLIDE_PACE.y);
+    let slide: f32 = ceil((1.0 - upward) * FLOW_SLIDE_STEPS) / FLOW_SLIDE_STEPS * wet.patterns.y;
     let fall_x: vec3<f32> = flow_normal(vec2<f32>(along.z, along.y + wet.time * slide));
     let fall_z: vec3<f32> = flow_normal(vec2<f32>(along.x, along.y + wet.time * slide));
 
     if (is_splashed) {
-      water = splash_normal(place.xz, wet.time * engine_value(SPLASH_PACE.x, SPLASH_PACE.y)) * (upward * applied);
+      water = splash_normal(place.xz, wet.time * wet.patterns.x) * (upward * applied);
     }
 
     water += fall_x.yxz * (abs(facing.x) * applied);
@@ -255,7 +242,7 @@ fn reach_gloss(gain: f32, engine_wetness: f32, brightness: f32, gloss: f32) -> f
     return gain;
   }
 
-  let engine_gain: f32 = min(engine_wetness * brightness * select(0.8, 1.0, wet.is_extended > 0.5), 1.0 - gloss);
+  let engine_gain: f32 = min(engine_wetness * brightness * wet.gloss_gain, 1.0 - gloss);
 
   return max(gain - engine_gain, 0.0);
 }
@@ -276,10 +263,10 @@ fn glossing_wetness(wetness: f32, soaked: f32, marks: f32) -> f32 {
   return select(soaked, wetness * WET_GLOSS_SHARE, wet.reach.x > 0.5 && !is_leafy);
 }
 
-// Returns the gloss gained by a wetness, 0.8 per unit or 1 on the extended engine, limited so the surface stays within
-// `WET_GLOSS_MOST` where the reflections trace.
+// Returns the gloss gained by a wetness (`gloss_gain`), limited so the surface stays within `WET_GLOSS_MOST` where the
+// reflections trace.
 fn wet_gloss_gain(soaked: f32, gloss: f32) -> f32 {
-  let gain: f32 = soaked * select(0.8, 1.0, wet.is_extended > 0.5);
+  let gain: f32 = soaked * wet.gloss_gain;
 
   return select(gain, min(gain, max(WET_GLOSS_MOST - gloss, 0.0)), wet.reach.x > 0.5);
 }
@@ -950,7 +937,7 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
   glossing *= 1.0 - under;
 
   // Gloss gained: the engine's, limited below a mirror, or a puddle's water's.
-  let wet_gain: f32 = min(glossing * select(0.8, 1.0, wet.is_extended > 0.5), max(WET_GLOSS_MOST - gloss, 0.0));
+  let wet_gain: f32 = min(glossing * wet.gloss_gain, max(WET_GLOSS_MOST - gloss, 0.0));
   let water_glossed: f32 = water_gloss(water_roughness);
   let glossed: f32 = mix(wet_gain, water_glossed - gloss, puddle);
   // The water's share of the gloss, where the reflections trace and give the water its sky and the sun's glint.

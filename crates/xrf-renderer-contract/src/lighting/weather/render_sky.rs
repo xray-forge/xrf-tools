@@ -13,6 +13,10 @@ pub struct RenderSky {
   pub blend: f32,
   /// `sky_color`: multiplier of the cubes.
   pub color: Vec3,
+  /// Scale of the cubes and their colour where the sky itself is shown; traced reflections of it take the colour alone.
+  pub brightness: f32,
+  /// Whether the sky is shown through the tonemap's curve. Linear lighting always shows it so.
+  pub is_tonemapped: bool,
   /// `sky_rotation`, in radians around the vertical.
   pub rotation: f32,
   pub clouds: RenderClouds,

@@ -34,6 +34,7 @@ impl WeatherFade {
           density: lerp(a.density, b.density),
           distance: lerp(a.distance, b.distance),
           far_plane: lerp(a.far_plane, b.far_plane),
+          is_fading_particles: b.is_fading_particles,
         }),
         (_, fog) => fog,
       },
@@ -54,7 +55,9 @@ impl WeatherFade {
         direction: lerp(from.wind.direction, to.wind.direction),
         speed: lerp(from.wind.speed, to.wind.speed),
       },
-      engine: to.engine,
+      sky_reflection: to.sky_reflection,
+      is_specular_tinted: to.is_specular_tinted,
+      is_bloom_one_sided: to.is_bloom_one_sided,
       lightning_strike: to.lightning_strike.clone(),
       // Both lightings have the same time of day: a fade changes the weather, and jumps of the clock are cuts.
       time_of_day: to.time_of_day,
@@ -105,6 +108,8 @@ impl WeatherFade {
       environments,
       blend,
       color: from.color.lerp(to.color, t),
+      brightness: from.brightness + (to.brightness - from.brightness) * t,
+      is_tonemapped: to.is_tonemapped,
       rotation: from.rotation + (to.rotation - from.rotation) * t,
       clouds: RenderClouds {
         textures: clouds,

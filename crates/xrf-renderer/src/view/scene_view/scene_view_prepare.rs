@@ -97,7 +97,7 @@ impl SceneView {
     self
       .features
       .bloom
-      .prepare(frame.passes, options, lighting.engine, size);
+      .prepare(frame.passes, options, lighting.is_bloom_one_sided, size);
 
     lighting_frame
   }

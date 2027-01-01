@@ -5,8 +5,8 @@
 // engine, so each stage clamps to 1.
 
 // The source, its sampler and the draw's `Bloom`. For the build, `z` is the threshold. For a filter, `xy` is one texel
-// along its axis, and `z` is 1 to read only the side behind, as the extended engine's `bloom_filter.ps` does. The
-// weights are `CalcGauss_wave`'s: taps 1 to 4, then 5 to 7 and the centre.
+// along its axis, and `z` is 1 to read only the side behind. The weights are `CalcGauss_wave`'s: taps
+// 1 to 4, then 5 to 7 and the centre.
 #import "generated/frame/bloom"
 
 // `BLOOM_size_X` and `BLOOM_size_Y`.

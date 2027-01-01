@@ -117,7 +117,7 @@ fn the_authored_specular_joins_the_diffuse_as_the_engine_adds_it() {
 fn matter_with_no_facing_is_as_bright_as_level_ground_and_greyer() {
   let state: &str = "var state: Lighting; \
      state.pre_exposure = vec4<f32>(2.0, 2.0, 8.0, 8.0); \
-     state.engine.w = 1.0; \
+     state.shading.w = 1.0; \
      state.summed_light.x = second.w; \
      state.sun = vec4<f32>(first.rgb, 0.0); \
      state.ambient = vec4<f32>(second.rgb, 0.0); \

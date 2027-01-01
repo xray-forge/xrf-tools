@@ -1,4 +1,3 @@
-use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec4};
 use xrf_renderer_contract::{
   RenderDebugView, RenderImageCorrections, RenderLighting, RenderReflectionMode, RenderReflectionProbeResolution,
@@ -35,13 +34,6 @@ fn options_with(reflections: RenderReflectionSettings) -> RenderViewOptions {
 
 fn trace_of(reflections: RenderReflectionSettings) -> ReflectionTrace {
   ReflectionTrace::new(&options_with(reflections)).expect("Expect the settings to trace")
-}
-
-fn lighting_of(engine: XrayEngine) -> RenderLighting {
-  RenderLighting {
-    engine,
-    ..RenderLighting::default()
-  }
 }
 
 fn lighting_uniform(options: &RenderViewOptions, lighting: &RenderLighting) -> LightingUniform {
@@ -98,7 +90,7 @@ fn skips_every_pass_where_nothing_is_traced() {
 // intensity, with the sky's highlights expanded by the settings' gain.
 #[test]
 fn blends_reflections_in_only_where_traced() {
-  let vanilla: RenderLighting = lighting_of(XrayEngine::Vanilla);
+  let noon: RenderLighting = RenderLighting::default();
   let ultra: RenderViewOptions = options_with(RenderReflectionSettings {
     trace_size: RenderTraceSize::Full,
     probe: RenderReflectionProbeResolution::R512,
@@ -106,16 +98,12 @@ fn blends_reflections_in_only_where_traced() {
   });
 
   assert_eq!(
-    lighting_uniform(&options_with(screen_space()), &vanilla).reflections,
+    lighting_uniform(&options_with(screen_space()), &noon).reflections,
     Vec4::new(1.0, 2.0, 1.0, 1.25)
   );
   assert_eq!(
-    lighting_uniform(&ultra, &vanilla).reflections,
+    lighting_uniform(&ultra, &noon).reflections,
     Vec4::new(1.0, 1.0, 1.0, 1.25)
-  );
-  assert_eq!(
-    lighting_uniform(&options_with(screen_space()), &lighting_of(XrayEngine::Extended)).reflections,
-    Vec4::new(1.0, 2.0, 1.0, 1.25)
   );
   assert_eq!(
     lighting_uniform(
@@ -123,13 +111,13 @@ fn blends_reflections_in_only_where_traced() {
         intensity: 2.5,
         ..screen_space()
       }),
-      &vanilla
+      &noon
     )
     .reflections,
     Vec4::new(1.0, 2.0, 2.5, 1.25)
   );
   assert_eq!(
-    lighting_uniform(&options_with(RenderReflectionSettings::default()), &vanilla).reflections,
+    lighting_uniform(&options_with(RenderReflectionSettings::default()), &noon).reflections,
     Vec4::ZERO
   );
 

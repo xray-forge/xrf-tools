@@ -49,7 +49,7 @@ fn the_blur_down_takes_the_radius_by_the_frames_height_over_its_width() {
 }
 
 #[test]
-fn the_extended_filter_reads_one_side_and_the_build_takes_the_threshold() {
+fn a_one_sided_filter_is_flagged_and_the_build_takes_the_threshold() {
   let one_sided: BloomFilter = BloomFilter {
     radius: 1.0,
     strength: 0.05,

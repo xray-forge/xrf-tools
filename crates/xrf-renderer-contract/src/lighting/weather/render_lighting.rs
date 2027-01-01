@@ -1,4 +1,3 @@
-use xrf_engine_target::XrayEngine;
 use xrf_math::EPS;
 use xrf_math::glam::{Vec3, Vec4};
 
@@ -13,6 +12,7 @@ use crate::lighting::weather::render_fog::RenderFog;
 use crate::lighting::weather::render_lightning_strike::RenderLightningStrike;
 use crate::lighting::weather::render_rainfall::RenderRainfall;
 use crate::lighting::weather::render_sky::RenderSky;
+use crate::lighting::weather::render_sky_reflection::RenderSkyReflection;
 use crate::lighting::wind::render_tree_wind::RenderTreeWind;
 use crate::lighting::wind::render_wind::RenderWind;
 use crate::view::asset::render_asset_lighting::RenderAssetLighting;
@@ -54,8 +54,14 @@ pub struct RenderLighting {
   pub rain: Option<RenderRainfall>,
   /// Wind, which moves the foliage, tilts the rain and drives refractive water.
   pub wind: RenderWind,
-  /// Engine whose shaders draw the sky and the surfaces' reflections.
-  pub engine: XrayEngine,
+  /// How surfaces reflect the sky.
+  pub sky_reflection: RenderSkyReflection,
+  /// Whether the lights' colour tints their specular, and a surface's lit colour its reflection of the sky.
+  ///
+  /// Where surfaces are shaded by the shared BRDF, the lights' colour tints their specular either way.
+  pub is_specular_tinted: bool,
+  /// Whether the separable bloom (`RenderBloomMode::Separable`) blurs to one side only.
+  pub is_bloom_one_sided: bool,
   /// Lightning that strikes this frame, or `None`.
   pub lightning_strike: Option<RenderLightningStrike>,
   /// Weather time in seconds since midnight; the physical light level takes the sun's height from it.
@@ -151,6 +157,8 @@ impl Default for RenderLighting {
         ],
         blend: 0.0,
         color: Vec3::splat(0.851001),
+        brightness: 0.66,
+        is_tonemapped: false,
         rotation: 0.0,
         clouds: RenderClouds {
           textures: [None, None],
@@ -164,7 +172,9 @@ impl Default for RenderLighting {
       sun_shafts: 0.0,
       rain: None,
       wind: RenderWind::default(),
-      engine: XrayEngine::Vanilla,
+      sky_reflection: RenderSkyReflection::SurfaceGloss,
+      is_specular_tinted: false,
+      is_bloom_one_sided: false,
       lightning_strike: None,
       time_of_day: 12.0 * 3600.0,
     }

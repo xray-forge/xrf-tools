@@ -53,14 +53,14 @@ struct Lighting {
   sky_params: vec4<f32>,
   cloud_drift: vec4<f32>,
   clouds: vec4<f32>,
-  engine: vec4<f32>,
+  shading: vec4<f32>,
   pre_exposure: vec4<f32>,
   params: vec4<f32>,
   forward_ambient: vec4<f32>,
   forward_hemi: vec4<f32>,
   forward_sun: vec4<f32>,
   sun_sprite: vec4<f32>,
-  shafts: vec4<f32>,
+  weather: vec4<f32>,
   flora: vec4<f32>,
   indirect: vec4<f32>,
   reflections: vec4<f32>,
@@ -587,7 +587,7 @@ struct SkyLevel {
 struct Wet {
   density: f32,
   time: f32,
-  is_extended: f32,
+  gloss_gain: f32,
   is_puddled: f32,
   cover: vec4<f32>,
   cover_state: vec4<f32>,
@@ -602,6 +602,8 @@ struct Wet {
   drying: vec4<f32>,
   rings: vec4<f32>,
   rings_aim: vec4<f32>,
+  patterns: vec4<f32>,
+  darkening: vec4<f32>,
 }
 
 struct Glass {

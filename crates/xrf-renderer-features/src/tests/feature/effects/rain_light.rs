@@ -9,7 +9,7 @@ fn run_light(answer: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<Vec3>> {
     &format!(
       "var state: Lighting; \
        state.pre_exposure = vec4<f32>(2.0, 2.0, 8.0, 8.0); \
-       state.engine.w = first.w; \
+       state.shading.w = first.w; \
        state.to_sun = vec4<f32>(0.0, 1.0, 0.0, 0.0); \
        state.sun = vec4<f32>(second.rgb, 0.0); \
        state.forward_hemi = vec4<f32>(0.5, 0.45, 0.4, 0.0); \
