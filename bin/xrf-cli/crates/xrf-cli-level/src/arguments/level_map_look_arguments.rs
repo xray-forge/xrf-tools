@@ -92,7 +92,7 @@ impl LevelMapLookArguments {
           .help("Time of day, as hours and minutes")
           .long(Self::TIME)
           .value_name("HH:MM")
-          .default_value("12:00")
+          .default_value(Self::format_time(LevelMapLook::NOON))
           .value_parser(Self::parse_time),
       )
       .arg(
@@ -112,7 +112,7 @@ impl LevelMapLookArguments {
         Arg::new(Self::WATER)
           .help("How water is drawn")
           .long(Self::WATER)
-          .default_value("flat-color")
+          .default_value(Self::WATERS[0].name)
           .value_parser(ArgumentChoice::parser(&Self::WATERS)),
       )
       .arg(
@@ -189,6 +189,13 @@ impl LevelMapLookArguments {
     }
 
     Ok(command)
+  }
+
+  /// Writes seconds since midnight as [`Self::parse_time`] reads them.
+  fn format_time(seconds: f32) -> String {
+    let minutes: u32 = (seconds / 60.0) as u32;
+
+    format!("{:02}:{:02}", minutes / 60, minutes % 60)
   }
 
   /// Parses a time of day such as `06:30` to seconds since midnight.

@@ -66,8 +66,9 @@ impl GenericCommand for DecompileCommand {
           .help(
             "Game textures root ($game_textures$) to write the textures the build and compile need into: the impostor \
               strips of tree models under lod/, the grass textures under det/ and the terrain image under terrain/. \
-              A texture of the game or the library that is already there is kept, also with --force. By default, gamedata/textures \
-              beside the destination's rawdata directory, as the SDK lays out editors/rawdata and editors/gamedata",
+              A texture of the game or the library that is already there is kept, also with --force. By default, \
+              gamedata/textures beside the destination's rawdata directory, as the SDK lays out editors/rawdata and \
+              editors/gamedata",
           )
           .long("textures")
           .value_parser(value_parser!(PathBuf)),
