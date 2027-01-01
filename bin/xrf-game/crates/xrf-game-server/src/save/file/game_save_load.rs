@@ -1,3 +1,4 @@
+use xrf_collections::OrderedMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_save::{SaveDifference, SaveHeader, SaveLevel, SaveOrigin};
 use xrf_game_serialization::{StateKeyChanges, StateReadNote};
@@ -11,8 +12,8 @@ use crate::save::file::game_save_proof::GameSaveProof;
 pub(crate) struct GameSaveLoad {
   /// Differences between the save's origin and the game, shown as warnings.
   pub(crate) differences: Vec<SaveDifference>,
-  /// Parts the tolerant read skipped, defaulted or dropped, then those dropped as the game's definitions no longer take
-  /// them.
+  /// Parts the tolerant read skipped, defaulted or dropped, each told once with its count, then those dropped as the
+  /// game's definitions no longer take them.
   pub(crate) notes: Vec<String>,
   /// Proof of the loaded state by its digest.
   pub(crate) proof: GameSaveProof,
@@ -74,8 +75,26 @@ impl GameSaveLoad {
 
     Ok(Self {
       differences,
-      notes: read.iter().map(ToString::to_string).chain(dropped).collect(),
+      notes: Self::describe_read(&read).into_iter().chain(dropped).collect(),
       proof,
     })
+  }
+
+  /// Describes what the tolerant read accepted, each kind once in the order first met: a field that a type gained or
+  /// lost is noted for every object that has the type.
+  pub(crate) fn describe_read(notes: &[StateReadNote]) -> Vec<String> {
+    let mut counts: OrderedMap<&StateReadNote, usize> = OrderedMap::default();
+
+    for note in notes {
+      *counts.entry(note).or_default() += 1;
+    }
+
+    counts
+      .into_iter()
+      .map(|(note, count)| match count {
+        1 => note.to_string(),
+        _ => format!("{note}, {count} times"),
+      })
+      .collect()
   }
 }

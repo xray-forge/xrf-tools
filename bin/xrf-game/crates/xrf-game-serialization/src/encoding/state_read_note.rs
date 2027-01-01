@@ -1,7 +1,7 @@
 use std::fmt::{self, Display, Formatter};
 
 /// Difference that a tolerant reader accepted.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum StateReadNote {
   /// Field of `owner` in the save that no type reads.
   Skipped { owner: &'static str, field: String },

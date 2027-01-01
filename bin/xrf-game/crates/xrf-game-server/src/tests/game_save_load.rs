@@ -4,6 +4,7 @@ use xrf_error::XrfError;
 use xrf_game_loop::LoopStepper;
 use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SaveName, SavePlayer};
 use xrf_game_script::LogicSource;
+use xrf_game_serialization::StateReadNote;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
 use xrf_game_state::fixtures::fixture_states::{NEXT_LEVEL, STEP, set_fact, squad_state, state, static_data_mut};
 use xrf_game_state::{GameDefinitions, GameSaved, GameState, GameStateDigest};
@@ -238,5 +239,25 @@ states.fallen.final = true
     list_fired(loaded.get_state()),
     ["corrected", "gate", "renamed", "fallen"],
     "a rule whose condition held before and holds still has nothing new to say"
+  );
+}
+
+#[test]
+fn tells_once_what_the_read_accepted_many_times() {
+  let skipped: StateReadNote = StateReadNote::Skipped {
+    owner: "ObjectRecord",
+    field: String::from("mood"),
+  };
+  let dropped: StateReadNote = StateReadNote::Dropped {
+    space: String::from("effects"),
+    key: String::from("psy"),
+  };
+
+  assert_eq!(
+    GameSaveLoad::describe_read(&[skipped.clone(), dropped, skipped.clone(), skipped]),
+    [
+      "ObjectRecord's field 'mood' in the save is read by nothing and skipped, 3 times",
+      "An entry naming effects 'psy', which the game no longer has, is dropped",
+    ]
   );
 }
