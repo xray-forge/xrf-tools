@@ -50,7 +50,7 @@ impl GameLoadParts for ShownParts {
   fn read_level(_: &Self::Host, _: &GameFileSystem, _: &GameLevel, _: &ThreadPool) -> Self::Level {}
 }
 
-/// Waits until the loop of `server` is held for a level change, or released, as `is_held` says.
+/// Waits until the loop of `server` is held by a load, or released, as `is_held` says.
 pub(crate) fn wait_load_pause<P: GameLoadParts>(server: &GameServer<P>, is_held: bool) {
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -61,10 +61,7 @@ pub(crate) fn wait_load_pause<P: GameLoadParts>(server: &GameServer<P>, is_held:
     .is_held_by(GamePauseReason::LOAD)
     != is_held
   {
-    assert!(
-      Instant::now() < deadline,
-      "the loop's pace never followed the level change"
-    );
+    assert!(Instant::now() < deadline, "the loop's pace never followed the load");
     std::thread::sleep(Duration::from_millis(1));
   }
 }

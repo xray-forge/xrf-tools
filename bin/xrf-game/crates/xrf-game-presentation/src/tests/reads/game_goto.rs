@@ -169,7 +169,7 @@ fn replaying() -> LoopSession<GameState> {
 #[test]
 fn goes_while_paused_and_during_a_replay_sending_the_loop_nothing() {
   let paused: LoopSession<GameState> = LoopSession {
-    paused_by: Some(GamePauseReason::DEVELOPER),
+    paused_by: vec![GamePauseReason::DEVELOPER],
     ..LoopSession::default()
   };
 

@@ -146,7 +146,7 @@ impl Watched {
       observer: Some(Box::new(TestObserver(Arc::clone(&witnessed)))),
       round_trip: None,
       waker: None,
-      paused_by,
+      paused_by: paused_by.into_iter().collect(),
       is_fast_forward: false,
     });
 
@@ -255,7 +255,7 @@ fn beats_while_it_runs_and_while_it_is_paused() {
   for session in [
     LoopSession::default(),
     LoopSession {
-      paused_by: Some(DEVELOPER),
+      paused_by: vec![DEVELOPER],
       ..LoopSession::default()
     },
   ] {
@@ -755,7 +755,7 @@ fn leaves_its_pace_alone_to_take_a_command_sent_past_holds_it_does_not_stand_by(
 #[test]
 fn says_an_answer_will_never_come_once_the_loop_stopped_before_taking_its_command() {
   let thread: GameLoop<TestState> = start_session(LoopSession {
-    paused_by: Some(DEVELOPER),
+    paused_by: vec![DEVELOPER],
     ..LoopSession::default()
   });
   let answer: Receiver<LoopReply<String>> = thread
@@ -915,7 +915,7 @@ fn steps_a_replay_tick_by_tick_to_the_same_values() {
 #[test]
 fn starts_held_when_its_session_says_paused() {
   let thread: GameLoop<TestState> = start_session(LoopSession {
-    paused_by: Some(DEVELOPER),
+    paused_by: vec![DEVELOPER],
     ..LoopSession::default()
   });
 
@@ -937,7 +937,7 @@ fn starts_a_state_not_yet_begun_by_stepping_its_first_tick_then_holds_a_paused_o
   let thread: GameLoop<TestState> = start_unbegun(
     1.0,
     LoopSession {
-      paused_by: Some(DEVELOPER),
+      paused_by: vec![DEVELOPER],
       ..LoopSession::default()
     },
   )
@@ -1467,7 +1467,7 @@ fn round_trips_after_every_step_before_its_frame_and_observer_see_the_state() {
       ticks: Arc::clone(&ticks),
       failing_at: None,
     })),
-    paused_by: Some(DEVELOPER),
+    paused_by: vec![DEVELOPER],
     ..LoopSession::default()
   });
 

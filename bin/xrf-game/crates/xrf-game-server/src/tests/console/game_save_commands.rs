@@ -75,7 +75,7 @@ fn reads_a_loads_save_for_the_server_and_answers_one_missing_at_once() {
   let mut reply: ConsoleReply = played.ask("load  first light ");
   let deadline: Instant = Instant::now() + WAIT;
   let read: GameSaveRead = loop {
-    if let Some(read) = saves(&played).take_reads().pop() {
+    if let Some(read) = saves(&played).take_read() {
       break read;
     }
 

@@ -22,10 +22,10 @@ pub struct LoopSession<S: LoopState> {
   pub round_trip: Option<Box<dyn LoopRoundTrip<S>>>,
   /// Waker called after each frame, once its events are queued, after each answered control and on stop.
   pub waker: Option<Waker>,
-  /// Hold the loop starts under, so a replay can be stepped from the start; `None` ticks at once.
+  /// Holds the loop starts under, so a replay can be stepped from the start; without any it ticks at once.
   ///
   /// The loop is held at its first tick, or at the tick after for a state that has not begun.
-  pub paused_by: Option<LoopPauseReason>,
+  pub paused_by: Vec<LoopPauseReason>,
   /// Whether the replay's ticks step back to back; after the replay ends, the loop keeps its clock's rate.
   pub is_fast_forward: bool,
 }
@@ -37,7 +37,7 @@ impl<S: LoopState> Default for LoopSession<S> {
       observer: None,
       round_trip: None,
       waker: None,
-      paused_by: None,
+      paused_by: Vec::new(),
       is_fast_forward: false,
     }
   }

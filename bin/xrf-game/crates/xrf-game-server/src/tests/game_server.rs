@@ -10,7 +10,7 @@ use xrf_testing::GeneratedResources;
 
 use crate::console::game_server_effect::GameServerEffect;
 use crate::fixtures::fixture_game_server::{
-  create_played_server, create_played_server_with, create_server, hosted_tree, wait_failure,
+  create_opened_session, create_played_server, create_played_server_with, create_server, hosted_tree, wait_failure,
 };
 use crate::flow::game_flow_stage::GameFlowStage;
 use crate::flow::game_server::GameServer;
@@ -22,6 +22,7 @@ use crate::load::game_load_kind::GameLoadKind;
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
+use crate::load::opening::game_opened_session::GameOpenedSession;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::tests::fixtures::{ShownParts, wait_load_pause};
@@ -368,10 +369,55 @@ fn tells_the_rules_the_running_game_is_played_by() {
 }
 
 #[test]
+fn holds_an_opened_game_at_its_first_tick_until_its_view_releases_it() {
+  let mut server: GameServer<ShownParts> = create_played_server("open-hold");
+
+  server.stop();
+  server.take_notices();
+
+  let (load, _) = start(&mut server);
+  let opened: GameOpenedSession<ShownParts> = create_opened_session(&server, |_| {});
+
+  server.open(opened).expect("the loop starts");
+
+  assert_eq!(server.get_stage(), GameFlowStage::Loading, "its view still shows it");
+  assert_eq!(
+    simulation(&server).get_pace(),
+    LoopPace::Paused {
+      tick: 1,
+      holds: vec![GamePauseReason::LOAD],
+    },
+    "only the tick that puts its objects online ran"
+  );
+
+  server.release(load);
+  wait_load_pause(&server, false);
+
+  assert_eq!(server.get_stage(), GameFlowStage::Playing);
+}
+
+#[test]
+fn leaves_an_opened_game_with_no_view_running() {
+  let mut server: GameServer<()> = create_played_server("open-no-view");
+
+  server.stop();
+  server.take_notices();
+
+  start(&mut server);
+
+  let opened: GameOpenedSession<()> = create_opened_session(&server, |_| {});
+
+  server.open(opened).expect("the loop starts");
+
+  assert_eq!(server.get_stage(), GameFlowStage::Playing);
+  assert_eq!(simulation(&server).get_pace(), LoopPace::Running);
+}
+
+#[test]
 fn steps_a_game_started_held_once_so_its_level_stands_and_holds_it_there() {
   let server: GameServer<ShownParts> = create_played_server_with("held-start", &[], |session| {
     assert!(!session.state.has_begun(), "a new game begins at its first step");
-    session.loop_session.paused_by = Some(GamePauseReason::DEVELOPER);
+    session.loop_session.paused_by = vec![GamePauseReason::DEVELOPER];
   });
   let deadline: Instant = Instant::now() + WAIT;
 

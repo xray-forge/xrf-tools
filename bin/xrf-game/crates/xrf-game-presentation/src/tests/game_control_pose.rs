@@ -85,7 +85,7 @@ fn stands_the_free_camera_from_the_bridges_call_as_from_the_line_paused_or_repla
   let paused: GameLoop<GameState> = start_loop(
     state(),
     LoopSession {
-      paused_by: Some(GamePauseReason::DEVELOPER),
+      paused_by: vec![GamePauseReason::DEVELOPER],
       ..LoopSession::default()
     },
   );

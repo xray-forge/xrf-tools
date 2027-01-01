@@ -9,7 +9,7 @@ use log::{Level, Record};
 use serde_json::Value;
 use xrf_game_command::CommandKind;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply, Pending};
-use xrf_game_loop::{GameLoop, LoopPace, LoopSession, LoopStepTaken};
+use xrf_game_loop::{GameLoop, LoopPace, LoopPauseReason, LoopSession, LoopStepTaken};
 use xrf_game_presentation::{
   GameConsoleFlights, GameConsoleRequestId, GameConsoleSource, GameLevelStreamingState, GameScreenshotAnswer,
   GameScreenshotKind, GameScreenshotPlace, GameStreamedLevel,
@@ -231,6 +231,33 @@ fn fails_a_tick_wait_at_once_while_paused() {
     reached
       .check(GameFlowStage::Playing, &[], Some(&game_loop), Instant::now())
       .is_some_and(|answer| answer.is_ok())
+  );
+}
+
+#[test]
+fn waits_out_a_load_that_holds_the_loop() {
+  let game_loop: GameLoop<GameState> = start_loop(state(), LoopSession::default());
+  let log: GameWaitLog = create_log();
+  let hold = |reason: LoopPauseReason| game_loop.pause(reason).recv_timeout(WAIT).expect("the loop answers");
+
+  hold(GamePauseReason::LOAD);
+
+  let mut wait: GameWait = take(GameWaitUntil::Ticks { ticks: 1 }, &game_loop, &log, WAIT);
+
+  assert!(
+    wait
+      .check(GameFlowStage::Loading, &[], Some(&game_loop), Instant::now())
+      .is_none(),
+    "the load ends by itself"
+  );
+
+  hold(GamePauseReason::DEVELOPER);
+
+  assert!(
+    wait
+      .check(GameFlowStage::Loading, &[], Some(&game_loop), Instant::now())
+      .is_some_and(|result| result.is_err()),
+    "the pause stands when the load ends"
   );
 }
 

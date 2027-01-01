@@ -208,7 +208,11 @@ impl GameSession {
 
     Ok((
       LoopSession {
-        paused_by: request.is_paused.then_some(GamePauseReason::DEVELOPER),
+        paused_by: request
+          .is_paused
+          .then_some(GamePauseReason::DEVELOPER)
+          .into_iter()
+          .collect(),
         is_fast_forward: matches!(
           request.recording,
           Some(GameRecordingRequest::Replay {

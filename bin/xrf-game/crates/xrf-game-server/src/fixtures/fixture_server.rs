@@ -68,7 +68,7 @@ impl GameServerFixture {
   /// Answers each load whose save was read since the last call as loaded at tick 0 with a proven digest. Puts nothing
   /// in place.
   pub fn answer_loads(&self) {
-    for GameSaveRead { name, reply, .. } in self.saves.iter().flat_map(GameServerSaves::take_reads) {
+    while let Some(GameSaveRead { name, reply, .. }) = self.saves.as_ref().and_then(GameServerSaves::take_read) {
       reply
         .send(Ok(GameLoadOutcome::Loaded(GameSaveLoadReport {
           name,

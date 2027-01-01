@@ -1268,7 +1268,7 @@ fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked
       clock,
       LoopSession {
         observer: Some(Box::new(recorder(&file))),
-        paused_by: Some(GamePauseReason::DEVELOPER),
+        paused_by: vec![GamePauseReason::DEVELOPER],
         ..LoopSession::default()
       },
     )

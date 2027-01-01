@@ -663,7 +663,7 @@ fn draws_movable_objects_at_the_latest_tick_while_the_loop_stands_still() {
     LoopStepper::new(clock.get_step(), fixture_states::state()),
     clock,
     LoopSession {
-      paused_by: Some(GamePauseReason::DEVELOPER),
+      paused_by: vec![GamePauseReason::DEVELOPER],
       ..LoopSession::default()
     },
   )

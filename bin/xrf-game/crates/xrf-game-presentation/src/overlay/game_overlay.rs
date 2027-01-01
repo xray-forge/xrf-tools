@@ -16,7 +16,7 @@ use xrf_game_server::{
   GameFlowStage, GameLoadArguments, GameLoadCommand, GamePauseArguments, GamePauseCommand, GameRunHost,
   GameSaveArguments, GameSaveCommand, GameSimulation,
 };
-use xrf_game_state::{GameFrame, GameRules};
+use xrf_game_state::{GameFrame, GamePauseReason, GameRules};
 use xrf_game_ui::{UiItemPictureView, UiMainMenu, UiSaves};
 
 use crate::catalog::game_item_icons::GameItemIcons;
@@ -396,7 +396,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     let simulation: Option<&GameSimulation> = context.server.get_simulation();
     let is_over_game: bool = running.is_some();
     let pace: Option<LoopPace> = simulation.map(GameSimulation::get_pace);
-    let is_paused: bool = pace.as_ref().is_some_and(|pace| !pace.is_running());
+    let is_paused: bool = pace.as_ref().is_some_and(GamePauseReason::is_held_by_request);
     let mut lines: Vec<String> = Vec::new();
 
     if is_menu {

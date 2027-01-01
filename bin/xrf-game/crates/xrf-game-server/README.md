@@ -20,7 +20,9 @@ seed, recording, save context and the histories of its events.
   `LoadWorkers` it receives, so level reads share the pool's limit with the view's loads. A load also reads the parts
   `P` (`GameLoadParts`) of a windowed run; a run without a view uses `()`. `GameLoadProgress` reports its stages.
 - **Settling.** A load stays unsettled until the server's part has finished and the view has released it, in either
-  order.
+  order. Until then every load but a seamless level change holds the loop (`GamePauseReason::LOAD`), so no tick passes
+  behind a loading view but those of a developer's `step`; the view goes on drawing. A new game first runs the one tick that brings its objects online.
+  With no view, the load settles as the server's part ends.
 - **Level changes** (`travel`). A level the world still holds changes seamlessly: the loop keeps running while the level
   reads, and enters it at the next tick. Any other holds the loop until it is entered. In a replay the loop waits at the
   tick that enters a level until the pump has read it. A level that fails to read faults the replay's loop, which ends
@@ -30,8 +32,9 @@ seed, recording, save context and the histories of its events.
   map, and ends with a `Preloaded` notice. A travel to a level still preloading takes over that read and raises its
   priority. The level has no scene to show yet, so the travel holds the loop as to any other level.
 - **Restores.** A save is restored in place when the game already runs on the save's level; otherwise it opens as a new
-  session on that level. One of a level the running game's world lacks is refused, and the game plays on. A replay
-  refuses every load, as it makes those of its recording.
+  session on that level. Saves go in place one after another, a second also under the view of the first. A save of a
+  level the running game's world lacks is refused, and the game plays on. A replay refuses every load, as it makes
+  those of its recording.
 - **Stop.** Stopping joins the game's loop.
 - **Notices.** The server reports to its owner through `GameServerNotice`, collected after each console line's effects
   and once per frame after the pump. `wait` blocks a windowless run until a notice arrives, such as the replay verdict

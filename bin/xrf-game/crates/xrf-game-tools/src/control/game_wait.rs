@@ -6,7 +6,7 @@ use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopFrame, LoopPace, LoopStatus};
 use xrf_game_presentation::{GameConsoleRequestId, GameStreamedLevel};
 use xrf_game_server::GameFlowStage;
-use xrf_game_state::{GameClock, GameFrame, GameState};
+use xrf_game_state::{GameClock, GameFrame, GamePauseReason, GameState};
 use xrf_logging::LogEntry;
 
 use crate::control::game_wait_goal::GameWaitGoal;
@@ -14,8 +14,9 @@ use crate::control::read::game_read_line::GameReadLine;
 
 /// Goal wait of the control endpoint, polled each frame and on loop or log wakes.
 ///
-/// A tick or time goal fails at once when the loop is stopped or paused short of it, and every goal fails at its
-/// timeout. A met goal is held until its console line answers, so the result always carries that answer.
+/// A tick or time goal fails at once when the loop is stopped or paused short of it, but waits out a load that holds
+/// the loop. Every goal fails at its timeout. A met goal is held until its console line answers, so the result always
+/// carries that answer.
 #[derive(Debug)]
 pub(crate) struct GameWait {
   /// Request id.
@@ -116,7 +117,8 @@ impl GameWait {
         // yet.
         if !self.is_met
           && self.console.is_none()
-          && let Some(LoopPace::Paused { tick, .. }) = &pace
+          && let Some(pace @ LoopPace::Paused { tick, .. }) = &pace
+          && GamePauseReason::is_held_by_request(pace)
         {
           return Some(Err(format!(
             "Not met: the loop is paused at tick {tick}, short of {}",

@@ -83,6 +83,22 @@ pub(crate) fn create_played_server_with<P: GameLoadParts<Start = (), Level = ()>
   server.start(request, false);
   wait_failure(&mut server);
 
+  let opened: GameOpenedSession<P> = create_opened_session(&server, change);
+
+  server.open(opened).expect("the loop starts");
+  server.take_notices();
+
+  assert_eq!(server.get_stage(), GameFlowStage::Playing);
+
+  server
+}
+
+/// Creates the session of the travel test game as an opening on `server` reads it, with `change` applied. The server's
+/// host must be built.
+pub(crate) fn create_opened_session<P: GameLoadParts<Start = (), Level = ()>>(
+  server: &GameServer<P>,
+  change: impl FnOnce(&mut GameSession),
+) -> GameOpenedSession<P> {
   let host: GameRunHost<P> = server.get_host().cloned().expect("the start built the run's host");
   let level: String = String::from("shore");
   let mut state: GameState = travel_state();
@@ -104,20 +120,13 @@ pub(crate) fn create_played_server_with<P: GameLoadParts<Start = (), Level = ()>
 
   change(&mut session);
 
-  server
-    .open(GameOpenedSession {
-      session,
-      host,
-      start: (),
-      level: (),
-      environment: None,
-    })
-    .expect("the loop starts");
-  server.take_notices();
-
-  assert_eq!(server.get_stage(), GameFlowStage::Playing);
-
-  server
+  GameOpenedSession {
+    session,
+    host,
+    start: (),
+    level: (),
+    environment: None,
+  }
 }
 
 /// Pumps `server` until its load fails and returns the failure. Panics after [`WAIT`].

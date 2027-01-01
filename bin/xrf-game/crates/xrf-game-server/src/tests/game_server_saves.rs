@@ -59,7 +59,7 @@ fn wait_reads(server: &GameServer<ShownParts>, count: usize) -> Vec<GameSaveRead
   while reads.len() < count {
     assert!(Instant::now() < deadline, "the saves were not read");
     thread::sleep(Duration::from_millis(1));
-    reads.extend(saves(server).take_reads());
+    reads.extend(saves(server).take_read());
   }
 
   reads
@@ -132,18 +132,15 @@ fn a_load_that_opens_a_game_keeps_the_load_asked_after_it() {
     .expect("the game is saved");
 
   let _first: Receiver<GameLoadAnswer> = load_last(&server);
-  let first: GameSaveRead = wait_reads(&server, 1).remove(0);
+  let mut first: GameSaveRead = wait_reads(&server, 1).remove(0);
   let _second: Receiver<GameLoadAnswer> = load_last(&server);
 
+  // A save of another level is not put in place.
+  first.read.file.header.origin.level.name = String::from("hilltop");
   server.load_read(first);
 
-  // The second save opens over the restore of the first.
-  let second: GameSaveRead = wait_reads(&server, 1).remove(0);
-  let _third: Receiver<GameLoadAnswer> = load_last(&server);
-
-  server.load_read(second);
-  assert!(server.get_simulation().is_none(), "the second load opens a game");
-  assert_eq!(wait_reads(&server, 1).len(), 1, "the third load is still read");
+  assert!(server.get_simulation().is_none(), "the first load opens a game");
+  assert_eq!(wait_reads(&server, 1).len(), 1, "the second load is still read");
 }
 
 #[test]

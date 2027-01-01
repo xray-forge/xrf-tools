@@ -2,8 +2,8 @@ use std::fmt::Display;
 use std::sync::mpsc::Receiver;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue, ConsoleVariable, Pending};
-use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopReply};
-use xrf_game_state::{GameCommand, GameCommandKind, GameCommandSource, GameError, GameState};
+use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopPace, LoopReply};
+use xrf_game_state::{GameCommand, GameCommandKind, GameCommandSource, GameError, GamePauseReason, GameState};
 use xrf_logging::LogLevels;
 
 use crate::console::commands::play::game_travel_command::GameTravelCommand;
@@ -81,7 +81,9 @@ impl GameServerLine<'_> {
       return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
     };
 
-    let is_paused: bool = game.get_snapshots().is_paused();
+    let pace: LoopPace = game.get_snapshots().get_pace();
+    // The hold of a load that ended is let go of already, even where the loop has not told so yet.
+    let is_paused: bool = pace.is_paused() && (self.is_loading || GamePauseReason::is_held_by_request(&pace));
     let answer: Receiver<LoopReply<GameError>> = match game.send_answered(GameCommand {
       source: self.source,
       kind: command,

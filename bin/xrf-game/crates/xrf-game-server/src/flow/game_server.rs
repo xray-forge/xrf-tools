@@ -46,9 +46,10 @@ use crate::session::game_load_source::GameLoadSource;
 /// Game server with no window, pumped on its owner's thread. It opens and stops games, runs the simulation of the open
 /// one, moves it between levels, preloads levels and restores saves.
 ///
-/// Loads read on worker threads, with the view parts `P` read beside each. A load holds the game until its view
-/// releases it through `release`. The owner learns of every change through notices. The run's host, built by the first
-/// load or before it (`open_host`), and its saves are kept for every later game.
+/// Loads read on worker threads, with the view parts `P` read beside each. Every load but a seamless level change
+/// holds the loop until its view releases it through `release`, so nothing happens that the player cannot see, except
+/// in a developer's step. The owner learns of every change through notices. The run's host, built by the first load or
+/// before it (`open_host`), and its saves are kept for every later game.
 pub struct GameServer<P: GameLoadParts> {
   /// Simulation of the running game; `None` while none runs. Declared first, so its loop joins before the rest drops.
   simulation: Option<GameSimulation>,
@@ -189,7 +190,9 @@ impl<P: GameLoadParts> GameServer<P> {
   }
 
   /// Loads the save `read` from the store. A game settled on the save's level, with its player's creature,
-  /// takes it in place, with the loop's holds unchanged; otherwise a new session opens from the save.
+  /// takes it in place, also while the view of a save put in place before still shows; otherwise a new session opens
+  /// from the save. The loop must have answered any earlier save it was to restore.
+  ///
   /// The reply is sent once the save is in place or opening, or at once for a save that cannot open over the game
   /// played, which then plays on.
   pub(crate) fn load_read(&mut self, read: GameSaveRead) {
@@ -205,6 +208,8 @@ impl<P: GameLoadParts> GameServer<P> {
       return;
     };
     let name: String = read.name.clone();
+
+    drop(simulation.get_loop().pause(GamePauseReason::LOAD));
 
     let restore: GameRestore = GameRestore::start(simulation, read);
 
@@ -241,13 +246,13 @@ impl<P: GameLoadParts> GameServer<P> {
       .then(|| format!("it was made on the level '{level}', which the world does not have"))
   }
 
-  /// Returns the running game if a save of `header` can be restored into it: settled, on the same level, and
-  /// played as the same creature, whose settings the game read as it opened.
+  /// Returns the running game if a save of `header` can be restored into it: opened and in no level change, on the same
+  /// level, and played as the same creature, whose settings the game read as it opened.
   fn find_restorable(&self, header: &SaveHeader) -> Option<&GameSimulation> {
     let origin: &SaveOrigin = &header.origin;
 
     self.simulation.as_ref().filter(|simulation| {
-      !self.is_loading()
+      self.load.as_ref().is_none_or(|load| load.kind == GameLoadKind::Restore)
         && simulation.get_save_context().get_actor() == header.player.entity
         && simulation.get_level() == origin.level.name
     })
@@ -439,17 +444,17 @@ impl<P: GameLoadParts> GameServer<P> {
     }
   }
 
-  /// Advances the server: loads the saves read since the last pump, processes the opening's messages, then updates the
-  /// running game's events, replay, load and preloads.
+  /// Advances the server: loads the saves read, each once the loop answered the one before, processes the opening's
+  /// messages, then updates the running game's events, replay, load and preloads.
   ///
   /// # Errors
   ///
   /// Returns an error when a game whose failure is fatal did not open, or when a loop did not start or stopped without
   /// a replay verdict.
   pub fn pump(&mut self) -> XrfResult<()> {
-    let reads: Vec<GameSaveRead> = self.saves.as_ref().map(GameServerSaves::take_reads).unwrap_or_default();
-
-    for read in reads {
+    while !self.is_restoring()
+      && let Some(read) = self.saves.as_ref().and_then(GameServerSaves::take_read)
+    {
       self.load_read(read);
     }
 
@@ -654,6 +659,14 @@ impl<P: GameLoadParts> GameServer<P> {
     id
   }
 
+  /// Returns whether the loop has yet to answer a save it restores.
+  fn is_restoring(&self) -> bool {
+    self
+      .load
+      .as_ref()
+      .is_some_and(|load| matches!(load.work, Some(GameLoadWork::Restore(_))))
+  }
+
   /// Returns the unfinished work of the current load, if any.
   fn get_work_mut(&mut self) -> Option<&mut GameLoadWork<P>> {
     self.load.as_mut()?.work.as_mut()
@@ -700,11 +713,11 @@ impl<P: GameLoadParts> GameServer<P> {
     });
   }
 
-  /// Drops and returns the current load, and releases the loop held by a level change.
+  /// Drops and returns the current load, and releases the loop it held.
   fn let_load_go(&mut self) -> Option<GameLoad<P>> {
     let load: GameLoad<P> = self.load.take()?;
 
-    if load.kind == GameLoadKind::Travel
+    if load.kind.is_holding()
       && let Some(simulation) = &self.simulation
     {
       drop(simulation.get_loop().resume(GamePauseReason::LOAD));
@@ -740,6 +753,12 @@ impl<P: GameLoadParts> GameServer<P> {
 
     // The loop wakes the server for each frame it publishes, so nothing polls for frames.
     session.loop_session.waker = Some(self.create_waker());
+
+    // Held before its first frame shows, and released as the load settles.
+    if self.load.as_ref().is_some_and(|load| !load.is_released) {
+      session.loop_session.paused_by.push(GamePauseReason::LOAD);
+    }
+
     self.simulation = Some(GameSimulation::start(session)?);
     self.end_work();
     self.notices.push(GameServerNotice::Opened(Box::new(opened)));
@@ -764,11 +783,7 @@ impl<P: GameLoadParts> GameServer<P> {
 
   /// Returns the stage of the flow. A seamless level change counts as playing.
   pub fn get_stage(&self) -> GameFlowStage {
-    if self
-      .load
-      .as_ref()
-      .is_some_and(|load| load.kind != GameLoadKind::SeamlessTravel)
-    {
+    if self.load.as_ref().is_some_and(|load| load.kind.is_holding()) {
       GameFlowStage::Loading
     } else if self.simulation.is_some() {
       GameFlowStage::Playing

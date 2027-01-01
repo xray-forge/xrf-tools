@@ -219,7 +219,7 @@ fn holds_every_cycle_still_while_the_game_is_paused() {
     LoopStepper::new(clock.get_step(), fixture_states::state()),
     clock,
     LoopSession {
-      paused_by: Some(GamePauseReason::DEVELOPER),
+      paused_by: vec![GamePauseReason::DEVELOPER],
       ..LoopSession::default()
     },
   )

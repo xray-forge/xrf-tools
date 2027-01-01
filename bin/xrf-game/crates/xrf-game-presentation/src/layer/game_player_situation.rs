@@ -25,7 +25,7 @@ pub struct GamePlayerSituation<'a> {
 impl GamePlayerSituation<'_> {
   /// Returns whether the player is held at flow `stage` with the loop at `pace`, which is `None` without a game.
   ///
-  /// The player is held while the loop is paused or stepping, and during a load, under which the loop may still run.
+  /// The player is held while the loop is paused or stepping, and during a load, also before its hold is taken.
   pub(crate) fn is_player_held(stage: GameFlowStage, pace: Option<&LoopPace>) -> bool {
     stage == GameFlowStage::Loading || pace.is_some_and(|pace| !pace.is_running())
   }

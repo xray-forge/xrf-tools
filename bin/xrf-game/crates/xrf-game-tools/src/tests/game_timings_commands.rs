@@ -73,7 +73,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
 
   // Paused after its first tick: every span has a latest figure, but no mean or worst.
   let mut held: Played = Played::running(LoopSession {
-    paused_by: Some(GamePauseReason::DEVELOPER),
+    paused_by: vec![GamePauseReason::DEVELOPER],
     ..LoopSession::default()
   });
 
@@ -241,7 +241,7 @@ fn reads_the_threads_times_sending_a_recorded_session_nothing() {
 #[test]
 fn reads_the_tick_times_without_moving_the_state() {
   let mut played: Played = Played::running(LoopSession {
-    paused_by: Some(GamePauseReason::DEVELOPER),
+    paused_by: vec![GamePauseReason::DEVELOPER],
     ..LoopSession::default()
   });
   let digest = |played: &Played| {

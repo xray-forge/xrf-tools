@@ -115,7 +115,7 @@ fn flies_the_free_camera_while_the_loop_is_held() {
     LoopStepper::new(clock.get_step(), state()),
     clock,
     LoopSession {
-      paused_by: Some(GamePauseReason::DEVELOPER),
+      paused_by: vec![GamePauseReason::DEVELOPER],
       ..LoopSession::default()
     },
   )

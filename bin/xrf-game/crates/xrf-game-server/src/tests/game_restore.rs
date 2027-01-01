@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{LoopCommandLog, LoopPace};
@@ -35,7 +35,7 @@ use crate::save::game_save_loads::GameSaveLoads;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
 use crate::session::game_session::GameSession;
-use crate::tests::fixtures::{ShownParts, apply_effect, define_effects};
+use crate::tests::fixtures::{ShownParts, apply_effect, define_effects, wait_load_pause};
 use crate::tests::session::fixtures::level_files;
 
 const NAME: &str = "first light";
@@ -195,7 +195,7 @@ fn puts_a_save_a_load_read_in_place_of_the_game_played_with_no_view() {
 }
 
 #[test]
-fn holds_the_game_until_the_view_of_a_save_in_place_releases_it() {
+fn holds_the_game_and_its_loop_until_the_view_of_a_save_in_place_releases_it() {
   let (mut server, tick): (GameServer<ShownParts>, u64) = create_saved_server("restore-hold");
   let (load, answer) = restore(&mut server);
 
@@ -203,9 +203,11 @@ fn holds_the_game_until_the_view_of_a_save_in_place_releases_it() {
 
   assert_loaded(&answer, tick);
   assert_eq!(server.get_stage(), GameFlowStage::Loading, "its view still shows it");
-  assert!(
-    !simulation(&server).get_pace().is_held_by(GamePauseReason::LOAD),
-    "the loop runs under the view"
+  assert!(simulation(&server).get_pace().is_still_by(GamePauseReason::LOAD));
+  assert_eq!(
+    simulation(&server).get_latest().expect("its frame").tick,
+    tick,
+    "no tick passes unseen"
   );
 
   server.release(GameLoadId::new(u64::MAX));
@@ -215,6 +217,7 @@ fn holds_the_game_until_the_view_of_a_save_in_place_releases_it() {
   server.release(load);
 
   assert_eq!(server.get_stage(), GameFlowStage::Playing);
+  wait_load_pause(&server, false);
 }
 
 #[test]
@@ -281,6 +284,7 @@ fn puts_a_save_in_place_of_a_paused_game_which_stays_paused_at_its_tick() {
   let (_, answer) = restore(&mut server);
 
   wait_restored(&mut server);
+  wait_load_pause(&server, false);
 
   assert_loaded(&answer, tick);
   assert_eq!(
@@ -450,18 +454,59 @@ fn refuses_a_save_of_any_level_during_a_replay_which_plays_on() {
 }
 
 #[test]
-fn opens_a_save_read_while_another_is_put_in_place_as_a_new_session() {
-  let (mut server, _): (GameServer<ShownParts>, u64) = create_saved_server("restore-twice");
-  let (_, first) = restore(&mut server);
-  let (second, answer) = read(&server);
+fn puts_a_save_asked_twice_in_place_twice_the_second_under_the_view_of_the_first() {
+  let (mut server, tick): (GameServer<ShownParts>, u64) = create_saved_server("restore-twice");
+  let (reply, answers): (Sender<GameLoadAnswer>, Receiver<GameLoadAnswer>) = mpsc::channel();
 
-  server.load_read(second);
+  saves(&server).read(Some(save_name()), reply.clone());
+  saves(&server).read(Some(save_name()), reply);
+
+  let mut loads: Vec<GameLoadId> = Vec::new();
+  let mut restored: usize = 0;
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while restored < 2 {
+    assert!(Instant::now() < deadline, "the server never told both");
+    server.pump().expect("the game runs on");
+
+    for notice in server.take_notices() {
+      match notice {
+        GameServerNotice::Loading {
+          load,
+          kind: GameLoadKind::Restore,
+          ..
+        } => {
+          assert_eq!(
+            loads.len(),
+            restored,
+            "each waits for the loop's answer to the one before"
+          );
+          loads.push(load);
+        }
+        GameServerNotice::Restored(_) => restored += 1,
+        _ => panic!("the game neither stops nor opens again"),
+      }
+    }
+
+    server.wait(Duration::from_millis(1));
+  }
+
+  assert_loaded(&answers, tick);
+  assert_loaded(&answers, tick);
+
+  server.release(loads[0]);
 
   assert_eq!(
-    first.try_recv().expect("the asker is answered"),
-    Err(String::from(STOPPED))
+    server.get_stage(),
+    GameFlowStage::Loading,
+    "the second's view still shows"
   );
-  assert!(matches!(answer.try_recv(), Ok(Ok(GameLoadOutcome::Opening { .. }))));
+  assert!(simulation(&server).get_pace().is_still_by(GamePauseReason::LOAD));
+
+  server.release(loads[1]);
+  wait_load_pause(&server, false);
+
+  assert_eq!(server.get_stage(), GameFlowStage::Playing);
 }
 
 #[test]

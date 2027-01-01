@@ -245,6 +245,21 @@ fn a_command_sent_while_paused_is_not_taken_by_a_save_loaded_next() {
 }
 
 #[test]
+fn a_command_sent_as_a_load_lets_go_answers_with_its_tick() {
+  let mut played: ServerConsole = ServerConsole::running(LoopSession {
+    paused_by: vec![GamePauseReason::LOAD],
+    ..LoopSession::default()
+  });
+  let mut answer: ConsoleReply = played.ask("noclip");
+
+  assert!(matches!(answer, ConsoleReply::Later(_)), "not told as paused");
+
+  drop(played.server.get_loop().resume(GamePauseReason::LOAD));
+
+  assert_eq!(wait_line(&mut answer).lines, ["Movement switched"]);
+}
+
+#[test]
 fn a_command_sent_while_paused_says_when_it_is_taken() {
   let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
 

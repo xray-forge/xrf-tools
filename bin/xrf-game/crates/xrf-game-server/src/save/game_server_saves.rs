@@ -131,7 +131,7 @@ impl GameServerSaves {
   }
 
   /// Reads the save `name`, or the last one written, as X-Ray's `load_last_save`, once the save being written is on
-  /// disk. The save read waits in `take_reads`, whose taker answers `reply`; a failed or abandoned read answers `reply`
+  /// disk. The save read waits in `take_read`, whose taker answers `reply`; a failed or abandoned read answers `reply`
   /// with the reason.
   pub(crate) fn read(&self, name: Option<SaveName>, reply: Sender<GameLoadAnswer>) {
     let store: SaveStore = self.store.clone();
@@ -155,9 +155,9 @@ impl GameServerSaves {
     });
   }
 
-  /// Takes the saves read since the last take, in order. The caller must restore or open each one and answer its load.
-  pub(crate) fn take_reads(&self) -> Vec<GameSaveRead> {
-    self.reads.try_iter().collect()
+  /// Takes the next save read, in the order asked. The caller must restore or open it and answer its load.
+  pub(crate) fn take_read(&self) -> Option<GameSaveRead> {
+    self.reads.try_recv().ok()
   }
 
   /// Abandons every load asked and not yet taken, so none replaces the game or the menu asked for after it.

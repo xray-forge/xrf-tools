@@ -108,7 +108,7 @@ impl<S: LoopState> GameLoop<S> {
       (Some(begun), Some(beginning))
     };
 
-    if let Some(reason) = paused_by {
+    for reason in paused_by {
       holds.hold(reason);
       log::info!("Game loop starts held by {reason} at tick {tick}, or once its state begins");
     }

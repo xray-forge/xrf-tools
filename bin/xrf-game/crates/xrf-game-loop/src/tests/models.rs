@@ -105,7 +105,7 @@ fn start_held(observer: Option<Box<dyn LoopObserver<TestState>>>) -> GameLoop<Te
     clock,
     LoopSession {
       observer,
-      paused_by: Some(DEVELOPER),
+      paused_by: vec![DEVELOPER],
       ..LoopSession::default()
     },
   )
@@ -287,7 +287,7 @@ fn builds_again_after_each_round_trip_even_one_coming_back_equal() {
     clock,
     LoopSession {
       round_trip: Some(Box::new(CloneBack)),
-      paused_by: Some(DEVELOPER),
+      paused_by: vec![DEVELOPER],
       ..LoopSession::default()
     },
   )

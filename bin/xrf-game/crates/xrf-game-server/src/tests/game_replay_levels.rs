@@ -254,7 +254,7 @@ fn ends_a_developers_step_at_a_replayed_level_change_and_keeps_the_developers_ho
     create_played_server_with("replay-levels-stepped", &level_files(), |session| {
       session.loop_session.replay = Some(replay());
       session.loop_session.is_fast_forward = true;
-      session.loop_session.paused_by = Some(GamePauseReason::DEVELOPER);
+      session.loop_session.paused_by = vec![GamePauseReason::DEVELOPER];
     });
 
   drop(simulation(&server).get_loop().step(GamePauseReason::DEVELOPER, 100));
@@ -272,7 +272,7 @@ fn ends_a_developers_step_at_a_replayed_level_change_and_keeps_the_developers_ho
 #[test]
 fn ends_a_developers_step_at_a_live_level_change_as_at_a_replayed_one() {
   let mut server: GameServer<ShownParts> = create_played_server_with("live-level-stepped", &level_files(), |session| {
-    session.loop_session.paused_by = Some(GamePauseReason::DEVELOPER);
+    session.loop_session.paused_by = vec![GamePauseReason::DEVELOPER];
   });
 
   drop(
@@ -347,7 +347,7 @@ fn ends_a_replay_whose_level_does_not_read_with_the_reason() {
 fn refuses_to_travel_in_a_replay() {
   let mut server: GameServer<()> = create_played_server_with("replay-levels-travel", &level_files(), |session| {
     session.loop_session.replay = Some(replay());
-    session.loop_session.paused_by = Some(GamePauseReason::DEVELOPER);
+    session.loop_session.paused_by = vec![GamePauseReason::DEVELOPER];
   });
 
   assert!(
