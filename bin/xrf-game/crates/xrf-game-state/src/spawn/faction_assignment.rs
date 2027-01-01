@@ -1,5 +1,6 @@
 use xrf_character::Characters;
 use xrf_collections::{BTreeMap, HashMap};
+use xrf_game_config::{ConfigIssue, ConfigIssues, SectionNames, Severity};
 use xrf_game_definition::{DefinitionKind, DefinitionReference};
 use xrf_game_objects::{ObjectId, ObjectRegistry, PlacementKey};
 use xrf_game_relations::{FactionId, FactionKind, RelationDefinitions};
@@ -94,7 +95,7 @@ impl FactionAssignment<'_> {
       .and_then(|character| self.characters.find_character(character)?.get_community());
 
     if let Some(name) = character {
-      return self.relations.factions.find(name).map(Some).ok_or(name);
+      return Self::find_community(self.relations, name).map(Some).ok_or(name);
     }
 
     Ok(
@@ -105,8 +106,43 @@ impl FactionAssignment<'_> {
     )
   }
 
+  /// Adds a warning to `issues` for each of `characters` whose faction nothing declares. A game without factions has
+  /// none to declare.
+  pub(crate) fn check_characters(relations: &RelationDefinitions, characters: &Characters, issues: &mut ConfigIssues) {
+    if relations.factions.is_empty() {
+      return;
+    }
+
+    for character in characters.get_characters().values() {
+      if let Some(name) = character.get_community()
+        && Self::find_community(relations, name).is_none()
+      {
+        issues.push(ConfigIssue {
+          file: String::from(character.get_logical_path()),
+          section: None,
+          key: None,
+          message: format!(
+            "the character '{}' is of '{name}' and gets no faction: {}",
+            character.get_id(),
+            Self::describe_undeclared(name)
+          ),
+          severity: Severity::Warning,
+        });
+      }
+    }
+  }
+
   /// Describes the faction `name` of a character as one that nothing declares.
   pub(crate) fn describe_undeclared(name: &str) -> String {
-    format!("nothing declares [{}.{name}]", FactionKind::NAME)
+    format!(
+      "nothing declares [{}.{}]",
+      FactionKind::NAME,
+      SectionNames::get_name(name)
+    )
+  }
+
+  /// Returns the faction that the community `name` of a character became, whose dots the import wrote as underscores.
+  fn find_community(relations: &RelationDefinitions, name: &str) -> Option<FactionId> {
+    relations.factions.find(&SectionNames::get_name(name))
   }
 }

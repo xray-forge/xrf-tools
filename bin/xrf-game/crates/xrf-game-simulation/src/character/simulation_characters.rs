@@ -29,7 +29,8 @@ impl SimulationCharacters<'_> {
   const PROFILE_RANK_DOMAIN: u64 = RandomAddress::domain("simulation.character.profile_rank");
   const PROFILE_REPUTATION_DOMAIN: u64 = RandomAddress::domain("simulation.character.profile_reputation");
 
-  /// Assigns a character to every trader without one, in id order, and returns an issue for each that gets none.
+  /// Assigns a character to every trader without one, in id order, and returns an issue for each left without a declared
+  /// one.
   ///
   /// A trader whose spawn names a character gets that character's visual.
   pub fn pick_all(&self, objects: &mut ObjectRegistry) -> Vec<String> {
@@ -41,21 +42,20 @@ impl SimulationCharacters<'_> {
   /// Assigns a character to trader `id` when it has none.
   ///
   /// A character named by the spawn is kept and not counted as used, as in X-Ray, and sets the trader's visual as
-  /// `set_specific_character` does. The error says why none was assigned: an undeclared profile, no choice, or an
-  /// undeclared character.
+  /// `set_specific_character` does. The error says why the trader has no declared character: an undeclared
+  /// profile, no choice, or an undeclared character, picked or named.
   pub fn pick(&self, objects: &mut ObjectRegistry, id: ObjectId) -> Result<(), String> {
     let Some(trader) = objects.get_traders().get(id) else {
       return Ok(());
     };
 
     if let Some(named) = &trader.character {
-      let visual: Option<ObjectVisual> = self
+      let character: &SpecificCharacter = self
         .characters
         .find_character(named)
-        .and_then(SpecificCharacter::get_visual)
-        .and_then(ObjectVisual::of_name);
+        .ok_or_else(|| format!("Trader {id} names character '{named}', which no character file declares"))?;
 
-      if let Some(visual) = visual {
+      if let Some(visual) = character.get_visual().and_then(ObjectVisual::of_name) {
         objects.set_visual(id, visual);
       }
 

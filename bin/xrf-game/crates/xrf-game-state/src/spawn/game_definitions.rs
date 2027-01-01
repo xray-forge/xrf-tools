@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_character::Characters;
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_definition::DefinitionNames;
 use xrf_error::{XrfError, XrfResult};
@@ -7,7 +8,7 @@ use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{ExplosionDefinition, ExplosionDefinitions, ProjectileDefinition, ProjectileDefinitions};
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::CreatureBodyDefinition;
-use xrf_game_config::{ConfigFile, SectionNames};
+use xrf_game_config::{ConfigFile, ConfigIssues, SectionNames};
 use xrf_game_contract::{BodyZoneDefinition, BodyZones, ItemType};
 use xrf_game_death::{LootCountsDefinition, LootCountsDefinitions};
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionType};
@@ -49,6 +50,7 @@ use crate::input::input_action_definitions::InputActionDefinitions;
 use crate::spawn::creature_definition::CreatureDefinition;
 use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
+use crate::spawn::faction_assignment::FactionAssignment;
 use crate::spawn::game_creatures::GameCreatures;
 use crate::spawn::game_placements::GamePlacements;
 use crate::spawn::level::level_contents::LevelContents;
@@ -254,6 +256,11 @@ impl GameDefinitions {
       .map_err(|error| XrfError::invalid(format!("the new game cannot start: {error}")))?;
 
     Ok(game)
+  }
+
+  /// Adds a warning to `issues` for each of `characters` whose faction no definition declares.
+  pub fn check_characters(&self, characters: &Characters, issues: &mut ConfigIssues) {
+    FactionAssignment::check_characters(&self.relations, characters, issues);
   }
 
   /// Creates the configs by which creatures are hurt and heal, with the rank factors of `ranks`.

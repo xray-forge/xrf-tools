@@ -296,7 +296,7 @@ fn keeps_factions_by_name_through_a_save_and_while_offline_until_the_object_is_r
 fn refuses_a_creature_an_entity_and_a_placement_of_an_undeclared_kind() {
   let issues: Vec<String> = list_issues(&format!(
     "{SCALES}\n{RELATIONS}\n[creature.dog]\ntype = monster\nspecies = dgo\n[entity.pack]\nfaction = monsters\n\
-     [entity.flag]\nfaction = dolg\n[entity.guard]\ncreature = dog\n\
+     [entity.flag]\nfaction = dolg\n[entity.hound]\ncreature = dog\nfaction = dolg\n[entity.guard]\ncreature = dog\n\
      [placement.shore.guard]\nentity = guard\nposition = 0, 0, 0\ncharacter.faction = dogl\n"
   ));
 
@@ -305,6 +305,7 @@ fn refuses_a_creature_an_entity_and_a_placement_of_an_undeclared_kind() {
     "[entity.pack] faction: nothing declares [faction.monsters]; did you mean 'monster'?",
     "[placement.shore.guard] character.faction: nothing declares [faction.dogl]; did you mean 'dolg'?",
     "[entity.flag]: names a faction and is neither a creature nor a squad, so it has none",
+    "[entity.hound]: names a faction and is neither an actor nor a stalker, so others judge it as a person",
   ] {
     assert!(issues.iter().any(|issue| issue.contains(told)), "{told}: {issues:#?}");
   }

@@ -42,7 +42,8 @@ impl GameCreatures {
   /// each by entity. `types` tells the items that loadouts may list. `visuals` name their armour among `armors`, and
   /// hits and staggers their bones by `zones`. `relations` have their species.
   ///
-  /// A creature with immunities but no health gets a warning, and so does an actor whose entity names no inventory.
+  /// A creature with immunities but no health gets a warning, and so does an actor whose entity names no inventory, and
+  /// a creature that is no person whose entity names a faction.
   pub(crate) fn read(
     loader: &mut DefinitionLoader,
     entities: &GameEntities,
@@ -75,11 +76,18 @@ impl GameCreatures {
     let creatures: BTreeMap<EntityName, CreatureDefinition> = references.key_by_entity(&creatures);
 
     for (name, entity) in entities.iter() {
-      let is_actor: bool = creatures
-        .get(name)
-        .is_some_and(|creature| creature.r#type == CreatureType::Actor);
+      let Some(creature) = creatures.get(name) else {
+        continue;
+      };
 
-      if is_actor && entity.inventory.is_none() {
+      if entity.faction.is_some() && !matches!(creature.r#type, CreatureType::Actor | CreatureType::Stalker) {
+        loader.push_warning::<EntityDefinition>(
+          name.as_str(),
+          "names a faction and is neither an actor nor a stalker, so others judge it as a person",
+        );
+      }
+
+      if creature.r#type == CreatureType::Actor && entity.inventory.is_none() {
         loader.push_warning::<EntityDefinition>(
           name.as_str(),
           "is an actor and names no inventory, so the player holds no items",

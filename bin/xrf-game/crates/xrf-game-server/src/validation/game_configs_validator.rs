@@ -38,6 +38,9 @@ impl GameConfigsValidator {
   /// Name of the check that definitions cover the sections of X-Ray's configs.
   const XRAY_SECTIONS_CHECK: &'static str = "xray sections";
 
+  /// Name of the check that the factions of X-Ray's characters are declared.
+  const FACTIONS_CHECK: &'static str = "factions";
+
   /// Name of the check of the world: its levels, what is placed there and the start of a new game.
   const WORLD_CHECK: &'static str = "world";
 
@@ -90,6 +93,11 @@ impl GameConfigsValidator {
 
     checks.push(GameConfigCheck::run(Self::XRAY_SECTIONS_CHECK, |issues| {
       XraySectionCheck::run(configs.get_system(), &definitions.definitions.entities, issues);
+    }));
+    checks.push(GameConfigCheck::run(Self::FACTIONS_CHECK, |issues| {
+      definitions
+        .definitions
+        .check_characters(&configs.read_characters().characters, issues);
     }));
 
     let mut reports: Vec<CheckReport> = vec![resolved];

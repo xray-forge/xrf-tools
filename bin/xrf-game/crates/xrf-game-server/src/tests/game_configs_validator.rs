@@ -190,6 +190,41 @@ fn warns_of_a_section_without_an_entity_or_its_item_at_its_header() {
 }
 
 #[test]
+fn warns_of_a_character_whose_faction_nothing_declares() {
+  let report: Report = validate(
+    "factions",
+    &[
+      (
+        "configs/system.ltx",
+        "[profiles]\nfiles =\nspecific_characters_files = people\n",
+      ),
+      (
+        "configs/gameplay/people.xml",
+        "<xml><specific_character id=\"guard\"><community>dolg</community></specific_character>\
+         <specific_character id=\"stray\"><community>renegade</community></specific_character></xml>",
+      ),
+      (
+        "definitions/factions.ltx",
+        "[relation_scale.faction]\nlevels.neutral.attitude = neutral\n[faction.dolg]\n",
+      ),
+    ],
+  )
+  .expect("the tree is checked");
+  let factions: &CheckReport = check(&report, "factions");
+
+  assert_eq!(factions.status(), Status::Passed);
+  assert_eq!(factions.findings().len(), 1, "{factions:?}");
+  assert!(
+    has(
+      factions,
+      "configs\\gameplay\\people.xml",
+      "the character 'stray' is of 'renegade' and gets no faction: nothing declares [faction.renegade]"
+    ),
+    "{factions:?}"
+  );
+}
+
+#[test]
 fn a_game_does_not_start_on_definitions_with_errors() {
   let load = |name: &str, files: &[(&str, &str)]| {
     let root: PathBuf = GeneratedTree::fill(&format!("game/definitions-{name}"), files).expect("the tree is written");

@@ -191,12 +191,14 @@ every issue in one run. It checks in this order:
 4. `new games`: the actors that new games are played as;
 5. `xray sections`: every section that X-Ray makes an object of has an entity, with an item or a creature where the
    section is one. A start of a game does not check it;
-6. `definitions`: the definition files, those of every level too, and that a level is declared for each directory of
+6. `factions`: a definition declares the faction of every character. A tree without factions has none to declare. It
+   does not tell of a character file that does not read, which the log of a start does;
+7. `definitions`: the definition files, those of every level too, and that a level is declared for each directory of
    them;
-7. `models`: the model that each `visual` names has a file, under `models` or X-Ray's `meshes`, or beside the level of
+8. `models`: the model that each `visual` names has a file, under `models` or X-Ray's `meshes`, or beside the level of
    a placement, the glTF file that its definition names is there, and no `.ogf` in a root of higher priority hides a
    model of ours. A start of a game does not check it;
-8. `world`: the graphs of the levels read and join, a new game starts there, every placement is on one of the levels,
+9. `world`: the graphs of the levels read and join, a new game starts there, every placement is on one of the levels,
    and the placements have the volumes that rules and state machines name. A tree whose definitions declare no level
    skips it, with a warning.
 
@@ -208,9 +210,10 @@ weapons: failed, 1 failures, 0 warnings, 14.0ms
 entities: passed, 0 failures, 0 warnings, 0.3ms
 new games: passed, 0 failures, 0 warnings, 0.1ms
 xray sections: passed, 0 failures, 0 warnings, 2.1ms
+factions: passed, 0 failures, 0 warnings, 41.7ms
 definitions: passed, 0 failures, 1 warnings, 0.3ms
 models: passed, 0 failures, 0 warnings, 31.6ms
-volumes: passed, 0 failures, 0 warnings, 90.2ms
+world: passed, 0 failures, 0 warnings, 90.2ms
 ```
 
 - The file and line are where the value is written: the parent's line for an inherited value, the section's header for a

@@ -306,13 +306,13 @@ fn makes_a_stalker_whose_profile_no_list_declares_with_its_supplies_and_an_issue
 
 #[test]
 fn makes_a_stalker_of_its_characters_faction_or_tells_why_not() {
-  let make = |factions: &str| -> (Option<String>, Vec<String>) {
+  let make = |community: &str, factions: &str| -> (Option<String>, Vec<String>) {
     let mut game: GameState = game();
     let stalker: ObjectId = create(&mut game.world.objects, "stalker");
     let configs: &mut GameStaticData = static_data_mut(&mut game);
 
     configs.characters = fixture_states::characters(
-      &CHARACTERS.replace("<class>", "<community>dolg</community><class>"),
+      &CHARACTERS.replace("<class>", &format!("<community>{community}</community><class>")),
       PROFILES,
     );
     configs.relations = read_definitions(&format!(
@@ -329,9 +329,16 @@ fn makes_a_stalker_of_its_characters_faction_or_tells_why_not() {
     (game.get_relations().get_faction_name(stalker).map(String::from), issues)
   };
 
-  assert_eq!(make("[faction.dolg]\n"), (Some(String::from("dolg")), Vec::new()));
   assert_eq!(
-    make("[faction.army]\n"),
+    make("dolg", "[faction.dolg]\n"),
+    (Some(String::from("dolg")), Vec::new())
+  );
+  assert_eq!(
+    make("My.Gang", "[faction.my_gang]\n"),
+    (Some(String::from("my_gang")), Vec::new())
+  );
+  assert_eq!(
+    make("dolg", "[faction.army]\n"),
     (
       None,
       vec![String::from(

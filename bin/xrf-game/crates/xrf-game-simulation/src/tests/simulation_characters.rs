@@ -145,6 +145,38 @@ fn gives_a_pinned_profile_its_character_with_its_rank_and_counts_it_used() {
 }
 
 #[test]
+fn tells_of_a_trader_whose_spawn_names_an_undeclared_character() {
+  let characters: Characters = characters();
+  let hooks: CharacterHooks = hooks();
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let id: ObjectId = create_trader(&mut objects, "pinned", None);
+  let trader: ObjectTrader = objects.get_traders().get(id).expect("the row").clone();
+
+  assert!(objects.set_trader(
+    id,
+    ObjectTrader {
+      character: some("stroy"),
+      ..trader
+    }
+  ));
+
+  let picker: SimulationCharacters<'_> = SimulationCharacters {
+    characters: &characters,
+    hooks: &hooks,
+    creature_types: &CREATURE_TYPES,
+    engine: XrayEngine::Extended,
+    seed: 7,
+  };
+
+  assert_eq!(
+    picker.pick_all(&mut objects),
+    [format!(
+      "Trader {id} names character 'stroy', which no character file declares"
+    )]
+  );
+}
+
+#[test]
 fn picks_by_class_among_the_unused_then_falls_back_to_a_team_default_one() {
   let picked: Vec<Option<String>> = pick("novice", 4, XrayEngine::Extended, 3);
   let first: BTreeSet<Option<String>> = picked[..3].iter().cloned().collect();
