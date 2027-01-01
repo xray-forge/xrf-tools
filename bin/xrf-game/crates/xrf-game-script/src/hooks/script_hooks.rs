@@ -98,6 +98,11 @@ impl ScriptHooks {
     listings
   }
 
+  /// Returns whether a script listens to the actor's jumps or landings.
+  pub fn has_movement_listeners(&self) -> bool {
+    !self.movement.is_default()
+  }
+
   /// Returns whether any global callback is registered.
   pub fn has_callbacks(&self) -> bool {
     !self.callbacks.is_empty()

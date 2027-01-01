@@ -46,7 +46,7 @@ impl MovementListeners {
       .find(|hook| hook.get_name() == name)
   }
 
-  /// Returns whether every listener is the default, so the world need not open to scripts.
+  /// Returns whether every listener is the default, so the world need not open to scripts nor its events be copied.
   pub(crate) fn is_default(&self) -> bool {
     self.on_jump.is_default() && self.on_land.is_default()
   }

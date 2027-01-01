@@ -126,7 +126,11 @@ impl GameState {
 
   /// Tells the movement listeners of the actor's jumps and landings this tick.
   pub(crate) fn tell_movement(&mut self, tick: u64) {
-    // Copied, as scripts take the state while they hear of them; most ticks have none.
+    if !self.hooks.scripts.has_movement_listeners() {
+      return;
+    }
+
+    // Copied, as scripts take the state while they hear of them.
     let events: Vec<MoverEvent> = self.channels.movement_events.get().to_vec();
 
     self.open_scripts(tick).tell_movement(&events);

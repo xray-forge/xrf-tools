@@ -54,10 +54,6 @@ impl GameObjectApi<'_> {
   pub fn tell_movement(mut self, events: &[MoverEvent]) {
     let listeners: &MovementListeners = &self.context.hooks.movement;
 
-    if listeners.is_default() {
-      return;
-    }
-
     for told in events {
       let is_actor: bool = self.get_creature_type(told.mover) == Some(CreatureType::Actor);
       let Some(listener) = listeners.find(&told.event).filter(|_| is_actor) else {
