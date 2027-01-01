@@ -1,19 +1,21 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use clap::ArgMatches;
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, format_path};
-use xrf_image::RgbaImage;
+use xrf_fs::StagedFile;
+use xrf_image::{RgbaImage, imageops};
 use xrf_level_map_renderer::{
-  LevelMapDrawing, LevelMapFormat, LevelMapLook, LevelMapPicture, LevelMapPlan, LevelMapRequest, LevelMapSource,
-  LevelMapTree,
+  AnnotationCanvas, LevelMapDrawing, LevelMapFormat, LevelMapLook, LevelMapPicture, LevelMapPlan, LevelMapRequest,
+  LevelMapSource, LevelMapTree,
 };
+use xrf_level_presentation::LevelObjectKind;
+use xrf_level_source::LevelMapArea;
 use xrf_output::OutputOptions;
 use xrf_world::WorldLevelFindings;
 
-use crate::arguments::{LevelMapOutputArguments, LevelMapRequestArguments};
+use crate::arguments::{LevelMapAnnotationArguments, LevelMapOutputArguments, LevelMapRequestArguments};
 use crate::level_map_rendering::LevelMapRendering;
 use crate::render_map::drawn_level_map::DrawnLevelMap;
 use crate::render_map::level_map_report::LevelMapReport;
@@ -26,7 +28,6 @@ pub(crate) struct LevelMapRun<'a> {
   pub output: &'a OutputOptions,
   pub tree: LevelMapTree,
   pub look: &'a LevelMapLook,
-  pub directory: &'a Path,
   /// Renderer of the maps; `None` in a dry run, which only plans them.
   pub rendering: Option<LevelMapRendering>,
 }
@@ -37,21 +38,21 @@ impl LevelMapRun<'_> {
   /// # Errors
   ///
   /// Returns an error when the level cannot be opened, the request describes no map of it, the game lacks the weather
-  /// asked for, or the map cannot be drawn or written.
+  /// asked for, the objects to annotate cannot be read, or the map cannot be drawn or written.
   pub(crate) fn draw(&mut self, target: &LevelMapTarget) -> XrfResult<LevelMapReport> {
     let started_at: Instant = Instant::now();
     let LevelMapTarget {
       level,
       source,
       area,
-      file,
+      files,
     } = target;
-    let destination: PathBuf = self.directory.join(file);
     let source: LevelMapSource = self.tree.open(source.clone())?;
     let request: LevelMapRequest = LevelMapRequestArguments::of(self.matches, *area, &source.get_volume()?);
     let format: LevelMapFormat = LevelMapOutputArguments::get_format(self.matches);
     let plan: LevelMapPlan = request.plan()?.with_format(format);
     let weather: Option<String> = source.choose_weather(self.look.weather.as_deref())?;
+    let annotations: Option<String> = self.draw_annotations(&source, request.area, &plan)?;
 
     xrf_output::info!(
       self.output,
@@ -76,13 +77,16 @@ impl LevelMapRun<'_> {
         .render(&CliJob::for_output(self.output), &source, request)?
         .ok_or_else(|| XrfError::internal("The map was cancelled, which nothing here can do"))?;
 
-      let mut picture: RgbaImage = LevelMapPicture::resize(map, format, request.long_side);
+      let annotations_path: Option<PathBuf> = files.get_annotations_path();
+      // Annotations without a file of their own are drawn into the map.
+      let over: Option<&str> = annotations.as_deref().filter(|_| annotations_path.is_none());
+      let picture: RgbaImage = Self::compose(self.matches, map, request.long_side, over)?;
 
-      if let Some(backdrop) = LevelMapOutputArguments::get_backdrop(self.matches) {
-        LevelMapPicture::flatten_onto(&mut picture, backdrop);
+      StagedFile::write_creating_directories(&files.get_map_path(), &LevelMapPicture::encode(picture, format)?)?;
+
+      if let (Some(path), Some(svg)) = (&annotations_path, &annotations) {
+        StagedFile::write(path, svg.as_bytes())?;
       }
-
-      StagedFile::write_creating_directories(&destination, &LevelMapPicture::encode(picture, format)?)?;
 
       let duration: Duration = started_at.elapsed();
 
@@ -90,18 +94,68 @@ impl LevelMapRun<'_> {
       xrf_output::success!(
         self.output,
         "Drew {} in {}",
-        format_path(&destination),
+        files,
         xrf_units::format_duration(duration)
       );
 
       Some(DrawnLevelMap { duration, findings })
     } else {
-      xrf_output::success!(self.output, "Would write {}", format_path(&destination));
+      xrf_output::success!(self.output, "Would write {files}");
 
       None
     };
 
-    Ok(LevelMapReport::new(level, &destination, &request, plan, weather, drawn))
+    Ok(LevelMapReport::new(level, files, &request, plan, weather, drawn))
+  }
+
+  /// Makes the picture of the file from the drawn `map`: resized, with the annotations `over` it, on the backdrop.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the annotations cannot be rasterised.
+  pub(crate) fn compose(
+    matches: &ArgMatches,
+    map: RgbaImage,
+    long_side: u32,
+    over: Option<&str>,
+  ) -> XrfResult<RgbaImage> {
+    let mut picture: RgbaImage = LevelMapPicture::resize(map, LevelMapOutputArguments::get_format(matches), long_side);
+
+    if let Some(svg) = over {
+      let annotations: RgbaImage = AnnotationCanvas::rasterise(svg, picture.dimensions())?;
+
+      imageops::overlay(&mut picture, &annotations, 0, 0);
+    }
+
+    if let Some(backdrop) = LevelMapOutputArguments::get_backdrop(matches) {
+      LevelMapPicture::flatten_onto(&mut picture, backdrop);
+    }
+
+    Ok(picture)
+  }
+
+  /// Draws the annotations asked for as an SVG over the map of `area` that `plan` describes; `None` when none are.
+  fn draw_annotations(
+    &self,
+    source: &LevelMapSource,
+    area: LevelMapArea,
+    plan: &LevelMapPlan,
+  ) -> XrfResult<Option<String>> {
+    let kinds: Vec<LevelObjectKind> = LevelMapAnnotationArguments::get_kinds(self.matches);
+
+    if kinds.is_empty() {
+      return Ok(None);
+    }
+
+    let canvas: AnnotationCanvas = AnnotationCanvas {
+      area,
+      width: plan.width,
+      height: plan.height,
+      kinds,
+      is_labelled: LevelMapAnnotationArguments::is_labelled(self.matches),
+    };
+
+    Ok(Some(canvas.draw(&source.read_annotations()?)))
   }
 
   /// Warns about the parts of `level` that its map lacks.

@@ -1,12 +1,11 @@
 use clap::ArgMatches;
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_level_map_renderer::LevelMapFormat;
 use xrf_level_source::{LevelEntry, LevelMapArea, LevelMapDescription, LevelMapPart, LevelSource};
-use xrf_renderer_contract::strip_texture_extension;
-use xrf_vfs::{XrayLogicalPath, XraySearch};
+use xrf_vfs::XraySearch;
 
-use crate::arguments::{LevelMapOutputArguments, LevelMapRequestArguments};
+use crate::arguments::LevelMapRequestArguments;
+use crate::render_map::level_map_files::LevelMapFiles;
 
 /// Level to map, with what is known of its map before the level is opened.
 #[derive(Debug)]
@@ -15,12 +14,11 @@ pub(crate) struct LevelMapTarget {
   pub source: LevelSource,
   /// Area to draw; `None` for the level's whole geometry.
   pub area: Option<LevelMapArea>,
-  /// Name of the map's file.
-  pub file: String,
+  pub files: LevelMapFiles,
 }
 
 impl LevelMapTarget {
-  /// Reads where the `level.ltx` of `level` places its map, and chooses the area and the file by it.
+  /// Reads where the `level.ltx` of `level` places its map, and chooses the area and the files by it.
   ///
   /// # Errors
   ///
@@ -40,27 +38,10 @@ impl LevelMapTarget {
 
     Ok(Self {
       area,
-      file: Self::get_file_name(
-        &level.name,
-        placement.as_ref(),
-        LevelMapOutputArguments::get_format(matches),
-      ),
+      files: LevelMapFiles::of(matches, &level.name, placement.as_ref()),
       level: level.name,
       source,
     })
-  }
-
-  /// Returns the name of a map's file: that of the texture the level's own map shows, else `map_` and the level's name.
-  pub(crate) fn get_file_name(level: &str, placement: Option<&LevelMapDescription>, format: LevelMapFormat) -> String {
-    let extension: &str = format.get_extension();
-    let texture: Option<XrayLogicalPath> = placement
-      .and_then(|map| map.texture.as_deref())
-      .and_then(|texture| XrayLogicalPath::new(strip_texture_extension(texture)).ok());
-
-    texture.map_or_else(
-      || format!("map_{level}.{extension}"),
-      |texture| format!("{}.{extension}", texture.file_name()),
-    )
   }
 
   /// Refuses levels whose maps would be written to one file, as a copied level that kept its texture's name.
@@ -71,10 +52,11 @@ impl LevelMapTarget {
   pub(crate) fn require_own_files(targets: &[Self]) -> XrfResult {
     let mut levels: HashMap<String, &str> = HashMap::default();
 
-    for Self { level, file, .. } in targets {
-      if let Some(other) = levels.insert(file.to_lowercase(), level) {
+    for Self { level, files, .. } in targets {
+      if let Some(other) = levels.insert(files.map.to_lowercase(), level) {
         return Err(XrfError::invalid(format!(
-          "The maps of {other} and {level} have the same file {file}, so each needs a run with its own --dest"
+          "The maps of {other} and {level} have the same file {}, so each needs a run with its own --dest",
+          files.map
         )));
       }
     }

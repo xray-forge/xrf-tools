@@ -1,6 +1,6 @@
 use xrf_level_presentation::{LevelObject, LevelObjectId, LevelObjectKind};
 
-use crate::viewer::export::map::annotations::{AnnotationOutline, AnnotationPoint};
+use crate::annotations::{AnnotationOutline, AnnotationPoint};
 
 /// Level object at a point, drawn from above as a dot.
 #[derive(Clone, Debug, PartialEq)]

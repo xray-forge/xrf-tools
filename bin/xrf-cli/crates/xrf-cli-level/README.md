@@ -8,7 +8,9 @@ The `level` commands of `xrf-cli`. They need a GPU but no display.
 
 A map covers the area that the level's `level.ltx` places its map on, and takes the name of that map, so it fits where
 the game's own map does. `--area`, `--rect`, `--bottom` and `--top` choose another part of the level. `--dry-run` prints
-each map's size and file without drawing it.
+each map's size and files without drawing it.
+
+`--annotate` marks kinds of the level's objects, in an SVG beside the map or, with `--annotations over`, in the map.
 
 The names of the levels, the areas of their own maps and their files are checked before any is drawn. The weather, the
 heights and the area of the whole geometry are known only once a level is opened, so they are checked for each. One

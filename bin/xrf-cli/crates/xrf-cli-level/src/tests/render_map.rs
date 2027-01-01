@@ -6,7 +6,9 @@ use serde_json::{Value, json};
 use xrf_cli_core::command::command_testing::run_command_with_result;
 use xrf_cli_core::command::{CommandResult, GenericCommand};
 use xrf_error::XrfResult;
+use xrf_image::{Rgba, RgbaImage};
 use xrf_level_map_renderer::{LevelMapLook, LevelMapRequest, LevelMapVolume};
+use xrf_level_presentation::LevelObjectKind;
 use xrf_level_source::{LevelConsoleDefaults, LevelEntry, LevelMapArea, LevelMapDescription, LevelSource};
 use xrf_output::OutputOptions;
 use xrf_renderer_contract::RenderWaterMode;
@@ -14,9 +16,12 @@ use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XrayVfsHost};
 
 use crate::arguments::{
-  LevelMapLookArguments, LevelMapOutputArguments, LevelMapRequestArguments, LevelSelectionArguments,
+  LevelMapAnnotationArguments, LevelMapLookArguments, LevelMapOutputArguments, LevelMapRequestArguments,
+  LevelSelectionArguments,
 };
 use crate::render_map::RenderMapCommand;
+use crate::render_map::level_map_files::LevelMapFiles;
+use crate::render_map::level_map_run::LevelMapRun;
 use crate::render_map::level_map_target::LevelMapTarget;
 
 const VOLUME: LevelMapVolume = LevelMapVolume {
@@ -243,7 +248,11 @@ fn refuses_levels_whose_maps_have_one_file() {
       logical_path: String::new(),
     },
     area: None,
-    file: file.to_owned(),
+    files: LevelMapFiles {
+      directory: PathBuf::from("maps"),
+      map: file.to_owned(),
+      annotations: None,
+    },
   };
 
   assert!(LevelMapTarget::require_own_files(&[target("a", "map_a.png"), target("b", "map_b.png")]).is_ok());
@@ -336,28 +345,17 @@ fn names_the_file_after_the_levels_own_map() {
     texture: texture.map(str::to_owned),
   };
 
-  let format = |words: &[&str]| LevelMapOutputArguments::get_format(&read(words).expect("the line reads"));
+  let name = |words: &[&str], placement: Option<&LevelMapDescription>| -> String {
+    LevelMapFiles::of(&read(words).expect("the line reads"), "zaton", placement).map
+  };
 
   assert_eq!(
-    LevelMapTarget::get_file_name(
-      "zaton",
-      Some(&place(Some("map\\map_zaton_new"))),
-      format(&["--format", "dds"])
-    ),
+    name(&["--format", "dds"], Some(&place(Some("map\\map_zaton_new")))),
     "map_zaton_new.dds"
   );
-  assert_eq!(
-    LevelMapTarget::get_file_name("zaton", Some(&place(Some("map\\map_zaton.dds"))), format(&[])),
-    "map_zaton.png"
-  );
-  assert_eq!(
-    LevelMapTarget::get_file_name("zaton", Some(&place(None)), format(&[])),
-    "map_zaton.png"
-  );
-  assert_eq!(
-    LevelMapTarget::get_file_name("zaton", None, format(&[])),
-    "map_zaton.png"
-  );
+  assert_eq!(name(&[], Some(&place(Some("map\\map_zaton.dds")))), "map_zaton.png");
+  assert_eq!(name(&[], Some(&place(None))), "map_zaton.png");
+  assert_eq!(name(&[], None), "map_zaton.png");
 }
 
 #[test]
@@ -388,4 +386,109 @@ fn reads_a_backdrop_in_hex() {
   assert_eq!(backdrop(&["--backdrop", "20262b"]), Some([0x20, 0x26, 0x2b]));
   assert_eq!(backdrop(&["--backdrop", "#FFFFFF"]), Some([255, 255, 255]));
   assert_eq!(backdrop(&[]), None);
+}
+
+#[test]
+fn writes_annotations_beside_the_map_unless_they_go_over_it() -> XrfResult {
+  let root: PathBuf = write_levels("annotated", &[("zaton", true)])?;
+  let search: XraySearch = XrayVfsHost::default().search(&XrayRoots::one(root, XrayMountMode::Directory))?;
+  let level: LevelEntry = LevelEntry::list(&search)?.remove(0);
+  let files = |words: &[&str]| -> XrfResult<Vec<String>> {
+    let target: LevelMapTarget = LevelMapTarget::read(&read(words).expect("the line reads"), level.clone(), &search)?;
+
+    Ok(target.files.list_names().map(str::to_owned).collect())
+  };
+
+  assert_eq!(files(&[])?, ["map_zaton.png"]);
+  assert_eq!(files(&["--annotate", "patrols"])?, ["map_zaton.png", "map_zaton.svg"]);
+  assert_eq!(
+    files(&["--annotate", "patrols", "--annotations", "over"])?,
+    ["map_zaton.png"]
+  );
+
+  for words in [["--annotations", "over"].as_slice(), &["--label"]] {
+    assert_eq!(
+      read(words).expect_err("nothing is annotated").kind(),
+      ErrorKind::MissingRequiredArgument
+    );
+  }
+
+  Ok(())
+}
+
+#[test]
+fn marks_the_kinds_named() {
+  let kinds = |words: &[&str]| LevelMapAnnotationArguments::get_kinds(&read(words).expect("the line reads"));
+
+  assert_eq!(kinds(&[]), []);
+  assert_eq!(
+    kinds(&["--annotate", "ladders", "--annotate", "smart-terrains"]),
+    [LevelObjectKind::Climbables, LevelObjectKind::SmartTerrains]
+  );
+  assert_eq!(
+    read(&["--annotate", "Ladders"]).expect_err("no such kind").kind(),
+    ErrorKind::InvalidValue
+  );
+}
+
+#[test]
+fn refuses_to_replace_annotations_alone() -> XrfResult {
+  let root: PathBuf = write_levels("annotations_there", &[("zaton", true)])?;
+  let maps: PathBuf = root.join("maps");
+
+  xrf_fs::create_dir_all(&maps)?;
+  xrf_fs::write(maps.join("map_zaton.svg"), [])?;
+
+  let (root, maps): (String, String) = (root.display().to_string(), maps.display().to_string());
+  let run = |words: &[&str]| -> String {
+    let line: Vec<String> = [
+      "render-map",
+      &root,
+      "--source",
+      "directory",
+      "-l",
+      "zaton",
+      "--dest",
+      &maps,
+      "--dry-run",
+    ]
+    .iter()
+    .chain(words)
+    .map(|word| String::from(*word))
+    .collect();
+
+    run_command_with_result(&RenderMapCommand, &line)
+      .0
+      .expect_err("an empty file is no level")
+      .to_string()
+  };
+
+  assert!(run(&["--annotate", "patrols"]).contains("already holds what this run writes (map_zaton.svg)"));
+
+  // These go on to the level, which cannot be read.
+  for words in [[].as_slice(), &["--annotate", "patrols", "--force"]] {
+    assert!(!run(words).contains("already holds"), "{words:?}");
+  }
+
+  Ok(())
+}
+
+#[test]
+fn lays_annotations_on_the_resized_map_and_the_backdrop_under_both() -> XrfResult {
+  let svg: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2" width="2" height="2"><rect width="1" height="2" fill="#ff0000"/></svg>"##;
+  let compose = |words: &[&str], over: Option<&str>| {
+    LevelMapRun::compose(&read(words).expect("the line reads"), RgbaImage::new(4, 4), 2, over)
+  };
+  let bare: RgbaImage = compose(&[], Some(svg))?;
+  let flat: RgbaImage = compose(&["--backdrop", "0000ff"], Some(svg))?;
+
+  assert_eq!(bare.dimensions(), (2, 2));
+  assert_eq!([bare[(0, 0)], bare[(1, 0)]], [Rgba([255, 0, 0, 255]), Rgba([0; 4])]);
+  assert_eq!(
+    [flat[(0, 0)], flat[(1, 0)]],
+    [Rgba([255, 0, 0, 255]), Rgba([0, 0, 255, 255])]
+  );
+  assert_eq!(compose(&[], None)?, RgbaImage::new(2, 2));
+
+  Ok(())
 }

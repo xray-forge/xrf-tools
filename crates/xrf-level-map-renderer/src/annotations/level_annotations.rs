@@ -1,21 +1,21 @@
 use std::sync::Arc;
 
 use xray_spawn::SpawnLevelGraph;
-use xrf_editor_core::session::SessionSnapshot;
 use xrf_error::XrfResult;
 use xrf_level_presentation::LevelObjectsDescription;
 use xrf_level_source::{LevelGraphPart, SelectedLevel};
+use xrf_session::SessionSnapshot;
 use xrf_vfs::XraySearch;
 
-use crate::viewer::export::map::annotations::{AnnotationMarker, AnnotationPatrol, AnnotationVolume};
+use crate::annotations::{AnnotationMarker, AnnotationPatrol, AnnotationVolume};
 
 /// Level objects as map annotations, in engine space from above: volumes by outline, patrol paths by their links, and
 /// point objects by a dot.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct LevelAnnotations {
-  pub volumes: Vec<AnnotationVolume>,
-  pub patrols: Vec<AnnotationPatrol>,
-  pub markers: Vec<AnnotationMarker>,
+pub struct LevelAnnotations {
+  pub(crate) volumes: Vec<AnnotationVolume>,
+  pub(crate) patrols: Vec<AnnotationPatrol>,
+  pub(crate) markers: Vec<AnnotationMarker>,
 }
 
 impl LevelAnnotations {
@@ -24,7 +24,7 @@ impl LevelAnnotations {
   /// # Errors
   ///
   /// Returns an error when the level has no name, or its spawn or graph cannot be read.
-  pub(crate) fn read(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Self> {
+  pub fn read(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Self> {
     let graph: Arc<SpawnLevelGraph> = LevelGraphPart::get(current, search)?;
 
     Ok(Self::of(

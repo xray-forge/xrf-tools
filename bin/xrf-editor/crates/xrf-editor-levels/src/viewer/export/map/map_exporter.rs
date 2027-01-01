@@ -3,10 +3,9 @@ use std::path::{Path, PathBuf};
 use xrf_editor_core::TauriResult;
 use xrf_fs::StagedFile;
 use xrf_image::{ImageFileReader, PngFile, RgbaImage, imageops};
-use xrf_level_map_renderer::LevelMapPicture;
+use xrf_level_map_renderer::{AnnotationCanvas, LevelMapPicture};
 
 use crate::viewer::LevelViewerDirectory;
-use crate::viewer::export::map::annotations::AnnotationCanvas;
 use crate::viewer::export::map::{MapExportAnnotations, MapExportOutcome, MapExportRequest};
 
 /// Exports a level map capture, resized and optionally flattened, as a PNG, an uncompressed TGA or a DDS, or its

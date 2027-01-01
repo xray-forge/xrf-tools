@@ -51,3 +51,18 @@ fn refuses_corners_the_engine_reads_short() {
 fn refuses_corners_spanning_no_area() {
   assert!(LevelMapPart::parse("[level_map]\nbound_rect = 10, -10, -10, 10\n").is_err());
 }
+
+#[test]
+fn refuses_an_area_spanning_no_ground() {
+  let area = |min_x: f32, max_x: f32| LevelMapArea {
+    min_x,
+    min_z: -10.0,
+    max_x,
+    max_z: 10.0,
+  };
+
+  assert!(area(-10.0, 10.0).require_ground().is_ok());
+  assert!(area(10.0, 10.0).require_ground().is_err());
+  assert!(area(10.0, -10.0).require_ground().is_err());
+  assert!(area(f32::NAN, 10.0).require_ground().is_err());
+}

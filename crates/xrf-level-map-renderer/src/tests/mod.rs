@@ -1,3 +1,4 @@
+mod annotations;
 mod fixtures;
 mod level_map_look;
 mod level_map_picture;

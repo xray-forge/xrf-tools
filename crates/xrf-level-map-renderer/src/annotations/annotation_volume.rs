@@ -1,7 +1,7 @@
 use xray_spawn::SpawnLevelGraph;
 use xrf_level_presentation::{LevelObject, LevelObjectKind, LevelObjectShape, LevelObjectVolume, LevelRestriction};
 
-use crate::viewer::export::map::annotations::{AnnotationOutline, AnnotationPoint};
+use crate::annotations::{AnnotationOutline, AnnotationPoint};
 
 /// Level object with shapes, seen from above.
 #[derive(Clone, Debug, PartialEq)]

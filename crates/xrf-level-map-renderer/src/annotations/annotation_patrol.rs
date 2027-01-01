@@ -1,6 +1,6 @@
 use xrf_level_presentation::{LevelObject, LevelObjectPatrol};
 
-use crate::viewer::export::map::annotations::{AnnotationOutline, AnnotationPoint};
+use crate::annotations::{AnnotationOutline, AnnotationPoint};
 
 /// Patrol path from above: its points, and the links between them by index.
 #[derive(Clone, Debug, PartialEq)]

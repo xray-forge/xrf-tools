@@ -4,10 +4,11 @@ use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::directories::EditorDirectories;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
+use xrf_level_map_renderer::LevelAnnotations;
 
 use crate::level::{LevelAnswer, SelectedLevels};
 use crate::viewer::LevelViewerDirectory;
-use crate::viewer::export::map::annotations::{AnnotationCanvas, LevelAnnotations, MapAnnotationsWriteRequest};
+use crate::viewer::export::map::MapAnnotationsWriteRequest;
 
 /// Draws the open level's annotations over one of its level maps, writes them beside it as an SVG, and returns the SVG.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
@@ -30,7 +31,7 @@ pub(crate) async fn levels_write_map_annotations(
     session_id,
     "Drawing a level map's annotations",
     move |current, search| {
-      AnnotationCanvas::over_map(&request)?.write(
+      request.write(
         &LevelAnnotations::read(current, search)?,
         &LevelViewerDirectory::get_annotations_path(&request.path),
       )

@@ -57,6 +57,24 @@ height between them. With `--bottom` as well you get one floor.
 - `--weather` and `--time` choose the light, such as `--weather default_clear --time 15:00`. By default it is the
   weather `map`, which the original games have for this purpose. It has no sun, so it is even and has no long shadows.
 
+## Mark objects on the map
+
+[`--annotate`](/cli/level/render-map#annotate) marks a kind of the level's objects. Repeat it for each kind:
+
+```powershell
+xrf-cli level render-map ./gamedata --source directory --level zaton --dest ./maps --annotate smart-terrains --annotate level-changers
+```
+
+The marks go into an SVG beside the map, `map_zaton.svg`. It has the size of the map and a group for each kind, so you
+can lay it over the map and hide a kind in a vector editor. With `--annotations over` they are drawn into the map
+instead.
+
+Smart terrains always have their names, level changers the level they lead to, and graph points their vertex. `--label`
+names the other objects too.
+
+With `--annotations over` the names use a font of your system, so they can look different on another computer. They need
+Segoe UI, Arial or another common font: without one, the names are missing.
+
 ## Match the game's own maps
 
 The light and the colours are the engine's defaults, changed by what the game's `configs/default_controls.ltx` sets.

@@ -4,13 +4,16 @@ use xrf_renderer_contract::RenderHelperIcon;
 use crate::helpers::HelperColor;
 use crate::objects::{LevelObjectGroup, LevelObjectKind};
 
-/// Kind table row: the name, colour, icon and switches every view uses for a kind.
+/// Kind table row: the names, colour, icon and switches every view uses for a kind.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LevelObjectKindEntry {
   pub kind: LevelObjectKind,
   pub group: LevelObjectGroup,
+  /// Name in files and on a command line, in kebab case.
+  pub id: &'static str,
+  /// Name in the interface.
   pub label: &'static str,
   /// Helper colour, `#rrggbb` sRGB.
   pub color: &'static str,
@@ -29,6 +32,7 @@ impl LevelObjectKindEntry {
   const SPAWNED: Self = Self {
     kind: LevelObjectKind::Props,
     group: LevelObjectGroup::Spawned,
+    id: "",
     label: "",
     color: "",
     icon: None,
@@ -41,6 +45,7 @@ impl LevelObjectKindEntry {
   const CHARACTER: Self = Self {
     kind: LevelObjectKind::Actor,
     group: LevelObjectGroup::Characters,
+    id: "",
     label: "",
     color: "",
     icon: None,
@@ -53,6 +58,7 @@ impl LevelObjectKindEntry {
   const VOLUME: Self = Self {
     kind: LevelObjectKind::SmartTerrains,
     group: LevelObjectGroup::Volumes,
+    id: "",
     label: "",
     color: "",
     icon: None,
@@ -65,6 +71,7 @@ impl LevelObjectKindEntry {
   const PLACEMENT: Self = Self {
     kind: LevelObjectKind::StaticParticles,
     group: LevelObjectGroup::Placements,
+    id: "",
     label: "",
     color: "",
     icon: None,
@@ -84,30 +91,35 @@ impl LevelObjectKindEntry {
 pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   LevelObjectKindEntry {
     kind: LevelObjectKind::Props,
+    id: "props",
     label: "Props",
     color: "#26a69a",
     ..LevelObjectKindEntry::SPAWNED
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::Items,
+    id: "items",
     label: "Items",
     color: "#4db6ac",
     ..LevelObjectKindEntry::SPAWNED
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::Weapons,
+    id: "weapons",
     label: "Weapons",
     color: "#00897b",
     ..LevelObjectKindEntry::SPAWNED
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::Lamps,
+    id: "lamps",
     label: "Lamps",
     color: "#80cbc4",
     ..LevelObjectKindEntry::SPAWNED
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::Actor,
+    id: "actor-start",
     label: "Actor start",
     color: "#f06292",
     icon: Some(RenderHelperIcon::ActorStart),
@@ -115,6 +127,7 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::Stalkers,
+    id: "stalkers",
     label: "Stalkers",
     color: "#e040fb",
     icon: Some(RenderHelperIcon::Stalker),
@@ -122,6 +135,7 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::Creatures,
+    id: "creatures",
     label: "Creatures",
     color: "#ab47bc",
     icon: Some(RenderHelperIcon::Creature),
@@ -129,6 +143,7 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::Traders,
+    id: "traders",
     label: "Traders",
     color: "#ce93d8",
     icon: Some(RenderHelperIcon::Trader),
@@ -136,6 +151,7 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::Squads,
+    id: "squads",
     label: "Squads",
     color: "#ba68c8",
     icon: Some(RenderHelperIcon::Squad),
@@ -143,6 +159,7 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::SmartTerrains,
+    id: "smart-terrains",
     label: "Smart terrains",
     color: "#ff9800",
     draw_distance: 600.0,
@@ -150,18 +167,21 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::Restrictors,
+    id: "restrictors",
     label: "Restrictors",
     color: "#2196f3",
     ..LevelObjectKindEntry::VOLUME
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::Anomalies,
+    id: "anomalies",
     label: "Anomalies",
     color: "#f44336",
     ..LevelObjectKindEntry::VOLUME
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::LevelChangers,
+    id: "level-changers",
     label: "Level changers",
     color: "#4caf50",
     draw_distance: 600.0,
@@ -169,6 +189,7 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::Climbables,
+    id: "ladders",
     label: "Ladders",
     color: "#a1887f",
     draw_distance: 150.0,
@@ -177,6 +198,7 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   LevelObjectKindEntry {
     kind: LevelObjectKind::SmartCovers,
     group: LevelObjectGroup::Covers,
+    id: "smart-covers",
     label: "Smart covers",
     color: "#00bcd4",
     icon: Some(RenderHelperIcon::SmartCover),
@@ -187,6 +209,7 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   LevelObjectKindEntry {
     kind: LevelObjectKind::Patrols,
     group: LevelObjectGroup::Paths,
+    id: "patrols",
     label: "Patrols",
     color: "#ffeb3b",
     icon: Some(RenderHelperIcon::PatrolPoint),
@@ -197,6 +220,7 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   LevelObjectKindEntry {
     kind: LevelObjectKind::GraphPoints,
     group: LevelObjectGroup::Navigation,
+    id: "graph-points",
     label: "Graph points",
     color: "#e0e0e0",
     icon: Some(RenderHelperIcon::GraphPoint),
@@ -206,6 +230,7 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::StaticParticles,
+    id: "static-particles",
     label: "Static particles",
     color: "#b39ddb",
     icon: Some(RenderHelperIcon::Particles),
@@ -213,6 +238,7 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::StaticSounds,
+    id: "static-sounds",
     label: "Static sounds",
     color: "#80deea",
     icon: Some(RenderHelperIcon::Sound),
@@ -220,24 +246,28 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::SoundEnvironments,
+    id: "sound-environments",
     label: "Sound environments",
     color: "#4dd0e1",
     ..LevelObjectKindEntry::PLACEMENT
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::FogVolumes,
+    id: "fog-volumes",
     label: "Fog volumes",
     color: "#9575cd",
     ..LevelObjectKindEntry::PLACEMENT
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::EnvModifiers,
+    id: "weather-modifiers",
     label: "Weather modifiers",
     color: "#7e57c2",
     ..LevelObjectKindEntry::PLACEMENT
   },
   LevelObjectKindEntry {
     kind: LevelObjectKind::RespawnPoints,
+    id: "respawn-points",
     label: "Respawn points",
     color: "#9fa8da",
     icon: Some(RenderHelperIcon::RespawnPoint),
@@ -246,6 +276,7 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
   LevelObjectKindEntry {
     kind: LevelObjectKind::Lights,
     group: LevelObjectGroup::Lights,
+    id: "lights",
     label: "Lights",
     color: "#fff3c4",
     icon: Some(RenderHelperIcon::Light),

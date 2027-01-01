@@ -2474,6 +2474,10 @@
               "line": "xrf-cli level render-map ./gamedata --source directory --level zaton --dest ./maps --size 4096 --rect -100,-100,200,200 --show props"
             },
             {
+              "about": "Mark its smart terrains and the ways to other levels, in an SVG beside the map",
+              "line": "xrf-cli level render-map ./gamedata --source directory --level zaton --dest ./maps --annotate smart-terrains --annotate level-changers"
+            },
+            {
               "about": "Draw every level again as a texture, all at one scale",
               "line": "xrf-cli level render-map ./gamedata --source directory --all-levels --dest ./maps --force --format dds --pixels-per-metre 1.5"
             }
@@ -2751,9 +2755,142 @@
               ]
             },
             {
+              "id": "annotate",
+              "display": "--annotate <annotate>...",
+              "help": "Kind of the level's objects to mark on the map. Repeatable",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": [
+                {
+                  "name": "props",
+                  "help": null
+                },
+                {
+                  "name": "items",
+                  "help": null
+                },
+                {
+                  "name": "weapons",
+                  "help": null
+                },
+                {
+                  "name": "lamps",
+                  "help": null
+                },
+                {
+                  "name": "actor-start",
+                  "help": null
+                },
+                {
+                  "name": "stalkers",
+                  "help": null
+                },
+                {
+                  "name": "creatures",
+                  "help": null
+                },
+                {
+                  "name": "traders",
+                  "help": null
+                },
+                {
+                  "name": "squads",
+                  "help": null
+                },
+                {
+                  "name": "smart-terrains",
+                  "help": null
+                },
+                {
+                  "name": "restrictors",
+                  "help": null
+                },
+                {
+                  "name": "anomalies",
+                  "help": null
+                },
+                {
+                  "name": "level-changers",
+                  "help": null
+                },
+                {
+                  "name": "ladders",
+                  "help": null
+                },
+                {
+                  "name": "smart-covers",
+                  "help": null
+                },
+                {
+                  "name": "patrols",
+                  "help": null
+                },
+                {
+                  "name": "graph-points",
+                  "help": null
+                },
+                {
+                  "name": "static-particles",
+                  "help": null
+                },
+                {
+                  "name": "static-sounds",
+                  "help": null
+                },
+                {
+                  "name": "sound-environments",
+                  "help": null
+                },
+                {
+                  "name": "fog-volumes",
+                  "help": null
+                },
+                {
+                  "name": "weather-modifiers",
+                  "help": null
+                },
+                {
+                  "name": "respawn-points",
+                  "help": null
+                },
+                {
+                  "name": "lights",
+                  "help": null
+                }
+              ]
+            },
+            {
+              "id": "annotations",
+              "display": "--annotations <annotations>",
+              "help": "Where the marks of --annotate go",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": "beside",
+              "values": [
+                {
+                  "name": "beside",
+                  "help": "An SVG of the map's name and size, with a group for each kind"
+                },
+                {
+                  "name": "over",
+                  "help": "Drawn into the map"
+                }
+              ]
+            },
+            {
+              "id": "label",
+              "display": "--label",
+              "help": "Name the other marked objects too. Smart terrains always have their names, level changers the level they lead to, and graph points their vertex",
+              "isPositional": false,
+              "isRequired": false,
+              "defaultValue": null,
+              "values": []
+            },
+            {
               "id": "dry-run",
               "display": "--dry-run",
-              "help": "Print the size and the file of each map without drawing it",
+              "help": "Print the size and the files of each map without drawing it",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,
@@ -2762,7 +2899,7 @@
             {
               "id": "force",
               "display": "-f, --force",
-              "help": "Overwrite existing maps",
+              "help": "Overwrite existing maps and annotations",
               "isPositional": false,
               "isRequired": false,
               "defaultValue": null,

@@ -7,6 +7,7 @@ use xrf_session::SessionSnapshot;
 use xrf_vfs::XrayVfsHost;
 use xrf_visual::SectorOutline;
 
+use crate::annotations::LevelAnnotations;
 use crate::level::{LevelMapVolume, LevelMapWeather};
 
 /// Open level that maps are drawn of.
@@ -67,6 +68,15 @@ impl LevelMapSource {
   /// Returns an error when the defaults exist but cannot be read.
   pub(crate) fn read_console_defaults(&self) -> XrfResult<LevelConsoleDefaults> {
     LevelConsoleDefaults::read_shipped(&self.vfs.search(&self.level.roots)?)
+  }
+
+  /// Reads the level's objects as annotations of its maps.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the level's spawn or graph cannot be read.
+  pub fn read_annotations(&self) -> XrfResult<LevelAnnotations> {
+    LevelAnnotations::read(&self.level, &self.vfs.search(&self.level.roots)?)
   }
 
   /// Creates what the world shows of the level: silent, and without what only an editor's view draws.

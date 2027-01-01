@@ -1,7 +1,8 @@
 # xrf-level-map-renderer
 
 Makes a map of a level seen from above, for the editor and other hosts of a renderer. It opens the level, plans the map
-from its request, draws it through [xrf-renderer](../xrf-renderer/README.md), and encodes the picture.
+from its request, draws it through [xrf-renderer](../xrf-renderer/README.md), marks the level's objects on it, and
+encodes the picture.
 
 ## Use
 
@@ -28,12 +29,18 @@ With a viewport that shows the level already, as the editor's does:
 The alpha of a map is its coverage, transparent where no geometry is. `LevelMapPicture` resizes the map, lays it over a
 backdrop and encodes it as a `LevelMapFormat`: PNG, TGA or DDS.
 
+To mark the level's objects, `LevelMapSource::read_annotations` or `LevelAnnotations::read` finds them.
+`AnnotationCanvas::draw` draws the kinds asked for as an SVG over the map's area, and `AnnotationCanvas::rasterise`
+turns that SVG into a picture to lay over the map.
+
 ## Limits
 
 - The area is in engine space, as `bound_rect` of `level.ltx` is. The bounds of an open level are in the renderer's
   space, where `z` is negated; `LevelMapVolume` converts them.
 - A host with its own viewport sets the weather, water, shadows and spawned objects there before the capture.
 - `LEVEL_MAP_WEATHER_CYCLE` names the weather of the engine's own maps, which not every game has.
+- Names in annotations use the system's fonts, so their pixels differ between machines. The SVG does not. On a system
+  with no fitting font, `AnnotationCanvas::rasterise` leaves the names out.
 - A supersampled tile must fit a texture of 8192 pixels, which every GPU draws.
 
 ## Checks

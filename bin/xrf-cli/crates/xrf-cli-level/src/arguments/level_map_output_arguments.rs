@@ -1,12 +1,15 @@
-use clap::{Arg, ArgMatches, Command};
+use std::path::{Path, PathBuf};
+
+use clap::{Arg, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::ArgumentChoice;
 use xrf_level_map_renderer::{LevelMapDdsSettings, LevelMapFormat};
 use xrf_texture::{TextureEncodingFormat, TextureEncodingQuality};
 
-/// Flags of a map's file: its format and the colour under what no geometry covers.
+/// Flags of a map's file: its directory, its format and the colour under what no geometry covers.
 pub(crate) struct LevelMapOutputArguments;
 
 impl LevelMapOutputArguments {
+  const DEST: &'static str = "dest";
   const FORMAT: &'static str = "format";
   const BACKDROP: &'static str = "backdrop";
 
@@ -31,6 +34,14 @@ impl LevelMapOutputArguments {
   pub(crate) fn declare(command: Command) -> Command {
     command
       .arg(
+        Arg::new(Self::DEST)
+          .help("Directory to write each map to, under the name of the level's own map, such as map_zaton")
+          .short('d')
+          .long(Self::DEST)
+          .required(true)
+          .value_parser(value_parser!(PathBuf)),
+      )
+      .arg(
         Arg::new(Self::FORMAT)
           .help("Format of the maps, and the extension of their files")
           .long(Self::FORMAT)
@@ -44,6 +55,10 @@ impl LevelMapOutputArguments {
           .value_name("RRGGBB")
           .value_parser(Self::parse_color),
       )
+  }
+
+  pub(crate) fn get_directory(matches: &ArgMatches) -> &Path {
+    matches.get_one::<PathBuf>(Self::DEST).expect("Expected a destination")
   }
 
   pub(crate) fn get_format(matches: &ArgMatches) -> LevelMapFormat {

@@ -1,8 +1,8 @@
-use std::path::PathBuf;
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
-use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
+use clap::{Arg, ArgAction, ArgMatches, Command};
 use xrf_cli_core::arguments::{
   EngineTargetArgument, InputArgument, JobsArgument, LtxDialectArgument, XrayRootsArguments,
 };
@@ -16,7 +16,8 @@ use xrf_output::OutputOptions;
 use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XrayVfsHost};
 
 use crate::arguments::{
-  LevelMapLookArguments, LevelMapOutputArguments, LevelMapRequestArguments, LevelSelectionArguments,
+  LevelMapAnnotationArguments, LevelMapLookArguments, LevelMapOutputArguments, LevelMapRequestArguments,
+  LevelSelectionArguments,
 };
 use crate::level_map_rendering::LevelMapRendering;
 use crate::render_map::failed_level_map::FailedLevelMap;
@@ -40,27 +41,19 @@ impl GenericCommand for RenderMapCommand {
   fn declare(&self, command: Command) -> Command {
     let command: Command = LevelSelectionArguments::declare(
       command.about("Draw maps of levels from above, transparent where a level has nothing"),
-    )
-    .arg(
-      Arg::new("dest")
-        .help("Directory to write each map to, under the name of the level's own map, such as map_zaton")
-        .short('d')
-        .long("dest")
-        .required(true)
-        .value_parser(value_parser!(PathBuf)),
     );
-    let command: Command = LevelMapLookArguments::declare(LevelMapRequestArguments::declare(
-      LevelMapOutputArguments::declare(command),
+    let command: Command = LevelMapAnnotationArguments::declare(LevelMapLookArguments::declare(
+      LevelMapRequestArguments::declare(LevelMapOutputArguments::declare(command)),
     ))
     .arg(
       Arg::new("dry-run")
-        .help("Print the size and the file of each map without drawing it")
+        .help("Print the size and the files of each map without drawing it")
         .long("dry-run")
         .action(ArgAction::SetTrue),
     )
     .arg(
       Arg::new("force")
-        .help("Overwrite existing maps")
+        .help("Overwrite existing maps and annotations")
         .short('f')
         .long("force")
         .action(ArgAction::SetTrue),
@@ -81,6 +74,11 @@ impl GenericCommand for RenderMapCommand {
         about: "Draw a part of it at twice the size, with the objects that stand there",
         line: "xrf-cli level render-map ./gamedata --source directory --level zaton --dest ./maps --size 4096 \
                --rect -100,-100,200,200 --show props",
+      },
+      CommandExample {
+        about: "Mark its smart terrains and the ways to other levels, in an SVG beside the map",
+        line: "xrf-cli level render-map ./gamedata --source directory --level zaton --dest ./maps \
+               --annotate smart-terrains --annotate level-changers",
       },
       CommandExample {
         about: "Draw every level again as a texture, all at one scale",
@@ -106,7 +104,7 @@ impl GenericCommand for RenderMapCommand {
       .into_iter()
       .map(|level| LevelMapTarget::read(matches, level, &search))
       .collect::<XrfResult<_>>()?;
-    let directory: &PathBuf = matches.get_one::<PathBuf>("dest").expect("Expected a destination");
+    let directory: &Path = LevelMapOutputArguments::get_directory(matches);
 
     LevelMapTarget::require_own_files(&targets)?;
 
@@ -115,7 +113,7 @@ impl GenericCommand for RenderMapCommand {
     }
 
     WrittenFiles::new(directory)
-      .with_files(targets.iter().map(|target| target.file.as_str()))
+      .with_files(targets.iter().flat_map(|target| target.files.list_names()))
       .ensure_free(matches.get_flag("force"))?;
 
     let is_dry_run: bool = matches.get_flag("dry-run");
@@ -139,7 +137,6 @@ impl GenericCommand for RenderMapCommand {
         engine: EngineTargetArgument::of(matches),
       },
       look: &look,
-      directory,
       rendering,
     };
     let mut maps: Vec<LevelMapReport> = Vec::new();

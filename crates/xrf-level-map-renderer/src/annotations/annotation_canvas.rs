@@ -1,25 +1,22 @@
 use std::fmt::Write;
-use std::path::Path;
 use std::sync::LazyLock;
 
 use resvg::usvg::FontdbResolver;
 use resvg::{tiny_skia, usvg};
-use xrf_editor_core::TauriResult;
-use xrf_fs::StagedFile;
-use xrf_image::{ImageFileReader, Rgba, RgbaImage};
+use xrf_error::{XrfError, XrfResult};
+use xrf_image::{Rgba, RgbaImage};
 use xrf_level_presentation::{LevelObjectKind, LevelObjectKindEntry};
 use xrf_level_source::LevelMapArea;
 
-use crate::viewer::export::map::annotations::{
+use crate::annotations::{
   AnnotationMarker, AnnotationOutline, AnnotationPatrol, AnnotationPoint, AnnotationVolume, LevelAnnotations,
-  MapAnnotationsWriteRequest,
 };
 
 /// Draws a map's annotations: the covered area mapped onto the map's pixels, and the object kinds drawn.
 ///
-/// Every object is named on request; otherwise only smart terrains and level changers are, because hundreds of patrol
-/// names would bury the map.
-pub(crate) struct AnnotationCanvas {
+/// Smart terrains always have their names, level changers the level they lead to and graph points their vertex. The
+/// others are named on request, because hundreds of patrol names would bury the map.
+pub struct AnnotationCanvas {
   pub area: LevelMapArea,
   pub width: u32,
   pub height: u32,
@@ -47,38 +44,6 @@ impl AnnotationCanvas {
 
   /// Colour of a restrictor that keeps the actor in, distinct from the kind's blue for one that keeps the actor out.
   const RESTRICTOR_IN_COLOUR: &str = "#90caf9";
-
-  /// Creates the canvas for `request`, at the size of its map.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the map's size cannot be read.
-  pub(crate) fn over_map(request: &MapAnnotationsWriteRequest) -> TauriResult<Self> {
-    let (width, height): (u32, u32) = ImageFileReader::read_size(&request.path)
-      .map_err(|error| format!("Failed to read map '{}': {error}", request.path.display()))?;
-
-    Ok(Self {
-      area: request.area,
-      width,
-      height,
-      kinds: request.kinds.clone(),
-      is_labelled: request.is_labelled,
-    })
-  }
-
-  /// Draws `annotations`, writes the SVG to `target` and returns it.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the SVG cannot be written.
-  pub(crate) fn write(&self, annotations: &LevelAnnotations, target: &Path) -> TauriResult<String> {
-    let svg: String = self.draw(annotations);
-
-    StagedFile::write(target, svg.as_bytes())
-      .map_err(|error| format!("Failed to write annotations '{}': {error}", target.display()))?;
-
-    Ok(svg)
-  }
 
   /// Returns a kind's layer, lowest first: dots, outlines, patrol lines, then the volumes that are always named, so
   /// their names stay on top.
@@ -110,14 +75,9 @@ impl AnnotationCanvas {
     }
   }
 
-  /// Returns a kind's SVG group id: its label in kebab case.
-  fn format_group_id(entry: &LevelObjectKindEntry) -> String {
-    entry.label.to_lowercase().replace(' ', "-")
-  }
-
   /// Draws the annotations as an SVG whose view box is the map's pixels, with one group per kind in its colour, lowest
   /// layer first.
-  pub(crate) fn draw(&self, annotations: &LevelAnnotations) -> String {
+  pub fn draw(&self, annotations: &LevelAnnotations) -> String {
     let growth: f32 = (self.width.max(self.height) as f32 / Self::BASE_SIDE).sqrt();
     let pen: AnnotationPen = AnnotationPen {
       stroke: (Self::STROKE_AT_BASE * growth).max(Self::STROKE_LEAST),
@@ -145,7 +105,7 @@ impl AnnotationCanvas {
       let _ = write!(
         svg,
         r#"<g id="{}" fill="{colour}" stroke="{colour}" stroke-width="{stroke:.2}">"#,
-        Self::format_group_id(entry)
+        entry.id
       );
 
       for volume in annotations.volumes.iter().filter(|volume| volume.kind == kind) {
@@ -338,15 +298,15 @@ impl AnnotationCanvas {
   /// # Errors
   ///
   /// Returns an error for an SVG that cannot be read, or an empty size.
-  pub(crate) fn rasterise(svg: &str, (width, height): (u32, u32)) -> TauriResult<RgbaImage> {
+  pub fn rasterise(svg: &str, (width, height): (u32, u32)) -> XrfResult<RgbaImage> {
     let resolvers: usvg::Resolvers<'_> = usvg::Resolvers {
       font: Self::get_system_fonts(),
       ..usvg::Resolvers::default()
     };
     let tree: usvg::Tree = usvg::Tree::from_str(svg, &usvg::Options::default(), &resolvers)
-      .map_err(|error| format!("Failed to read the annotations: {error}"))?;
+      .map_err(|error| XrfError::invalid(format!("Failed to read the annotations: {error}")))?;
     let mut pixmap: tiny_skia::Pixmap = tiny_skia::Pixmap::new(width, height)
-      .ok_or_else(|| format!("Cannot draw the annotations at {width} by {height} pixels"))?;
+      .ok_or_else(|| XrfError::invalid(format!("Cannot draw the annotations at {width} by {height} pixels")))?;
     let size: tiny_skia::Size = tree.size();
 
     resvg::render(

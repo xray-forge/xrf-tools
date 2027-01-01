@@ -9147,6 +9147,7 @@ dependencies = [
  "xrf-image",
  "xrf-job",
  "xrf-level-map-renderer",
+ "xrf-level-presentation",
  "xrf-level-source",
  "xrf-output",
  "xrf-renderer-contract",
@@ -9821,7 +9822,6 @@ name = "xrf-editor-levels"
 version = "0.1.0"
 dependencies = [
  "log",
- "resvg",
  "serde",
  "serde_json",
  "specta",
@@ -9855,7 +9855,6 @@ dependencies = [
  "xrf-error",
  "xrf-extension",
  "xrf-fs",
- "xrf-geometry",
  "xrf-image",
  "xrf-ini",
  "xrf-ipc",
@@ -11513,12 +11512,17 @@ dependencies = [
 name = "xrf-level-map-renderer"
 version = "0.1.0"
 dependencies = [
+ "resvg",
  "serde",
  "specta",
+ "uuid",
+ "xray-spawn",
+ "xrf-collections",
  "xrf-dds",
  "xrf-engine-target",
  "xrf-environment",
  "xrf-error",
+ "xrf-geometry",
  "xrf-image",
  "xrf-ipc",
  "xrf-job",

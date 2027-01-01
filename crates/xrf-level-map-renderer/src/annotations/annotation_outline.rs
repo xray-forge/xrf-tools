@@ -4,7 +4,7 @@ use xrf_math::Vector3d;
 use xrf_math::glam::DVec2;
 use xrf_visual::VisualTransform;
 
-use crate::viewer::export::map::annotations::AnnotationPoint;
+use crate::annotations::AnnotationPoint;
 
 /// Footprint of a volume's shape, seen from above.
 #[derive(Clone, Debug, PartialEq)]
