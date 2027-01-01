@@ -7,16 +7,17 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_fs::StagedFile;
 use xrf_image::{RgbaImage, imageops};
 use xrf_level_map_renderer::{
-  AnnotationCanvas, AnnotationPicture, LevelMapDrawing, LevelMapFormat, LevelMapLook, LevelMapPicture, LevelMapPlan, LevelMapRequest,
-  LevelMapSource, LevelMapTree,
+  AnnotationCanvas, AnnotationPicture, LevelAnnotations, LevelMapDrawing, LevelMapFormat, LevelMapLook,
+  LevelMapPicture, LevelMapPlan, LevelMapRequest, LevelMapSource, LevelMapTree,
 };
 use xrf_level_presentation::LevelObjectKind;
-use xrf_level_source::LevelMapArea;
+use xrf_level_source::{LevelMapArea, UnreadableLevelFile};
 use xrf_output::OutputOptions;
 use xrf_world::WorldLevelFindings;
 
 use crate::arguments::{LevelMapAnnotationArguments, LevelMapOutputArguments, LevelMapRequestArguments};
 use crate::level_map_rendering::LevelMapRendering;
+use crate::render_map::drawn_annotations::DrawnAnnotations;
 use crate::render_map::drawn_level_map::DrawnLevelMap;
 use crate::render_map::level_map_report::LevelMapReport;
 use crate::render_map::level_map_target::LevelMapTarget;
@@ -52,7 +53,7 @@ impl LevelMapRun<'_> {
     let format: LevelMapFormat = LevelMapOutputArguments::get_format(self.matches);
     let plan: LevelMapPlan = request.plan()?.with_format(format);
     let weather: Option<String> = source.choose_weather(self.look.weather.as_deref())?;
-    let annotations: Option<String> = self.draw_annotations(&source, request.area, &plan)?;
+    let annotations: Option<DrawnAnnotations> = self.draw_annotations(&source, request.area, &plan)?;
 
     xrf_output::info!(
       self.output,
@@ -71,6 +72,11 @@ impl LevelMapRun<'_> {
       weather.as_deref().unwrap_or("none")
     );
 
+    for UnreadableLevelFile { reason, .. } in annotations.iter().flat_map(|it| &it.unreadable) {
+      xrf_output::warning!(self.output, "The map of {level} lacks some marks: {reason}");
+    }
+
+    let svg: Option<&str> = annotations.as_ref().map(|it| it.svg.as_str());
     let drawn: Option<DrawnLevelMap> = if let Some(rendering) = &mut self.rendering {
       let LevelMapDrawing { map, findings, .. } = rendering
         .get_maps()
@@ -79,12 +85,12 @@ impl LevelMapRun<'_> {
 
       let annotations_path: Option<PathBuf> = files.get_annotations_path();
       // Annotations without a file of their own are drawn into the map.
-      let over: Option<&str> = annotations.as_deref().filter(|_| annotations_path.is_none());
+      let over: Option<&str> = svg.filter(|_| annotations_path.is_none());
       let picture: RgbaImage = Self::compose(self.matches, map, request.long_side, over)?;
 
       StagedFile::write_creating_directories(&files.get_map_path(), &LevelMapPicture::encode(picture, format)?)?;
 
-      if let (Some(path), Some(svg)) = (&annotations_path, &annotations) {
+      if let (Some(path), Some(svg)) = (&annotations_path, svg) {
         StagedFile::write(path, svg.as_bytes())?;
       }
 
@@ -105,7 +111,9 @@ impl LevelMapRun<'_> {
       None
     };
 
-    Ok(LevelMapReport::new(level, files, &request, plan, weather, drawn))
+    let unreadable: Vec<UnreadableLevelFile> = annotations.map_or_else(Vec::new, |it| it.unreadable);
+
+    Ok(LevelMapReport::new(target, unreadable, &request, plan, weather, drawn))
   }
 
   /// Makes the picture of the file from the drawn `map`: resized, with the annotations `over` it, on the backdrop.
@@ -134,19 +142,21 @@ impl LevelMapRun<'_> {
     Ok(picture)
   }
 
-  /// Draws the annotations asked for as an SVG over the map of `area` that `plan` describes; `None` when none are.
+  /// Draws the annotations asked for over the map of `area` that `plan` describes; `None` when none are.
   fn draw_annotations(
     &self,
     source: &LevelMapSource,
     area: LevelMapArea,
     plan: &LevelMapPlan,
-  ) -> XrfResult<Option<String>> {
+  ) -> XrfResult<Option<DrawnAnnotations>> {
     let kinds: Vec<LevelObjectKind> = LevelMapAnnotationArguments::get_kinds(self.matches);
 
     if kinds.is_empty() {
       return Ok(None);
     }
 
+    let annotations: LevelAnnotations = source.read_annotations()?;
+    let unreadable: Vec<UnreadableLevelFile> = annotations.list_unreadable(&kinds);
     let canvas: AnnotationCanvas = AnnotationCanvas {
       area,
       width: plan.width,
@@ -155,7 +165,10 @@ impl LevelMapRun<'_> {
       is_labelled: LevelMapAnnotationArguments::is_labelled(self.matches),
     };
 
-    Ok(Some(canvas.draw(&source.read_annotations()?)))
+    Ok(Some(DrawnAnnotations {
+      svg: canvas.draw(&annotations),
+      unreadable,
+    }))
   }
 
   /// Warns about the parts of `level` that its map lacks.

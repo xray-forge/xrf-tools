@@ -132,6 +132,7 @@ fn new_placements() -> LevelPlacements {
       }],
       ways: Vec::new(),
     }),
+    unreadable: Vec::new(),
   }
 }
 
@@ -207,6 +208,16 @@ fn lists_what_the_companion_files_place_then_the_static_lights() {
       (LevelObjectId::Light { index: 1 }, LevelObjectKind::Lights, "light 1"),
     ]
   );
+
+  for (id, kind, _) in listed {
+    let file: Option<LevelPlacementFile> = match id {
+      LevelObjectId::Placement { file, .. } => Some(file),
+      _ => None,
+    };
+
+    assert_eq!(kind.get_placement_file(), file, "{kind:?}");
+  }
+
   assert_eq!(described.objects[0].transform.c, Vector3d::new(1.0, 2.0, -3.0));
   assert_eq!(described.objects[6].transform.c, Vector3d::new(2.0, 3.0, -4.0));
   assert_eq!(

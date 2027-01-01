@@ -1,3 +1,4 @@
+pub(crate) mod companion_files;
 mod derived_tracer;
 mod level_collision;
 mod level_collision_form;

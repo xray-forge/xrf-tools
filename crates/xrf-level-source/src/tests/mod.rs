@@ -3,6 +3,7 @@ mod console_defaults;
 mod level_entries;
 mod level_files;
 mod level_map;
+mod level_placements;
 mod level_source;
 mod level_start;
 mod new_game;

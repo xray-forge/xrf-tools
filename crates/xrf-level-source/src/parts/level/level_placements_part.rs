@@ -3,13 +3,12 @@ use std::sync::Arc;
 use xray_level::{
   LevelEnvModFile, LevelFogVolFile, LevelGameFile, LevelPsStaticFile, LevelSndEnvFile, LevelSndStaticFile,
 };
-use xrf_error::XrfResult;
 use xrf_session::{SessionPart, SessionSnapshot};
 use xrf_vfs::XraySearch;
 
-use crate::level::{LevelSource, SelectedLevel};
+use crate::level::SelectedLevel;
+use crate::parts::level::companion_files::CompanionFiles;
 use crate::parts::level::level_placements::LevelPlacements;
-use crate::report::LevelReport;
 
 /// Change event name of the placements part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
@@ -28,48 +27,21 @@ impl LevelPlacementsPart {
   /// Returns the open level's placements, each file read through `search` on first request.
   pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> Arc<LevelPlacements> {
     current.parts.get_or_record::<Self>(search, |search| {
-      let source: &LevelSource = &current.source;
+      let mut files: CompanionFiles<'_> = CompanionFiles {
+        source: &current.source,
+        search,
+        unreadable: Vec::new(),
+      };
 
       Arc::new(LevelPlacements {
-        particles: Self::read(source, search, LevelPsStaticFile::FILE_NAME, |bytes| {
-          LevelPsStaticFile::read_from_bytes(bytes)
-        }),
-        sounds: Self::read(source, search, LevelSndStaticFile::FILE_NAME, |bytes| {
-          LevelSndStaticFile::read_from_bytes(bytes)
-        }),
-        sound_environments: Self::read(source, search, LevelSndEnvFile::FILE_NAME, |bytes| {
-          LevelSndEnvFile::read_from_bytes(bytes)
-        }),
-        fog_volumes: Self::read(source, search, LevelFogVolFile::FILE_NAME, |bytes| {
-          LevelFogVolFile::read_from_bytes(bytes)
-        }),
-        env_modifiers: Self::read(source, search, LevelEnvModFile::FILE_NAME, |bytes| {
-          LevelEnvModFile::read_from_bytes(bytes)
-        }),
-        game: Self::read(source, search, LevelGameFile::FILE_NAME, |bytes| {
-          LevelGameFile::read_from_bytes(bytes)
-        }),
+        particles: files.read(LevelPsStaticFile::FILE_NAME, LevelPsStaticFile::read_from_bytes),
+        sounds: files.read(LevelSndStaticFile::FILE_NAME, LevelSndStaticFile::read_from_bytes),
+        sound_environments: files.read(LevelSndEnvFile::FILE_NAME, LevelSndEnvFile::read_from_bytes),
+        fog_volumes: files.read(LevelFogVolFile::FILE_NAME, LevelFogVolFile::read_from_bytes),
+        env_modifiers: files.read(LevelEnvModFile::FILE_NAME, LevelEnvModFile::read_from_bytes),
+        game: files.read(LevelGameFile::FILE_NAME, LevelGameFile::read_from_bytes),
+        unreadable: files.unreadable,
       })
     })
-  }
-
-  /// Reads one companion file; `None` when missing or unreadable, the latter logged.
-  fn read<T>(
-    source: &LevelSource,
-    search: &XraySearch,
-    file: &str,
-    parse: impl FnOnce(Vec<u8>) -> XrfResult<T>,
-  ) -> Option<T> {
-    source
-      .read_optional_file(search, file)
-      .and_then(|bytes| {
-        bytes
-          .map(parse)
-          .transpose()
-          .map_err(|error| source.create_read_error(file, &error))
-      })
-      .inspect_err(|error| LevelReport::unreadable_placements(source, error))
-      .ok()
-      .flatten()
   }
 }

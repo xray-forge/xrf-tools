@@ -15,7 +15,7 @@ pub(crate) mod weather;
 pub use crate::console::LevelConsoleDefaults;
 pub use crate::level::{
   LevelBundle, LevelConfigs, LevelEntry, LevelSource, LevelSunDescription, OpenedLevel, SelectedLevel,
-  SelectedLevelDescription,
+  SelectedLevelDescription, UnreadableLevelFile,
 };
 pub use crate::parts::{
   LevelCollision, LevelCollisionForm, LevelCollisionFormPart, LevelCollisionPart, LevelConsolePart, LevelDetailsPart,

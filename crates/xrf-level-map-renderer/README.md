@@ -31,7 +31,8 @@ backdrop and encodes it as a `LevelMapFormat`: PNG, TGA or DDS.
 
 To mark the level's objects, `LevelMapSource::read_annotations` or `LevelAnnotations::read` finds them.
 `AnnotationCanvas::draw` draws the kinds asked for as an SVG over the map's area, and `AnnotationPicture::rasterise`
-turns that SVG into a picture to lay over the map.
+turns that SVG into a picture to lay over the map. `LevelAnnotations::list_unreadable` names the files of the level
+whose objects are missing because they do not read.
 
 ## Limits
 

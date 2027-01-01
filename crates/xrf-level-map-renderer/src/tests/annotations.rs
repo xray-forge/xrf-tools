@@ -4,7 +4,7 @@ use xrf_level_presentation::{
   LevelObjectPlacement, LevelObjectShape, LevelObjectVolume, LevelObjectsDescription, LevelPatrolLink,
   LevelPlacementDetails, LevelPlacementFile, LevelRestriction,
 };
-use xrf_level_source::LevelMapArea;
+use xrf_level_source::{LevelMapArea, UnreadableLevelFile};
 use xrf_math::Vector3d;
 use xrf_visual::VisualTransform;
 
@@ -325,6 +325,7 @@ fn draws_a_group_a_kind_asked_and_names_only_what_it_names() {
       point: [10.0, 0.0],
       tag: None,
     }],
+    unreadable: Vec::new(),
   };
   let quiet: String = zaton_canvas(vec![
     LevelObjectKind::SmartTerrains,
@@ -352,6 +353,25 @@ fn draws_a_group_a_kind_asked_and_names_only_what_it_names() {
   assert!(quiet.contains("#90caf9"));
   assert!(named.contains(">zat_&lt;restrictor&gt;</text>") && named.contains(">zat_guard</text>"));
   assert!(!named.contains("smart-terrains"));
+}
+
+#[test]
+fn tells_of_an_unreadable_file_only_to_a_map_that_marks_what_it_holds() {
+  let annotations: LevelAnnotations = LevelAnnotations {
+    unreadable: vec![UnreadableLevelFile {
+      name: "level.fog_vol",
+      reason: String::from("it ends early"),
+    }],
+    ..LevelAnnotations::default()
+  };
+
+  assert_eq!(annotations.list_unreadable(&every_kind()), annotations.unreadable);
+  assert_eq!(annotations.list_unreadable(&[LevelObjectKind::FogVolumes]).len(), 1);
+  assert!(
+    annotations
+      .list_unreadable(&[LevelObjectKind::StaticSounds, LevelObjectKind::Patrols])
+      .is_empty()
+  );
 }
 
 #[test]

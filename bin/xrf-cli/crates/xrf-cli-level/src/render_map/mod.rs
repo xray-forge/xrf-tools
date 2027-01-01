@@ -1,4 +1,5 @@
 pub(crate) mod command;
+pub(crate) mod drawn_annotations;
 pub(crate) mod drawn_level_map;
 pub(crate) mod failed_level_map;
 pub(crate) mod level_map_files;

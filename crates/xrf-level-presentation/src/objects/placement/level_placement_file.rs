@@ -1,4 +1,7 @@
 use serde::{Deserialize, Serialize};
+use xray_level::{
+  LevelEnvModFile, LevelFogVolFile, LevelGameFile, LevelPsStaticFile, LevelSndEnvFile, LevelSndStaticFile,
+};
 
 /// Companion file a placement is read from.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -17,4 +20,18 @@ pub enum LevelPlacementFile {
   EnvModifiers,
   /// Respawn points of `level.game`.
   RespawnPoints,
+}
+
+impl LevelPlacementFile {
+  /// Returns the file's name in the directory of its level.
+  pub fn get_name(self) -> &'static str {
+    match self {
+      Self::Particles => LevelPsStaticFile::FILE_NAME,
+      Self::Sounds => LevelSndStaticFile::FILE_NAME,
+      Self::SoundEnvironments => LevelSndEnvFile::FILE_NAME,
+      Self::FogVolumes => LevelFogVolFile::FILE_NAME,
+      Self::EnvModifiers => LevelEnvModFile::FILE_NAME,
+      Self::RespawnPoints => LevelGameFile::FILE_NAME,
+    }
+  }
 }

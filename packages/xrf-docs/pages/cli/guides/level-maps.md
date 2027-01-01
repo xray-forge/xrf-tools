@@ -72,6 +72,9 @@ instead.
 Smart terrains always have their names, level changers the level they lead to, and graph points their vertex. `--label`
 names the other objects too.
 
+If a file of the level that holds a kind you ask for cannot be read, the command names the file and draws the rest. A
+[report](/cli/guides/reports) lists it under `unreadable`.
+
 With `--annotations over` the names use a font of your system, so they can look different on another computer. They need
 Segoe UI, Arial or another common font: without one, the names are missing.
 

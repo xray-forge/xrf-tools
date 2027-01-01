@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xray_spawn::{AlifeObject, AlifeObjectInherited};
 
-use crate::objects::{LEVEL_OBJECT_KINDS, LevelObjectGroup, LevelObjectKindEntry};
+use crate::objects::{LEVEL_OBJECT_KINDS, LevelObjectGroup, LevelObjectKindEntry, LevelPlacementFile};
 use crate::spawn::LevelSpawnCategory;
 
 /// Kind of a level object, used to list objects and to switch and colour their helpers.
@@ -116,6 +116,36 @@ impl LevelObjectKind {
   /// Returns the kind's row in the kind table.
   pub fn get_entry(self) -> &'static LevelObjectKindEntry {
     &LEVEL_OBJECT_KINDS[self as usize]
+  }
+
+  /// Returns the companion file that holds the kind; `None` for one from the spawn, its graph or the level itself.
+  pub fn get_placement_file(self) -> Option<LevelPlacementFile> {
+    match self {
+      Self::StaticParticles => Some(LevelPlacementFile::Particles),
+      Self::StaticSounds => Some(LevelPlacementFile::Sounds),
+      Self::SoundEnvironments => Some(LevelPlacementFile::SoundEnvironments),
+      Self::FogVolumes => Some(LevelPlacementFile::FogVolumes),
+      Self::EnvModifiers => Some(LevelPlacementFile::EnvModifiers),
+      Self::RespawnPoints => Some(LevelPlacementFile::RespawnPoints),
+      Self::Props
+      | Self::Items
+      | Self::Weapons
+      | Self::Lamps
+      | Self::Actor
+      | Self::Stalkers
+      | Self::Creatures
+      | Self::Traders
+      | Self::Squads
+      | Self::SmartTerrains
+      | Self::Restrictors
+      | Self::Anomalies
+      | Self::LevelChangers
+      | Self::Climbables
+      | Self::SmartCovers
+      | Self::Patrols
+      | Self::GraphPoints
+      | Self::Lights => None,
+    }
   }
 
   /// Returns the family the kind is listed under.

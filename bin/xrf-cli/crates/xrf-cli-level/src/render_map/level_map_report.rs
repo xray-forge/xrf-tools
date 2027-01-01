@@ -1,9 +1,9 @@
 use serde::Serialize;
 use xrf_level_map_renderer::{LevelMapPlan, LevelMapRequest};
-use xrf_level_source::LevelMapArea;
+use xrf_level_source::{LevelMapArea, UnreadableLevelFile};
 
 use crate::render_map::drawn_level_map::DrawnLevelMap;
-use crate::render_map::level_map_files::LevelMapFiles;
+use crate::render_map::level_map_target::LevelMapTarget;
 
 /// One map of a `level render-map` report: its level, its file and what it covers.
 #[derive(Debug, Serialize)]
@@ -14,6 +14,9 @@ pub(crate) struct LevelMapReport {
   /// SVG of the annotations; left out when there are none, or they are drawn into the map.
   #[serde(skip_serializing_if = "Option::is_none")]
   annotations: Option<String>,
+  /// Files of the level that do not read, so the objects asked for in them are not marked; left out when there are none.
+  #[serde(skip_serializing_if = "Vec::is_empty")]
+  unreadable: Vec<UnreadableLevelFile>,
   area: LevelMapArea,
   bottom: f32,
   top: f32,
@@ -28,17 +31,20 @@ pub(crate) struct LevelMapReport {
 
 impl LevelMapReport {
   pub(crate) fn new(
-    level: &str,
-    files: &LevelMapFiles,
+    target: &LevelMapTarget,
+    unreadable: Vec<UnreadableLevelFile>,
     request: &LevelMapRequest,
     plan: LevelMapPlan,
     weather: Option<String>,
     drawn: Option<DrawnLevelMap>,
   ) -> Self {
+    let LevelMapTarget { level, files, .. } = target;
+
     Self {
-      level: level.to_owned(),
+      level: level.clone(),
       destination: xrf_fs::format_portable_path(files.get_map_path()),
       annotations: files.get_annotations_path().map(xrf_fs::format_portable_path),
+      unreadable,
       area: request.area,
       bottom: request.bottom,
       top: request.top,
