@@ -1,13 +1,14 @@
 use std::sync::Arc;
 
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_objects::{EntityName, ObjectId};
-use xrf_game_relations::CreatureSpecies;
+use xrf_game_objects::{EntityName, ObjectId, ObjectTrader};
+use xrf_game_relations::{CreatureSpecies, Relation};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
 use xrf_game_state::fixtures::fixture_states::{player_id, state, static_data_mut};
 
 use crate::fixtures::fixture_server::wait_line;
+use crate::read::relations::game_relation_reading::GameRelationReading;
 use crate::tests::fixtures::ServerConsole;
 
 const RELATIONS: &str = "\
@@ -141,5 +142,53 @@ fn shows_how_two_objects_regard_each_other_with_what_decides_it() {
   assert_eq!(
     answer("relations object 9999"),
     ConsoleAnswer::fail("No object 9999: the registry holds none by that id, or let it go")
+  );
+}
+
+#[test]
+fn shows_what_the_game_judges_by_where_a_person_has_no_faction() {
+  let mut game: GameState = state();
+  let relations = read_definitions(RELATIONS).relations;
+  let [guard, stray]: [ObjectId; 2] = [1, 2].map(ObjectId::of_index);
+  let entity: EntityName = game.world.objects.get_entity(stray).expect("an entity").clone();
+
+  assert!(game.world.objects.set_trader(
+    stray,
+    ObjectTrader {
+      profile: String::from("default"),
+      character: None,
+      rank: None,
+      reputation: None,
+      is_infinite_ammo: false,
+    }
+  ));
+  game
+    .world
+    .stores
+    .factions
+    .insert(guard, relations.factions.find("dolg").expect("a faction"), 0);
+
+  let data = static_data_mut(&mut game);
+
+  data.creature_species = Arc::new(CreatureSpecies::new(
+    &relations.species,
+    [(entity, String::from("dog"))],
+  ));
+  data.relations = relations;
+
+  let judged: Relation<'_> = game.get_relations().find(guard, stray).expect("a relation");
+  let reading: GameRelationReading =
+    GameRelationReading::of_objects(&game.get_relations(), guard, stray).expect("a reading");
+
+  assert_eq!((reading.value, &reading.level), (judged.value, &judged.level.name));
+
+  let mut console: ServerConsole = ServerConsole::over(game);
+
+  assert_eq!(
+    wait_line(&mut console.ask("relations object 1 2")).lines[2..],
+    [
+      "stalker_1 regards stalker_2: 0 neutral (neutral), as no field decides",
+      "stalker_2 regards stalker_1: 0 neutral (neutral), as no field decides",
+    ]
   );
 }
