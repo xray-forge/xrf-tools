@@ -11,16 +11,19 @@ use xrf_game_weapons::WeaponEvent;
 use xrf_game_world::TickChannel;
 
 use crate::phase::act_phase::ActPhase;
+use crate::phase::creature_decision::CreatureDecision;
 use crate::phase::resolve_phase::ResolvePhase;
 use crate::phase::simulate_phase::SimulatePhase;
 use crate::phase::think_phase::ThinkPhase;
 
-/// Results a tick's phases pass to later phases; each `TickChannel` names the one phase that writes it.
+/// Results a tick's phases pass to later systems; each `TickChannel` names the one phase that writes it.
 ///
 /// Publish turns them into events and empties them, so they are empty between ticks. A faulted tick leaves them filled,
 /// but a fault stops the loop.
 #[derive(Debug, Default)]
 pub(crate) struct GameChannels {
+  /// What each living creature with a mind of its own does, in id order.
+  pub(crate) decisions: TickChannel<CreatureDecision, ThinkPhase>,
   /// Hits creatures land with their bodies.
   pub(crate) creature_strikes: TickChannel<Hit, ThinkPhase>,
   /// Holders that creatures' use keys reached, each to be searched.
@@ -79,6 +82,7 @@ impl GameChannels {
   /// Returns whether every channel that a phase writes is empty, as they are when a tick opens.
   pub(crate) fn is_empty(&self) -> bool {
     let Self {
+      decisions,
       creature_strikes,
       searches,
       movement_events,
@@ -106,7 +110,8 @@ impl GameChannels {
       volume_events,
     } = self;
 
-    creature_strikes.is_empty()
+    decisions.is_empty()
+      && creature_strikes.is_empty()
       && searches.is_empty()
       && movement_events.is_empty()
       && exertions.is_empty()

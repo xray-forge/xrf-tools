@@ -8,10 +8,11 @@ impl GameState {
   /// Turns the tick's channels into events, in the order the phases wrote them, empties every channel and ends the
   /// step of `time`.
   ///
-  /// Strikes and their hits, launches, hits, blast hits, exertions and attribute changes raise no event, since their
-  /// results do; who entered or exited a volume shows nothing.
+  /// Decisions, strikes and their hits, launches, hits, blast hits, exertions and attribute changes raise no event,
+  /// since their results do; who entered or exited a volume shows nothing.
   pub(crate) fn step_publish(&mut self, time: &LoopTime, events: &mut Vec<GameEvent>) {
     let GameChannels {
+      decisions,
       creature_strikes,
       searches,
       movement_events,
@@ -56,6 +57,7 @@ impl GameState {
     events.extend(ended_effects.drain(..).map(GameEvent::Effect));
     events.extend(contact_cues.take().into_iter().map(GameEvent::Sound));
     events.extend(alife_events.take().into_iter().map(GameEvent::Alife));
+    decisions.clear();
     creature_strikes.clear();
     launches.clear();
     strikes.clear();

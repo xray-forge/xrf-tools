@@ -78,7 +78,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
   });
 
   let lines: Vec<String> = held.run("timings tick").lines;
-  let spans: Vec<(&str, Vec<&str>)> = lines[1..42]
+  let spans: Vec<(&str, Vec<&str>)> = lines[1..43]
     .iter()
     .map(|line| (line[..15].trim_end(), line[15..].split_whitespace().collect()))
     .collect();
@@ -95,6 +95,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
       "crowd",
       "give way",
       "attack",
+      "decide",
       "path",
       "intent",
       "interact",
@@ -137,7 +138,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
     "{lines:?}"
   );
   assert_eq!(
-    lines[42],
+    lines[43],
     "No second of ticks has run yet: means, worsts and late ticks come once one has"
   );
 
@@ -154,17 +155,17 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
   let answer: ConsoleAnswer = played.run("timings tick");
 
   assert!(!answer.is_failed);
-  assert_eq!(answer.lines.len(), 43, "{:?}", answer.lines);
+  assert_eq!(answer.lines.len(), 44, "{:?}", answer.lines);
   assert!(
-    answer.lines[1..38].iter().all(|line| !line.contains(" -")),
+    answer.lines[1..39].iter().all(|line| !line.contains(" -")),
     "{:?}",
     answer.lines
   );
   assert!(
-    answer.lines[42].starts_with("Over the last 100 ticks, ")
-      && answer.lines[42].ends_with(" began more than a tick (10.0 ms) late"),
+    answer.lines[43].starts_with("Over the last 100 ticks, ")
+      && answer.lines[43].ends_with(" began more than a tick (10.0 ms) late"),
     "{}",
-    answer.lines[42]
+    answer.lines[43]
   );
 }
 

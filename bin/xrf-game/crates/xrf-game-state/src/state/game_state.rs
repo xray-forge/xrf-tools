@@ -477,6 +477,7 @@ impl LoopState for GameState {
     GameSystem::Think(ThinkSystem::Crowd),
     GameSystem::Think(ThinkSystem::GiveWay),
     GameSystem::Think(ThinkSystem::Attack),
+    GameSystem::Think(ThinkSystem::Decide),
     GameSystem::Think(ThinkSystem::Path),
     GameSystem::Think(ThinkSystem::Intent),
     GameSystem::Act(ActSystem::Interact),

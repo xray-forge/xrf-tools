@@ -1,6 +1,7 @@
 pub(crate) mod act_interact;
 pub(crate) mod act_phase;
 pub(crate) mod act_system;
+pub(crate) mod creature_decision;
 pub(crate) mod game_channels;
 pub(crate) mod intake_phase;
 pub(crate) mod perceive_phase;

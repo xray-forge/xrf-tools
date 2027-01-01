@@ -39,6 +39,7 @@ impl GameSystem {
       Self::Think(ThinkSystem::Crowd) => "crowd",
       Self::Think(ThinkSystem::GiveWay) => "give way",
       Self::Think(ThinkSystem::Attack) => "attack",
+      Self::Think(ThinkSystem::Decide) => "decide",
       Self::Think(ThinkSystem::Path) => "path",
       Self::Think(ThinkSystem::Intent) => "intent",
       Self::Act(ActSystem::Interact) => "interact",

@@ -11,6 +11,7 @@ use xrf_game_objects::ObjectId;
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
+use crate::phase::creature_decision::CreatureDecision;
 use crate::phase::think_system::ThinkSystem;
 use crate::state::game_attack_bodies::GameAttackBodies;
 use crate::state::game_state::GameState;
@@ -116,13 +117,29 @@ impl GameState {
           },
         )?;
       }
+      ThinkSystem::Decide => {
+        for creature in self.find_thinkers() {
+          if self.world.objects.is_alive(creature) {
+            let decision: CreatureDecision = self.decide(creature, time);
+
+            self.channels.decisions.write(&phase).push(decision);
+          } else {
+            self.world.stores.end_creature(creature);
+          }
+        }
+      }
       ThinkSystem::Path => {
         let requests: Vec<PathRequest> = self
-          .find_thinkers()
-          .into_iter()
-          .filter(|creature| self.world.objects.is_alive(*creature))
-          .filter_map(|id| match self.find_move(id, time)? {
-            MoveRequest::Go { source, goal } => Some(PathRequest { id, source, goal }),
+          .channels
+          .decisions
+          .get()
+          .iter()
+          .filter_map(|decision| match decision.request? {
+            MoveRequest::Go { source, goal } => Some(PathRequest {
+              id: decision.creature,
+              source,
+              goal,
+            }),
             MoveRequest::Hold => None,
           })
           .collect();
@@ -138,8 +155,11 @@ impl GameState {
         );
       }
       ThinkSystem::Intent => {
-        for creature in self.find_thinkers() {
-          self.think_intent(creature, time);
+        // Copied, as each intent is written with the rest of the state at hand.
+        let decisions: Vec<CreatureDecision> = self.channels.decisions.get().to_vec();
+
+        for decision in decisions {
+          self.think_intent(decision, time);
         }
       }
     }
@@ -147,28 +167,44 @@ impl GameState {
     Ok(())
   }
 
-  /// Returns the move of `creature` at the tick of `time`; `None` when nothing moves it.
+  /// Returns the move of `creature` at the tick of `time`, as [`Self::decide`] finds it; `None` when nothing moves it.
+  pub fn find_move(&self, creature: ObjectId, time: &LoopTime) -> Option<MoveRequest> {
+    self.decide(creature, time).request
+  }
+
+  /// Decides what `creature` does at the tick of `time`.
   ///
   /// A fall, a stagger or a reaction to a hit holds it in place. Otherwise its strongest goal source decides.
-  pub fn find_move(&self, creature: ObjectId, time: &LoopTime) -> Option<MoveRequest> {
-    let GameStores { movers, staggers, .. } = &self.world.stores;
+  fn decide(&self, creature: ObjectId, time: &LoopTime) -> CreatureDecision {
+    let GameStores {
+      movers,
+      staggers,
+      memories,
+      navigation,
+      ..
+    } = &self.world.stores;
     let is_off_feet: bool = movers
       .get(creature)
       .is_some_and(|mover| matches!(mover.get_mode(), MovementMode::Falling | MovementMode::Down));
     let is_staggering: bool = staggers
       .get(creature)
       .is_some_and(|stagger| stagger.find_motion(time.tick).is_some());
+    let reaction: Option<HitReaction> = memories
+      .get(creature)
+      .and_then(|memory| HitReaction::find(memory, time));
+    let request: Option<MoveRequest> = if is_off_feet || is_staggering || reaction.is_some() {
+      Some(MoveRequest::Hold)
+    } else {
+      navigation
+        .find_request(creature)
+        .map(|PathRequest { source, goal, .. }| MoveRequest::Go { source, goal })
+    };
 
-    if is_off_feet || is_staggering || self.find_reaction(creature, time).is_some() {
-      return Some(MoveRequest::Hold);
+    CreatureDecision {
+      creature,
+      request,
+      reaction,
     }
-
-    self
-      .world
-      .stores
-      .navigation
-      .find_request(creature)
-      .map(|PathRequest { source, goal, .. }| MoveRequest::Go { source, goal })
   }
 
   /// Returns every creature that moves by its own mind, on the mesh or off its feet, in id order.
@@ -190,35 +226,23 @@ impl GameState {
       .collect()
   }
 
-  /// Returns the reaction of `creature` to a hit at the tick of `time`, if any.
-  fn find_reaction(&self, creature: ObjectId, time: &LoopTime) -> Option<HitReaction> {
-    self
-      .world
-      .stores
-      .memories
-      .get(creature)
-      .and_then(|memory| HitReaction::find(memory, time))
-  }
-
-  /// Replaces the whole intent of `creature` at the tick of `time`, so nothing from earlier ticks remains.
+  /// Replaces the whole intent of the creature of `decision` at the tick of `time`, so nothing from earlier ticks
+  /// remains.
   ///
-  /// The intent holds the move of its strongest source, the point it turns to and its aim. A creature without any
-  /// source gets no intent and keeps its heading. A dead one loses its sources and its intent.
-  fn think_intent(&mut self, creature: ObjectId, time: &LoopTime) {
-    if !self.world.objects.is_alive(creature) {
-      self.world.stores.end_creature(creature);
-
-      return;
-    }
-
+  /// The intent holds the move decided, the point the creature turns to and its aim. A creature without any of them
+  /// gets no intent and keeps its heading.
+  fn think_intent(&mut self, decision: CreatureDecision, time: &LoopTime) {
+    let CreatureDecision {
+      creature,
+      request,
+      reaction,
+    } = decision;
     let aim: Option<ShotAim> = self
       .world
       .stores
       .attacks
       .get(creature)
       .and_then(|order| AttackController::find_aim(&self.world.objects, creature, order));
-    let reaction: Option<HitReaction> = self.find_reaction(creature, time);
-    let request: Option<MoveRequest> = self.find_move(creature, time);
     let focus: Option<Vec3> = Self::pick_focus(aim, reaction);
     let GameStores {
       intents,

@@ -94,6 +94,7 @@ fn names_each_of_the_games_spans_in_step_order() {
       "crowd",
       "give way",
       "attack",
+      "decide",
       "path",
       "intent",
       "interact",

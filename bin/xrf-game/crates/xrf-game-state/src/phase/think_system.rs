@@ -11,8 +11,10 @@ pub enum ThinkSystem {
   GiveWay,
   /// Attacks, pulling triggers and leaping through requests, or striking with the body.
   Attack,
+  /// Decisions, each creature's move and reaction worked out once for the systems after it. The dead end here.
+  Decide,
   /// Paths of creatures with a goal, kept and searched.
   Path,
-  /// Intents, each written whole from the creature's strongest source.
+  /// Intents, each written whole from the creature's decision and its aim.
   Intent,
 }
