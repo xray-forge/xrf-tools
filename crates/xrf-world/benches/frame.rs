@@ -42,10 +42,11 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_particles::{ParticleEngineProfile, ParticleLibrary};
 use xrf_renderer_contract::{
-  LevelPart, RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderSceneFeedback, RenderSceneFrame,
-  RenderSceneId, RenderSceneUpdate, RenderSky, RenderSkyTextures, RenderViewFrame, RenderViewInput, RenderViewOptions,
-  RenderViewportId, RenderWorld, WeatherTextureKind,
+  LevelPart, RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderModel, RenderSceneFeedback,
+  RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSky, RenderSkyTextures, RenderViewFrame, RenderViewInput,
+  RenderViewOptions, RenderViewportId, RenderWorld, WeatherTextureKind,
 };
+use xrf_renderer_core::ProxyHandle;
 use xrf_skeleton_xray_import::{XrayClipImport, XraySkeletonImport};
 use xrf_streaming::LoadWorkers;
 use xrf_visual::{
@@ -673,15 +674,23 @@ impl Shown {
     };
     let started: Instant = Instant::now();
     let mut warmed: usize = 0;
+    let mut posted: Vec<ProxyHandle<RenderModel>> = Vec::new();
 
     while warmed < WARM_FRAMES {
       assert!(started.elapsed() < WAIT, "the level never opened");
 
+      // In play an object waits until its model's textures are reported uploaded.
       let ready: RenderSceneFeedback = RenderSceneFeedback {
         has_been_ready: true,
+        settled_models: std::mem::take(&mut posted),
         ..RenderSceneFeedback::default()
       };
       let frame: RenderSceneFrame = shown.advance(HashMap::from_iter([(scene, ready)]));
+
+      posted.extend(frame.updates.iter().filter_map(|update| match update {
+        RenderSceneUpdate::AddModel { handle, .. } => Some(*handle),
+        _ => None,
+      }));
 
       if frame.streaming.done.contains(LevelPart::Spawn) {
         warmed += 1;
