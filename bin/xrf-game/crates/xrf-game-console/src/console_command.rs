@@ -2,7 +2,7 @@ use std::fmt;
 
 use serde_json::Value;
 use xrf_game_command::{
-  CommandAnswer, CommandAnswering, CommandAvailability, CommandExposure, CommandRefusal, CommandSignature,
+  CommandAnswer, CommandAnswering, CommandArgumentError, CommandAvailability, CommandExposure, CommandSignature,
   CommandValues,
 };
 
@@ -84,14 +84,14 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
           return refusal;
         }
 
-        let held: Result<CommandValues, CommandRefusal> =
+        let held: Result<CommandValues, CommandArgumentError> =
           CommandValues::read_words(&signature, words.unwrap_or_default()).and_then(|values| {
             values.hold_supplied(&signature, &|list: &str| Self::list_supplied(context, list), true)
           });
 
         match held {
           Ok(values) => run(context, &values),
-          Err(refusal) => ConsoleReply::Now(ConsoleAnswer::fail(refusal.to_string())),
+          Err(error) => ConsoleReply::Now(ConsoleAnswer::fail(error.to_string())),
         }
       }),
       run_values: Box::new(move |context: &mut F::Context<'_>, values: &CommandValues| {
@@ -105,7 +105,7 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
           false,
         ) {
           Ok(values) => run_values(context, &values),
-          Err(refusal) => ConsoleReply::Now(ConsoleAnswer::fail(refusal.to_string())),
+          Err(error) => ConsoleReply::Now(ConsoleAnswer::fail(error.to_string())),
         }
       }),
     }
@@ -221,7 +221,7 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
   fn run_declared<C: ConsoleDeclaration<F>>(context: &mut F::Context<'_>, values: &CommandValues) -> ConsoleReply {
     match C::read_arguments(values) {
       Ok(arguments) => C::run(context, arguments),
-      Err(refusal) => ConsoleReply::Now(ConsoleAnswer::fail(refusal.to_string())),
+      Err(error) => ConsoleReply::Now(ConsoleAnswer::fail(error.to_string())),
     }
   }
 }

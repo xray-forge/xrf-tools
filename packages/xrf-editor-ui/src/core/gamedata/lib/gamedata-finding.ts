@@ -1,4 +1,4 @@
-import { AssetRefusal } from "@xrf/ipc/types/xray-asset-pipeline";
+import { AssetFinding } from "@xrf/ipc/types/xray-asset-pipeline";
 
 /**
  * File that a decompile or a compile reported, with the finding and its reason.
@@ -12,12 +12,12 @@ export interface IGamedataFinding {
 }
 
 /**
- * Creates one finding per refused file, each with its own reason.
+ * Creates one finding per reported file, each with its own reason.
  *
  * @param finding - Finding shared by every file.
  */
-export function fromRefusals(finding: string, refusals: ReadonlyArray<AssetRefusal>): Array<IGamedataFinding> {
-  return refusals.map((refusal: AssetRefusal) => ({ path: refusal.path, finding, reason: refusal.reason }));
+export function fromAssetFindings(finding: string, reported: ReadonlyArray<AssetFinding>): Array<IGamedataFinding> {
+  return reported.map(({ path, reason }: AssetFinding) => ({ path, finding, reason }));
 }
 
 /**

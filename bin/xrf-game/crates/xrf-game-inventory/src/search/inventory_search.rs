@@ -2,7 +2,7 @@ use xrf_game_objects::{ObjectBox, ObjectId, ObjectRegistry};
 use xrf_math::glam::Vec3;
 
 use crate::inventory::inventory::Inventory;
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::scene::inventory_scene::InventoryScene;
 use crate::scene::inventory_world::InventoryWorld;
 use crate::search::holder_search::HolderSearch;
@@ -26,14 +26,14 @@ impl Inventory<'_> {
     self,
     scene: InventoryScene<'_>,
     search: HolderSearch,
-  ) -> Result<SearchedHolder, InventoryRefusal> {
+  ) -> Result<SearchedHolder, InventoryError> {
     let InventoryScene { registry, world, hooks } = scene;
     let found: SearchedHolder = self.check_search(registry, world, search)?;
 
     let searched: ObjectId = registry.find_carrier(search.holder).unwrap_or(search.holder);
 
     if searched != search.owner && !(hooks.before_search.get())(registry, search.owner, searched) {
-      return Err(InventoryRefusal::SearchRefused);
+      return Err(InventoryError::SearchRefused);
     }
 
     Ok(found)
@@ -54,20 +54,20 @@ impl Inventory<'_> {
     registry: &ObjectRegistry,
     world: &dyn InventoryWorld,
     search: HolderSearch,
-  ) -> Result<SearchedHolder, InventoryRefusal> {
+  ) -> Result<SearchedHolder, InventoryError> {
     let HolderSearch { owner, holder } = search;
 
     self.require_inventory(registry, owner)?;
 
     if !registry.is_alive(owner) {
-      return Err(InventoryRefusal::OwnerDead);
+      return Err(InventoryError::OwnerDead);
     }
 
     let found: SearchedHolder = self.find_searched(registry, search)?;
     let is_far = || world.get_eye(owner).is_some() && Self::find_distance(registry, search) > Self::SEARCH_REACH;
 
     if !registry.is_carrying(owner, holder) && is_far() {
-      return Err(InventoryRefusal::OutOfReach);
+      return Err(InventoryError::OutOfReach);
     }
 
     Ok(found)
@@ -78,11 +78,11 @@ impl Inventory<'_> {
   /// # Errors
   ///
   /// Refuses a closed box, a holder that is nothing to search, and an item inside of any that is refused.
-  fn find_searched(self, registry: &ObjectRegistry, search: HolderSearch) -> Result<SearchedHolder, InventoryRefusal> {
+  fn find_searched(self, registry: &ObjectRegistry, search: HolderSearch) -> Result<SearchedHolder, InventoryError> {
     let HolderSearch { owner, holder } = search;
 
     match registry.get_boxes().get(holder) {
-      Some(ObjectBox { is_closed: true, .. }) => return Err(InventoryRefusal::Closed),
+      Some(ObjectBox { is_closed: true, .. }) => return Err(InventoryError::Closed),
       Some(row) => return Ok(SearchedHolder::Box { can_take: row.can_take }),
       None => {}
     }
@@ -92,7 +92,7 @@ impl Inventory<'_> {
     }
 
     if !self.is_holder(registry, holder) {
-      return Err(InventoryRefusal::NotSearchable);
+      return Err(InventoryError::NotSearchable);
     }
 
     let can_take: bool = match registry.get_parent(holder) {

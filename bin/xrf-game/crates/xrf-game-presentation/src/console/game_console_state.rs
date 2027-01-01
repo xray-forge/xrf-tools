@@ -22,7 +22,7 @@ use crate::input::game_key_names::GameKeyNames;
 use crate::input::game_window_input::GameWindowInput;
 use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_frame_times::GameFrameTimes;
-use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
+use crate::screenshot::game_screenshot_request::GameScreenshotRequest;
 
 /// State one console line runs against: the server's line, play's state and the running game, absent until it opens.
 ///
@@ -38,7 +38,7 @@ pub struct GameConsoleState<'a> {
   pub(crate) main_times: &'a GameMainTimes,
   pub(crate) flow: GameFlowStage,
   /// Screenshots the line requests, taken by play after it ran.
-  pub(crate) screenshots: &'a mut Vec<GameScreenshotAsk>,
+  pub(crate) screenshots: &'a mut Vec<GameScreenshotRequest>,
   pub(crate) game: Option<GameConsoleGame<'a>>,
 }
 
@@ -201,8 +201,8 @@ impl GameConsoleState<'_> {
 
     Some(vec![match GameSettingsListCommand::create_line(&listing) {
       Ok(line) => format!("{group} is a group of {count} variables; `{line}` lists them"),
-      Err(refusal) => {
-        log::error!("The line listing the settings group {group} is refused: {refusal}");
+      Err(error) => {
+        log::error!("The line listing the settings group {group} is refused: {error}");
 
         format!("{group} is a group of {count} variables")
       }

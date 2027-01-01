@@ -4,7 +4,7 @@ use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRegistry};
 
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory_command::InventoryCommand;
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{self, FLASK, RIFLE, TestInventory, actor, inventory, item};
 use crate::usage::item_use_request::ItemUseRequest;
@@ -65,7 +65,7 @@ fn a_quick_slot_uses_the_first_of_its_section_with_a_use_left_until_none_is() {
 
   assert_eq!(
     apply(&mut inventory, &mut registry, use_quick(2)),
-    Err(InventoryRefusal::NoneCarried)
+    Err(InventoryError::NoneCarried)
   );
   assert_eq!(
     inventory.get().count_items(&registry, owner, &EntityName::new(FLASK)),
@@ -83,29 +83,29 @@ fn refuses_a_slot_past_the_last_an_unknown_or_uneatable_section_an_empty_slot_an
       .apply(owner, command, fixtures::scene(&mut registry, &WORLD))
   };
 
-  assert_eq!(apply(owner, set(5, Some(FLASK))), Err(InventoryRefusal::NoQuickSlot));
-  assert_eq!(apply(owner, set(1, Some(RIFLE))), Err(InventoryRefusal::CannotUse));
+  assert_eq!(apply(owner, set(5, Some(FLASK))), Err(InventoryError::NoQuickSlot));
+  assert_eq!(apply(owner, set(1, Some(RIFLE))), Err(InventoryError::CannotUse));
   assert_eq!(
     apply(owner, set(1, Some("medkt"))),
-    Err(InventoryRefusal::NoItem),
+    Err(InventoryError::NoItem),
     "a misspelt section"
   );
   assert_eq!(
     apply(flask, use_quick(1)),
-    Err(InventoryRefusal::NoOwner),
+    Err(InventoryError::NoOwner),
     "a flask keeps no inventory"
   );
-  assert_eq!(apply(owner, use_quick(1)), Err(InventoryRefusal::QuickSlotEmpty));
+  assert_eq!(apply(owner, use_quick(1)), Err(InventoryError::QuickSlotEmpty));
   assert_eq!(
     apply(owner, use_quick(0)),
-    Err(InventoryRefusal::NoQuickSlot),
+    Err(InventoryError::NoQuickSlot),
     "numbered from 1"
   );
   assert_eq!(apply(owner, set(4, Some(FLASK))), Ok(None), "the last");
   assert_eq!(apply(owner, set(4, None)), Ok(None));
   assert_eq!(
     apply(owner, use_quick(4)),
-    Err(InventoryRefusal::QuickSlotEmpty),
+    Err(InventoryError::QuickSlotEmpty),
     "emptied"
   );
 }

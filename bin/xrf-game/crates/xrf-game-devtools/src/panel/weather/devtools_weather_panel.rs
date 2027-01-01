@@ -275,8 +275,8 @@ impl DevtoolsPanel for DevtoolsWeatherPanel {
       DevtoolsTableView::show(ui, &self.weather.mix, "No weather reported yet");
     });
 
-    for ask in asked {
-      self.weather.ask(ask);
+    for request in asked {
+      self.weather.ask(request);
     }
   }
 }

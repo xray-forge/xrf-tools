@@ -9,7 +9,7 @@ use crate::decompile::gamedata_seeder::GamedataSeeder;
 use crate::decompile::seeded_gamedata::SeededGamedata;
 use crate::decompile::seeded_unit::SeededUnit;
 use crate::level::{LevelLibraries, LevelUnpacker, UnpackedLevel};
-use crate::rule::{AssetRefusal, AssetUnit};
+use crate::rule::{AssetFinding, AssetUnit};
 use crate::spawn::GameSpawnUnpacker;
 use crate::tree::AssetListing;
 
@@ -59,7 +59,7 @@ impl GamedataSeeding<'_> {
               DecompiledUnit::of(unit, bytes)
             })?
           }
-          Err(refusal) => SeededUnit::refuse(vec![refusal]),
+          Err(finding) => SeededUnit::refuse(vec![finding]),
         };
 
         scope.advance();
@@ -122,7 +122,7 @@ impl GamedataSeeding<'_> {
         asset.get_logical_path(),
         match self.find_unit(asset) {
           Ok(_) => self.seeder.seed_any(unpacker.unpack(asset)?)?,
-          Err(refusal) => SeededUnit::refuse(vec![refusal]),
+          Err(finding) => SeededUnit::refuse(vec![finding]),
         },
       );
       scope.advance();
@@ -132,11 +132,11 @@ impl GamedataSeeding<'_> {
   }
 
   /// Finds the unit of the file `asset`, or the reason no rule takes it.
-  fn find_unit(&self, asset: &XrayAsset) -> Result<AssetUnit, AssetRefusal> {
+  fn find_unit(&self, asset: &XrayAsset) -> Result<AssetUnit, AssetFinding> {
     let path: &XrayLogicalPath = asset.get_logical_path();
 
     match self.listing.find_ambiguity(path) {
-      Some(refusal) => Err(refusal.clone()),
+      Some(finding) => Err(finding.clone()),
       None => AssetUnit::of_gamedata(path),
     }
   }

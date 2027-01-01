@@ -1,5 +1,5 @@
 use xrf_game_attributes::{AttributeId, AttributeValues};
-use xrf_game_inventory::{Inventory, InventoryCommand, InventoryRefusal, InventorySceneMut, ItemUseRequest};
+use xrf_game_inventory::{Inventory, InventoryCommand, InventoryError, InventorySceneMut, ItemUseRequest};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_vitals::{StaminaLoad, WornPowerLoss};
 use xrf_game_world::GameWorld;
@@ -21,11 +21,11 @@ impl GameState {
   /// the owner's requests, and the next tick checks it again and makes it, with or without a controller.
   ///
   /// A projectile, such as a grenade about to explode, is not taken.
-  pub(crate) fn apply_inventory(&mut self, owner: ObjectId, command: InventoryCommand) -> Result<(), InventoryRefusal> {
+  pub(crate) fn apply_inventory(&mut self, owner: ObjectId, command: InventoryCommand) -> Result<(), InventoryError> {
     if let InventoryCommand::Take { item } = command
       && ObjectId::of_raw(item).is_some_and(|item| self.world.stores.projectiles.contains(item))
     {
-      return Err(InventoryRefusal::CannotTake);
+      return Err(InventoryError::CannotTake);
     }
 
     let GameWorld { objects, stores, .. } = &mut self.world;

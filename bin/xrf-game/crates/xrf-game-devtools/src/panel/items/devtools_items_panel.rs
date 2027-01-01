@@ -268,8 +268,8 @@ impl DevtoolsPanel for DevtoolsItemsPanel {
       asked = self.show_list(ui, &listed);
     });
 
-    if let Some(ask) = asked {
-      self.items.ask(ask);
+    if let Some(request) = asked {
+      self.items.ask(request);
     }
   }
 }

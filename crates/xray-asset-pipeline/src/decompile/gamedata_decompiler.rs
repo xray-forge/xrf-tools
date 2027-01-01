@@ -143,7 +143,7 @@ impl GamedataDecompiler {
 
   /// Finds the gamedata file that the rawdata file at `path` belongs to.
   fn find_asset(path: &XrayLogicalPath) -> XrayLogicalPath {
-    AssetUnit::of_rawdata(path).map_or_else(|refusal| refusal.path, |unit| unit.asset)
+    AssetUnit::of_rawdata(path).map_or_else(|finding| finding.path, |unit| unit.asset)
   }
 
   /// Refuses a forced path that names neither a gamedata file nor a rawdata file made from one. A mistyped path would

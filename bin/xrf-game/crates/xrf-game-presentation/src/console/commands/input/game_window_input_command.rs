@@ -49,7 +49,7 @@ impl GameWindowInputCommand {
     let line: String = Self::create_line(&GameWindowInputArguments {
       switch: Some(is_playing),
     })
-    .unwrap_or_else(|refusal| refusal.to_string());
+    .unwrap_or_else(|error| error.to_string());
 
     vec![
       line,

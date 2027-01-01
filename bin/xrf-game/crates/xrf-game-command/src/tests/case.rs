@@ -12,7 +12,7 @@ fn read_cycle(words: &str, supplied: &dyn Fn(&str) -> Option<Vec<String>>, is_an
   CommandValues::read_words(&WeatherSet::signature(), words)
     .and_then(|values| values.hold_supplied(&WeatherSet::signature(), supplied, is_any_case))
     .map(|values| values.to_value())
-    .map_err(|refusal| refusal.to_string())
+    .map_err(|error| error.to_string())
 }
 
 #[test]
@@ -26,7 +26,7 @@ fn reads_a_choice_from_words_in_any_case_and_from_json_exactly() {
   }
 
   assert_eq!(
-    CommandValues::read_json(&Draw::signature(), &json!({ "kind": "SQUADS" })).map_err(|refusal| refusal.to_string()),
+    CommandValues::read_json(&Draw::signature(), &json!({ "kind": "SQUADS" })).map_err(|error| error.to_string()),
     Err(String::from(
       "'SQUADS' is no kind: one of squads, smarts, switch, graph, volumes, ladders"
     )),

@@ -37,12 +37,12 @@ impl GameSettings {
     let described: SettingNode = Self::describe();
     let Some(field) = described.find_field(keys.iter().copied()) else {
       return Err(match self.read_setting(&keys) {
-        Err(refusal) => refusal.to_string(),
+        Err(error) => error.to_string(),
         Ok(_) => format!("'{path}' names no setting"),
       });
     };
     let parsed: Option<SettingValue> = SettingWords::parse(field, value)?;
-    let set: Option<SettingValue> = self.set_setting(&keys, parsed).map_err(|refusal| refusal.to_string())?;
+    let set: Option<SettingValue> = self.set_setting(&keys, parsed).map_err(|error| error.to_string())?;
 
     Ok(GameSettingEntry {
       path: Self::format_path(&keys),

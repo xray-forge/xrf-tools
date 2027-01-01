@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
+use xrf_game_command::{CommandArgumentError, CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_devtools::DevtoolsPanelKind;
 
@@ -28,7 +28,7 @@ impl GamePanelCommand {
   /// # Errors
   ///
   /// Refuses arguments outside the declaration, which no panel kind and switch are.
-  pub(crate) fn create_switch_line(kind: DevtoolsPanelKind, is_open: bool) -> Result<String, CommandRefusal> {
+  pub(crate) fn create_switch_line(kind: DevtoolsPanelKind, is_open: bool) -> Result<String, CommandArgumentError> {
     Self::create_line(&GamePanelArguments {
       name: Some(kind),
       switch: Some(is_open),

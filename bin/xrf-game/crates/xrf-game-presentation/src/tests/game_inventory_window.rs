@@ -13,7 +13,7 @@ use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::catalog::game_item_icons::GameItemIcons;
 use crate::screen::game_inventory_window::GameInventoryWindow;
-use crate::screen::game_player_ask::GamePlayerAsk;
+use crate::screen::game_player_request::GamePlayerRequest;
 
 fn inventory() -> GameInventoryModel {
   let item = |id: u64, entity: &str, place: &str, uses_left: Option<u8>| GameItemModel {
@@ -147,16 +147,16 @@ fn asks_the_command_each_click_names_and_its_screen_closed_by_the_close_button()
   ] {
     assert_eq!(
       GameInventoryWindow::read(action),
-      GamePlayerAsk::Control(GameControl::Inventory(command))
+      GamePlayerRequest::Control(GameControl::Inventory(command))
     );
   }
 
   assert_eq!(
     GameInventoryWindow::read(UiInventoryAction::Open { item: 12 }),
-    GamePlayerAsk::Open(12)
+    GamePlayerRequest::Open(12)
   );
   assert_eq!(
     GameInventoryWindow::read(UiInventoryAction::Close),
-    GamePlayerAsk::Close
+    GamePlayerRequest::Close
   );
 }

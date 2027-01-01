@@ -17,7 +17,7 @@ use xrf_item::{Item, ItemCategory, ItemCells, ItemIcon, ItemIconRender, ItemIcon
 use xrf_math::Rect;
 
 use crate::devtools::game_items_panel::GameItemsPanel;
-use crate::devtools::game_panel_ask::GamePanelAsk;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::tests::fixtures::create_lent;
 
@@ -105,7 +105,7 @@ fn gives_as_many_give_lines_as_counted() {
   let line: String = format!("action give_item {} medkit", player_id().get_raw());
 
   assert_eq!(
-    panel.take_asks(),
-    [GamePanelAsk::Console(line.clone()), GamePanelAsk::Console(line)]
+    panel.take_requests(),
+    [GamePanelRequest::Console(line.clone()), GamePanelRequest::Console(line)]
   );
 }

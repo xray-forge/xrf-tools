@@ -17,7 +17,7 @@ use crate::level::level_libraries::LevelLibraries;
 use crate::level::level_packer::LevelPacker;
 use crate::level::level_paths::LevelPaths;
 use crate::level::unpacked_level::UnpackedLevel;
-use crate::rule::{AssetRefusal, AssetRule, AssetUnit};
+use crate::rule::{AssetFinding, AssetRule, AssetUnit};
 use crate::tree::AssetListing;
 
 /// Unpacks a level's directory into the scene it is built from, then builds the scene to check it.
@@ -39,7 +39,7 @@ impl LevelUnpacker<'_> {
   ///
   /// Returns an error when a file of the level cannot be read, or the job is cancelled.
   pub(crate) fn unpack(&self, level: &PlannedLevel<'_>) -> XrfResult<UnpackedLevel> {
-    let refused: Vec<AssetRefusal> = level
+    let refused: Vec<AssetFinding> = level
       .files
       .iter()
       .filter_map(|file| self.refuse(file.get_logical_path()))
@@ -62,22 +62,22 @@ impl LevelUnpacker<'_> {
   }
 
   /// Returns a refusal when no rule takes the file at `path`.
-  fn refuse(&self, path: &XrayLogicalPath) -> Option<AssetRefusal> {
+  fn refuse(&self, path: &XrayLogicalPath) -> Option<AssetFinding> {
     match self.listing.find_ambiguity(path) {
-      Some(refusal) => Some(refusal.clone()),
+      Some(finding) => Some(finding.clone()),
       None => AssetUnit::of_gamedata(path).err(),
     }
   }
 
   /// Keeps the level as its files, each by its own rule, except those in `refused`. `reason` says why.
-  fn keep(&self, level: &PlannedLevel<'_>, mut refused: Vec<AssetRefusal>, reason: String) -> XrfResult<UnpackedLevel> {
+  fn keep(&self, level: &PlannedLevel<'_>, mut refused: Vec<AssetFinding>, reason: String) -> XrfResult<UnpackedLevel> {
     let level_file: XrayLogicalPath = LevelPaths::get_level_file(&level.asset)?;
     let mut units: Vec<DecompiledUnit> = Vec::with_capacity(level.files.len());
 
     for file in &level.files {
       let path: &XrayLogicalPath = file.get_logical_path();
 
-      if refused.iter().any(|refusal| refusal.path == *path) {
+      if refused.iter().any(|finding| finding.path == *path) {
         continue;
       }
 
@@ -95,7 +95,7 @@ impl LevelUnpacker<'_> {
 
       match DecompiledUnit::of(AssetUnit::new(path, AssetRule::of_asset(path)), bytes) {
         Ok(unit) => units.push(unit),
-        Err(refusal) => refused.push(refusal),
+        Err(finding) => refused.push(finding),
       }
     }
 
@@ -182,7 +182,7 @@ impl LevelUnpacker<'_> {
       }
     }
 
-    let incomplete: Vec<AssetRefusal> = decompiled
+    let incomplete: Vec<AssetFinding> = decompiled
       .provenance
       .findings
       .iter()
@@ -395,8 +395,8 @@ impl LevelUnpacker<'_> {
   }
 
   /// Returns the refusal of `level` for `finding`.
-  pub(crate) fn refuse_finding(level: &XrayLogicalPath, finding: &LevelSceneFinding) -> AssetRefusal {
-    AssetRefusal::new(
+  pub(crate) fn refuse_finding(level: &XrayLogicalPath, finding: &LevelSceneFinding) -> AssetFinding {
+    AssetFinding::new(
       &level.join(&finding.file).unwrap_or_else(|_| level.clone()),
       format!("{}: {}", finding.object, finding.reason),
     )

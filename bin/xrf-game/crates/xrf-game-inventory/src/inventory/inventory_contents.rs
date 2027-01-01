@@ -1,7 +1,7 @@
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory::Inventory;
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::item::item_container::ItemContainer;
 use crate::item::item_definition::ItemDefinition;
 use crate::place::item_place::ItemPlace;
@@ -27,9 +27,9 @@ impl Inventory<'_> {
     registry: &ObjectRegistry,
     holder: ObjectId,
     item: ObjectId,
-  ) -> Result<Option<ItemPlace>, InventoryRefusal> {
+  ) -> Result<Option<ItemPlace>, InventoryError> {
     if item == holder || registry.is_carrying(item, holder) {
-      return Err(InventoryRefusal::InsideItself);
+      return Err(InventoryError::InsideItself);
     }
 
     let definition: &ItemDefinition = self.require_definition(registry, item)?;
@@ -43,7 +43,7 @@ impl Inventory<'_> {
       .map(ItemPlace::Slot);
 
     if place.is_none() && self.find_container(registry, holder).is_none() {
-      return Err(InventoryRefusal::SlotRefused);
+      return Err(InventoryError::SlotRefused);
     }
 
     self.check_containers(registry, holder, place, item)?;
@@ -63,7 +63,7 @@ impl Inventory<'_> {
     holder: ObjectId,
     place: Option<ItemPlace>,
     item: ObjectId,
-  ) -> Result<(), InventoryRefusal> {
+  ) -> Result<(), InventoryError> {
     let weight: f32 = self.get_item_weight(registry, item);
     let mut place: Option<ItemPlace> = place;
     let mut current: Option<ObjectId> = Some(holder);
@@ -76,7 +76,7 @@ impl Inventory<'_> {
           .any(|loose| loose == item || registry.is_carrying(loose, item))
         && Self::is_too_heavy(self.get_loose_weight(registry, outer) + weight, container.max_weight)
       {
-        return Err(InventoryRefusal::TooHeavy);
+        return Err(InventoryError::TooHeavy);
       }
 
       place = self.get_place(outer);

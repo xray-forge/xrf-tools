@@ -1,5 +1,5 @@
 use crate::record::BuildUnit;
-use crate::rule::AssetRefusal;
+use crate::rule::AssetFinding;
 use crate::tree::AssetWrite;
 
 /// Result of settling one unit of the rawdata.
@@ -13,11 +13,11 @@ pub(crate) enum CompiledUnit {
   Current(BuildUnit),
   /// Out of date, but not selected to be built.
   Stale {
-    finding: AssetRefusal,
+    finding: AssetFinding,
     /// Record of its last build, which names the files it left in the gamedata.
     record: Option<BuildUnit>,
   },
-  Refused(AssetRefusal),
+  Refused(AssetFinding),
 }
 
 impl CompiledUnit {

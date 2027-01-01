@@ -1,7 +1,7 @@
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory::Inventory;
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::item::item_definition::ItemDefinition;
 use crate::place::item_place::ItemPlace;
 use crate::slot::slot_definition::SlotDefinition;
@@ -47,11 +47,11 @@ impl<'a> Inventory<'a> {
     registry: &ObjectRegistry,
     owner: ObjectId,
     item: ObjectId,
-  ) -> Result<SlotId, InventoryRefusal> {
+  ) -> Result<SlotId, InventoryError> {
     self.require_inventory(registry, owner)?;
 
     if registry.get_parent(item) != Some(owner) {
-      return Err(InventoryRefusal::NotHeld);
+      return Err(InventoryError::NotHeld);
     }
 
     if let Some(place @ ItemPlace::Slot(slot)) = self.get_place(item)
@@ -75,6 +75,6 @@ impl<'a> Inventory<'a> {
       })
       .min_by_key(|(_, is_replacing)| *is_replacing)
       .map(|(slot, _)| slot)
-      .ok_or(InventoryRefusal::SlotRefused)
+      .ok_or(InventoryError::SlotRefused)
   }
 }

@@ -11,7 +11,7 @@ use xrf_game_state::GamePauseReason;
 
 use crate::devtools::game_menu_bar::GameMenuBar;
 use crate::devtools::game_menu_bar_context::GameMenuBarContext;
-use crate::devtools::game_panel_ask::GamePanelAsk;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::draw::commands::game_draw_command::GameDrawCommand;
 use crate::draw::commands::game_view_debug_command::GameViewDebugCommand;
 use crate::draw::game_debug_view::GameDebugView;
@@ -406,11 +406,11 @@ fn runs_a_view_menu_kind_through_the_console_drawing_it() {
 
   menu_bar.lend_menu_bar().ask(menus[VIEW].items[2].line.clone());
 
-  let asks: Vec<GamePanelAsk> = menu_bar.take_asks();
+  let requests: Vec<GamePanelRequest> = menu_bar.take_requests();
 
-  assert_eq!(asks, [GamePanelAsk::Console(String::from("draw smarts on"))]);
+  assert_eq!(requests, [GamePanelRequest::Console(String::from("draw smarts on"))]);
 
-  for GamePanelAsk::Console(line) in asks {
+  for GamePanelRequest::Console(line) in requests {
     assert_eq!(run(&mut console, &line), "draw smarts on");
   }
 
@@ -454,7 +454,7 @@ fn runs_a_view_menu_picture_through_the_console_and_goes_back_on_choosing_it_aga
 
     menu_bar.lend_menu_bar().ask(item.line.clone());
 
-    for GamePanelAsk::Console(line) in menu_bar.take_asks() {
+    for GamePanelRequest::Console(line) in menu_bar.take_requests() {
       run(&mut console, &line);
     }
 
@@ -540,7 +540,7 @@ fn the_general_menu_offers_both_screenshots_as_the_console_s_lines() {
     menu_bar.lend_menu_bar().ask(String::from(line));
   }
 
-  for GamePanelAsk::Console(line) in menu_bar.take_asks() {
+  for GamePanelRequest::Console(line) in menu_bar.take_requests() {
     assert_eq!(
       run(&mut console, &line),
       "No game runs: wait for the one opening, or start one with 'start'"
@@ -560,20 +560,20 @@ fn hands_each_item_clicked_over_as_its_console_line_which_the_console_runs() {
   menu_bar.lend_menu_bar().ask(menus[1].items[1].line.clone());
   menu_bar.lend_menu_bar().ask(menus[0].items[1].line.clone());
 
-  let asks: Vec<GamePanelAsk> = menu_bar.take_asks();
+  let requests: Vec<GamePanelRequest> = menu_bar.take_requests();
 
   assert_eq!(
-    asks,
+    requests,
     [
-      GamePanelAsk::Console(String::from("panel about on")),
-      GamePanelAsk::Console(String::from("window_input off"))
+      GamePanelRequest::Console(String::from("panel about on")),
+      GamePanelRequest::Console(String::from("window_input off"))
     ]
   );
-  assert!(menu_bar.take_asks().is_empty(), "taken once");
+  assert!(menu_bar.take_requests().is_empty(), "taken once");
 
-  let answers: Vec<String> = asks
+  let answers: Vec<String> = requests
     .into_iter()
-    .map(|GamePanelAsk::Console(line)| {
+    .map(|GamePanelRequest::Console(line)| {
       let ConsoleReply::Now(answer) = console.execute(lend_play(&mut store, &mut window_input), None, &line) else {
         panic!("'{line}' answered later");
       };

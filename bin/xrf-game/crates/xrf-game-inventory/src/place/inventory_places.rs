@@ -2,7 +2,7 @@ use xrf_game_definition::DefinitionReferenceMap;
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory::Inventory;
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::item::item_definition::ItemDefinition;
 use crate::place::item_entry::ItemEntry;
 use crate::place::item_place::ItemPlace;
@@ -123,14 +123,14 @@ impl<'a> Inventory<'a> {
     owner: ObjectId,
     slot: SlotId,
     item: ObjectId,
-  ) -> Result<Option<ObjectId>, InventoryRefusal> {
+  ) -> Result<Option<ObjectId>, InventoryError> {
     let places: u32 = self.count_places_without(registry, owner, slot, Some(item));
     let held: Vec<(ObjectId, u64)> = self.iter_slot(registry, owner, slot).collect();
 
     match (places, held.as_slice()) {
       (places, held) if (held.len() as u64) < u64::from(places) => Ok(None),
       (1, [(replaced, _)]) => Ok(Some(*replaced)),
-      _ => Err(InventoryRefusal::SlotRefused),
+      _ => Err(InventoryError::SlotRefused),
     }
   }
 

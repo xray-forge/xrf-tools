@@ -1,7 +1,7 @@
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory::Inventory;
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::quick::quick_slots::QuickSlots;
 
 impl<'a> Inventory<'a> {
@@ -10,15 +10,15 @@ impl<'a> Inventory<'a> {
   /// # Errors
   ///
   /// Refuses an unknown quick slot and an empty one.
-  pub fn get_quick_entity(self, owner: ObjectId, slot: u8) -> Result<&'a EntityName, InventoryRefusal> {
-    QuickSlots::find_index(slot).ok_or(InventoryRefusal::NoQuickSlot)?;
+  pub fn get_quick_entity(self, owner: ObjectId, slot: u8) -> Result<&'a EntityName, InventoryError> {
+    QuickSlots::find_index(slot).ok_or(InventoryError::NoQuickSlot)?;
 
     self
       .stores
       .quick
       .get(owner)
       .and_then(|slots| slots.get(slot))
-      .ok_or(InventoryRefusal::QuickSlotEmpty)
+      .ok_or(InventoryError::QuickSlotEmpty)
   }
 
   /// Returns the item that quick slot `slot` of `owner` uses (`CInventory::GetAny`).
@@ -35,7 +35,7 @@ impl<'a> Inventory<'a> {
     registry: &ObjectRegistry,
     owner: ObjectId,
     slot: u8,
-  ) -> Result<ObjectId, InventoryRefusal> {
+  ) -> Result<ObjectId, InventoryError> {
     self.require_inventory(registry, owner)?;
 
     let entity: &EntityName = self.get_quick_entity(owner, slot)?;
@@ -52,7 +52,7 @@ impl<'a> Inventory<'a> {
           .is_some_and(|record| record.entity == *entity)
           && self.get_uses_left(registry, *item) > 0
       })
-      .ok_or(InventoryRefusal::NoneCarried)
+      .ok_or(InventoryError::NoneCarried)
   }
 
   /// Returns how many items of `entity` the `owner` has ready, in every place. The HUD shows it on a quick slot

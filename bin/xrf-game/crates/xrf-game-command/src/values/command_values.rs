@@ -1,7 +1,7 @@
 use serde_json::{Map, Value};
 
 use crate::command_signature::CommandSignature;
-use crate::values::command_refusal::CommandRefusal;
+use crate::values::command_argument_error::CommandArgumentError;
 
 /// Values of a command: a JSON object of its arguments by name, each checked against the signature.
 ///
@@ -18,8 +18,8 @@ impl CommandValues {
   ///
   /// Refuses anything but an object, an unknown name, a missing required argument, and a value of another kind or past
   /// its bounds.
-  pub fn read_json(signature: &CommandSignature, given: &Value) -> Result<Self, CommandRefusal> {
-    let given: &Map<String, Value> = given.as_object().ok_or_else(|| CommandRefusal::NotObject {
+  pub fn read_json(signature: &CommandSignature, given: &Value) -> Result<Self, CommandArgumentError> {
+    let given: &Map<String, Value> = given.as_object().ok_or_else(|| CommandArgumentError::NotObject {
       command: signature.format_name(),
     })?;
     let unknown: Option<&String> = given.keys().find(|name| {
@@ -30,7 +30,7 @@ impl CommandValues {
     });
 
     if let Some(name) = unknown {
-      return Err(CommandRefusal::Unknown {
+      return Err(CommandArgumentError::Unknown {
         command: signature.format_name(),
         name: name.clone(),
         names: signature.arguments.iter().map(|argument| argument.name).collect(),

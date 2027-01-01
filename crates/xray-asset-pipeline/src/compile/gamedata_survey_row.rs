@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use crate::rule::AssetRefusal;
+use crate::rule::AssetFinding;
 
 /// Counts of the units of one rule or level by their state since the last compile.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -14,7 +14,7 @@ pub struct GamedataSurveyRow {
   /// Units never built.
   pub unbuilt: usize,
   /// Change in the first stale unit found.
-  pub first_stale: Option<AssetRefusal>,
+  pub first_stale: Option<AssetFinding>,
 }
 
 impl GamedataSurveyRow {

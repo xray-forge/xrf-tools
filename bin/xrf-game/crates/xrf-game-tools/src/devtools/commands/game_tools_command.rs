@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
+use xrf_game_command::{CommandArgumentError, CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_presentation::{GameConsoleSource, GameLayerContext};
 
@@ -26,7 +26,7 @@ impl GameToolsCommand {
   /// # Errors
   ///
   /// Refuses arguments outside the declaration, which no switch is.
-  pub(crate) fn create_switch_line(is_tools: bool) -> Result<String, CommandRefusal> {
+  pub(crate) fn create_switch_line(is_tools: bool) -> Result<String, CommandArgumentError> {
     Self::create_line(&GameToolsArguments { switch: Some(is_tools) })
   }
 
@@ -37,7 +37,7 @@ impl GameToolsCommand {
       Ok(line) => {
         context.run_console(&line, GameConsoleSource::Key);
       }
-      Err(refusal) => log::error!("The tools key's line is refused: {refusal}"),
+      Err(error) => log::error!("The tools key's line is refused: {error}"),
     }
   }
 
@@ -48,7 +48,7 @@ impl GameToolsCommand {
     panels.set_tools(is_tools);
 
     ConsoleAnswer::succeed(vec![
-      Self::create_switch_line(is_tools).unwrap_or_else(|refusal| refusal.to_string()),
+      Self::create_switch_line(is_tools).unwrap_or_else(|error| error.to_string()),
     ])
   }
 }

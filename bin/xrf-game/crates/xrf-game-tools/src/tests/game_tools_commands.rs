@@ -355,7 +355,7 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
     let mut reply: ConsoleReply = played.ask(&line);
 
     // A screenshot or save answers once the writer is done, and a load once the save is applied.
-    played.answer_asks(|kind| Ok(screenshot_saved(kind)));
+    played.answer_requests(|kind| Ok(screenshot_saved(kind)));
 
     let answer: ConsoleAnswer = played.wait_line(&mut reply);
 

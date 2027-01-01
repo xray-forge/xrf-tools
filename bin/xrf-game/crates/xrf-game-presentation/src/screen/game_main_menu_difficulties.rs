@@ -1,5 +1,5 @@
 use xrf_collections::BTreeMap;
-use xrf_game_command::{CommandDeclaration, CommandRefusal};
+use xrf_game_command::{CommandArgumentError, CommandDeclaration};
 use xrf_game_server::{GameDifficultyReport, GameRulesDifficultyArguments, GameRulesDifficultyCommand};
 use xrf_game_state::{DifficultyChoice, GameDefinitions, GameRules, NewGameOptions};
 use xrf_game_ui::UiMainMenuDifficulty;
@@ -41,7 +41,7 @@ impl GameMainMenuDifficulties {
 
   /// Returns the console lines that tell the game the picks awaited, once, as the menu closes on it. While `is_held`
   /// by something else, the game takes none, so they stay awaited.
-  pub(crate) fn send(&mut self, is_held: bool) -> Vec<Result<String, CommandRefusal>> {
+  pub(crate) fn send(&mut self, is_held: bool) -> Vec<Result<String, CommandArgumentError>> {
     self.awaited.retain(|_, awaited| is_held || !awaited.is_sent);
 
     self
@@ -128,7 +128,7 @@ impl GameMainMenuDifficulties {
 
   /// Picks `preset` of `difficulty`, for the next new game or for the running one once the menu closes. Over a replay
   /// it returns the console line at once, whose refusal tells the reason.
-  pub(crate) fn pick(&mut self, difficulty: String, preset: String) -> Option<Result<String, CommandRefusal>> {
+  pub(crate) fn pick(&mut self, difficulty: String, preset: String) -> Option<Result<String, CommandArgumentError>> {
     let Some(played) = &self.played else {
       self.picked.insert(difficulty, preset);
 
@@ -162,7 +162,7 @@ impl GameMainMenuDifficulties {
   }
 
   /// Creates the console line that plays the running game at `preset` of `difficulty`.
-  pub(crate) fn create_line(difficulty: &str, preset: &str) -> Result<String, CommandRefusal> {
+  pub(crate) fn create_line(difficulty: &str, preset: &str) -> Result<String, CommandArgumentError> {
     GameRulesDifficultyCommand::create_release_line(&GameRulesDifficultyArguments {
       difficulty: Some(String::from(difficulty)),
       preset: Some(String::from(preset)),

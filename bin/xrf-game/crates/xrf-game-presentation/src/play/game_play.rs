@@ -290,7 +290,7 @@ impl<'a> GamePlay<'a> {
         Ok(line) => {
           self.context.run_console(&line, GameConsoleSource::Key);
         }
-        Err(refusal) => log::error!("Escape's line opening the menu is refused: {refusal}"),
+        Err(error) => log::error!("Escape's line opening the menu is refused: {error}"),
       }
     }
   }

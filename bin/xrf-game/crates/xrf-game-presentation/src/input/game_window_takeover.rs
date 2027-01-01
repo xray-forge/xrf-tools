@@ -31,7 +31,7 @@ impl GameWindowTakeover {
   /// A refused line is logged and returns `None`; only a wrong command declaration causes one.
   pub fn create_line() -> Option<String> {
     GameWindowInputCommand::create_release_line(&GameWindowInputArguments { switch: Some(true) })
-      .inspect_err(|refusal| log::error!("The takeover chord's line is refused: {refusal}"))
+      .inspect_err(|error| log::error!("The takeover chord's line is refused: {error}"))
       .ok()
   }
 

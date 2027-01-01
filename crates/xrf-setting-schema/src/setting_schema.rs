@@ -1,6 +1,6 @@
 use crate::access::setting_access::SettingAccess;
 use crate::access::setting_entry::SettingEntry;
-use crate::access::setting_refusal::SettingRefusal;
+use crate::access::setting_error::SettingError;
 use crate::access::setting_scalar::SettingScalar;
 use crate::access::setting_value::SettingValue;
 use crate::setting_field::SettingField;
@@ -32,7 +32,7 @@ pub trait SettingSchema {
   /// # Errors
   ///
   /// Returns an error when `keys` name nothing, a group, or a path past a value.
-  fn read_setting(&self, keys: &[&str]) -> Result<Option<SettingValue>, SettingRefusal>;
+  fn read_setting(&self, keys: &[&str]) -> Result<Option<SettingValue>, SettingError>;
 
   /// Writes `value` into the setting at `keys` without clamping it, which [`Self::set_setting`] does; `None` unsets an
   /// optional setting.
@@ -40,7 +40,7 @@ pub trait SettingSchema {
   /// # Errors
   ///
   /// Returns an error, leaving the settings unchanged, when `keys` name no setting or it does not take `value`.
-  fn write_setting(&mut self, keys: &[&str], value: Option<SettingValue>) -> Result<(), SettingRefusal>;
+  fn write_setting(&mut self, keys: &[&str], value: Option<SettingValue>) -> Result<(), SettingError>;
 
   /// Lists each setting under this node with its value, in declared order.
   fn list_settings(&self) -> Vec<SettingEntry> {
@@ -61,11 +61,7 @@ pub trait SettingSchema {
   /// # Errors
   ///
   /// Returns an error, leaving the settings unchanged, when `keys` name no setting or it does not take `value`.
-  fn set_setting(
-    &mut self,
-    keys: &[&str],
-    value: Option<SettingValue>,
-  ) -> Result<Option<SettingValue>, SettingRefusal> {
+  fn set_setting(&mut self, keys: &[&str], value: Option<SettingValue>) -> Result<Option<SettingValue>, SettingError> {
     self.write_setting(keys, value)?;
     self.hold_to_bounds();
 
@@ -84,11 +80,11 @@ impl SettingSchema for bool {
     visit(keys, self.to_setting_value());
   }
 
-  fn read_setting(&self, keys: &[&str]) -> Result<Option<SettingValue>, SettingRefusal> {
+  fn read_setting(&self, keys: &[&str]) -> Result<Option<SettingValue>, SettingError> {
     SettingAccess::read_scalar(self, keys)
   }
 
-  fn write_setting(&mut self, keys: &[&str], value: Option<SettingValue>) -> Result<(), SettingRefusal> {
+  fn write_setting(&mut self, keys: &[&str], value: Option<SettingValue>) -> Result<(), SettingError> {
     SettingAccess::write_scalar(self, keys, value)
   }
 }

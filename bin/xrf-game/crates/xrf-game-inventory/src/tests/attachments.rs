@@ -11,7 +11,7 @@ use crate::appearance::attached_model::AttachedModel;
 use crate::appearance::item_appearance::ItemAppearance;
 use crate::appearance::item_mount::ItemMount;
 use crate::inventory::inventory_command::InventoryCommand;
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{
   self, BREAD, FLASK, HELMET, PRIMARY_SLOT, RIFLE, SCOPE_MOUNT, TestInventory, actor, inventory, item, refer,
@@ -101,11 +101,11 @@ fn a_gun_shows_the_scope_put_on_it_until_it_is_taken_off() {
     item: item.get_raw(),
   };
 
-  assert_eq!(apply(&mut inventory, put(bread)), Err(InventoryRefusal::SlotRefused));
+  assert_eq!(apply(&mut inventory, put(bread)), Err(InventoryError::SlotRefused));
   assert_eq!(apply(&mut inventory, put(scope)), Ok(()));
   assert_eq!(
     apply(&mut inventory, put(other)),
-    Err(InventoryRefusal::SlotRefused),
+    Err(InventoryError::SlotRefused),
     "one scope at a time"
   );
   assert_eq!(inventory.get().get_place(scope), Some(slot_place(SCOPE_MOUNT)));

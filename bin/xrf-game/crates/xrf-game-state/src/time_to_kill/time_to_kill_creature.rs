@@ -2,7 +2,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_attributes::{AttributeSource, AttributeSources};
 use xrf_game_contract::Hit;
 use xrf_game_health::{CreatureEquipment, CreatureHarm, Health, HealthConfigs, HealthStores};
-use xrf_game_inventory::{Inventory, InventoryConfig, InventoryMut, InventoryRefusal, InventoryStores, ItemPlace};
+use xrf_game_inventory::{Inventory, InventoryConfig, InventoryError, InventoryMut, InventoryStores, ItemPlace};
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectVisual};
 use xrf_game_weapons::{AmmoDefinition, ShotSetup, ShotValues, WeaponConfig, WeaponModifiers};
 use xrf_math::glam::Vec3;
@@ -84,7 +84,7 @@ impl<'a> TimeToKillCreature<'a> {
       .map(|item| {
         target
           .put_on(item)
-          .map_err(|refusal| XrfError::invalid(format!("'{entity}' cannot wear '{item}': {refusal}")))
+          .map_err(|error| XrfError::invalid(format!("'{entity}' cannot wear '{item}': {error}")))
       })
       .collect::<XrfResult<_>>()?;
     let is_worn: Vec<ObjectId> = target.get_equipment().list_worn(&target.objects, id);
@@ -104,7 +104,7 @@ impl<'a> TimeToKillCreature<'a> {
   /// # Errors
   ///
   /// Returns the refusal of the inventory, and that of a slot where none that is worn takes the item.
-  fn put_on(&mut self, entity: &EntityName) -> Result<ObjectId, InventoryRefusal> {
+  fn put_on(&mut self, entity: &EntityName) -> Result<ObjectId, InventoryError> {
     let mut inventory: InventoryMut<'_> = InventoryMut {
       config: self.inventory,
       items: &self.definitions.items,
@@ -132,7 +132,7 @@ impl<'a> TimeToKillCreature<'a> {
     if is_put_on {
       Ok(item)
     } else {
-      Err(InventoryRefusal::SlotRefused)
+      Err(InventoryError::SlotRefused)
     }
   }
 

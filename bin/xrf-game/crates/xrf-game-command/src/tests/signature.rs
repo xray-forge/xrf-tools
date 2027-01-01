@@ -146,7 +146,7 @@ fn takes_no_argument_where_its_arguments_are_none() {
     Ok(String::from("quit"))
   );
   assert_eq!(
-    CommandValues::read_words(&signature, "now").map_err(|refusal| refusal.to_string()),
+    CommandValues::read_words(&signature, "now").map_err(|error| error.to_string()),
     Err(String::from("'now' is past what quit takes"))
   );
   assert_eq!(Quit::create_line(&CommandNoArguments {}), Ok(String::from("quit")));

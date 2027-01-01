@@ -264,7 +264,7 @@ impl GameStart {
           stores: &inventory_stores,
         }
         .check_loadout(&objects, player, choice)
-        .map_err(|refusal| XrfError::invalid(format!("the player cannot start with the {choice}: {refusal}")))?,
+        .map_err(|error| XrfError::invalid(format!("the player cannot start with the {choice}: {error}")))?,
       ),
       None => inventory.loadouts.find(&objects, player),
     };

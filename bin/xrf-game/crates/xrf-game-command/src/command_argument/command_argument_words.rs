@@ -3,7 +3,7 @@ use serde_json::Value;
 use crate::command_argument::command_argument::CommandArgument;
 use crate::command_kind::CommandKind;
 use crate::command_real_bounds::CommandRealBounds;
-use crate::values::command_refusal::CommandRefusal;
+use crate::values::command_argument_error::CommandArgumentError;
 
 /// Values of an argument read from a console line's words and written back.
 impl CommandArgument {
@@ -21,19 +21,19 @@ impl CommandArgument {
   /// # Errors
   ///
   /// Refuses words of another kind or past the bounds. A keyword refuses any other word as past what `command` takes.
-  pub(crate) fn read_words(&self, command: &str, words: &[&str], line: &str) -> Result<Value, CommandRefusal> {
+  pub(crate) fn read_words(&self, command: &str, words: &[&str], line: &str) -> Result<Value, CommandArgumentError> {
     let word: &str = words.first().copied().unwrap_or_default();
 
     match &self.kind {
       CommandKind::Switch => match word.to_ascii_lowercase().as_str() {
         "on" => Ok(Value::Bool(true)),
         "off" => Ok(Value::Bool(false)),
-        _ => Err(CommandRefusal::Switch {
+        _ => Err(CommandArgumentError::Switch {
           given: String::from(word),
         }),
       },
       CommandKind::Flag if word == self.name => Ok(Value::Bool(true)),
-      CommandKind::Flag => Err(CommandRefusal::Extra {
+      CommandKind::Flag => Err(CommandArgumentError::Extra {
         command: String::from(command),
         word: String::from(word),
       }),
@@ -80,11 +80,11 @@ impl CommandArgument {
   }
 
   /// Reads three axes as a point, each within `bounds`.
-  fn read_point(&self, axes: &[&str], bounds: &CommandRealBounds) -> Result<Value, CommandRefusal> {
+  fn read_point(&self, axes: &[&str], bounds: &CommandRealBounds) -> Result<Value, CommandArgumentError> {
     axes
       .iter()
       .map(|axis| self.read_real(axis, bounds))
-      .collect::<Result<Vec<Value>, CommandRefusal>>()
+      .collect::<Result<Vec<Value>, CommandArgumentError>>()
       .map(Value::Array)
   }
 
@@ -92,7 +92,7 @@ impl CommandArgument {
   ///
   /// A word too large for an `f32` is checked as an `f64`, so it is refused as past its bounds rather than as no
   /// number.
-  fn read_real(&self, word: &str, bounds: &CommandRealBounds) -> Result<Value, CommandRefusal> {
+  fn read_real(&self, word: &str, bounds: &CommandRealBounds) -> Result<Value, CommandArgumentError> {
     let written: f64 = word
       .parse()
       .map_err(|_| self.refuse_kind("a number", String::from(word)))?;

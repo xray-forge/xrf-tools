@@ -4,7 +4,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::task::Waker;
 use std::thread::{self, JoinHandle};
 
-use xrf_game_presentation::{GameScreenshotAnswer, GameScreenshotAsk};
+use xrf_game_presentation::{GameScreenshotAnswer, GameScreenshotRequest};
 
 use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::game_screenshot_job::GameScreenshotJob;
@@ -87,18 +87,18 @@ impl GameScreenshotWriter {
   /// Sends `job` to the thread, or refuses it when there is no room or the thread is gone.
   pub(crate) fn write(&self, job: GameScreenshotJob) {
     if let Some(reason) = self.check_room() {
-      return GameScreenshotAsk::refuse(&job.reply, reason);
+      return GameScreenshotRequest::refuse(&job.reply, reason);
     }
 
     let Some(jobs) = &self.jobs else {
-      return GameScreenshotAsk::refuse(&job.reply, String::from(Self::ENDED));
+      return GameScreenshotRequest::refuse(&job.reply, String::from(Self::ENDED));
     };
 
     self.pending.fetch_add(1, Ordering::AcqRel);
 
     if let Err(sent) = jobs.send(job) {
       self.pending.fetch_sub(1, Ordering::AcqRel);
-      GameScreenshotAsk::refuse(&sent.0.reply, String::from(Self::ENDED));
+      GameScreenshotRequest::refuse(&sent.0.reply, String::from(Self::ENDED));
     }
   }
 
@@ -106,14 +106,14 @@ impl GameScreenshotWriter {
   fn log(answer: &GameScreenshotAnswer) {
     match answer {
       Ok(saved) => log::info!(
-        target: GameScreenshotAsk::TARGET,
+        target: GameScreenshotRequest::TARGET,
         "Screenshot saved to '{}': {} x {} px, {} bytes",
         saved.path.display(),
         saved.width_px,
         saved.height_px,
         saved.size_bytes
       ),
-      Err(reason) => log::warn!(target: GameScreenshotAsk::TARGET, "Screenshot not saved: {reason}"),
+      Err(reason) => log::warn!(target: GameScreenshotRequest::TARGET, "Screenshot not saved: {reason}"),
     }
   }
 }
@@ -127,7 +127,7 @@ impl Drop for GameScreenshotWriter {
     if let Some(thread) = self.thread.take()
       && thread.join().is_err()
     {
-      log::error!(target: GameScreenshotAsk::TARGET, "The screenshot writer's thread panicked");
+      log::error!(target: GameScreenshotRequest::TARGET, "The screenshot writer's thread panicked");
     }
   }
 }

@@ -48,7 +48,7 @@ no other change.
 ## Log targets
 
 Code logs under its module path, `xrf_game_tools::…`. The screenshot writer logs under
-`xrf_game_presentation::screenshot` (`GameScreenshotAsk::TARGET`).
+`xrf_game_presentation::screenshot` (`GameScreenshotRequest::TARGET`).
 
 A bridge session logs under the fixed target `xrf_game::control`, the wire's `GameLaunch::LOG_TARGET`. The endpoint
 writes it, the bridge's notes name it, and presentation restates it as `GameWindowInput::LOG_TARGET`.

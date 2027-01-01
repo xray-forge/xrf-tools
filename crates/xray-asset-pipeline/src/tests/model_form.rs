@@ -231,7 +231,7 @@ fn compiles_an_authored_object_and_names_the_sources_that_give_no_model() -> Xrf
   )?;
 
   let result: GamedataCompileResult = GamedataCompiler::compile(&trees.rawdata, &trees.compiled)?;
-  let refused: Vec<&str> = result.refused.iter().map(|refusal| refusal.path.as_str()).collect();
+  let refused: Vec<&str> = result.refused.iter().map(|finding| finding.path.as_str()).collect();
 
   assert!(trees.compiled.join("meshes/props/leaf.ogf").is_file());
   assert_eq!(

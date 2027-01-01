@@ -143,7 +143,7 @@ impl GameLaunchPlan {
       loadout: arguments.loadout,
       difficulties: arguments.difficulty,
       facts: arguments.fact,
-      ..GameStartCommand::read_words(&words).map_err(|refusal| refusal.to_string())?
+      ..GameStartCommand::read_words(&words).map_err(|error| error.to_string())?
     };
 
     Ok(GameWindowedPlan {

@@ -3,7 +3,7 @@ use crate::availability::release::Release;
 use crate::command_arguments::CommandArguments;
 use crate::command_exposure::CommandExposure;
 use crate::command_signature::CommandSignature;
-use crate::values::command_refusal::CommandRefusal;
+use crate::values::command_argument_error::CommandArgumentError;
 use crate::values::command_values::CommandValues;
 
 /// Declaration of a command, shared by the console, the bridge and scripts, on a unit struct.
@@ -44,8 +44,8 @@ pub trait CommandDeclaration {
   /// # Errors
   ///
   /// Refuses values the arguments type does not read, which happens only for values of another signature.
-  fn read_arguments(values: &CommandValues) -> Result<Self::Arguments, CommandRefusal> {
-    serde_json::from_value(values.to_value()).map_err(|error| CommandRefusal::Read {
+  fn read_arguments(values: &CommandValues) -> Result<Self::Arguments, CommandArgumentError> {
+    serde_json::from_value(values.to_value()).map_err(|error| CommandArgumentError::Read {
       command: Self::signature().format_name(),
       error: error.to_string(),
     })
@@ -56,9 +56,9 @@ pub trait CommandDeclaration {
   /// # Errors
   ///
   /// Refuses arguments past their bounds.
-  fn create_values(arguments: &Self::Arguments) -> Result<CommandValues, CommandRefusal> {
+  fn create_values(arguments: &Self::Arguments) -> Result<CommandValues, CommandArgumentError> {
     let signature: CommandSignature = Self::signature();
-    let given: serde_json::Value = serde_json::to_value(arguments).map_err(|error| CommandRefusal::Read {
+    let given: serde_json::Value = serde_json::to_value(arguments).map_err(|error| CommandArgumentError::Read {
       command: signature.format_name(),
       error: error.to_string(),
     })?;
@@ -71,7 +71,7 @@ pub trait CommandDeclaration {
   /// # Errors
   ///
   /// Refuses arguments past their bounds.
-  fn create_line(arguments: &Self::Arguments) -> Result<String, CommandRefusal> {
+  fn create_line(arguments: &Self::Arguments) -> Result<String, CommandArgumentError> {
     Ok(Self::create_values(arguments)?.create_line(&Self::signature()))
   }
 
@@ -84,7 +84,7 @@ pub trait CommandDeclaration {
   /// # Errors
   ///
   /// Refuses arguments past their bounds.
-  fn create_release_line(arguments: &Self::Arguments) -> Result<String, CommandRefusal>
+  fn create_release_line(arguments: &Self::Arguments) -> Result<String, CommandArgumentError>
   where
     Self: CommandDeclaration<Availability = Release>,
   {

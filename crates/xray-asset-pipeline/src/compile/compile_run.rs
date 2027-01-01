@@ -24,7 +24,7 @@ use crate::compile::settled_unit::SettledUnit;
 use crate::form::SourceForm;
 use crate::level::{LevelPacker, LevelPaths};
 use crate::record::{BuildFile, BuildUnit, FileDigest, RecordPath};
-use crate::rule::{AssetRefusal, AssetUnit};
+use crate::rule::{AssetFinding, AssetUnit};
 use crate::tree::{AssetTree, AssetTreeWriter};
 
 /// One pass over the units of a plan. `incremental` decides whether a unit is built, up to date or stale, and `writer`
@@ -218,7 +218,7 @@ impl<'a> CompileRun<'a> {
   /// earlier build of a refused or stale unit wrote are not orphans.
   pub(crate) fn list_orphans(&self, compiled: &[SettledUnit<'_>]) -> Vec<XrayLogicalPath> {
     let mut spoken: HashSet<XrayLogicalPath> = HashSet::default();
-    let mut unsettled: HashSet<&XrayLogicalPath> = self.plan.refused.iter().map(|refusal| &refusal.path).collect();
+    let mut unsettled: HashSet<&XrayLogicalPath> = self.plan.refused.iter().map(|finding| &finding.path).collect();
 
     for settled in compiled {
       if matches!(settled.outcome, CompiledUnit::Stale { .. } | CompiledUnit::Refused(_)) {
@@ -286,7 +286,7 @@ impl<'a> CompileRun<'a> {
       Some(form) => match form.pack(&unit.asset, &directory) {
         Ok(bytes) => bytes,
         Err(error) => {
-          return Ok(CompiledUnit::Refused(AssetRefusal::new(&unit.asset, error.to_string())));
+          return Ok(CompiledUnit::Refused(AssetFinding::new(&unit.asset, error.to_string())));
         }
       },
       None => directory

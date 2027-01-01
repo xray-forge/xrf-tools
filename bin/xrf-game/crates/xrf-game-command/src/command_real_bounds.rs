@@ -1,5 +1,5 @@
 use crate::command_real_end::CommandRealEnd;
-use crate::values::command_refusal::CommandRefusal;
+use crate::values::command_argument_error::CommandArgumentError;
 
 /// Bounds of a real number or of a point's axes, and the precision its type holds.
 ///
@@ -66,7 +66,7 @@ impl CommandRealBounds {
   ///
   /// The refusal names only declared ends (`bound above 0`, `bounds 1 to 4`). A value too large for its type, with no
   /// end declared on that side, is refused as a number the type does not hold.
-  pub(crate) fn refuse(&self, argument: &'static str, given: String, held: f64) -> CommandRefusal {
+  pub(crate) fn refuse(&self, argument: &'static str, given: String, held: f64) -> CommandArgumentError {
     let passed: CommandRealEnd = if held > 0.0 { self.max } else { self.min };
 
     if !held.is_finite() && passed == CommandRealEnd::Undeclared {
@@ -75,17 +75,17 @@ impl CommandRealBounds {
 
     match (self.min, self.max) {
       (CommandRealEnd::Undeclared, CommandRealEnd::Undeclared) => self.refuse_unheld(argument, given),
-      (min, CommandRealEnd::Undeclared) => CommandRefusal::Bound {
+      (min, CommandRealEnd::Undeclared) => CommandArgumentError::Bound {
         argument,
         given,
         bound: self.format_end(min, Some("at least"), "above"),
       },
-      (CommandRealEnd::Undeclared, max) => CommandRefusal::Bound {
+      (CommandRealEnd::Undeclared, max) => CommandArgumentError::Bound {
         argument,
         given,
         bound: self.format_end(max, Some("at most"), "below"),
       },
-      (min, max) => CommandRefusal::Bounds {
+      (min, max) => CommandArgumentError::Bounds {
         argument,
         given,
         min: self.format_end(min, None, "above"),
@@ -117,8 +117,8 @@ impl CommandRealBounds {
   }
 
   /// Creates the refusal of `given` as a number the type does not hold, such as `1e39` for an `f32`.
-  fn refuse_unheld(&self, argument: &'static str, given: String) -> CommandRefusal {
-    CommandRefusal::Kind {
+  fn refuse_unheld(&self, argument: &'static str, given: String) -> CommandArgumentError {
+    CommandArgumentError::Kind {
       argument,
       expected: if self.is_single {
         "a number an f32 holds"

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
+use xrf_game_command::{CommandArgumentError, CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_objects::ObjectId;
 use xrf_game_server::{GameInspectRead, GameObjectReference, GameServerLine};
@@ -25,7 +25,7 @@ impl GameInspectCommand {
   /// # Errors
   ///
   /// Refuses a line that does not fit the command's own signature, which no id gives.
-  pub(crate) fn create_object_line(id: ObjectId) -> Result<String, CommandRefusal> {
+  pub(crate) fn create_object_line(id: ObjectId) -> Result<String, CommandArgumentError> {
     Self::create_line(&GameInspectArguments { object: id.to_string() })
   }
 }

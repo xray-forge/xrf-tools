@@ -41,5 +41,5 @@ pub use crate::command_presence::CommandPresence;
 pub use crate::command_real_bounds::CommandRealBounds;
 pub use crate::command_real_end::CommandRealEnd;
 pub use crate::command_signature::CommandSignature;
-pub use crate::values::command_refusal::CommandRefusal;
+pub use crate::values::command_argument_error::CommandArgumentError;
 pub use crate::values::command_values::CommandValues;

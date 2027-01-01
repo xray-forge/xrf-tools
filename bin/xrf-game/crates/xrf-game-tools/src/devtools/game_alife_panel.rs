@@ -12,8 +12,8 @@ use xrf_game_server::{
 };
 
 use crate::devtools::commands::game_inspect_command::GameInspectCommand;
-use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::devtools::game_panel_source::GamePanelSource;
 
 /// Game side of the A-Life panel, reading the loop at most four times a second while open, one read in flight.
@@ -183,23 +183,23 @@ impl GamePanelSource for GameAlifePanel {
   }
 
   /// Takes clicked rows as console lines inspecting their objects.
-  fn take_asks(&mut self) -> Vec<GamePanelAsk> {
+  fn take_requests(&mut self) -> Vec<GamePanelRequest> {
     let asked: Vec<DevtoolsAlifeRequest> = self.view.get_alife_mut().take_asked();
     let lists: Option<&GameAlifeLists> = self.read.get_report().and_then(|report| report.lists.as_ref());
 
     asked
       .into_iter()
-      .filter_map(|ask| match ask {
+      .filter_map(|request| match request {
         DevtoolsAlifeRequest::Object(row) => lists?.objects.get(row).map(|object| object.id),
         DevtoolsAlifeRequest::Squad(row) => lists?.squads.get(row).map(|squad| squad.id),
         DevtoolsAlifeRequest::Event(row) => self.event_objects.get(row).copied(),
       })
       .filter_map(|id| {
         GameInspectCommand::create_object_line(id)
-          .inspect_err(|refusal| log::error!("An A-Life row's inspect line is refused: {refusal}"))
+          .inspect_err(|error| log::error!("An A-Life row's inspect line is refused: {error}"))
           .ok()
       })
-      .map(GamePanelAsk::Console)
+      .map(GamePanelRequest::Console)
       .collect()
   }
 }

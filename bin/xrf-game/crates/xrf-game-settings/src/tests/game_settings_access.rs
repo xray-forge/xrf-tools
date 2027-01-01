@@ -1,6 +1,6 @@
 use serde_json::Value;
 use xrf_setting_schema::{
-  SettingEntry, SettingField, SettingNode, SettingRefusal, SettingSchema, SettingValue, SettingWords,
+  SettingEntry, SettingError, SettingField, SettingNode, SettingSchema, SettingValue, SettingWords,
 };
 
 use crate::game_preset::GamePreset;
@@ -116,7 +116,7 @@ fn sets_the_adapter_as_the_one_word_its_vendor_and_device_make() {
   assert_eq!(settings.read_setting(&["render", "gpu"]), Ok(Some(word)));
   assert_eq!(
     settings.write_setting(&["render", "gpu", "vendor"], None),
-    Err(SettingRefusal::PastValue {
+    Err(SettingError::PastValue {
       key: String::from("vendor"),
     }),
     "no longer two settings"

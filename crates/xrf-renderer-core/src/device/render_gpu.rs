@@ -1,7 +1,7 @@
 use std::fmt::{self, Display, Formatter};
 
 use serde::{Deserialize, Serialize};
-use xrf_setting_schema::{SettingRefusal, SettingScalar, SettingValue};
+use xrf_setting_schema::{SettingError, SettingScalar, SettingValue};
 
 /// GPU identified by its PCI vendor and device IDs, which D3D12 and Vulkan report alike.
 ///
@@ -40,7 +40,7 @@ impl SettingScalar for RenderGpu {
     Some(SettingValue::Choice(self.to_string()))
   }
 
-  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingRefusal> {
+  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingError> {
     let word: String = String::from_setting_value(value)?;
     let read = |id: &str| u32::from_str_radix(id, 16).ok();
 
@@ -52,6 +52,6 @@ impl SettingScalar for RenderGpu {
           device: read(device)?,
         })
       })
-      .ok_or(SettingRefusal::Choice { value: word })
+      .ok_or(SettingError::Choice { value: word })
   }
 }

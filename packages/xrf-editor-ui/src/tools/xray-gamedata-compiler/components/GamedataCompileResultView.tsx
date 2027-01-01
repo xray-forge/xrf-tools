@@ -8,7 +8,7 @@ import { ReactElement, useMemo } from "react";
 
 import { GamedataFindings } from "@/core/gamedata/components/GamedataFindings";
 import { sumAssetTallies } from "@/core/gamedata/lib/asset-rules";
-import { fromPaths, fromRefusals, IGamedataFinding } from "@/core/gamedata/lib/gamedata-finding";
+import { fromAssetFindings, fromPaths, IGamedataFinding } from "@/core/gamedata/lib/gamedata-finding";
 import { getRayTraceStats, hasRayTraceFallback, IRayTraceUse } from "@/core/level/lib/compiler/ray-trace-use";
 import { EToolId } from "@/core/routing/tool";
 import { RevealPathButton } from "@/core/ui/reveal/RevealPathButton";
@@ -62,9 +62,9 @@ export function GamedataCompileResultView({
     () =>
       compiled
         ? [
-            ...fromRefusals("refused", compiled.refused),
-            ...fromRefusals("incomplete", compiled.incomplete),
-            ...fromRefusals("stale", compiled.stale),
+            ...fromAssetFindings("refused", compiled.refused),
+            ...fromAssetFindings("incomplete", compiled.incomplete),
+            ...fromAssetFindings("stale", compiled.stale),
             ...fromPaths(
               "spawn replaced",
               "A game saved with the spawn before it does not load with it",

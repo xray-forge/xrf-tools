@@ -5,7 +5,7 @@ use crate::command_kind::CommandKind;
 use crate::command_presence::CommandPresence;
 use crate::command_real_bounds::CommandRealBounds;
 use crate::command_real_end::CommandRealEnd;
-use crate::values::command_refusal::CommandRefusal;
+use crate::values::command_argument_error::CommandArgumentError;
 
 /// JSON values of an argument, as MCP and scripts send them, and its JSON schema.
 impl CommandArgument {
@@ -17,7 +17,7 @@ impl CommandArgument {
   /// # Errors
   ///
   /// Refuses a value of another kind or past its bounds.
-  pub(crate) fn check_json(&self, value: &Value) -> Result<Value, CommandRefusal> {
+  pub(crate) fn check_json(&self, value: &Value) -> Result<Value, CommandArgumentError> {
     if self.presence != CommandPresence::Repeated {
       return self.check_json_item(value);
     }
@@ -29,7 +29,7 @@ impl CommandArgument {
     items
       .iter()
       .map(|item| self.check_json_item(item))
-      .collect::<Result<Vec<Value>, CommandRefusal>>()
+      .collect::<Result<Vec<Value>, CommandArgumentError>>()
       .map(Value::Array)
   }
 
@@ -96,7 +96,7 @@ impl CommandArgument {
   }
 
   /// Checks one value against the kind.
-  fn check_json_item(&self, value: &Value) -> Result<Value, CommandRefusal> {
+  fn check_json_item(&self, value: &Value) -> Result<Value, CommandArgumentError> {
     let refuse = |expected: &'static str| self.refuse_kind(expected, Self::format_given(value));
 
     match &self.kind {
@@ -141,7 +141,7 @@ impl CommandArgument {
 
             self.check_real(number, bounds, CommandRealBounds::format_given(number))
           })
-          .collect::<Result<Vec<Value>, CommandRefusal>>()
+          .collect::<Result<Vec<Value>, CommandArgumentError>>()
           .map(Value::Array)
       }
     }

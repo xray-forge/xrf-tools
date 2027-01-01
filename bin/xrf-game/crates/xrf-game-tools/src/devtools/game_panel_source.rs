@@ -1,8 +1,8 @@
 use xrf_game_devtools::DevtoolsPanel;
 
-use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_outline::GamePanelOutline;
+use crate::devtools::game_panel_request::GamePanelRequest;
 
 /// Game side of one developer panel, which owns the panel's view.
 pub(crate) trait GamePanelSource {
@@ -16,7 +16,7 @@ pub(crate) trait GamePanelSource {
   fn shut(&mut self) {}
 
   /// Takes the requests made since the last call.
-  fn take_asks(&mut self) -> Vec<GamePanelAsk> {
+  fn take_requests(&mut self) -> Vec<GamePanelRequest> {
     Vec::new()
   }
 

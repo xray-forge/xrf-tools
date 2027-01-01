@@ -10,9 +10,9 @@ use crate::devtools::game_fall_list::GameFallList;
 use crate::devtools::game_graphics_panel::GameGraphicsPanel;
 use crate::devtools::game_inspector_panel::GameInspectorPanel;
 use crate::devtools::game_items_panel::GameItemsPanel;
-use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_outline::GamePanelOutline;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::devtools::game_path_list::GamePathList;
 use crate::devtools::game_state_machines_panel::GameStateMachinesPanel;
@@ -69,8 +69,12 @@ impl GamePanelSources {
   }
 
   /// Takes every panel's requests in registration order.
-  pub(crate) fn take_asks(&mut self) -> Vec<GamePanelAsk> {
-    self.sources.iter_mut().flat_map(|source| source.take_asks()).collect()
+  pub(crate) fn take_requests(&mut self) -> Vec<GamePanelRequest> {
+    self
+      .sources
+      .iter_mut()
+      .flat_map(|source| source.take_requests())
+      .collect()
   }
 
   /// Returns the outline of the first registered panel that has one.

@@ -41,7 +41,7 @@ fn read_call(console: &GameConsole, given: &Value) -> Result<CommandValues, Stri
     .find_signature(&GameCameraPoseCommand::signature().format_name())
     .expect("camera pose is registered");
 
-  CommandValues::read_json(&signature, given).map_err(|refusal| refusal.to_string())
+  CommandValues::read_json(&signature, given).map_err(|error| error.to_string())
 }
 
 fn call(
@@ -272,7 +272,7 @@ fn reads_a_calls_values_against_its_registered_signature_in_the_models_words() {
     "a null is a value left out"
   );
 
-  for (values, refusal) in [
+  for (values, error) in [
     (
       json!({ "position": [100_001, 0, 0] }),
       "position is 100001, past its bounds -100000 to 100000",
@@ -295,7 +295,7 @@ fn reads_a_calls_values_against_its_registered_signature_in_the_models_words() {
     ),
     (json!([1, 2, 3]), "camera pose's arguments must be an object"),
   ] {
-    assert_eq!(read(values.clone()).err().as_deref(), Some(refusal), "{values}");
+    assert_eq!(read(values.clone()).err().as_deref(), Some(error), "{values}");
   }
 }
 

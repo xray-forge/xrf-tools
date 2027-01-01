@@ -7,7 +7,7 @@ use xrf_vfs::XrayLogicalPath;
 use crate::form::ModelForm;
 use crate::level::LevelPaths;
 use crate::record::RecordPath;
-use crate::rule::asset_refusal::AssetRefusal;
+use crate::rule::asset_finding::AssetFinding;
 use crate::rule::asset_rule::AssetRule;
 use crate::spawn::GameSpawnRecipe;
 
@@ -43,18 +43,18 @@ impl AssetUnit {
   /// # Errors
   ///
   /// Returns a refusal naming the file when no rule takes it, or no host can store it under its name.
-  pub(crate) fn of_gamedata(path: &XrayLogicalPath) -> Result<Self, AssetRefusal> {
+  pub(crate) fn of_gamedata(path: &XrayLogicalPath) -> Result<Self, AssetFinding> {
     Self::ensure_game_file(path)?;
 
     if let Some(level) = LevelPaths::find_of_source(path) {
-      return Err(AssetRefusal::new(
+      return Err(AssetFinding::new(
         path,
         format!("it stands where rawdata holds what {level} is built from"),
       ));
     }
 
     match Self::find_directory(path) {
-      Some(directory) => Err(AssetRefusal::new(
+      Some(directory) => Err(AssetFinding::new(
         path,
         format!(
           "it stands in a directory named as a file is, {}, which rawdata holds that file as",
@@ -71,7 +71,7 @@ impl AssetUnit {
   /// # Errors
   ///
   /// Returns a refusal naming the file when no rule reads it.
-  pub(crate) fn of_rawdata(path: &XrayLogicalPath) -> Result<Self, AssetRefusal> {
+  pub(crate) fn of_rawdata(path: &XrayLogicalPath) -> Result<Self, AssetFinding> {
     if let Some(level) = LevelPaths::find_of_source(path) {
       Self::ensure_writable(path)?;
 
@@ -102,7 +102,7 @@ impl AssetUnit {
     {
       Ok(unit)
     } else {
-      Err(AssetRefusal::new(
+      Err(AssetFinding::new(
         path,
         format!("it is none of the files {} is compiled from", unit.asset),
       ))
@@ -138,16 +138,16 @@ impl AssetUnit {
   }
 
   /// Refuses a file that is not a game file in either tree.
-  fn ensure_game_file(path: &XrayLogicalPath) -> Result<(), AssetRefusal> {
+  fn ensure_game_file(path: &XrayLogicalPath) -> Result<(), AssetFinding> {
     if path.file_name().ends_with(Self::RECORD_SUFFIX) {
-      return Err(AssetRefusal::new(path, "it is a record of the tools, not a game file"));
+      return Err(AssetFinding::new(path, "it is a record of the tools, not a game file"));
     }
 
     if XrayExtensionOf::of(path.as_str())
       .as_str()
       .is_some_and(|extension| Self::SOURCE_EXTENSIONS.contains(&extension))
     {
-      return Err(AssetRefusal::new(
+      return Err(AssetFinding::new(
         path,
         "it is an SDK source no rule compiles where it stands",
       ));
@@ -157,10 +157,10 @@ impl AssetUnit {
   }
 
   /// Refuses a file from an archive or another host's tree whose name this host cannot store.
-  fn ensure_writable(path: &XrayLogicalPath) -> Result<(), AssetRefusal> {
+  fn ensure_writable(path: &XrayLogicalPath) -> Result<(), AssetFinding> {
     HostRelativePath::new_file(path.as_str(), "Asset")
       .map(|_| ())
-      .map_err(|error| AssetRefusal::new(path, error.to_string()))
+      .map_err(|error| AssetFinding::new(path, error.to_string()))
   }
 }
 

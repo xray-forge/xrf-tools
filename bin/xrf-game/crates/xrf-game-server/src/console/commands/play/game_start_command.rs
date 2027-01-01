@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_collections::BTreeMap;
-use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, CommandValues, Release};
+use xrf_game_command::{CommandArgumentError, CommandArguments, CommandDeclaration, CommandValues, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_inventory::LoadoutChoice;
 use xrf_game_objects::EntityName;
@@ -90,7 +90,7 @@ impl GameStartCommand {
   /// # Errors
   ///
   /// Returns the console's refusal of the same words.
-  pub fn read_words(words: &[&str]) -> Result<GameStartArguments, CommandRefusal> {
+  pub fn read_words(words: &[&str]) -> Result<GameStartArguments, CommandArgumentError> {
     Self::read_arguments(&CommandValues::read_words(&Self::signature(), &words.join(" "))?)
   }
 }

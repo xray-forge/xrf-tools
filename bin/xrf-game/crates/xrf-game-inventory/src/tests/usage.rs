@@ -6,7 +6,7 @@ use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRegistry};
 
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory_command::InventoryCommand;
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{self, BREAD, FLASK, RIFLE, TestInventory, actor, inventory, item};
 use crate::usage::item_usage::ItemUsage;
@@ -104,7 +104,7 @@ fn a_spent_item_kept_refuses_another_use() {
     inventory
       .edit()
       .use_item(&mut registry, &InventoryHooks::default(), owner, flask),
-    Err(InventoryRefusal::CannotUse)
+    Err(InventoryError::CannotUse)
   );
 }
 
@@ -119,18 +119,18 @@ fn refuses_an_item_not_held_not_eatable_or_a_dead_owner() {
 
   assert_eq!(
     inventory.get().check_use(&registry, owner, loose),
-    Err(InventoryRefusal::NotHeld)
+    Err(InventoryError::NotHeld)
   );
   assert_eq!(
     inventory.get().check_use(&registry, owner, rifle),
-    Err(InventoryRefusal::CannotUse)
+    Err(InventoryError::CannotUse)
   );
 
   registry.set_creature(owner, ObjectCreature { health: 0.0 });
 
   assert_eq!(
     inventory.get().check_use(&registry, owner, bread),
-    Err(InventoryRefusal::CannotUse)
+    Err(InventoryError::CannotUse)
   );
 }
 
@@ -164,7 +164,7 @@ fn a_use_the_guard_refuses_leaves_the_item_as_it_was() {
 
   assert_eq!(
     inventory.edit().use_item(&mut registry, &hooks, owner, bread),
-    Err(InventoryRefusal::UseRefused)
+    Err(InventoryError::UseRefused)
   );
   assert_eq!(inventory.get().get_uses_left(&registry, bread), 2);
 }

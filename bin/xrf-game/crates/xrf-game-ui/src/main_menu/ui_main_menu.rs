@@ -1,6 +1,6 @@
-use crate::main_menu::ui_main_menu_ask::UiMainMenuAsk;
 use crate::main_menu::ui_main_menu_difficulty::UiMainMenuDifficulty;
 use crate::main_menu::ui_main_menu_item::UiMainMenuItem;
+use crate::main_menu::ui_main_menu_request::UiMainMenuRequest;
 
 /// Game's main menu: its buttons, a row for each difficulty, whether it shows over a game, and the queued requests of
 /// what was clicked.
@@ -11,7 +11,7 @@ pub struct UiMainMenu {
   items: Vec<UiMainMenuItem>,
   difficulties: Vec<UiMainMenuDifficulty>,
   is_over_game: bool,
-  asked: Vec<UiMainMenuAsk>,
+  asked: Vec<UiMainMenuRequest>,
 }
 
 impl UiMainMenu {
@@ -41,13 +41,13 @@ impl UiMainMenu {
     self.is_over_game
   }
 
-  /// Queues `ask` for the game.
-  pub fn ask(&mut self, ask: UiMainMenuAsk) {
-    self.asked.push(ask);
+  /// Queues `request` for the game.
+  pub fn ask(&mut self, request: UiMainMenuRequest) {
+    self.asked.push(request);
   }
 
   /// Takes the requests queued since the last take, in order.
-  pub fn take_asked(&mut self) -> Vec<UiMainMenuAsk> {
+  pub fn take_asked(&mut self) -> Vec<UiMainMenuRequest> {
     std::mem::take(&mut self.asked)
   }
 }

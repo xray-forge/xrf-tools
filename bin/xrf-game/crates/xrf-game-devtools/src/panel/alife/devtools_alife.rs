@@ -20,9 +20,9 @@ pub struct DevtoolsAlife {
 }
 
 impl DevtoolsAlife {
-  /// Queues `ask` for the game.
-  pub fn ask(&mut self, ask: DevtoolsAlifeRequest) {
-    self.asked.push(ask);
+  /// Queues `request` for the game.
+  pub fn ask(&mut self, request: DevtoolsAlifeRequest) {
+    self.asked.push(request);
   }
 
   /// Takes the panel's requests since the last take, in order.

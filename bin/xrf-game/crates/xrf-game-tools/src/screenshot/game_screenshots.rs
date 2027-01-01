@@ -4,7 +4,7 @@ use std::sync::mpsc::Receiver;
 use std::time::Instant;
 
 use xrf_error::XrfResult;
-use xrf_game_presentation::{GameLayerContext, GameScreenshotAsk, GameScreenshotTaker};
+use xrf_game_presentation::{GameLayerContext, GameScreenshotRequest, GameScreenshotTaker};
 use xrf_renderer_contract::RenderCaptureCopy;
 
 use crate::game_tools_state::GameToolsState;
@@ -37,12 +37,12 @@ impl GameScreenshotTaker for GameScreenshots {
   ///
   /// A clean shot renders the world alone (`GameView::screenshot`), a tools shot copies the presented frame. The shot
   /// is refused at once when the writer has no room.
-  fn take(&self, ask: GameScreenshotAsk, context: &GameLayerContext<'_>) {
-    let GameScreenshotAsk { kind, place, reply } = ask;
+  fn take(&self, request: GameScreenshotRequest, context: &GameLayerContext<'_>) {
+    let GameScreenshotRequest { kind, place, reply } = request;
 
     // Refused before the renderer is asked for a frame.
     if let Some(reason) = self.writer.check_room() {
-      return GameScreenshotAsk::refuse(&reply, reason);
+      return GameScreenshotRequest::refuse(&reply, reason);
     }
 
     let asked: Instant = Instant::now();

@@ -16,8 +16,8 @@ use xrf_world::{
   WorldSoundMusicReport, WorldSoundReport, WorldSoundVoiceReport,
 };
 
-use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::devtools::game_panel_settings::GamePanelSettings;
 use crate::devtools::game_panel_source::GamePanelSource;
 
@@ -324,20 +324,20 @@ impl GamePanelSource for GameAudioPanel {
   /// Takes changed settings and picked tracks as console lines.
   ///
   /// A track that no line accepts is refused under the track list until another is accepted.
-  fn take_asks(&mut self) -> Vec<GamePanelAsk> {
+  fn take_requests(&mut self) -> Vec<GamePanelRequest> {
     let audio: &mut DevtoolsAudio = self.view.get_audio_mut();
     let asked: Vec<DevtoolsAudioRequest> = audio.take_asked();
 
     asked
       .into_iter()
-      .filter_map(|ask| match ask {
+      .filter_map(|request| match request {
         DevtoolsAudioRequest::Setting { path, value } => GamePanelSettings::create_line(&path, value.as_ref()),
-        DevtoolsAudioRequest::Track(track) => GamePanelAsk::take_line(
+        DevtoolsAudioRequest::Track(track) => GamePanelRequest::take_line(
           GameMusicSetCommand::create_track_line(track.as_deref()),
           &mut audio.music_refusal,
         ),
       })
-      .map(GamePanelAsk::Console)
+      .map(GamePanelRequest::Console)
       .collect()
   }
 }

@@ -148,7 +148,7 @@ impl GamePlayerInput {
       // The key runs the console line, so the check for a development run applies to it.
       GameBindingPress::Noclip => match GameNoclipCommand::create_line(&CommandNoArguments {}) {
         Ok(line) => acts.push(GamePlayerAct::RunConsole(line)),
-        Err(refusal) => log::error!("The noclip key's line is refused: {refusal}"),
+        Err(error) => log::error!("The noclip key's line is refused: {error}"),
       },
       GameBindingPress::Weapon(WeaponCommand::Fire { is_down: false }) => self.release_trigger(acts),
       GameBindingPress::Weapon(WeaponCommand::Aim { is_down: false }) => self.release_sights(acts),
@@ -264,7 +264,7 @@ impl GamePlayerInput {
         is_repeat: false,
       } => match GameCameraFreeCommand::create_line(&GameCameraFreeArguments { switch: Some(false) }) {
         Ok(line) => acts.push(GamePlayerAct::RunConsole(line)),
-        Err(refusal) => log::error!("Escape's line ending the free camera's flight is refused: {refusal}"),
+        Err(error) => log::error!("Escape's line ending the free camera's flight is refused: {error}"),
       },
       PlatformEventKind::MouseMoved { dx, dy, .. } => {
         situation

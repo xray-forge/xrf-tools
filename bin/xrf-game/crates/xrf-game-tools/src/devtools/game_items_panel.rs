@@ -7,8 +7,8 @@ use xrf_game_presentation::{GameCatalogItem, GameItemCatalog};
 use xrf_game_server::{GameActionCommands, GameServerLine};
 use xrf_item::{ITEM_CATEGORIES, Item};
 
-use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::devtools::game_panel_source::GamePanelSource;
 
 /// Game side of the items panel: the tree's item catalog, relisted when it changes, with pictures for the drawn rows.
@@ -127,13 +127,13 @@ impl GamePanelSource for GameItemsPanel {
   /// Takes each Give as one `action give_item` line per item, for the player.
   ///
   /// An entity that no line accepts gives nothing and is logged as an error.
-  fn take_asks(&mut self) -> Vec<GamePanelAsk> {
+  fn take_requests(&mut self) -> Vec<GamePanelRequest> {
     let items: &mut DevtoolsItems = self.view.get_items_mut();
 
-    let mut asks: Vec<GamePanelAsk> = Vec::new();
+    let mut requests: Vec<GamePanelRequest> = Vec::new();
 
-    for ask in items.take_asked() {
-      match ask {
+    for request in items.take_asked() {
+      match request {
         DevtoolsItemsRequest::Give { item, count } => {
           let Some(item) = items.items.get(item) else {
             continue;
@@ -141,13 +141,13 @@ impl GamePanelSource for GameItemsPanel {
 
           match GameActionCommands::create_line(Self::GIVE_ITEM, &json!({ "object": self.player, "item": item.entity }))
           {
-            Ok(line) => asks.extend((0..count).map(|_| GamePanelAsk::Console(line.clone()))),
-            Err(refusal) => log::error!("The items panel cannot give [{}]: {refusal}", item.entity),
+            Ok(line) => requests.extend((0..count).map(|_| GamePanelRequest::Console(line.clone()))),
+            Err(error) => log::error!("The items panel cannot give [{}]: {error}", item.entity),
           }
         }
       }
     }
 
-    asks
+    requests
   }
 }

@@ -1,6 +1,6 @@
 use std::sync::{Arc, LazyLock, Mutex};
 
-use xrf_game_command::{CommandDeclaration, CommandRefusal, CommandValues};
+use xrf_game_command::{CommandArgumentError, CommandDeclaration, CommandValues};
 use xrf_game_console::ConsoleReply;
 use xrf_game_loop::GameLoop;
 use xrf_game_server::fixtures::fixture_saves::save_context;
@@ -11,7 +11,7 @@ use xrf_game_server::{
 use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::state;
-use xrf_game_ui::UiMainMenuAsk;
+use xrf_game_ui::UiMainMenuRequest;
 
 use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::context::game_console_game::GameConsoleGame;
@@ -131,15 +131,15 @@ pub fn list_screen_lines() -> Vec<String> {
   let menu: Vec<String> = [true, false]
     .into_iter()
     .flat_map(|is_over_game| GameMainMenu::create_items(is_over_game, vec![String::from("gameplay:master")]))
-    .filter_map(|item| match item.ask {
-      UiMainMenuAsk::Line(line) => Some(line),
-      UiMainMenuAsk::Saves | UiMainMenuAsk::Preset { .. } => None,
+    .filter_map(|item| match item.request {
+      UiMainMenuRequest::Line(line) => Some(line),
+      UiMainMenuRequest::Saves | UiMainMenuRequest::Preset { .. } => None,
     })
     .collect();
-  let switches: [Result<String, CommandRefusal>; 3] =
+  let switches: [Result<String, CommandArgumentError>; 3] =
     [Some(true), Some(false), None].map(|switch| GameMenuCommand::create_line(&GameMenuArguments { switch }));
-  let preset: Result<String, CommandRefusal> = GameMainMenuDifficulties::create_line("gameplay", "master");
-  let saves: [Result<String, CommandRefusal>; 3] = [
+  let preset: Result<String, CommandArgumentError> = GameMainMenuDifficulties::create_line("gameplay", "master");
+  let saves: [Result<String, CommandArgumentError>; 3] = [
     GameSaveCommand::create_line(&GameSaveArguments {
       name: Some(String::from("menu test")),
     }),

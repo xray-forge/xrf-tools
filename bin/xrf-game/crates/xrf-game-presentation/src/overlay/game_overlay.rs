@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
-use xrf_game_command::{CommandDeclaration, CommandRefusal};
+use xrf_game_command::{CommandArgumentError, CommandDeclaration};
 use xrf_game_contract::PlayerLens;
 use xrf_game_inventory::HolderSearch;
 use xrf_game_loop::{LoopFrame, LoopPace};
@@ -39,9 +39,9 @@ use crate::overlay::game_overlay_tools::GameOverlayTools;
 use crate::play::game_running::GameRunning;
 use crate::screen::game_main_menu::GameMainMenu;
 use crate::screen::game_main_menu_source::GameMainMenuSource;
-use crate::screen::game_player_ask::GamePlayerAsk;
 use crate::screen::game_player_frame::GamePlayerFrame;
 use crate::screen::game_player_overlay::GamePlayerOverlay;
+use crate::screen::game_player_request::GamePlayerRequest;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::view::game_view_target::GameViewTarget;
 
@@ -121,7 +121,7 @@ impl GameOverlay {
   /// The screenshot includes the tools when `is_tools` (`GameScreenshotKind::of_key`). Other keys return `None`, and so
   /// does a refused line, which is logged and only a wrong command declaration causes.
   pub fn create_key_line(press: GameBindingPress, is_tools: bool) -> Option<String> {
-    let line: Result<String, CommandRefusal> = match press {
+    let line: Result<String, CommandArgumentError> = match press {
       GameBindingPress::QuickSave => GameSaveCommand::create_release_line(&GameSaveArguments { name: None }),
       GameBindingPress::QuickLoad => GameLoadCommand::create_release_line(&GameLoadArguments { name: None }),
       GameBindingPress::Screenshot => GameScreenshotCommand::create_kind_line(GameScreenshotKind::of_key(is_tools)),
@@ -130,7 +130,7 @@ impl GameOverlay {
     };
 
     line
-      .inspect_err(|refusal| log::error!("The line of the key {press:?} is refused: {refusal}"))
+      .inspect_err(|error| log::error!("The line of the key {press:?} is refused: {error}"))
       .ok()
   }
 
@@ -280,7 +280,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
           Ok(line) => {
             context.run_console(&line, GameConsoleSource::Key);
           }
-          Err(refusal) => log::error!("Escape's line closing the menu is refused: {refusal}"),
+          Err(error) => log::error!("Escape's line closing the menu is refused: {error}"),
         }
       }
       _ => {}
@@ -464,13 +464,13 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     };
 
     // A refused command is logged by the loop.
-    for ask in player.into_iter().flat_map(|player| player.asked) {
-      match ask {
-        GamePlayerAsk::Control(control) => {
+    for request in player.into_iter().flat_map(|player| player.asked) {
+      match request {
+        GamePlayerRequest::Control(control) => {
           context.send_player(control);
         }
-        GamePlayerAsk::Open(item) => Self::open_item(context, item),
-        GamePlayerAsk::Close => self.close_screen(context),
+        GamePlayerRequest::Open(item) => Self::open_item(context, item),
+        GamePlayerRequest::Close => self.close_screen(context),
       }
     }
 

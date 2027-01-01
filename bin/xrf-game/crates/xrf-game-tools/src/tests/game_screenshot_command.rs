@@ -36,7 +36,7 @@ fn screenshot_takes_clean_or_tools_and_refuses_anything_else() {
       "'{line}' answers once saved"
     );
     assert_eq!(
-      played.answer_asks(|kind| Ok(screenshot_saved(kind))),
+      played.answer_requests(|kind| Ok(screenshot_saved(kind))),
       asked(kind),
       "{line}"
     );
@@ -54,7 +54,7 @@ fn screenshot_takes_clean_or_tools_and_refuses_anything_else() {
 
   let mut failed: ConsoleReply = played.ask("screenshot");
 
-  played.answer_asks(|_| Err(String::from("the window drew no frame to take in 10 s")));
+  played.answer_requests(|_| Err(String::from("the window drew no frame to take in 10 s")));
 
   assert_eq!(
     wait_line(&mut failed),
@@ -69,7 +69,7 @@ fn screenshot_takes_clean_or_tools_and_refuses_anything_else() {
   }
 
   assert!(
-    played.answer_asks(|kind| Ok(screenshot_saved(kind))).is_empty(),
+    played.answer_requests(|kind| Ok(screenshot_saved(kind))).is_empty(),
     "a refused line asks play nothing"
   );
 }
@@ -82,7 +82,7 @@ fn screenshot_while_the_level_opens_says_no_game_runs() {
     played.run("screenshot"),
     ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start'")
   );
-  assert!(played.answer_asks(|kind| Ok(screenshot_saved(kind))).is_empty());
+  assert!(played.answer_requests(|kind| Ok(screenshot_saved(kind))).is_empty());
 }
 
 #[test]
@@ -98,7 +98,7 @@ fn a_screenshot_sends_the_loop_nothing_running_paused_or_replaying() {
   let shoot = |played: &mut Played| {
     let mut reply: ConsoleReply = played.ask("screenshot tools");
 
-    played.answer_asks(|kind| Ok(screenshot_saved(kind)));
+    played.answer_requests(|kind| Ok(screenshot_saved(kind)));
 
     assert!(!wait_line(&mut reply).is_failed);
   };

@@ -1,9 +1,9 @@
 use egui::AtomExt;
 
 use crate::main_menu::ui_main_menu::UiMainMenu;
-use crate::main_menu::ui_main_menu_ask::UiMainMenuAsk;
 use crate::main_menu::ui_main_menu_difficulty::UiMainMenuDifficulty;
 use crate::main_menu::ui_main_menu_item::UiMainMenuItem;
+use crate::main_menu::ui_main_menu_request::UiMainMenuRequest;
 
 /// Painter of a `UiMainMenu` as a column of buttons on a dark backing, with the difficulties under them.
 ///
@@ -44,7 +44,7 @@ impl UiMainMenuView {
       return;
     }
 
-    let mut asked: Vec<UiMainMenuAsk> = Vec::new();
+    let mut asked: Vec<UiMainMenuRequest> = Vec::new();
 
     egui::Area::new(egui::Id::unique("ui_main_menu"))
       .order(egui::Order::Foreground)
@@ -64,7 +64,7 @@ impl UiMainMenuView {
 
             for item in menu.get_items() {
               if Self::show_item(ui, item) {
-                asked.push(item.ask.clone());
+                asked.push(item.request.clone());
               }
             }
 
@@ -74,13 +74,13 @@ impl UiMainMenuView {
           });
       });
 
-    for ask in asked {
-      menu.ask(ask);
+    for request in asked {
+      menu.ask(request);
     }
   }
 
   /// Draws a row for each of `difficulties` and adds the presets clicked to `asked`.
-  fn show_difficulties(ui: &mut egui::Ui, difficulties: &[UiMainMenuDifficulty], asked: &mut Vec<UiMainMenuAsk>) {
+  fn show_difficulties(ui: &mut egui::Ui, difficulties: &[UiMainMenuDifficulty], asked: &mut Vec<UiMainMenuRequest>) {
     ui.separator();
 
     // From where the column hangs, not from where it is, which a column too high would have moved.
@@ -103,7 +103,7 @@ impl UiMainMenuView {
               let label: egui::RichText = egui::RichText::new(preset).monospace();
 
               if ui.selectable_label(*preset == difficulty.preset, label).clicked() {
-                asked.push(UiMainMenuAsk::Preset {
+                asked.push(UiMainMenuRequest::Preset {
                   difficulty: difficulty.name.clone(),
                   preset: preset.clone(),
                 });
@@ -124,8 +124,8 @@ impl UiMainMenuView {
       .min_size(egui::vec2(Self::WIDTH, 36.0))
       .truncate();
 
-    match &item.ask {
-      UiMainMenuAsk::Line(line) => ui
+    match &item.request {
+      UiMainMenuRequest::Line(line) => ui
         // The line gives way to the label.
         .add(button.shortcut_text(egui::RichText::new(line).monospace().weak().atom_shrink(true)))
         .on_hover_text(line)

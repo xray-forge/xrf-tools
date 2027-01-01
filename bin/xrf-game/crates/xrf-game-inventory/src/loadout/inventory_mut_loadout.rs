@@ -5,8 +5,8 @@ use xrf_game_world::RandomStreams;
 use xrf_random::RandomAddress;
 
 use crate::inventory::inventory::Inventory;
+use crate::inventory::inventory_error::InventoryError;
 use crate::inventory::inventory_mut::InventoryMut;
-use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::loadout::loadout_choice::LoadoutChoice;
 use crate::supply::supply_list::SupplyList;
 use crate::supply::supply_roll::SupplyRoll;
@@ -28,7 +28,7 @@ impl InventoryMut<'_> {
     choice: &LoadoutChoice,
     is_replacing: bool,
     random: &mut RandomStreams,
-  ) -> Result<usize, InventoryRefusal> {
+  ) -> Result<usize, InventoryError> {
     let loadout: Arc<SupplyList> = self.get().check_loadout(registry, owner, choice)?;
 
     if is_replacing {

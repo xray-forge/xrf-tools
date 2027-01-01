@@ -11,7 +11,7 @@ use xrf_game_state::{GameControl, GameInventoryModel, GameItemModel, GameSearchM
 use xrf_game_ui::{UiSearch, UiSearchAction};
 use xrf_math::glam::Vec3;
 
-use crate::screen::game_player_ask::GamePlayerAsk;
+use crate::screen::game_player_request::GamePlayerRequest;
 use crate::screen::game_search_window::GameSearchWindow;
 use crate::tests::fixtures::{RIFLE, armed_game, create, inventory_box, rifle_in};
 
@@ -138,14 +138,14 @@ fn shows_both_sides_and_turns_each_click_into_a_search_of_its_holder() {
   ] {
     assert_eq!(
       GameSearchWindow::read(action, ObjectId::of_index(3)),
-      GamePlayerAsk::Control(GameControl::Inventory(command)),
+      GamePlayerRequest::Control(GameControl::Inventory(command)),
       "{action:?}"
     );
   }
 
   assert_eq!(
     GameSearchWindow::read(UiSearchAction::Close, ObjectId::of_index(3)),
-    GamePlayerAsk::Close
+    GamePlayerRequest::Close
   );
 }
 
@@ -213,7 +213,7 @@ fn a_players_own_bag_takes_what_is_kept_and_neither_itself_nor_what_it_has() {
   );
   assert_eq!(
     GameSearchWindow::read(UiSearchAction::Open { item: 21 }, ObjectId::of_index(20)),
-    GamePlayerAsk::Open(21)
+    GamePlayerRequest::Open(21)
   );
 }
 

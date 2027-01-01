@@ -20,7 +20,7 @@ use crate::compile::settled_level::SettledLevel;
 use crate::compile::settled_unit::SettledUnit;
 use crate::level::{LevelPacker, LevelPart, PackedLevel};
 use crate::record::{BuildFile, BuildRecord, BuildUnit, FileDigest, RecordPath};
-use crate::rule::AssetRefusal;
+use crate::rule::AssetFinding;
 use crate::tree::{AssetTree, AssetTreeWriter, AssetWrite};
 
 /// Compiles levels part by part ([`LevelPart`]).
@@ -231,7 +231,7 @@ impl<'a> LevelCompile<'a> {
             }
           }
         }
-        Err(refusal) => return Ok(CompiledUnit::Refused(refusal)),
+        Err(finding) => return Ok(CompiledUnit::Refused(finding)),
       },
     };
     let mut packed: PackedLevel = match packed {
@@ -240,7 +240,7 @@ impl<'a> LevelCompile<'a> {
         // A cancelled compile is not a refusal of the level.
         self.packer.job.check_cancelled()?;
 
-        return Ok(CompiledUnit::Refused(AssetRefusal::new(level, error.to_string())));
+        return Ok(CompiledUnit::Refused(AssetFinding::new(level, error.to_string())));
       }
     };
 
@@ -251,7 +251,7 @@ impl<'a> LevelCompile<'a> {
       .iter()
       .find(|output| self.plan.assets.contains(&output.path))
     {
-      return Ok(CompiledUnit::Refused(AssetRefusal::new(
+      return Ok(CompiledUnit::Refused(AssetFinding::new(
         level,
         format!(
           "its scene gives {}, which the tree also holds as it is; delete one of the two",
@@ -332,7 +332,7 @@ impl<'a> LevelCompile<'a> {
     planned: &'p CompileUnit,
     part: LevelPart,
     handoff: &mut LevelHandoff<'p>,
-  ) -> XrfResult<Result<BTreeMap<String, Vec<u8>>, AssetRefusal>> {
+  ) -> XrfResult<Result<BTreeMap<String, Vec<u8>>, AssetFinding>> {
     let level: &XrayLogicalPath = &planned.unit.asset;
     let mut inputs: BTreeMap<String, Vec<u8>> = BTreeMap::new();
 
@@ -345,7 +345,7 @@ impl<'a> LevelCompile<'a> {
 
           // Its time counts towards the part that needs it.
           match self.build(planned, maker, handoff, None)? {
-            CompiledUnit::Refused(refusal) => return Ok(Err(refusal)),
+            CompiledUnit::Refused(finding) => return Ok(Err(finding)),
             outcome => handoff.push(SettledUnit {
               unit: &planned.unit,
               key: maker.get_key(level),
@@ -357,7 +357,7 @@ impl<'a> LevelCompile<'a> {
           match handoff.held.get(name) {
             Some(bytes) => bytes.clone(),
             None => {
-              return Ok(Err(AssetRefusal::new(
+              return Ok(Err(AssetFinding::new(
                 level,
                 format!(
                   "its {} gives no {name}, which its {} reads",
@@ -410,7 +410,7 @@ struct LevelHandoff<'p> {
   /// Bytes of files this compile made, by name in the level's directory.
   held: HashMap<String, Vec<u8>>,
   /// Parts of the scene that the build left out.
-  incomplete: Vec<AssetRefusal>,
+  incomplete: Vec<AssetFinding>,
   /// Steps run since the last part settled, to be moved into the next part's timing.
   steps: Vec<LevelStepTiming>,
   /// Timing of each settled part.

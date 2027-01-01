@@ -4,7 +4,7 @@ import { LevelCompileStep, RayTraceDevice } from "#/types/xray-level-compiler";
 import { JobSpan } from "#/types/xrf-job";
 
 /** File that a run or its rule's source form did not take, with the reason. */
-export type AssetRefusal = {
+export type AssetFinding = {
   path: string;
   reason: string;
 };
@@ -57,9 +57,9 @@ export type GamedataCompileResult = {
   /** Number of gamedata files each rule gave. */
   rules: Partial<{ [key in AssetRule]: AssetTally }>;
   /** Rawdata files that were not compiled, and gamedata files that their directory did not give. */
-  refused: Array<AssetRefusal>;
+  refused: Array<AssetFinding>;
   /** Parts of the sources that a file was compiled without, each by the file it would be in. */
-  incomplete: Array<AssetRefusal>;
+  incomplete: Array<AssetFinding>;
   /** Gamedata files that no rawdata file gives, left in place. */
   orphans: Array<string>;
   /** Gamedata files that no rawdata file gives, deleted because the options asked to clean. */
@@ -68,7 +68,7 @@ export type GamedataCompileResult = {
    * Units out of date but not selected to be built, each with what changed. The next compile of everything builds
    * them.
    */
-  stale: Array<AssetRefusal>;
+  stale: Array<AssetFinding>;
   /** Game spawns that replaced another one. Games saved with the old spawn no longer load. */
   replacedSpawns: Array<string>;
   /** Time spent per rule and per level part. */
@@ -90,15 +90,15 @@ export type GamedataDecompileResult = {
   /** Number of gamedata files left out by the options. */
   excluded: number;
   /** Gamedata files kept as they are because their source form would not give them back. */
-  unconverted: Array<AssetRefusal>;
+  unconverted: Array<AssetFinding>;
   /** Parts of converted files that their sources would not give back, each by the file it belongs to. */
-  incomplete: Array<AssetRefusal>;
+  incomplete: Array<AssetFinding>;
   /**
    * Files edited or deleted since an earlier decompile and left so, because the gamedata still gives what it gave
    * then.
    */
   edited: Array<string>;
-  refused: Array<AssetRefusal>;
+  refused: Array<AssetFinding>;
   /** Files that an earlier decompile wrote and the gamedata no longer gives, left in the tree. */
   orphans: Array<string>;
 };
@@ -123,7 +123,7 @@ export type GamedataSurvey = {
   /** Units in each level's directory, including the level itself, by level name. */
   levels: { [key in string]: GamedataSurveyRow };
   /** Rawdata files that no compile takes, each with the reason. */
-  refused: Array<AssetRefusal>;
+  refused: Array<AssetFinding>;
   /** Gamedata files that no rawdata file gives. */
   orphans: Array<string>;
 };
@@ -137,7 +137,7 @@ export type GamedataSurveyRow = {
   /** Units never built. */
   unbuilt: number;
   /** Change in the first stale unit found. */
-  firstStale: AssetRefusal | null;
+  firstStale: AssetFinding | null;
 };
 
 /**

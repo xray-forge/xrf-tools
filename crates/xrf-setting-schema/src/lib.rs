@@ -21,7 +21,7 @@ extern crate self as xrf_setting_schema;
 #[doc(hidden)]
 pub use access::setting_access::SettingAccess;
 pub use access::setting_entry::SettingEntry;
-pub use access::setting_refusal::SettingRefusal;
+pub use access::setting_error::SettingError;
 pub use access::setting_scalar::SettingScalar;
 pub use access::setting_value::SettingValue;
 #[doc(hidden)]

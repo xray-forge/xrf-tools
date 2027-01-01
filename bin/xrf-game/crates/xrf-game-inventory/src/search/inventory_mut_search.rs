@@ -1,8 +1,8 @@
 use xrf_game_objects::ObjectId;
 
 use crate::inventory::inventory::Inventory;
+use crate::inventory::inventory_error::InventoryError;
 use crate::inventory::inventory_mut::InventoryMut;
-use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::place::item_place::ItemPlace;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::search::holder_search::HolderSearch;
@@ -24,11 +24,11 @@ impl InventoryMut<'_> {
     scene: InventorySceneMut<'_>,
     search: HolderSearch,
     item: ObjectId,
-  ) -> Result<Option<ItemPlace>, InventoryRefusal> {
+  ) -> Result<Option<ItemPlace>, InventoryError> {
     self.get().check_search_move(scene.get(), search)?;
 
     if scene.registry.get_parent(item) != Some(search.holder) {
-      return Err(InventoryRefusal::NotHeld);
+      return Err(InventoryError::NotHeld);
     }
 
     self.receive(scene.registry, search.owner, item)
@@ -43,25 +43,25 @@ impl InventoryMut<'_> {
   ///
   /// Refuses everything that `Inventory::check_search_move` refuses. If no item could be taken, returns the refusal of
   /// the first.
-  pub fn take_all_from(&mut self, scene: InventorySceneMut<'_>, search: HolderSearch) -> Result<(), InventoryRefusal> {
+  pub fn take_all_from(&mut self, scene: InventorySceneMut<'_>, search: HolderSearch) -> Result<(), InventoryError> {
     self.get().check_search_move(scene.get(), search)?;
 
     // The list is copied first, because each item taken leaves the holder's list.
     let items: Vec<ObjectId> = self.get().iter_held(scene.registry, search.holder).collect();
     let mut is_any_taken: bool = false;
-    let mut first_refusal: Option<InventoryRefusal> = None;
+    let mut first_error: Option<InventoryError> = None;
 
     for item in items {
       match self.receive(scene.registry, search.owner, item) {
         Ok(_) => is_any_taken = true,
-        Err(refusal) => {
-          first_refusal.get_or_insert(refusal);
+        Err(error) => {
+          first_error.get_or_insert(error);
         }
       }
     }
 
-    match first_refusal {
-      Some(refusal) if !is_any_taken => Err(refusal),
+    match first_error {
+      Some(error) if !is_any_taken => Err(error),
       _ => Ok(()),
     }
   }
@@ -81,12 +81,12 @@ impl InventoryMut<'_> {
     scene: InventorySceneMut<'_>,
     search: HolderSearch,
     item: ObjectId,
-  ) -> Result<(), InventoryRefusal> {
+  ) -> Result<(), InventoryError> {
     let HolderSearch { owner, holder } = search;
     let found: SearchedHolder = self.get().check_search_move(scene.get(), search)?;
 
     if !scene.registry.is_carrying(owner, item) {
-      return Err(InventoryRefusal::NotHeld);
+      return Err(InventoryError::NotHeld);
     }
 
     let read: Inventory<'_> = self.get();
@@ -94,15 +94,15 @@ impl InventoryMut<'_> {
     read.require_definition(scene.registry, item)?;
 
     if scene.registry.get_parent(item) == Some(holder) {
-      return Err(InventoryRefusal::AlreadyThere);
+      return Err(InventoryError::AlreadyThere);
     }
 
     if !scene.registry.is_carrying(owner, holder) && read.is_kept(scene.registry, item) {
-      return Err(InventoryRefusal::QuestItem);
+      return Err(InventoryError::QuestItem);
     }
 
     if !found.can_take_in() {
-      return Err(InventoryRefusal::CannotPut);
+      return Err(InventoryError::CannotPut);
     }
 
     let place: Option<ItemPlace> = match found {

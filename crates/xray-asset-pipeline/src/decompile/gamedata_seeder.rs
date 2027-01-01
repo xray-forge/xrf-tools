@@ -7,7 +7,7 @@ use crate::decompile::seeded_file::SeededFile;
 use crate::decompile::seeded_unit::SeededUnit;
 use crate::level::LevelPaths;
 use crate::record::{FileDigest, RawdataFile, RawdataRecord, RecordPath};
-use crate::rule::{AssetRefusal, AssetRule, AssetUnit};
+use crate::rule::{AssetFinding, AssetRule, AssetUnit};
 use crate::spawn::GameSpawnRecipe;
 use crate::tree::{AssetTree, AssetTreeWriter, AssetWrite};
 
@@ -27,10 +27,10 @@ impl GamedataSeeder<'_> {
   /// # Errors
   ///
   /// Returns the errors of [`Self::seed`].
-  pub(crate) fn seed_any(&self, decompiled: Result<DecompiledUnit, AssetRefusal>) -> XrfResult<SeededUnit> {
+  pub(crate) fn seed_any(&self, decompiled: Result<DecompiledUnit, AssetFinding>) -> XrfResult<SeededUnit> {
     match decompiled {
       Ok(decompiled) => self.seed(decompiled),
-      Err(refusal) => Ok(SeededUnit::refuse(vec![refusal])),
+      Err(finding) => Ok(SeededUnit::refuse(vec![finding])),
     }
   }
 
@@ -40,8 +40,8 @@ impl GamedataSeeder<'_> {
   ///
   /// Returns the errors of [`Self::seed`].
   pub(crate) fn seed_level(&self, units: Vec<DecompiledUnit>) -> XrfResult<Vec<SeededUnit>> {
-    if let Some(refusal) = units.iter().find_map(|unit| self.refuse_other_form(unit)) {
-      return Ok(vec![SeededUnit::refuse(vec![refusal])]);
+    if let Some(finding) = units.iter().find_map(|unit| self.refuse_other_form(unit)) {
+      return Ok(vec![SeededUnit::refuse(vec![finding])]);
     }
 
     units.into_iter().map(|unit| self.seed(unit)).collect()
@@ -54,8 +54,8 @@ impl GamedataSeeder<'_> {
   ///
   /// Returns an error when an existing file cannot be read, or a new one staged.
   pub(crate) fn seed(&self, decompiled: DecompiledUnit) -> XrfResult<SeededUnit> {
-    if let Some(refusal) = self.refuse_other_form(&decompiled) {
-      return Ok(SeededUnit::refuse(vec![refusal]));
+    if let Some(finding) = self.refuse_other_form(&decompiled) {
+      return Ok(SeededUnit::refuse(vec![finding]));
     }
 
     let mut seeded: SeededUnit = SeededUnit {
@@ -64,7 +64,7 @@ impl GamedataSeeder<'_> {
       ..SeededUnit::default()
     };
     let mut stale: Vec<(&DecompiledFile, RawdataFile)> = Vec::new();
-    let mut edited: Vec<AssetRefusal> = Vec::new();
+    let mut edited: Vec<AssetFinding> = Vec::new();
     let is_unit_forced: bool = self.forced.contains(&decompiled.unit.asset);
     let mut is_changed: bool = false;
 
@@ -90,7 +90,7 @@ impl GamedataSeeder<'_> {
         is_changed = true;
       } else {
         is_changed |= previous != Some(given.seeded);
-        edited.push(AssetRefusal::new(
+        edited.push(AssetFinding::new(
           &file.path,
           match (previous, current) {
             (None, _) => "the tree holds another file there, which no decompile wrote",
@@ -120,20 +120,20 @@ impl GamedataSeeder<'_> {
 
   /// Returns a refusal when the tree has the unit in its other form, as it is or as sources, because a compile could
   /// not tell which to use.
-  fn refuse_other_form(&self, decompiled: &DecompiledUnit) -> Option<AssetRefusal> {
+  fn refuse_other_form(&self, decompiled: &DecompiledUnit) -> Option<AssetFinding> {
     let path: &XrayLogicalPath = &decompiled.unit.asset;
 
     if decompiled.unit.rule == AssetRule::Level {
       let file: XrayLogicalPath = LevelPaths::get_level_file(path).ok()?;
 
       self.tree.find(&file).map(|_| {
-        AssetRefusal::new(
+        AssetFinding::new(
           path,
           format!("the tree holds {file} as it is, and the level is now decompiled into its scene; delete the level there first"),
         )
       })
     } else if let Some(source) = self.find_other_spawn(&decompiled.unit) {
-      Some(AssetRefusal::new(
+      Some(AssetFinding::new(
         path,
         format!(
           "the tree holds its other source {source}, which it is no longer decompiled into; delete that there first"
@@ -141,14 +141,14 @@ impl GamedataSeeder<'_> {
       ))
     } else if decompiled.unit.rule.get_source_form().is_some() || decompiled.unit.rule == AssetRule::GameSpawn {
       self.tree.find(path).map(|_| {
-        AssetRefusal::new(
+        AssetFinding::new(
           path,
           "the tree holds it as it is, and it is now decompiled into its sources; delete the file there first",
         )
       })
     } else if decompiled.unit.rule == AssetRule::Kept {
       self.tree.find_source(path).map(|source| {
-        AssetRefusal::new(
+        AssetFinding::new(
           path,
           format!("the tree holds its source {source}, and it is now kept as it is; delete the source there first"),
         )

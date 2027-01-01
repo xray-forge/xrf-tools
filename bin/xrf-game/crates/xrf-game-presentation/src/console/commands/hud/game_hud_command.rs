@@ -47,7 +47,7 @@ impl GameHudCommand {
       part: Some(part),
       switch: Some(visibility.is_shown(part)),
     })
-    .unwrap_or_else(|refusal| refusal.to_string());
+    .unwrap_or_else(|error| error.to_string());
 
     format!("{line} - {}", part.describe())
   }

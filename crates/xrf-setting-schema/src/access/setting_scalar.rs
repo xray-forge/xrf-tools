@@ -1,4 +1,4 @@
-use crate::access::setting_refusal::SettingRefusal;
+use crate::access::setting_error::SettingError;
 use crate::access::setting_value::SettingValue;
 
 /// Type of one setting's value, converted to and from [`SettingValue`]: a flag, a number, a list or a choice.
@@ -14,7 +14,7 @@ pub trait SettingScalar: Sized {
   /// # Errors
   ///
   /// Returns an error when this type does not take `value`.
-  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingRefusal>;
+  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingError>;
 }
 
 impl SettingScalar for bool {
@@ -22,11 +22,11 @@ impl SettingScalar for bool {
     Some(SettingValue::Flag(*self))
   }
 
-  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingRefusal> {
+  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingError> {
     match value {
       Some(SettingValue::Flag(is_on)) => Ok(is_on),
-      Some(_) => Err(SettingRefusal::Kind { expected: "a flag" }),
-      None => Err(SettingRefusal::NotOptional),
+      Some(_) => Err(SettingError::Kind { expected: "a flag" }),
+      None => Err(SettingError::NotOptional),
     }
   }
 }
@@ -37,11 +37,11 @@ impl SettingScalar for String {
     Some(SettingValue::Choice(self.clone()))
   }
 
-  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingRefusal> {
+  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingError> {
     match value {
       Some(SettingValue::Choice(word)) => Ok(word),
-      Some(_) => Err(SettingRefusal::Kind { expected: "a choice" }),
-      None => Err(SettingRefusal::NotOptional),
+      Some(_) => Err(SettingError::Kind { expected: "a choice" }),
+      None => Err(SettingError::NotOptional),
     }
   }
 }
@@ -52,12 +52,12 @@ impl SettingScalar for f32 {
   }
 
   /// Takes a fraction, or a whole number as the nearest fraction.
-  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingRefusal> {
+  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingError> {
     match value {
       Some(SettingValue::Fraction(value)) => Ok(value),
       Some(SettingValue::Whole(value)) => Ok(value as Self),
-      Some(_) => Err(SettingRefusal::Kind { expected: "a number" }),
-      None => Err(SettingRefusal::NotOptional),
+      Some(_) => Err(SettingError::Kind { expected: "a number" }),
+      None => Err(SettingError::NotOptional),
     }
   }
 }
@@ -68,22 +68,22 @@ impl SettingScalar for u32 {
   }
 
   /// Takes a whole number in range, or a fraction with nothing after its point.
-  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingRefusal> {
+  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingError> {
     let whole: i64 = match value {
       Some(SettingValue::Whole(value)) => value,
       Some(SettingValue::Fraction(value)) if value.fract() != 0.0 || !value.is_finite() => {
-        return Err(SettingRefusal::NotWhole { value });
+        return Err(SettingError::NotWhole { value });
       }
       Some(SettingValue::Fraction(value)) => value as i64,
       Some(_) => {
-        return Err(SettingRefusal::Kind {
+        return Err(SettingError::Kind {
           expected: "a whole number",
         });
       }
-      None => return Err(SettingRefusal::NotOptional),
+      None => return Err(SettingError::NotOptional),
     };
 
-    Self::try_from(whole).map_err(|_| SettingRefusal::Range { value: whole })
+    Self::try_from(whole).map_err(|_| SettingError::Range { value: whole })
   }
 }
 
@@ -92,11 +92,11 @@ impl SettingScalar for Vec<f32> {
     Some(SettingValue::List(self.clone()))
   }
 
-  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingRefusal> {
+  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingError> {
     match value {
       Some(SettingValue::List(values)) => Ok(values),
-      Some(_) => Err(SettingRefusal::Kind { expected: "a list" }),
-      None => Err(SettingRefusal::NotOptional),
+      Some(_) => Err(SettingError::Kind { expected: "a list" }),
+      None => Err(SettingError::NotOptional),
     }
   }
 }
@@ -107,13 +107,13 @@ impl<const LENGTH: usize> SettingScalar for [f32; LENGTH] {
   }
 
   /// Takes a list of exactly the array's length.
-  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingRefusal> {
+  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingError> {
     let values: Vec<f32> = Vec::from_setting_value(value)?;
     let given: usize = values.len();
 
     values
       .try_into()
-      .map_err(|_| SettingRefusal::Length { length: LENGTH, given })
+      .map_err(|_| SettingError::Length { length: LENGTH, given })
   }
 }
 
@@ -122,7 +122,7 @@ impl<T: SettingScalar> SettingScalar for Option<T> {
     self.as_ref().and_then(T::to_setting_value)
   }
 
-  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingRefusal> {
+  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingError> {
     value.map(|value| T::from_setting_value(Some(value))).transpose()
   }
 }

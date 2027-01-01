@@ -111,7 +111,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
             visit(keys, #schema::SettingScalar::to_setting_value(self));
           }
 
-          fn read_setting(&self, keys: &[&str]) -> ::std::result::Result<#value, #schema::SettingRefusal> {
+          fn read_setting(&self, keys: &[&str]) -> ::std::result::Result<#value, #schema::SettingError> {
             #schema::SettingAccess::read_scalar(self, keys)
           }
 
@@ -119,7 +119,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
             &mut self,
             keys: &[&str],
             value: #value,
-          ) -> ::std::result::Result<(), #schema::SettingRefusal> {
+          ) -> ::std::result::Result<(), #schema::SettingError> {
             #schema::SettingAccess::write_scalar(self, keys, value)
           }
         }
@@ -131,16 +131,16 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
             })))
           }
 
-          fn from_setting_value(value: #value) -> ::std::result::Result<Self, #schema::SettingRefusal> {
+          fn from_setting_value(value: #value) -> ::std::result::Result<Self, #schema::SettingError> {
             match value {
               ::std::option::Option::Some(#schema::SettingValue::Choice(word)) => match word.as_str() {
                 #(#values => ::std::result::Result::Ok(Self::#variants),)*
-                _ => ::std::result::Result::Err(#schema::SettingRefusal::Choice { value: word }),
+                _ => ::std::result::Result::Err(#schema::SettingError::Choice { value: word }),
               },
               ::std::option::Option::Some(_) => {
-                ::std::result::Result::Err(#schema::SettingRefusal::Kind { expected: "a choice" })
+                ::std::result::Result::Err(#schema::SettingError::Kind { expected: "a choice" })
               }
-              ::std::option::Option::None => ::std::result::Result::Err(#schema::SettingRefusal::NotOptional),
+              ::std::option::Option::None => ::std::result::Result::Err(#schema::SettingError::NotOptional),
             }
           }
         }
@@ -246,9 +246,9 @@ impl GroupAccess {
     let (keys, visit, written): (Ident, Ident, Ident) = (name("keys"), name("visit"), name("value"));
     let rest: TokenStream = if is_empty { quote!(..) } else { quote!(rest @ ..) };
     let value: TokenStream = quote!(::std::option::Option<#schema::SettingValue>);
-    let result: TokenStream = quote!(::std::result::Result<#value, #schema::SettingRefusal>);
+    let result: TokenStream = quote!(::std::result::Result<#value, #schema::SettingError>);
     let unknown: TokenStream = quote! {
-      _ => ::std::result::Result::Err(#schema::SettingRefusal::Unknown {
+      _ => ::std::result::Result::Err(#schema::SettingError::Unknown {
         key: ::std::string::String::from(*key),
       }),
     };
@@ -264,7 +264,7 @@ impl GroupAccess {
 
       fn read_setting(&self, keys: &[&str]) -> #result {
         let [key, #rest] = keys else {
-          return ::std::result::Result::Err(#schema::SettingRefusal::Group);
+          return ::std::result::Result::Err(#schema::SettingError::Group);
         };
 
         match *key {
@@ -277,9 +277,9 @@ impl GroupAccess {
         &mut self,
         keys: &[&str],
         #written: #value,
-      ) -> ::std::result::Result<(), #schema::SettingRefusal> {
+      ) -> ::std::result::Result<(), #schema::SettingError> {
         let [key, #rest] = keys else {
-          return ::std::result::Result::Err(#schema::SettingRefusal::Group);
+          return ::std::result::Result::Err(#schema::SettingError::Group);
         };
 
         match *key {

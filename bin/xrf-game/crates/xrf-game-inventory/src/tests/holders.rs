@@ -10,7 +10,7 @@ use xrf_math::glam::Vec3;
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_command::InventoryCommand;
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::item::item_container::ItemContainer;
 use crate::place::item_place::ItemPlace;
 use crate::quick::quick_slot_change::QuickSlotChange;
@@ -81,14 +81,14 @@ impl Holders {
     taken
   }
 
-  fn put(&mut self, holder: ObjectId, item: ObjectId) -> Result<(), InventoryRefusal> {
+  fn put(&mut self, holder: ObjectId, item: ObjectId) -> Result<(), InventoryError> {
     self.apply(InventoryCommand::Put {
       holder: holder.get_raw(),
       item: item.get_raw(),
     })
   }
 
-  fn apply(&mut self, command: InventoryCommand) -> Result<(), InventoryRefusal> {
+  fn apply(&mut self, command: InventoryCommand) -> Result<(), InventoryError> {
     self
       .inventory
       .edit()
@@ -96,7 +96,7 @@ impl Holders {
       .map(|_| ())
   }
 
-  fn check(&self, holder: ObjectId, world: &FixtureWorld) -> Result<SearchedHolder, InventoryRefusal> {
+  fn check(&self, holder: ObjectId, world: &FixtureWorld) -> Result<SearchedHolder, InventoryError> {
     self.read().check_search(
       &self.registry,
       world,
@@ -141,7 +141,7 @@ fn a_bag_fills_its_pouch_first_and_what_is_there_is_ready_while_the_rest_is_not(
   assert_eq!(game.registry.get_children(bag), [first, second, ammo]);
   assert_eq!(game.read().get_place(first), Some(slot_place(POUCH_SLOT)));
   assert_eq!(game.read().get_place(second), None, "loose, as the pouch is full");
-  assert_eq!(game.put(bag, first), Err(InventoryRefusal::AlreadyThere));
+  assert_eq!(game.put(bag, first), Err(InventoryError::AlreadyThere));
   assert_eq!(
     game.list_ready(),
     [
@@ -184,26 +184,26 @@ fn a_bag_refuses_what_is_too_heavy_for_it_or_for_the_one_it_is_in_and_itself() {
   let [outer, inner, outfit, rifle, flask, bread, ammo, plate] =
     [BACKPACK, BACKPACK, OUTFIT, RIFLE, FLASK, BREAD, AMMO, HELMET].map(|entity| game.take(entity));
 
-  assert_eq!(game.put(outer, rifle), Err(InventoryRefusal::TooHeavy));
-  assert_eq!(game.put(outer, outer), Err(InventoryRefusal::InsideItself));
+  assert_eq!(game.put(outer, rifle), Err(InventoryError::TooHeavy));
+  assert_eq!(game.put(outer, outer), Err(InventoryError::InsideItself));
   assert_eq!(
     game.put(outfit, ammo),
-    Err(InventoryRefusal::SlotRefused),
+    Err(InventoryError::SlotRefused),
     "it has a slot for a plate alone"
   );
   assert_eq!(
     game.put(rifle, ammo),
-    Err(InventoryRefusal::NotSearchable),
+    Err(InventoryError::NotSearchable),
     "it holds nothing"
   );
 
   // The inner bag weighs 1 kg, so 1 kg is left in the outer one, whatever the inner has room for.
   assert_eq!(game.put(outer, inner), Ok(()));
-  assert_eq!(game.put(inner, outer), Err(InventoryRefusal::InsideItself));
+  assert_eq!(game.put(inner, outer), Err(InventoryError::InsideItself));
   assert_eq!(game.put(inner, flask), Ok(()));
   assert_eq!(game.put(inner, bread), Ok(()));
-  assert_eq!(game.put(inner, ammo), Err(InventoryRefusal::TooHeavy));
-  assert_eq!(game.put(inner, plate), Err(InventoryRefusal::TooHeavy));
+  assert_eq!(game.put(inner, ammo), Err(InventoryError::TooHeavy));
+  assert_eq!(game.put(inner, plate), Err(InventoryError::TooHeavy));
 
   // A move from the inner bag to the outer adds nothing to the outer, and its pouch is free.
   assert_eq!(game.put(outer, bread), Ok(()));
@@ -220,10 +220,10 @@ fn a_bag_holds_as_many_of_a_weight_as_its_limit_says() {
 
   let bag: ObjectId = game.take(BACKPACK);
   let boxes: [ObjectId; 21] = [(); 21].map(|()| game.take(AMMO));
-  let put: Vec<Result<(), InventoryRefusal>> = boxes.map(|item| game.put(bag, item)).to_vec();
+  let put: Vec<Result<(), InventoryError>> = boxes.map(|item| game.put(bag, item)).to_vec();
 
   assert_eq!(put[..20], [Ok(()); 20], "twenty of 0.1 kg in 2 kg");
-  assert_eq!(put[20], Err(InventoryRefusal::TooHeavy));
+  assert_eq!(put[20], Err(InventoryError::TooHeavy));
 }
 
 #[test]
@@ -237,12 +237,12 @@ fn what_is_in_an_item_that_lost_its_room_can_still_be_taken_out() {
     bag.container = None;
   });
 
-  assert_eq!(game.put(bag, ammo), Err(InventoryRefusal::SlotRefused));
+  assert_eq!(game.put(bag, ammo), Err(InventoryError::SlotRefused));
   assert_eq!(game.apply(InventoryCommand::TakeAll { holder: bag.get_raw() }), Ok(()));
   assert_eq!(game.registry.get_parent(bread), Some(game.owner));
   assert_eq!(
     game.check(bag, &BLIND),
-    Err(InventoryRefusal::NotSearchable),
+    Err(InventoryError::NotSearchable),
     "empty, it holds nothing any more"
   );
 }
@@ -255,7 +255,7 @@ fn a_bag_with_an_item_that_nobody_may_take_is_not_taken_either() {
   assert!(game.registry.transfer(fixed, Some(bag), 0));
   assert_eq!(
     game.apply(InventoryCommand::Take { item: bag.get_raw() }),
-    Err(InventoryRefusal::CannotTake)
+    Err(InventoryError::CannotTake)
   );
 }
 
@@ -392,7 +392,7 @@ fn a_bag_is_searched_where_it_lies_and_in_whatever_may_be_searched() {
     assert!(game.registry.transfer(bag, Some(holder), 0));
   }
 
-  let kinds: [Result<SearchedHolder, InventoryRefusal>; 5] = bags.map(|bag| game.check(bag, &BLIND));
+  let kinds: [Result<SearchedHolder, InventoryError>; 5] = bags.map(|bag| game.check(bag, &BLIND));
 
   assert_eq!(
     kinds,
@@ -401,7 +401,7 @@ fn a_bag_is_searched_where_it_lies_and_in_whatever_may_be_searched() {
       Ok(SearchedHolder::Item { can_take: true }),
       Ok(SearchedHolder::Item { can_take: false }),
       Ok(SearchedHolder::Item { can_take: true }),
-      Err(InventoryRefusal::NotSearchable),
+      Err(InventoryError::NotSearchable),
     ]
   );
 
@@ -421,13 +421,13 @@ fn a_bag_is_searched_where_it_lies_and_in_whatever_may_be_searched() {
     eye: Some((game.owner, Vec3::ZERO, Vec3::Z)),
   };
 
-  assert_eq!(game.check(boxed, &seeing), Err(InventoryRefusal::OutOfReach));
+  assert_eq!(game.check(boxed, &seeing), Err(InventoryError::OutOfReach));
   assert_eq!(game.check(free, &seeing), Ok(SearchedHolder::Item { can_take: true }));
 
   // A box that takes nothing takes nothing in its bags, and a closed one opens none.
   let bread: ObjectId = game.take(BREAD);
 
-  assert_eq!(game.put(boxed, bread), Err(InventoryRefusal::CannotPut));
+  assert_eq!(game.put(boxed, bread), Err(InventoryError::CannotPut));
   assert_eq!(game.put(on_body, bread), Ok(()));
   assert_eq!(
     game.apply(InventoryCommand::Take { item: bread.get_raw() }),
@@ -441,7 +441,7 @@ fn a_bag_is_searched_where_it_lies_and_in_whatever_may_be_searched() {
       ..ObjectBox::default()
     },
   );
-  assert_eq!(game.check(boxed, &BLIND), Err(InventoryRefusal::Closed));
+  assert_eq!(game.check(boxed, &BLIND), Err(InventoryError::Closed));
 }
 
 #[test]
@@ -459,7 +459,7 @@ fn a_quest_item_goes_into_the_owners_bag_alone_and_the_guard_is_asked_of_the_bod
 
   game.registry.set_creature(body, ObjectCreature { health: 0.0 });
   assert!(game.registry.transfer(other, Some(body), 0));
-  assert_eq!(game.put(other, statue), Err(InventoryRefusal::QuestItem));
+  assert_eq!(game.put(other, statue), Err(InventoryError::QuestItem));
   assert_eq!(game.put(own, statue), Ok(()));
 
   let asked: Arc<Mutex<Vec<ObjectId>>> = Arc::default();
@@ -489,7 +489,7 @@ fn a_quest_item_goes_into_the_owners_bag_alone_and_the_guard_is_asked_of_the_bod
     )
   };
 
-  assert_eq!(put(other), Err(InventoryRefusal::SearchRefused));
+  assert_eq!(put(other), Err(InventoryError::SearchRefused));
   assert_eq!(put(own), Ok(()));
   assert_eq!(*asked.lock().expect("the list"), [body]);
 }

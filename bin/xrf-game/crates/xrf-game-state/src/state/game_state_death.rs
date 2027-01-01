@@ -124,11 +124,11 @@ impl GameState {
         LootMake::Items { entity, count } => (0..*count)
           .map(|_| inventory.give(objects, body, entity).map(|_| 1))
           .sum::<Result<usize, _>>()
-          .map_err(|refusal| format!("{count} '{entity}': {refusal}")),
+          .map_err(|error| format!("{count} '{entity}': {error}")),
         LootMake::Rounds { entity, rounds } => inventory
           .give_rounds(objects, body, entity, *rounds)
           .map(|boxes| boxes.len())
-          .map_err(|refusal| format!("{rounds} rounds of '{entity}': {refusal}")),
+          .map_err(|error| format!("{rounds} rounds of '{entity}': {error}")),
       };
 
       match given {

@@ -238,7 +238,7 @@ fn refuses_a_spawn_of_a_level_not_compiled_or_held_two_ways() -> XrfResult {
     result
       .refused
       .iter()
-      .any(|refusal| refusal.path == Trees::path("spawns\\all.spawn") && refusal.reason.contains("game_spawn.ltx")),
+      .any(|finding| finding.path == Trees::path("spawns\\all.spawn") && finding.reason.contains("game_spawn.ltx")),
     "{:?}",
     result.refused
   );

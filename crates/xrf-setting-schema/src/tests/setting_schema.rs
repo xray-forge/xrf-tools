@@ -3,7 +3,7 @@ use serde_json::json;
 use xrf_collections::BTreeMap;
 
 use crate::{
-  SettingChoice, SettingEntry, SettingField, SettingKind, SettingNode, SettingNumber, SettingRefusal, SettingSchema,
+  SettingChoice, SettingEntry, SettingError, SettingField, SettingKind, SettingNode, SettingNumber, SettingSchema,
   SettingValue,
 };
 
@@ -386,65 +386,61 @@ fn writes_a_typed_value_into_each_kind_and_unsets_an_optional_one() {
 #[test]
 fn refuses_keys_naming_no_setting_and_values_it_does_not_take_leaving_the_settings_as_they_were() {
   let mut settings: Settings = create_settings();
-  let refusals: [(&[&str], Option<SettingValue>, SettingRefusal); 10] = [
+  let errors: [(&[&str], Option<SettingValue>, SettingError); 10] = [
     (
       &["nothing"],
       None,
-      SettingRefusal::Unknown {
+      SettingError::Unknown {
         key: String::from("nothing"),
       },
     ),
     (
       &["seed"],
       Some(SettingValue::Whole(1)),
-      SettingRefusal::Unknown {
+      SettingError::Unknown {
         key: String::from("seed"),
       },
     ),
-    (&["look"], Some(SettingValue::Flag(true)), SettingRefusal::Group),
+    (&["look"], Some(SettingValue::Flag(true)), SettingError::Group),
     (
       &["share", "more"],
       Some(SettingValue::Fraction(1.0)),
-      SettingRefusal::PastValue {
+      SettingError::PastValue {
         key: String::from("more"),
       },
     ),
-    (&["share"], None, SettingRefusal::NotOptional),
-    (&["quality"], None, SettingRefusal::NotOptional),
-    (
-      &["isOn"],
-      Some(choice("on")),
-      SettingRefusal::Kind { expected: "a flag" },
-    ),
+    (&["share"], None, SettingError::NotOptional),
+    (&["quality"], None, SettingError::NotOptional),
+    (&["isOn"], Some(choice("on")), SettingError::Kind { expected: "a flag" }),
     (
       &["preferred"],
       Some(choice("medium")),
-      SettingRefusal::Choice {
+      SettingError::Choice {
         value: String::from("medium"),
       },
     ),
     (
       &["limit"],
       Some(SettingValue::Fraction(1.5)),
-      SettingRefusal::NotWhole { value: 1.5 },
+      SettingError::NotWhole { value: 1.5 },
     ),
     (
       &["tint"],
       Some(SettingValue::List(vec![1.0])),
-      SettingRefusal::Length { length: 3, given: 1 },
+      SettingError::Length { length: 3, given: 1 },
     ),
   ];
 
-  for (keys, value, refusal) in refusals {
-    assert_eq!(settings.write_setting(keys, value), Err(refusal), "{keys:?}");
+  for (keys, value, error) in errors {
+    assert_eq!(settings.write_setting(keys, value), Err(error), "{keys:?}");
   }
 
   assert_eq!(settings, create_settings());
   assert_eq!(
     settings.write_setting(&["limit"], Some(SettingValue::Whole(-1))),
-    Err(SettingRefusal::Range { value: -1 })
+    Err(SettingError::Range { value: -1 })
   );
-  assert_eq!(settings.read_setting(&[]), Err(SettingRefusal::Group));
+  assert_eq!(settings.read_setting(&[]), Err(SettingError::Group));
 }
 
 #[test]

@@ -1,7 +1,7 @@
 use xrf_collections::OrderedMap;
 use xrf_game_contract::{SoundCue, SoundKind, SoundReference};
 use xrf_game_effects::{EffectApplication, EffectId, EffectSource, Effects, EffectsContext};
-use xrf_game_inventory::{InventoryMut, InventoryRefusal, ItemUse};
+use xrf_game_inventory::{InventoryError, InventoryMut, ItemUse};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
 use xrf_game_world::GameWorld;
@@ -23,8 +23,8 @@ impl GameState {
 
     for (user, items) in uses {
       for item in items {
-        if let Err(refusal) = self.make_use(phase, user, item, time) {
-          log::debug!("{user} does not use {item}: {refusal}");
+        if let Err(error) = self.make_use(phase, user, item, time) {
+          log::debug!("{user} does not use {item}: {error}");
         }
       }
     }
@@ -41,7 +41,7 @@ impl GameState {
     user: ObjectId,
     item: ObjectId,
     time: &LoopTime,
-  ) -> Result<(), InventoryRefusal> {
+  ) -> Result<(), InventoryError> {
     let Self {
       world: GameWorld { objects, stores, .. },
       progress,

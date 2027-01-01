@@ -30,8 +30,8 @@ impl GameState {
 
       match self.find_looked_at(user, &holders) {
         Some(GameLookTarget::Item(item)) => {
-          if let Err(refusal) = self.apply_inventory(user, InventoryCommand::Take { item: item.get_raw() }) {
-            log::info!("{user} did not take {item} at tick {tick}: {refusal}");
+          if let Err(error) = self.apply_inventory(user, InventoryCommand::Take { item: item.get_raw() }) {
+            log::info!("{user} did not take {item} at tick {tick}: {error}");
           }
         }
         Some(GameLookTarget::Holder(holder)) => {

@@ -1,8 +1,8 @@
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory::Inventory;
+use crate::inventory::inventory_error::InventoryError;
 use crate::inventory::inventory_mut::InventoryMut;
-use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::item::item_definition::ItemDefinition;
 use crate::place::item_place::ItemPlace;
 
@@ -35,9 +35,9 @@ impl InventoryMut<'_> {
     owner: ObjectId,
     item: ObjectId,
     place: ItemPlace,
-  ) -> Result<(), InventoryRefusal> {
+  ) -> Result<(), InventoryError> {
     if !registry.is_carrying(owner, item) {
-      return Err(InventoryRefusal::NotHeld);
+      return Err(InventoryError::NotHeld);
     }
 
     if registry.get_parent(item) == Some(owner) {
@@ -63,7 +63,7 @@ impl InventoryMut<'_> {
     owner: ObjectId,
     item: ObjectId,
     place: ItemPlace,
-  ) -> Result<(), InventoryRefusal> {
+  ) -> Result<(), InventoryError> {
     let planned: ItemMove = self.plan_move(registry, owner, item, place)?;
 
     self.apply_move(registry, owner, &planned);
@@ -84,14 +84,14 @@ impl InventoryMut<'_> {
     owner: ObjectId,
     item: ObjectId,
     place: ItemPlace,
-  ) -> Result<ItemMove, InventoryRefusal> {
+  ) -> Result<ItemMove, InventoryError> {
     let read: Inventory<'_> = self.get();
     let from: Option<ItemPlace> = read
       .get_place(item)
       .filter(|_| registry.get_parent(item) == Some(owner));
 
     if from == Some(place) {
-      return Err(InventoryRefusal::AlreadyThere);
+      return Err(InventoryError::AlreadyThere);
     }
 
     read.require_inventory(registry, owner)?;
@@ -104,7 +104,7 @@ impl InventoryMut<'_> {
           .slots
           .get(slot)
           .filter(|slot| slot.is_taking(definition))
-          .ok_or(InventoryRefusal::SlotRefused)?;
+          .ok_or(InventoryError::SlotRefused)?;
 
         read.find_replaced(registry, owner, slot, item)?
       }

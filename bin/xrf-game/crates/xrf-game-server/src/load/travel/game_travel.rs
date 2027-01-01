@@ -129,7 +129,7 @@ impl<P: GameLoadParts> GameTravel<P> {
     if let Some(level) = self.entering.take() {
       match Self::send_arrival(simulation.get_loop(), *level, true) {
         Ok(arrival) => self.arrival = Some(arrival),
-        Err(refusal) => return Some(Err(format!("The level was not entered: {refusal}"))),
+        Err(error) => return Some(Err(format!("The level was not entered: {error}"))),
       }
     }
 
@@ -148,7 +148,7 @@ impl<P: GameLoadParts> GameTravel<P> {
         }
         Ok(level) => match Self::send_arrival(simulation.get_loop(), level, false) {
           Ok(arrival) => self.arrival = Some(arrival),
-          Err(refusal) => return Some(Err(format!("The level was not entered: {refusal}"))),
+          Err(error) => return Some(Err(format!("The level was not entered: {error}"))),
         },
         Err(error) => {
           if simulation.get_loop().is_replaying() {
@@ -166,16 +166,16 @@ impl<P: GameLoadParts> GameTravel<P> {
         ..
       }) => Ok(()),
       Ok(LoopAnswer {
-        outcome: LoopOutcome::Refused(refusal),
+        outcome: LoopOutcome::Refused(error),
         ..
-      }) => Err(refusal.to_string()),
+      }) => Err(error.to_string()),
       Err(TryRecvError::Empty) => return None,
       Err(TryRecvError::Disconnected) => Err(String::from("the game loop stopped before entering it")),
     };
     let GameArrival { entered, .. } = self.arrival.take()?;
 
-    if let Err(refusal) = taken {
-      return Some(Err(format!("The level was not entered: {refusal}")));
+    if let Err(error) = taken {
+      return Some(Err(format!("The level was not entered: {error}")));
     }
 
     simulation.set_level(entered.name.clone());

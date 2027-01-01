@@ -1,16 +1,16 @@
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Release};
+use xrf_game_command::{CommandArgumentError, CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_server::GameServerLine;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
-use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
+use crate::screenshot::game_screenshot_request::GameScreenshotRequest;
 
 /// Arguments of `screenshot`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
@@ -23,8 +23,8 @@ pub struct GameScreenshotArguments {
 /// `screenshot [clean|tools]`, as in X-Ray: requests a screenshot and answers once the file is saved.
 ///
 /// It is never recorded and works in every run, while paused, from a free camera and during replays. It is refused
-/// without a running game or a screenshot taker (`GameScreenshotAsk::take`). The screenshot key and the tools' General
-/// menu run it as lines.
+/// without a running game or a screenshot taker (`GameScreenshotRequest::take`). The screenshot key and the tools'
+/// General menu run it as lines.
 pub struct GameScreenshotCommand;
 
 impl GameScreenshotCommand {
@@ -33,7 +33,7 @@ impl GameScreenshotCommand {
   /// # Errors
   ///
   /// Returns a refusal when the command's declaration rejects the kind, which no kind causes.
-  pub fn create_kind_line(kind: GameScreenshotKind) -> Result<String, CommandRefusal> {
+  pub fn create_kind_line(kind: GameScreenshotKind) -> Result<String, CommandArgumentError> {
     Self::create_release_line(&GameScreenshotArguments { kind: Some(kind) })
   }
 
@@ -63,7 +63,7 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameScreenshotCommand {
 
     let (reply, answer): (Sender<GameScreenshotAnswer>, Receiver<GameScreenshotAnswer>) = mpsc::channel();
 
-    state.screenshots.push(GameScreenshotAsk {
+    state.screenshots.push(GameScreenshotRequest {
       kind: arguments.kind.unwrap_or_default(),
       place: GameScreenshotPlace::Screenshots,
       reply,

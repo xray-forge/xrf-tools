@@ -3,7 +3,7 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::compile::compile_unit::CompileUnit;
 use crate::level::LevelPaths;
-use crate::rule::{AssetRefusal, AssetRule, AssetUnit};
+use crate::rule::{AssetFinding, AssetRule, AssetUnit};
 use crate::tree::AssetTree;
 
 /// Units of a rawdata tree to compile, gathered before any file is read.
@@ -15,7 +15,7 @@ pub(crate) struct CompilePlan {
   pub(crate) levels: Vec<CompileUnit>,
   /// Game spawns to build once the levels are compiled.
   pub(crate) spawns: Vec<CompileUnit>,
-  pub(crate) refused: Vec<AssetRefusal>,
+  pub(crate) refused: Vec<AssetFinding>,
   /// Every gamedata file the tree gives. Files of refused units are included, so an earlier build of one is not an
   /// orphan.
   pub(crate) assets: HashSet<XrayLogicalPath>,
@@ -32,13 +32,13 @@ impl CompilePlan {
     for path in source.list_files() {
       match AssetUnit::of_rawdata(path) {
         Ok(unit) => {
-          if let Some(refusal) = source.find_ambiguity(path) {
-            plan.refused.push(refusal.clone());
+          if let Some(finding) = source.find_ambiguity(path) {
+            plan.refused.push(finding.clone());
             blocked.insert(unit.asset.clone());
           }
 
           if !plan.assets.insert(unit.asset.clone()) && !units.contains_key(&unit) {
-            plan.refused.push(AssetRefusal::new(
+            plan.refused.push(AssetFinding::new(
               &unit.asset,
               "the tree holds it in two forms, and only one can be meant",
             ));
@@ -47,16 +47,16 @@ impl CompilePlan {
 
           units.entry(unit).or_default().push(path.clone());
         }
-        Err(refusal) => {
+        Err(finding) => {
           plan.assets.insert(path.clone());
-          plan.refused.push(refusal);
+          plan.refused.push(finding);
         }
       }
     }
 
     for unit in units.keys().filter(|unit| unit.rule == AssetRule::Level) {
-      if let Some(refusal) = Self::refuse_level(source, &unit.asset) {
-        plan.refused.push(refusal);
+      if let Some(finding) = Self::refuse_level(source, &unit.asset) {
+        plan.refused.push(finding);
         blocked.insert(unit.asset.clone());
       }
     }
@@ -88,17 +88,17 @@ impl CompilePlan {
   }
 
   /// Returns a refusal when the files of `level` cannot be its scene.
-  fn refuse_level(source: &AssetTree, level: &XrayLogicalPath) -> Option<AssetRefusal> {
+  fn refuse_level(source: &AssetTree, level: &XrayLogicalPath) -> Option<AssetFinding> {
     let file: XrayLogicalPath = LevelPaths::get_level_file(level).ok()?;
     let scene: XrayLogicalPath = LevelPaths::get_scene(level).ok()?;
 
     if source.find(&file).is_some() {
-      Some(AssetRefusal::new(
+      Some(AssetFinding::new(
         level,
         "the tree holds it both as it is and as its scene, and only one can be meant",
       ))
     } else if source.find(&scene).is_none() {
-      Some(AssetRefusal::new(
+      Some(AssetFinding::new(
         level,
         format!("the tree holds parts or objects of its scene, but no {scene}"),
       ))

@@ -7,8 +7,8 @@ use xrf_game_devtools::{DevtoolsAlifePanel, DevtoolsGraphicsPanel, DevtoolsPanel
 use xrf_game_presentation::GameFrameTimes;
 use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 
-use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::devtools::game_panel_sources::GamePanelSources;
 use crate::tests::fixtures::create_lent;
@@ -16,7 +16,7 @@ use crate::tests::fixtures::create_lent;
 struct JournalSource {
   view: Box<dyn DevtoolsPanel>,
   journal: Rc<RefCell<Vec<String>>>,
-  asks: Vec<GamePanelAsk>,
+  requests: Vec<GamePanelRequest>,
 }
 
 impl JournalSource {
@@ -24,7 +24,7 @@ impl JournalSource {
     let name: &str = view.get_kind().get_name();
 
     Self {
-      asks: vec![GamePanelAsk::Console(format!("{name} ask"))],
+      requests: vec![GamePanelRequest::Console(format!("{name} ask"))],
       view,
       journal: Rc::clone(journal),
     }
@@ -51,8 +51,8 @@ impl GamePanelSource for JournalSource {
     self.write("shut");
   }
 
-  fn take_asks(&mut self) -> Vec<GamePanelAsk> {
-    std::mem::take(&mut self.asks)
+  fn take_requests(&mut self) -> Vec<GamePanelRequest> {
+    std::mem::take(&mut self.requests)
   }
 }
 
@@ -115,11 +115,11 @@ fn hands_over_what_each_panel_asked_once_open_or_not() {
   let mut sources: GamePanelSources = create_journaled(&journal);
 
   assert_eq!(
-    sources.take_asks(),
+    sources.take_requests(),
     [
-      GamePanelAsk::Console(String::from("graphics ask")),
-      GamePanelAsk::Console(String::from("alife ask"))
+      GamePanelRequest::Console(String::from("graphics ask")),
+      GamePanelRequest::Console(String::from("alife ask"))
     ]
   );
-  assert!(sources.take_asks().is_empty(), "taken once");
+  assert!(sources.take_requests().is_empty(), "taken once");
 }

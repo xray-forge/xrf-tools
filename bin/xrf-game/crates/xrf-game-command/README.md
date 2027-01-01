@@ -111,7 +111,7 @@ let _ = Step::create_release_line(&StepArguments { ticks: None });
 
 - `read_words` reads it from a console line's words; `read_json` from JSON.
 - `create_line` writes it back to words; `read_arguments` reads it into the arguments type.
-- Refusals (`CommandRefusal`) use the console's wording.
+- Refusals (`CommandArgumentError`) use the console's wording.
 
 The signature writes the console's `help` line and listings (`format_help`, `describe`) and the bridge's tool schema
 (`create_schema`).

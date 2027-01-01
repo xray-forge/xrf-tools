@@ -1,8 +1,8 @@
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory_command::InventoryCommand;
+use crate::inventory::inventory_error::InventoryError;
 use crate::inventory::inventory_mut::InventoryMut;
-use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::place::item_place::ItemPlace;
 use crate::quick::quick_slot_change::QuickSlotChange;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
@@ -26,7 +26,7 @@ impl InventoryMut<'_> {
     owner: ObjectId,
     command: InventoryCommand,
     scene: InventorySceneMut<'_>,
-  ) -> Result<Option<ItemUseRequest>, InventoryRefusal> {
+  ) -> Result<Option<ItemUseRequest>, InventoryError> {
     match command {
       InventoryCommand::Take { item } => {
         self.take_within_reach(scene, owner, Self::parse_id(item)?)?;
@@ -54,7 +54,7 @@ impl InventoryMut<'_> {
         let item: ObjectId = self
           .get()
           .get_active_item(scene.registry, owner)
-          .ok_or(InventoryRefusal::HandEmpty)?;
+          .ok_or(InventoryError::HandEmpty)?;
 
         self.drop_ahead(scene, owner, item, true)?;
       }
@@ -62,7 +62,7 @@ impl InventoryMut<'_> {
         let slots: Vec<SlotId> = slots
           .iter()
           .map(|name| self.find_slot(name))
-          .collect::<Result<Vec<SlotId>, InventoryRefusal>>()?;
+          .collect::<Result<Vec<SlotId>, InventoryError>>()?;
 
         self.activate(scene.registry, owner, &slots)?;
       }
@@ -89,19 +89,19 @@ impl InventoryMut<'_> {
     registry: &ObjectRegistry,
     owner: ObjectId,
     item: ObjectId,
-  ) -> Result<ItemUseRequest, InventoryRefusal> {
+  ) -> Result<ItemUseRequest, InventoryError> {
     self.get().check_use(registry, owner, item)?;
 
     Ok(ItemUseRequest { owner, item })
   }
 
   /// Returns the id that a command gives as `raw`, or refuses a number that is none. The object may be gone.
-  fn parse_id(raw: u64) -> Result<ObjectId, InventoryRefusal> {
-    ObjectId::of_raw(raw).ok_or(InventoryRefusal::NoItem)
+  fn parse_id(raw: u64) -> Result<ObjectId, InventoryError> {
+    ObjectId::of_raw(raw).ok_or(InventoryError::NoItem)
   }
 
   /// Returns the slot `name`, or refuses a name that no definition declares.
-  fn find_slot(&self, name: &str) -> Result<SlotId, InventoryRefusal> {
-    self.config.slots.find(name).ok_or(InventoryRefusal::NoSlot)
+  fn find_slot(&self, name: &str) -> Result<SlotId, InventoryError> {
+    self.config.slots.find(name).ok_or(InventoryError::NoSlot)
   }
 }

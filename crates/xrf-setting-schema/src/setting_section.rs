@@ -1,4 +1,4 @@
-use crate::access::setting_refusal::SettingRefusal;
+use crate::access::setting_error::SettingError;
 use crate::access::setting_value::SettingValue;
 use crate::setting_field::SettingField;
 use crate::setting_kind::SettingKind;
@@ -50,7 +50,7 @@ impl SettingSection {
       return Ok(false);
     };
     let is_within_bounds: bool = SettingWords::parse(field, value)
-      .and_then(|value| Self::write(settings, &keys, value).map_err(|refusal| refusal.to_string()))
+      .and_then(|value| Self::write(settings, &keys, value).map_err(|error| error.to_string()))
       .map_err(|reason| format!("{key}: {reason}"))?;
 
     if is_within_bounds {
@@ -67,7 +67,7 @@ impl SettingSection {
     settings: &mut S,
     keys: &[&str],
     value: Option<SettingValue>,
-  ) -> Result<bool, SettingRefusal> {
+  ) -> Result<bool, SettingError> {
     settings.write_setting(keys, value)?;
 
     let given: Option<SettingValue> = settings.read_setting(keys)?;

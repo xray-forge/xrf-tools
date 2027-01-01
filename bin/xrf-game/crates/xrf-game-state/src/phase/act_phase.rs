@@ -169,9 +169,9 @@ impl GameState {
     for (creature, item) in asked {
       if objects.is_alive(creature)
         && !knockdowns.contains(creature)
-        && let Err(refusal) = inventory.equip(objects, creature, item)
+        && let Err(error) = inventory.equip(objects, creature, item)
       {
-        log::debug!("{creature} does not take {item} in hand: {refusal}");
+        log::debug!("{creature} does not take {item} in hand: {error}");
       }
     }
   }

@@ -11,8 +11,8 @@ use xrf_game_settings::{GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_renderer_contract::RenderMemoryReport;
 
 use crate::devtools::game_gpu_choices::GameGpuChoices;
-use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::devtools::game_panel_settings::GamePanelSettings;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::timing::game_main_times_text::GameMainTimesText;
@@ -143,17 +143,17 @@ impl GamePanelSource for GameGraphicsPanel {
   }
 
   /// Takes changed settings as console lines.
-  fn take_asks(&mut self) -> Vec<GamePanelAsk> {
+  fn take_requests(&mut self) -> Vec<GamePanelRequest> {
     self
       .view
       .get_graphics_mut()
       .take_asked()
       .into_iter()
-      .filter_map(|ask| match ask {
+      .filter_map(|request| match request {
         DevtoolsGraphicsRequest::Setting { path, value } => GamePanelSettings::create_line(&path, value.as_ref()),
         DevtoolsGraphicsRequest::GpuTimed { is_timed } => Some(format!("{} {is_timed}", Self::GPU_TIMED_PATH)),
       })
-      .map(GamePanelAsk::Console)
+      .map(GamePanelRequest::Console)
       .collect()
   }
 }

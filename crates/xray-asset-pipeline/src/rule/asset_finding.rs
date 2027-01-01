@@ -7,13 +7,13 @@ use xrf_vfs::XrayLogicalPath;
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct AssetRefusal {
+pub struct AssetFinding {
   #[cfg_attr(feature = "typescript-bindings", specta(type = String))]
   pub path: XrayLogicalPath,
   pub reason: String,
 }
 
-impl AssetRefusal {
+impl AssetFinding {
   pub(crate) fn new(path: &XrayLogicalPath, reason: impl Into<String>) -> Self {
     Self {
       path: path.clone(),
@@ -22,7 +22,7 @@ impl AssetRefusal {
   }
 }
 
-impl Display for AssetRefusal {
+impl Display for AssetFinding {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
     write!(formatter, "{}: {}", self.path, self.reason)
   }

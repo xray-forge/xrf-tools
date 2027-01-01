@@ -5,7 +5,7 @@ use crate::command_kind::CommandKind;
 use crate::command_presence::CommandPresence;
 use crate::command_real_bounds::CommandRealBounds;
 use crate::command_signature::CommandSignature;
-use crate::values::command_refusal::CommandRefusal;
+use crate::values::command_argument_error::CommandArgumentError;
 
 /// Checks shared by values read from words and from JSON.
 impl CommandArgument {
@@ -15,12 +15,12 @@ impl CommandArgument {
   /// # Errors
   ///
   /// Refuses a required argument as missing, with `signature`'s usage.
-  pub(crate) fn read_absent(&self, signature: &CommandSignature) -> Result<Option<Value>, CommandRefusal> {
+  pub(crate) fn read_absent(&self, signature: &CommandSignature) -> Result<Option<Value>, CommandArgumentError> {
     match (self.presence, &self.kind) {
       (_, CommandKind::Flag) => Ok(Some(Value::Bool(false))),
       (CommandPresence::Repeated, _) => Ok(Some(Value::Array(Vec::new()))),
       (CommandPresence::Optional, _) => Ok(None),
-      (CommandPresence::Required, _) => Err(CommandRefusal::Missing {
+      (CommandPresence::Required, _) => Err(CommandArgumentError::Missing {
         command: signature.format_name(),
         argument: self.name,
         usage: signature.format_usage(),
@@ -29,7 +29,7 @@ impl CommandArgument {
   }
 
   /// Checks that `value` is from `min` to `max`, both included.
-  pub(super) fn check_whole(&self, value: i64, min: i64, max: i64) -> Result<Value, CommandRefusal> {
+  pub(super) fn check_whole(&self, value: i64, min: i64, max: i64) -> Result<Value, CommandArgumentError> {
     if (min..=max).contains(&value) {
       return Ok(Value::from(value));
     }
@@ -38,8 +38,8 @@ impl CommandArgument {
   }
 
   /// Creates the refusal of whole number `given` outside `min` to `max`, also for one too large for `i64`.
-  pub(super) fn refuse_whole_bounds(&self, given: String, min: i64, max: i64) -> CommandRefusal {
-    CommandRefusal::Bounds {
+  pub(super) fn refuse_whole_bounds(&self, given: String, min: i64, max: i64) -> CommandArgumentError {
+    CommandArgumentError::Bounds {
       argument: self.name,
       given,
       min: min.to_string(),
@@ -53,7 +53,7 @@ impl CommandArgument {
     read: f64,
     bounds: &CommandRealBounds,
     given: String,
-  ) -> Result<Value, CommandRefusal> {
+  ) -> Result<Value, CommandArgumentError> {
     if !read.is_finite() {
       return Err(self.refuse_kind("a finite number", given));
     }
@@ -68,7 +68,7 @@ impl CommandArgument {
   }
 
   /// Checks that `text` has at most `most` characters and, when `is_word`, is one non-empty word.
-  pub(super) fn check_text(&self, text: &str, most: usize, is_word: bool) -> Result<Value, CommandRefusal> {
+  pub(super) fn check_text(&self, text: &str, most: usize, is_word: bool) -> Result<Value, CommandArgumentError> {
     if is_word && (text.is_empty() || text.contains(char::is_whitespace)) {
       return Err(self.refuse_kind("one word", String::from(text)));
     }
@@ -76,7 +76,7 @@ impl CommandArgument {
     let length: usize = text.chars().count();
 
     if length > most {
-      return Err(CommandRefusal::Length {
+      return Err(CommandArgumentError::Length {
         argument: self.name,
         length,
         most,
@@ -93,10 +93,10 @@ impl CommandArgument {
     word: &str,
     values: &'static [&'static str],
     is_any_case: bool,
-  ) -> Result<Value, CommandRefusal> {
+  ) -> Result<Value, CommandArgumentError> {
     match Self::find_value(values.iter().copied(), word, is_any_case) {
       Some(value) => Ok(Value::from(value)),
-      None => Err(CommandRefusal::Choice {
+      None => Err(CommandArgumentError::Choice {
         argument: self.name,
         given: String::from(word),
         values,
@@ -110,10 +110,10 @@ impl CommandArgument {
     word: &str,
     listed: &[String],
     is_any_case: bool,
-  ) -> Result<Value, CommandRefusal> {
+  ) -> Result<Value, CommandArgumentError> {
     match Self::find_value(listed.iter().map(String::as_str), word, is_any_case) {
       Some(value) => Ok(Value::from(value)),
-      None => Err(CommandRefusal::Supplied {
+      None => Err(CommandArgumentError::Supplied {
         argument: self.name,
         given: String::from(word),
         values: listed.to_vec(),
@@ -136,8 +136,8 @@ impl CommandArgument {
   }
 
   /// Creates the refusal of `given` as a value of another kind than `expected`.
-  pub(super) fn refuse_kind(&self, expected: &'static str, given: String) -> CommandRefusal {
-    CommandRefusal::Kind {
+  pub(super) fn refuse_kind(&self, expected: &'static str, given: String) -> CommandArgumentError {
+    CommandArgumentError::Kind {
       argument: self.name,
       expected,
       given,

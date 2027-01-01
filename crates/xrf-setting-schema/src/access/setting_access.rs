@@ -1,4 +1,4 @@
-use crate::access::setting_refusal::SettingRefusal;
+use crate::access::setting_error::SettingError;
 use crate::access::setting_scalar::SettingScalar;
 use crate::access::setting_value::SettingValue;
 
@@ -10,11 +10,11 @@ impl SettingAccess {
   ///
   /// # Errors
   ///
-  /// Returns [`SettingRefusal::PastValue`] with the first key left.
-  fn require_leaf(keys: &[&str]) -> Result<(), SettingRefusal> {
+  /// Returns [`SettingError::PastValue`] with the first key left.
+  fn require_leaf(keys: &[&str]) -> Result<(), SettingError> {
     match keys.first() {
       None => Ok(()),
-      Some(key) => Err(SettingRefusal::PastValue {
+      Some(key) => Err(SettingError::PastValue {
         key: String::from(*key),
       }),
     }
@@ -25,7 +25,7 @@ impl SettingAccess {
   /// # Errors
   ///
   /// Returns an error when any key is left.
-  pub fn read_scalar<T: SettingScalar>(held: &T, keys: &[&str]) -> Result<Option<SettingValue>, SettingRefusal> {
+  pub fn read_scalar<T: SettingScalar>(held: &T, keys: &[&str]) -> Result<Option<SettingValue>, SettingError> {
     Self::require_leaf(keys)?;
 
     Ok(held.to_setting_value())
@@ -40,7 +40,7 @@ impl SettingAccess {
     held: &mut T,
     keys: &[&str],
     value: Option<SettingValue>,
-  ) -> Result<(), SettingRefusal> {
+  ) -> Result<(), SettingError> {
     Self::require_leaf(keys)?;
     *held = T::from_setting_value(value)?;
 

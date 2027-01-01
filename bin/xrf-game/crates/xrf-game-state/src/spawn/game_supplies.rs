@@ -175,8 +175,8 @@ impl GameSupplies<'_> {
     };
     let pda: usize = match inventory.give(objects, owner, &EntityName::new(Self::PDA)) {
       Ok(_) => 1,
-      Err(refusal) => {
-        issues.push_file(&record.name, format!("is made with no PDA: {refusal}"));
+      Err(error) => {
+        issues.push_file(&record.name, format!("is made with no PDA: {error}"));
 
         0
       }

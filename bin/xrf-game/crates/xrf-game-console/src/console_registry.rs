@@ -1,6 +1,7 @@
 use xrf_collections::BTreeMap;
 use xrf_game_command::{
-  CommandAvailability, CommandAvailabilityMarker, CommandDeclaration, CommandRefusal, CommandSignature, CommandValues,
+  CommandArgumentError, CommandAvailability, CommandAvailabilityMarker, CommandDeclaration, CommandSignature,
+  CommandValues,
 };
 use xrf_text::EditDistance;
 
@@ -185,7 +186,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
       Some(command) => (command.run_values)(context, values),
       None if name == Self::HELP => ConsoleReply::Now(match ConsoleHelpCommand::read_arguments(values) {
         Ok(arguments) => self.help(context, arguments),
-        Err(refusal) => ConsoleAnswer::fail(refusal.to_string()),
+        Err(error) => ConsoleAnswer::fail(error.to_string()),
       }),
       None => ConsoleReply::Now(ConsoleAnswer::fail(format!(
         "Unknown command '{name}'; `help` lists them"
@@ -215,7 +216,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     if line.name == Self::HELP {
       return match Self::read_help(line.argument.unwrap_or_default()) {
         Ok(arguments) => self.help(context, arguments),
-        Err(refusal) => ConsoleAnswer::fail(refusal.to_string()),
+        Err(error) => ConsoleAnswer::fail(error.to_string()),
       };
     }
 
@@ -258,7 +259,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
   /// # Errors
   ///
   /// Refuses words past its bounds.
-  fn read_help(words: &str) -> Result<ConsoleHelpArguments, CommandRefusal> {
+  fn read_help(words: &str) -> Result<ConsoleHelpArguments, CommandArgumentError> {
     ConsoleHelpCommand::read_arguments(&CommandValues::read_words(&ConsoleHelpCommand::signature(), words)?)
   }
 

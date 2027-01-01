@@ -8,7 +8,7 @@ use crate::values::command_values::CommandValues;
 fn read(signature: &CommandSignature, given: &Value) -> Result<Value, String> {
   CommandValues::read_json(signature, given)
     .map(|values| values.to_value())
-    .map_err(|refusal| refusal.to_string())
+    .map_err(|error| error.to_string())
 }
 
 #[test]

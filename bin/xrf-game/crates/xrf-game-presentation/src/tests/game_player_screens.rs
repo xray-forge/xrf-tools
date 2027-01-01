@@ -15,9 +15,9 @@ use crate::catalog::game_item_icons::GameItemIcons;
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::hud::game_hud_part::GameHudPart;
 use crate::hud::game_hud_visibility::GameHudVisibility;
-use crate::screen::game_player_ask::GamePlayerAsk;
 use crate::screen::game_player_frame::GamePlayerFrame;
 use crate::screen::game_player_overlay::GamePlayerOverlay;
+use crate::screen::game_player_request::GamePlayerRequest;
 use crate::screen::game_player_screens::GamePlayerScreens;
 use crate::screen::game_player_window::GamePlayerWindow;
 use crate::tests::fixtures::{armed_game, inventory_box, rifle_in};
@@ -264,11 +264,11 @@ fn a_click_is_asked_once_however_many_passes_its_build_runs() {
   for (label, asked) in [
     (
       "Take all",
-      GamePlayerAsk::Control(GameControl::Inventory(InventoryCommand::TakeAll {
+      GamePlayerRequest::Control(GameControl::Inventory(InventoryCommand::TakeAll {
         holder: holder.get_raw(),
       })),
     ),
-    ("Close window", GamePlayerAsk::Close),
+    ("Close window", GamePlayerRequest::Close),
   ] {
     let mut overlay: GamePlayerOverlay = game.wait_window();
 

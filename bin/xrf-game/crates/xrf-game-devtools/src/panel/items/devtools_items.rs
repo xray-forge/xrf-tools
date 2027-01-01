@@ -18,9 +18,9 @@ pub struct DevtoolsItems {
 }
 
 impl DevtoolsItems {
-  /// Queues `ask` for the game.
-  pub fn ask(&mut self, ask: DevtoolsItemsRequest) {
-    self.asked.push(ask);
+  /// Queues `request` for the game.
+  pub fn ask(&mut self, request: DevtoolsItemsRequest) {
+    self.asked.push(request);
   }
 
   /// Takes the panel's requests since the last take, in order.

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
+use xrf_game_command::{CommandArgumentError, CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 
 use crate::console::game_tools_family::GameToolsFamily;
@@ -29,7 +29,7 @@ impl GameDrawCommand {
   /// # Errors
   ///
   /// Refuses arguments outside the declaration, which no kind and switch are.
-  pub(crate) fn create_switch_line(kind: GameDrawKind, is_drawn: bool) -> Result<String, CommandRefusal> {
+  pub(crate) fn create_switch_line(kind: GameDrawKind, is_drawn: bool) -> Result<String, CommandArgumentError> {
     Self::create_line(&GameDrawArguments {
       kind: Some(kind),
       switch: Some(is_drawn),
@@ -61,7 +61,7 @@ impl GameDrawCommand {
 
   /// Formats `kind` with its drawn state as the line that sets it, such as `draw squads on`.
   fn describe(panels: &GamePanels, kind: GameDrawKind) -> String {
-    Self::create_switch_line(kind, panels.get_drawn().contains(&kind)).unwrap_or_else(|refusal| refusal.to_string())
+    Self::create_switch_line(kind, panels.get_drawn().contains(&kind)).unwrap_or_else(|error| error.to_string())
   }
 
   /// Returns the kind names, for refusals.

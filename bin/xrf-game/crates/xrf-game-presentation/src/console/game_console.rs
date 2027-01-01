@@ -18,7 +18,7 @@ use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::game_console_tools::GameConsoleTools;
-use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
+use crate::screenshot::game_screenshot_request::GameScreenshotRequest;
 
 /// Game console, which runs lines from the drawer, the bridge, keys and menus.
 ///
@@ -31,7 +31,7 @@ pub struct GameConsole {
   /// Effects the server's lines request from play.
   server_effects: Vec<GameServerEffect>,
   /// Screenshots the lines request from play.
-  screenshots: Vec<GameScreenshotAsk>,
+  screenshots: Vec<GameScreenshotRequest>,
   /// Levels of the process logger, which `log level` shows and sets.
   log_levels: Arc<LogLevels>,
 }
@@ -137,7 +137,7 @@ impl GameConsole {
   /// Creates the state one line runs against from `play`, `game` and the console's own parts.
   fn lend<'a>(
     server_effects: &'a mut Vec<GameServerEffect>,
-    screenshots: &'a mut Vec<GameScreenshotAsk>,
+    screenshots: &'a mut Vec<GameScreenshotRequest>,
     log_levels: &'a LogLevels,
     play: GameConsolePlay<'a>,
     game: Option<GameConsoleGame<'a>>,
@@ -187,7 +187,7 @@ impl GameConsole {
   }
 
   /// Takes the screenshots lines requested since the last call, in order.
-  pub(crate) fn take_screenshots(&mut self) -> Vec<GameScreenshotAsk> {
+  pub(crate) fn take_screenshots(&mut self) -> Vec<GameScreenshotRequest> {
     std::mem::take(&mut self.screenshots)
   }
 }

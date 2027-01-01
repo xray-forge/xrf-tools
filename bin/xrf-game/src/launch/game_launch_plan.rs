@@ -42,6 +42,6 @@ impl GameLaunchPlan {
     T: Into<OsString> + Clone,
   {
     Self::read(GameArguments::try_parse_from(words)?)
-      .map_err(|refusal| GameArguments::command().error(ErrorKind::ArgumentConflict, refusal))
+      .map_err(|error| GameArguments::command().error(ErrorKind::ArgumentConflict, error))
   }
 }

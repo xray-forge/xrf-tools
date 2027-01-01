@@ -40,9 +40,9 @@ pub struct DevtoolsWeather {
 }
 
 impl DevtoolsWeather {
-  /// Queues `ask` for the game.
-  pub fn ask(&mut self, ask: DevtoolsWeatherRequest) {
-    self.asked.push(ask);
+  /// Queues `request` for the game.
+  pub fn ask(&mut self, request: DevtoolsWeatherRequest) {
+    self.asked.push(request);
   }
 
   /// Takes the panel's requests since the last take, in order.

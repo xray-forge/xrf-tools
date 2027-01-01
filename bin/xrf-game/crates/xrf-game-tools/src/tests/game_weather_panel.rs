@@ -14,8 +14,8 @@ use xrf_game_state::fixtures::fixture_states::state;
 use xrf_game_state::{GamePauseReason, GameState};
 use xrf_world::{WorldWeatherEffectReport, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
-use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::devtools::game_weather_panel::GameWeatherPanel;
 use crate::tests::fixtures::{StubView, console, create_lent, lend_play, names};
@@ -206,9 +206,9 @@ fn makes_each_ask_the_console_line_that_sets_it() {
   weather.ask(DevtoolsWeatherRequest::Step(10));
 
   let lines: Vec<String> = panel
-    .take_asks()
+    .take_requests()
     .into_iter()
-    .map(|GamePanelAsk::Console(line)| line)
+    .map(|GamePanelRequest::Console(line)| line)
     .collect();
 
   assert_eq!(
@@ -226,7 +226,7 @@ fn makes_each_ask_the_console_line_that_sets_it() {
       "step 10"
     ]
   );
-  assert!(panel.take_asks().is_empty(), "taken once");
+  assert!(panel.take_requests().is_empty(), "taken once");
 }
 
 #[test]
@@ -241,7 +241,7 @@ fn refuses_a_cycle_no_line_takes_under_the_pickers_until_one_is_taken() {
       is_cut: false,
     });
 
-  assert!(panel.take_asks().is_empty(), "no line holds a cycle of two words");
+  assert!(panel.take_requests().is_empty(), "no line holds a cycle of two words");
   assert_eq!(
     panel.get_view_mut().get_weather_mut().weather_refusal.as_deref(),
     Some("cycle is one word, not 'w clear'")
@@ -252,7 +252,7 @@ fn refuses_a_cycle_no_line_takes_under_the_pickers_until_one_is_taken() {
     .get_weather_mut()
     .ask(DevtoolsWeatherRequest::Effect(None));
 
-  assert_eq!(panel.take_asks().len(), 1);
+  assert_eq!(panel.take_requests().len(), 1);
   assert_eq!(panel.get_view_mut().get_weather_mut().weather_refusal, None);
 }
 
@@ -267,7 +267,7 @@ fn has_the_console_refuse_the_time_with_no_game_as_it_refuses_a_typed_line() {
     .get_weather_mut()
     .ask(DevtoolsWeatherRequest::TimeOfDay(String::from("21:00")));
 
-  for GamePanelAsk::Console(line) in panel.take_asks() {
+  for GamePanelRequest::Console(line) in panel.take_requests() {
     let ConsoleReply::Now(answer) =
       console.execute(lend_play(&mut store, &mut GameWindowInput::default()), None, &line)
     else {

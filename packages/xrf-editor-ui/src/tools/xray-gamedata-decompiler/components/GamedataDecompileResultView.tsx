@@ -8,7 +8,7 @@ import { ReactElement, useMemo } from "react";
 
 import { GamedataFindings } from "@/core/gamedata/components/GamedataFindings";
 import { sumAssetTallies } from "@/core/gamedata/lib/asset-rules";
-import { fromPaths, fromRefusals, IGamedataFinding } from "@/core/gamedata/lib/gamedata-finding";
+import { fromAssetFindings, fromPaths, IGamedataFinding } from "@/core/gamedata/lib/gamedata-finding";
 import { EToolId } from "@/core/routing/tool";
 import { RevealPathButton } from "@/core/ui/reveal/RevealPathButton";
 import { countDecompileFindings } from "@/tools/xray-gamedata-decompiler/lib/describe-gamedata-decompile-outcome";
@@ -55,14 +55,14 @@ export function GamedataDecompileResultView({
     () =>
       decompiled
         ? [
-            ...fromRefusals("refused", decompiled.refused),
-            ...fromRefusals("incomplete", decompiled.incomplete),
+            ...fromAssetFindings("refused", decompiled.refused),
+            ...fromAssetFindings("incomplete", decompiled.incomplete),
             ...fromPaths(
               "orphan",
               "An earlier decompile wrote it; the gamedata no longer gives it",
               decompiled.orphans
             ),
-            ...fromRefusals("kept as is", decompiled.unconverted),
+            ...fromAssetFindings("kept as is", decompiled.unconverted),
             ...fromPaths("edited", "Changed since it was decompiled, so left as it is", decompiled.edited),
           ]
         : [],

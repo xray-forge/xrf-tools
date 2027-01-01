@@ -3,7 +3,7 @@ use std::fmt::{Display, Formatter, Result as FormatResult};
 
 /// Reason keys name no setting, or a setting does not take a value. A refused write changes nothing.
 #[derive(Clone, Debug, PartialEq)]
-pub enum SettingRefusal {
+pub enum SettingError {
   /// The group reached holds no setting or group named `key`.
   Unknown { key: String },
   /// The keys stop at a group, which has no value.
@@ -24,7 +24,7 @@ pub enum SettingRefusal {
   Length { length: usize, given: usize },
 }
 
-impl Display for SettingRefusal {
+impl Display for SettingError {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> FormatResult {
     match self {
       Self::Unknown { key } => write!(formatter, "the settings hold no '{key}' there"),
@@ -40,4 +40,4 @@ impl Display for SettingRefusal {
   }
 }
 
-impl Error for SettingRefusal {}
+impl Error for SettingError {}

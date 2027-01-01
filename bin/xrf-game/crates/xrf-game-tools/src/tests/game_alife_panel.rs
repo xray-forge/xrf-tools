@@ -9,8 +9,8 @@ use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::state;
 
 use crate::devtools::game_alife_panel::GameAlifePanel;
-use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::tests::fixtures::create_lent;
 
@@ -87,9 +87,9 @@ fn shows_the_running_games_answer_as_lines_and_tables_and_its_age() {
   alife.ask(DevtoolsAlifeRequest::Squad(0));
 
   assert_eq!(
-    panel.take_asks(),
-    [GamePanelAsk::Console(String::from("inspect 1"))],
+    panel.take_requests(),
+    [GamePanelRequest::Console(String::from("inspect 1"))],
     "stalker_1, the second nearest"
   );
-  assert!(panel.take_asks().is_empty(), "taken once");
+  assert!(panel.take_requests().is_empty(), "taken once");
 }

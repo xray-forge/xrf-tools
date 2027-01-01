@@ -1,10 +1,10 @@
-use crate::main_menu::ui_main_menu_ask::UiMainMenuAsk;
+use crate::main_menu::ui_main_menu_request::UiMainMenuRequest;
 
 /// Main menu button: its label and the request a click makes; a console line is shown as a hint.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UiMainMenuItem {
   pub label: String,
-  pub ask: UiMainMenuAsk,
+  pub request: UiMainMenuRequest,
 }
 
 impl UiMainMenuItem {
@@ -12,7 +12,7 @@ impl UiMainMenuItem {
   pub fn new(label: impl Into<String>, line: impl Into<String>) -> Self {
     Self {
       label: label.into(),
-      ask: UiMainMenuAsk::Line(line.into()),
+      request: UiMainMenuRequest::Line(line.into()),
     }
   }
 
@@ -20,7 +20,7 @@ impl UiMainMenuItem {
   pub fn saves(label: impl Into<String>) -> Self {
     Self {
       label: label.into(),
-      ask: UiMainMenuAsk::Saves,
+      request: UiMainMenuRequest::Saves,
     }
   }
 }

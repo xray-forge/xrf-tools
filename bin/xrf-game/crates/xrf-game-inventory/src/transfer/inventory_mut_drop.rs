@@ -3,8 +3,8 @@ use xrf_math::glam::Vec3;
 
 use crate::hooks::inventory_drop::InventoryDrop;
 use crate::inventory::inventory::Inventory;
+use crate::inventory::inventory_error::InventoryError;
 use crate::inventory::inventory_mut::InventoryMut;
-use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::scene::inventory_scene::InventoryScene;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 
@@ -33,9 +33,9 @@ impl InventoryMut<'_> {
     owner: ObjectId,
     item: ObjectId,
     place: ObjectPlace,
-  ) -> Result<(), InventoryRefusal> {
+  ) -> Result<(), InventoryError> {
     if !registry.is_carrying(owner, item) {
-      return Err(InventoryRefusal::NotHeld);
+      return Err(InventoryError::NotHeld);
     }
 
     self.leave_place(registry, item);
@@ -59,21 +59,21 @@ impl InventoryMut<'_> {
     owner: ObjectId,
     item: ObjectId,
     is_from_hand: bool,
-  ) -> Result<(), InventoryRefusal> {
+  ) -> Result<(), InventoryError> {
     if !scene.registry.is_carrying(owner, item) {
-      return Err(InventoryRefusal::NotHeld);
+      return Err(InventoryError::NotHeld);
     }
 
     let place: ObjectPlace = Self::find_drop_place(scene.get(), owner)?;
-    let refusal: Option<InventoryRefusal> = self.find_drop_refusal(scene.registry, owner, item, is_from_hand);
+    let error: Option<InventoryError> = self.find_drop_error(scene.registry, owner, item, is_from_hand);
     let drop: InventoryDrop = InventoryDrop {
       owner,
       item,
-      is_allowed: refusal.is_none(),
+      is_allowed: error.is_none(),
     };
 
     if !(scene.hooks.before_drop.get())(scene.registry, drop) {
-      return Err(refusal.unwrap_or(InventoryRefusal::DropRefused));
+      return Err(error.unwrap_or(InventoryError::DropRefused));
     }
 
     self.drop_item(scene.registry, owner, item, place)
@@ -82,22 +82,22 @@ impl InventoryMut<'_> {
   /// Returns the reason why the game's rule refuses a drop by command, or `None` for an allowed one
   /// (`CActor::g_PerformDrop`, the actor menu). It refuses quest items and what carries one, and the item in hand from
   /// a slot that keeps it.
-  fn find_drop_refusal(
+  fn find_drop_error(
     &self,
     registry: &ObjectRegistry,
     owner: ObjectId,
     item: ObjectId,
     is_from_hand: bool,
-  ) -> Option<InventoryRefusal> {
+  ) -> Option<InventoryError> {
     let read: Inventory<'_> = self.get();
 
     if read.is_kept(registry, item) {
-      return Some(InventoryRefusal::QuestItem);
+      return Some(InventoryError::QuestItem);
     }
 
     let is_kept_there: bool = read.find_active(owner).is_some_and(|slot| slot.is_kept_on_drop);
 
-    (is_from_hand && is_kept_there).then_some(InventoryRefusal::KeptOnDrop)
+    (is_from_hand && is_kept_there).then_some(InventoryError::KeptOnDrop)
   }
 
   /// Returns the place where `owner` lets go of an item, from which the item falls.
@@ -106,9 +106,9 @@ impl InventoryMut<'_> {
   /// an eye or facing a wall drops from right over its feet, so the item never starts behind the wall.
   ///
   /// The item takes the owner's level and graph vertex.
-  fn find_drop_place(scene: InventoryScene<'_>, owner: ObjectId) -> Result<ObjectPlace, InventoryRefusal> {
+  fn find_drop_place(scene: InventoryScene<'_>, owner: ObjectId) -> Result<ObjectPlace, InventoryError> {
     let InventoryScene { registry, world, .. } = scene;
-    let standing: ObjectPlace = registry.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
+    let standing: ObjectPlace = registry.get_place(owner).ok_or(InventoryError::NoOwner)?;
     let position: Vec3 = match world.get_eye(owner) {
       Some((eye, forward)) => {
         let height: f32 = (eye.y - Self::DROP_BELOW_EYE).max(standing.position.y + Self::LEAST_DROP_HEIGHT);

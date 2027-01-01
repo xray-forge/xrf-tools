@@ -18,9 +18,9 @@ use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
 use crate::devtools::game_inspector_panel::GameInspectorPanel;
-use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_outline::GamePanelOutline;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::tests::fixtures::{StubView, create_lent};
 
@@ -123,13 +123,13 @@ fn picks_a_drawn_object_reading_its_slot_to_the_id_standing_there_and_inspects_i
   });
 
   let deadline: Instant = Instant::now() + WAIT;
-  let mut asks: Vec<GamePanelAsk> = panel.take_asks();
+  let mut requests: Vec<GamePanelRequest> = panel.take_requests();
 
   while panel.get_view_mut().get_inspector_mut().object.is_empty() {
     assert!(Instant::now() < deadline, "the slot was never read");
     std::thread::sleep(Duration::from_millis(5));
     panel.fill(&lending.lend(&game, &view));
-    asks.extend(panel.take_asks());
+    requests.extend(panel.take_requests());
   }
 
   let inspector: &mut DevtoolsInspector = panel.get_view_mut().get_inspector_mut();
@@ -140,7 +140,7 @@ fn picks_a_drawn_object_reading_its_slot_to_the_id_standing_there_and_inspects_i
   assert_eq!(inspector.memory[1], "  strength 0.50, at x 0.00 y 0.00 z 0.00, tick 0");
   assert_eq!(inspector.absent, None);
   assert!(matches!(inspector.answer, Some(DevtoolsAnswerAge::Answered { .. })));
-  assert_eq!(asks, [GamePanelAsk::Console(String::from("inspect 3"))]);
+  assert_eq!(requests, [GamePanelRequest::Console(String::from("inspect 3"))]);
 }
 
 #[test]
@@ -183,7 +183,7 @@ fn says_a_pick_met_the_level_or_nothing_and_inspects_nothing() {
     Some("Picked nothing: nothing is drawn there")
   );
   assert!(inspector.object.is_empty());
-  assert!(panel.take_asks().is_empty());
+  assert!(panel.take_requests().is_empty());
 
   // Inspecting another object clears the pick note.
   panel.fill(&GamePanelContext {
@@ -239,7 +239,7 @@ fn follows_the_object_asked_and_says_it_is_gone_once_its_id_is_let_go_keeping_it
   );
   assert_eq!(inspector.object[0], "3 stalker_3: stalker", "its last read kept");
   assert!(
-    panel.take_asks().is_empty(),
+    panel.take_requests().is_empty(),
     "an object followed is not asked of the console again"
   );
 }
@@ -271,7 +271,7 @@ fn finds_a_named_object_once_and_inspects_its_id_through_the_console_saying_when
       });
 
       if let Some(picked) = panel.get_view_mut().get_inspector_mut().picked.clone() {
-        return (picked, panel.take_asks());
+        return (picked, panel.take_requests());
       }
 
       assert!(Instant::now() < deadline, "{name} was never looked for");
@@ -290,7 +290,7 @@ fn finds_a_named_object_once_and_inspects_its_id_through_the_console_saying_when
     look_for("shore.pda"),
     (
       format!("Found {pda}"),
-      vec![GamePanelAsk::Console(format!("inspect {pda}"))]
+      vec![GamePanelRequest::Console(format!("inspect {pda}"))]
     )
   );
   assert_eq!(panel.get_outline().map(|outline| outline.id), Some(pda));

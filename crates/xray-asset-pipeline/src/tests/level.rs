@@ -178,7 +178,7 @@ fn refuses_a_level_held_both_ways_or_without_its_scene() -> XrfResult {
   let refused: Vec<(&XrayLogicalPath, bool)> = result
     .refused
     .iter()
-    .map(|refusal| (&refusal.path, refusal.reason.contains("both as it is and as its scene")))
+    .map(|finding| (&finding.path, finding.reason.contains("both as it is and as its scene")))
     .collect();
 
   assert_eq!(

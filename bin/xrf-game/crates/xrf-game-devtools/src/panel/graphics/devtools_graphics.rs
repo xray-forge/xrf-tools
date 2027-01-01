@@ -128,9 +128,9 @@ impl DevtoolsGraphics {
     self.is_gpu_timed = is_gpu_timed;
   }
 
-  /// Queues `ask` after earlier requests.
-  pub fn ask(&mut self, ask: DevtoolsGraphicsRequest) {
-    self.asked.push(ask);
+  /// Queues `request` after earlier requests.
+  pub fn ask(&mut self, request: DevtoolsGraphicsRequest) {
+    self.asked.push(request);
   }
 
   /// Takes the panel's setting requests since the last take, in order.

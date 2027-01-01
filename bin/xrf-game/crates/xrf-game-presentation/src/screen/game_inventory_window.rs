@@ -6,7 +6,7 @@ use xrf_game_ui::{UiInventory, UiInventoryAction, UiInventoryItem, UiInventoryQu
 use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::catalog::game_item_icons::GameItemIcons;
-use crate::screen::game_player_ask::GamePlayerAsk;
+use crate::screen::game_player_request::GamePlayerRequest;
 
 /// Conversion between the inventory model and `xrf-game-ui`'s inventory window.
 pub(crate) struct GameInventoryWindow;
@@ -40,17 +40,17 @@ impl GameInventoryWindow {
   }
 
   /// Returns the player's request for the window's `action`.
-  pub(crate) fn read(action: UiInventoryAction) -> GamePlayerAsk {
-    GamePlayerAsk::Control(GameControl::Inventory(match action {
+  pub(crate) fn read(action: UiInventoryAction) -> GamePlayerRequest {
+    GamePlayerRequest::Control(GameControl::Inventory(match action {
       UiInventoryAction::Use { item } => InventoryCommand::Use { item },
-      UiInventoryAction::Open { item } => return GamePlayerAsk::Open(item),
+      UiInventoryAction::Open { item } => return GamePlayerRequest::Open(item),
       UiInventoryAction::Drop { item } => InventoryCommand::Drop { item },
       UiInventoryAction::SetQuick { slot, entity } => InventoryCommand::SetQuick {
         slot,
         entity: Some(EntityName::new(&entity)),
       },
       UiInventoryAction::ClearQuick { slot } => InventoryCommand::SetQuick { slot, entity: None },
-      UiInventoryAction::Close => return GamePlayerAsk::Close,
+      UiInventoryAction::Close => return GamePlayerRequest::Close,
     }))
   }
 

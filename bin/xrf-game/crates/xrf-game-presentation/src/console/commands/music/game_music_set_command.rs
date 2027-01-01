@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
+use xrf_game_command::{CommandArgumentError, CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 
 use crate::console::commands::music::game_music_commands::GameMusicCommands;
@@ -26,7 +26,7 @@ impl GameMusicSetCommand {
   /// # Errors
   ///
   /// Returns a refusal when the track's name does not fit one console word.
-  pub fn create_track_line(track: Option<&str>) -> Result<String, CommandRefusal> {
+  pub fn create_track_line(track: Option<&str>) -> Result<String, CommandArgumentError> {
     Self::create_line(&GameMusicSetArguments {
       track: String::from(track.unwrap_or(GameConsoleMusic::AUTO)),
     })

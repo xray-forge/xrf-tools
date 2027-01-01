@@ -6,7 +6,7 @@ use crate::compile::compile_selection::CompileSelection;
 use crate::compile::compiled_unit::CompiledUnit;
 use crate::compile::recorded_unit::RecordedUnit;
 use crate::record::{BuildFile, BuildRecord, BuildUnit, FileDigest, RecordPath};
-use crate::rule::AssetRefusal;
+use crate::rule::AssetFinding;
 use crate::tree::AssetTree;
 
 /// Decides for each unit whether a compile builds it, leaves it up to date or reports it as stale.
@@ -115,7 +115,7 @@ impl IncrementalCompile<'_> {
 
   fn stale(recorded: &RecordedUnit<'_>, reason: impl Into<String>, record: Option<&BuildUnit>) -> CompiledUnit {
     CompiledUnit::Stale {
-      finding: AssetRefusal::new(&recorded.unit.asset, reason),
+      finding: AssetFinding::new(&recorded.unit.asset, reason),
       record: record.cloned(),
     }
   }

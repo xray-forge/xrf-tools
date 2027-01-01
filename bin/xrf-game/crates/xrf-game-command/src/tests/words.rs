@@ -10,7 +10,7 @@ fn read(signature: &CommandSignature, line: &str) -> Result<CommandValues, Strin
     .strip_prefix(signature.format_name().as_str())
     .expect("the line names its command");
 
-  CommandValues::read_words(signature, words).map_err(|refusal| refusal.to_string())
+  CommandValues::read_words(signature, words).map_err(|error| error.to_string())
 }
 
 #[test]
@@ -31,7 +31,7 @@ fn writes_the_words_it_reads_back_as_the_same_line() {
   ];
 
   for (signature, line) in lines {
-    let values: CommandValues = read(&signature, line).unwrap_or_else(|refusal| panic!("'{line}': {refusal}"));
+    let values: CommandValues = read(&signature, line).unwrap_or_else(|error| panic!("'{line}': {error}"));
 
     assert_eq!(values.create_line(&signature), line);
   }
@@ -74,14 +74,14 @@ fn reads_an_argument_by_its_name_wherever_it_stands() {
 
 #[test]
 fn refuses_a_name_given_twice_or_unknown_and_a_named_argument_given_by_place() {
-  for (line, refusal) in [
+  for (line, error) in [
     ("hire pay=1 pay=2", "pay is given twice"),
     ("hire wolf 300 loners", "'loners' is past what hire takes"),
     ("hire wolf pay=300 300", "'300' is past what hire takes"),
     ("hire wolf pay=much", "pay is a whole number, not 'much'"),
     ("hire wolf squad=", "squad is one word, not ''"),
   ] {
-    assert_eq!(read(&Hire::signature(), line), Err(String::from(refusal)), "{line}");
+    assert_eq!(read(&Hire::signature(), line), Err(String::from(error)), "{line}");
   }
 
   assert!(read(&Hire::signature(), "hire rank=3").unwrap_err().contains("rank"));

@@ -58,8 +58,8 @@ impl DevtoolsPanel for DevtoolsAlifePanel {
         .or(asked);
     });
 
-    if let Some(ask) = asked {
-      self.alife.ask(ask);
+    if let Some(request) = asked {
+      self.alife.ask(request);
     }
   }
 }

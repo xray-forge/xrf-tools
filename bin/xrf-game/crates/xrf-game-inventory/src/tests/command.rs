@@ -7,8 +7,8 @@ use xrf_math::glam::Vec3;
 use crate::hooks::inventory_drop::InventoryDrop;
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory_command::InventoryCommand;
+use crate::inventory::inventory_error::InventoryError;
 use crate::inventory::inventory_mut::InventoryMut;
-use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::inventory::inventory_stores::InventoryStores;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::tests::fixture_world::FixtureWorld;
@@ -54,7 +54,7 @@ fn an_owner_with_an_eye_takes_only_within_its_reach() {
     inventory
       .edit()
       .apply(owner, take(far), fixtures::scene(&mut registry, &world)),
-    Err(InventoryRefusal::OutOfReach)
+    Err(InventoryError::OutOfReach)
   );
   assert_eq!(
     inventory
@@ -155,7 +155,7 @@ fn a_drop_of_the_hand_refuses_empty_hands_and_takes_what_an_activate_just_put_th
   assert_eq!(apply(InventoryCommand::Activate { slots: Vec::new() }), Ok(None));
   assert_eq!(
     apply(InventoryCommand::DropActive),
-    Err(InventoryRefusal::HandEmpty),
+    Err(InventoryError::HandEmpty),
     "the rifle stands in its slot, not in hand"
   );
   assert_eq!(inventory.get().get_place(rifle), Some(slot_place(PRIMARY_SLOT)));
@@ -239,7 +239,7 @@ impl Kept {
     asked
   }
 
-  fn apply(&mut self, command: InventoryCommand) -> Result<Option<ItemUseRequest>, InventoryRefusal> {
+  fn apply(&mut self, command: InventoryCommand) -> Result<Option<ItemUseRequest>, InventoryError> {
     let world: FixtureWorld = FixtureWorld { eye: None };
 
     self.inventory.edit().apply(
@@ -253,7 +253,7 @@ impl Kept {
     )
   }
 
-  fn drop_from(&mut self, name: &str) -> Result<Option<ItemUseRequest>, InventoryRefusal> {
+  fn drop_from(&mut self, name: &str) -> Result<Option<ItemUseRequest>, InventoryError> {
     if self.inventory.get().get_active_slot(self.owner) != Some(slot(name)) {
       self
         .apply(InventoryCommand::Activate {
@@ -270,9 +270,9 @@ impl Kept {
 fn by_default_no_command_drops_a_quest_item_and_a_persistent_slots_is_dropped_by_name_alone() {
   let mut kept: Kept = Kept::new();
 
-  assert_eq!(kept.apply(drop(kept.statue)), Err(InventoryRefusal::QuestItem));
-  assert_eq!(kept.drop_from(Kept::STATUE_SLOT), Err(InventoryRefusal::QuestItem));
-  assert_eq!(kept.drop_from(BOLT_SLOT), Err(InventoryRefusal::KeptOnDrop));
+  assert_eq!(kept.apply(drop(kept.statue)), Err(InventoryError::QuestItem));
+  assert_eq!(kept.drop_from(Kept::STATUE_SLOT), Err(InventoryError::QuestItem));
+  assert_eq!(kept.drop_from(BOLT_SLOT), Err(InventoryError::KeptOnDrop));
   assert_eq!(kept.registry.get_children(kept.owner).len(), 3);
   assert_eq!(kept.apply(drop(kept.bolt)), Ok(None));
   assert_eq!(kept.registry.get_parent(kept.bolt), None);
@@ -314,12 +314,12 @@ fn a_drop_guard_keeps_an_ordinary_item_and_leaves_the_rules_own_refusals_as_they
 
   let before: InventoryStores = kept.inventory.stores.clone();
 
-  assert_eq!(kept.apply(drop(kept.rifle)), Err(InventoryRefusal::DropRefused));
+  assert_eq!(kept.apply(drop(kept.rifle)), Err(InventoryError::DropRefused));
   assert_eq!(
     kept.apply(InventoryCommand::DropActive),
-    Err(InventoryRefusal::DropRefused)
+    Err(InventoryError::DropRefused)
   );
-  assert_eq!(kept.apply(drop(kept.statue)), Err(InventoryRefusal::QuestItem));
+  assert_eq!(kept.apply(drop(kept.statue)), Err(InventoryError::QuestItem));
   assert_eq!(kept.inventory.stores, before, "a refused drop changes no row");
   assert_eq!(kept.registry.get_children(kept.owner).len(), 3);
   assert_eq!(asked.lock().expect("the drops told").len(), 3);
@@ -332,7 +332,7 @@ fn no_guard_is_asked_of_an_item_not_held_nor_by_a_drop_that_is_no_command() {
   let lying: ObjectId = item(&mut kept.registry, STATUE);
   let place: ObjectPlace = kept.registry.get_place(kept.owner).expect("the actor stands");
 
-  assert_eq!(kept.apply(drop(lying)), Err(InventoryRefusal::NotHeld));
+  assert_eq!(kept.apply(drop(lying)), Err(InventoryError::NotHeld));
   assert_eq!(
     kept
       .inventory

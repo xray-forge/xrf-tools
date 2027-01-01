@@ -9,7 +9,7 @@ use crate::tests::fixtures::{Echo, Pose, Rate, Scale, ScaleArguments};
 use crate::values::command_values::CommandValues;
 
 fn read_scale(words: &str) -> Result<CommandValues, String> {
-  CommandValues::read_words(&Scale::signature(), words).map_err(|refusal| refusal.to_string())
+  CommandValues::read_words(&Scale::signature(), words).map_err(|error| error.to_string())
 }
 
 #[test]
@@ -40,7 +40,7 @@ fn takes_a_real_inside_its_bounds_and_refuses_one_at_or_past_each_end_open_or_cl
   assert!(read_scale("0.5").is_ok());
   assert!(read_scale("9.99").is_ok());
 
-  for (words, refusal) in [
+  for (words, expected) in [
     ("0", "factor is 0, past its bounds above 0 to below 10"),
     ("10", "factor is 10, past its bounds above 0 to below 10"),
     ("-1", "factor is -1, past its bounds above 0 to below 10"),
@@ -53,7 +53,7 @@ fn takes_a_real_inside_its_bounds_and_refuses_one_at_or_past_each_end_open_or_cl
     ("1 1e39", "limit is a number an f32 holds, not '1e39'"),
     ("1 inf", "limit is a finite number, not 'inf'"),
   ] {
-    assert_eq!(read_scale(words).map(|_| ()), Err(String::from(refusal)), "{words}");
+    assert_eq!(read_scale(words).map(|_| ()), Err(String::from(expected)), "{words}");
   }
 
   assert!(CommandValues::read_words(&Echo::signature(), "1 1 hi").is_ok());
@@ -67,7 +67,7 @@ fn takes_a_real_inside_its_bounds_and_refuses_one_at_or_past_each_end_open_or_cl
 fn names_only_the_declared_end_of_a_real_its_type_bounds_at_the_other() {
   let rate: CommandSignature = Rate::signature();
 
-  for (words, refusal) in [
+  for (words, expected) in [
     ("0 0 0", "factor is 0, past its bound above 0"),
     ("-1 0 0", "factor is -1, past its bound above 0"),
     ("1 -2 0", "depth is -2, past its bound at least -1"),
@@ -79,8 +79,8 @@ fn names_only_the_declared_end_of_a_real_its_type_bounds_at_the_other() {
     assert_eq!(
       CommandValues::read_words(&rate, words)
         .map(|_| ())
-        .map_err(|refusal| refusal.to_string()),
-      Err(String::from(refusal)),
+        .map_err(|error| error.to_string()),
+      Err(String::from(expected)),
       "{words}"
     );
   }
@@ -90,12 +90,12 @@ fn names_only_the_declared_end_of_a_real_its_type_bounds_at_the_other() {
   assert_eq!(
     CommandValues::read_words(&Pose::signature(), "1e39 0 0")
       .map(|_| ())
-      .map_err(|refusal| refusal.to_string()),
+      .map_err(|error| error.to_string()),
     Err(String::from("position is 1e39, past its bounds -100000 to 100000"))
   );
   assert_eq!(
     CommandValues::read_json(&rate, &json!({ "factor": 0.0, "depth": 0, "ceiling": 0 }))
-      .map_err(|refusal| refusal.to_string()),
+      .map_err(|error| error.to_string()),
     Err(String::from("factor is 0, past its bound above 0"))
   );
 
@@ -124,10 +124,10 @@ fn names_a_json_number_past_its_type_as_given_and_its_declared_ends_as_its_type_
   let read = |signature: &CommandSignature, given: Value| {
     CommandValues::read_json(signature, &given)
       .map(|_| ())
-      .map_err(|refusal| refusal.to_string())
+      .map_err(|error| error.to_string())
   };
 
-  for (given, refusal) in [
+  for (given, expected) in [
     (
       json!({ "position": [1e39, 0, 0] }),
       "position is 1e39, past its bounds -100000 to 100000",
@@ -139,7 +139,7 @@ fn names_a_json_number_past_its_type_as_given_and_its_declared_ends_as_its_type_
   ] {
     assert_eq!(
       read(&Pose::signature(), given.clone()),
-      Err(String::from(refusal)),
+      Err(String::from(expected)),
       "{given}"
     );
   }
@@ -156,7 +156,7 @@ fn names_a_json_number_past_its_type_as_given_and_its_declared_ends_as_its_type_
 
 #[test]
 fn refuses_json_at_an_open_end_as_its_words_are_refused() {
-  for (given, refusal) in [
+  for (given, expected) in [
     (
       json!({ "factor": 0 }),
       "factor is 0, past its bounds above 0 to below 10",
@@ -174,8 +174,8 @@ fn refuses_json_at_an_open_end_as_its_words_are_refused() {
     assert_eq!(
       CommandValues::read_json(&Scale::signature(), &given)
         .map(|_| ())
-        .map_err(|refusal| refusal.to_string()),
-      Err(String::from(refusal)),
+        .map_err(|error| error.to_string()),
+      Err(String::from(expected)),
       "{given}"
     );
   }
@@ -211,7 +211,7 @@ fn round_trips_an_f32_at_its_types_own_bounds_through_its_built_line() {
     let line: String = Scale::create_line(&arguments).expect("in its bounds");
     let words: &str = line.strip_prefix("scale").expect("names its command");
     let values: CommandValues =
-      CommandValues::read_words(&Scale::signature(), words).unwrap_or_else(|refusal| panic!("'{line}': {refusal}"));
+      CommandValues::read_words(&Scale::signature(), words).unwrap_or_else(|error| panic!("'{line}': {error}"));
 
     assert_eq!(Scale::read_arguments(&values).expect("read"), arguments, "{line}");
   }

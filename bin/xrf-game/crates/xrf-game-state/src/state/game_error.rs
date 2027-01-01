@@ -1,6 +1,6 @@
 use std::fmt;
 
-use xrf_game_inventory::InventoryRefusal;
+use xrf_game_inventory::InventoryError;
 use xrf_game_movement::MovementError;
 use xrf_game_script::GameActionError;
 
@@ -15,7 +15,7 @@ pub enum GameError {
   Control(GameControlError),
   Movement(MovementError),
   Time(GameTimeError),
-  Inventory(InventoryRefusal),
+  Inventory(InventoryError),
   Level(GameLevelError),
   Action(GameActionError),
   Difficulty(DifficultyError),
@@ -28,7 +28,7 @@ impl fmt::Display for GameError {
       Self::Movement(error) => error.fmt(formatter),
       Self::Action(error) => error.fmt(formatter),
       Self::Time(error) => error.fmt(formatter),
-      Self::Inventory(refusal) => refusal.fmt(formatter),
+      Self::Inventory(error) => error.fmt(formatter),
       Self::Level(error) => error.fmt(formatter),
       Self::Difficulty(error) => error.fmt(formatter),
     }

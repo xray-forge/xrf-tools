@@ -14,9 +14,9 @@ use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
 use crate::devtools::commands::game_inspect_command::GameInspectCommand;
-use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_outline::GamePanelOutline;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::devtools::game_panel_source::GamePanelSource;
 
 /// Game side of the inspector: reads the last inspected object at most four times a second while open, one read in
@@ -42,7 +42,7 @@ pub(crate) struct GameInspectorPanel {
   hits_shown: Option<(ObjectId, u64)>,
   /// Outlined object at the last fill; `None` while shut.
   outline: Option<GamePanelOutline>,
-  asks: Vec<GamePanelAsk>,
+  requests: Vec<GamePanelRequest>,
 }
 
 impl Default for GameInspectorPanel {
@@ -57,7 +57,7 @@ impl Default for GameInspectorPanel {
       is_gone: false,
       hits_shown: None,
       outline: None,
-      asks: Vec::new(),
+      requests: Vec::new(),
     }
   }
 }
@@ -213,8 +213,8 @@ impl GameInspectorPanel {
         self.place = Some(object.record.position);
         self.is_gone = false;
         match GameInspectCommand::create_object_line(object.id) {
-          Ok(line) => self.asks.push(GamePanelAsk::Console(line)),
-          Err(refusal) => log::error!("The picked object's inspect line is refused: {refusal}"),
+          Ok(line) => self.requests.push(GamePanelRequest::Console(line)),
+          Err(error) => log::error!("The picked object's inspect line is refused: {error}"),
         }
       }
       (GameObjectReference::Slot(_) | GameObjectReference::Name(_), None) => {
@@ -348,7 +348,7 @@ impl GamePanelSource for GameInspectorPanel {
   }
 
   /// Takes the picked object as a console line that inspects it.
-  fn take_asks(&mut self) -> Vec<GamePanelAsk> {
-    std::mem::take(&mut self.asks)
+  fn take_requests(&mut self) -> Vec<GamePanelRequest> {
+    std::mem::take(&mut self.requests)
   }
 }

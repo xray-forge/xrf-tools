@@ -2,14 +2,14 @@ use xrf_collections::HashSet;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::decompile::seeded_unit::SeededUnit;
-use crate::rule::AssetRefusal;
+use crate::rule::AssetFinding;
 
 /// Result of decompiling every unit of a gamedata.
 #[derive(Default)]
 pub(crate) struct SeededGamedata {
   pub(crate) units: Vec<SeededUnit>,
   /// Parts of converted files that their sources would not give back.
-  pub(crate) incomplete: Vec<AssetRefusal>,
+  pub(crate) incomplete: Vec<AssetFinding>,
   /// Refused units: the file, or a level's directory with every file in it.
   pub(crate) refused: HashSet<XrayLogicalPath>,
 }

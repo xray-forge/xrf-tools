@@ -179,7 +179,7 @@ fn names_a_directory_that_does_not_compile_and_a_file_no_directory_holds() -> Xr
   let result: GamedataCompileResult = GamedataCompiler::compile(&trees.rawdata, &trees.compiled)?;
 
   assert_eq!(
-    result.refused.iter().map(|refusal| &refusal.path).collect::<Vec<_>>(),
+    result.refused.iter().map(|finding| &finding.path).collect::<Vec<_>>(),
     [
       &Trees::path("levels\\l01\\level.spawn\\notes.txt"),
       &Trees::path("particles.xr")

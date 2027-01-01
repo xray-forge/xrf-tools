@@ -10,7 +10,7 @@ use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 /// A console line's request is taken after the line ran and the server's effects applied; the bridge's capture is taken
 /// at once.
 #[derive(Debug)]
-pub struct GameScreenshotAsk {
+pub struct GameScreenshotRequest {
   /// Content of the picture.
   pub kind: GameScreenshotKind,
   /// Location the file is saved to.
@@ -19,7 +19,7 @@ pub struct GameScreenshotAsk {
   pub reply: Sender<GameScreenshotAnswer>,
 }
 
-impl GameScreenshotAsk {
+impl GameScreenshotRequest {
   /// Log target of every screenshot.
   pub const TARGET: &'static str = "xrf_game_presentation::screenshot";
 

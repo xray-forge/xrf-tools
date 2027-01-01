@@ -9,8 +9,8 @@ use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{follow_patrol, patrol_state};
 
 use crate::devtools::game_creatures_panel::GameCreaturesPanel;
-use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::devtools::game_path_list::GamePathList;
 use crate::tests::fixtures::create_lent;
@@ -67,8 +67,8 @@ fn shows_the_running_games_walkers_and_inspects_the_one_of_a_row_clicked() {
   paths.ask(1);
 
   assert_eq!(
-    panel.take_asks(),
-    [GamePanelAsk::Console(format!("inspect {}", row[0]))],
+    panel.take_requests(),
+    [GamePanelRequest::Console(format!("inspect {}", row[0]))],
     "a row the table lacks asks nothing"
   );
 }

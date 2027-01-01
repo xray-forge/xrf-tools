@@ -1,10 +1,10 @@
 use xrf_collections::BTreeMap;
-use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal};
+use xrf_game_command::{CommandArgumentError, CommandDeclaration, CommandNoArguments};
 use xrf_game_server::{
   GameLoadArguments, GameLoadCommand, GameQuitCommand, GameStartArguments, GameStartCommand, GameStopCommand,
 };
 use xrf_game_state::DifficultyChoice;
-use xrf_game_ui::{UiMainMenu, UiMainMenuAsk, UiMainMenuDifficulty, UiMainMenuItem, UiSaves};
+use xrf_game_ui::{UiMainMenu, UiMainMenuDifficulty, UiMainMenuItem, UiMainMenuRequest, UiSaves};
 
 use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::screen::game_main_menu_difficulties::GameMainMenuDifficulties;
@@ -93,12 +93,12 @@ impl GameMainMenu {
   pub(crate) fn take_asked(&mut self, is_over_game: bool) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
 
-    for ask in self.main_menu.take_asked() {
-      match ask {
-        UiMainMenuAsk::Line(line) => lines.push(line),
-        UiMainMenuAsk::Saves => self.saves = Some(GameSavesWindow::default()),
-        UiMainMenuAsk::Preset { difficulty, preset } => {
-          let line: Option<Result<String, CommandRefusal>> = self.difficulties.pick(difficulty, preset);
+    for request in self.main_menu.take_asked() {
+      match request {
+        UiMainMenuRequest::Line(line) => lines.push(line),
+        UiMainMenuRequest::Saves => self.saves = Some(GameSavesWindow::default()),
+        UiMainMenuRequest::Preset { difficulty, preset } => {
+          let line: Option<Result<String, CommandArgumentError>> = self.difficulties.pick(difficulty, preset);
 
           lines.extend(line.and_then(|line| Self::accept_line("difficulty", line)));
         }
@@ -123,12 +123,13 @@ impl GameMainMenu {
   /// Start or New game starts the default new game of the tree's definitions, at the presets that `difficulties` name,
   /// each as `gameplay:veteran`.
   pub(crate) fn create_items(is_over_game: bool, difficulties: Vec<String>) -> Vec<UiMainMenuItem> {
-    let start: Result<String, CommandRefusal> = GameStartCommand::create_release_line(&GameStartArguments {
+    let start: Result<String, CommandArgumentError> = GameStartCommand::create_release_line(&GameStartArguments {
       difficulties,
       ..GameStartArguments::default()
     });
-    let load: Result<String, CommandRefusal> = GameLoadCommand::create_release_line(&GameLoadArguments { name: None });
-    let quit: Result<String, CommandRefusal> = GameQuitCommand::create_release_line(&CommandNoArguments {});
+    let load: Result<String, CommandArgumentError> =
+      GameLoadCommand::create_release_line(&GameLoadArguments { name: None });
+    let quit: Result<String, CommandArgumentError> = GameQuitCommand::create_release_line(&CommandNoArguments {});
     let items: Vec<Option<UiMainMenuItem>> = if is_over_game {
       vec![
         Self::create_item(
@@ -157,18 +158,18 @@ impl GameMainMenu {
   }
 
   /// Creates the button `label` that runs `line`; `None` for a refused line.
-  fn create_item(label: &str, line: Result<String, CommandRefusal>) -> Option<UiMainMenuItem> {
+  fn create_item(label: &str, line: Result<String, CommandArgumentError>) -> Option<UiMainMenuItem> {
     Self::accept_line(label, line).map(|line| UiMainMenuItem::new(label, line))
   }
 
   /// Returns the `line` that `label` runs.
   ///
   /// A refused line is logged and returns `None`; only a wrong command declaration causes one.
-  fn accept_line(label: &str, line: Result<String, CommandRefusal>) -> Option<String> {
+  fn accept_line(label: &str, line: Result<String, CommandArgumentError>) -> Option<String> {
     match line {
       Ok(line) => Some(line),
-      Err(refusal) => {
-        log::error!("The main menu's {label} line is refused: {refusal}");
+      Err(error) => {
+        log::error!("The main menu's {label} line is refused: {error}");
 
         None
       }

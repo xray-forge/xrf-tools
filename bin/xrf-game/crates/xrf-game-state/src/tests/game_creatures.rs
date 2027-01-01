@@ -7,7 +7,7 @@ use xrf_game_attributes::AttributeRegistry;
 use xrf_game_contract::ItemType;
 use xrf_game_definition::DefinitionReferenceMap;
 use xrf_game_inventory::{
-  CreatureInventories, CreatureInventoryDefinition, InventoryMut, InventoryRefusal, ItemDefinition, ItemDefinitions,
+  CreatureInventories, CreatureInventoryDefinition, InventoryError, InventoryMut, ItemDefinition, ItemDefinitions,
   Loadouts, SupplyItem, SupplyList,
 };
 use xrf_game_loop::{LoopOutcome, LoopState};
@@ -278,7 +278,7 @@ items.ration = { item = ration, count = 2 }
   assert_eq!(
     game.apply(order("rations", true)),
     LoopOutcome::Refused(GameError::Action(GameActionError::Inventory(
-      InventoryRefusal::NoLoadoutItem
+      InventoryError::NoLoadoutItem
     )))
   );
   assert_eq!(held(&game.world.objects, player_id()).len(), 4);

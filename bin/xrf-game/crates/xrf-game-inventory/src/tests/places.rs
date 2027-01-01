@@ -6,7 +6,7 @@ use xrf_game_objects::{ObjectCreature, ObjectId, ObjectLifecycle, ObjectPlace, O
 
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_command::InventoryCommand;
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::place::item_place::ItemPlace;
 use crate::slot::slot_id::SlotId;
 use crate::tests::fixture_world::FixtureWorld;
@@ -105,7 +105,7 @@ fn worn_items_grant_places_on_top_of_a_creatures_own() {
     inventory
       .edit()
       .move_to(&mut registry, owner, items[1], slot_place(BELT_SLOT)),
-    Err(InventoryRefusal::SlotRefused)
+    Err(InventoryError::SlotRefused)
   );
 }
 
@@ -342,10 +342,7 @@ fn a_worn_item_keeps_the_slots_it_closes_empty_until_it_is_taken_off() {
       .move_to(registry, owner, helmet, slot_place(HELMET_SLOT))
   };
 
-  assert_eq!(
-    put_on(&mut inventory, &mut registry),
-    Err(InventoryRefusal::SlotRefused)
-  );
+  assert_eq!(put_on(&mut inventory, &mut registry), Err(InventoryError::SlotRefused));
   inventory
     .edit()
     .move_to(&mut registry, owner, outfit, ItemPlace::Pack)
@@ -408,7 +405,7 @@ fn an_item_never_moves_by_a_place_it_grants_itself() {
     inventory
       .edit()
       .move_to(&mut registry, owner, items[0], slot_place(BELT_SLOT)),
-    Err(InventoryRefusal::SlotRefused)
+    Err(InventoryError::SlotRefused)
   );
 }
 
@@ -420,7 +417,7 @@ fn an_item_is_worn_or_in_hand_only_where_its_slot_says_so() {
   assert!(inventory.get().list_worn(&registry, owner).is_empty());
   assert_eq!(
     inventory.edit().activate(&registry, owner, &[slot(WRIST_SLOT)]),
-    Err(InventoryRefusal::CannotActivate)
+    Err(InventoryError::CannotActivate)
   );
   assert_eq!(
     inventory
@@ -464,7 +461,7 @@ fn activate_goes_on_to_the_next_of_several_slots_that_holds_an_item() {
   activate(&[bolt]);
   assert_eq!(
     inventory.edit().activate(&registry, owner, &[sidearm]),
-    Err(InventoryRefusal::CannotActivate)
+    Err(InventoryError::CannotActivate)
   );
   assert_eq!(
     inventory.get().get_active_slot(owner),
@@ -491,7 +488,7 @@ fn refuses_a_command_for_a_slot_that_nothing_declares() {
       inventory
         .edit()
         .apply(owner, command, fixtures::scene(&mut registry, &WORLD)),
-      Err(InventoryRefusal::NoSlot)
+      Err(InventoryError::NoSlot)
     );
   }
 }
@@ -750,11 +747,11 @@ fn equipping_an_item_puts_it_in_its_slot_and_in_hand() {
 
   assert_eq!(
     inventory.edit().equip(&registry, owner, items[3]),
-    Err(InventoryRefusal::SlotRefused)
+    Err(InventoryError::SlotRefused)
   );
   assert_eq!(
     inventory.edit().equip(&registry, owner, lying),
-    Err(InventoryRefusal::NotHeld)
+    Err(InventoryError::NotHeld)
   );
   assert_eq!(inventory.get().get_active_item(&registry, owner), Some(items[2]));
 }

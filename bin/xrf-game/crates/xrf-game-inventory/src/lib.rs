@@ -30,8 +30,8 @@ pub use crate::hooks::inventory_hooks::{InventoryDropGuard, InventoryHooks, Inve
 pub use crate::inventory::inventory::Inventory;
 pub use crate::inventory::inventory_command::InventoryCommand;
 pub use crate::inventory::inventory_config::InventoryConfig;
+pub use crate::inventory::inventory_error::InventoryError;
 pub use crate::inventory::inventory_mut::InventoryMut;
-pub use crate::inventory::inventory_refusal::InventoryRefusal;
 pub use crate::inventory::inventory_stores::InventoryStores;
 pub use crate::item::item_category::ItemCategory;
 pub use crate::item::item_container::ItemContainer;

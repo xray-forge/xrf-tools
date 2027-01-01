@@ -238,8 +238,13 @@ impl GameOverlayTools for GameToolsOverlay {
 
     self.state.borrow_mut().panels.close(closed);
 
-    for ask in self.sources.take_asks().into_iter().chain(self.menu_bar.take_asks()) {
-      ask.run(context);
+    for request in self
+      .sources
+      .take_requests()
+      .into_iter()
+      .chain(self.menu_bar.take_requests())
+    {
+      request.run(context);
     }
 
     let is_changed: bool = self.console.finish(

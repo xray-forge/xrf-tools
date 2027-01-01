@@ -3,7 +3,7 @@ use xrf_game_objects::ObjectId;
 use xrf_game_state::{GameControl, GameInventoryModel, GameItemModel, GameSearchModel};
 use xrf_game_ui::{UiSearch, UiSearchAction, UiSearchItem};
 
-use crate::screen::game_player_ask::GamePlayerAsk;
+use crate::screen::game_player_request::GamePlayerRequest;
 
 /// Conversion between a searched holder's model and `xrf-game-ui`'s search window.
 pub(crate) struct GameSearchWindow;
@@ -35,15 +35,15 @@ impl GameSearchWindow {
   }
 
   /// Returns the request of the player searching `holder` for the window's `action`.
-  pub(crate) fn read(action: UiSearchAction, holder: ObjectId) -> GamePlayerAsk {
+  pub(crate) fn read(action: UiSearchAction, holder: ObjectId) -> GamePlayerRequest {
     let holder: u64 = holder.get_raw();
 
-    GamePlayerAsk::Control(GameControl::Inventory(match action {
+    GamePlayerRequest::Control(GameControl::Inventory(match action {
       UiSearchAction::Take { item } => InventoryCommand::Take { item },
       UiSearchAction::Put { item } => InventoryCommand::Put { holder, item },
-      UiSearchAction::Open { item } => return GamePlayerAsk::Open(item),
+      UiSearchAction::Open { item } => return GamePlayerRequest::Open(item),
       UiSearchAction::TakeAll => InventoryCommand::TakeAll { holder },
-      UiSearchAction::Close => return GamePlayerAsk::Close,
+      UiSearchAction::Close => return GamePlayerRequest::Close,
     }))
   }
 

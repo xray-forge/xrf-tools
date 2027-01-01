@@ -8,7 +8,7 @@ use xrf_game_objects::{
 };
 use xrf_math::glam::Vec3;
 
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_part::ItemPart;
@@ -39,7 +39,7 @@ fn take_fills_the_slot_then_the_pack_and_takes_the_first_in_hand() {
   assert_eq!(inventory.get().get_active_slot(owner), Some(slot(PRIMARY_SLOT)));
   assert_eq!(
     inventory.edit().take(&mut registry, owner, first),
-    Err(InventoryRefusal::AlreadyThere)
+    Err(InventoryError::AlreadyThere)
   );
 }
 
@@ -54,15 +54,15 @@ fn take_refuses_what_another_holds_and_what_cannot_be_taken() {
 
   assert_eq!(
     inventory.edit().take(&mut registry, owner, rifle),
-    Err(InventoryRefusal::HeldElsewhere)
+    Err(InventoryError::HeldElsewhere)
   );
   assert_eq!(
     inventory.edit().take(&mut registry, owner, statue),
-    Err(InventoryRefusal::CannotTake)
+    Err(InventoryError::CannotTake)
   );
   assert_eq!(
     inventory.edit().take(&mut registry, rifle, statue),
-    Err(InventoryRefusal::NoOwner)
+    Err(InventoryError::NoOwner)
   );
 }
 
@@ -379,7 +379,7 @@ fn moving_out_of_the_slot_in_hand_empties_the_hand() {
     inventory
       .edit()
       .move_to(&mut registry, owner, rifle, slot_place(SIDEARM_SLOT)),
-    Err(InventoryRefusal::SlotRefused)
+    Err(InventoryError::SlotRefused)
   );
   assert_eq!(
     inventory
@@ -409,7 +409,7 @@ fn activate_toggles_a_slot_in_hand() {
   );
   assert_eq!(
     inventory.edit().activate(&registry, owner, &[slot(SIDEARM_SLOT)]),
-    Err(InventoryRefusal::CannotActivate)
+    Err(InventoryError::CannotActivate)
   );
 }
 
@@ -440,7 +440,7 @@ fn a_stalker_refuses_what_it_cannot_carry() {
 
   assert_eq!(
     inventory.edit().take(&mut registry, owner, rifles[11]),
-    Err(InventoryRefusal::TooHeavy)
+    Err(InventoryError::TooHeavy)
   );
 }
 
@@ -469,7 +469,7 @@ fn drop_lets_the_item_go_where_asked() {
   );
   assert_eq!(
     inventory.edit().drop_item(&mut registry, owner, rifle, place),
-    Err(InventoryRefusal::NotHeld)
+    Err(InventoryError::NotHeld)
   );
 }
 
@@ -508,7 +508,7 @@ fn give_makes_a_held_online_item_in_its_sections_visual_and_a_full_ammo_box() {
     inventory
       .edit()
       .give(&mut registry, owner, &EntityName::new("esc_lamp")),
-    Err(InventoryRefusal::NoItem)
+    Err(InventoryError::NoItem)
   );
 }
 
@@ -628,7 +628,7 @@ fn give_rounds_boxes_rounds_by_box_size_the_last_box_holding_the_rest() {
     inventory
       .edit()
       .give_rounds(&mut registry, owner, &EntityName::new(RIFLE), 10),
-    Err(InventoryRefusal::NoItem)
+    Err(InventoryError::NoItem)
   );
 }
 

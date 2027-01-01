@@ -4,14 +4,14 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::decompile::decompiled_file::DecompiledFile;
 use crate::form::{SourceForm, SourceMatch};
-use crate::rule::{AssetRefusal, AssetRule, AssetUnit};
+use crate::rule::{AssetFinding, AssetRule, AssetUnit};
 
 /// Rawdata made from a unit of the gamedata.
 pub(crate) struct DecompiledUnit {
   pub(crate) unit: AssetUnit,
   pub(crate) files: Vec<DecompiledFile>,
   /// Reason the file is kept as it is although its rule has a source form.
-  pub(crate) unconverted: Option<AssetRefusal>,
+  pub(crate) unconverted: Option<AssetFinding>,
 }
 
 impl DecompiledUnit {
@@ -21,14 +21,14 @@ impl DecompiledUnit {
   /// # Errors
   ///
   /// Returns a refusal naming the file when its rule does not read it, or does not read the sources it made.
-  pub(crate) fn of(unit: AssetUnit, bytes: Vec<u8>) -> Result<Self, AssetRefusal> {
+  pub(crate) fn of(unit: AssetUnit, bytes: Vec<u8>) -> Result<Self, AssetFinding> {
     let Some(form) = unit.rule.get_source_form() else {
       return Ok(Self::keep(&unit.asset, bytes, None));
     };
 
     match Self::unpack(&unit, form, &bytes) {
       Err(XrfError::Unsupported { message }) => Ok(Self::keep(&unit.asset, bytes, Some(message))),
-      decompiled => decompiled.map_err(|error| AssetRefusal::new(&unit.asset, error.to_string())),
+      decompiled => decompiled.map_err(|error| AssetFinding::new(&unit.asset, error.to_string())),
     }
   }
 
@@ -68,7 +68,7 @@ impl DecompiledUnit {
         path: asset.clone(),
         bytes,
       }],
-      unconverted: unconverted.map(|reason| AssetRefusal::new(asset, reason)),
+      unconverted: unconverted.map(|reason| AssetFinding::new(asset, reason)),
     }
   }
 }

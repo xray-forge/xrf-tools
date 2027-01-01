@@ -6,7 +6,7 @@ use xrf_game_world::RandomStreams;
 use xrf_math::glam::Vec3;
 
 use crate::inventory::inventory_command::InventoryCommand;
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::loadout::loadout_choice::LoadoutChoice;
 use crate::place::item_place::ItemPlace;
 use crate::tests::fixture_world::FixtureWorld;
@@ -52,7 +52,7 @@ impl Pack {
     }
   }
 
-  fn apply(&mut self, command: InventoryCommand) -> Result<(), InventoryRefusal> {
+  fn apply(&mut self, command: InventoryCommand) -> Result<(), InventoryError> {
     self
       .inventory
       .edit()
@@ -117,7 +117,7 @@ fn an_owner_uses_moves_takes_and_drops_what_is_in_its_bag() {
       item: helmet,
       slot: Some(String::from(PRIMARY_SLOT)),
     }),
-    Err(InventoryRefusal::SlotRefused)
+    Err(InventoryError::SlotRefused)
   );
   assert_eq!(
     pack.registry.get_parent(pack.helmet),
@@ -155,7 +155,7 @@ fn a_bag_of_too_much_is_too_heavy_and_what_a_stalker_carries_is_its_own() {
   put_in(&mut registry, bag, RIFLE);
   assert_eq!(
     inventory.edit().take(&mut registry, owner, bag),
-    Err(InventoryRefusal::TooHeavy)
+    Err(InventoryError::TooHeavy)
   );
 
   registry.release(rifles[0]);
@@ -184,14 +184,14 @@ fn a_bag_with_a_quest_item_stays_with_its_owner_unless_the_bag_alone_is_released
 
   assert_eq!(
     pack.apply(InventoryCommand::Drop { item }),
-    Err(InventoryRefusal::QuestItem)
+    Err(InventoryError::QuestItem)
   );
   assert_eq!(
     pack.apply(InventoryCommand::Put {
       holder: chest.get_raw(),
       item,
     }),
-    Err(InventoryRefusal::QuestItem)
+    Err(InventoryError::QuestItem)
   );
 
   // Nobody may take the statue from the world, but its owner may take it out of its own bag.

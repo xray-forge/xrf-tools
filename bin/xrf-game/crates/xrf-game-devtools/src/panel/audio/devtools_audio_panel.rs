@@ -207,8 +207,8 @@ impl DevtoolsPanel for DevtoolsAudioPanel {
 
     asked.extend(self.show_read(ui));
 
-    for ask in asked {
-      self.audio.ask(ask);
+    for request in asked {
+      self.audio.ask(request);
     }
   }
 }

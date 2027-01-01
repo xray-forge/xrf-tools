@@ -1,6 +1,6 @@
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 
-use xrf_game_command::{CommandDeclaration, CommandRefusal};
+use xrf_game_command::{CommandArgumentError, CommandDeclaration};
 use xrf_game_overlay::{OverlayImageLease, OverlayImages};
 use xrf_game_server::{
   GameLoadArguments, GameLoadCommand, GameSaveArguments, GameSaveCommand, GameSaveListing, GameSavesDeleteArguments,
@@ -117,10 +117,10 @@ impl GameSavesWindow {
   }
 
   /// Adds `line` to `lines`. A refused line, such as one with a name too long for the console, is logged and left out.
-  fn push_line(lines: &mut Vec<String>, line: Result<String, CommandRefusal>) {
+  fn push_line(lines: &mut Vec<String>, line: Result<String, CommandArgumentError>) {
     match line {
       Ok(line) => lines.push(line),
-      Err(refusal) => log::error!("A line of the saves window is refused: {refusal}"),
+      Err(error) => log::error!("A line of the saves window is refused: {error}"),
     }
   }
 

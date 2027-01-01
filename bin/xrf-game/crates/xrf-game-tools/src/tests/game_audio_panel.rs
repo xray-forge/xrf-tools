@@ -16,8 +16,8 @@ use xrf_world::{
 };
 
 use crate::devtools::game_audio_panel::GameAudioPanel;
-use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::tests::fixtures::{StubView, console, create_lent, lend_play, silent_audio};
 
@@ -267,9 +267,9 @@ fn makes_a_track_picked_and_auto_the_console_lines_that_set_them() {
   audio.ask(DevtoolsAudioRequest::Track(None));
 
   let lines: Vec<String> = panel
-    .take_asks()
+    .take_requests()
     .into_iter()
-    .map(|GamePanelAsk::Console(line)| line)
+    .map(|GamePanelRequest::Console(line)| line)
     .collect();
 
   assert_eq!(lines, ["music set shore_2", "music set auto"]);
@@ -284,7 +284,7 @@ fn refuses_a_track_no_line_takes_under_the_list_until_one_is_taken() {
     .get_audio_mut()
     .ask(DevtoolsAudioRequest::Track(Some(String::from("shore 3"))));
 
-  assert!(panel.take_asks().is_empty(), "no line holds a track of two words");
+  assert!(panel.take_requests().is_empty(), "no line holds a track of two words");
   assert_eq!(
     panel.get_view_mut().get_audio_mut().music_refusal.as_deref(),
     Some("track is one word, not 'shore 3'")
@@ -295,7 +295,7 @@ fn refuses_a_track_no_line_takes_under_the_list_until_one_is_taken() {
     .get_audio_mut()
     .ask(DevtoolsAudioRequest::Track(None));
 
-  assert_eq!(panel.take_asks().len(), 1);
+  assert_eq!(panel.take_requests().len(), 1);
   assert_eq!(panel.get_view_mut().get_audio_mut().music_refusal, None);
 }
 
@@ -313,13 +313,13 @@ fn makes_each_setting_let_go_the_console_line_that_sets_it_and_the_console_takes
   }
 
   let lines: Vec<String> = panel
-    .take_asks()
+    .take_requests()
     .into_iter()
-    .map(|GamePanelAsk::Console(line)| line)
+    .map(|GamePanelRequest::Console(line)| line)
     .collect();
 
   assert_eq!(lines, ["audio.volumes.music 0.25", "audio.background 0.33"]);
-  assert!(panel.take_asks().is_empty(), "taken once");
+  assert!(panel.take_requests().is_empty(), "taken once");
 
   for line in &lines {
     let ConsoleReply::Now(answer) = console.execute(lend_play(&mut store, &mut GameWindowInput::default()), None, line)

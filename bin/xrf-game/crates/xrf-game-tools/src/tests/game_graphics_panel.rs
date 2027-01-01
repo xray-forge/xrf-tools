@@ -14,8 +14,8 @@ use xrf_renderer_contract::{RenderFrameReport, RenderMemoryReport};
 use xrf_setting_schema::{SettingField, SettingKind, SettingValue};
 
 use crate::devtools::game_graphics_panel::GameGraphicsPanel;
-use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::devtools::game_panel_settings::GamePanelSettings;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::tests::fixtures::{console, create_lent, lend_play};
@@ -42,10 +42,10 @@ fn lend<'a>(
 
 fn take_lines(panel: &mut GameGraphicsPanel) -> Vec<String> {
   panel
-    .take_asks()
+    .take_requests()
     .into_iter()
-    .map(|ask| match ask {
-      GamePanelAsk::Console(line) => line,
+    .map(|request| match request {
+      GamePanelRequest::Console(line) => line,
     })
     .collect()
 }

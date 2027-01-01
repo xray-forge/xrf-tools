@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use xrf_game_ballistics::Projectile;
-use xrf_game_inventory::{InventoryCommand, InventoryRefusal};
+use xrf_game_inventory::{InventoryCommand, InventoryError};
 use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_movement::{MovementCamera, MovementMode, WalkMode, WalkStance};
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId, ObjectRecord, ObjectSwitching};
@@ -236,7 +236,7 @@ fn a_projectile_is_not_taken_and_what_is_none_is_not_thrown() {
     stepper.step_refused(player_control(GameControl::Inventory(InventoryCommand::Take {
       item: id.get_raw()
     }))),
-    GameError::Inventory(InventoryRefusal::CannotTake)
+    GameError::Inventory(InventoryError::CannotTake)
   );
   assert_eq!(
     stepper.step_refused(throw("gas", 5.0)),

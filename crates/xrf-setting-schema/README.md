@@ -14,7 +14,7 @@ console's help all read this description.
 | `SettingNumber`  | Bounds of a number, whether it is whole, its recommended range and waste point           |
 | `SettingValue`   | Value of a setting: a flag, a whole number, a fraction, a choice's value or a list       |
 | `SettingEntry`   | Listed setting: its keys and its value, none while unset                                 |
-| `SettingRefusal` | Reason keys name no setting, or a setting does not take a value                          |
+| `SettingError`   | Reason keys name no setting, or a setting does not take a value                          |
 | `SettingWords`   | Text of a value and of a setting's name in a config file or a console                    |
 | `SettingSection` | Settings as the flat keys of an LTX section, refusing a value past its bounds            |
 

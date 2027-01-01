@@ -2,8 +2,8 @@ use xrf_game_objects::{EntityName, ObjectAmmo, ObjectId, ObjectPlace, ObjectRegi
 use xrf_math::glam::Vec3;
 
 use crate::inventory::inventory::Inventory;
+use crate::inventory::inventory_error::InventoryError;
 use crate::inventory::inventory_mut::InventoryMut;
-use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::place::item_place::ItemPlace;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::search::holder_search::HolderSearch;
@@ -28,7 +28,7 @@ impl InventoryMut<'_> {
     registry: &mut ObjectRegistry,
     owner: ObjectId,
     item: ObjectId,
-  ) -> Result<Option<ItemPlace>, InventoryRefusal> {
+  ) -> Result<Option<ItemPlace>, InventoryError> {
     let read: Inventory<'_> = self.get();
 
     // An object that is no item is refused before its holder is checked.
@@ -36,8 +36,8 @@ impl InventoryMut<'_> {
     read.require_definition(registry, item)?;
 
     match registry.get_parent(item) {
-      Some(holder) if holder == owner && read.get_place(item).is_some() => Err(InventoryRefusal::AlreadyThere),
-      Some(_) if !registry.is_carrying(owner, item) => Err(InventoryRefusal::HeldElsewhere),
+      Some(holder) if holder == owner && read.get_place(item).is_some() => Err(InventoryError::AlreadyThere),
+      Some(_) if !registry.is_carrying(owner, item) => Err(InventoryError::HeldElsewhere),
       _ => self.receive(registry, owner, item),
     }
   }
@@ -53,7 +53,7 @@ impl InventoryMut<'_> {
     scene: InventorySceneMut<'_>,
     owner: ObjectId,
     item: ObjectId,
-  ) -> Result<Option<ItemPlace>, InventoryRefusal> {
+  ) -> Result<Option<ItemPlace>, InventoryError> {
     // What the owner carries is within its reach, whatever place the item was last recorded at.
     if scene.registry.is_carrying(owner, item) {
       return self.take(scene.registry, owner, item);
@@ -67,7 +67,7 @@ impl InventoryMut<'_> {
       .registry
       .get_records()
       .get(item)
-      .ok_or(InventoryRefusal::NoItem)?
+      .ok_or(InventoryError::NoItem)?
       .position;
 
     if scene
@@ -75,7 +75,7 @@ impl InventoryMut<'_> {
       .get_eye(owner)
       .is_some_and(|(eye, _)| position.distance(eye) > Self::PICKUP_REACH)
     {
-      return Err(InventoryRefusal::OutOfReach);
+      return Err(InventoryError::OutOfReach);
     }
 
     self.take(scene.registry, owner, item)
@@ -92,12 +92,12 @@ impl InventoryMut<'_> {
     registry: &mut ObjectRegistry,
     owner: ObjectId,
     item: ObjectId,
-  ) -> Result<Option<ItemPlace>, InventoryRefusal> {
+  ) -> Result<Option<ItemPlace>, InventoryError> {
     self.get().check_take(registry, owner, item)?;
     self.leave_place(registry, item);
 
     if !registry.transfer(item, Some(owner), self.tick) {
-      return Err(InventoryRefusal::NoItem);
+      return Err(InventoryError::NoItem);
     }
 
     Ok(registry.is_online(item).then(|| self.place(registry, owner, item)))
@@ -116,15 +116,15 @@ impl InventoryMut<'_> {
     registry: &mut ObjectRegistry,
     owner: ObjectId,
     entity: &EntityName,
-  ) -> Result<ObjectId, InventoryRefusal> {
+  ) -> Result<ObjectId, InventoryError> {
     self.get().require_inventory(registry, owner)?;
 
     if self.items.get(entity).is_none() {
-      return Err(InventoryRefusal::NoItem);
+      return Err(InventoryError::NoItem);
     }
 
-    let place: ObjectPlace = registry.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
-    let item: ObjectId = registry.create_in_play(entity, place).ok_or(InventoryRefusal::NoItem)?;
+    let place: ObjectPlace = registry.get_place(owner).ok_or(InventoryError::NoOwner)?;
+    let item: ObjectId = registry.create_in_play(entity, place).ok_or(InventoryError::NoItem)?;
 
     self.items.fill_made(registry, item);
     registry.transfer(item, Some(owner), self.tick);
@@ -148,13 +148,13 @@ impl InventoryMut<'_> {
     owner: ObjectId,
     entity: &EntityName,
     rounds: u16,
-  ) -> Result<Vec<ObjectId>, InventoryRefusal> {
+  ) -> Result<Vec<ObjectId>, InventoryError> {
     let box_size: u16 = self
       .items
       .get(entity)
       .and_then(|definition| definition.box_size)
       .filter(|size| *size > 0)
-      .ok_or(InventoryRefusal::NoItem)?;
+      .ok_or(InventoryError::NoItem)?;
     let mut boxes: Vec<ObjectId> = Vec::new();
     let mut left: u16 = rounds;
 

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use xrf_game_command::{CommandDeclaration, CommandRefusal, CommandSignature, CommandValues};
+use xrf_game_command::{CommandArgumentError, CommandDeclaration, CommandSignature, CommandValues};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_server::fixtures::fixture_server::wait_line;
 
@@ -12,7 +12,7 @@ use crate::fixtures::fixture_console::run_line;
 use crate::tests::fixtures::console;
 use crate::view::game_camera_manager::GameCameraManager;
 
-fn read_pose(words: &str) -> Result<GameCameraPose, CommandRefusal> {
+fn read_pose(words: &str) -> Result<GameCameraPose, CommandArgumentError> {
   let values: CommandValues = CommandValues::read_words(&GameCameraPoseCommand::signature(), words)?;
 
   GameCameraPoseCommand::read_arguments(&values).map(GameCameraPose::from)
@@ -79,10 +79,10 @@ fn refuses_a_line_past_its_bounds_in_the_words_it_refuses_the_bridges_call_in() 
   let check = |values: Value| {
     CommandValues::read_json(&signature, &values)
       .err()
-      .map(|refusal| refusal.to_string())
+      .map(|error| error.to_string())
   };
 
-  for (line, values, refusal) in [
+  for (line, values, error) in [
     (
       "camera pose 0 1e30 0",
       Some(json!({ "position": [0, 1e30, 0] })),
@@ -112,12 +112,12 @@ fn refuses_a_line_past_its_bounds_in_the_words_it_refuses_the_bridges_call_in() 
   ] {
     assert_eq!(
       wait_line(&mut run_line(&mut console, None, &camera_manager, line)),
-      ConsoleAnswer::fail(refusal),
+      ConsoleAnswer::fail(error),
       "{line}"
     );
 
     if let Some(values) = values {
-      assert_eq!(check(values).as_deref(), Some(refusal), "{line}");
+      assert_eq!(check(values).as_deref(), Some(error), "{line}");
     }
   }
 }

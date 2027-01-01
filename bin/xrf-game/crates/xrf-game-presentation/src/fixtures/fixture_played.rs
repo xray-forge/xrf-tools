@@ -25,9 +25,9 @@ use crate::input::game_window_input::GameWindowInput;
 use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
-use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
+use crate::screenshot::game_screenshot_request::GameScreenshotRequest;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::weather::game_weather::GameWeather;
 
@@ -201,7 +201,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
   }
 
   /// Answers every screenshot requested since the last call with `answer`, and returns the requests.
-  pub fn answer_asks(
+  pub fn answer_requests(
     &mut self,
     answer: impl Fn(GameScreenshotKind) -> GameScreenshotAnswer,
   ) -> Vec<GameScreenshotAskedFixture> {
@@ -209,7 +209,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
       .console
       .take_screenshots()
       .into_iter()
-      .map(|GameScreenshotAsk { kind, place, reply }| {
+      .map(|GameScreenshotRequest { kind, place, reply }| {
         reply.send(answer(kind)).expect("the line awaits it");
 
         GameScreenshotAskedFixture { kind, place }

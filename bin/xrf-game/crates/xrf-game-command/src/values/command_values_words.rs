@@ -3,7 +3,7 @@ use serde_json::{Map, Value};
 use crate::command_argument::command_argument::CommandArgument;
 use crate::command_presence::CommandPresence;
 use crate::command_signature::CommandSignature;
-use crate::values::command_refusal::CommandRefusal;
+use crate::values::command_argument_error::CommandArgumentError;
 use crate::values::command_values::CommandValues;
 use crate::values::command_words::CommandWords;
 
@@ -22,7 +22,7 @@ impl CommandValues {
   ///
   /// Refuses a word an argument does not take, a missing required argument, one given twice, and a word past the last
   /// argument.
-  pub fn read_words(signature: &CommandSignature, line: &str) -> Result<Self, CommandRefusal> {
+  pub fn read_words(signature: &CommandSignature, line: &str) -> Result<Self, CommandArgumentError> {
     let command: String = signature.format_name();
     let CommandWords { named, placed: words } = CommandWords::split(signature, line)?;
     let is_named = |argument: &CommandArgument| named.iter().any(|(name, _)| *name == argument.name);
@@ -34,7 +34,7 @@ impl CommandValues {
         .iter()
         .filter(|(name, _)| *name == argument.name)
         .map(|(_, word)| argument.read_words(&command, &[word], line))
-        .collect::<Result<_, CommandRefusal>>()?;
+        .collect::<Result<_, CommandArgumentError>>()?;
       let later: &[CommandArgument] = signature.arguments.get(index + 1..).unwrap_or_default();
       let is_taken_later = |left: &[&str]| {
         later
@@ -53,14 +53,14 @@ impl CommandValues {
               position += argument.count_words(left.len());
             }
             Err(_) if is_taken_later(left) => break,
-            Err(refusal) => return Err(refusal),
+            Err(error) => return Err(error),
           }
         }
 
         Some(Value::Array(given))
       } else if let Some(value) = given.pop() {
         if !given.is_empty() {
-          return Err(CommandRefusal::Twice {
+          return Err(CommandArgumentError::Twice {
             argument: argument.name,
           });
         }
@@ -81,7 +81,7 @@ impl CommandValues {
             Err(_) if argument.presence == CommandPresence::Optional && is_taken_later(left) => {
               argument.read_absent(signature)?
             }
-            Err(refusal) => return Err(refusal),
+            Err(error) => return Err(error),
           },
         }
       };
@@ -92,7 +92,7 @@ impl CommandValues {
     }
 
     if let Some(word) = words.get(position) {
-      return Err(CommandRefusal::Extra {
+      return Err(CommandArgumentError::Extra {
         command,
         word: String::from(*word),
       });

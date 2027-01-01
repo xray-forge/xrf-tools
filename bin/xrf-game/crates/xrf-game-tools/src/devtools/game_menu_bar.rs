@@ -1,5 +1,5 @@
 use xrf_collections::BTreeSet;
-use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal};
+use xrf_game_command::{CommandArgumentError, CommandDeclaration, CommandNoArguments};
 use xrf_game_devtools::{DevtoolsMenu, DevtoolsMenuBar, DevtoolsMenuItem, DevtoolsPanelKind, DevtoolsWeatherPanel};
 use xrf_game_presentation::{
   GameCameraFreeArguments, GameCameraFreeCommand, GameScreenshotCommand, GameScreenshotKind, GameSettingsSaveCommand,
@@ -10,7 +10,7 @@ use xrf_game_state::GamePauseReason;
 
 use crate::devtools::commands::game_panel_command::GamePanelCommand;
 use crate::devtools::game_menu_bar_context::GameMenuBarContext;
-use crate::devtools::game_panel_ask::GamePanelAsk;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::draw::commands::game_draw_command::GameDrawCommand;
 use crate::draw::commands::game_view_debug_command::GameViewDebugCommand;
 use crate::draw::game_debug_view::GameDebugView;
@@ -53,12 +53,12 @@ impl GameMenuBar {
   }
 
   /// Takes the items clicked since the last call as console lines.
-  pub(crate) fn take_asks(&mut self) -> Vec<GamePanelAsk> {
+  pub(crate) fn take_requests(&mut self) -> Vec<GamePanelRequest> {
     self
       .menu_bar
       .take_asked()
       .into_iter()
-      .map(GamePanelAsk::Console)
+      .map(GamePanelRequest::Console)
       .collect()
   }
 
@@ -88,19 +88,20 @@ impl GameMenuBar {
   }
 
   /// Returns `item` of menu `menu`, or logs an error and leaves it out when its command refuses the line.
-  fn keep(menu: &str, item: Result<DevtoolsMenuItem, CommandRefusal>) -> Option<DevtoolsMenuItem> {
+  fn keep(menu: &str, item: Result<DevtoolsMenuItem, CommandArgumentError>) -> Option<DevtoolsMenuItem> {
     item
-      .inspect_err(|refusal: &CommandRefusal| log::error!("A {menu} menu item's line is refused: {refusal}"))
+      .inspect_err(|error: &CommandArgumentError| log::error!("A {menu} menu item's line is refused: {error}"))
       .ok()
   }
 
   /// Creates the General menu: save settings, window input (checked when `is_window_input`), screenshots and quit.
   fn create_general_menu(is_window_input: bool) -> DevtoolsMenu {
-    let save: Result<DevtoolsMenuItem, CommandRefusal> = GameSettingsSaveCommand::create_line(&CommandNoArguments {})
-      .map(|line| DevtoolsMenuItem::new("Save settings", line));
-    let quit: Result<DevtoolsMenuItem, CommandRefusal> =
+    let save: Result<DevtoolsMenuItem, CommandArgumentError> =
+      GameSettingsSaveCommand::create_line(&CommandNoArguments {})
+        .map(|line| DevtoolsMenuItem::new("Save settings", line));
+    let quit: Result<DevtoolsMenuItem, CommandArgumentError> =
       GameQuitCommand::create_line(&CommandNoArguments {}).map(|line| DevtoolsMenuItem::new("Quit", line));
-    let window_input: Result<DevtoolsMenuItem, CommandRefusal> =
+    let window_input: Result<DevtoolsMenuItem, CommandArgumentError> =
       GameWindowInputCommand::create_line(&GameWindowInputArguments {
         switch: Some(!is_window_input),
       })
@@ -108,10 +109,10 @@ impl GameMenuBar {
         is_checked: is_window_input,
         ..DevtoolsMenuItem::new("Window input", line)
       });
-    let screenshot: Result<DevtoolsMenuItem, CommandRefusal> =
+    let screenshot: Result<DevtoolsMenuItem, CommandArgumentError> =
       GameScreenshotCommand::create_kind_line(GameScreenshotKind::Clean)
         .map(|line| DevtoolsMenuItem::new("Screenshot", line));
-    let tools_screenshot: Result<DevtoolsMenuItem, CommandRefusal> =
+    let tools_screenshot: Result<DevtoolsMenuItem, CommandArgumentError> =
       GameScreenshotCommand::create_kind_line(GameScreenshotKind::Tools)
         .map(|line| DevtoolsMenuItem::new("Screenshot with tools", line));
     let items: Vec<DevtoolsMenuItem> = [save, window_input, screenshot, tools_screenshot, quit]
@@ -127,10 +128,10 @@ impl GameMenuBar {
 
   /// Creates the Time menu: pause, checked when `is_paused`, then steps, which pause where they end.
   fn create_time_menu(is_paused: bool) -> DevtoolsMenu {
-    let pause: Result<String, CommandRefusal> = GamePauseCommand::create_line(&GamePauseArguments {
+    let pause: Result<String, CommandArgumentError> = GamePauseCommand::create_line(&GamePauseArguments {
       switch: Some(!is_paused),
     });
-    let steps: [Result<DevtoolsMenuItem, CommandRefusal>; 3] = DevtoolsWeatherPanel::STEPS.map(|ticks| {
+    let steps: [Result<DevtoolsMenuItem, CommandArgumentError>; 3] = DevtoolsWeatherPanel::STEPS.map(|ticks| {
       GameStepCommand::create_line(&GameStepArguments { ticks: Some(ticks) })
         .map(|line| DevtoolsMenuItem::new(format!("Step {ticks}"), line))
     });
@@ -154,7 +155,7 @@ impl GameMenuBar {
   ///
   /// Clicking the checked debug view returns to the normal picture.
   fn create_view_menu(is_free: bool, drawn: &BTreeSet<GameDrawKind>, shown: GameDebugView) -> DevtoolsMenu {
-    let mut items: Vec<Result<DevtoolsMenuItem, CommandRefusal>> = vec![
+    let mut items: Vec<Result<DevtoolsMenuItem, CommandArgumentError>> = vec![
       GameCameraFreeCommand::create_line(&GameCameraFreeArguments { switch: Some(!is_free) }).map(|line| {
         DevtoolsMenuItem {
           is_checked: is_free,

@@ -1,8 +1,9 @@
+use std::error::Error;
 use std::fmt::{Display, Formatter, Result};
 
 /// Reason why the inventory refused a change.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum InventoryRefusal {
+pub enum InventoryError {
   /// Object is gone, or its entity makes no inventory item.
   NoItem,
   /// Owner keeps no inventory.
@@ -61,7 +62,7 @@ pub enum InventoryRefusal {
   NoLoadoutItem,
 }
 
-impl Display for InventoryRefusal {
+impl Display for InventoryError {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> Result {
     formatter.write_str(match self {
       Self::NoItem => "it is no inventory item",
@@ -95,3 +96,5 @@ impl Display for InventoryRefusal {
     })
   }
 }
+
+impl Error for InventoryError {}

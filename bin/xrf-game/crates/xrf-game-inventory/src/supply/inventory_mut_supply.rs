@@ -51,7 +51,7 @@ impl InventoryMut<'_> {
     for entity in &entities {
       match self.give(registry, owner, entity) {
         Ok(_) => made += 1,
-        Err(refusal) => log::debug!("Supply '{entity}' left out of {owner}'s inventory: {refusal}"),
+        Err(error) => log::debug!("Supply '{entity}' left out of {owner}'s inventory: {error}"),
       }
     }
 

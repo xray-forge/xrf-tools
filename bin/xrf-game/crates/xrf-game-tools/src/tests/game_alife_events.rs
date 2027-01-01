@@ -17,8 +17,8 @@ use xrf_game_state::fixtures::fixture_states::{CommandCount, hooked_state, start
 
 use crate::control::read::game_read_reply::GameReadReply;
 use crate::devtools::game_alife_panel::GameAlifePanel;
-use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_request::GamePanelRequest;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::read::status::game_status_shown::GameStatusShown;
 use crate::tests::fixtures::{ReadsFixture, console, create_lent, run_line, wait_line};
@@ -128,8 +128,8 @@ fn fills_the_panels_events_the_newest_first_a_row_clicked_inspecting_its_object(
   alife.ask(DevtoolsAlifeRequest::Event(9));
 
   assert_eq!(
-    panel.take_asks(),
-    [GamePanelAsk::Console(String::from("inspect 3"))],
+    panel.take_requests(),
+    [GamePanelRequest::Console(String::from("inspect 3"))],
     "the object of the second newest; a row the table lacks asks nothing"
   );
 

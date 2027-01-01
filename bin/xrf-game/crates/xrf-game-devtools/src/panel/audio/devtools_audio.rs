@@ -43,9 +43,9 @@ pub struct DevtoolsAudio {
 }
 
 impl DevtoolsAudio {
-  /// Queues `ask` for the game.
-  pub fn ask(&mut self, ask: DevtoolsAudioRequest) {
-    self.asked.push(ask);
+  /// Queues `request` for the game.
+  pub fn ask(&mut self, request: DevtoolsAudioRequest) {
+    self.asked.push(request);
   }
 
   /// Takes the panel's requests since the last take, in order.

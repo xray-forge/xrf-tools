@@ -2,7 +2,7 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::creature::creature_inventory_definition::CreatureInventoryDefinition;
 use crate::inventory::inventory_config::InventoryConfig;
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_definition::ItemDefinition;
 use crate::item::item_definitions::ItemDefinitions;
@@ -33,8 +33,8 @@ impl<'a> Inventory<'a> {
     self,
     registry: &ObjectRegistry,
     owner: ObjectId,
-  ) -> Result<&'a CreatureInventoryDefinition, InventoryRefusal> {
-    self.find_inventory(registry, owner).ok_or(InventoryRefusal::NoOwner)
+  ) -> Result<&'a CreatureInventoryDefinition, InventoryError> {
+    self.find_inventory(registry, owner).ok_or(InventoryError::NoOwner)
   }
 
   /// Returns the definition for the entity of `item`, or `None` for an object that is no item.
@@ -51,8 +51,8 @@ impl<'a> Inventory<'a> {
     self,
     registry: &ObjectRegistry,
     item: ObjectId,
-  ) -> Result<&'a ItemDefinition, InventoryRefusal> {
-    self.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)
+  ) -> Result<&'a ItemDefinition, InventoryError> {
+    self.find_definition(registry, item).ok_or(InventoryError::NoItem)
   }
 
   /// Returns the items `holder` holds itself, placed or not, in the registry's order: a bag, and not what is in it. A
@@ -147,7 +147,7 @@ impl<'a> Inventory<'a> {
     registry: &ObjectRegistry,
     owner: ObjectId,
     item: ObjectId,
-  ) -> Result<(), InventoryRefusal> {
+  ) -> Result<(), InventoryError> {
     let inventory: &CreatureInventoryDefinition = self.require_inventory(registry, owner)?;
 
     self.require_definition(registry, item)?;
@@ -162,13 +162,13 @@ impl<'a> Inventory<'a> {
       .any(|definition| !definition.can_take);
 
     if is_fixed {
-      return Err(InventoryRefusal::CannotTake);
+      return Err(InventoryError::CannotTake);
     }
 
     let weight: f32 = self.get_weight(registry, owner) + self.get_item_weight(registry, item);
 
     if inventory.is_weight_limited && Self::is_too_heavy(weight, self.get_max_weight(registry, owner)) {
-      return Err(InventoryRefusal::TooHeavy);
+      return Err(InventoryError::TooHeavy);
     }
 
     Ok(())

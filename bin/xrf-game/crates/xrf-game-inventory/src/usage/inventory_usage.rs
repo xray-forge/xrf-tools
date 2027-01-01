@@ -1,7 +1,7 @@
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory::Inventory;
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::usage::item_usage::ItemUsage;
 
 impl<'a> Inventory<'a> {
@@ -17,15 +17,15 @@ impl<'a> Inventory<'a> {
     registry: &ObjectRegistry,
     owner: ObjectId,
     item: ObjectId,
-  ) -> Result<&'a ItemUsage, InventoryRefusal> {
+  ) -> Result<&'a ItemUsage, InventoryError> {
     let usage: Option<&'a ItemUsage> = self.require_definition(registry, item)?.usage.as_ref();
 
     self.require_inventory(registry, owner)?;
 
     if !registry.is_carrying(owner, item) {
       return Err(match registry.get_parent(item) {
-        Some(_) => InventoryRefusal::HeldElsewhere,
-        None => InventoryRefusal::NotHeld,
+        Some(_) => InventoryError::HeldElsewhere,
+        None => InventoryError::NotHeld,
       });
     }
 
@@ -35,7 +35,7 @@ impl<'a> Inventory<'a> {
       {
         Ok(usage)
       }
-      _ => Err(InventoryRefusal::CannotUse),
+      _ => Err(InventoryError::CannotUse),
     }
   }
 

@@ -1,7 +1,7 @@
 use crate::main_menu::ui_main_menu::UiMainMenu;
-use crate::main_menu::ui_main_menu_ask::UiMainMenuAsk;
 use crate::main_menu::ui_main_menu_difficulty::UiMainMenuDifficulty;
 use crate::main_menu::ui_main_menu_item::UiMainMenuItem;
+use crate::main_menu::ui_main_menu_request::UiMainMenuRequest;
 use crate::main_menu::ui_main_menu_view::UiMainMenuView;
 use crate::tests::fixtures;
 
@@ -59,9 +59,9 @@ fn asks_what_a_button_clicked_asks() {
   assert_eq!(buttons, ["Quit quit", "Saves", "Start start"]);
   assert_eq!(
     fixtures::click(show, "Quit quit"),
-    [UiMainMenuAsk::Line(String::from("quit"))]
+    [UiMainMenuRequest::Line(String::from("quit"))]
   );
-  assert_eq!(fixtures::click(show, "Saves"), [UiMainMenuAsk::Saves]);
+  assert_eq!(fixtures::click(show, "Saves"), [UiMainMenuRequest::Saves]);
   assert!(menu.borrow_mut().take_asked().is_empty(), "taken once");
 }
 
@@ -96,7 +96,7 @@ fn shows_a_difficulty_with_its_presets_and_values_and_asks_for_the_preset_clicke
       },
       "hard"
     ),
-    [UiMainMenuAsk::Preset {
+    [UiMainMenuRequest::Preset {
       difficulty: String::from("survival"),
       preset: String::from("hard"),
     }]
@@ -129,7 +129,7 @@ fn shows_every_difficulty_whole_when_they_come_after_the_buttons() {
       },
       "normal"
     ),
-    [UiMainMenuAsk::Preset {
+    [UiMainMenuRequest::Preset {
       difficulty: String::from("survival"),
       preset: String::from("normal"),
     }],

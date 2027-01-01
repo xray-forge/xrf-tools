@@ -8,7 +8,7 @@ use xrf_math::glam::Vec3;
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_command::InventoryCommand;
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::inventory::inventory_stores::InventoryStores;
 use crate::place::item_place::ItemPlace;
 use crate::scene::inventory_scene::InventoryScene;
@@ -82,7 +82,7 @@ fn check(
   registry: &ObjectRegistry,
   hooks: &InventoryHooks,
   search: HolderSearch,
-) -> Result<SearchedHolder, InventoryRefusal> {
+) -> Result<SearchedHolder, InventoryError> {
   inventory().get().check_search_move(
     InventoryScene {
       registry,
@@ -136,7 +136,7 @@ fn takes_from_a_box_into_the_owners_places_and_puts_back_into_no_place() {
       put_into(search, rifle),
       fixtures::scene(&mut registry, &BLIND)
     ),
-    Err(InventoryRefusal::NotHeld),
+    Err(InventoryError::NotHeld),
     "the owner no longer holds it"
   );
 }
@@ -157,7 +157,7 @@ fn takes_nothing_out_of_a_living_stalker() {
     inventory
       .edit()
       .apply(search.owner, take_from(rifle), fixtures::scene(&mut registry, &BLIND)),
-    Err(InventoryRefusal::NotSearchable)
+    Err(InventoryError::NotSearchable)
   );
   assert_eq!(registry.get_parent(rifle), Some(search.holder));
 }
@@ -264,15 +264,15 @@ fn searches_only_open_boxes_and_the_dead_by_a_living_owner() {
 
   assert_eq!(
     check(&registry, &fixtures::HOOKS, search(closed)),
-    Err(InventoryRefusal::Closed)
+    Err(InventoryError::Closed)
   );
   assert_eq!(
     check(&registry, &fixtures::HOOKS, search(alive)),
-    Err(InventoryRefusal::NotSearchable)
+    Err(InventoryError::NotSearchable)
   );
   assert_eq!(
     check(&registry, &fixtures::HOOKS, search(dog)),
-    Err(InventoryRefusal::NotSearchable),
+    Err(InventoryError::NotSearchable),
     "its definition names no inventory"
   );
   assert_eq!(
@@ -282,7 +282,7 @@ fn searches_only_open_boxes_and_the_dead_by_a_living_owner() {
   );
   assert_eq!(
     check(&registry, &fixtures::HOOKS, search(living)),
-    Err(InventoryRefusal::NotSearchable)
+    Err(InventoryError::NotSearchable)
   );
   assert_eq!(
     check(
@@ -293,7 +293,7 @@ fn searches_only_open_boxes_and_the_dead_by_a_living_owner() {
         holder: closed,
       }
     ),
-    Err(InventoryRefusal::OwnerDead)
+    Err(InventoryError::OwnerDead)
   );
 }
 
@@ -329,7 +329,7 @@ fn an_owner_with_an_eye_searches_only_within_reach() {
     stand(Inventory::SEARCH_REACH - 0.5),
     Ok(SearchedHolder::Box { can_take: true })
   );
-  assert_eq!(stand(Inventory::SEARCH_REACH + 0.5), Err(InventoryRefusal::OutOfReach));
+  assert_eq!(stand(Inventory::SEARCH_REACH + 0.5), Err(InventoryError::OutOfReach));
 }
 
 #[test]
@@ -361,8 +361,8 @@ fn puts_nothing_into_a_box_that_takes_nothing_in_nor_a_quest_item_anywhere() {
     )
   };
 
-  assert_eq!(put(shut, bread), Err(InventoryRefusal::CannotPut));
-  assert_eq!(put(open, statue), Err(InventoryRefusal::QuestItem));
+  assert_eq!(put(shut, bread), Err(InventoryError::CannotPut));
+  assert_eq!(put(open, statue), Err(InventoryError::QuestItem));
   assert_eq!(put(open, bread), Ok(None));
 }
 
@@ -382,7 +382,7 @@ fn the_search_guard_refuses_a_search_leaving_every_item_where_it_was() {
     .before_search
     .replace(Arc::new(|_: &ObjectRegistry, _: ObjectId, _: ObjectId| false));
 
-  assert_eq!(check(&registry, &hooks, search), Err(InventoryRefusal::SearchRefused));
+  assert_eq!(check(&registry, &hooks, search), Err(InventoryError::SearchRefused));
   assert_eq!(
     inventory.edit().apply(
       search.owner,
@@ -393,7 +393,7 @@ fn the_search_guard_refuses_a_search_leaving_every_item_where_it_was() {
         hooks: &hooks,
       },
     ),
-    Err(InventoryRefusal::SearchRefused)
+    Err(InventoryError::SearchRefused)
   );
   assert_eq!(registry.get_parent(rifle), Some(search.holder));
   assert!(
@@ -535,12 +535,12 @@ fn take_all_of_an_empty_holder_changes_nothing_and_of_one_whose_every_item_is_re
 
   let held: Vec<ObjectId> = fill(&mut registry, search.holder, &[RIFLE, STATUE]);
 
-  assert_eq!(take_all(&mut registry), Err(InventoryRefusal::TooHeavy));
+  assert_eq!(take_all(&mut registry), Err(InventoryError::TooHeavy));
   assert_eq!(registry.get_children(search.holder), held);
 
   registry.transfer(held[0], None, 0);
 
-  assert_eq!(take_all(&mut registry), Err(InventoryRefusal::CannotTake));
+  assert_eq!(take_all(&mut registry), Err(InventoryError::CannotTake));
   assert_eq!(registry.get_children(search.owner).len(), 11);
   assert_eq!(inventory.stores, before);
 }
@@ -579,7 +579,7 @@ fn take_all_asks_the_search_guard_once_for_every_item_and_leaves_them_where_it_r
     let (answer, keeper) = if is_let {
       (Ok(None), search.owner)
     } else {
-      (Err(InventoryRefusal::SearchRefused), search.holder)
+      (Err(InventoryError::SearchRefused), search.holder)
     };
 
     assert_eq!(taken, answer);
@@ -619,7 +619,7 @@ fn take_all_is_refused_for_a_holder_out_of_reach_closed_or_gone() {
 
   assert_eq!(
     take_all(&mut registry, holder.get_raw()),
-    Err(InventoryRefusal::OutOfReach)
+    Err(InventoryError::OutOfReach)
   );
 
   registry.set_box(
@@ -630,18 +630,18 @@ fn take_all_is_refused_for_a_holder_out_of_reach_closed_or_gone() {
     },
   );
 
-  assert_eq!(take_all(&mut registry, holder.get_raw()), Err(InventoryRefusal::Closed));
+  assert_eq!(take_all(&mut registry, holder.get_raw()), Err(InventoryError::Closed));
   assert_eq!(registry.get_children(holder), held);
 
   registry.release(holder);
 
   assert_eq!(
     take_all(&mut registry, holder.get_raw()),
-    Err(InventoryRefusal::NotSearchable)
+    Err(InventoryError::NotSearchable)
   );
   assert_eq!(
     take_all(&mut registry, u64::MAX),
-    Err(InventoryRefusal::NoItem),
+    Err(InventoryError::NoItem),
     "no object has that id"
   );
 }

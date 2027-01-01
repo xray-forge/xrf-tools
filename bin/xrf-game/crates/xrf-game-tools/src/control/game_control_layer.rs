@@ -12,7 +12,7 @@ use xrf_game_loop::GameLoop;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_presentation::{
   GameConsoleRequestId, GameConsoleSource, GameLayer, GameLayerContext, GameQuitReason, GameScreenshotAnswer,
-  GameScreenshotAsk, GameScreenshotKind, GameScreenshotPlace, GameSoundRead, GameStreamedLevel,
+  GameScreenshotKind, GameScreenshotPlace, GameScreenshotRequest, GameSoundRead, GameStreamedLevel,
 };
 use xrf_game_server::{GameFlowStage, GameSimulation};
 use xrf_game_state::GameState;
@@ -203,7 +203,7 @@ impl GameControlLayer {
       GameRequestKind::Capture { mode } => {
         let (reply, answer): (Sender<GameScreenshotAnswer>, Receiver<GameScreenshotAnswer>) = mpsc::channel();
 
-        GameScreenshotAsk {
+        GameScreenshotRequest {
           kind: Self::get_capture_kind(mode),
           place: GameScreenshotPlace::Captures,
           reply,
@@ -255,7 +255,7 @@ impl GameControlLayer {
     }
 
     let signature: CommandSignature = context.find_signature(name).ok_or_else(refused)?;
-    let values: CommandValues = CommandValues::read_json(&signature, given).map_err(|refusal| refusal.to_string())?;
+    let values: CommandValues = CommandValues::read_json(&signature, given).map_err(|error| error.to_string())?;
 
     Ok(context.run_values(&signature, &values, GameConsoleSource::Agent))
   }

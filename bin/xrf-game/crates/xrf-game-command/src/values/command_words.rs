@@ -1,7 +1,7 @@
 use crate::command_argument::command_argument::CommandArgument;
 use crate::command_kind::CommandKind;
 use crate::command_signature::CommandSignature;
-use crate::values::command_refusal::CommandRefusal;
+use crate::values::command_argument_error::CommandArgumentError;
 
 /// Words of a line after its command's name, apart by how they are given.
 pub(crate) struct CommandWords<'l> {
@@ -17,7 +17,7 @@ impl<'l> CommandWords<'l> {
   /// # Errors
   ///
   /// Refuses a word that names no argument of a command that has some given only by name.
-  pub(crate) fn split(signature: &CommandSignature, line: &'l str) -> Result<Self, CommandRefusal> {
+  pub(crate) fn split(signature: &CommandSignature, line: &'l str) -> Result<Self, CommandArgumentError> {
     let arguments: &[CommandArgument] = &signature.arguments;
     let has_rest: bool = arguments
       .iter()
@@ -37,7 +37,7 @@ impl<'l> CommandWords<'l> {
           words.named.push((name, value));
         }
         Some((name, _)) if arguments.iter().any(|argument| argument.is_named) => {
-          return Err(CommandRefusal::Unknown {
+          return Err(CommandArgumentError::Unknown {
             command: signature.format_name(),
             name: String::from(name),
             names: arguments.iter().map(|argument| argument.name).collect(),

@@ -10,7 +10,7 @@ use xrf_game_server::{GameServerEffect, GameStartCommand};
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
 use xrf_game_state::fixtures::difficulty_fixtures::{DIFFICULTIES, choose_presets};
 use xrf_game_state::{GameDefinitions, GameRules};
-use xrf_game_ui::{UiMainMenuAsk, UiMainMenuItem};
+use xrf_game_ui::{UiMainMenuItem, UiMainMenuRequest};
 
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_console::run_line;
@@ -50,8 +50,8 @@ fn fill_with(
     labels: items.iter().map(|item| item.label.clone()).collect(),
     start: items
       .iter()
-      .find_map(|item| match &item.ask {
-        UiMainMenuAsk::Line(line) if line.starts_with(GameStartCommand::NAME) => Some(line.clone()),
+      .find_map(|item| match &item.request {
+        UiMainMenuRequest::Line(line) if line.starts_with(GameStartCommand::NAME) => Some(line.clone()),
         _ => None,
       })
       .expect("the menu starts a game"),
@@ -71,7 +71,7 @@ fn list_difficulties(menu: &mut GameMainMenu) -> Vec<(String, String, Vec<String
 
 /// Clicks `preset` of `difficulty` and returns the lines that asks for.
 fn pick(menu: &mut GameMainMenu, is_over_game: bool, difficulty: &str, preset: &str) -> Vec<String> {
-  menu.lend().0.ask(UiMainMenuAsk::Preset {
+  menu.lend().0.ask(UiMainMenuRequest::Preset {
     difficulty: String::from(difficulty),
     preset: String::from(preset),
   });

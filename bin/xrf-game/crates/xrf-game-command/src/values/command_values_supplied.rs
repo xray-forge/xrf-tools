@@ -2,7 +2,7 @@ use serde_json::Value;
 
 use crate::command_kind::CommandKind;
 use crate::command_signature::CommandSignature;
-use crate::values::command_refusal::CommandRefusal;
+use crate::values::command_argument_error::CommandArgumentError;
 use crate::values::command_values::CommandValues;
 
 /// Checks against the lists a host supplies at run time.
@@ -21,7 +21,7 @@ impl CommandValues {
     signature: &CommandSignature,
     supplied: &dyn Fn(&str) -> Option<Vec<String>>,
     is_any_case: bool,
-  ) -> Result<Self, CommandRefusal> {
+  ) -> Result<Self, CommandArgumentError> {
     for argument in &signature.arguments {
       let CommandKind::Supplied { list, .. } = argument.kind else {
         continue;

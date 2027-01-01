@@ -1,7 +1,7 @@
 use xrf_game_overlay::OverlayCorners;
 use xrf_game_ui::{UiHud, UiHudView};
 
-use crate::screen::game_player_ask::GamePlayerAsk;
+use crate::screen::game_player_request::GamePlayerRequest;
 use crate::screen::game_player_window::GamePlayerWindow;
 
 /// Player's screens of one overlay build: the HUD under the open window, and the window's requests.
@@ -9,7 +9,7 @@ use crate::screen::game_player_window::GamePlayerWindow;
 pub struct GamePlayerOverlay {
   pub hud: Option<UiHud>,
   pub window: Option<GamePlayerWindow>,
-  pub asked: Vec<GamePlayerAsk>,
+  pub asked: Vec<GamePlayerRequest>,
 }
 
 impl GamePlayerOverlay {

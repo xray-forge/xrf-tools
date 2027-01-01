@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory::Inventory;
-use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_error::InventoryError;
 use crate::loadout::loadout_choice::LoadoutChoice;
 use crate::supply::supply_list::SupplyList;
 
@@ -18,17 +18,13 @@ impl Inventory<'_> {
     registry: &ObjectRegistry,
     owner: ObjectId,
     choice: &LoadoutChoice,
-  ) -> Result<Arc<SupplyList>, InventoryRefusal> {
+  ) -> Result<Arc<SupplyList>, InventoryError> {
     self.require_inventory(registry, owner)?;
 
-    let loadout: Arc<SupplyList> = self
-      .config
-      .loadouts
-      .resolve(choice)
-      .ok_or(InventoryRefusal::NoLoadout)?;
+    let loadout: Arc<SupplyList> = self.config.loadouts.resolve(choice).ok_or(InventoryError::NoLoadout)?;
 
     if loadout.items.iter().any(|item| self.items.get(&item.entity).is_none()) {
-      return Err(InventoryRefusal::NoLoadoutItem);
+      return Err(InventoryError::NoLoadoutItem);
     }
 
     Ok(loadout)

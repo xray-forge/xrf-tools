@@ -1,6 +1,6 @@
 use std::fmt::Display;
 
-use xray_asset_pipeline::AssetRefusal;
+use xray_asset_pipeline::AssetFinding;
 use xrf_cli_core::command::{CommandError, CommandResult};
 use xrf_cli_core::terminal::SourceReachability;
 use xrf_output::OutputOptions;
@@ -41,7 +41,7 @@ impl FindingsPrinter {
     }
   }
 
-  pub(crate) fn print_refusals(output: &OutputOptions, refused: &[AssetRefusal]) {
+  pub(crate) fn print_refusals(output: &OutputOptions, refused: &[AssetFinding]) {
     Self::print(output, "refused", refused);
   }
 }

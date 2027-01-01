@@ -2,7 +2,7 @@ use std::fmt;
 
 /// Reason a command's words or JSON are refused; its text is shown by the console and the bridge.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum CommandRefusal {
+pub enum CommandArgumentError {
   /// JSON that is not an object of arguments by name.
   NotObject { command: String },
   /// Unknown argument name, with every name the command takes.
@@ -64,7 +64,7 @@ pub enum CommandRefusal {
   Read { command: String, error: String },
 }
 
-impl fmt::Display for CommandRefusal {
+impl fmt::Display for CommandArgumentError {
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     match self {
       Self::NotObject { command } => write!(formatter, "{command}'s arguments must be an object"),
@@ -125,4 +125,4 @@ impl fmt::Display for CommandRefusal {
   }
 }
 
-impl std::error::Error for CommandRefusal {}
+impl std::error::Error for CommandArgumentError {}

@@ -213,7 +213,7 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   for line in lines {
     let mut reply: ConsoleReply = played.ask(&line);
 
-    played.answer_asks(|kind| Ok(screenshot_saved(kind)));
+    played.answer_requests(|kind| Ok(screenshot_saved(kind)));
 
     let answer: ConsoleAnswer = wait_line(&mut reply);
 

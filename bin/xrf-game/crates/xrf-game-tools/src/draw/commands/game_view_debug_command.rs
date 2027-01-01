@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
+use xrf_game_command::{CommandArgumentError, CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 
 use crate::console::game_tools_family::GameToolsFamily;
@@ -27,7 +27,7 @@ impl GameViewDebugCommand {
   /// # Errors
   ///
   /// Refuses arguments outside the declaration, which no view is.
-  pub(crate) fn create_view_line(view: GameDebugView) -> Result<String, CommandRefusal> {
+  pub(crate) fn create_view_line(view: GameDebugView) -> Result<String, CommandArgumentError> {
     Self::create_line(&GameViewDebugArguments { view: Some(view) })
   }
 

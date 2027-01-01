@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_contract::ItemType;
 use xrf_game_inventory::{
-  InventoryCommand, InventoryMut, InventoryRefusal, ItemDefinition, ItemDefinitions, ItemGear, ItemPlace,
+  InventoryCommand, InventoryError, InventoryMut, ItemDefinition, ItemDefinitions, ItemGear, ItemPlace,
 };
 use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_movement::MovementCamera;
@@ -62,7 +62,7 @@ fn the_player_takes_only_within_reach_of_its_eye() {
 
   assert!(matches!(
     far.apply(command(take)),
-    LoopOutcome::Refused(GameError::Inventory(InventoryRefusal::OutOfReach))
+    LoopOutcome::Refused(GameError::Inventory(InventoryError::OutOfReach))
   ));
 
   let (mut near, item) = game_with_rifle_at(Vec3::new(0.0, 0.0, 1.5));

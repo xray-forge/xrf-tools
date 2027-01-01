@@ -1,4 +1,4 @@
-use xrf_setting_schema::{SettingRefusal, SettingScalar, SettingValue};
+use xrf_setting_schema::{SettingError, SettingScalar, SettingValue};
 
 use crate::device::RenderGpu;
 
@@ -28,7 +28,7 @@ fn refuses_a_word_that_names_no_vendor_and_device() {
   for refused in ["10de", "10de:", "nvidia:2684", "10de:2684:1"] {
     assert_eq!(
       RenderGpu::from_setting_value(word(refused)),
-      Err(SettingRefusal::Choice {
+      Err(SettingError::Choice {
         value: String::from(refused),
       }),
       "{refused}"
@@ -37,6 +37,6 @@ fn refuses_a_word_that_names_no_vendor_and_device() {
 
   assert_eq!(
     RenderGpu::from_setting_value(Some(SettingValue::Whole(1))),
-    Err(SettingRefusal::Kind { expected: "a choice" })
+    Err(SettingError::Kind { expected: "a choice" })
   );
 }

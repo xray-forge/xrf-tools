@@ -6,7 +6,7 @@ use xrf_game_ballistics::ExplosionError;
 use xrf_game_body::BoneError;
 use xrf_game_definition::DefinitionFieldIssue;
 use xrf_game_facts::FactError;
-use xrf_game_inventory::InventoryRefusal;
+use xrf_game_inventory::InventoryError;
 use xrf_game_navigation::PatrolError;
 
 use crate::api::spawn_error::SpawnError;
@@ -48,7 +48,7 @@ pub enum GameActionError {
   /// The facts do not take the change.
   Fact(FactError),
   /// The inventory does not take the change.
-  Inventory(InventoryRefusal),
+  Inventory(InventoryError),
   /// The patrol walk does not start or end.
   Patrol(PatrolError),
   /// The object is not created.
@@ -134,8 +134,8 @@ impl From<FactError> for GameActionError {
   }
 }
 
-impl From<InventoryRefusal> for GameActionError {
-  fn from(error: InventoryRefusal) -> Self {
+impl From<InventoryError> for GameActionError {
+  fn from(error: InventoryError) -> Self {
     Self::Inventory(error)
   }
 }

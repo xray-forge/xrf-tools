@@ -261,8 +261,8 @@ where
   let words: &str = line
     .strip_prefix(name.as_str())
     .unwrap_or_else(|| panic!("'{line}' starts with {name}"));
-  let values: CommandValues = CommandValues::read_words(&C::signature(), words)
-    .unwrap_or_else(|refusal| panic!("'{line}' is refused: {refusal}"));
+  let values: CommandValues =
+    CommandValues::read_words(&C::signature(), words).unwrap_or_else(|error| panic!("'{line}' is refused: {error}"));
 
   assert_eq!(&C::read_arguments(&values).expect("its arguments"), arguments, "{line}");
 }

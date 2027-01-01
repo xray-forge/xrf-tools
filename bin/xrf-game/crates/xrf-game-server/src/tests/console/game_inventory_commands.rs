@@ -40,7 +40,7 @@ where
 {
   CommandValues::read_words(&C::signature(), words)
     .and_then(|values| C::read_arguments(&values))
-    .map_err(|refusal| refusal.to_string())
+    .map_err(|error| error.to_string())
 }
 
 #[test]
@@ -102,7 +102,7 @@ fn reads_each_verbs_words_the_owner_left_for_the_player_unless_named() {
 
 #[test]
 fn refuses_missing_extra_and_mistyped_words_and_a_quick_slot_past_four() {
-  for (refused, refusal) in [
+  for (refused, error) in [
     (
       read::<GameInventoryDropCommand>("pistol").map(drop),
       "item is a whole number, not 'pistol'",
@@ -140,7 +140,7 @@ fn refuses_missing_extra_and_mistyped_words_and_a_quick_slot_past_four() {
       "inventory use needs its item: inventory use <item> [owner]",
     ),
   ] {
-    assert_eq!(refused, Err(String::from(refusal)));
+    assert_eq!(refused, Err(String::from(error)));
   }
 }
 

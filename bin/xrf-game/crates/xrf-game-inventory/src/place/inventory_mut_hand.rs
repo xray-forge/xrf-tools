@@ -1,8 +1,8 @@
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory::Inventory;
+use crate::inventory::inventory_error::InventoryError;
 use crate::inventory::inventory_mut::InventoryMut;
-use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::place::item_place::ItemPlace;
 use crate::slot::slot_id::SlotId;
 
@@ -19,7 +19,7 @@ impl InventoryMut<'_> {
     registry: &ObjectRegistry,
     owner: ObjectId,
     slots: &[SlotId],
-  ) -> Result<Option<SlotId>, InventoryRefusal> {
+  ) -> Result<Option<SlotId>, InventoryError> {
     let read: Inventory<'_> = self.get();
 
     read.require_inventory(registry, owner)?;
@@ -45,7 +45,7 @@ impl InventoryMut<'_> {
           self.stores.previous.insert(owner, former, self.tick);
         }
       }
-      None => return Err(InventoryRefusal::CannotActivate),
+      None => return Err(InventoryError::CannotActivate),
     }
 
     Ok(next)
@@ -57,7 +57,7 @@ impl InventoryMut<'_> {
   /// # Errors
   ///
   /// Refuses what [`Inventory::find_drawn_slot`] refuses, and an item that loses its place as it is put there.
-  pub fn equip(&mut self, registry: &ObjectRegistry, owner: ObjectId, item: ObjectId) -> Result<(), InventoryRefusal> {
+  pub fn equip(&mut self, registry: &ObjectRegistry, owner: ObjectId, item: ObjectId) -> Result<(), InventoryError> {
     let slot: SlotId = self.get().find_drawn_slot(registry, owner, item)?;
     let place: ItemPlace = ItemPlace::Slot(slot);
 
@@ -69,7 +69,7 @@ impl InventoryMut<'_> {
     let first: ObjectId = read
       .get_slot_item(registry, owner, slot)
       .filter(|_| read.get_place(item) == Some(place))
-      .ok_or(InventoryRefusal::SlotRefused)?;
+      .ok_or(InventoryError::SlotRefused)?;
 
     // The hand holds the first item of its slot.
     if first != item {

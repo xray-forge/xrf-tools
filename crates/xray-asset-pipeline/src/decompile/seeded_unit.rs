@@ -1,7 +1,7 @@
 use xrf_vfs::XrayLogicalPath;
 
 use crate::decompile::seeded_file::SeededFile;
-use crate::rule::{AssetRefusal, AssetRule};
+use crate::rule::{AssetFinding, AssetRule};
 
 /// Result of writing one decompiled unit into the tree.
 #[derive(Default)]
@@ -11,13 +11,13 @@ pub(crate) struct SeededUnit {
   pub(crate) files: Vec<SeededFile>,
   /// Files edited or deleted since the last decompile and left so.
   pub(crate) edited: Vec<XrayLogicalPath>,
-  pub(crate) unconverted: Option<AssetRefusal>,
+  pub(crate) unconverted: Option<AssetFinding>,
   /// Reasons nothing of the unit was written; empty when it was.
-  pub(crate) refused: Vec<AssetRefusal>,
+  pub(crate) refused: Vec<AssetFinding>,
 }
 
 impl SeededUnit {
-  pub(crate) fn refuse(refused: Vec<AssetRefusal>) -> Self {
+  pub(crate) fn refuse(refused: Vec<AssetFinding>) -> Self {
     Self {
       refused,
       ..Self::default()
