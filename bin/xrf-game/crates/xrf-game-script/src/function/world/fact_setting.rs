@@ -12,14 +12,6 @@ pub struct FactSetting {
 impl FactSetting {
   /// Text that sets a fact to no entity.
   pub(crate) const NONE: &'static str = "none";
-
-  /// Creates the value that `text` writes, which names no entity.
-  pub fn of_text(text: &str) -> Self {
-    Self {
-      text: String::from(text),
-      entity: None,
-    }
-  }
 }
 
 impl DefinitionValue for FactSetting {

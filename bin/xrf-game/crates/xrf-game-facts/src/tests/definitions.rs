@@ -52,7 +52,7 @@ fn refuses_a_default_or_a_kind_the_type_does_not_take() {
     ),
     (
       "type = entity\ndefault = 5",
-      "default: names an object, whose id belongs to one game: leave it out, and set the fact in play",
+      "default: '5' is not 'none', the only text a fact that holds an object takes, as an id belongs to one game",
     ),
     (
       "type = definition",

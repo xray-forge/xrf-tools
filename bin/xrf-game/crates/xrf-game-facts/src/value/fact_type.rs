@@ -1,7 +1,6 @@
 use serde::Serialize;
 use xrf_game_definition::{DefinitionChoice, DefinitionValue};
 use xrf_game_expression::ExpressionType;
-use xrf_game_objects::ObjectId;
 
 use crate::value::fact_value::FactValue;
 
@@ -44,7 +43,8 @@ impl FactType {
     }
   }
 
-  /// Reads `text` as a value of this type, as `FactValue` formats it. Whether a named definition exists is not checked.
+  /// Reads `text` as a value of this type. No text gives an object: `WorldFacts::set_entity` takes one of the game.
+  /// Whether a named definition exists is not checked.
   ///
   /// # Errors
   ///
@@ -55,12 +55,10 @@ impl FactType {
       Self::Integer => i32::parse(text).map(FactValue::Integer),
       Self::Definition => Ok(FactValue::Definition((text != Self::NONE).then(|| String::from(text)))),
       Self::Entity if text == Self::NONE => Ok(FactValue::Entity(None)),
-      Self::Entity => text
-        .parse()
-        .ok()
-        .and_then(ObjectId::of_raw)
-        .map(|entity| FactValue::Entity(Some(entity)))
-        .ok_or_else(|| format!("'{text}' is neither an object's id nor '{}'", Self::NONE)),
+      Self::Entity => Err(format!(
+        "'{text}' is not '{}', the only text a fact that holds an object takes, as an id belongs to one game",
+        Self::NONE
+      )),
     }
   }
 }

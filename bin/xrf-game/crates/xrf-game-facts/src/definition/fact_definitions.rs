@@ -189,19 +189,10 @@ impl FactDefinitions {
   ///
   /// Returns the reason its type does not take it.
   fn read_default(definition: &FactDefinition) -> Result<FactValue, String> {
-    let empty: FactValue = definition.r#type.get_empty();
-    let Some(text) = &definition.default else {
-      return Ok(empty);
-    };
-    let default: FactValue = definition.r#type.parse_value(text)?;
-
-    if definition.r#type == FactType::Entity && default != empty {
-      return Err(String::from(
-        "names an object, whose id belongs to one game: leave it out, and set the fact in play",
-      ));
+    match &definition.default {
+      Some(text) => definition.r#type.parse_value(text),
+      None => Ok(definition.r#type.get_empty()),
     }
-
-    Ok(default)
   }
 }
 
@@ -244,10 +235,6 @@ impl ExpressionNames for FactDefinitions {
   fn find_value_problem(&self, name: &str, text: Option<&str>) -> Option<String> {
     let declared: &DeclaredFact = self.get(self.find(name)?)?;
 
-    match self.read_value(declared, text) {
-      Ok(FactValue::Entity(Some(_))) => Some(String::from("an object's id belongs to one game: write 'none'")),
-      Ok(_) => None,
-      Err(problem) => Some(problem),
-    }
+    self.read_value(declared, text).err()
   }
 }

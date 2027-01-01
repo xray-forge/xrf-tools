@@ -1,6 +1,7 @@
 use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_definition::{Definition, DefinitionKind, DefinitionKinds, DefinitionLoader};
 use xrf_game_expression::{Condition, ExpressionContext, ExpressionError, ExpressionRoles, ExpressionScope};
+use xrf_game_objects::ObjectId;
 use xrf_random::RandomAddress;
 
 use crate::definition::fact_definitions::FactDefinitions;
@@ -33,9 +34,13 @@ fn evaluates_a_condition_over_the_defaults_and_then_over_the_values_set() {
     assert!(holds(&definitions, &facts, text), "{text}");
   }
 
-  for (name, value) in [("robbed", "true"), ("brought", "3"), ("wanted", "none"), ("guide", "7")] {
+  for (name, value) in [("robbed", "true"), ("brought", "3"), ("wanted", "none")] {
     facts.set(&definitions, name, Some(value)).expect("set");
   }
+
+  facts
+    .set_entity(&definitions, "guide", ObjectId::of_index(7))
+    .expect("set");
 
   for text in ["robbed", "brought >= 3", "wanted == none", "guide != none"] {
     assert!(holds(&definitions, &facts, text), "{text}");

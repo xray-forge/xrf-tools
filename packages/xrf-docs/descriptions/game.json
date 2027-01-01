@@ -16213,7 +16213,7 @@
             },
             {
               "name": "value",
-              "about": "Value of the fact, as the fact's definition writes its default. A boolean without one is true.",
+              "about": "Value of the fact, as the fact's definition writes its default, so `none` for one that holds an object. A boolean without one is true.",
               "shape": "value",
               "value": {
                 "schema": {

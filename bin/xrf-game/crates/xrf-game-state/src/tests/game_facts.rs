@@ -71,7 +71,7 @@ fn sets_a_fact_by_its_action_and_reports_a_value_the_fact_does_not_take() {
   let mut api: GameObjectApi<'_> = game.open_scripts(0);
   let action = |value: &str| SetFactAction {
     fact: DefinitionReference::parse("brought").expect("a name"),
-    value: Some(FactSetting::of_text(value)),
+    value: Some(FactSetting::parse(value).expect("a value")),
   };
 
   assert_eq!(action("2").run(&mut api, ()), Ok(()));

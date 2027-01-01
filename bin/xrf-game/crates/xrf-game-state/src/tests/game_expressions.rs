@@ -88,7 +88,7 @@ fn evaluates_functions_over_the_game_as_it_is_now() {
   game
     .progress
     .facts
-    .set(&game.static_data.facts, "guide", Some(&stalker.to_string()))
+    .set_entity(&game.static_data.facts, "guide", stalker)
     .expect("set");
 
   let changed: ConditionReport = report(&game, stalker, "health(guide) < 0.5 and is_alive(guide)");

@@ -49,7 +49,7 @@ fn reads_the_default_of_a_fact_until_it_is_set_and_keeps_every_value_set() {
       Some("medkit"),
       FactValue::Definition(Some(String::from("medkit"))),
     ),
-    ("guide", Some("7"), FactValue::Entity(Some(ObjectId::of_index(7)))),
+    ("guide", Some("none"), FactValue::Entity(None)),
   ] {
     facts.set(&definitions, name, text).expect("set");
     assert_eq!(get(&definitions, &facts, name), value);
@@ -89,8 +89,8 @@ fn refuses_a_fact_nothing_declares_and_a_value_it_does_not_take() {
     ("wanted", Some("vodka"), "fact 'wanted': nothing declares [item.vodka]"),
     (
       "guide",
-      Some("wolf"),
-      "fact 'guide': 'wolf' is neither an object's id nor 'none'",
+      Some("7"),
+      "fact 'guide': '7' is not 'none', the only text a fact that holds an object takes, as an id belongs to one game",
     ),
   ] {
     assert_eq!(
