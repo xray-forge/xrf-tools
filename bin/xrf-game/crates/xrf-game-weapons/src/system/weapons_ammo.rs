@@ -87,6 +87,21 @@ impl Weapons<'_> {
     Some(taken)
   }
 
+  /// Puts the rounds of `row`, a magazine of a weapon of `config`, back into boxes as [`Self::unload`] does.
+  pub(crate) fn unload_row(
+    &self,
+    context: &mut HolderContext<'_>,
+    config: &WeaponConfig,
+    row: ObjectWeapon,
+    is_unlimited: bool,
+  ) {
+    if row.rounds > 0
+      && let Some(entity) = config.get_loaded_ammo(row.ammo_type)
+    {
+      self.unload(context, entity, row.rounds, is_unlimited);
+    }
+  }
+
   /// Puts `rounds` of `entity` into the first box with room, then into new boxes in the holder's hands
   /// (`UnloadMagazine`, `SpawnAmmo`). An unlimited holder gets no new boxes.
   pub(crate) fn unload(&self, context: &mut HolderContext<'_>, entity: &EntityName, rounds: u16, is_unlimited: bool) {
@@ -151,10 +166,6 @@ impl Weapons<'_> {
 
   /// Returns whether `item` is a box of ammo `entity` with rounds left.
   fn is_box_of(objects: &ObjectRegistry, item: ObjectId, entity: &EntityName) -> bool {
-    objects
-      .get_records()
-      .get(item)
-      .is_some_and(|record| record.entity == *entity)
-      && objects.get_ammo().get(item).is_some_and(|ammo| ammo.rounds > 0)
+    objects.get_entity(item) == Some(entity) && objects.get_ammo().get(item).is_some_and(|ammo| ammo.rounds > 0)
   }
 }

@@ -286,7 +286,7 @@ impl Weapons<'_> {
 
     let rounds: u16 = Self::get_rounds(context.objects, hand);
 
-    if rounds >= config.magazine_size || !self.has_cartridges(hand, config, context, 1) {
+    if rounds >= config.magazine_size || self.find_reload_type(hand, config, context).is_none() {
       self.close_action(hand, config, context);
       hand.reload_stage = WeaponReloadStage::Close;
 

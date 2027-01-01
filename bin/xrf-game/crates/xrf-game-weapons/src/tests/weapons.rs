@@ -202,8 +202,8 @@ fn automatic_fire_spends_a_round_each_shot_time_until_let_go() {
 }
 
 #[test]
-fn a_held_gun_fires_by_the_time_of_shots_and_each_shot_by_a_tick_later_at_most() {
-  for shots in [1, 2, 6] {
+fn a_held_gun_fires_each_shot_by_the_time_of_shots_and_a_tick_later_at_most() {
+  for shots in [1, 2, 6, 25] {
     let (mut scene, rifle) = drawn_rifle(30);
     let time: f32 = scene
       .configs
@@ -212,19 +212,24 @@ fn a_held_gun_fires_by_the_time_of_shots_and_each_shot_by_a_tick_later_at_most()
       .get_time_of_shots(shots);
 
     let tick: f32 = Scene::STEP.as_secs_f32();
-    let mut last: f32 = 0.0;
+    let mut ticks: u32 = 0;
 
     scene.command(WeaponCommand::Fire { is_down: true });
-    scene.run(tick);
 
-    while u32::from(30 - scene.get_rounds(rifle)) < shots {
-      scene.run(tick);
-      last += tick;
+    while scene.get_rounds(rifle) == 30 {
+      scene.step();
     }
 
+    while u32::from(30 - scene.get_rounds(rifle)) < shots {
+      scene.step();
+      ticks += 1;
+    }
+
+    let last: f32 = ticks as f32 * tick;
+
     assert!(
-      (time - 1e-3..=time + shots as f32 * tick + 1e-3).contains(&last),
-      "shot {shots} left after {last} s, not {time}"
+      (time - 1e-3..=time + tick + 1e-3).contains(&last),
+      "shot {shots} left {last} s after the first, not {time}"
     );
   }
 }
@@ -499,6 +504,62 @@ fn another_slot_taken_hides_the_drawn_weapon_before_its_own_shows() {
   assert_eq!(scene.get_hand().state, WeaponState::Showing);
   assert_eq!(scene.count_events(|kind| *kind == WeaponEventKind::Hide), 1);
   assert_eq!(scene.count_events(|kind| *kind == WeaponEventKind::Show), 2);
+}
+
+#[test]
+fn a_pump_takes_another_type_over_the_shells_in_its_tube_unless_it_is_full() {
+  for (loaded, expected) in [(2, (1, 4)), (4, (0, 4))] {
+    let mut scene: Scene = Scene::new();
+
+    scene.configs = configs_of(&DEFINITIONS.replace(
+      "[weapon.wpn_spas12]\ngun.ammo = ammo_12x70_buck",
+      "[weapon.wpn_spas12]\ngun.ammo = ammo_12x70_buck, ammo_5_45x39_ap",
+    ));
+
+    let pump: ObjectId = scene.give(PUMP);
+
+    scene.give(AP);
+    scene.load(pump, loaded, 0);
+    scene.activate(scene.player, pump);
+    scene.run(0.6);
+    scene.command(WeaponCommand::NextAmmoType);
+    scene.run(3.0);
+
+    assert_eq!((scene.get_ammo_type(pump), scene.get_rounds(pump)), expected);
+    assert_eq!(scene.get_hand().next_ammo_type, None);
+    assert_eq!(scene.get_hand().state, WeaponState::Idle);
+  }
+}
+
+#[test]
+fn an_empty_double_barrel_with_one_shell_of_each_type_loads_one_by_its_own_motion() {
+  let mut scene: Scene = Scene::new();
+
+  scene.configs = configs_of(&DEFINITIONS.replace(
+    "[weapon.wpn_toz34]\ngun.ammo = ammo_12x70_buck",
+    "[weapon.wpn_toz34]\ngun.ammo = ammo_12x70_buck, ammo_5_45x39_ap",
+  ));
+
+  let gun: ObjectId = scene.give(SHOTGUN);
+
+  for ammo in [BUCK, AP] {
+    let carried: ObjectId = scene.give(ammo);
+
+    scene.objects.set_ammo(carried, ObjectAmmo { rounds: 1 });
+  }
+
+  scene.activate(scene.player, gun);
+  scene.run(0.6);
+  scene.command(WeaponCommand::Reload);
+  scene.run(0.01);
+  assert_eq!(scene.get_ammo_type(gun), 0, "a look at the boxes changes nothing");
+  assert_eq!(
+    scene.get_hand().motion.as_ref().map(|it| it.action),
+    Some(WeaponAction::ReloadOne)
+  );
+
+  scene.run(1.5);
+  assert_eq!((scene.get_ammo_type(gun), scene.get_rounds(gun)), (0, 1));
 }
 
 #[test]

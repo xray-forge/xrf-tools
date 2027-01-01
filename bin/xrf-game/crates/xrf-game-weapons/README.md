@@ -377,6 +377,8 @@ HUD motions are timed as X-Ray's `CHudItem::PlayHUDMotion` times them:
   `camera_dispersion_factor`, and climbs more with each shot of a pull. A returning recoil relaxes back. One that never
   returns (`is_returning = false`, as for most weapons) ends when the pull stops, unless the last shot was in a
   single-shot mode.
+- **Rate:** a gun fires on ticks alone, but each shot of a pull counts from when the one before was due, so the pull keeps
+  the rate of its definition.
 - **Ammo:** a reload takes rounds from the holder's boxes of the type, removes emptied boxes, and first unloads rounds
   of another type into boxes.
   - A living holder with unlimited ammo (every stalker) needs no box for a round that `can_be_unlimited`. The rounds it

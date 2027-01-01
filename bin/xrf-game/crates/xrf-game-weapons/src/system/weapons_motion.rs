@@ -199,24 +199,6 @@ impl Weapons<'_> {
     self.play(hand, actions, rounds, WeaponState::Fire, config, context);
   }
 
-  /// Returns whether a reload puts in one round alone, for a hud that shows it: one is missing, or the holder has no
-  /// second one. A reload with another type of ammo loads the weapon anew.
-  ///
-  /// An empty weapon may switch its ammo type, as [`Self::has_cartridges`] does.
-  pub(crate) fn is_single_reload(
-    &self,
-    hand: &WeaponHand,
-    config: &WeaponConfig,
-    context: &mut HolderContext<'_>,
-  ) -> bool {
-    let ammo_type: u8 = Self::get_ammo_type(context.objects, hand);
-    let rounds: u16 = Self::get_rounds(context.objects, hand);
-
-    self.has_motion(hand, config, WeaponAction::ReloadOne, context.objects)
-      && hand.next_ammo_type.is_none_or(|next| next == ammo_type)
-      && (rounds + 1 == config.magazine_size || !self.has_cartridges(hand, config, context, 2))
-  }
-
   /// Plays the reload motion (`PlayAnimReload`), which `is_single` for one round alone.
   ///
   /// A jam uses its clearing motion where the hud has one, which then only clears the jam.

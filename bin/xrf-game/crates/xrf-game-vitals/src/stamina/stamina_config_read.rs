@@ -31,6 +31,13 @@ impl StaminaConfig {
       limp_end: section.require_or("limping_power_end", defaults.limp_end),
     };
 
+    if config.limp_end < config.limp_begin {
+      section.push_key_warning(
+        "limping_power_end",
+        "is below 'limping_power_begin', so it has no effect",
+      );
+    }
+
     log::info!(
       "Stamina as [{}]: sprints under {} until over {}, jumps for {}",
       section.get_name(),

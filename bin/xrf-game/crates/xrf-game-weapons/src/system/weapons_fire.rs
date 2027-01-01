@@ -21,7 +21,8 @@ impl Weapons<'_> {
   /// Fires the rounds that are due and stops the pull when nothing is left to fire (`CWeaponMagazined::state_Fire`).
   ///
   /// A round fires while rounds are left, the shot timer has run out, the trigger is held or the first shot is still
-  /// due, and the mode allows more shots. `misfire` modifies the misfire chance of each shot.
+  /// due, and the mode allows more shots. A shot of a pull counts from when the one before was due, not from the tick
+  /// it left at, so the pull keeps its rate. `misfire` modifies the misfire chance of each shot.
   pub(crate) fn update_fire(
     &mut self,
     hand: &mut WeaponHand,
@@ -40,7 +41,10 @@ impl Weapons<'_> {
       && (queue < 0 || i64::from(hand.shots) < i64::from(queue))
     {
       hand.is_single_shot = false;
-      hand.shot_timer = config.get_shot_time(queue, hand.shots);
+
+      let overdue: f32 = if hand.shots == 0 { 0.0 } else { hand.shot_timer };
+
+      hand.shot_timer = overdue + config.get_shot_time(queue, hand.shots);
       hand.shots += 1;
 
       if self.fire_round(hand, config, misfire, context) {

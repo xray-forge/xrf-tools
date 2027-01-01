@@ -232,7 +232,7 @@ impl WeaponConfig {
 
   /// Returns the seconds from the first of `shots` shots to the last, in the mode of a new weapon, where the trigger is
   /// pulled again as soon as it fires. Each magazine is a pull of its own. Reloads take no time here. A
-  /// gun in a game may take up to a tick longer for each shot, as it fires on ticks alone.
+  /// gun in a game fires on ticks alone, so each pull may take up to a tick longer.
   pub fn get_time_of_shots(&self, shots: u32) -> f32 {
     let queue: i8 = self.get_queue_size(self.get_start_fire_mode());
     let pull: u32 = u32::try_from(queue)

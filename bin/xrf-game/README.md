@@ -264,7 +264,7 @@ What it assumes:
 - Each hit is weighed on an unhurt target in new gear, so wear, bleeding, a last chance, the difficulty and scripts
   count for nothing.
 - The first shot takes no time, and the seconds are the waits after it, by the rate of the fire mode that a new gun
-  starts in. A game fires on its ticks, so each shot there may wait up to 10 ms longer. Reloads are counted, and their
+  starts in. A game fires on its ticks, so each pull there may take up to 10 ms longer. Reloads are counted, and their
   time is not.
 - A stalker has the lowest rank, and no clothes without `--visual`.
 - Only bullets count: no launched round, throw or strike.

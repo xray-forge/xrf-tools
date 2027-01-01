@@ -61,6 +61,18 @@ fn defaults_a_health_left_out_to_what_a_creature_starts_with() {
 }
 
 #[test]
+fn warns_of_a_limp_that_ends_below_where_it_begins() {
+  for (end, warnings) in [(0.1, 1), (0.3, 0)] {
+    let (_, issues) = read_healths(&format!(
+      "[creature_health.boar]\ncondition.limp.begin = 0.2\ncondition.limp.end = {end}\n"
+    ));
+
+    assert_eq!(issues.count_failures(), 0, "{issues:?}");
+    assert_eq!(issues.iter().count(), warnings, "{issues:?}");
+  }
+}
+
+#[test]
 fn spares_a_creature_the_longest_time_for_one_past_counting() {
   let endless: CreatureCondition = CreatureCondition {
     invulnerable_time: f32::MAX,

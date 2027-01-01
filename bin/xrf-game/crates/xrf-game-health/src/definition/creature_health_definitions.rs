@@ -5,6 +5,7 @@ use xrf_game_contract::{BodyZones, BoneGroup, CreatureType};
 use xrf_game_definition::DefinitionLoader;
 
 use crate::definition::creature_health_definition::CreatureHealthDefinition;
+use crate::definition::creature_limp::CreatureLimp;
 use crate::definition::defined_creature::DefinedCreature;
 use crate::definition::hit_immunities::HitImmunities;
 
@@ -18,7 +19,8 @@ pub struct CreatureHealthDefinitions {
 impl CreatureHealthDefinitions {
   /// Reads both kinds of definition from `loader`, with the bones that groups of hit scales have of `zones`.
   ///
-  /// Reports a failure for a group without bones, and for a bone in two groups.
+  /// Reports a failure for a group without bones, and for a bone in two groups. Warns of a limp that ends below the
+  /// health it begins at.
   pub fn read(loader: &mut DefinitionLoader, zones: &BodyZones) -> Self {
     let mut healths: BTreeMap<String, CreatureHealthDefinition> = loader.read();
 
@@ -32,6 +34,15 @@ impl CreatureHealthDefinitions {
           bones: &mut group.bones,
         }),
       );
+
+      if let Some(CreatureLimp { begin, end }) = health.condition.limp
+        && end < begin
+      {
+        loader.push_warning::<CreatureHealthDefinition>(
+          name,
+          format!("has a limp that ends at {end}, below where it begins, {begin}, so the end has no effect"),
+        );
+      }
     }
 
     Self {
