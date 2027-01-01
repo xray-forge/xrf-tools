@@ -6,7 +6,7 @@ use xray_ogf::OgfNormalization;
 use xrf_cli_core::host_walk::HostWalk;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_fs::{StagedFile, format_path};
+use xrf_fs::{StagedFile, format_path, resolve_file_link};
 use xrf_job::parallel::prelude::*;
 use xrf_output::{OutputOptions, OutputSequence, OutputSlot};
 
@@ -197,7 +197,8 @@ impl<'a> OgfFixer<'a> {
       xrf_fs::create_dir_all(parent)?;
     }
 
-    StagedFile::write(destination, bytes)
+    resolve_file_link(destination)
+      .and_then(|it| StagedFile::write(&it, bytes))
       .map_err(|error| XrfError::io(format!("File was not written: {error}"), error.kind()))
   }
 

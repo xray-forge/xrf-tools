@@ -7,7 +7,7 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_cli_core::host_walk::HostWalk;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_fs::{StagedFile, format_path, format_portable_path};
+use xrf_fs::{StagedFile, format_path, format_portable_path, resolve_file_link};
 use xrf_output::OutputOptions;
 
 use super::report::ThmSetFieldReport;
@@ -88,7 +88,7 @@ impl GenericCommand for SetFieldCommand {
 
     if !is_dry_run {
       for change in &changes {
-        StagedFile::write(&change.path, &change.bytes)?;
+        StagedFile::write(&resolve_file_link(&change.path)?, &change.bytes)?;
       }
     }
 

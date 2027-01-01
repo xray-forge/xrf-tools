@@ -1,11 +1,12 @@
 use std::path::{Path, PathBuf};
 
+use xrf_cli_core::host_walk::HostWalk;
 use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
+use xrf_extension::XrayExtension;
 use xrf_fs::format_path;
 use xrf_vfs::{XrayAsset, XrayAssetContainer, XrayAssetType, XraySearch};
 
-use crate::ltx_directory::LtxDirectory;
 use crate::ltx_installation::LtxInstallation;
 
 /// Files a formatting run rewrites, and the archived configs it declines.
@@ -75,11 +76,13 @@ impl LtxFormatSelection {
   /// Adds one path: every `*.ltx` under a directory, or a named file regardless of its extension.
   fn select_path(path: &Path, files: &mut Vec<PathBuf>, visited: &mut HashSet<PathBuf>) -> XrfResult<()> {
     if path.is_dir() {
-      files.extend(
-        LtxDirectory::list_files(path)?
-          .into_iter()
-          .filter(|file| visited.insert(file.clone())),
-      );
+      for file in HostWalk::files_with(path, XrayExtension::Ltx) {
+        let file: PathBuf = file?;
+
+        if visited.insert(file.clone()) {
+          files.push(file);
+        }
+      }
 
       return Ok(());
     }

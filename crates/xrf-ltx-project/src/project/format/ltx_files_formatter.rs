@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, format_path};
+use xrf_fs::{StagedFile, format_path, resolve_file_link};
 use xrf_job::{JobOutcome, JobScope};
 use xrf_ltx::Ltx;
 
@@ -56,7 +56,7 @@ impl LtxFilesFormatter {
 
     for (file, bytes) in rewrites {
       // Staged, so a failed write leaves the file unchanged.
-      StagedFile::write(file, &bytes)?;
+      StagedFile::write(&resolve_file_link(file)?, &bytes)?;
     }
 
     result.duration = options.job.elapsed();
@@ -148,6 +148,24 @@ mod tests {
     assert_eq!(xrf_fs::read_to_string(&second)?, "[b]\nkey=value\n");
 
     xrf_fs::remove_dir_all(root)?;
+
+    Ok(())
+  }
+
+  #[cfg(unix)]
+  #[test]
+  fn formats_the_file_that_a_link_leads_to_and_keeps_the_link() -> XrfResult {
+    let root: PathBuf = create_root("linked")?;
+    let file: PathBuf = root.join("file.txt");
+    let link: PathBuf = root.join("link.ltx");
+
+    xrf_fs::write(&file, "[a]\nkey=value\n")?;
+    std::os::unix::fs::symlink("file.txt", &link)?;
+
+    LtxFilesFormatter::format(std::slice::from_ref(&link))?;
+
+    assert!(xrf_fs::symlink_metadata(&link)?.is_symlink());
+    assert_eq!(xrf_fs::read_to_string(&file)?, "[a]\r\nkey = value\r\n");
 
     Ok(())
   }

@@ -1,14 +1,14 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use xrf_cli_core::host_walk::HostWalk;
 use xrf_definition::{
   DefinitionIssues, DefinitionKindParts, DefinitionLayer, DefinitionSource, DefinitionTree, DefinitionTreeChecker,
 };
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_extension::XrayExtension;
+use xrf_fs::{format_path, read_file};
 use xrf_ltx_schema::{LtxSchemaIssue, LtxSchemaReader, LtxSchemaReading};
-
-use crate::ltx_directory::LtxDirectory;
 
 /// Check of a directory of definition files against the schemas of another.
 #[derive(Debug)]
@@ -64,7 +64,7 @@ impl DefinitionVerification {
         continue;
       }
 
-      match String::from_utf8(xrf_fs::read(&file)?) {
+      match String::from_utf8(read_file(&file, "Schema file was not read")?) {
         Ok(text) => reader.add_text(&path, &text),
         Err(error) => reader.add_unreadable(&path, format!("is no UTF-8 text: {error}")),
       }
@@ -89,7 +89,7 @@ impl DefinitionVerification {
       .map(|file| {
         Ok(DefinitionSource {
           path: format_path(&file).to_string(),
-          bytes: xrf_fs::read(&file)?,
+          bytes: read_file(&file, "Definition file was not read")?,
         })
       })
       .collect::<XrfResult<_>>()?;
@@ -109,6 +109,8 @@ impl DefinitionVerification {
       return Err(XrfError::invalid(format!("{} is no directory", format_path(directory))));
     }
 
-    LtxDirectory::list_files(directory)
+    HostWalk::files_with(directory, XrayExtension::Ltx)
+      .into_iter()
+      .collect()
   }
 }
