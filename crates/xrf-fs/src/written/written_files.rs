@@ -6,6 +6,7 @@ use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::host_path::format_path;
+use crate::staging::StagedFile;
 
 /// Files one run writes into a directory. An unforced run refuses to start when one is already there; a forced run
 /// replaces them and removes its own stale ones.
@@ -124,6 +125,40 @@ impl WrittenFiles {
         .map(|path| format_path(path.strip_prefix(&self.directory).unwrap_or(path)).to_string())
         .collect::<Vec<String>>(),
     ))
+  }
+
+  /// Refuses a run whose directory takes no new file, or for one that is not there, the nearest above it. A run that
+  /// writes only after long work calls it first. A file is written there and removed.
+  ///
+  /// # Errors
+  ///
+  /// Returns an invalid error when something else stands where a directory would be, a not-found error when no
+  /// directory above is there, as on a missing drive, or an IO error when no file can be written.
+  pub fn ensure_writable(&self) -> XrfResult {
+    let directory: &Path = self
+      .directory
+      .ancestors()
+      .map(|it| if it.as_os_str().is_empty() { Path::new(".") } else { it })
+      .find(|it| fs::symlink_metadata(it).is_ok())
+      .ok_or_else(|| XrfError::not_found(format!("no directory is above {}", format_path(&self.directory))))?;
+
+    if !directory.is_dir() {
+      return Err(XrfError::invalid(format!(
+        "{} is not a directory",
+        format_path(directory)
+      )));
+    }
+
+    let probe: PathBuf = StagedFile::name_sibling(&directory.join("run"), "probe")?;
+
+    StagedFile::stage(&probe, &probe, &[]).map_err(|error| {
+      XrfError::io(
+        format!("nothing can be written in {}: {error}", format_path(directory)),
+        error.kind(),
+      )
+    })?;
+
+    Ok(())
   }
 
   /// Creates the refusal for an unforced run when `holder` already has the files in `found`. Use it directly when

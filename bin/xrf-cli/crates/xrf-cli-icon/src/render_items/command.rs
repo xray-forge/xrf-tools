@@ -111,14 +111,11 @@ impl GenericCommand for RenderItemsCommand {
       .map(|(item, _)| format!("{}.{format}", item.section))
       .collect();
 
-    // Found here, since the icons are written only after all of them are drawn.
-    if destination.is_file() {
-      return Err(XrfError::invalid(format!("{} is a file, not a directory", format_path(destination))).into());
-    }
+    let written: WrittenFiles = WrittenFiles::new(destination).with_files(names.iter().map(String::as_str));
 
-    WrittenFiles::new(destination)
-      .with_files(names.iter().map(String::as_str))
-      .ensure_free(matches.get_flag("force"))?;
+    // Found here, since the icons are written only after all of them are drawn.
+    written.ensure_writable()?;
+    written.ensure_free(matches.get_flag("force"))?;
 
     xrf_output::info!(output, "Drawing the icons of {} items", renders.len());
 

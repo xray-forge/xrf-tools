@@ -163,6 +163,7 @@ case are refused.
 name prefix (`with_family`, as a compile owns every `lmap#` page). Names compare without case.
 
 - `ensure_free(is_forced)` refuses before any work, unless forced, when one of them is already there.
+- `ensure_writable` refuses before long work when the directory takes no new file.
 - `remove_stale` removes, after a forced run, the files of an earlier larger output that this run no longer wrote.
 - `new_replace_refusal` gives the same refusal for outputs that span several directories.
 

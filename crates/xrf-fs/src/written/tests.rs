@@ -1,3 +1,4 @@
+use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -63,6 +64,45 @@ fn refuses_unforced_a_file_there_in_any_case_and_names_it() -> XrfResult {
   );
 
   outputs.ensure_free(true)?;
+
+  Ok(())
+}
+
+#[test]
+fn tells_before_a_run_whether_its_directory_takes_files_and_leaves_none() -> XrfResult {
+  let directory: PathBuf = holding("writable", &["file"])?;
+
+  WrittenFiles::new(&directory).ensure_writable()?;
+  WrittenFiles::new(&directory.join("missing/below")).ensure_writable()?;
+
+  for taken in ["file", "file/below"] {
+    let error: String = WrittenFiles::new(&directory.join(taken))
+      .ensure_writable()
+      .expect_err("a file is there")
+      .to_string();
+
+    assert!(error.contains("file is not a directory"), "{taken}: {error}");
+  }
+
+  assert_eq!(fs::read_dir(&directory)?.count(), 1, "only the file that was there");
+
+  Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn refuses_a_run_whose_directory_is_read_only() -> XrfResult {
+  use std::os::unix::fs::PermissionsExt;
+
+  let directory: PathBuf = holding("read_only", &["file"])?;
+
+  fs::set_permissions(&directory, fs::Permissions::from_mode(0o555))?;
+
+  let refused: XrfResult = WrittenFiles::new(&directory.join("missing")).ensure_writable();
+
+  fs::set_permissions(&directory, fs::Permissions::from_mode(0o755))?;
+
+  assert!(refused.is_err());
 
   Ok(())
 }
