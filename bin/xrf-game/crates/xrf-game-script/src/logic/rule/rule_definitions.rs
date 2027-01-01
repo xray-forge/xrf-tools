@@ -1,11 +1,12 @@
 use serde::{Serialize, Serializer};
 use xrf_game_definition::{DefinitionLoader, DefinitionTable};
-use xrf_game_expression::ExpressionScope;
+use xrf_game_expression::{Condition, ExpressionScope};
 use xrf_game_facts::FactDefinitions;
 use xrf_game_serialization::StateKeySpace;
 
 use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::event::declaration::event_id::EventId;
+use crate::function::action::game_action_call::GameActionCall;
 use crate::function::expression::game_expression_functions::GameExpressionFunctions;
 use crate::logic::condition::logic_roles::LogicRoles;
 use crate::logic::rule::declared_rule::DeclaredRule;
@@ -93,6 +94,20 @@ impl RuleDefinitions {
   /// Returns every rule by its id, in name order.
   pub fn iter(&self) -> impl Iterator<Item = (RuleId, &DeclaredRule)> {
     self.rules.iter()
+  }
+
+  /// Returns the condition of each rule that has one, with the rule's name.
+  pub fn list_conditions(&self) -> impl Iterator<Item = (&str, &Condition)> {
+    self
+      .iter()
+      .filter_map(|(_, rule)| Some((rule.name.as_str(), rule.condition.as_ref()?)))
+  }
+
+  /// Returns every action of a rule, with the rule's name.
+  pub fn list_actions(&self) -> impl Iterator<Item = (&str, &GameActionCall)> {
+    self
+      .iter()
+      .flat_map(|(_, rule)| rule.actions.iter().map(|action| (rule.name.as_str(), action)))
   }
 
   /// Returns the id of the rule `name`.

@@ -207,6 +207,25 @@ impl StateMachineDefinitions {
     self.state_machines.iter()
   }
 
+  /// Returns the condition of each transition that has one, with the name of its state machine.
+  pub fn list_conditions(&self) -> impl Iterator<Item = (&str, &Condition)> {
+    self.iter().flat_map(|(_, state_machine)| {
+      state_machine
+        .transitions
+        .iter()
+        .filter_map(|transition| Some((state_machine.name.as_str(), transition.condition.as_ref()?)))
+    })
+  }
+
+  /// Returns every action of a state or a transition, with the name of its state machine.
+  pub fn list_actions(&self) -> impl Iterator<Item = (&str, &GameActionCall)> {
+    self.iter().flat_map(|(_, state_machine)| {
+      state_machine
+        .list_actions()
+        .map(|action| (state_machine.name.as_str(), action))
+    })
+  }
+
   /// Returns the key space by which a save names state machines.
   pub fn get_key_space(&self) -> &dyn StateKeySpace {
     &self.state_machines

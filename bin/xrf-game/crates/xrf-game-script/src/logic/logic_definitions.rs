@@ -25,9 +25,9 @@ impl<'d> LogicDefinitions<'d> {
   pub(crate) fn list_emitted(self) -> BTreeMap<&'d str, BTreeSet<&'d str>> {
     let actions = self
       .rules
-      .iter()
-      .flat_map(|(_, rule)| &rule.actions)
-      .chain(self.state_machines.iter().flat_map(|(_, it)| it.list_actions()));
+      .list_actions()
+      .chain(self.state_machines.list_actions())
+      .map(|(_, action)| action);
     let mut emitted: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
 
     for emit in actions.filter_map(GameActionCall::get_emitted) {

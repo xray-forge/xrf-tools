@@ -9,11 +9,10 @@ use xrf_game_ballistics::{ExplosionDefinition, ExplosionDefinitions, ProjectileD
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::CreatureBodyDefinition;
 use xrf_game_config::{ConfigFile, ConfigIssues, SectionNames};
-use xrf_game_contract::{BodyZoneDefinition, BodyZones, ItemType};
+use xrf_game_contract::{BodyZoneDefinition, BodyZones};
 use xrf_game_death::{LootCountsDefinition, LootCountsDefinitions};
-use xrf_game_definition::{DefinitionKinds, DefinitionLoader, DefinitionType};
+use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_effects::{EffectDefinition, EffectDefinitions};
-use xrf_game_expression::Condition;
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 use xrf_game_graph::WorldGraph;
 use xrf_game_health::{
@@ -28,8 +27,8 @@ use xrf_game_navigation::CreatureLocomotionDefinition;
 use xrf_game_objects::EntityName;
 use xrf_game_relations::{FactionDefinition, RelationDefinitions, RelationScaleDefinition, SpeciesDefinition};
 use xrf_game_script::{
-  ConditionReads, EventChecks, EventDefinition, EventDefinitions, GameActionCall, GameActionRequirement,
-  LogicDefinitions, RuleDefinition, RuleDefinitions, StateMachineDefinition, StateMachineDefinitions, WorldRead,
+  ConditionReads, EventChecks, EventDefinition, EventDefinitions, LogicDefinitions, RuleDefinition, RuleDefinitions,
+  StateMachineDefinition, StateMachineDefinitions, WorldRead,
 };
 use xrf_game_simulation::SquadDescription;
 use xrf_game_volumes::LevelVolume;
@@ -48,6 +47,7 @@ use crate::difficulty::difficulty_definitions::DifficultyDefinitions;
 use crate::input::input_action_definition::InputActionDefinition;
 use crate::input::input_action_definitions::InputActionDefinitions;
 use crate::spawn::creature_definition::CreatureDefinition;
+use crate::spawn::entity::entity_checks::EntityChecks;
 use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::faction_assignment::FactionAssignment;
@@ -200,45 +200,19 @@ impl GameDefinitions {
     }
     .check(loader);
 
-    // After a failure what is missing may be what was refused.
-    if !loader.has_failures() {
-      Self::check_items(loader, &entities, &items, &weapons, &armors, &slots);
-      Self::check_counts::<RuleDefinition>(loader, &items, Self::list_rule_conditions(&rules));
-      Self::check_counts::<StateMachineDefinition>(loader, &items, Self::list_transition_conditions(&state_machines));
-
-      let find_problem = |requirement: &GameActionRequirement| match requirement {
-        GameActionRequirement::Item(entity) if items.get(entity).is_none() => {
-          Some(format!("gives '{entity}', an entity that is no item"))
-        }
-        GameActionRequirement::Creature(entity) if !creatures.types.is_spawned(entity) => {
-          Some(format!("spawns '{entity}', an entity that is no monster or stalker"))
-        }
-        GameActionRequirement::Projectile(entity) if projectiles.get(entity).is_none() => {
-          Some(format!("throws '{entity}', an entity that is no projectile"))
-        }
-        GameActionRequirement::Explosive(entity) if explosions.get(entity).is_none() => {
-          Some(format!("explodes '{entity}', an entity that has no explosion"))
-        }
-        _ => None,
-      };
-
-      Self::check_actions::<RuleDefinition>(
-        loader,
-        rules
-          .iter()
-          .flat_map(|(_, rule)| rule.actions.iter().map(|action| (rule.name.as_str(), action))),
-        find_problem,
-      );
-      Self::check_actions::<StateMachineDefinition>(
-        loader,
-        state_machines.iter().flat_map(|(_, state_machine)| {
-          state_machine
-            .list_actions()
-            .map(|action| (state_machine.name.as_str(), action))
-        }),
-        find_problem,
-      );
+    EntityChecks {
+      entities: &entities,
+      slots: &slots,
+      items: &items,
+      weapons: &weapons,
+      armors: &armors,
+      projectiles: &projectiles,
+      explosions: &explosions,
+      creatures: &creatures.types,
+      rules: &rules,
+      state_machines: &state_machines,
     }
+    .check(loader);
 
     Self {
       attributes,
@@ -343,8 +317,13 @@ impl GameDefinitions {
       .flat_map(|contents| contents.placements.list_volumes())
       .chain(self.placements.list_volumes())
       .collect();
-    let rules = Self::list_rule_conditions(&self.rules).map(|(name, condition)| (format!("rule.{name}"), condition));
-    let state_machines = Self::list_transition_conditions(&self.state_machines)
+    let rules = self
+      .rules
+      .list_conditions()
+      .map(|(name, condition)| (format!("rule.{name}"), condition));
+    let state_machines = self
+      .state_machines
+      .list_conditions()
       .map(|(name, condition)| (format!("state_machine.{name}"), condition));
 
     rules
@@ -394,23 +373,6 @@ impl GameDefinitions {
     lines
   }
 
-  /// Returns every condition of a rule, with the rule's name.
-  fn list_rule_conditions(rules: &RuleDefinitions) -> impl Iterator<Item = (&str, &Condition)> {
-    rules
-      .iter()
-      .filter_map(|(_, rule)| Some((rule.name.as_str(), rule.condition.as_ref()?)))
-  }
-
-  /// Returns every condition of a transition, with the name of its state machine.
-  fn list_transition_conditions(state_machines: &StateMachineDefinitions) -> impl Iterator<Item = (&str, &Condition)> {
-    state_machines.iter().flat_map(|(_, state_machine)| {
-      state_machine
-        .transitions
-        .iter()
-        .filter_map(|transition| Some((state_machine.name.as_str(), transition.condition.as_ref()?)))
-    })
-  }
-
   /// Lists every kind that a tree's definitions have, those read with their level or with the sounds too, for the
   /// loaders and the docs.
   pub fn list_kinds() -> DefinitionKinds {
@@ -456,96 +418,5 @@ impl GameDefinitions {
       .with::<PatrolDefinition>()
       .with_schemas(&SoundSchemas::create())
       .with_schemas(&ModelSchemas::create())
-  }
-
-  /// Warns of a firearm without a weapon, of ammo without rounds and of worn armour without protection, and of an
-  /// entity with any of them that is no such item.
-  fn check_items(
-    loader: &mut DefinitionLoader,
-    entities: &GameEntities,
-    items: &ItemDefinitions,
-    weapons: &WeaponDefinitions,
-    armors: &ArmorDefinitions,
-    slots: &SlotDefinitions,
-  ) {
-    let mut warn = |entity: &EntityName, message: &str| {
-      if entities.get(entity).is_some() {
-        loader.push_warning::<EntityDefinition>(entity.as_str(), message);
-      }
-    };
-
-    for (entity, item) in items.iter() {
-      if item.r#type == ItemType::Firearm && weapons.get(entity).is_none() {
-        warn(entity, "is a firearm and names no weapon, so it does not fire");
-      }
-
-      if item.r#type == ItemType::Ammo && !weapons.get_ammo().contains_key(entity) {
-        warn(entity, "is ammo and names no rounds, so no weapon takes it");
-      }
-
-      if item.r#type.is_armor() && armors.get(entity).is_none() {
-        warn(
-          entity,
-          "is an outfit or helmet and names no armor, so it protects from nothing",
-        );
-      }
-    }
-
-    for (entity, weapon) in weapons.get_weapons() {
-      let is_gun: bool = weapon.definition.gun.is_some();
-
-      if !items
-        .get(entity)
-        .is_some_and(|item| !is_gun || item.r#type.has_weapon_state())
-      {
-        warn(entity, "names a gun and is no item with a magazine, so nobody uses it");
-      }
-    }
-
-    for entity in weapons.get_ammo().keys() {
-      if !items.get(entity).is_some_and(|item| item.r#type == ItemType::Ammo) {
-        warn(entity, "names rounds and is no ammo, so nobody carries a box of them");
-      }
-    }
-
-    for entity in armors.list_entities() {
-      if !items.get(entity).is_some_and(|item| slots.is_wearable(item)) {
-        warn(entity, "names an armor and is worn in no slot, so it protects nobody");
-      }
-    }
-  }
-
-  /// Warns of each of `actions`, given with the names of their definitions `T`, whose entity `find_problem` finds to be
-  /// of another kind than the action takes.
-  fn check_actions<'a, T: DefinitionType>(
-    loader: &mut DefinitionLoader,
-    actions: impl Iterator<Item = (&'a str, &'a GameActionCall)>,
-    find_problem: impl Fn(&GameActionRequirement) -> Option<String>,
-  ) {
-    for (name, action) in actions {
-      if let Some(problem) = action.get_requirement().and_then(&find_problem) {
-        loader.push_warning::<T>(name, format!("{problem}, so nothing is done"));
-      }
-    }
-  }
-
-  /// Warns of each entity that `conditions`, given with the names of their definitions `T`, count and that is no item.
-  fn check_counts<'a, T: DefinitionType>(
-    loader: &mut DefinitionLoader,
-    items: &ItemDefinitions,
-    conditions: impl Iterator<Item = (&'a str, &'a Condition)>,
-  ) {
-    for (name, condition) in conditions {
-      for read in ConditionReads::of(condition).tracked {
-        if let WorldRead::Items(entity) = read
-          && items.get(&entity).is_none()
-        {
-          loader.push_warning::<T>(
-            name,
-            format!("counts '{entity}', an entity that is no item, so the count stays 0"),
-          );
-        }
-      }
-    }
   }
 }
