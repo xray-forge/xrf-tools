@@ -112,11 +112,17 @@ impl GenericCommand for RenderMapCommand {
       return Err(XrfError::invalid(format!("{} is a file, not a directory", format_path(directory))).into());
     }
 
-    WrittenFiles::new(directory)
-      .with_files(targets.iter().flat_map(|target| target.files.list_names()))
-      .ensure_free(matches.get_flag("force"))?;
-
     let is_dry_run: bool = matches.get_flag("dry-run");
+    let written: WrittenFiles =
+      WrittenFiles::new(directory).with_files(targets.iter().flat_map(|target| target.files.list_names()));
+
+    written.ensure_free(matches.get_flag("force"))?;
+
+    // Found here, since a map is written only after its level is drawn.
+    if !is_dry_run {
+      written.ensure_writable()?;
+    }
+
     let look: LevelMapLook = LevelMapLookArguments::of(matches);
     let rendering: Option<LevelMapRendering> = if is_dry_run {
       None
@@ -140,7 +146,7 @@ impl GenericCommand for RenderMapCommand {
       rendering,
     };
     let mut maps: Vec<LevelMapReport> = Vec::new();
-    let mut failures: Vec<(&str, XrfError)> = Vec::new();
+    let mut failures: Vec<FailedLevelMap> = Vec::new();
 
     for target in &targets {
       match run.draw(target) {
@@ -154,7 +160,10 @@ impl GenericCommand for RenderMapCommand {
             xrf_output::failure!(output, "No map of {}: {error}", target.level);
           }
 
-          failures.push((&target.level, error));
+          failures.push(FailedLevelMap {
+            level: target.level.clone(),
+            error,
+          });
 
           if is_fatal {
             break;
@@ -167,18 +176,12 @@ impl GenericCommand for RenderMapCommand {
 
     context.set_result(|| LevelRenderMapReport {
       is_dry_run,
-      maps,
-      failed: failures
-        .iter()
-        .map(|(level, error)| FailedLevelMap {
-          level: (*level).to_owned(),
-          reason: error.to_string(),
-        })
-        .collect(),
+      maps: &maps,
+      failed: &failures,
     })?;
 
     if targets.len() == 1
-      && let Some((_, error)) = failures.pop()
+      && let Some(FailedLevelMap { error, .. }) = failures.pop()
     {
       return Err(error.into());
     }

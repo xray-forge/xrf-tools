@@ -5,7 +5,7 @@ use clap::error::ErrorKind;
 use serde_json::{Value, json};
 use xrf_cli_core::command::command_testing::run_command_with_result;
 use xrf_cli_core::command::{CommandResult, GenericCommand};
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_image::{Rgba, RgbaImage};
 use xrf_level_map_renderer::{LevelMapLook, LevelMapRequest, LevelMapVolume};
 use xrf_level_presentation::LevelObjectKind;
@@ -20,6 +20,7 @@ use crate::arguments::{
   LevelSelectionArguments,
 };
 use crate::render_map::RenderMapCommand;
+use crate::render_map::failed_level_map::FailedLevelMap;
 use crate::render_map::level_map_files::LevelMapFiles;
 use crate::render_map::level_map_run::LevelMapRun;
 use crate::render_map::level_map_target::LevelMapTarget;
@@ -471,6 +472,55 @@ fn refuses_to_replace_annotations_alone() -> XrfResult {
   }
 
   Ok(())
+}
+
+#[test]
+fn finds_a_directory_that_takes_no_map_before_it_draws() -> XrfResult {
+  let root: PathBuf = write_levels("blocked", &[("zaton", true)])?;
+  let (root, maps): (String, String) = (
+    root.display().to_string(),
+    root.join("levels/zaton/level/maps").display().to_string(),
+  );
+  let run = |last: &[&str]| -> String {
+    let line: Vec<String> = [
+      "render-map",
+      &root,
+      "--source",
+      "directory",
+      "-l",
+      "zaton",
+      "--dest",
+      &maps,
+    ]
+    .iter()
+    .chain(last)
+    .map(|word| String::from(*word))
+    .collect();
+
+    run_command_with_result(&RenderMapCommand, &line)
+      .0
+      .expect_err("an empty file is no level")
+      .to_string()
+  };
+
+  assert!(run(&[]).ends_with("is not a directory"));
+  // A dry run writes nothing, so it goes on to the level, which cannot be read.
+  assert!(!run(&["--dry-run"]).ends_with("is not a directory"));
+
+  Ok(())
+}
+
+#[test]
+fn reports_why_a_map_failed_as_text() {
+  let failed: FailedLevelMap = FailedLevelMap {
+    level: String::from("zaton"),
+    error: XrfError::invalid("it has no ground"),
+  };
+
+  assert_eq!(
+    serde_json::to_value(&failed).expect("the report is written"),
+    json!({ "level": "zaton", "reason": "Invalid error: it has no ground" })
+  );
 }
 
 #[test]
