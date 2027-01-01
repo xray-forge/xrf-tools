@@ -29,15 +29,44 @@ Each kind of development build has its own Cargo profile:
 
 - `dev` is the default for local builds and tests. It uses optimization level 0 and line tables only, for faster builds:
   panics and backtraces name files and lines, but a debugger cannot inspect variables.
-- `debugging` adds full debug information, in `target/debugging`. `serve-backend` and the IDE run configurations
-  `tauri: debug` and `game: debug` use it.
+- `debugging` adds full debug information, in `target/debugging`. `serve-backend` and the
+  [IDE run configurations](#ide-run-configurations) `editor:debug` and `game:debug` use it.
 - `dev-optimized` builds workspace crates at level 1 and dependencies at level 3, in `target/dev-optimized`, so it never
   rebuilds what `dev-editor` built. Use it for renderer and viewer work and for expensive asset operations.
-  `dev-editor-optimized`, the game's `build-game` and `run-game`, and the IDE run configurations `tauri: dev-optimized`
-  and `game: dev-optimized` use it.
+  `dev-editor-optimized` and the game's `build-game` and `run-game` use it.
 - `profiling` builds release code with line tables, unstripped, in `target/profiling`, so a profiler measures and names
   the code that ships. `dev-editor-profiling` uses it.
 - `tracy` is `profiling` in `target/tracy`, for [Tracy](#tracy) captures.
+
+## IDE run configurations
+
+`.run/` holds run configurations for RustRover and other JetBrains IDEs, which show them in one folder for each group:
+
+- `editor`, `game`, `cli` and `docs` hold what concerns that program or the documentation;
+- `check` holds the checks of the whole workspace, none of which rewrites a source;
+- `maintenance` holds formatting, setup and cleanup.
+
+A configuration is named `<group>:<task>`, where `<task>` is its `cargo make` task without the group's own word:
+`editor:dev-optimized` runs `dev-editor-optimized`, and `check:format` runs `check-format`. The one exception is
+`docs:rust`, which runs `doc`. As their tasks do, `game:build` and `game:run` use the `dev-optimized` profile, and
+`cli:build` and `editor:build` make debug builds.
+
+Five configurations run a command of their own instead of a task:
+
+| Configuration                | What it does                                                                                                    |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `editor:debug`               | Runs what `serve-backend` runs, directly through Cargo for the IDE's debugger. Start `editor:serve-ui` first.   |
+| `game:debug`                 | Runs the game for the IDE's debugger.                                                                           |
+| `cli:run`                    | Runs the CLI.                                                                                                   |
+| `editor:clean-dev-optimized` | Removes what the `dev-optimized` profile built of the editor's own crate.                                       |
+| `maintenance:format-ui`      | Formats the TypeScript packages and applies their lint fixes, where `maintenance:format` formats the Rust code. |
+
+The debug configurations do not fetch the SDKs. Run `maintenance:fetch-sdks` once before them in a new checkout.
+
+The configurations of the game name no game tree. Add `--root <game tree>` to the end of the command in a copy of your
+own: after the task's name for `game:run` and `game:run-tracy`, and after a `--` for `game:debug`.
+
+Add a configuration only for a task worth starting from the IDE often. The rest run from a terminal.
 
 ## Task reference
 
@@ -56,9 +85,6 @@ Each kind of development build has its own Cargo profile:
 
 For example, `cargo make run-game start all --root <game tree>` starts a new game. With no arguments the game opens on
 its menu. See the [game's README](./bin/xrf-game/README.md) for its command line.
-
-The IDE run configurations of the game name no game tree. Add `--root <game tree>` to the end of the command in a copy of
-your own: after `make run-game` for `game: dev-optimized`, and after a `--` for `game: debug`.
 
 ### Build
 
