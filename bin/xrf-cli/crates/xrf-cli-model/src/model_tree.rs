@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use xrf_cli_core::host_walk::HostWalk;
+use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::format_path;
@@ -84,6 +85,24 @@ impl ModelTree {
       root,
       files,
     })
+  }
+
+  /// Keeps the first of the files that links make one, for a command that writes them.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a file is not there any more.
+  pub(crate) fn drop_linked_copies(&mut self) -> XrfResult {
+    let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
+    let files: Vec<ModelFile> = std::mem::take(&mut self.files);
+
+    for file in files {
+      if seen.insert(xrf_fs::canonicalize(&file.path)?) {
+        self.files.push(file);
+      }
+    }
+
+    Ok(())
   }
 
   /// Creates the error that there is nothing to take at `source`.

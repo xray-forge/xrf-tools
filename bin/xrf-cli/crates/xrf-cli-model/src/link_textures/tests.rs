@@ -183,3 +183,87 @@ fn replaces_references_to_copies_beside_a_text_and_names_those_left() -> XrfResu
 
   Ok(())
 }
+
+#[test]
+fn names_a_file_once_and_only_when_no_picture_left_is_in_it() -> XrfResult {
+  for (name, other, unused) in [
+    ("same", "gun", json!({ "models/walker.gltf": ["gun.png"] })),
+    ("missing", "gone", json!({})),
+  ] {
+    let tree: ModelTreeFixture = ModelTreeFixture::create(&format!("model-link-textures/twice-{name}"))?;
+
+    tree.split_model(|document| {
+      let mut second: Value = document["materials"][0].clone();
+
+      second["name"] = Value::from(second["name"].as_str().expect("Expect a name").replace("gun", other));
+      second["pbrMetallicRoughness"]["baseColorTexture"] = json!({ "index": 1 });
+      document["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"] = json!({ "index": 0 });
+      document["materials"]
+        .as_array_mut()
+        .expect("Expect materials")
+        .push(second);
+      document["images"] = json!([{ "uri": "gun.png" }, { "uri": "./gun.png" }]);
+      document["textures"] = json!([{ "source": 0 }, { "source": 1 }]);
+    })?;
+    ModelTreeFixture::write_picture(&tree.root.join("models/gun.png"), [200, 100, 50, 255])?;
+
+    let report: Value = link(&tree, &["--dry-run"]);
+
+    assert_eq!(report["unused"], unused, "{report}");
+  }
+
+  Ok(())
+}
+
+#[test]
+fn refuses_to_change_arrays_that_another_file_keeps_its_own_in() -> XrfResult {
+  let tree: ModelTreeFixture = ModelTreeFixture::create("model-link-textures/shared")?;
+
+  embed(&tree, [200, 100, 50, 255])?;
+
+  let path: PathBuf = tree.split_model(|_| {})?;
+  let other: PathBuf = tree.root.join("other/other.gltf");
+  let buffer: PathBuf = path.with_extension("bin");
+  let before: Vec<u8> = xrf_fs::read(&buffer)?;
+  // The other file is not of the run.
+  let arguments: [String; 3] = [
+    String::from("link-textures"),
+    path.display().to_string(),
+    String::from("--json"),
+  ];
+
+  xrf_fs::create_dir_all(tree.root.join("other"))?;
+  xrf_fs::write(
+    &other,
+    json!({ "asset": { "version": "2.0" }, "buffers": [{ "uri": "../models/walker.bin", "byteLength": 4 }] })
+      .to_string(),
+  )?;
+
+  let (verdict, report) = run_command_with_result(&LinkTexturesCommand, &arguments);
+  let report: Value = report.expect("Expect a report");
+
+  assert!(verdict.is_err());
+  assert!(
+    report["failed"]["models/walker.gltf"]
+      .as_str()
+      .is_some_and(|it| it.contains("other.gltf keeps its arrays in walker.bin too")),
+    "{report}"
+  );
+  assert_eq!(xrf_fs::read(&buffer)?, before);
+
+  xrf_fs::remove_file(&other)?;
+  // A link to the model is the model.
+  #[cfg(unix)]
+  std::os::unix::fs::symlink("walker.gltf", path.with_file_name("alias.gltf"))?;
+
+  let report: Value = link(&tree, &[]);
+
+  assert_eq!(
+    (&report["checked"], &report["linked"]),
+    (&json!(2), &json!(1)),
+    "{report}"
+  );
+  assert!(xrf_fs::read(&buffer)?.len() < before.len());
+
+  Ok(())
+}

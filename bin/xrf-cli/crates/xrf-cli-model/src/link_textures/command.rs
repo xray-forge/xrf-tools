@@ -17,6 +17,32 @@ use crate::model_tree::ModelTree;
 #[derive(Default)]
 pub(crate) struct LinkTexturesCommand;
 
+impl LinkTexturesCommand {
+  /// Prints what was done to the file at `place`, and nothing for one that stays as it was.
+  fn print_link(output: &OutputOptions, place: &str, link: &FileLink) {
+    if let Some(saved) = link.saved {
+      xrf_output::info!(
+        output,
+        "{place}: {} picture(s) replaced, {} smaller",
+        link.linked,
+        format_bytes(saved)
+      );
+    }
+
+    if !link.unused.is_empty() {
+      xrf_output::info!(
+        output,
+        "{place}: it does not name these files beside it any more: {}",
+        link.unused.join(", ")
+      );
+    }
+
+    for reason in &link.kept {
+      xrf_output::warning!(output, "{place}: {reason}");
+    }
+  }
+}
+
 impl GenericCommand for LinkTexturesCommand {
   fn operation(&self) -> &'static str {
     "link-textures"
@@ -57,13 +83,13 @@ impl GenericCommand for LinkTexturesCommand {
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let is_dry_run: bool = matches.get_flag("dry-run");
     let output: OutputOptions = context.get_output().clone();
-    let tree: ModelTree = ModelTree::find(InputArgument::of(matches))?;
+    let mut tree: ModelTree = ModelTree::find(InputArgument::of(matches))?;
+
+    // Two workers must not write one file.
+    tree.drop_linked_copies()?;
+
     let search: XraySearch = FurtherRootsArgument::open_search(Some(&tree.root), &FurtherRootsArgument::of(matches))?;
-    let linker: TextureLinker<'_> = TextureLinker {
-      root: &tree.root,
-      search: &search,
-      is_dry_run,
-    };
+    let linker: TextureLinker<'_> = TextureLinker::new(&tree, &search, is_dry_run);
     let links: Vec<XrfResult<FileLink>> = tree.files.par_iter().map(|it| linker.link(it)).collect();
     let mut report: TextureLinkReport = TextureLinkReport {
       checked: tree.files.len(),
@@ -76,35 +102,8 @@ impl GenericCommand for LinkTexturesCommand {
 
       match link {
         Ok(link) => {
-          report.linked += link.linked;
-          report.elsewhere += link.elsewhere;
-
-          if let Some(saved) = link.saved {
-            xrf_output::info!(
-              output,
-              "{place}: {} picture(s) replaced, {} smaller",
-              link.linked,
-              format_bytes(saved)
-            );
-            report.changed.insert(place.clone(), saved);
-          }
-
-          if !link.unused.is_empty() {
-            xrf_output::info!(
-              output,
-              "{place}: it does not name these files beside it any more: {}",
-              link.unused.join(", ")
-            );
-            report.unused.insert(place.clone(), link.unused);
-          }
-
-          if !link.kept.is_empty() {
-            for reason in &link.kept {
-              xrf_output::warning!(output, "{place}: {reason}");
-            }
-
-            report.kept.insert(place, link.kept);
-          }
+          Self::print_link(&output, &place, &link);
+          report.add(&place, link);
         }
         Err(error) => {
           xrf_output::error!(output, "{place}: {error}");

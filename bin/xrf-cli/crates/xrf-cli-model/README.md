@@ -210,7 +210,8 @@ Blender's defaults copy the textures beside a `.gltf`. Their references are repl
 does not name any more are listed. They are not removed, as another model may name them.
 
 Everything else in the file is kept. A file with data that might not survive, such as an extension the command does not
-know, is reported and left as it was.
+know, is reported and left as it was. So is a `.gltf` whose arrays would change while another file of the tree keeps its
+own in the same `.bin`.
 
 A reference is a path in the model's own tree. When the texture is only in a `--root`, the command says so: the game
 finds it there, but Blender does not.
