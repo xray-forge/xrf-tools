@@ -1,6 +1,7 @@
 use xray_skeleton::{SkeletonPart, SkeletonPartBone};
+use xrf_error::XrfResult;
 use xrf_ltx::{Ltx, Section};
-use xrf_vfs::{XrayLogicalPath, XraySearch};
+use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 
 use crate::model_place::ModelPlace;
 
@@ -11,12 +12,23 @@ impl PartitionFile {
   /// Field of a section that is the partition's name and no bone.
   const NAME_FIELD: &'static str = "partition_name";
 
-  /// Gives each of `parts` the bones that the file beside X-Ray's model at `model` lists for it, if there is one. The
-  /// parts keep their names, by which the clips of the bank know them.
-  pub(crate) fn replace_bones(parts: &mut [SkeletonPart], model: &XrayLogicalPath, search: &XraySearch) {
-    let Some(config) = Self::read(model, search) else {
-      return;
-    };
+  /// Finds the file beside X-Ray's model at `model`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when its path is none that a tree can have.
+  pub(crate) fn find(model: &XrayLogicalPath, search: &XraySearch) -> XrfResult<Option<XrayAsset>> {
+    search.find(&format!("{}.ltx", ModelPlace::strip_extension(model.as_str())))
+  }
+
+  /// Gives each of `parts` the bones that `file` lists for it. The parts keep their names, by which the clips of the
+  /// bank know them.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file does not read, and the parts are then as they were.
+  pub(crate) fn replace_bones(parts: &mut [SkeletonPart], file: &XrayAsset, search: &XraySearch) -> XrfResult {
+    let config: Ltx = Ltx::read_from_str(&String::from_utf8_lossy(&search.read_asset(file)?))?;
 
     for (index, part) in parts.iter_mut().enumerate() {
       // The engine keeps the bones of a partition whose section is empty.
@@ -26,14 +38,8 @@ impl PartitionFile {
 
       part.bones = Self::list_bones(section);
     }
-  }
 
-  fn read(model: &XrayLogicalPath, search: &XraySearch) -> Option<Ltx> {
-    let content: Vec<u8> = search
-      .read(&format!("{}.ltx", ModelPlace::strip_extension(model.as_str())))
-      .ok()?;
-
-    Ltx::read_from_str(&String::from_utf8_lossy(&content)).ok()
+    Ok(())
   }
 
   fn list_bones(section: &Section) -> Vec<SkeletonPartBone> {

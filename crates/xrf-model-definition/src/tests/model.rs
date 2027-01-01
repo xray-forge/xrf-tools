@@ -15,7 +15,6 @@ fn writes_a_model_that_names_its_rig_and_its_clips() {
     }],
     rig: Some(String::from("weapons.ak74")),
     clip_sets: vec![String::from("weapons.ak74_fire"), String::from("weapons.shared")],
-    distant_model: Some(String::from("weapons.ak74")),
     provenance: ModelProvenance {
       source: Some(String::from("x:\\ak74.object")),
       edited: Some(String::from("2008-01-29")),
@@ -31,7 +30,6 @@ source = models\weapons\ak74.glb
 material_remaps.1 = { from = wpn\ak74\models.model, to = wpn\ak74 gold\models.model }
 rig = weapons.ak74
 clip_sets = [weapons.ak74_fire, weapons.shared]
-distant_model = weapons.ak74
 
 [model.weapons.ak74.provenance]
 source = x:\ak74.object

@@ -40,7 +40,7 @@ assert!(text.into_string().starts_with("[clip_set.human.walk]\n"));
 
 `ModelSchemas::create` says what each field means, its unit and its default. Each type describes the fields it writes.
 
-- **`model`**: the glTF file, the rig, the clip sets it plays, and the model drawn in its place from afar.
+- **`model`**: the glTF file, the rig, and the clip sets it plays.
 
   ```ltx
   [model.human.guard]

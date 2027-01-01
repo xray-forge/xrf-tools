@@ -18,8 +18,6 @@ pub struct ModelDefinition {
   pub rig: Option<String>,
   /// Names of the clip sets it plays, each standing for those below it too.
   pub clip_sets: Vec<String>,
-  /// Name of the model drawn in its place from afar.
-  pub distant_model: Option<String>,
   pub provenance: ModelProvenance,
 }
 
@@ -53,11 +51,6 @@ impl ModelDefinition {
          unless one is of that file.",
       )
       .with(
-        "distant_model",
-        SchemaField::optional(SchemaField::reference(Self::KIND)),
-        "Model drawn in its place from afar.",
-      )
-      .with(
         "provenance",
         SchemaField::required(SchemaField::part(ModelProvenance::SCHEMA)),
         "",
@@ -80,10 +73,6 @@ impl ModelDefinition {
 
     if !self.clip_sets.is_empty() {
       text.push_field("clip_sets", &DefinitionText::create_names(&self.clip_sets));
-    }
-
-    if let Some(model) = &self.distant_model {
-      text.push_field("distant_model", &DefinitionText::create_text(model));
     }
 
     let fields: Vec<(&str, &str)> = self.provenance.list_fields();

@@ -1,5 +1,7 @@
 use xray_ogf::{OgfKinematicsChunk, OgfSkeleton};
 use xray_skeleton::SkeletonPart;
+use xrf_collections::BTreeMap;
+use xrf_error::XrfResult;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 use xrf_visual::VisualDependencies;
 
@@ -14,8 +16,10 @@ pub(crate) struct PlayedBanks {
   pub(crate) clip_sets: Vec<String>,
   /// Partitions of the first bank that has several.
   pub(crate) parts: Vec<SkeletonPart>,
-  /// References of the banks that were not found or do not read, in lower case.
+  /// References of the banks that were not found, in lower case.
   pub(crate) missing: Vec<String>,
+  /// Banks, and the file of the model's partitions, that were found and do not read, and why.
+  pub(crate) unread: BTreeMap<XrayLogicalPath, String>,
 }
 
 impl PlayedBanks {
@@ -23,12 +27,16 @@ impl PlayedBanks {
   const WHOLE_DIRECTORY: [&'static str; 2] = ["\\*.omf", "\\*"];
 
   /// Finds the banks that the `references` of X-Ray's model at `model` name.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file of its partitions has no path in a tree.
   pub(crate) fn find(
     references: Option<OgfKinematicsChunk>,
     model: &XrayLogicalPath,
     search: &XraySearch,
     banks: &BankParts,
-  ) -> Self {
+  ) -> XrfResult<Self> {
     let skeleton: OgfSkeleton = OgfSkeleton {
       kinematics: references,
       ..OgfSkeleton::default()
@@ -38,9 +46,8 @@ impl PlayedBanks {
     for dependency in VisualDependencies::resolve_motions(&skeleton, search).motions {
       let reference: String = dependency.reference.to_lowercase();
       let found = dependency.resolution.get_assets();
-      let mut is_missing: bool = found.is_empty();
 
-      if is_missing {
+      if found.is_empty() {
         // The name of a directory stands for all that is below it.
         played.push(DefinitionName::of_reference(
           Self::WHOLE_DIRECTORY
@@ -48,6 +55,7 @@ impl PlayedBanks {
             .find_map(|it| reference.strip_suffix(it))
             .unwrap_or(&reference),
         ));
+        played.missing.push(reference);
       }
 
       // Each is named, since the clip sets of a directory's name would win in the order of their names.
@@ -55,22 +63,23 @@ impl PlayedBanks {
         played.push(DefinitionName::of_file(bank.get_logical_path()));
 
         match banks.read(search, bank) {
-          Some(parts) if played.parts.is_empty() && parts.len() > 1 => played.parts.clone_from(&parts),
-          Some(_) => {}
-          None => is_missing = true,
+          Ok(parts) if played.parts.is_empty() && parts.len() > 1 => played.parts.clone_from(&parts),
+          Ok(_) => {}
+          Err(reason) => {
+            played.unread.insert(bank.get_logical_path().clone(), reason);
+          }
         }
       }
-
-      if is_missing {
-        played.missing.push(reference);
-      }
     }
 
-    if played.parts.len() > 1 {
-      PartitionFile::replace_bones(&mut played.parts, model, search);
+    if played.parts.len() > 1
+      && let Some(file) = PartitionFile::find(model, search)?
+      && let Err(error) = PartitionFile::replace_bones(&mut played.parts, &file, search)
+    {
+      played.unread.insert(file.get_logical_path().clone(), error.to_string());
     }
 
-    played
+    Ok(played)
   }
 
   /// Puts a clip set before the earlier ones, also when it is one of them.

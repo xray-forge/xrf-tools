@@ -7,13 +7,12 @@ use xrf_extension::XrayExtension;
 use xrf_fs::{StagedBatch, WrittenFiles, format_path};
 use xrf_gltf::GltfFormat;
 use xrf_job::parallel::prelude::*;
-use xrf_model_definition::{ClipSetDefinition, ModelDefinition, ModelName, ModelSchemas, RigDefinition};
+use xrf_model_definition::{ModelName, ModelSchemas};
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayMountMode, XraySearch, XraySearchPlan};
 
-use crate::definition::shared_rigs::SharedRigs;
-use crate::definition::shared_sources::SharedSources;
 use crate::imported_model::ImportedModel;
 use crate::tree::bank_tree_import::BankTreeImport;
+use crate::tree::imported_models::ImportedModels;
 use crate::tree::model_import_finding::ModelImportFinding;
 use crate::tree::model_import_report::ModelImportReport;
 use crate::tree::model_source_file::ModelSourceFile;
@@ -130,90 +129,33 @@ impl ModelTreeImport<'_> {
       .par_iter()
       .map(|model| self.import_model(&importer, &staging, model))
       .collect::<XrfResult<_>>()?;
-    let mut textures: BTreeMap<String, XrayAsset> = BTreeMap::new();
-    let mut rigs: SharedRigs = SharedRigs::keeping(standing_rigs);
-    let mut shared: SharedSources = SharedSources::keeping(standing_sources);
-    // Places of files that a model imported now does not have.
-    let mut stale: Vec<&XrayLogicalPath> = Vec::new();
-    let mut written: Vec<&SourceModel> = Vec::new();
-    let mut defined: BTreeSet<DefinitionKey> = BTreeSet::new();
-    // Which models are variants is known once the ones before them are, and their files are staged by then.
-    let mut unneeded: Vec<&XrayLogicalPath> = Vec::new();
-    let mut texts: BTreeMap<XrayLogicalPath, String> = BTreeMap::new();
+    let mut imported: ImportedModels<'_> = ImportedModels::keeping(standing_rigs, standing_sources);
 
     for (source, outcome) in models.iter().zip(outcomes) {
       match outcome {
-        Ok(mut model) => {
-          let is_variant: bool = shared.share(&mut model);
-
-          if is_variant {
-            unneeded.extend(&source.written);
-          }
-
-          let rig: String = rigs.name_rig(&model);
-
-          texts.insert(
-            XrayModelImport::name_definitions(&model.path)?,
-            model.format_definitions(&rig),
-          );
-          stale.extend(&source.other);
-          written.push(source);
-          defined.insert(DefinitionKey::new(ModelDefinition::KIND, &model.name));
-          defined.extend(
-            model
-              .clip_set
-              .iter()
-              .map(|_| DefinitionKey::new(ClipSetDefinition::KIND, &model.name)),
-          );
-
-          match (&source.rig, model.format_rig().filter(|_| rig == model.name)) {
-            (Some(place), Some(text)) => {
-              texts.insert(place.clone(), text);
-              defined.insert(DefinitionKey::new(RigDefinition::KIND, &rig));
-              report.rigs += 1;
-            }
-            (Some(place), None) => stale.push(place),
-            (None, _) => {}
-          }
-
-          match (&source.user_data, model.user_data.take()) {
-            (Some(place), Some(text)) => {
-              texts.insert(place.clone(), text);
-              report.user_data += 1;
-            }
-            (Some(place), None) => stale.push(place),
-            (None, _) => {}
-          }
-
-          textures.extend(
-            std::mem::take(&mut model.textures)
-              .into_iter()
-              .map(|it| (SourceModel::format_place(it.get_logical_path()), it)),
-          );
-          report.add_model(model, is_variant)?;
-        }
+        Ok(model) => imported.add(source, model, &mut report)?,
         Err(finding) => report.findings.push(finding),
       }
     }
 
-    staging.discard(&unneeded);
-    staging.stage_texts(&texts)?;
-    report.textures = textures.len();
+    staging.discard(&imported.unneeded);
+    staging.stage_texts(&imported.texts)?;
+    report.textures = imported.textures.len();
 
     if let Some(standing) = &standing {
-      report.outdated_variants = Self::list_outdated_variants(standing, &written)?;
-      report.dropped_definitions = Self::list_dropped_definitions(standing, &written, &defined)?;
+      report.outdated_variants = Self::list_outdated_variants(standing, &imported.written)?;
+      report.dropped_definitions = Self::list_dropped_definitions(standing, &imported.written, &imported.defined)?;
     }
 
-    let imported: Vec<&SourceModel> = banks.import(&staging, &mut report)?;
+    let imported_banks: Vec<&SourceModel> = banks.import(&staging, &mut report)?;
 
     if self.is_copying_textures {
-      self.stage_textures(&batch, &textures)?;
+      self.stage_textures(&batch, &imported.textures)?;
     }
 
-    let mut removed: BTreeMap<String, PathBuf> = banks.find_stale(&imported)?;
+    let mut removed: BTreeMap<String, PathBuf> = banks.find_stale(&imported_banks)?;
 
-    removed.extend(self.find_files(&stale)?);
+    removed.extend(self.find_files(&imported.stale)?);
 
     Ok(StagedModelImport { batch, removed, report })
   }

@@ -11,12 +11,16 @@ pub(crate) struct BankParts {
   banks: Mutex<HashMap<String, Arc<BankCell>>>,
 }
 
-/// Partitions of a bank once it is read, or `None` for one that does not read.
-type BankCell = OnceLock<Option<Arc<Vec<SkeletonPart>>>>;
+/// Partitions of a bank once it is read, or why it does not read.
+type BankCell = OnceLock<Result<Arc<Vec<SkeletonPart>>, String>>;
 
 impl BankParts {
-  /// Returns the partitions of a bank, or `None` when it does not read.
-  pub(crate) fn read(&self, search: &XraySearch, bank: &XrayAsset) -> Option<Arc<Vec<SkeletonPart>>> {
+  /// Returns the partitions of a bank.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason when it does not read, the same to every model that plays it.
+  pub(crate) fn read(&self, search: &XraySearch, bank: &XrayAsset) -> Result<Arc<Vec<SkeletonPart>>, String> {
     // The lock is held only here, since reading a bank takes long. A panic cannot leave the map half-written.
     let cell: Arc<BankCell> = Arc::clone(
       self
@@ -29,9 +33,11 @@ impl BankParts {
 
     cell
       .get_or_init(|| {
-        let bank: OmfFile = OmfFile::read_from_bytes(search.read_asset(bank).ok()?).ok()?;
-
-        Some(Arc::new(bank.bank.parts))
+        search
+          .read_asset(bank)
+          .and_then(OmfFile::read_from_bytes)
+          .map(|it| Arc::new(it.bank.parts))
+          .map_err(|error| error.to_string())
       })
       .clone()
   }

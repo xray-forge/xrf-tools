@@ -15937,21 +15937,6 @@
               "required": false
             },
             {
-              "name": "distant_model",
-              "about": "Model drawn in its place from afar.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": "model",
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
               "name": "provenance",
               "about": "",
               "shape": "part",

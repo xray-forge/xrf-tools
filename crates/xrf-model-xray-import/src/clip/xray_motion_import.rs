@@ -9,6 +9,7 @@ use xrf_visual::VisualBone;
 
 use crate::clip::clip_group::ClipGroup;
 use crate::clip::clip_skeleton::ClipSkeleton;
+use crate::clip::clip_skeletons::ClipSkeletons;
 use crate::clip::imported_clips::ImportedClips;
 use crate::clip::model_clips::ModelClips;
 use crate::definition::definition_name::DefinitionName;
@@ -18,7 +19,7 @@ use crate::model_skeleton::ModelSkeleton;
 
 /// Turns X-Ray motion banks into glTF files of clips, each with the skeleton the clips move.
 pub struct XrayMotionImport {
-  skeletons: Vec<ClipSkeleton>,
+  skeletons: ClipSkeletons,
   format: GltfFormat,
 }
 
@@ -27,7 +28,7 @@ impl XrayMotionImport {
   pub fn new(search: &XraySearch, format: GltfFormat) -> Self {
     Self {
       format,
-      skeletons: ClipSkeleton::list(search),
+      skeletons: ClipSkeletons::read(search),
     }
   }
 
@@ -41,7 +42,7 @@ impl XrayMotionImport {
   pub fn import(&self, omf: Vec<u8>, path: &XrayLogicalPath) -> XrfResult<Vec<ImportedClips>> {
     let bank: SkeletonMotionBank = OmfFile::read_from_bytes(omf)?.bank;
     let bones: Vec<&str> = bank.list_bone_names().collect();
-    let skeleton: &ClipSkeleton = ClipSkeleton::find(&self.skeletons, path, &bones)?;
+    let skeleton: &ClipSkeleton = self.skeletons.find(path, &bones)?;
     let names: Vec<String> = Self::name_clips(&bank);
     let files: Vec<XrfResult<ImportedClips>> = Self::split(&names)
       .par_iter()

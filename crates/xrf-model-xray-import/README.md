@@ -98,7 +98,8 @@ fn main() -> xrf_error::XrfResult {
 
 The textures are DDS files, which Blender opens. Core glTF names only PNG and JPEG, so a strict validator reports them.
 
-Not kept: tangents and binormals, which follow from the mesh, and every detail level but the finest.
+Not kept: tangents and binormals, which follow from the mesh, every detail level but the finest, and the name of the
+model that X-Ray draws from afar.
 
 ## What its definitions say
 
@@ -153,6 +154,8 @@ An import that succeeds may still have left something out or changed it:
 
 - `missing_textures` lists the textures the search does not hold. Their materials keep the name and show no image.
 - `missing_banks` lists the motion banks a model names and the search does not hold.
+- `unread_files` names the motion banks, and the `<model>.ltx` that lists partitions anew, that the search holds and that
+  do not read, with the reason. The model is imported without their partitions.
 - `repaired_vertices` counts the vertices whose texture coordinates were not numbers, and are now zero, and those that
   had no normal, and take that of the triangles around them, or up when these have no area.
 - `skipped_shapes` names the bones whose hit shape was left out, because its kind is unknown or its numbers describe no

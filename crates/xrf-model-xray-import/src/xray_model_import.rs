@@ -1,12 +1,11 @@
-use xray_ogf::{OgfBoneIkData, OgfFile, OgfLodsChunk};
+use xray_ogf::{OgfBoneIkData, OgfFile};
 use xray_skeleton::SkeletonPart;
-use xrf_error::{XrfError, XrfResult};
-use xrf_gltf::json::mesh::Primitive;
-use xrf_gltf::json::{Index, Material, Mesh, Node, Root, Skin};
+use xrf_error::XrfResult;
+use xrf_gltf::json::{Index, Mesh, Node, Root, Skin};
 use xrf_gltf::{GltfBuilder, GltfFormat};
 use xrf_model_definition::ModelDefinition;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
-use xrf_visual::{VisualPackage, VisualPacker, VisualSkipCause};
+use xrf_visual::{VisualPackage, VisualPacker};
 
 use crate::clip::model_clips::ModelClips;
 use crate::definition::bank_parts::BankParts;
@@ -17,9 +16,9 @@ use crate::definition::played_banks::PlayedBanks;
 use crate::definition::rig_reader::RigReader;
 use crate::hit_shape::model_shapes::ModelShapes;
 use crate::imported_model::ImportedModel;
-use crate::mesh::model_geometry::ModelGeometry;
 use crate::mesh::model_key::ModelKey;
 use crate::mesh::model_materials::ModelMaterials;
+use crate::mesh::model_parts::ModelParts;
 use crate::model_place::ModelPlace;
 use crate::model_skeleton::ModelSkeleton;
 
@@ -52,36 +51,13 @@ impl<'a> XrayModelImport<'a> {
     let path: XrayLogicalPath = ModelPlace::name_gltf(source, self.format)?;
     let mut builder: GltfBuilder = GltfBuilder::new(ModelPlace::GENERATOR);
     let mut materials: ModelMaterials<'_> = ModelMaterials::new(self.search, &path);
-    let mut primitives: Vec<Primitive> = Vec::with_capacity(package.description.submeshes.len());
-    let mut vertices: usize = 0;
-    let mut triangles: usize = 0;
-    let mut repaired_vertices: usize = 0;
-
-    Self::check_parts(&package)?;
-
-    for part in package.list_drawn() {
-      let geometry: ModelGeometry = ModelGeometry::read(part.geometry.get_default_level(), part.mesh)
-        .map_err(|error| XrfError::invalid(format!("Part {} cannot be imported: {error}", part.submesh.index)))?;
-
-      vertices += geometry.vertices.len();
-      triangles += geometry.indices.len() / 3;
-      repaired_vertices += geometry.repaired;
-
-      let material: Index<Material> = materials.describe(&mut builder, part.submesh)?;
-
-      primitives.push(geometry.push_into(&mut builder, material));
-    }
-
-    if primitives.is_empty() {
-      return Err(XrfError::invalid("The model has no parts to draw"));
-    }
-
+    let parts: ModelParts = ModelParts::push_into(&mut builder, &package, &mut materials)?;
     let name: &str = ModelPlace::get_stem(&path);
     let mesh: Index<Mesh> = builder.push(Mesh {
       extensions: None,
       extras: Default::default(),
       name: Some(name.to_owned()),
-      primitives,
+      primitives: parts.primitives,
       weights: None,
     });
     let bones: ModelBones<'_> = ModelBones::new(&package.description.bones);
@@ -93,11 +69,8 @@ impl<'a> XrayModelImport<'a> {
       .as_ref()
       .map(|bank| -> XrfResult<ModelClips> {
         let mut clips: ModelClips = ModelClips::new(prefix, &skeleton, &bones, &bank.parts)?;
-        let names: Vec<&str> = bank.list_motion_names().collect();
 
-        for (motion, name) in bank.motions.iter().zip(DefinitionName::clean_all(&names)) {
-          clips.push(&mut builder, motion, &name)?;
-        }
+        clips.push_bank(&mut builder, bank)?;
 
         Ok(clips)
       })
@@ -126,15 +99,15 @@ impl<'a> XrayModelImport<'a> {
     }
     .compute(&builder)?;
     let definition_name: String = DefinitionName::of_file(&path);
-    let mut played: PlayedBanks = PlayedBanks::find(file.kinematics, source, self.search, &self.banks);
-    let mut parts: &[SkeletonPart] = &played.parts;
+    let mut played: PlayedBanks = PlayedBanks::find(file.kinematics, source, self.search, &self.banks)?;
+    let mut partitions: &[SkeletonPart] = &played.parts;
 
     if let Some(bank) = &file.motions {
-      parts = &bank.parts;
+      partitions = &bank.parts;
       played.clip_sets.insert(0, definition_name.clone());
     }
 
-    let rig: RigReader = RigReader::read(&bones, binds, parts);
+    let rig: RigReader = RigReader::read(&bones, binds, partitions);
 
     Ok(ImportedModel {
       key,
@@ -145,12 +118,6 @@ impl<'a> XrayModelImport<'a> {
         material_remaps: Vec::new(),
         rig: None,
         clip_sets: played.clip_sets,
-        distant_model: file
-          .lods
-          .as_ref()
-          .map(OgfLodsChunk::get_visual_name)
-          .filter(|it| !it.trim().is_empty())
-          .map(DefinitionName::of_reference),
         provenance: file
           .description
           .as_ref()
@@ -162,13 +129,14 @@ impl<'a> XrayModelImport<'a> {
       rig: rig.rig,
       skipped_joints: rig.skipped,
       missing_banks: played.missing,
+      unread_files: played.unread,
       user_data: file
         .user_data
         .as_ref()
         .and_then(|it| ModelReader::read_user_data(&it.user_data)),
-      vertices,
-      triangles,
-      repaired_vertices,
+      vertices: parts.vertices,
+      triangles: parts.triangles,
+      repaired_vertices: parts.repaired_vertices,
       shapes: shapes.count(),
       skipped_shapes: shapes.skipped,
       skipped_translations: clips
@@ -191,25 +159,6 @@ impl<'a> XrayModelImport<'a> {
       .iter()
       .filter_map(|it| document.materials[it.material?.value()].name.clone())
       .collect()
-  }
-
-  /// Checks that every part of a model can be drawn.
-  fn check_parts(package: &VisualPackage) -> XrfResult {
-    match package
-      .description
-      .submeshes
-      .iter()
-      .find_map(|submesh| submesh.skipped().map(|skip| (submesh.index, skip)))
-    {
-      Some((index, (cause, reason))) => Err(XrfError::invalid(format!(
-        "Part {index} cannot be imported: its geometry is {}: {reason}",
-        match cause {
-          VisualSkipCause::Unsupported => "of an unsupported kind",
-          VisualSkipCause::Malformed => "malformed",
-        }
-      ))),
-      None => Ok(()),
-    }
   }
 
   /// Returns the place of the file written for a model or a motion bank at `path`: the source's with the extension of

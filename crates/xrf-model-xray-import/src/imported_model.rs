@@ -26,8 +26,10 @@ pub struct ImportedModel {
   pub textures: Vec<XrayAsset>,
   /// References of the textures that were not found, in lower case.
   pub missing_textures: Vec<String>,
-  /// References of the motion banks that were not found or do not read, in lower case.
+  /// References of the motion banks that were not found, in lower case.
   pub missing_banks: Vec<String>,
+  /// Motion banks, and the file of the model's partitions, that were found and do not read, and why.
+  pub unread_files: BTreeMap<XrayLogicalPath, String>,
   pub vertices: usize,
   pub triangles: usize,
   /// Vertices of the source whose texture coordinates were not numbers and are now zero, or that had no normal and take

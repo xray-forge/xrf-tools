@@ -1,8 +1,7 @@
 use xray_ogf::OgfSkeleton;
 use xrf_collections::{BTreeMap, HashSet};
-use xrf_error::{XrfError, XrfResult};
-use xrf_job::parallel::prelude::*;
-use xrf_vfs::{XrayAsset, XrayAssetType, XrayLogicalPath, XraySearch};
+use xrf_error::XrfResult;
+use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 use xrf_visual::{VisualBone, VisualDependencies, VisualSkeleton};
 
 use crate::model_skeleton::ModelSkeleton;
@@ -19,66 +18,22 @@ pub(crate) struct ClipSkeleton {
 }
 
 impl ClipSkeleton {
-  /// Reads the skeletons of every model of `search`. A model that has none, or whose skeleton cannot be
-  /// imported, is left out.
-  pub(crate) fn list(search: &XraySearch) -> Vec<Self> {
-    search
-      .list_assets(XrayAssetType::Ogf)
-      .par_iter()
-      .filter_map(|it| Self::read(search, it))
-      .collect()
-  }
-
-  /// Finds the skeleton that a bank's motions move: of the models that play the bank, or else of all, the smallest that
-  /// has all of its `bones`.
+  /// Reads the skeleton of the model `asset`, or returns `None` for one that has none.
   ///
   /// # Errors
   ///
-  /// Returns an error when no model has them, or when two that do not play the bank connect them in other ways.
-  pub(crate) fn find<'a>(skeletons: &'a [Self], bank: &XrayLogicalPath, bones: &[&str]) -> XrfResult<&'a Self> {
-    let bones: Vec<String> = bones.iter().map(|it| it.to_lowercase()).collect();
-    let mut fitting: Vec<&Self> = skeletons
-      .iter()
-      .filter(|it| bones.iter().all(|bone| it.names.contains(bone)))
-      .collect();
-    let is_played: bool = fitting.iter().any(|it| it.banks.contains(bank.as_str()));
-
-    if is_played {
-      fitting.retain(|it| it.banks.contains(bank.as_str()));
-    }
-
-    fitting.sort_by_key(|it| (it.bones.len(), it.model.as_str()));
-
-    let Some(found) = fitting.first() else {
-      return Err(XrfError::not_found(
-        "No model that is searched has all the bones the motions move, so nothing tells how they hang together",
-      ));
+  /// Returns an error when the model does not read, or its skeleton cannot be imported.
+  pub(crate) fn read(search: &XraySearch, asset: &XrayAsset) -> XrfResult<Option<Self>> {
+    let skeleton: OgfSkeleton = OgfSkeleton::read_from_bytes(search.read_asset(asset)?)?;
+    let Some(chunk) = &skeleton.bones else {
+      return Ok(None);
     };
+    let bones: Vec<VisualBone> =
+      VisualSkeleton::convert_bones(&chunk.bones, skeleton.ik_data.as_ref().map(|it| it.bones.as_slice()));
 
-    if !is_played {
-      let parents: BTreeMap<String, String> = found.map_parents(&bones);
+    ModelSkeleton::read_binds(&bones)?;
 
-      if let Some(other) = fitting.iter().find(|it| it.map_parents(&bones) != parents) {
-        return Err(XrfError::invalid(format!(
-          "No model that plays the motions has all their bones, connected in one way in {} and in another in {}",
-          found.model, other.model
-        )));
-      }
-    }
-
-    Ok(found)
-  }
-
-  fn read(search: &XraySearch, asset: &XrayAsset) -> Option<Self> {
-    let skeleton: OgfSkeleton = OgfSkeleton::read_from_bytes(search.read_asset(asset).ok()?).ok()?;
-    let bones: Vec<VisualBone> = VisualSkeleton::convert_bones(
-      &skeleton.bones.as_ref()?.bones,
-      skeleton.ik_data.as_ref().map(|it| it.bones.as_slice()),
-    );
-
-    ModelSkeleton::read_binds(&bones).ok()?;
-
-    Some(Self {
+    Ok(Some(Self {
       model: asset.get_logical_path().clone(),
       names: bones.iter().map(|it| it.name.to_lowercase()).collect(),
       banks: VisualDependencies::resolve_motions(&skeleton, search)
@@ -88,11 +43,21 @@ impl ClipSkeleton {
         .map(|it| it.get_logical_path().as_str().to_owned())
         .collect(),
       bones,
-    })
+    }))
+  }
+
+  /// Returns whether the model plays the bank at `bank`.
+  pub(crate) fn plays(&self, bank: &XrayLogicalPath) -> bool {
+    self.banks.contains(bank.as_str())
+  }
+
+  /// Returns whether the model has all of `names`, in lower case.
+  pub(crate) fn has_bones(&self, names: &[String]) -> bool {
+    names.iter().all(|it| self.names.contains(it))
   }
 
   /// Returns the parent of each of `names`, all in lower case.
-  fn map_parents(&self, names: &[String]) -> BTreeMap<String, String> {
+  pub(crate) fn map_parents(&self, names: &[String]) -> BTreeMap<String, String> {
     self
       .bones
       .iter()

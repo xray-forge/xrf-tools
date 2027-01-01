@@ -54,6 +54,8 @@ pub struct ModelImportReport {
   pub missing_textures: BTreeSet<String>,
   /// Motion banks that models play and no searched root holds, by reference in lower case.
   pub missing_banks: BTreeSet<String>,
+  /// Files that models use and that were found and do not read, and why: motion banks, and lists of partitions.
+  pub unread_files: BTreeMap<String, String>,
   /// Models with vertices whose texture coordinates were not numbers and are now zero, or that had no normal and take
   /// that of their triangles, and how many of them.
   pub repaired: BTreeMap<String, usize>,
@@ -76,6 +78,12 @@ impl ModelImportReport {
     self.clips += model.clip_set.map_or(0, |it| it.clips.len());
     self.missing_textures.extend(model.missing_textures);
     self.missing_banks.extend(model.missing_banks);
+    self.unread_files.extend(
+      model
+        .unread_files
+        .into_iter()
+        .map(|(file, reason)| (SourceModel::format_place(&file), reason)),
+    );
 
     if !model.skipped_joints.is_empty() {
       self.skipped_joints.insert(
@@ -168,7 +176,13 @@ impl ModelImportReport {
         self
           .missing_banks
           .iter()
-          .map(|it| format!("Motion bank not found, or not read: {it}")),
+          .map(|it| format!("Motion bank not found: {it}")),
+      )
+      .chain(
+        self
+          .unread_files
+          .iter()
+          .map(|(file, reason)| format!("{file} does not read, so the partitions it has were left out: {reason}")),
       )
       .collect()
   }

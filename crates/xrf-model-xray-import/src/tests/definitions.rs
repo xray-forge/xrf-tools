@@ -123,6 +123,30 @@ fn names_the_last_bank_first_and_reports_one_that_is_not_there() -> XrfResult {
 }
 
 #[test]
+fn tells_why_a_bank_or_a_list_of_partitions_that_is_there_does_not_read() -> XrfResult {
+  let root: PathBuf = GeneratedResources::create_dir("definitions/unread")?;
+
+  xrf_fs::create_dir_all(root.join("meshes"))?;
+  xrf_fs::write(root.join("meshes/walk.omf"), BankFixture::new(&["walk"]).render()?)?;
+  xrf_fs::write(root.join("meshes/broken.omf"), b"broken")?;
+  xrf_fs::write(root.join("meshes/walker.ltx"), "[part_0\n")?;
+
+  let search: XraySearch = XraySearchPlan::new()
+    .with_root_mode("tree", &root, XrayMountMode::Directory)?
+    .open()?;
+  let model: ImportedModel = import(&search, render_playing(&["walk", "broken"])?, "walker")?;
+  let unread: Vec<&str> = model.unread_files.keys().map(XrayLogicalPath::as_str).collect();
+
+  assert_eq!(model.definition.clip_sets, ["broken", "walk"]);
+  assert!(model.missing_banks.is_empty());
+  assert_eq!(unread, ["meshes\\broken.omf", "meshes\\walker.ltx"]);
+  assert!(model.unread_files.values().all(|it| !it.is_empty()));
+  assert_eq!(model.rig.masks.len(), 2);
+
+  Ok(())
+}
+
+#[test]
 fn names_each_bank_of_a_directory_the_last_first() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir("definitions/directory")?;
 

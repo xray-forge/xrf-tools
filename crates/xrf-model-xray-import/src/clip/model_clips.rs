@@ -1,4 +1,4 @@
-use xray_skeleton::{SkeletonBoneMotion, SkeletonMotion, SkeletonMotionPayload, SkeletonPart};
+use xray_skeleton::{SkeletonBoneMotion, SkeletonMotion, SkeletonMotionBank, SkeletonMotionPayload, SkeletonPart};
 use xrf_collections::{BTreeMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_gltf::GltfBuilder;
@@ -12,6 +12,7 @@ use xrf_vfs::XrayLogicalPath;
 use crate::clip::clip_keys::ClipKeys;
 use crate::clip::clip_track::ClipTrack;
 use crate::definition::clip_reader::ClipReader;
+use crate::definition::definition_name::DefinitionName;
 use crate::definition::model_bones::ModelBones;
 use crate::model_skeleton::ModelSkeleton;
 
@@ -80,6 +81,21 @@ impl ModelClips {
       names: HashSet::default(),
       skipped_translations: BTreeMap::new(),
     })
+  }
+
+  /// Adds every motion of `bank`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error as [`Self::push`] does.
+  pub(crate) fn push_bank(&mut self, builder: &mut GltfBuilder, bank: &SkeletonMotionBank) -> XrfResult {
+    let names: Vec<&str> = bank.list_motion_names().collect();
+
+    for (motion, name) in bank.motions.iter().zip(DefinitionName::clean_all(&names)) {
+      self.push(builder, motion, &name)?;
+    }
+
+    Ok(())
   }
 
   /// Adds a motion as the clip `clip`.
