@@ -1,32 +1,42 @@
+use std::io;
+use std::mem;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::mpsc::{self, Receiver, SendError, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::Instant;
 
 use xrf_game_save::{SaveListing, SaveName, SaveRead, SaveStore};
 
 use crate::console::game_server_game::GameServerGame;
+use crate::load::restore::game_restore::GameRestore;
 use crate::save::file::game_save_snapshot::GameSaveSnapshot;
 use crate::save::game_load_answer::GameLoadAnswer;
 use crate::save::game_save_answer::GameSaveAnswer;
 use crate::save::game_save_delete_answer::GameSaveDeleteAnswer;
 use crate::save::game_save_frame::GameSaveFrame;
 use crate::save::game_save_job::GameSaveJob;
+use crate::save::game_save_loading::GameSaveLoading;
+use crate::save::game_save_loads::GameSaveLoads;
+use crate::save::game_save_queue::GameSaveQueue;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_save_writing::GameSaveWriting;
 use crate::save::game_saves_listed::GameSavesListed;
 
-/// Saves of the run. Each file is read, written or deleted on its own thread, and only one save is written at a time.
+/// Saves of the run. Files are written, loaded and deleted on one thread, in the order asked ([`GameSaveQueue`]), and
+/// never on the caller's.
+///
+/// A load asked while a save is being written waits for it. A save is refused while another is being written or a load
+/// is being read, since the game it would keep is about to be replaced.
 #[derive(Debug)]
 pub struct GameServerSaves {
   store: SaveStore,
+  queue: GameSaveQueue,
   is_writing: Arc<AtomicBool>,
-  /// Thread of the last save, joined by [`Self::finish_writing`].
-  writer: Mutex<Option<JoinHandle<()>>>,
   revision: Arc<AtomicU64>,
-  /// Sender for the load threads, which send the saves they read.
+  loads: Arc<GameSaveLoads>,
+  /// Sender for the queue, which sends the saves it read.
   read_sender: Sender<GameSaveRead>,
   reads: Receiver<GameSaveRead>,
 }
@@ -34,13 +44,14 @@ pub struct GameServerSaves {
 impl GameServerSaves {
   /// Creates the saves kept in `directory`, which the first save creates.
   pub fn new(directory: PathBuf) -> Self {
-    let (read_sender, reads): (Sender<GameSaveRead>, Receiver<GameSaveRead>) = mpsc::channel();
+    let (read_sender, reads) = mpsc::channel();
 
     Self {
       store: SaveStore::new(directory),
+      queue: GameSaveQueue::new(),
       is_writing: Arc::new(AtomicBool::new(false)),
-      writer: Mutex::new(None),
       revision: Arc::new(AtomicU64::new(0)),
+      loads: Arc::default(),
       read_sender,
       reads,
     }
@@ -65,18 +76,15 @@ impl GameServerSaves {
   /// Waits until the save being written, if any, is on disk or has failed. The game's loop must still run, since the
   /// save waits for its snapshot.
   pub(crate) fn finish_writing(&self) {
-    let writer: Option<JoinHandle<()>> = self.writer.lock().unwrap_or_else(PoisonError::into_inner).take();
-
-    if let Some(writer) = writer
-      && writer.join().is_err()
-    {
-      log::error!("The save's thread panicked");
+    // The queue may hold loads besides the save, but only abandoned ones, which read nothing.
+    if self.is_writing() {
+      self.queue.finish();
     }
   }
 
   /// Saves the running `game` as `name`, or as the next quick save, and answers once written. The loop copies its state
-  /// between ticks; a separate thread makes the thumbnail from `frame`, then encodes and writes. Refused at once while
-  /// another save is being written.
+  /// between ticks; the queue makes the thumbnail from `frame`, then encodes and writes. Refused at once while another
+  /// save is being written or a load is being read.
   pub(crate) fn save(
     &self,
     game: GameServerGame<'_>,
@@ -84,6 +92,13 @@ impl GameServerSaves {
     frame: Option<GameSaveFrame>,
   ) -> Receiver<GameSaveAnswer> {
     let (reply, answer): (Sender<GameSaveAnswer>, Receiver<GameSaveAnswer>) = mpsc::channel();
+
+    if self.loads.is_loading() {
+      let _ = reply.send(Err(String::from("a save is being loaded")));
+
+      return answer;
+    }
+
     let Some(writing) = GameSaveWriting::begin(&self.is_writing) else {
       let _ = reply.send(Err(String::from("another save is still being written")));
 
@@ -99,7 +114,7 @@ impl GameServerSaves {
     };
     let revision: Arc<AtomicU64> = Arc::clone(&self.revision);
 
-    let writer: Option<JoinHandle<()>> = Self::spawn("game save", move || {
+    self.queue.push(move || {
       let answer: GameSaveAnswer = job.run();
 
       drop(writing);
@@ -112,25 +127,30 @@ impl GameServerSaves {
       let _ = reply.send(answer);
     });
 
-    *self.writer.lock().unwrap_or_else(PoisonError::into_inner) = writer;
-
     answer
   }
 
-  /// Reads the save `name`, or the last one written, as X-Ray's `load_last_save`. The save read waits in `take_reads`,
-  /// whose taker answers `reply`; a failed read answers `reply` with the reason.
+  /// Reads the save `name`, or the last one written, as X-Ray's `load_last_save`, once the save being written is on
+  /// disk. The save read waits in `take_reads`, whose taker answers `reply`; a failed or abandoned read answers `reply`
+  /// with the reason.
   pub(crate) fn read(&self, name: Option<SaveName>, reply: Sender<GameLoadAnswer>) {
     let store: SaveStore = self.store.clone();
     let reads: Sender<GameSaveRead> = self.read_sender.clone();
+    let loading: GameSaveLoading = self.loads.begin();
 
-    Self::spawn("game load", move || {
-      match Self::read_save(&store, name.as_ref(), &reply) {
-        Ok(read) => {
-          let _ = reads.send(read);
-        }
-        Err(reason) => {
-          let _ = reply.send(Err(reason));
-        }
+    self.queue.push(move || {
+      let sent: Result<(), String> = if loading.is_abandoned() {
+        Err(String::from(GameRestore::STOPPED))
+      } else {
+        Self::read_save(&store, name.as_ref(), &reply, loading).and_then(|read| {
+          reads
+            .send(read)
+            .map_err(|SendError(_)| String::from(GameRestore::STOPPED))
+        })
+      };
+
+      if let Err(reason) = sent {
+        let _ = reply.send(Err(reason));
       }
     });
   }
@@ -140,7 +160,22 @@ impl GameServerSaves {
     self.reads.try_iter().collect()
   }
 
+  /// Abandons every load asked and not yet taken, so none replaces the game or the menu asked for after it.
+  pub(crate) fn abandon_reads(&mut self) {
+    let (read_sender, reads) = mpsc::channel();
+
+    // A read under way ends by finding its receiver gone, and holds back no save of the next game.
+    mem::take(&mut self.loads).abandon();
+    self.read_sender = read_sender;
+
+    for read in mem::replace(&mut self.reads, reads).try_iter() {
+      let _ = read.reply.send(Err(String::from(GameRestore::STOPPED)));
+    }
+  }
+
   /// Lists every save, newest first, and answers `reply` with the entries `create` makes on the listing thread.
+  ///
+  /// It waits for no work of the queue, since a save appears in the directory only once it is whole.
   pub fn list<T: Send + 'static>(
     &self,
     reply: Sender<GameSavesListed<T>>,
@@ -148,14 +183,22 @@ impl GameServerSaves {
   ) {
     let store: SaveStore = self.store.clone();
 
-    Self::spawn("game saves list", move || {
-      let listed: GameSavesListed<T> = store
-        .list()
-        .map(|listings: Vec<SaveListing>| listings.into_iter().map(&create).collect())
-        .map_err(|error| format!("the saves did not list: {error}"));
+    let listing: io::Result<JoinHandle<()>> =
+      thread::Builder::new()
+        .name(String::from("game saves list"))
+        .spawn(move || {
+          let listed: GameSavesListed<T> = store
+            .list()
+            .map(|listings: Vec<SaveListing>| listings.into_iter().map(&create).collect())
+            .map_err(|error| format!("the saves did not list: {error}"));
 
-      let _ = reply.send(listed);
-    });
+          let _ = reply.send(listed);
+        });
+
+    // The reply channel is dropped with the work, so the caller learns that no answer comes.
+    if let Err(error) = listing {
+      log::error!("The saves did not list, as their thread did not start: {error}");
+    }
   }
 
   /// Deletes the save `name` and its backup, and answers `reply` with the name it was shown by.
@@ -163,7 +206,7 @@ impl GameServerSaves {
     let store: SaveStore = self.store.clone();
     let revision: Arc<AtomicU64> = Arc::clone(&self.revision);
 
-    Self::spawn("game save delete", move || {
+    self.queue.push(move || {
       let deleted: GameSaveDeleteAnswer = Self::delete_save(&store, &name);
 
       revision.fetch_add(1, Ordering::AcqRel);
@@ -172,21 +215,12 @@ impl GameServerSaves {
     });
   }
 
-  /// Runs `work` on a thread named `name` and returns its handle. When the thread does not start, the error is logged
-  /// and `work` is dropped with its reply channel, so the caller gets no answer.
-  fn spawn(name: &str, work: impl FnOnce() + Send + 'static) -> Option<JoinHandle<()>> {
-    thread::Builder::new()
-      .name(name.to_owned())
-      .spawn(work)
-      .inspect_err(|error| log::error!("The {name} thread did not start: {error}"))
-      .ok()
-  }
-
-  /// Reads the save `name` of `store`, or the last one written, and keeps `reply` with it.
+  /// Reads the save `name` of `store`, or the last one written, and keeps `reply` and `loading` with it.
   fn read_save(
     store: &SaveStore,
     name: Option<&SaveName>,
     reply: &Sender<GameLoadAnswer>,
+    loading: GameSaveLoading,
   ) -> Result<GameSaveRead, String> {
     let listing: SaveListing = match name {
       Some(name) => store
@@ -207,6 +241,7 @@ impl GameServerSaves {
       name: shown,
       read,
       reply: reply.clone(),
+      loading,
     })
   }
 

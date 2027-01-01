@@ -644,6 +644,8 @@ loads or deletes a save after asking, and saves the current game under a typed n
 
 - A save copies the state between two ticks and writes it on a separate thread, so the game pauses only for the copy.
   The next drawn frame becomes the thumbnail.
+- A load asked while a save is written waits for it. A save asked while another is written or a load is read is refused.
+  Stopping or leaving the game waits for the save being written and drops a load not yet begun.
 - A load on the played level replaces the state between two ticks, and the game continues from the save's tick. Any
   other save opens as a new game on the level it was made on. A save of a level that the world does not have is refused,
   and the game plays on.

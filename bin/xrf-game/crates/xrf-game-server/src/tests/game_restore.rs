@@ -31,6 +31,7 @@ use crate::save::file::game_save_proof::GameSaveProof;
 use crate::save::game_load_answer::GameLoadAnswer;
 use crate::save::game_load_outcome::GameLoadOutcome;
 use crate::save::game_save_load_report::GameSaveLoadReport;
+use crate::save::game_save_loads::GameSaveLoads;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
 use crate::session::game_session::GameSession;
@@ -89,6 +90,7 @@ fn read<P: GameLoadParts>(server: &GameServer<P>) -> (GameSaveRead, Receiver<Gam
       name: String::from(NAME),
       read: saves(server).get_store().read(&listing.slot).expect("the save reads"),
       reply,
+      loading: Arc::<GameSaveLoads>::default().begin(),
     },
     answer,
   )

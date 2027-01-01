@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// Guard of the save being written. It blocks another save until dropped, so two quick saves never pick one slot.
+/// Guard of the save being written, from its ask until dropped. It refuses another save meanwhile.
 #[derive(Debug)]
 pub(crate) struct GameSaveWriting(Arc<AtomicBool>);
 

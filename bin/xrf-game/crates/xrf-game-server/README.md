@@ -104,8 +104,10 @@ line holds their 32-bit values, so a mismatch names the fields that differ.
 ## Saves
 
 `GameServerSaves` owns the run's saves: the store, the save job, listings, deletions, and the saves read for the pump to
-restore or open. The job writes the running game outside the loop's thread, with a windowed run's frame as the thumbnail
-(`GameSaveFrame`).
+restore or open. One thread writes, reads and deletes the files in the order asked (`GameSaveQueue`), so a load waits for
+the save before it. The job writes the running game there, with a windowed run's frame as the thumbnail
+(`GameSaveFrame`). A save is refused while another is written or a load is read. A stop waits for the save being written
+and abandons the loads asked before it.
 
 | Type                | Role                                                                      |
 | ------------------- | ------------------------------------------------------------------------- |

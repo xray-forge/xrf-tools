@@ -147,9 +147,16 @@ impl<P: GameLoadParts> GameServer<P> {
   }
 
   /// Stops any game, then starts opening `request`. When the game does not open, `pump` fails if `is_failure_fatal`;
-  /// otherwise the server is left with no game and sends a `Failed` notice.
+  /// otherwise the server is left with no game and sends a `Failed` notice. Loads asked before it are abandoned.
   pub fn start(&mut self, request: GameLoadRequest, is_failure_fatal: bool) -> GameLoadId {
-    self.stop();
+    self.abandon_reads();
+
+    self.begin_opening(request, is_failure_fatal)
+  }
+
+  /// Stops any game, then starts opening `request`, as [`Self::start`] does, and keeps the loads asked meanwhile.
+  fn begin_opening(&mut self, request: GameLoadRequest, is_failure_fatal: bool) -> GameLoadId {
+    self.close();
     self.take_opened_host();
 
     let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(self.host.is_none())));
@@ -249,7 +256,12 @@ impl<P: GameLoadParts> GameServer<P> {
   /// Stops any game, then opens the save `read` as a new session. Replies `Opening` at once; a later
   /// failure is logged.
   fn open_saved(&mut self, read: GameSaveRead) {
-    let GameSaveRead { name, read, reply } = read;
+    let GameSaveRead {
+      name,
+      read,
+      reply,
+      loading,
+    } = read;
     let opening: GameLoadOutcome = GameLoadOutcome::Opening {
       name: name.clone(),
       backup_reason: read.backup_reason.clone(),
@@ -260,7 +272,8 @@ impl<P: GameLoadParts> GameServer<P> {
       read: Arc::new(read),
     });
 
-    self.start(request, false);
+    self.begin_opening(request, false);
+    drop(loading);
 
     let _ = reply.send(Ok(opening));
   }
@@ -270,8 +283,21 @@ impl<P: GameLoadParts> GameServer<P> {
   /// abandoned.
   ///
   /// A save of the game still being written is waited for first, since it needs the loop's snapshot and the view's
-  /// frame.
+  /// frame. Loads asked before it are abandoned.
   pub fn stop(&mut self) {
+    self.abandon_reads();
+    self.close();
+  }
+
+  /// Abandons the loads asked and not yet begun.
+  fn abandon_reads(&mut self) {
+    if let Some(saves) = &mut self.saves {
+      saves.abandon_reads();
+    }
+  }
+
+  /// Stops the game or load as [`Self::stop`] does, and keeps the loads asked meanwhile.
+  fn close(&mut self) {
     let load: Option<GameLoad<P>> = self.load.take();
     let is_loading: bool = load.is_some();
 

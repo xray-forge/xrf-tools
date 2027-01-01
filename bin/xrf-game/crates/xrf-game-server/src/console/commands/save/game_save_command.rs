@@ -17,8 +17,8 @@ pub struct GameSaveArguments {
 }
 
 /// `save [name]`: saves the running game under a name, or as the next quick save, and answers once the file is written.
-/// Refused when the run keeps no saves, no game is played, or another save is still being written. Available in release
-/// runs.
+/// Refused when the run keeps no saves, no game is played, a save is being loaded, or another is still being written.
+/// Available in release runs.
 pub struct GameSaveCommand;
 
 impl GameSaveCommand {

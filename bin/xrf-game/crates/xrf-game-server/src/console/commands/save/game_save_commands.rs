@@ -11,8 +11,8 @@ use crate::save::game_server_saves::GameServerSaves;
 
 /// Console `save`, `load`, `saves` and `saves delete`. Each answers once its work is done.
 ///
-/// They change no state through the loop, so they work while paused. A save copies the state between ticks and writes
-/// it on its own thread. A load, a listing and a deletion read the files on threads of their own too.
+/// They change no state through the loop, so they work while paused. A save copies the state between ticks. The files
+/// are written, loaded and deleted on one thread in the order asked, and listed on another.
 ///
 /// A save's name is the rest of the line, spaces included, as in X-Ray's `save`.
 pub(crate) struct GameSaveCommands;

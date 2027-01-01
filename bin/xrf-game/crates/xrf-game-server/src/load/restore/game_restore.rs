@@ -19,11 +19,18 @@ pub(crate) struct GameRestore {
 
 impl GameRestore {
   /// Answer to a load whose game stopped first.
-  const STOPPED: &'static str = "the game stopped before the save was loaded";
+  pub(crate) const STOPPED: &'static str = "the game stopped before the save was loaded";
 
   /// Requests the loop of `simulation` to restore the save `read`.
   pub(crate) fn start(simulation: &GameSimulation, read: GameSaveRead) -> Self {
-    let GameSaveRead { name, read, reply } = read;
+    let GameSaveRead {
+      name,
+      read,
+      reply,
+      loading,
+    } = read;
+
+    drop(loading);
 
     Self {
       reply,
