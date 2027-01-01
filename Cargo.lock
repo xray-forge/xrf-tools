@@ -10027,7 +10027,6 @@ dependencies = [
  "xrf-fs",
  "xrf-ipc",
  "xrf-job",
- "xrf-output",
  "xrf-testing",
  "xrf-text",
  "xrf-translation",
