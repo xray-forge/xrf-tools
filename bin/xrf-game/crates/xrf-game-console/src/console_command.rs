@@ -1,47 +1,34 @@
 use std::fmt;
+use std::sync::Arc;
 
 use serde_json::Value;
-use xrf_game_command::{
-  CommandAnswer, CommandAnswering, CommandArgumentError, CommandAvailability, CommandExposure, CommandSignature,
-  CommandValues,
-};
+use xrf_game_command::{CommandAnswer, CommandAnswering, CommandAvailability, CommandSignature, CommandValues};
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_argument::ConsoleArgument;
+use crate::console_call::ConsoleCall;
 use crate::console_command_info::ConsoleCommandInfo;
 use crate::console_context::ConsoleContext;
 use crate::console_declaration::ConsoleDeclaration;
 use crate::console_family::ConsoleFamily;
 use crate::console_reply::ConsoleReply;
-use crate::console_values_run::ConsoleValuesRun;
 use crate::console_wraps::ConsoleWraps;
 
-/// Handler of a command, run with the family's context and the words after the command's name.
-pub type ConsoleRun<F> =
-  Box<dyn for<'a> Fn(&mut <F as ConsoleFamily>::Context<'a>, Option<&str>) -> ConsoleReply + Send>;
+/// Handler of a command, run with the family's context and a call of the command.
+type ConsoleRun<F> =
+  Box<dyn for<'a, 'c> Fn(&mut <F as ConsoleFamily>::Context<'a>, ConsoleCall<'c>) -> ConsoleReply + Send>;
 
-/// Console command made from a declaration, with the handlers that run it from a line's words and from values.
+/// Console command made from a declaration, with the handler that runs it.
 pub struct ConsoleCommand<F: ConsoleFamily> {
   /// Whole name that starts a line, with the group before a verb (`time factor`).
-  pub name: String,
-  /// Usage after the name, such as `<x> <y> <z>`; empty when it takes nothing.
-  pub usage: String,
-  /// Help text for `help` and suggestions.
-  pub help: String,
+  name: String,
+  /// Declared signature, which the handler shares.
+  signature: Arc<CommandSignature>,
   /// Listed arguments by position after the name; free-form words such as numbers, ids and names have none.
-  pub arguments: Vec<ConsoleArgument>,
-  /// Runs that hold the command.
-  pub availability: CommandAvailability,
-  /// Remote call for agents; `None` for a command reached only by console lines.
-  pub exposure: Option<CommandExposure>,
-  /// Handler run from a line's words.
-  pub run: ConsoleRun<F>,
-  /// Handler run from values instead of a line (`ConsoleRegistry::execute_values`).
-  pub run_values: ConsoleValuesRun<F>,
-  /// Declared signature.
-  signature: CommandSignature,
+  arguments: Vec<ConsoleArgument>,
   /// Creates the typed answer's schema (`CommandAnswer::create_schema`); `None` for a command that answers only lines.
   answer: Option<fn() -> Value>,
+  run: ConsoleRun<F>,
 }
 
 impl<F: ConsoleFamily> ConsoleCommand<F> {
@@ -63,48 +50,23 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
   /// when typed and exactly when given as values. Errors use the command model's text.
   pub fn of_signature(
     signature: CommandSignature,
-    run: impl for<'a> Fn(&mut F::Context<'a>, &CommandValues) -> ConsoleReply + Clone + Send + 'static,
+    run: impl for<'a> Fn(&mut F::Context<'a>, &CommandValues) -> ConsoleReply + Send + 'static,
   ) -> Self {
-    let arguments: Vec<ConsoleArgument> = signature.arguments.iter().map(ConsoleArgument::from).collect();
-    let values_signature: CommandSignature = signature.clone();
-    let declared: CommandSignature = signature.clone();
-    let run_values = run.clone();
+    let signature: Arc<CommandSignature> = Arc::new(signature);
+    let declared: Arc<CommandSignature> = Arc::clone(&signature);
 
     Self {
       name: signature.format_name(),
-      usage: signature.format_usage(),
-      help: String::from(signature.about),
-      arguments,
-      availability: signature.availability,
-      exposure: signature.exposure,
-      signature: declared,
+      arguments: signature.arguments.iter().map(ConsoleArgument::from).collect(),
+      signature,
       answer: None,
-      run: Box::new(move |context: &mut F::Context<'_>, words: Option<&str>| {
-        if let Some(refusal) = Self::refuse_unheld(context, &signature) {
-          return refusal;
+      run: Box::new(move |context: &mut F::Context<'_>, call: ConsoleCall<'_>| {
+        if !Self::is_held_by(context, &declared) {
+          return ConsoleReply::Now(ConsoleAnswer::fail(Self::describe_development(&declared.format_name())));
         }
 
-        let held: Result<CommandValues, CommandArgumentError> =
-          CommandValues::read_words(&signature, words.unwrap_or_default()).and_then(|values| {
-            values.hold_supplied(&signature, &|list: &str| Self::list_supplied(context, list), true)
-          });
-
-        match held {
+        match call.read(&declared, |list: &str| Self::list_supplied(context, list)) {
           Ok(values) => run(context, &values),
-          Err(error) => ConsoleReply::Now(ConsoleAnswer::fail(error.to_string())),
-        }
-      }),
-      run_values: Box::new(move |context: &mut F::Context<'_>, values: &CommandValues| {
-        if let Some(refusal) = Self::refuse_unheld(context, &values_signature) {
-          return refusal;
-        }
-
-        match values.clone().hold_supplied(
-          &values_signature,
-          &|list: &str| Self::list_supplied(context, list),
-          false,
-        ) {
-          Ok(values) => run_values(context, &values),
           Err(error) => ConsoleReply::Now(ConsoleAnswer::fail(error.to_string())),
         }
       }),
@@ -126,31 +88,34 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
   pub fn wrap<G: ConsoleWraps<F>>(self) -> ConsoleCommand<G> {
     let Self {
       name,
-      usage,
-      help,
-      arguments,
-      availability,
-      exposure,
-      run,
-      run_values,
       signature,
+      arguments,
       answer,
+      run,
     } = self;
 
     ConsoleCommand {
       name,
-      usage,
-      help,
-      arguments,
-      availability,
-      exposure,
-      run: Box::new(move |context: &mut G::Context<'_>, words: Option<&str>| run(G::get_inner(context), words)),
-      run_values: Box::new(move |context: &mut G::Context<'_>, values: &CommandValues| {
-        run_values(G::get_inner(context), values)
-      }),
       signature,
+      arguments,
       answer,
+      run: Box::new(move |context: &mut G::Context<'_>, call: ConsoleCall<'_>| run(G::get_inner(context), call)),
     }
+  }
+
+  /// Runs `call` against `context`.
+  pub(crate) fn run(&self, context: &mut F::Context<'_>, call: ConsoleCall<'_>) -> ConsoleReply {
+    (self.run)(context, call)
+  }
+
+  /// Returns the whole name that starts a line, with the group before a verb (`time factor`).
+  pub fn get_name(&self) -> &str {
+    &self.name
+  }
+
+  /// Returns its listed arguments by position after the name.
+  pub(crate) fn get_arguments(&self) -> &[ConsoleArgument] {
+    &self.arguments
   }
 
   /// Returns the declared signature, against which a call's values are read (`CommandValues::read_json`).
@@ -161,7 +126,7 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
   /// Creates the command's description: its signature and the schema of its typed answer, if any.
   pub fn create_info(&self) -> ConsoleCommandInfo {
     ConsoleCommandInfo {
-      signature: self.signature.clone(),
+      signature: CommandSignature::clone(&self.signature),
       answer: self.answer.map(|create| create()),
     }
   }
@@ -201,15 +166,6 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     }
   }
 
-  /// Returns a refusal when the run of `context` does not hold the command of `signature`.
-  fn refuse_unheld(context: &F::Context<'_>, signature: &CommandSignature) -> Option<ConsoleReply> {
-    (!Self::is_held_by(context, signature)).then(|| {
-      ConsoleReply::Now(ConsoleAnswer::fail(Self::describe_development(
-        &signature.format_name(),
-      )))
-    })
-  }
-
   /// Lists the value names of supplied list `list`, or `None` when `context` lists none now.
   fn list_supplied(context: &F::Context<'_>, list: &str) -> Option<Vec<String>> {
     context
@@ -230,12 +186,8 @@ impl<F: ConsoleFamily> fmt::Debug for ConsoleCommand<F> {
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     formatter
       .debug_struct("ConsoleCommand")
-      .field("name", &self.name)
-      .field("usage", &self.usage)
-      .field("help", &self.help)
+      .field("signature", &self.signature)
       .field("arguments", &self.arguments)
-      .field("availability", &self.availability)
-      .field("exposure", &self.exposure)
       .finish_non_exhaustive()
   }
 }

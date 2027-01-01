@@ -240,6 +240,10 @@ fn answers_a_groups_name_alone_with_its_verbs_where_no_command_is_its_own() {
     run(&registry, &mut tallied, "shelf dust"),
     ConsoleAnswer::fail("'dust' is no command of shelf; it has clear, list")
   );
+  assert_eq!(
+    run(&registry, &mut tallied, "shelf claer"),
+    ConsoleAnswer::fail("'claer' is no command of shelf; it has clear, list; did you mean 'shelf clear'?")
+  );
 }
 
 #[test]

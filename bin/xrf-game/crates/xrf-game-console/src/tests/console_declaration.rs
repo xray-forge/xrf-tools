@@ -330,7 +330,7 @@ fn lists_each_commands_availability_as_its_declaration_states_it() {
   let registry: ConsoleRegistry<Nudged> = create_registry();
   let availabilities: Vec<(&str, CommandAvailability)> = registry
     .list_commands()
-    .map(|command| (command.name.as_str(), command.availability))
+    .map(|command| (command.get_name(), command.get_signature().availability))
     .collect();
 
   assert_eq!(

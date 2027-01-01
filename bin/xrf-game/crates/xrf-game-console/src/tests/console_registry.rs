@@ -308,7 +308,7 @@ fn replaces_a_command_registered_twice_and_logs_it_once() {
 
   let replaced: Option<ConsoleCommand<Counter>> = registry.register(second);
 
-  assert_eq!(replaced.map(|command| command.help), Some(String::from("the first")));
+  assert_eq!(replaced.map(|command| command.get_signature().about), Some("the first"));
   assert_eq!(run(&registry, &mut counter, "twice").lines, vec!["second"]);
   assert_eq!(log.count("'twice' replaces"), 1);
 }
