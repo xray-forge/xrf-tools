@@ -7,7 +7,7 @@ use xrf_renderer_core::ProxyHandle;
 pub(crate) struct LevelPostedSector {
   pub handle: ProxyHandle<RenderSector>,
   pub sector: StaticSector,
-  /// Source of the level's shader table.
+  /// Source of the level's materials.
   pub source: Arc<dyn RenderLevelSource>,
   /// Whether its acceleration structures are created too, for a level a view traces.
   pub is_traced: bool,

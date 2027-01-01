@@ -171,7 +171,7 @@ impl ModelReader {
                   let visual: &AskedVisual = batch.iter().find(|visual| *visual.name.visual == *model.name)?;
 
                   Some(ModelLoad {
-                    model: StaticModel::pack_at(&model.package, &model.surfaces, visual.color, detail),
+                    model: StaticModel::pack_at(&model.package, &model.materials, visual.color, detail),
                     name: visual.name.clone(),
                     skeleton: model.skeleton,
                   })

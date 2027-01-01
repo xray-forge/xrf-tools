@@ -12,7 +12,7 @@ use tauri::ipc::Channel;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::create_test_pool;
-use xrf_material::XraySurfaceDescriptor;
+use xrf_material::Material;
 use xrf_renderer::{RenderCommand, RenderQueue};
 use xrf_renderer_contract::{
   LibraryLocator, RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
@@ -72,7 +72,7 @@ impl RenderLevelSource for EmptyLevel {
     0
   }
 
-  fn get_surfaces(&self) -> &[XraySurfaceDescriptor] {
+  fn get_materials(&self) -> &[Material] {
     &[]
   }
 }

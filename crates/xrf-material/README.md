@@ -1,12 +1,14 @@
 # xrf-material
 
-Says how a surface is drawn and what its textures' materials are, and finds a texture as the X-Ray renderer does.
+Holds the materials that the renderer draws, and X-Ray's descriptions of surfaces and textures, and finds a texture as
+the X-Ray renderer does.
 
 The renderer, the editor and the game share these types. The crate reads no material file itself:
 [xrf-material-xray-import](../xrf-material-xray-import/README.md) fills the types from X-Ray's.
 
 | Type                     | Says                                                                               |
 | ------------------------ | ---------------------------------------------------------------------------------- |
+| `Material`               | What the renderer draws for a surface, free of any format                          |
 | `XraySurfaceDescriptor`  | How one surface is drawn: its shader, draw mode, textures and lighting model       |
 | `XrayMaterialDescriptor` | What one texture's descriptor declares, and the bump pair and detail bound from it |
 | `XrayTextureScope`       | Where a texture is looked for: the shared tree, or a level's directory first       |
@@ -40,8 +42,38 @@ file of the level comes before the shared one.
 
 ## Materials
 
+`Material` is one of:
+
+| Variant     | Draws                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| `Standard`  | Any plain surface: its blend, textures, normal map, parallax, reflection, emission and fade |
+| `Terrain`   | A ground of four layers that a mask mixes                                                   |
+| `Water`     | Water, shaded by the `Fresnel` term or by the layers it names (`WaterShading`)              |
+| `Invisible` | Nothing; it keeps its place in a list                                                       |
+
+Build one in code from its default:
+
+```rust
+use xrf_material::{Material, MaterialBlend, StandardMaterial};
+
+fn main() {
+  let fence = Material::from(StandardMaterial {
+    blend: MaterialBlend::Masked { cutoff: 0.5 },
+    base_color_texture: Some("metal\\fence".to_owned()),
+    ..StandardMaterial::default()
+  });
+
+  assert_eq!(fence.get_base_color_texture(), Some("metal\\fence"));
+}
+```
+
+Textures are names, which the application resolves when the renderer asks for them.
+
+## Texture descriptors
+
 `XrayMaterialDescriptor` carries the located descriptor, its declaration, the bump outcome, the bound bump pair and
-detail texture if any, and `material`, the lighting model (`1.0` when no descriptor is read).
+detail texture if any, and `material`, the lighting model (`1.0` when no descriptor is read or its weight is no
+number).
 
 `XrayMaterialDeclaration` tells apart the ways a texture ends up flat:
 
@@ -62,7 +94,7 @@ Only `Declared` binds a pair. A missing descriptor does not mean the diffuse tex
 
 Check both the declaration (what was asked for) and the outcome (what was found or substituted).
 
-## Surfaces
+## Surface descriptors
 
 `XraySurfaceDescriptor` keeps the declaration, the shader a surface's name led to, separate from `XraySurfaceDraw`:
 `Opaque`, `AlphaTested`, `Blended`, `Added`, `Multiplied`, `Invisible` or `Water`. A surface whose shader could not be

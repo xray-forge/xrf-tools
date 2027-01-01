@@ -34,7 +34,7 @@ use xrf_engine_target::XrayEngine;
 use xrf_environment::{WeatherDescriptor, WeatherModifier};
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::create_test_pool;
-use xrf_material::XraySurfaceDescriptor;
+use xrf_material::Material;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_particles::{ParticleEngineProfile, ParticleLibrary};
@@ -156,7 +156,7 @@ fn model(name: &str) -> RenderSpawnModel {
       },
       meshes: vec![Some(Arc::default())],
     },
-    surfaces: Vec::new(),
+    materials: Vec::new(),
     skeleton,
   }
 }
@@ -191,7 +191,7 @@ impl RenderLevelSource for Level {
     0
   }
 
-  fn get_surfaces(&self) -> &[XraySurfaceDescriptor] {
+  fn get_materials(&self) -> &[Material] {
     &[]
   }
 }

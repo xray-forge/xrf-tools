@@ -1,9 +1,40 @@
-use xrf_material::XraySurfaceDescriptor;
+use xrf_material::Material;
+use xrf_renderer_contract::StaticModelPart;
 use xrf_visual::SectorSurface;
 
-/// Request for a surface row: the surface and the descriptor of its shader table entry, if it has one.
+/// Request for a surface row: a material, and what the place it is drawn in adds to it.
 #[derive(Clone)]
 pub(crate) struct StaticSurfaceRequest<'a> {
-  pub surface: &'a SectorSurface,
-  pub descriptor: Option<&'a XraySurfaceDescriptor>,
+  /// Index of a level's material, by which its surfaces share a row, or number of a model's colour. The flat colour
+  /// depends on it alone.
+  pub id: u16,
+  pub material: &'a Material,
+  /// Lightmap of the sky's and the sun's share of light, for a surface lit with the scene.
+  pub hemi: Option<&'a str>,
+  /// Lightmap of baked light, for a surface blended over the lit scene.
+  pub lightmap: Option<&'a str>,
+}
+
+impl<'a> StaticSurfaceRequest<'a> {
+  /// Returns the request for a level's `surface`, whose index finds its material among the level's `materials`. One that
+  /// has none there is drawn in a flat colour.
+  pub(crate) fn of_level(surface: &'a SectorSurface, materials: &'a [Material]) -> Self {
+    Self {
+      id: surface.shader_id,
+      material: materials.get(surface.shader_id as usize).unwrap_or(&Material::DEFAULT),
+      hemi: surface.hemi.as_deref(),
+      lightmap: surface.lightmap.as_deref(),
+    }
+  }
+}
+
+impl<'a> From<&'a StaticModelPart> for StaticSurfaceRequest<'a> {
+  fn from(part: &'a StaticModelPart) -> Self {
+    Self {
+      id: part.color_id,
+      material: &part.material,
+      hemi: None,
+      lightmap: None,
+    }
+  }
 }

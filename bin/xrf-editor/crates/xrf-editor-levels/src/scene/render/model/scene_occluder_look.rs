@@ -2,7 +2,7 @@ use xray_editable_object::EditableOccluder;
 use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality};
 use xrf_error::XrfResult;
 use xrf_image::{Rgba, RgbaImage};
-use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw};
+use xrf_material::{Material, MaterialBlend, StandardMaterial};
 use xrf_visual::VisualDescription;
 
 /// Look of an occluder object, which the game never draws: every face in one translucent colour, as
@@ -25,17 +25,17 @@ impl SceneOccluderLook {
   /// Edge length of a fill texture, in texels: one block, the minimum of a block-compressed texture.
   const FILL_SIZE: u32 = DdsEncoding::BLOCK_SIZE;
 
-  /// Sets the `occluder`'s fill texture on every submesh of `description` and returns their surfaces, blended without
+  /// Sets the `occluder`'s fill texture on every submesh of `description` and returns their materials, blended without
   /// an alpha test.
-  pub(crate) fn dress(occluder: EditableOccluder, description: &mut VisualDescription) -> Vec<XraySurfaceDescriptor> {
+  pub(crate) fn dress(occluder: EditableOccluder, description: &mut VisualDescription) -> Vec<Material> {
     // todo: Draw an occluder's edges over its fill in the editor's edge colour (`0x40B64646` for sight, `0xFF000000`
     // for sound); the renderer has no wire draw for one model alone.
     let texture: String = String::from(Self::get_texture(occluder));
-    let fill: XraySurfaceDescriptor = XraySurfaceDescriptor {
-      draw: XraySurfaceDraw::Blended { reference: 0 },
-      ..XraySurfaceDescriptor::opaque(None, XraySurfaceDeclaration::Undeclared)
-    }
-    .resolved_from(&texture, std::slice::from_ref(&texture));
+    let fill: Material = Material::Standard(StandardMaterial {
+      blend: MaterialBlend::Alpha { cutoff: 0.0 },
+      base_color_texture: Some(texture.clone()),
+      ..StandardMaterial::DEFAULT
+    });
 
     for submesh in &mut description.submeshes {
       submesh.texture_name = Some(texture.clone());

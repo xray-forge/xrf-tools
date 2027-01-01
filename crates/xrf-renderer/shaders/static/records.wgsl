@@ -86,7 +86,7 @@ const SURFACE_HAS_DETAIL_BUMP: u32 = 8u;
 const SURFACE_HAS_HEMI: u32 = 16u;
 const SURFACE_IS_CUT_OUT: u32 = 32u;
 const SURFACE_IS_SOFT_WATER: u32 = 64u;
-const SURFACE_IS_EXTENDED_WATER: u32 = 128u;
+const SURFACE_IS_LAYERED_WATER: u32 = 128u;
 const SURFACE_IS_REFLECTING: u32 = 256u;
 const SURFACE_IS_SPECULAR: u32 = 512u;
 const SURFACE_IS_TRANSPARENT: u32 = 1024u;
@@ -104,22 +104,22 @@ const SURFACE_IS_ENVIRONMENT_MAPPED: u32 = 1048576u;
 const SURFACE_NO_WIND: u32 = 2097152u;
 // Terrain: four details and their bumps laid over the base by a mask, lit by the base's alpha.
 const SURFACE_IS_TERRAIN: u32 = 4194304u;
-// Faded surface drawn as `particle_alphaonly` draws it: grey, its faded alpha in every channel.
+// Faded surface drawn grey, its faded alpha in every channel.
 const SURFACE_IS_FADED_ALPHA: u32 = 8388608u;
-// Surface without a shadow, whose script declares no shadow element.
+// Surface that casts no shadow.
 const SURFACE_IS_SHADOWLESS: u32 = 16777216u;
-// Level surface with the engines' steep parallax, its height in the alpha of its bump companion.
+// Surface with steep parallax, its height in the alpha of its bump companion.
 const SURFACE_IS_STEEP: u32 = 33554432u;
 const SURFACE_HAS_LIGHTMAP: u32 = 67108864u;
 // Translucent surface also drawn into the distortion target, by its `distortion` texture.
 const SURFACE_IS_DISTORTING: u32 = 134217728u;
 // Glass, drawn by the refractive glass pass.
 const SURFACE_IS_GLASS: u32 = 268435456u;
-// Level surface the engines leave flat, whose bump companion's alpha is a height the parallax occlusion marches.
+// Surface with parallax occlusion, its height in the alpha of its bump companion.
 const SURFACE_IS_RELIEF_BUMPED: u32 = 536870912u;
-// Translucent surface drawn unlit, its texel times the rim's fade (`model_distort` into a particle program).
+// Translucent surface drawn unlit, its texel times the rim's fade.
 const SURFACE_IS_FADED: u32 = 1073741824u;
-// Faded surface whose fade is strongest facing the eye (`model_distort_inv`).
+// Faded surface whose fade is strongest facing the eye.
 const SURFACE_IS_FADED_FACING: u32 = 2147483648u;
 
 // Vertices in one cluster's draw: 128 triangles, with those past the cluster's own collapsed.

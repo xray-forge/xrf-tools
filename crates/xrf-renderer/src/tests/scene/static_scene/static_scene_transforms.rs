@@ -3,13 +3,13 @@
 
 use std::sync::Arc;
 
+use xrf_material::{Material, StandardMaterial};
 use xrf_math::glam::{Mat4, UVec4, Vec3, Vec4};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderModel, RenderObject, StaticMeshCluster, StaticModel, StaticModelMobility, StaticModelPart,
   StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform, VertexLayout,
 };
 use xrf_renderer_core::{FrameEncoder, ProxyAllocator, ProxyHandle};
-use xrf_visual::SectorSurface;
 
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
@@ -32,13 +32,11 @@ fn create_model() -> StaticModel {
         triangles: 1,
         sphere: Vec4::new(0.0, 0.0, 0.0, 1.0),
       }],
-      surface: SectorSurface {
-        shader_id: 0,
-        shader_name: Some(String::from("models/part")),
-        texture_name: Some(String::from("test")),
-        hemi: None,
-      },
-      descriptor: None,
+      color_id: 0,
+      material: Material::Standard(StandardMaterial {
+        base_color_texture: Some(String::from("test")),
+        ..StandardMaterial::DEFAULT
+      }),
     }],
     sphere: Vec4::new(0.0, 0.0, 0.0, 1.0),
     bounds: [Vec3::splat(-1.0), Vec3::ONE],

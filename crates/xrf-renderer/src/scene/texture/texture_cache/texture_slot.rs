@@ -21,6 +21,8 @@ pub(super) struct TextureSlot {
   pub(super) scope: String,
   /// Role, which decides its placeholder.
   pub(super) role: TextureRole,
+  /// Normal map that a height is derived from when it has no file of its own (`TextureRequest::normal_map`).
+  pub(super) normal_map: Option<String>,
   /// Policy for the mips that stay on the GPU: the greatest of its requests.
   pub(super) policy: TextureMipPolicy,
   /// Size the views need of it, while it is streamed.
@@ -61,6 +63,7 @@ impl TextureSlot {
       reference: String::new(),
       scope: String::new(),
       role: TextureRole::Detail,
+      normal_map: None,
       policy: TextureMipPolicy::Limited,
       streamed_size: 0,
       max_size: 0,
@@ -83,6 +86,7 @@ impl TextureSlot {
     TextureRequest {
       reference,
       role,
+      normal_map,
       policy,
       source,
     }: TextureRequest<'_>,
@@ -95,6 +99,7 @@ impl TextureSlot {
       reference: reference.to_owned(),
       scope: scope.to_owned(),
       role,
+      normal_map: normal_map.map(str::to_owned),
       policy,
       streamed_size: TextureCache::MIN_STREAMED_SIZE,
       source: Some(Arc::clone(source)),

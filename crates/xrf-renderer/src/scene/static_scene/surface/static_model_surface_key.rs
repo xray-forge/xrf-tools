@@ -1,20 +1,23 @@
-use crate::scene::static_scene::surface::build::static_surface_request::StaticSurfaceRequest;
+use std::hash::{Hash, Hasher};
 
-/// Key that spawned models share a surface by: its shader, its base texture and the texture of its material.
-#[derive(Clone, Debug, Eq, Hash, PartialEq)]
-pub(crate) struct StaticModelSurfaceKey {
-  shader: Option<String>,
-  texture: Option<String>,
-  /// Texture that the bump and the detail go by. It is not the base texture when a model brings a picture for that.
-  material: Option<String>,
+use xrf_material::Material;
+
+/// Key that spawned models share a surface by: the whole material, so that parts drawn alike share one row.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct StaticModelSurfaceKey(Material);
+
+// A material holds no NaN, which its importers leave out, so it always equals itself.
+impl Eq for StaticModelSurfaceKey {}
+
+impl Hash for StaticModelSurfaceKey {
+  /// Hashes the base alone, since few materials share one.
+  fn hash<H: Hasher>(&self, state: &mut H) {
+    self.0.get_base_color_texture().hash(state);
+  }
 }
 
-impl StaticModelSurfaceKey {
-  pub(crate) fn of(request: &StaticSurfaceRequest<'_>) -> Self {
-    Self {
-      shader: request.surface.shader_name.clone(),
-      texture: request.surface.texture_name.clone(),
-      material: request.descriptor.and_then(|it| it.textures.first().cloned()),
-    }
+impl From<&Material> for StaticModelSurfaceKey {
+  fn from(material: &Material) -> Self {
+    Self(material.clone())
   }
 }

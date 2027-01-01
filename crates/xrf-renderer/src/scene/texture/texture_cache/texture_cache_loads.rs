@@ -60,14 +60,15 @@ impl TextureCache {
     }
   }
 
-  /// Returns whether a slot reads a file with one of these names, including the bump of a terrain height.
+  /// Returns whether a slot reads a file with one of these names, including the normal map of a height.
   fn is_named(slot: &TextureSlot, names: &[String]) -> bool {
     // todo: Reload a sequence's slot when one of its frame files changes; only its own name is matched.
     let own: String = get_texture_name(&slot.reference);
-    let bump: Option<String> = (slot.role == TextureRole::TerrainHeight)
-      .then(|| get_texture_name(&TextureRole::get_heights_bump(&slot.reference)));
+    let normal_map: Option<String> = slot.normal_map.as_deref().map(get_texture_name);
 
-    names.iter().any(|name| *name == own || bump.as_ref() == Some(name))
+    names
+      .iter()
+      .any(|name| *name == own || normal_map.as_ref() == Some(name))
   }
 
   /// Loads a slot again if its file's stamp changed since it was read. A file that was missing or came from an archive
@@ -140,6 +141,7 @@ impl TextureCache {
       source,
       reference,
       role,
+      normal_map,
       ..
     } = held;
     let Some(source) = source else {
@@ -149,6 +151,7 @@ impl TextureCache {
       source: Arc::clone(source),
       reference: reference.clone(),
       role: *role,
+      normal_map: normal_map.clone(),
       max_size,
       streamed,
       derived_data: self.derived_data.clone(),

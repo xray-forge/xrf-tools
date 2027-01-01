@@ -1,0 +1,12 @@
+use crate::standard::MaterialNormalMap;
+
+/// Fine texture repeated over a surface, so that it stays sharp up close.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MaterialDetail {
+  /// Texture that multiplies the base colour, doubled, so mid grey leaves it unchanged.
+  pub texture: String,
+  /// Repeats of the detail over one repeat of the base.
+  pub scale: f32,
+  /// Normals added to those of the surface's own normal map, and drawn only with it.
+  pub normal_map: Option<MaterialNormalMap>,
+}

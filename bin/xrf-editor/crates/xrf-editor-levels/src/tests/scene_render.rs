@@ -12,7 +12,7 @@ use xrf_dds::DdsFile;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_image::RgbaImage;
-use xrf_material::XraySurfaceDraw;
+use xrf_material::{Material, MaterialBlend, StandardMaterial};
 use xrf_math::{Aabb, Vector3d};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelSource, RenderLevelSpawn, RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels,
@@ -177,7 +177,7 @@ fn compiles_a_shared_library_object_once_for_every_object_standing_as_it() {
   assert!(models.models[0].skeleton.is_none(), "a scene object is drawn as stored");
   assert!(!models.models[0].package.description.submeshes.is_empty());
   assert_eq!(
-    models.models[0].surfaces.len(),
+    models.models[0].materials.len(),
     models.models[0].package.description.submeshes.len(),
     "each submesh dressed"
   );
@@ -206,34 +206,33 @@ fn draws_an_occluder_as_the_editor_does_its_faces_one_translucent_fill_of_its_co
   let (_, _, drawn) = show(&source);
   let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
   let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
-  let textures = |name: &str| -> Vec<(Vec<String>, XraySurfaceDraw)> {
+  let materials = |name: &str| -> &[Material] {
     let model: &RenderSpawnModel = models
       .models
       .iter()
       .find(|model| model.name == name)
       .expect("the model is read");
 
-    model
-      .surfaces
-      .iter()
-      .map(|surface| (surface.textures.clone(), surface.draw))
-      .collect()
+    &model.materials
   };
-  let blended: XraySurfaceDraw = XraySurfaceDraw::Blended { reference: 0 };
+  let fill = |texture: &str| -> [Material; 1] {
+    [Material::Standard(StandardMaterial {
+      blend: MaterialBlend::Alpha { cutoff: 0.0 },
+      base_color_texture: Some(texture.to_owned()),
+      ..StandardMaterial::DEFAULT
+    })]
+  };
+  let [Material::Standard(table)] = materials(TABLE) else {
+    panic!("the table is one surface");
+  };
 
   assert_eq!(
-    textures(TABLE),
-    [(vec![String::from("wood\\wood_planks")], XraySurfaceDraw::Opaque)],
+    (table.base_color_texture.as_deref(), table.blend),
+    (Some("wood\\wood_planks"), MaterialBlend::Opaque),
     "an object of no occluder flag keeps its surfaces"
   );
-  assert_eq!(
-    textures("levels\\hom"),
-    [(vec![String::from(SceneOccluderLook::HOM_TEXTURE)], blended)]
-  );
-  assert_eq!(
-    textures("levels\\som"),
-    [(vec![String::from(SceneOccluderLook::SOUND_TEXTURE)], blended)]
-  );
+  assert_eq!(materials("levels\\hom"), fill(SceneOccluderLook::HOM_TEXTURE));
+  assert_eq!(materials("levels\\som"), fill(SceneOccluderLook::SOUND_TEXTURE));
   assert!(
     models
       .models

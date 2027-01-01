@@ -125,7 +125,10 @@ impl LevelParticles {
       surface_of.insert(Arc::as_ptr(effect) as usize, surfaces.len() as u32);
       surfaces.push(ParticleSurface {
         record: ParticleSurfaceRecord {
-          texture: request(texture, TextureRole::get_diffuse(descriptor.draw)),
+          texture: request(
+            texture,
+            TextureRole::get_diffuse(descriptor.draw.to_blend().unwrap_or_default()),
+          ),
           flags: if descriptor.is_texture_clamped {
             ParticleSurfaceRecord::IS_CLAMPED
           } else {

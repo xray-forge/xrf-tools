@@ -3,8 +3,8 @@ use std::sync::Arc;
 use xray_ogf::OgfFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level_source::BindPoseVisual;
-use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
-use xrf_material_xray_import::XraySurfaceResolver;
+use xrf_material::{Material, XraySurfaceDescriptor, XrayTextureScope};
+use xrf_material_xray_import::{XrayMaterialImport, XraySurfaceResolver};
 use xrf_math::Sphere;
 use xrf_vfs::{XrayAssetType, XrayLogicalPath, XrayRoots, XraySearch};
 use xrf_visual::{
@@ -109,6 +109,18 @@ impl SceneModel {
       motions,
       skeleton: None,
     }
+  }
+
+  /// Returns the material of each submesh, in order.
+  pub fn list_materials(&self) -> Vec<Material> {
+    self
+      .package
+      .description
+      .submeshes
+      .iter()
+      .zip(&self.surfaces)
+      .map(|(submesh, surface)| XrayMaterialImport::read(surface, submesh.texture_name.as_deref()))
+      .collect()
   }
 
   /// Returns the sphere around the drawn model in renderer space, in `pose` or as bound, without the geometry on

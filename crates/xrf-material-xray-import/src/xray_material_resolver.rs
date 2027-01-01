@@ -129,9 +129,14 @@ impl XrayMaterialResolver {
     }
   }
 
-  /// Returns `float(tp.material) + tp.material_weight`; the caller passes defaults for a missing chunk.
+  /// Returns `float(tp.material) + tp.material_weight`, or the default for a weight that is no number. The caller
+  /// passes defaults for a missing chunk.
   fn describe_material(chunk: ThmMaterialChunk) -> f32 {
-    u32::from(chunk.material) as f32 + chunk.weight
+    if chunk.weight.is_finite() {
+      u32::from(chunk.material) as f32 + chunk.weight
+    } else {
+      XrayMaterialDescriptor::DEFAULT_MATERIAL
+    }
   }
 
   /// Reads and parses a located descriptor through the search's cache.

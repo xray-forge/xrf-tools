@@ -13,7 +13,7 @@ use xrf_level_source::{
   PackedLevelDetails, PackedLevelLights, PackedObjectLights, SelectedLevel,
 };
 use xrf_ltx::Ltx;
-use xrf_material::XraySurfaceDescriptor;
+use xrf_material::{Material, XraySurfaceDescriptor};
 use xrf_math::Aabb;
 use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer_contract::{
@@ -46,9 +46,9 @@ use crate::sound::{
 use crate::spawn::{LevelSpawnRender, LevelSpawnZones};
 use crate::weather::LevelWorldWeather;
 
-/// Drawn shader table and the textures its surfaces bind.
+/// Materials of the drawn shader table and the textures they bind.
 struct DrawnSurfaces {
-  surfaces: Arc<Vec<XraySurfaceDescriptor>>,
+  materials: Arc<Vec<Material>>,
   textures: Arc<Vec<LevelTextureReference>>,
 }
 
@@ -58,8 +58,8 @@ struct DrawnSurfaces {
 pub struct LevelRenderSource {
   level: Arc<SessionSnapshot<SelectedLevel>>,
   host: Arc<XrayVfsHost>,
-  /// Shader table surfaces of the drawn snapshot.
-  surfaces: Arc<Vec<XraySurfaceDescriptor>>,
+  /// Materials of the drawn snapshot's shader table.
+  materials: Arc<Vec<Material>>,
   /// Texture resolutions, shared by the session's later sources.
   ///
   /// Surface textures are resolved at open, those of lights, details, models and particles once read, others on
@@ -90,7 +90,7 @@ impl LevelRenderSource {
     uvs: true,
   };
 
-  /// Creates a source drawing `level` with its parts' surfaces and textures, playing sound through `audio`.
+  /// Creates a source drawing `level` with its parts' materials and textures, playing sound through `audio`.
   pub fn new(level: Arc<SessionSnapshot<SelectedLevel>>, host: Arc<XrayVfsHost>, audio: LevelAudio) -> Self {
     Self::create(level, host, Some(audio))
   }
@@ -101,7 +101,7 @@ impl LevelRenderSource {
   }
 
   fn create(level: Arc<SessionSnapshot<SelectedLevel>>, host: Arc<XrayVfsHost>, audio: Option<LevelAudio>) -> Self {
-    let DrawnSurfaces { surfaces, textures } = Self::find_surfaces(&level, &host);
+    let DrawnSurfaces { materials, textures } = Self::find_surfaces(&level, &host);
     let resolver: TextureResolver = TextureResolver::new(
       level.roots.clone(),
       level.source.get_texture_scope(),
@@ -109,7 +109,7 @@ impl LevelRenderSource {
     );
 
     Self {
-      surfaces,
+      materials,
       level,
       host,
       textures: Arc::new(resolver),
@@ -145,36 +145,47 @@ impl LevelRenderSource {
     }
   }
 
-  /// Returns the level's surfaces and textures from its parts, resolving any that were dropped.
+  /// Returns the level's materials and textures from its parts, resolving any that were dropped.
   ///
-  /// They are empty when the roots cannot be searched, which draws every surface flat.
+  /// Without roots to search, each material has its base texture alone and no texture is found, which draws every
+  /// surface flat.
   fn find_surfaces(level: &SessionSnapshot<SelectedLevel>, host: &XrayVfsHost) -> DrawnSurfaces {
     if let (Some(surfaces), Some(textures)) = (LevelSurfacesPart::find(level), LevelTexturesPart::find(level)) {
-      return DrawnSurfaces { surfaces, textures };
+      return DrawnSurfaces {
+        materials: Self::list_materials(level, &surfaces),
+        textures,
+      };
     }
 
     match host.search(&level.roots) {
       Ok(search) => DrawnSurfaces {
-        surfaces: LevelSurfacesPart::get(level, &search),
+        materials: Self::list_materials(level, &LevelSurfacesPart::get(level, &search)),
         textures: LevelTexturesPart::get(level, &search),
       },
       Err(error) => {
         LevelPresentationReport::unresolved_surfaces(&level.source, &error);
 
         DrawnSurfaces {
-          surfaces: Arc::default(),
+          materials: Self::list_materials(level, &[]),
           textures: Arc::default(),
         }
       }
     }
   }
 
+  fn list_materials(level: &SessionSnapshot<SelectedLevel>, surfaces: &[XraySurfaceDescriptor]) -> Arc<Vec<Material>> {
+    Arc::new(LevelSurfacesPart::list_materials(&level.level, surfaces))
+  }
+
   /// Returns a source drawing `next`, a later snapshot of the same level, that shares the resolved textures.
   ///
-  /// Surfaces carry over until `next` holds its own.
+  /// Materials carry over until `next` holds its own surfaces.
   pub fn follow(&self, next: Arc<SessionSnapshot<SelectedLevel>>) -> Self {
     Self {
-      surfaces: LevelSurfacesPart::find(&next).unwrap_or_else(|| Arc::clone(&self.surfaces)),
+      materials: LevelSurfacesPart::find(&next).map_or_else(
+        || Arc::clone(&self.materials),
+        |surfaces| Self::list_materials(&next, &surfaces),
+      ),
       level: next,
       host: Arc::clone(&self.host),
       textures: Arc::clone(&self.textures),
@@ -336,8 +347,8 @@ impl RenderLevelSource for LevelRenderSource {
     self.level.get_sectors().len() as u32
   }
 
-  fn get_surfaces(&self) -> &[XraySurfaceDescriptor] {
-    &self.surfaces
+  fn get_materials(&self) -> &[Material] {
+    &self.materials
   }
 }
 
@@ -701,7 +712,7 @@ impl LevelRenderSource {
             } else {
               VisualPoser::pose(&visual.package, visual.rest.as_deref())
             },
-            surfaces: visual.surfaces.clone(),
+            materials: visual.list_materials(),
             skeleton,
           }
         })

@@ -388,6 +388,26 @@ fn test_packs_one_mesh_for_every_place_it_stands() {
   assert_eq!(transforms[12 + SectorInstanceGroup::FLOATS_PER_INSTANCE], -100.0);
 }
 
+#[test]
+fn test_names_the_lightmaps_of_a_surface_by_their_slots_and_prefixes() {
+  let run: LevelVisualsChunk = new_visuals(&[new_hierarchy(&[1]), new_drawable(1, 0, 2, 0, 3)]);
+  let source = new_open_geometry(new_geometry());
+
+  for (entry, lightmap, hemi) in [
+    ("default/stone,lmap#1_1,lmap#1_2", Some("lmap#1_1"), Some("lmap#1_2")),
+    ("default/stone,detail", None, None),
+    ("default/stone", None, None),
+  ] {
+    let table: LevelShadersChunk = new_shaders(&["", entry]);
+    let package: SectorPackage =
+      SectorPacker::new(&run, Some(&table), &source).pack(0, &new_composition(&run), SectorAttributes::all());
+    let surface = &package.description.sections[0].surface;
+
+    assert_eq!(surface.lightmap.as_deref(), lightmap, "{entry}");
+    assert_eq!(surface.hemi.as_deref(), hemi, "{entry}");
+  }
+}
+
 // `FTreeVisual` halves both terms when reading and multiplies them by `ps_r__Tree_SBC` and 1.3333 when binding.
 #[test]
 fn test_packs_each_places_hemisphere_terms_beside_its_transform() {

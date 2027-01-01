@@ -106,7 +106,7 @@ impl LevelScene {
       bytes,
     } = sector;
 
-    match self.statics.place_sector(context, self.source.get_surfaces(), records) {
+    match self.statics.place_sector(context, self.source.get_materials(), records) {
       Ok(placed) => self.staging.place(
         &self.workers,
         context.textures.get_uploads(),

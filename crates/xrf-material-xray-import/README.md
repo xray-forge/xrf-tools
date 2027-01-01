@@ -41,6 +41,13 @@ fn main() -> xrf_error::XrfResult {
 
 The caller mounts the sources and decides which roots the `XraySearch` covers, in what order.
 
+## Read a material
+
+`XrayMaterialImport::read(surface, base)` turns a described surface into the `Material` the renderer draws. Every rule
+that depends on the name of an X-Ray class, shader or texture is applied there: glass, steep parallax, reflections and
+the water programs. `base` is the texture that colours the surface: its own first one, or the picture of a model that
+brings its own.
+
 ## Choose a resolver
 
 **Textures.** `XrayMaterialResolver`:

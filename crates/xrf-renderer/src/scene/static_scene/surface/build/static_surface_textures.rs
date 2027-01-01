@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeSet;
+use xrf_material::TerrainMaterialLayer;
 use xrf_renderer_contract::RenderAssetSource;
 
 use crate::scene::texture::texture_cache::TextureCache;
@@ -26,6 +27,13 @@ impl StaticSurfaceTextures<'_> {
     } else {
       self.request_limited(reference, role)
     }
+  }
+
+  /// Returns the slot of the height of a terrain's `layer`.
+  pub(crate) fn request_height(&mut self, layer: &TerrainMaterialLayer) -> u32 {
+    self
+      .cache
+      .request_height(layer, self.is_streamed, self.source, &mut *self.sampled)
   }
 
   /// Returns the slot of a texture that only the texture quality limits, as its coordinate is not the base's.

@@ -13,4 +13,6 @@ pub struct SectorSurface {
   pub texture_name: Option<String>,
   /// Texture that the deferred renderer binds as `s_hemi`, holding hemisphere and sun occlusion.
   pub hemi: Option<String>,
+  /// Lightmap of the baked light, which a surface blended over the lit scene is lit by.
+  pub lightmap: Option<String>,
 }

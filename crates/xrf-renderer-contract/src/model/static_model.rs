@@ -1,9 +1,7 @@
-use xrf_material::XraySurfaceDescriptor;
+use xrf_material::Material;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_mesh::MeshSkin;
-use xrf_visual::{
-  SectorSurface, VisualClusterTable, VisualClusters, VisualDrawRange, VisualGeometry, VisualPackage, VisualPart,
-};
+use xrf_visual::{VisualClusterTable, VisualClusters, VisualDrawRange, VisualGeometry, VisualPackage, VisualPart};
 
 use crate::model::static_mesh_cluster::StaticMeshCluster;
 use crate::model::static_model_part::StaticModelPart;
@@ -36,10 +34,10 @@ pub struct StaticModel {
 impl StaticModel {
   /// Packs a visual at `detail`, from 0 for its finest level to 1 for its coarsest.
   ///
-  /// `descriptors` gives the surface of each submesh, and `color_id` the flat colour drawn without textures. A submesh
-  /// that did not pack is left out. Only the chosen level is cut into clusters, as a progressive mesh holds hundreds of
-  /// levels.
-  pub fn pack_at(package: &VisualPackage, descriptors: &[XraySurfaceDescriptor], color_id: u16, detail: f32) -> Self {
+  /// `materials` gives the material of each submesh, and `color_id` the flat colour drawn without textures. A submesh
+  /// past the `materials` has the default one, and one that did not pack is left out. Only the chosen level is cut into
+  /// clusters, as a progressive mesh holds hundreds of levels.
+  pub fn pack_at(package: &VisualPackage, materials: &[Material], color_id: u16, detail: f32) -> Self {
     let declared_box = &package.description.declared_bounds.bounding_box;
     let sphere = &package.description.declared_bounds.bounding_sphere;
     let sphere: Vec4 = Vec4::new(sphere.center.x, sphere.center.y, sphere.center.z, sphere.radius);
@@ -92,13 +90,8 @@ impl StaticModel {
         } else {
           Self::cut_clusters(drawn, &mesh.positions, index_base)
         },
-        surface: SectorSurface {
-          shader_id: color_id,
-          shader_name: submesh.shader_name.clone(),
-          texture_name: submesh.texture_name.clone(),
-          hemi: None,
-        },
-        descriptor: descriptors.get(submesh.index as usize).cloned(),
+        color_id,
+        material: materials.get(submesh.index as usize).cloned().unwrap_or_default(),
       });
     }
 

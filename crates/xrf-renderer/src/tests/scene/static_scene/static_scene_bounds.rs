@@ -104,6 +104,7 @@ fn a_level_is_bounded_by_its_sectors_whatever_stands_past_them() {
       textures: &mut textures,
       source: &source,
     },
+    &[],
     sectors.allocate(),
     StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(create_sector(0)), &[])
       .unwrap()

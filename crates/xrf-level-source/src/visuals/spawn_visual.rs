@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use xrf_error::XrfError;
-use xrf_material::XraySurfaceDescriptor;
+use xrf_material::{Material, XraySurfaceDescriptor};
+use xrf_material_xray_import::XrayMaterialImport;
 use xrf_visual::{VisualPackage, VisualRestPose};
 
 use crate::parts::LevelTextureReference;
@@ -17,4 +18,18 @@ pub struct SpawnVisual {
   pub textures: Vec<LevelTextureReference>,
   /// Why an authored model is refused, for which a placeholder box is drawn; `None` for a visual drawn as it is.
   pub refusal: Option<XrfError>,
+}
+
+impl SpawnVisual {
+  /// Returns the material of each submesh, in order.
+  pub fn list_materials(&self) -> Vec<Material> {
+    self
+      .package
+      .description
+      .submeshes
+      .iter()
+      .zip(&self.surfaces)
+      .map(|(submesh, surface)| XrayMaterialImport::read(surface, submesh.texture_name.as_deref()))
+      .collect()
+  }
 }

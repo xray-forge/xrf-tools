@@ -17,7 +17,7 @@ The renderer takes what it draws in memory and never opens a file. It knows its 
 
 | Type                | What the host gives                                                                        |
 | ------------------- | ------------------------------------------------------------------------------------------ |
-| `RenderLevelSource` | An open level as a scene draws it: its sector count and shader table's surfaces            |
+| `RenderLevelSource` | An open level as a scene draws it: its sector count and its materials                      |
 | `RenderAssetSource` | Texture bytes by reference, within a scope two sources share when they read the same files |
 | `RenderWindowHost`  | A window to draw into: its surface target, if any, client size, and whether it is hidden   |
 | `RenderEventSink`   | A receiver of one viewport's `RenderViewportEvent`s; in the editor, its page's channel     |

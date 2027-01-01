@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::HashMap;
+use xrf_material::{Material, StandardMaterial};
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderModel, RenderObject, RenderSector, StaticMeshCluster, StaticModel, StaticModelMobility,
@@ -8,7 +9,6 @@ use xrf_renderer_contract::{
 };
 use xrf_renderer_core::{FrameEncoder, PassParameters, ProxyAllocator, ProxyHandle, UploadContext};
 use xrf_testing::TestSkip;
-use xrf_visual::SectorSurface;
 
 use crate::context::gpu_context::GpuContext;
 use crate::context::gpu_requirements::can_trace;
@@ -123,13 +123,11 @@ fn create_model() -> StaticModel {
         triangles: 1,
         sphere: Vec4::new(0.0, 0.0, 0.0, 1.5),
       }],
-      surface: SectorSurface {
-        shader_id: 0,
-        shader_name: Some(String::from("models/model")),
-        texture_name: Some(String::from("test")),
-        hemi: None,
-      },
-      descriptor: None,
+      color_id: 0,
+      material: Material::Standard(StandardMaterial {
+        base_color_texture: Some(String::from("test")),
+        ..StandardMaterial::DEFAULT
+      }),
     }],
     sphere: Vec4::new(0.0, 0.0, 0.0, 1.5),
     bounds: [Vec3::new(-1.0, 0.0, -1.0), Vec3::new(1.0, 0.0, 1.0)],
@@ -179,6 +177,7 @@ fn traces_a_sector_through_its_records() {
       textures: &mut textures,
       source: &source,
     },
+    &[],
     handle,
     records,
   )
@@ -239,6 +238,7 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
         textures: &mut textures,
         source: &source,
       },
+      &[],
       sectors.allocate(),
       StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(package), &[])
         .unwrap()
@@ -300,6 +300,7 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
         textures: &mut textures,
         source: &source,
       },
+      &[],
       sectors.allocate(),
       StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(package), &[])
         .unwrap()
@@ -354,6 +355,7 @@ fn lists_a_held_scene_once_all_its_structures_are_built() {
         textures: &mut textures,
         source: &source,
       },
+      &[],
       sectors.allocate(),
       StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(package), &[])
         .unwrap()
@@ -690,6 +692,7 @@ fn traces_spawned_objects_where_they_stand() {
       textures: &mut textures,
       source: &source,
     },
+    &[],
     sectors.allocate(),
     StaticStagedSector::stage(&UploadContext::new(device), StaticSector::from(create_sector(0)), &[])
       .unwrap()

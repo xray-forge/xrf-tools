@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
-use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
+use xrf_material::{Material, XrayTextureScope};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderModelSkeleton, RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject,
@@ -97,7 +97,7 @@ impl RenderLevelSource for ModelScene {
     0
   }
 
-  fn get_surfaces(&self) -> &[XraySurfaceDescriptor] {
+  fn get_materials(&self) -> &[Material] {
     &[]
   }
 }
@@ -148,7 +148,7 @@ impl WorldLevelSource for ModelScene {
           } else {
             VisualPoser::pose(package, None)
           },
-          surfaces: self.model.surfaces.clone(),
+          materials: self.model.list_materials(),
           skeleton: skeleton.clone(),
         })
         .collect(),

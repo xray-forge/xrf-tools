@@ -6,7 +6,7 @@ use xray_anm::AnmFile;
 use xrf_collections::HashMap;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
-use xrf_material::XraySurfaceDescriptor;
+use xrf_material::Material;
 use xrf_math::{Aabb, Affine3d, Sphere, Vector3d};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
@@ -193,7 +193,7 @@ impl TestLevelSource {
         },
         meshes: Vec::new(),
       },
-      surfaces: Vec::new(),
+      materials: Vec::new(),
       skeleton: None,
     }
   }
@@ -214,7 +214,7 @@ impl RenderLevelSource for TestLevelSource {
     self.sectors
   }
 
-  fn get_surfaces(&self) -> &[XraySurfaceDescriptor] {
+  fn get_materials(&self) -> &[Material] {
     &[]
   }
 }

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::HashMap;
-use xrf_material::XraySurfaceDescriptor;
+use xrf_material::Material;
 use xrf_renderer_contract::RenderAssetSource;
 use xrf_renderer_core::FrameEncoder;
 use xrf_visual::SectorSurface;
@@ -29,7 +29,7 @@ pub(crate) struct StaticSurfaces {
   pub buffer: GrowableBuffer,
   /// Slots of the level's surfaces, impostors included.
   level_slots: StaticSurfaceSlots,
-  /// Use of each requested surface of the level, by its shader table entry; `None` for one that is never drawn.
+  /// Use of each requested surface of the level, by its material's index; `None` for one that is never drawn.
   level_uses: HashMap<u16, Option<StaticSurfaceUse>>,
   /// Row of each impostor surface, by its shader table entry.
   impostor_rows: HashMap<u16, u32>,
@@ -113,19 +113,16 @@ impl StaticSurfaces {
   /// never drawn.
   pub(crate) fn resolve_level(
     &mut self,
-    request: StaticSurfaceRequest<'_>,
+    request: &StaticSurfaceRequest<'_>,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
   ) -> Option<StaticSurfaceUse> {
-    let entry: u16 = request.surface.shader_id;
-
-    if let Some(known) = self.level_uses.get(&entry) {
+    if let Some(known) = self.level_uses.get(&request.id) {
       return *known;
     }
 
     let built = StaticSurfaceBuilder::build(
-      request.surface,
-      request.descriptor,
+      request,
       &mut StaticSurfaceTextures {
         cache: textures,
         source,
@@ -143,7 +140,7 @@ impl StaticSurfaces {
       StaticSurfaceUse::new(row, class, material_type, surface.flags)
     });
 
-    self.level_uses.insert(entry, usage);
+    self.level_uses.insert(request.id, usage);
 
     usage
   }
@@ -154,11 +151,11 @@ impl StaticSurfaces {
   /// The part holds the surface until `release_model`.
   pub(crate) fn resolve_model(
     &mut self,
-    request: StaticSurfaceRequest<'_>,
+    request: &StaticSurfaceRequest<'_>,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
   ) -> Option<StaticSurfaceUse> {
-    let key: StaticModelSurfaceKey = StaticModelSurfaceKey::of(&request);
+    let key: StaticModelSurfaceKey = StaticModelSurfaceKey::from(request.material);
 
     if let Some(known) = self.model_surfaces.get_mut(&key) {
       known.parts += 1;
@@ -168,8 +165,7 @@ impl StaticSurfaces {
 
     let mut slots: StaticSurfaceSlots = StaticSurfaceSlots::default();
     let built = StaticSurfaceBuilder::build(
-      request.surface,
-      request.descriptor,
+      request,
       &mut StaticSurfaceTextures {
         cache: textures,
         source,
@@ -212,7 +208,7 @@ impl StaticSurfaces {
   pub(crate) fn resolve_sector(
     &mut self,
     surfaces: &[StaticSectorSurface],
-    descriptors: &[XraySurfaceDescriptor],
+    materials: &[Material],
     context: &mut StaticItemContext<'_>,
   ) -> Vec<u32> {
     let mut rows: Vec<u32> = vec![0];
@@ -222,13 +218,12 @@ impl StaticSurfaces {
         return self.resolve_impostor(surface, context.textures, context.source);
       }
 
-      let request: StaticSurfaceRequest<'_> = StaticSurfaceRequest {
-        surface,
-        descriptor: descriptors.get(surface.shader_id as usize),
-      };
-
       self
-        .resolve_level(request, context.textures, context.source)
+        .resolve_level(
+          &StaticSurfaceRequest::of_level(surface, materials),
+          context.textures,
+          context.source,
+        )
         .map_or(0, |it| it.surface)
     }));
 

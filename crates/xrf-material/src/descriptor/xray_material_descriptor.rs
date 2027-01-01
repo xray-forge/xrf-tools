@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_vfs::XrayAsset;
 
-use crate::material::{XrayBumpOutcome, XrayMaterialBump, XrayMaterialDeclaration, XrayMaterialDetail};
+use crate::descriptor::{XrayBumpOutcome, XrayMaterialBump, XrayMaterialDeclaration, XrayMaterialDetail};
 
 /// Resolved material the renderer builds for one texture.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -18,7 +18,7 @@ pub struct XrayMaterialDescriptor {
   /// keeps the live one of the shared descriptor.
   pub detail: Option<XrayMaterialDetail>,
   /// Lighting model of the texture's surfaces, `m_material`: the class plus its weight, or [`Self::DEFAULT_MATERIAL`]
-  /// when no descriptor is read (`TextureDescrManager.cpp`).
+  /// when no descriptor is read or its weight is no number (`TextureDescrManager.cpp`).
   pub material: f32,
 }
 

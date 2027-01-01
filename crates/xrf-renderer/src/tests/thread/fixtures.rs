@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
-use xrf_material::XraySurfaceDescriptor;
+use xrf_material::Material;
 use xrf_math::glam::{Mat4, Vec3, camera};
 use xrf_renderer_contract::{
   CameraFrame, CameraJump, CameraJumps, LevelPart, LevelParts, LibraryLocator, RenderAssetSource, RenderCapture,
@@ -66,7 +66,7 @@ impl RenderLevelSource for SectorSource {
     1
   }
 
-  fn get_surfaces(&self) -> &[XraySurfaceDescriptor] {
+  fn get_materials(&self) -> &[Material] {
     &[]
   }
 }

@@ -9,7 +9,7 @@ use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level_presentation::convert_texture_reference;
 use xrf_level_source::SpawnVisual;
-use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
+use xrf_material::{Material, XrayTextureScope};
 use xrf_material_xray_import::XraySurfaceResolver;
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
@@ -118,7 +118,7 @@ impl SceneRenderSource {
     RenderSpawnModel {
       name: name.to_owned(),
       package: VisualPoser::pose(&visual.package, visual.rest.as_deref()),
-      surfaces: visual.surfaces.clone(),
+      materials: visual.list_materials(),
       skeleton: None,
     }
   }
@@ -190,7 +190,7 @@ impl RenderLevelSource for SceneRenderSource {
     0
   }
 
-  fn get_surfaces(&self) -> &[XraySurfaceDescriptor] {
+  fn get_materials(&self) -> &[Material] {
     &[]
   }
 }

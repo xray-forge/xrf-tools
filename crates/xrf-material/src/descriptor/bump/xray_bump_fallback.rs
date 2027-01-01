@@ -1,4 +1,4 @@
-use crate::material::XrayBumpNaming;
+use crate::descriptor::XrayBumpNaming;
 
 /// Texture `CRender::texture_load` binds in place of a missing bump texture (`Texture.cpp`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

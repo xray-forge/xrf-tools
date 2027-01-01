@@ -1,4 +1,4 @@
-use xrf_material::XraySurfaceDraw;
+use xrf_material::MaterialBlend;
 
 use crate::scene::texture::diffuse_alpha::DiffuseAlpha;
 use crate::scene::texture::texture_mip_policy::TextureMipPolicy;
@@ -30,8 +30,8 @@ pub(crate) enum TextureRole {
   Projector,
   /// Terrain mask, neutral at white, which weights the four details equally.
   TerrainMask,
-  /// Height of a terrain detail, neutral at a half: the installation's own file (`<detail>_height`, red channel), or
-  /// derived from the detail's bump.
+  /// Height of a terrain's layer, neutral at a half: the red channel of its own file, or derived from the layer's
+  /// normal map (`TextureRequest::normal_map`).
   TerrainHeight,
   /// Water normal map, neutral straight out of the surface; the normal is the sum of two reads minus one.
   WaterNormal,
@@ -60,26 +60,13 @@ impl TextureRole {
     Self::Distortion,
   ];
 
-  /// Suffixes of a terrain detail's height, as third-party packs name it, and of its bump.
-  pub(crate) const HEIGHT_SUFFIX: &'static str = "_height";
-  pub(crate) const BUMP_SUFFIX: &'static str = "_bump";
-
-  /// Returns the bump a terrain height is derived from, by the height's reference.
-  pub(crate) fn get_heights_bump(reference: &str) -> String {
-    format!(
-      "{}{}",
-      reference.strip_suffix(Self::HEIGHT_SUFFIX).unwrap_or(reference),
-      Self::BUMP_SUFFIX
-    )
-  }
-
-  /// Returns the role of a diffuse on a surface with `draw`: rebuilt when its alpha cuts or blends it, so the black
+  /// Returns the role of a diffuse on a surface with this `blend`: rebuilt when its alpha cuts or blends it, so the black
   /// under clear texels never reaches a filtered edge, else as shipped.
-  pub(crate) const fn get_diffuse(draw: XraySurfaceDraw) -> Self {
-    match draw {
-      XraySurfaceDraw::AlphaTested { .. } => Self::CutOutBase,
-      XraySurfaceDraw::Blended { .. } | XraySurfaceDraw::Added { is_weighted: true, .. } => Self::BlendedBase,
-      _ => Self::Base,
+  pub(crate) const fn get_diffuse(blend: MaterialBlend) -> Self {
+    match blend {
+      MaterialBlend::Masked { .. } => Self::CutOutBase,
+      MaterialBlend::Alpha { .. } | MaterialBlend::Additive { is_weighted: true, .. } => Self::BlendedBase,
+      MaterialBlend::Opaque | MaterialBlend::Additive { .. } | MaterialBlend::Multiply { .. } => Self::Base,
     }
   }
 

@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_vfs::XrayAsset;
 
-use crate::material::{XrayMaterialBump, XrayMaterialDescriptor};
+use crate::descriptor::{XrayMaterialBump, XrayMaterialDescriptor};
 use crate::surface::{
   XraySurfaceDeclaration, XraySurfaceDetail, XraySurfaceDraw, XraySurfaceEmission, XraySurfaceFade, XraySurfaceSampler,
   XraySurfaceTerrain,

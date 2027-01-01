@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use crate::material::XrayDetailUsage;
+use crate::descriptor::XrayDetailUsage;
 
 /// Detail texture a descriptor names, and its use by the engine.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use xrf_cache::DerivedDataCache;
 use xrf_collections::{BTreeSet, HashMap, HashSet};
+use xrf_material::TerrainMaterialLayer;
 use xrf_renderer_contract::{
   RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureQuality, RenderTextureReport,
   RenderTextureState,
@@ -283,6 +284,7 @@ impl TextureCache {
       TextureRequest {
         reference,
         role,
+        normal_map: None,
         policy,
         source,
       },
@@ -306,6 +308,7 @@ impl TextureCache {
       TextureRequest {
         reference,
         role,
+        normal_map: None,
         policy,
         source,
       },
@@ -326,7 +329,31 @@ impl TextureCache {
       TextureRequest {
         reference,
         role,
+        normal_map: None,
         policy: TextureMipPolicy::Unlimited,
+        source,
+      },
+      sampled,
+    )
+  }
+
+  /// Requests the height of a terrain's `layer` as `request` does, or as `request_streamed` does when it
+  /// `is_streamed`. It is derived from the layer's normal map when it has no file of its own.
+  pub(crate) fn request_height(
+    &mut self,
+    layer: &TerrainMaterialLayer,
+    is_streamed: bool,
+    source: &Arc<dyn RenderAssetSource>,
+    sampled: &mut BTreeSet<u32>,
+  ) -> u32 {
+    let role: TextureRole = TextureRole::TerrainHeight;
+
+    self.find_sampled(
+      TextureRequest {
+        reference: &layer.height_texture,
+        role,
+        normal_map: Some(&layer.normal_map_texture),
+        policy: role.get_mip_policy(is_streamed),
         source,
       },
       sampled,
@@ -352,6 +379,7 @@ impl TextureCache {
       role,
       policy,
       source,
+      ..
     } = request;
 
     if reference.is_empty() {
@@ -359,7 +387,7 @@ impl TextureCache {
     }
 
     let quality: Option<RenderTextureQuality> = source.get_texture_quality();
-    let scope: Cow<'_, str> = Self::format_slot_scope(source.as_ref(), reference, role);
+    let scope: Cow<'_, str> = Self::format_slot_scope(&request);
 
     if let Some(slot) = self.index.find(quality, &scope, reference) {
       let held: &mut TextureSlot = &mut self.slots[slot as usize];
@@ -432,8 +460,15 @@ impl TextureCache {
   /// Returns the scope that keys a reference's slot, the source's own for most textures.
   ///
   /// A rebuilt diffuse adds its bucket, which keeps it apart from the file as shipped; a sequence is never rebuilt. A
-  /// terrain height adds the scope of its bump, from which it may be derived.
-  fn format_slot_scope<'a>(source: &'a dyn RenderAssetSource, reference: &str, role: TextureRole) -> Cow<'a, str> {
+  /// height adds its normal map and that one's scope, from which it may be derived.
+  fn format_slot_scope<'a>(request: &TextureRequest<'a>) -> Cow<'a, str> {
+    let TextureRequest {
+      reference,
+      role,
+      normal_map,
+      source,
+      ..
+    } = *request;
     let scope: &str = source.get_texture_scope(reference);
 
     if let Some(alpha) = role.get_rebuilt_alpha()
@@ -442,14 +477,12 @@ impl TextureCache {
       return Cow::Owned(format!("{scope}\n{}", alpha.get_bucket()));
     }
 
-    if role != TextureRole::TerrainHeight {
-      return Cow::Borrowed(scope);
-    }
-
-    Cow::Owned(format!(
-      "{scope}\n{}",
-      source.get_texture_scope(&TextureRole::get_heights_bump(reference))
-    ))
+    normal_map.map_or(Cow::Borrowed(scope), |normal_map| {
+      Cow::Owned(format!(
+        "{scope}\n{}\n{normal_map}",
+        source.get_texture_scope(normal_map)
+      ))
+    })
   }
 
   /// Returns whether each of `slots` is uploaded or has failed.

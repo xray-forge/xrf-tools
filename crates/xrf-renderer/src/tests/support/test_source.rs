@@ -1,7 +1,7 @@
 use xrf_dds::D3DFormat;
 use xrf_dds::fixtures::DdsFileFixture;
 use xrf_error::XrfResult;
-use xrf_material::XraySurfaceDescriptor;
+use xrf_material::Material;
 use xrf_renderer_contract::{RenderAssetSource, RenderLevelSource, RenderTextureQuality};
 
 /// Source of an empty level without textures: every request still takes a slot, which loads as missing.
@@ -22,7 +22,7 @@ impl RenderLevelSource for EmptySource {
     0
   }
 
-  fn get_surfaces(&self) -> &[XraySurfaceDescriptor] {
+  fn get_materials(&self) -> &[Material] {
     &[]
   }
 }

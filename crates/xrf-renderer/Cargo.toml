@@ -68,7 +68,6 @@ xrf-job = { workspace = true, features = ["testing"] }
 # The limits of the settings that shaders repeat.
 xrf-setting-schema = { workspace = true }
 xrf-testing = { workspace = true }
-xrf-vfs = { workspace = true }
 
 # Putting a captured map's tiles into their picture, over drawings made in code.
 [[bench]]

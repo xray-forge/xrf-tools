@@ -67,14 +67,9 @@ impl StaticScene {
         material_type,
         passes,
         ..
-      }) = self.surfaces.resolve_model(
-        StaticSurfaceRequest {
-          surface: &part.surface,
-          descriptor: part.descriptor.as_ref(),
-        },
-        context.textures,
-        context.source,
-      )
+      }) = self
+        .surfaces
+        .resolve_model(&StaticSurfaceRequest::from(part), context.textures, context.source)
       else {
         continue;
       };
@@ -122,7 +117,7 @@ impl StaticScene {
           },
           StaticSlotInfo {
             sector: StaticSlotInfo::NO_SECTOR,
-            shader_id: part.surface.shader_id,
+            shader_id: part.color_id,
             mesh: None,
             first_place: 0,
           },
@@ -154,12 +149,7 @@ impl StaticScene {
     let surfaces: Vec<StaticModelSurfaceKey> = model
       .parts
       .iter()
-      .map(|part| {
-        StaticModelSurfaceKey::of(&StaticSurfaceRequest {
-          surface: &part.surface,
-          descriptor: part.descriptor.as_ref(),
-        })
-      })
+      .map(|part| StaticModelSurfaceKey::from(&part.material))
       .collect();
     let spans: StaticSpans = self
       .geometry

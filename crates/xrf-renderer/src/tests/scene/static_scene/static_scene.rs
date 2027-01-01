@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw};
+use xrf_material::{Material, MaterialBlend, StandardMaterial};
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderModel, RenderObject, RenderSelectionTarget, StaticModel, StaticModelMobility,
@@ -158,19 +158,12 @@ fn stands_objects_as_a_model_and_takes_them_out_again() {
   );
 }
 
-fn blended(is_strict_sorting: bool) -> XraySurfaceDescriptor {
-  XraySurfaceDescriptor {
-    draw: XraySurfaceDraw::Blended { reference: 0 },
-    ..XraySurfaceDescriptor::opaque(
-      None,
-      XraySurfaceDeclaration::Described {
-        class: String::from("MODELEbB"),
-        is_alpha_used: Some(true),
-        alpha_reference: None,
-        is_strict_sorting,
-      },
-    )
-  }
+fn blended(is_sorted: bool) -> Material {
+  Material::Standard(StandardMaterial {
+    blend: MaterialBlend::Alpha { cutoff: 0.0 },
+    is_sorted,
+    ..StandardMaterial::DEFAULT
+  })
 }
 
 // Strictly sorted parts are drawn only from the sorted list of each object, so one missing from it would never be
@@ -190,8 +183,8 @@ fn lists_every_translucent_part_of_a_model_to_be_drawn_sorted() {
   let model: ProxyHandle<RenderModel> = models.allocate();
   let mut parts: StaticModel = create_model(3);
 
-  parts.parts[1].descriptor = Some(blended(false));
-  parts.parts[2].descriptor = Some(blended(true));
+  parts.parts[1].material = blended(false);
+  parts.parts[2].material = blended(true);
 
   scene
     .add_model(

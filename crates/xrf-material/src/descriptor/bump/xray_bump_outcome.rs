@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_vfs::XrayResolution;
 
-use crate::material::XrayBumpFallback;
+use crate::descriptor::XrayBumpFallback;
 
 /// Result of binding a material's bump pair, following `Texture.cpp`.
 ///

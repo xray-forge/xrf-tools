@@ -18,6 +18,20 @@ fn a_descriptor_sets_its_class_plus_its_weight() {
 }
 
 #[test]
+fn a_weight_that_is_no_number_leaves_the_default() {
+  let descriptor: XrayMaterialDescriptor = describe(
+    &FixtureTree::new("material_no_number")
+      .with_texture(BASE)
+      .with_descriptor(
+        BASE,
+        &ThmFixture::image().with_material(ThmMaterial::PhongMetal, f32::NAN),
+      ),
+  );
+
+  assert_eq!(descriptor.material, XrayMaterialDescriptor::DEFAULT_MATERIAL);
+}
+
+#[test]
 fn a_descriptor_without_a_material_chunk_shades_as_the_sdk_default() {
   let mut fixture: ThmFixture = ThmFixture::image();
 

@@ -6,7 +6,7 @@ use xrf_editor_core::assets::{AssetMountState, FileStamp};
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_image::RgbaImage;
-use xrf_material::{XrayMaterialDescriptor, XraySurfaceDeclaration, XraySurfaceDescriptor};
+use xrf_material::{Material, StandardMaterial, XrayMaterialBump, XrayMaterialDescriptor};
 use xrf_mesh::Mesh;
 use xrf_mesh_xray_import::XrayMaterialName;
 use xrf_renderer_contract::{
@@ -95,15 +95,10 @@ impl TextureRenderSource {
     }
   }
 
-  /// Builds the body's meshes, each with its surface: the texture's face or the plain edge of the plane.
-  fn build_meshes(&self) -> Vec<(Mesh, XraySurfaceDescriptor)> {
-    let face = |mesh: Mesh| (self.dress(mesh), self.get_face_surface());
-    let edge = |mesh: Mesh| {
-      (
-        mesh,
-        XraySurfaceDescriptor::opaque(None, XraySurfaceDeclaration::Undeclared),
-      )
-    };
+  /// Builds the body's meshes, each with its material: the texture's face or the plain edge of the plane.
+  fn build_meshes(&self) -> Vec<(Mesh, Material)> {
+    let face = |mesh: Mesh| (self.dress(mesh), self.get_face_material());
+    let edge = |mesh: Mesh| (mesh, Material::default());
 
     match self.shape {
       TextureSurfaceShape::Plane => VisualShape::create_box(
@@ -153,18 +148,23 @@ impl TextureRenderSource {
     mesh
   }
 
-  /// Returns the surface of the texture's face: the requested alpha mode with the descriptor's bump pair and material.
-  fn get_face_surface(&self) -> XraySurfaceDescriptor {
-    XraySurfaceDescriptor {
-      textures: vec![self.reference.clone()],
-      draw: self.alpha.to_draw(),
-      bump: self.material.as_ref().and_then(|material| material.bump.clone()),
-      material: self
+  /// Returns the material of the texture's face: the requested use of alpha with the descriptor's bump pair and
+  /// lighting model.
+  fn get_face_material(&self) -> Material {
+    Material::Standard(StandardMaterial {
+      blend: self.alpha.to_blend(),
+      base_color_texture: Some(self.reference.clone()),
+      normal_map: self
         .material
         .as_ref()
-        .map_or(XrayMaterialDescriptor::DEFAULT_MATERIAL, |material| material.material),
-      ..XraySurfaceDescriptor::opaque(None, XraySurfaceDeclaration::Undeclared)
-    }
+        .and_then(|material| material.bump.as_ref())
+        .and_then(XrayMaterialBump::to_normal_map),
+      lighting_model: self
+        .material
+        .as_ref()
+        .map_or(StandardMaterial::DEFAULT_LIGHTING_MODEL, |material| material.material),
+      ..StandardMaterial::DEFAULT
+    })
   }
 
   /// Returns the body's transform at the origin, with the plane scaled to the texture's proportions.
@@ -231,7 +231,7 @@ impl RenderLevelSource for TextureRenderSource {
     0
   }
 
-  fn get_surfaces(&self) -> &[XraySurfaceDescriptor] {
+  fn get_materials(&self) -> &[Material] {
     &[]
   }
 }
@@ -268,7 +268,7 @@ impl WorldLevelSource for TextureRenderSource {
 
   /// Returns the body under each name, without a skeleton.
   fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
-    let (meshes, surfaces): (Vec<Mesh>, Vec<XraySurfaceDescriptor>) = self.build_meshes().into_iter().unzip();
+    let (meshes, materials): (Vec<Mesh>, Vec<Material>) = self.build_meshes().into_iter().unzip();
 
     Ok(RenderSpawnModels {
       models: names
@@ -276,7 +276,7 @@ impl WorldLevelSource for TextureRenderSource {
         .map(|name| RenderSpawnModel {
           name: name.clone(),
           package: VisualPacker::pack_meshes(meshes.clone()),
-          surfaces: surfaces.clone(),
+          materials: materials.clone(),
           skeleton: None,
         })
         .collect(),

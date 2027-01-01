@@ -1,4 +1,4 @@
-use xrf_material::XraySurfaceDraw;
+use xrf_material::MaterialBlend;
 
 use crate::scene::texture::texture_role::TextureRole;
 
@@ -26,24 +26,24 @@ fn rebuilt_diffuses_are_diffuses() {
 // under its clear texels, and an opaque surface's alpha is no coverage.
 #[test]
 fn rebuilds_the_diffuse_of_what_its_alpha_cuts_or_weighs() {
-  let added = |is_weighted: bool| XraySurfaceDraw::Added {
-    reference: 0,
+  let added = |is_weighted: bool| MaterialBlend::Additive {
+    cutoff: 0.0,
     is_weighted,
   };
 
   assert_eq!(
-    TextureRole::get_diffuse(XraySurfaceDraw::AlphaTested { reference: 200 }),
+    TextureRole::get_diffuse(MaterialBlend::Masked { cutoff: 0.8 }),
     TextureRole::CutOutBase
   );
   assert_eq!(
-    TextureRole::get_diffuse(XraySurfaceDraw::Blended { reference: 0 }),
+    TextureRole::get_diffuse(MaterialBlend::Alpha { cutoff: 0.0 }),
     TextureRole::BlendedBase
   );
   assert_eq!(TextureRole::get_diffuse(added(true)), TextureRole::BlendedBase);
   assert_eq!(TextureRole::get_diffuse(added(false)), TextureRole::Base);
   assert_eq!(
-    TextureRole::get_diffuse(XraySurfaceDraw::Multiplied { is_doubled: false }),
+    TextureRole::get_diffuse(MaterialBlend::Multiply { is_doubled: false }),
     TextureRole::Base
   );
-  assert_eq!(TextureRole::get_diffuse(XraySurfaceDraw::Opaque), TextureRole::Base);
+  assert_eq!(TextureRole::get_diffuse(MaterialBlend::Opaque), TextureRole::Base);
 }

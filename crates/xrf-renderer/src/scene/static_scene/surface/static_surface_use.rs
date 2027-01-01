@@ -1,11 +1,11 @@
-use xrf_material::XraySurfaceDescriptor;
+use xrf_material::Material;
 use xrf_renderer_contract::VertexLayout;
-use xrf_visual::SectorSurface;
 
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::draw::static_material_type::StaticMaterialType;
 use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
+use crate::scene::static_scene::surface::build::static_surface_request::StaticSurfaceRequest;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
 
@@ -33,15 +33,14 @@ impl StaticSurfaceUse {
     }
   }
 
-  /// Returns the use of a shader table entry's surface as `StaticSurfaces::resolve` would, without requesting its
-  /// textures; `None` for a surface that is never drawn.
-  pub(crate) fn plan(surface: u32, asked: &SectorSurface, descriptor: Option<&XraySurfaceDescriptor>) -> Option<Self> {
-    if descriptor.is_some_and(StaticSurfaceBuilder::is_water) {
+  /// Returns the use of a level's surface as `StaticSurfaces::resolve_level` would, without requesting its textures;
+  /// `None` for a surface that is never drawn.
+  pub(crate) fn plan(surface: u32, request: &StaticSurfaceRequest<'_>) -> Option<Self> {
+    if matches!(request.material, Material::Water(_)) {
       return Some(Self::new(surface, StaticClass::Water, StaticMaterialType::Standard, 0));
     }
 
-    StaticSurfaceBuilder::plan(asked, descriptor)
-      .map(|plan| Self::new(surface, plan.class, plan.material_type, plan.flags))
+    StaticSurfaceBuilder::plan(request).map(|plan| Self::new(surface, plan.class, plan.material_type, plan.flags))
   }
 
   /// Returns whether the wind sways it on a mesh of `layout`.

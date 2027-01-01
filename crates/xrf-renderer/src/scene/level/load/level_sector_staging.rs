@@ -64,7 +64,7 @@ impl LevelSectorStaging {
     self.bytes += bytes;
     let _: LoadNode<()> = workers.launch_staged(LoadPriority::Normal, "sector", &[], move || {
       let mut staged: XrfResult<StaticStagedSector> =
-        StaticStagedSector::stage(&uploads, sector, source.get_surfaces());
+        StaticStagedSector::stage(&uploads, sector, source.get_materials());
 
       if is_traced && let Ok(staged) = &mut staged {
         staged.create_structures(uploads.get_device());

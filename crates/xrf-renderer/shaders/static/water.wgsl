@@ -62,9 +62,9 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
   var lit: vec3<f32>;
   var plain_alpha: f32;
 
-  if ((flags & SURFACE_IS_EXTENDED_WATER) != 0u) {
-    // The extended engine's `water.ps`: the whole sky mixed with the base by its alpha, then the sun's highlight, by
-    // the switches its program defines. The fresnel uses the reflection before the sky's remapping.
+  if ((flags & SURFACE_IS_LAYERED_WATER) != 0u) {
+    // Layered water: the whole sky mixed with the base by its alpha, then the sun's highlight, by the layers its
+    // material names. The fresnel uses the reflection before the sky's remapping.
     let power: f32 = pow(saturate(dot(reflected, to_point)), 9.0);
     let sky: vec3<f32> = sky_cubes(vec3<f32>(reflected.x, reflected.y * 2.0 - 1.0, reflected.z)) * water.reflection;
     let albedo: vec3<f32> = select(base.rgb, base.rgb * light, (flags & SURFACE_IS_TRANSPARENT) != 0u);
@@ -96,7 +96,7 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
   let deepened: vec3<f32> = mix(vec3<f32>(water.intensity * 0.1), lit, plain_alpha);
   let faded: f32 = max(1.0 - exp(depth * -4.0), min(plain_alpha, saturate(depth)));
   let shallow: f32 = saturate(-depth * dot(fragment.normal, to_point));
-  let is_foamed: bool = (flags & SURFACE_IS_EXTENDED_WATER) == 0u || (flags & SURFACE_IS_FOAMED) != 0u;
+  let is_foamed: bool = (flags & SURFACE_IS_LAYERED_WATER) == 0u || (flags & SURFACE_IS_FOAMED) != 0u;
   let foamed: f32 = smoothstep(0.025, 0.05, shallow) * (1.0 - smoothstep(0.075, 0.1, shallow)) * fragment.foam.a *
     camera.switches.x * f32(is_foamed);
   let soft_color: vec3<f32> = mix(mix(deepened, fragment.foam.rgb * water.intensity, foamed), lit, 1.0 - water.soft);

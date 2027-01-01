@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_material::XraySurfaceDescriptor;
+use xrf_material::Material;
 use xrf_renderer_contract::{StaticGeometryWords, StaticSector, VertexLayout};
 use xrf_renderer_core::{StagedLanes, StagingBuffer, StagingLane, UploadContext};
 
@@ -24,19 +24,15 @@ pub(crate) struct StaticStagedSector {
 }
 
 impl StaticStagedSector {
-  /// Writes `sector`'s geometry into staging buffers from `uploads` and builds its records, taking its surfaces from
-  /// `descriptors`, the level's shader table.
+  /// Writes `sector`'s geometry into staging buffers from `uploads` and builds its records, whose surfaces are of the
+  /// level's `materials`.
   ///
   /// Safe on any thread, since it does not lock the queue.
   ///
   /// # Errors
   ///
   /// Returns an error when the device is out of memory or lost.
-  pub(crate) fn stage(
-    uploads: &UploadContext,
-    sector: StaticSector,
-    descriptors: &[XraySurfaceDescriptor],
-  ) -> XrfResult<Self> {
+  pub(crate) fn stage(uploads: &UploadContext, sector: StaticSector, materials: &[Material]) -> XrfResult<Self> {
     let geometries: Vec<&StaticGeometryWords> = std::iter::once(&sector.baked).chain(&sector.instances).collect();
     let lanes: Vec<StagingLane<'_>> = geometries
       .iter()
@@ -53,7 +49,7 @@ impl StaticStagedSector {
     let baked: StaticGeometrySource<'static> = sources.next().unwrap_or(StaticGeometrySource::EMPTY);
 
     Ok(Self {
-      records: StaticSectorBuilder::build(&sector, descriptors, baked, sources.collect()),
+      records: StaticSectorBuilder::build(&sector, materials, baked, sources.collect()),
       bytes: sector.package.buffer.len() as u64,
       pages,
       structures: None,

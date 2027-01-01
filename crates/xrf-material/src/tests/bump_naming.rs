@@ -1,4 +1,4 @@
-use crate::material::XrayBumpNaming;
+use crate::descriptor::XrayBumpNaming;
 
 const BASE: &str = "act\\act_stalker";
 const BUMP: &str = "act\\act_stalker_bump";

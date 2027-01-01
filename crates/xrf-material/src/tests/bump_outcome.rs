@@ -1,6 +1,6 @@
 use xrf_vfs::XrayResolution;
 
-use crate::material::{XrayBumpFallback, XrayBumpOutcome};
+use crate::descriptor::{XrayBumpFallback, XrayBumpOutcome};
 
 #[test]
 fn the_outcome_of_a_pair_is_the_worse_input() {

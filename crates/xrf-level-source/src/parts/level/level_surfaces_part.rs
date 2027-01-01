@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use xray_level::{LevelFile, LevelShaderEntry};
 use xrf_job::parallel::prelude::*;
-use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
-use xrf_material_xray_import::XraySurfaceResolver;
+use xrf_material::{Material, StandardMaterial, XraySurfaceDescriptor, XrayTextureScope};
+use xrf_material_xray_import::{XrayMaterialImport, XraySurfaceResolver};
 use xrf_session::{SessionPart, SessionParts, SessionSnapshot};
 use xrf_vfs::{XrayInputRecord, XraySearch};
 
@@ -46,6 +46,31 @@ impl LevelSurfacesPart {
   /// Returns the open level's surfaces if already resolved.
   pub fn find(current: &SessionSnapshot<SelectedLevel>) -> Option<Arc<Vec<XraySurfaceDescriptor>>> {
     current.parts.get::<Self>()
+  }
+
+  /// Returns the material of each shader table entry of `level`, in order, by its resolved `surfaces`. An entry past
+  /// them has its base texture alone.
+  pub fn list_materials(level: &LevelFile, surfaces: &[XraySurfaceDescriptor]) -> Vec<Material> {
+    let entries: &[LevelShaderEntry] = level.shaders.as_ref().map_or(&[], |shaders| &shaders.entries);
+
+    entries
+      .iter()
+      .enumerate()
+      .map(|(index, entry)| {
+        let base: Option<&str> = match entry {
+          LevelShaderEntry::Reference(reference) => reference.textures.first().map(String::as_str),
+          LevelShaderEntry::Empty | LevelShaderEntry::Malformed(_) => None,
+        };
+
+        match surfaces.get(index) {
+          Some(surface) => XrayMaterialImport::read(surface, base),
+          None => Material::Standard(StandardMaterial {
+            base_color_texture: base.map(str::to_owned),
+            ..StandardMaterial::DEFAULT
+          }),
+        }
+      })
+      .collect()
   }
 
   /// Resolves every shader table entry in order, reading textures within `scope`. It runs on the job pool, since the

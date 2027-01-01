@@ -1,8 +1,8 @@
 use xray_editable_object::{EditableObjectFile, EditableOccluder};
 use xray_object_rawdata::{ObjectCompileOptions, ObjectCompileSource};
 use xrf_editor_core::TauriResult;
-use xrf_material::XraySurfaceDescriptor;
-use xrf_material_xray_import::XraySurfaceResolver;
+use xrf_material::Material;
+use xrf_material_xray_import::{XrayMaterialImport, XraySurfaceResolver};
 use xrf_object_visual::ObjectVisual;
 use xrf_renderer_contract::RenderSpawnModel;
 use xrf_visual::VisualPoser;
@@ -93,21 +93,28 @@ impl ScenePartCompile<'_> {
     // Dropped before posing copies the package, so the peak memory is the model and its copy.
     drop(part);
 
-    let surfaces: Vec<XraySurfaceDescriptor> = match occluder {
+    let materials: Vec<Material> = match occluder {
       Some(occluder) => SceneOccluderLook::dress(*occluder, &mut visual.package.description),
       None => visual
         .package
         .description
         .submeshes
         .iter()
-        .map(|submesh| surfaces.describe_submesh(submesh.shader_name.as_deref(), submesh.texture_name.as_deref()))
+        .map(|submesh| {
+          let texture: Option<&str> = submesh.texture_name.as_deref();
+
+          XrayMaterialImport::read(
+            &surfaces.describe_submesh(submesh.shader_name.as_deref(), texture),
+            texture,
+          )
+        })
         .collect(),
     };
 
     Ok(Some(RenderSpawnModel {
       name,
       package: VisualPoser::pose(&visual.package, None),
-      surfaces,
+      materials,
       skeleton: None,
     }))
   }

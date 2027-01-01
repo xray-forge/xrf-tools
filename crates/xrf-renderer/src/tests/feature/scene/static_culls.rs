@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_material::{Material, StandardMaterial};
 use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{
@@ -9,7 +10,6 @@ use xrf_renderer_contract::{
 use xrf_renderer_core::{
   FrameEncoder, FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, ProxyAllocator,
 };
-use xrf_visual::SectorSurface;
 
 use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
@@ -51,13 +51,11 @@ fn create_model() -> StaticModel {
         triangles: 1,
         sphere: Vec4::new(0.0, 0.0, 0.0, 1.0),
       }],
-      surface: SectorSurface {
-        shader_id: 0,
-        shader_name: Some(String::from("models/part")),
-        texture_name: Some(String::from("test")),
-        hemi: None,
-      },
-      descriptor: None,
+      color_id: 0,
+      material: Material::Standard(StandardMaterial {
+        base_color_texture: Some(String::from("test")),
+        ..StandardMaterial::DEFAULT
+      }),
     }],
     sphere: Vec4::new(0.0, 0.0, 0.0, 1.0),
     bounds: [Vec3::splat(-1.0), Vec3::ONE],

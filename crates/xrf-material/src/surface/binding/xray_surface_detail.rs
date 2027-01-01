@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use crate::material::XrayMaterialBump;
+use crate::descriptor::XrayMaterialBump;
 
 /// Detail texture that modulates a surface's diffuse colour.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

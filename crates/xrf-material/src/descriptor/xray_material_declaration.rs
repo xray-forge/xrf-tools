@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use crate::material::XrayBumpMode;
+use crate::descriptor::XrayBumpMode;
 
 /// Bump declaration of a texture's descriptor, as the engine reads it.
 ///

@@ -25,6 +25,8 @@ pub(super) struct TextureReader {
   pub(super) source: Arc<dyn RenderAssetSource>,
   pub(super) reference: String,
   pub(super) role: TextureRole,
+  /// Normal map that a height is derived from when it has no file of its own (`TextureRequest::normal_map`).
+  pub(super) normal_map: Option<String>,
   pub(super) max_size: u32,
   /// First read of a streamed texture; `None` when its mips are already chosen.
   pub(super) streamed: Option<StreamedTextureRead>,
@@ -76,16 +78,16 @@ impl TextureReader {
       .transpose()
   }
 
-  /// Reads a terrain detail's height from its own file, or integrates it from its bump, through the cache.
+  /// Reads a height from its own file, or integrates it from its normal map, through the cache.
   fn read_heights(&self) -> XrfResult<Option<DecodedTexture>> {
     if let Some(own) = self.read_still()? {
       return Ok(Some(own));
     }
 
-    let Some(bump) = self
-      .source
-      .read_texture(&TextureRole::get_heights_bump(&self.reference))?
-    else {
+    let Some(normal_map) = self.normal_map.as_deref() else {
+      return Ok(None);
+    };
+    let Some(bump) = self.source.read_texture(normal_map)? else {
       return Ok(None);
     };
 

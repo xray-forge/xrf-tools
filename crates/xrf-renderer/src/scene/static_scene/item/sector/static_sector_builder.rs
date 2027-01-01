@@ -1,5 +1,5 @@
 use xrf_collections::HashMap;
-use xrf_material::XraySurfaceDescriptor;
+use xrf_material::Material;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_math::{Aabb, Vector3d};
 use xrf_renderer_contract::{StaticGeometryWords, StaticSector};
@@ -10,6 +10,7 @@ use crate::scene::static_scene::item::sector::static_sector_records::StaticSecto
 use crate::scene::static_scene::item::sector::static_sector_surface::StaticSectorSurface;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
+use crate::scene::static_scene::surface::build::static_surface_request::StaticSurfaceRequest;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
 use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
@@ -27,11 +28,11 @@ mod static_sector_sections;
 /// It needs neither the scene nor the GPU, so it runs on a loader thread.
 pub(crate) struct StaticSectorBuilder<'a> {
   sector: &'a StaticSector,
-  /// Level's shader table.
-  descriptors: &'a [XraySurfaceDescriptor],
+  /// Level's materials.
+  materials: &'a [Material],
   writer: StaticSceneWriter<'static>,
   surfaces: Vec<StaticSectorSurface>,
-  /// Use of each shader table entry met so far; `None` for one that is never drawn.
+  /// Use of each material met so far, by its index; `None` for one that is never drawn.
   uses: HashMap<u16, Option<StaticSurfaceUse>>,
   swaying: Vec<StaticSwayingPlace>,
   streaming_bounds: Vec<TextureStreamingBounds>,
@@ -43,13 +44,13 @@ impl<'a> StaticSectorBuilder<'a> {
   /// Builds the records of `sector`, whose staged geometry is `baked` and, in package order, `instances`.
   pub(crate) fn build(
     sector: &'a StaticSector,
-    descriptors: &'a [XraySurfaceDescriptor],
+    materials: &'a [Material],
     baked: StaticGeometrySource<'static>,
     instances: Vec<StaticGeometrySource<'static>>,
   ) -> StaticSectorRecords {
     let mut builder: Self = Self {
       sector,
-      descriptors,
+      materials,
       writer: StaticSceneWriter::default(),
       surfaces: Vec::new(),
       uses: HashMap::new(),
@@ -96,15 +97,17 @@ impl<'a> StaticSectorBuilder<'a> {
     }
   }
 
-  /// Returns the use of a shader table entry's surface, adding it to the sector's on the first request; `None` for a
+  /// Returns the use of a surface of the level, adding it to the sector's on the first request; `None` for a
   /// surface that is never drawn.
   fn use_surface(&mut self, surface: &SectorSurface) -> Option<StaticSurfaceUse> {
     if let Some(known) = self.uses.get(&surface.shader_id) {
       return *known;
     }
 
-    let descriptor: Option<&XraySurfaceDescriptor> = self.descriptors.get(surface.shader_id as usize);
-    let planned: Option<StaticSurfaceUse> = StaticSurfaceUse::plan(self.surfaces.len() as u32 + 1, surface, descriptor);
+    let planned: Option<StaticSurfaceUse> = StaticSurfaceUse::plan(
+      self.surfaces.len() as u32 + 1,
+      &StaticSurfaceRequest::of_level(surface, self.materials),
+    );
 
     if planned.is_some() {
       self.put_surface(surface, false);

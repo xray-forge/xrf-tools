@@ -53,6 +53,7 @@ fn picks_each_sector_through_where_it_was_put() {
         textures: &mut textures,
         source: &source,
       },
+      &[],
       handle,
       StaticStagedSector::stage(
         &UploadContext::new(device),

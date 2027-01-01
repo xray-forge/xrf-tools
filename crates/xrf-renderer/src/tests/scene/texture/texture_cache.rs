@@ -9,6 +9,7 @@ use xrf_dds::D3DFormat;
 use xrf_dds::fixtures::DdsFileFixture;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::TEST_WORKER_NAME;
+use xrf_material::TerrainMaterialLayer;
 use xrf_math::glam::Vec2;
 use xrf_renderer_contract::{
   RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureQuality, RenderTextureState,
@@ -468,17 +469,15 @@ fn starts_a_terrains_heights_ahead_of_the_loads_queued_before_them() {
 
   cache.want_heights();
 
-  for (reference, role) in [
-    ("first", TextureRole::Base),
-    ("second", TextureRole::Base),
-    ("terrain_height", TextureRole::TerrainHeight),
-  ] {
-    cache.request(reference, role, &source, &mut BTreeSet::new());
+  for reference in ["first", "second"] {
+    cache.request(reference, TextureRole::Base, &source, &mut BTreeSet::new());
   }
+
+  cache.request_height(&create_layer("terrain"), false, &source, &mut BTreeSet::new());
 
   drop(open);
 
-  // A terrain's heights read its bump besides its own file.
+  // A height reads its normal map besides its own file.
   let reads: Vec<String> = (0..4)
     .map(|_| heard.recv_timeout(WAIT).expect("a texture is read"))
     .collect();
@@ -1082,27 +1081,28 @@ fn shares_a_slot_between_levels_reading_the_same_file() {
     beside: &["map"],
   });
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
-  let mut request = |source: &Arc<dyn RenderAssetSource>, reference: &str, role: TextureRole| -> u32 {
-    cache.request(reference, role, source, &mut BTreeSet::new())
+  let mut request = |source: &Arc<dyn RenderAssetSource>, reference: &str| -> u32 {
+    cache.request(reference, TextureRole::Base, source, &mut BTreeSet::new())
   };
 
-  assert_eq!(
-    request(&zaton, "wood", TextureRole::Base),
-    request(&jupiter, "wood", TextureRole::Base)
-  );
-  assert_ne!(
-    request(&zaton, "map", TextureRole::Base),
-    request(&jupiter, "map", TextureRole::Base)
-  );
-  // Heights integrated from a level's own bump belong to that level alone.
-  assert_ne!(
-    request(&zaton, "rock_height", TextureRole::TerrainHeight),
-    request(&jupiter, "rock_height", TextureRole::TerrainHeight)
-  );
-  assert_eq!(
-    request(&zaton, "sand_height", TextureRole::TerrainHeight),
-    request(&jupiter, "sand_height", TextureRole::TerrainHeight)
-  );
+  assert_eq!(request(&zaton, "wood"), request(&jupiter, "wood"));
+  assert_ne!(request(&zaton, "map"), request(&jupiter, "map"));
+
+  let mut request_height = |source: &Arc<dyn RenderAssetSource>, name: &str| -> u32 {
+    cache.request_height(&create_layer(name), false, source, &mut BTreeSet::new())
+  };
+
+  // Heights integrated from a level's own normal map belong to that level alone.
+  assert_ne!(request_height(&zaton, "rock"), request_height(&jupiter, "rock"));
+  assert_eq!(request_height(&zaton, "sand"), request_height(&jupiter, "sand"));
+}
+
+fn create_layer(name: &str) -> TerrainMaterialLayer {
+  TerrainMaterialLayer {
+    detail_texture: name.to_owned(),
+    normal_map_texture: format!("{name}_bump"),
+    height_texture: format!("{name}_height"),
+  }
 }
 
 struct BumpSource;
@@ -1161,7 +1161,7 @@ fn keeps_a_terrains_integrated_heights_for_the_next_run() {
 
     cache.want_heights();
 
-    let slot: u32 = cache.request("rock_height", TextureRole::TerrainHeight, &source, &mut BTreeSet::new());
+    let slot: u32 = cache.request_height(&create_layer("rock"), false, &source, &mut BTreeSet::new());
 
     match settle(&mut cache, &context, slot) {
       RenderTextureState::Loaded { width, levels, .. } => (width, levels),

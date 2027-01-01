@@ -3,4 +3,5 @@
 pub(crate) mod material_search;
 
 mod material;
+mod material_import;
 mod surface;

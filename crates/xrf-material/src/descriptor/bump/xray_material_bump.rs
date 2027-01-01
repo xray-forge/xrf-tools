@@ -1,6 +1,7 @@
 use serde::Serialize;
 
-use crate::material::{XrayBumpMode, XrayMaterialBumpInput};
+use crate::descriptor::{XrayBumpMode, XrayMaterialBumpInput};
+use crate::standard::MaterialNormalMap;
 
 /// Bump declaration the engine uses, with both textures it binds.
 ///
@@ -18,4 +19,14 @@ pub struct XrayMaterialBump {
   pub bump: XrayMaterialBumpInput,
   /// `normal_error.height`, the declared name with `#` appended.
   pub companion: XrayMaterialBumpInput,
+}
+
+impl XrayMaterialBump {
+  /// Returns the pair as a normal map, or `None` when one of its two textures has no name.
+  pub fn to_normal_map(&self) -> Option<MaterialNormalMap> {
+    (!self.bump.reference.is_empty() && !self.companion.reference.is_empty()).then(|| MaterialNormalMap {
+      texture: self.bump.reference.clone(),
+      companion: self.companion.reference.clone(),
+    })
+  }
 }

@@ -119,6 +119,7 @@ fn pack_sector(sector: u32, positions: &[[f32; 3]], indices: &[u32], sections: &
       shader_name: Some(String::from("default")),
       texture_name: Some(String::from("test")),
       hemi: None,
+      lightmap: None,
     },
     drawables: Vec::new(),
     draw: VisualDrawRange { start, count },
