@@ -8,6 +8,10 @@ pub enum CreatureError {
   NotCreature { object: u64 },
   /// What the creature is told to act on is no creature.
   TargetNotCreature { object: u64 },
+  /// What the creature is told to act on is dead.
+  TargetDead { object: u64 },
+  /// The creature is told to act on itself.
+  TargetsItself { object: u64 },
   /// The creature is offline, where no system takes the request.
   Offline { object: u64 },
   /// The creature is dead, and only the living take the change.
@@ -23,6 +27,8 @@ impl Display for CreatureError {
     match self {
       Self::NotCreature { object } => write!(formatter, "object {object} is no creature"),
       Self::TargetNotCreature { object } => write!(formatter, "its target, object {object}, is no creature"),
+      Self::TargetDead { object } => write!(formatter, "its target, creature {object}, is dead"),
+      Self::TargetsItself { object } => write!(formatter, "creature {object} cannot be its own target"),
       Self::Offline { object } => write!(formatter, "creature {object} is offline"),
       Self::Dead { object } => write!(formatter, "creature {object} is dead"),
       Self::TakesNoHits { object } => write!(formatter, "creature {object} takes no hits"),

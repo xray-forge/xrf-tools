@@ -21,8 +21,6 @@ pub(crate) struct GameItemsPanel {
   listed: Option<Arc<GameItemCatalog>>,
   /// Whether a fill has listed the catalog or its absence.
   is_listed: bool,
-  /// Raw id of the running game's player, whom items are given to; `None` before its first frame.
-  player: Option<u64>,
   /// Rows given pictures at the last fill.
   pictured: Vec<usize>,
 }
@@ -113,10 +111,6 @@ impl GamePanelSource for GameItemsPanel {
       Self::list(self.view.get_items_mut(), self.listed.as_deref());
     }
 
-    self.player = context
-      .game_loop
-      .and_then(|game_loop| game_loop.get_snapshots().get_latest())
-      .map(|frame| frame.state.player.get_raw());
     self.view.get_items_mut().give_refusal = context
       .game_loop
       .is_none()
@@ -139,8 +133,7 @@ impl GamePanelSource for GameItemsPanel {
             continue;
           };
 
-          match GameActionCommands::create_line(Self::GIVE_ITEM, &json!({ "object": self.player, "item": item.entity }))
-          {
+          match GameActionCommands::create_line(Self::GIVE_ITEM, &json!({ "object": "actor", "item": item.entity })) {
             Ok(line) => requests.extend((0..count).map(|_| GamePanelRequest::Console(line.clone()))),
             Err(error) => log::error!("The items panel cannot give [{}]: {error}", item.entity),
           }

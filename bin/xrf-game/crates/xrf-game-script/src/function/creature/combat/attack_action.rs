@@ -1,6 +1,6 @@
 use xrf_game_behaviour::AttackOrder;
 use xrf_game_definition::Definition;
-use xrf_game_expression::{ExpressionEntity, ExpressionScope};
+use xrf_game_expression::ExpressionEntity;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_weapons::WeaponHolder;
 
@@ -11,8 +11,8 @@ use crate::function::action::game_action_error::GameActionError;
 use crate::function::creature::creature_error::CreatureError;
 use crate::function::game_action::GameAction;
 
-/// Orders an online creature to attack another until it is told to stop: a monster with its body, and any other with
-/// the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on.
+/// Orders a living creature online to attack another until it is told to stop: a monster with its body, and any other
+/// with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on.
 #[derive(Clone, Debug, Definition)]
 pub struct AttackAction {
   /// Creature to attack.
@@ -24,12 +24,8 @@ impl GameAction for AttackAction {
 
   type Subject = ObjectId;
 
-  fn list_entities(&self, _: ExpressionScope<'_>) -> Vec<ExpressionEntity> {
-    vec![self.target.clone()]
-  }
-
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
-    api.ensure_online_creature(subject)?;
+    api.ensure_living(subject)?;
 
     let target: ObjectId = api.require_entity(&self.target)?;
     let ScriptContext {
@@ -41,13 +37,18 @@ impl GameAction for AttackAction {
     } = &mut api.context;
     let objects: &ObjectRegistry = objects;
 
+    let object: u64 = target.get_raw();
+
     if !objects.get_creatures().contains(target) {
-      return Err(
-        CreatureError::TargetNotCreature {
-          object: target.get_raw(),
-        }
-        .into(),
-      );
+      return Err(CreatureError::TargetNotCreature { object }.into());
+    }
+
+    if !objects.is_alive(target) {
+      return Err(CreatureError::TargetDead { object }.into());
+    }
+
+    if target == subject {
+      return Err(CreatureError::TargetsItself { object }.into());
     }
 
     let ScriptCombatContext {

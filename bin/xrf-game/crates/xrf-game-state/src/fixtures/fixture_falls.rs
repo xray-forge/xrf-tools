@@ -79,7 +79,8 @@ pub fn launch(id: ObjectId, forward: f32, up: f32) -> GameCommand {
 
 fn throw(action: &str, id: ObjectId, forward: f32, up: f32) -> GameCommand {
   world_command(GameWorldCommand::RunAction(
-    GameActionCommand::new(action, Some(id.get_raw()))
+    GameActionCommand::new(action)
+      .with_object(id.get_raw())
       .with_parameter("velocity", format!("0, {up}, {forward}"))
       .with_parameter("space", "local"),
   ))

@@ -77,9 +77,13 @@ fn gives_every_action_a_command() {
 }
 
 #[test]
-fn leaves_the_name_of_the_object_to_the_command() {
+fn leaves_the_names_of_a_call_s_own_fields_to_it() {
   for action in GameFunctions::list() {
-    let is_taken: bool = action.parameters.fields.iter().any(|field| field.name == "object");
+    let is_taken: bool = action
+      .parameters
+      .fields
+      .iter()
+      .any(|field| ["action", "entity", "object"].contains(&field.name));
 
     assert!(action.kind != GameFunctionKind::Action || !is_taken, "{}", action.name);
   }
@@ -136,14 +140,15 @@ fn writes_the_same_call_from_a_line_and_from_values() {
   let line: CommandValues = CommandValues::read_words(signature, "12 0.1 -6 3.5 LOCAL").expect("a line");
   let values: CommandValues = CommandValues::read_json(
     signature,
-    &json!({ "object": 12, "velocity": [0.1, -6, 3.5], "space": "local" }),
+    &json!({ "object": "12", "velocity": [0.1, -6, 3.5], "space": "local" }),
   )
   .expect("values");
 
   assert_eq!(
     launch.create_command(&line),
     Ok(
-      GameActionCommand::new("launch", Some(12))
+      GameActionCommand::new("launch")
+        .with_object(12)
         .with_parameter("velocity", "0.1, -6, 3.5")
         .with_parameter("space", "local")
     )
@@ -157,14 +162,14 @@ fn writes_the_line_that_runs_an_action_with_values() {
   let create = GameActionCommands::create_line;
 
   assert_eq!(
-    create("give_item", &json!({ "object": 7, "item": "medkit" })),
-    Ok(String::from("action give_item 7 medkit"))
+    create("give_item", &json!({ "object": "actor", "item": "medkit" })),
+    Ok(String::from("action give_item actor medkit"))
   );
   assert_eq!(
     create("give_itm", &json!({})),
     Err(String::from("no action is named 'give_itm'"))
   );
-  assert!(create("give_item", &json!({ "object": 7 })).is_err());
+  assert!(create("give_item", &json!({ "object": "7" })).is_err());
 }
 
 #[test]
@@ -177,7 +182,7 @@ fn writes_named_values_as_words_and_as_a_list() {
     &json!({ "event": "death", "roles": ["subject=7", "killer=actor"] }),
   )
   .expect("values");
-  let command: GameActionCommand = GameActionCommand::new("emit_event", None)
+  let command: GameActionCommand = GameActionCommand::new("emit_event")
     .with_parameter("event", "death")
     .with_parameter("roles.subject", "7")
     .with_parameter("roles.killer", "actor");
@@ -202,10 +207,24 @@ fn writes_a_switch_as_a_definition_writes_a_boolean() {
   assert_eq!(
     give.create_command(&values),
     Ok(
-      GameActionCommand::new("give_loadout", Some(7))
+      GameActionCommand::new("give_loadout")
+        .with_object(7)
         .with_parameter("loadout", "rich")
         .with_parameter("is_replacing", "true")
     )
+  );
+}
+
+#[test]
+fn tells_while_paused_that_an_action_is_only_sent() {
+  let mut console: ServerConsole = ServerConsole::over(walking_state());
+  let player: u64 = player_id().get_raw();
+
+  wait_line(&mut console.ask("pause on"));
+
+  assert_eq!(
+    wait_line(&mut console.ask(&format!("action launch {player} 0 3 0"))).lines[0],
+    "Action launch is sent"
   );
 }
 
@@ -220,7 +239,7 @@ fn runs_an_action_from_a_line_and_answers_its_error() {
     ["Action launch is done"]
   );
 
-  let refused: ConsoleAnswer = answer(format!("action stagger {player}"));
+  let refused: ConsoleAnswer = answer(String::from("action stagger actor"));
 
   assert!(refused.is_failed);
   assert_eq!(

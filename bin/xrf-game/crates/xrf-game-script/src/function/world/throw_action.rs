@@ -10,6 +10,7 @@ use crate::api::projectile_spawner::ProjectileSpawner;
 use crate::api::script_context::ScriptContext;
 use crate::api::spawn_error::SpawnError;
 use crate::function::action::game_action_error::GameActionError;
+use crate::function::action::game_action_requirement::GameActionRequirement;
 use crate::function::game_action::GameAction;
 
 /// Throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends
@@ -27,6 +28,12 @@ impl GameAction for ThrowAction {
   const NAME: &'static str = "throw";
 
   type Subject = ();
+
+  fn get_requirement(&self) -> Option<GameActionRequirement> {
+    Some(GameActionRequirement::Projectile(EntityName::new(
+      self.projectile.get_name(),
+    )))
+  }
 
   fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> Result<(), GameActionError> {
     let ScriptContext {

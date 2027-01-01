@@ -43,16 +43,16 @@ Panels also open from the console, as in [`panel weather`](/game/console/general
 
 ## Find and change things
 
-| Command                                                                                | Effect                                                |
-| -------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| [`find`](/game/console/general#find)` stalker`                                         | Lists objects by part of their name, with their id    |
-| [`inspect`](/game/console/general#inspect)` <id>`                                      | Opens an object in the inspector                      |
-| [`action give_item`](/game/console/action#action-give_item)` <id> medkit`              | Gives a creature an item; your own id gives it to you |
-| [`action apply_effect`](/game/console/action#action-apply_effect)` <id> <effect>`      | Puts an effect on a creature, as an item does         |
-| [`action set_attribute`](/game/console/action#action-set_attribute)` <id> satiety 0.2` | Sets how fed a creature is, or another attribute      |
-| [`time`](/game/console/time#time)` 21:00`                                              | Moves the game forward to a time of day               |
-| [`weather set`](/game/console/weather#weather-set)` <cycle>`                           | Changes the weather                                   |
-| [`logic rules`](/game/console/logic#logic-rules)                                       | Lists the rules of the world and whether they ran     |
+| Command                                                                                    | Effect                                             |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| [`find`](/game/console/general#find)` stalker`                                             | Lists objects by part of their name, with their id |
+| [`inspect`](/game/console/general#inspect)` <id>`                                          | Opens an object in the inspector                   |
+| [`action give_item`](/game/console/action#action-give_item)` <object> medkit`              | Gives a creature an item; `actor` is you           |
+| [`action apply_effect`](/game/console/action#action-apply_effect)` <object> <effect>`      | Puts an effect on a creature, as an item does      |
+| [`action set_attribute`](/game/console/action#action-set_attribute)` <object> satiety 0.2` | Sets how fed a creature is, or another attribute   |
+| [`time`](/game/console/time#time)` 21:00`                                                  | Moves the game forward to a time of day            |
+| [`weather set`](/game/console/weather#weather-set)` <cycle>`                               | Changes the weather                                |
+| [`logic rules`](/game/console/logic#logic-rules)                                           | Lists the rules of the world and whether they ran  |
 
 ## See what the game sees
 

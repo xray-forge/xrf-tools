@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_collections::BTreeMap;
 use xrf_game_definition::DefinitionFields;
-use xrf_game_expression::ExpressionScope;
+use xrf_game_expression::{ExpressionEntity, ExpressionScope};
 use xrf_game_facts::FactDefinitions;
 use xrf_game_objects::ObjectId;
 use xrf_text::EditDistance;
@@ -18,21 +18,29 @@ use crate::function::declaration::game_function_subject_kind::GameFunctionSubjec
 pub struct GameActionCommand {
   /// Name of the action.
   pub action: String,
-  /// Raw id of the object it is done to; `None` for an action about the world.
-  pub object: Option<u64>,
-  /// Parameters by name, each written as in a definition. One left out has its default. An entity is an object's
-  /// raw id, `actor` or a fact that holds one, and never a role.
+  /// Entity it is done to; `None` for an action about the world. Every entity is named by its raw id, by `actor` or
+  /// by a fact that holds one, and never by a role.
+  pub object: Option<String>,
+  /// Parameters by name, each written as in a definition. One left out has its default.
   pub parameters: BTreeMap<String, String>,
 }
 
 impl GameActionCommand {
-  /// Creates the call of `action` on the object of raw id `object`, without parameters.
-  pub fn new(action: &str, object: Option<u64>) -> Self {
+  /// Creates the call of `action` on no object, without parameters.
+  pub fn new(action: &str) -> Self {
     Self {
       action: String::from(action),
-      object,
+      object: None,
       parameters: BTreeMap::new(),
     }
+  }
+
+  /// Sets the object it is done to, as [`Self::object`] names one.
+  #[must_use]
+  pub fn with_object(mut self, object: impl ToString) -> Self {
+    self.object = Some(object.to_string());
+
+    self
   }
 
   /// Sets the parameter `name` to `text`.
@@ -43,7 +51,7 @@ impl GameActionCommand {
     self
   }
 
-  /// Runs the action for the object of its id, as a rule runs it for its subject.
+  /// Runs the action for the object it names, as a rule runs it for its subject.
   ///
   /// # Errors
   ///
@@ -60,7 +68,6 @@ impl GameActionCommand {
       return Err(GameActionError::UnexpectedObject);
     }
 
-    let object: Option<ObjectId> = self.object.map(|object| Self::find_object(api, object)).transpose()?;
     let mut parameters: DefinitionFields = DefinitionFields::default();
 
     for (name, text) in &self.parameters {
@@ -72,19 +79,20 @@ impl GameActionCommand {
       objects: Some(api.context.objects),
       ..ExpressionScope::of_facts(definitions)
     };
+    let object: Option<ExpressionEntity> = self
+      .object
+      .as_deref()
+      .map(|object| ExpressionEntity::read(object, scope))
+      .transpose()
+      .map_err(GameActionError::Object)?;
+    let object: Option<ObjectId> = object
+      .map(|object| api.find_entity(&object).ok_or(GameActionError::EntityNotFound))
+      .transpose()?;
     let run: Box<BoundAction> =
       (binding.bind)(&parameters, definitions.get_definition_names(), scope).map_err(GameActionError::Parameters)?;
 
     api.enter(object.unwrap_or(api.context.player));
 
     run(api, object)
-  }
-
-  fn find_object(api: &GameObjectApi<'_>, object: u64) -> Result<ObjectId, GameActionError> {
-    api
-      .context
-      .objects
-      .find_by_raw(object)
-      .ok_or(GameActionError::ObjectNotFound { object })
   }
 }

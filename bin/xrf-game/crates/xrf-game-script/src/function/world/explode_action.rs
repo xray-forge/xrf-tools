@@ -1,13 +1,14 @@
 use xrf_game_ballistics::Explosion;
 use xrf_game_contract::EntityKind;
 use xrf_game_definition::{Definition, DefinitionReference};
-use xrf_game_expression::{ExpressionEntity, ExpressionScope};
+use xrf_game_expression::ExpressionEntity;
 use xrf_game_objects::EntityName;
 use xrf_math::glam::Vec3;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::api::script_combat_context::ScriptCombatContext;
 use crate::function::action::game_action_error::GameActionError;
+use crate::function::action::game_action_requirement::GameActionRequirement;
 use crate::function::game_action::GameAction;
 
 /// Sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures
@@ -28,8 +29,10 @@ impl GameAction for ExplodeAction {
 
   type Subject = ();
 
-  fn list_entities(&self, _: ExpressionScope<'_>) -> Vec<ExpressionEntity> {
-    self.attacker.iter().cloned().collect()
+  fn get_requirement(&self) -> Option<GameActionRequirement> {
+    Some(GameActionRequirement::Explosive(EntityName::new(
+      self.explosive.get_name(),
+    )))
   }
 
   fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> Result<(), GameActionError> {

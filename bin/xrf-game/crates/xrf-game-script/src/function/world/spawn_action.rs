@@ -7,6 +7,7 @@ use crate::api::game_object_api::GameObjectApi;
 use crate::api::script_context::ScriptContext;
 use crate::api::spawn_error::SpawnError;
 use crate::function::action::game_action_error::GameActionError;
+use crate::function::action::game_action_requirement::GameActionRequirement;
 use crate::function::game_action::GameAction;
 
 /// Creates a monster or stalker online at full health at once. A stalker gets a character and its supplies.
@@ -53,6 +54,12 @@ impl GameAction for SpawnAction {
   const NAME: &'static str = "spawn";
 
   type Subject = ();
+
+  fn get_requirement(&self) -> Option<GameActionRequirement> {
+    Some(GameActionRequirement::Creature(EntityName::new(
+      self.creature.get_name(),
+    )))
+  }
 
   fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> Result<(), GameActionError> {
     let place: ObjectPlace = self.find_place(&api.context)?;

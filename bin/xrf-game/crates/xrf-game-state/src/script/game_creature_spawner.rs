@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use xrf_game_config::ConfigSource;
-use xrf_game_contract::CreatureType;
 use xrf_game_inventory::InventoryMut;
 use xrf_game_objects::{EntityName, ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_game_relations::FactionId;
@@ -106,10 +105,7 @@ impl CreatureSpawner for GameCreatureSpawner<'_> {
     entity: &EntityName,
     place: ObjectPlace,
   ) -> Result<ObjectId, SpawnError> {
-    if !matches!(
-      self.static_data.creature_types.get(entity),
-      Some(CreatureType::Monster | CreatureType::Stalker)
-    ) {
+    if !self.static_data.creature_types.is_spawned(entity) {
       return Err(SpawnError::NotCreature { entity: entity.clone() });
     }
 

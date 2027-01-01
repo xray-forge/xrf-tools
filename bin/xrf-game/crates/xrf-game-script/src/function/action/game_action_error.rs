@@ -27,10 +27,10 @@ pub enum GameActionError {
   MissingObject,
   /// The action is about the world, and an object is given.
   UnexpectedObject,
-  /// The entity that a definition names is not there now.
+  /// The entity that the call names is not there now.
   EntityNotFound,
-  /// The game has no object of the raw id.
-  ObjectNotFound { object: u64 },
+  /// The text of the object it is done to names no entity, for this reason.
+  Object(String),
   /// The parameters do not read.
   Parameters(Vec<DefinitionFieldIssue>),
   /// No definition of the kind has the name.
@@ -65,10 +65,10 @@ impl Display for GameActionError {
         action,
         closest: Some(closest),
       } => write!(formatter, "no action is named '{action}'; did you mean '{closest}'?"),
-      Self::MissingObject => write!(formatter, "the action is done to an object: give its id"),
+      Self::MissingObject => write!(formatter, "the action is done to an object: name it"),
       Self::UnexpectedObject => write!(formatter, "the action is about the world and takes no object"),
       Self::EntityNotFound => write!(formatter, "the entity it names is not there"),
-      Self::ObjectNotFound { object } => write!(formatter, "the game has no object {object}"),
+      Self::Object(problem) => formatter.write_str(problem),
       Self::Parameters(issues) => {
         for (index, DefinitionFieldIssue { path, message }) in issues.iter().enumerate() {
           let separator: &str = if index == 0 { "" } else { "; " };

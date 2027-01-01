@@ -221,10 +221,15 @@ pub fn emit_event<'r>(event: &str, roles: impl IntoIterator<Item = (&'r str, u64
 
 /// Creates the command that runs `action` on `object` with `parameters`, each written as in a definition.
 pub fn run_action(action: &str, object: Option<ObjectId>, parameters: &[(&str, &str)]) -> GameCommand {
-  let command: GameActionCommand = parameters.iter().fold(
-    GameActionCommand::new(action, object.map(ObjectId::get_raw)),
-    |command, (name, text)| command.with_parameter(name, *text),
-  );
+  let mut command: GameActionCommand = GameActionCommand::new(action);
+
+  if let Some(object) = object {
+    command = command.with_object(object);
+  }
+
+  for (name, text) in parameters {
+    command = command.with_parameter(name, *text);
+  }
 
   world_command(GameWorldCommand::RunAction(command))
 }

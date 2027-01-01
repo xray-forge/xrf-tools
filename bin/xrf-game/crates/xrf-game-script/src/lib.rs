@@ -43,6 +43,7 @@ pub use crate::event::script_object_event::ScriptObjectEvent;
 pub use crate::function::action::game_action_call::GameActionCall;
 pub use crate::function::action::game_action_command::GameActionCommand;
 pub use crate::function::action::game_action_error::GameActionError;
+pub use crate::function::action::game_action_requirement::GameActionRequirement;
 pub use crate::function::creature::combat::attack_action::AttackAction;
 pub use crate::function::creature::combat::hit_action::HitAction;
 pub use crate::function::creature::combat::stagger_action::StaggerAction;

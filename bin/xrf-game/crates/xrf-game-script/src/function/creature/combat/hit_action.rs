@@ -1,6 +1,6 @@
 use xrf_game_contract::{DamageTypeId, DamageTypeKind, HitRequest};
 use xrf_game_definition::{Definition, DefinitionReference};
-use xrf_game_expression::{ExpressionEntity, ExpressionScope};
+use xrf_game_expression::ExpressionEntity;
 use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
@@ -31,10 +31,6 @@ impl GameAction for HitAction {
   const NAME: &'static str = "hit";
 
   type Subject = ObjectId;
-
-  fn list_entities(&self, _: ExpressionScope<'_>) -> Vec<ExpressionEntity> {
-    self.attacker.iter().cloned().collect()
-  }
 
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
     api.ensure_living(subject)?;

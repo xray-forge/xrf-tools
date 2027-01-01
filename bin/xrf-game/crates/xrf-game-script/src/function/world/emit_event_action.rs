@@ -1,5 +1,5 @@
 use xrf_game_definition::{Definition, DefinitionNamedValues, DefinitionReference};
-use xrf_game_expression::{ExpressionEntity, ExpressionRoles, ExpressionScope};
+use xrf_game_expression::{ExpressionEntity, ExpressionRoles};
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::event::declaration::declared_event::DeclaredEvent;
@@ -8,6 +8,7 @@ use crate::event::declaration::event_id::EventId;
 use crate::event::declaration::event_kind::EventKind;
 use crate::event::event_error::EventError;
 use crate::function::action::game_action_error::GameActionError;
+use crate::function::action::game_action_requirement::GameActionRequirement;
 use crate::function::game_action::GameAction;
 use crate::logic::logic_event::LogicEvent;
 
@@ -27,12 +28,8 @@ impl GameAction for EmitEventAction {
 
   type Subject = ();
 
-  fn list_entities(&self, _: ExpressionScope<'_>) -> Vec<ExpressionEntity> {
-    self.roles.0.values().cloned().collect()
-  }
-
-  fn get_emitted(&self) -> Option<&EmitEventAction> {
-    Some(self)
+  fn get_requirement(&self) -> Option<GameActionRequirement> {
+    Some(GameActionRequirement::Event(self.clone()))
   }
 
   fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> Result<(), GameActionError> {

@@ -89,9 +89,11 @@ fn forms() -> Vec<GameRecordedCommand> {
       level: String::from("hilltop"),
     }),
     GameWorldCommand::RunAction(
-      GameActionCommand::new("launch", Some(7311)).with_parameter("velocity", "0, -1.25, 3.5"),
+      GameActionCommand::new("launch")
+        .with_object(7311)
+        .with_parameter("velocity", "0, -1.25, 3.5"),
     ),
-    GameWorldCommand::RunAction(GameActionCommand::new("add_fact", None).with_parameter("fact", "brought")),
+    GameWorldCommand::RunAction(GameActionCommand::new("add_fact").with_parameter("fact", "brought")),
     GameWorldCommand::ChangeDifficulty(DifficultyCommand::SetPreset {
       difficulty: String::from("gameplay"),
       preset: String::from("veteran"),
@@ -222,7 +224,7 @@ fn refuses_a_line_with_a_field_no_line_has() {
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"weapon":"reload"},"by":"key"}}}}"#,
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"inventory":{"take":{"owner":982,"item":7}}}}}}}"#,
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"face":{"yaw":0.0,"pitch":0.0,"roll":0.0}}}}}}"#,
-    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"run_action":{"action":"give_item","object":982,"parameters":{"item":"medkit"},"count":2}}}}}"#,
+    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"run_action":{"action":"give_item","object":"982","parameters":{"item":"medkit"},"count":2}}}}}"#,
   ];
 
   for line in refused {
@@ -236,7 +238,7 @@ fn refuses_a_line_with_a_field_no_line_has() {
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"weapon":"reload"}}}}}"#,
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"inventory":{"take":{"item":7}}}}}}}"#,
     r#"{"kind":"command","tick":5,"command":{"source":"player","kind":{"control":{"creature":982,"control":{"face":{"yaw":0.0,"pitch":0.0}}}}}}"#,
-    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"run_action":{"action":"give_item","object":982,"parameters":{"item":"medkit"}}}}}}"#,
+    r#"{"kind":"command","tick":5,"command":{"source":"console","kind":{"world":{"run_action":{"action":"give_item","object":"982","parameters":{"item":"medkit"}}}}}}"#,
   ] {
     assert!(serde_json::from_str::<GameRecordingLine>(line).is_ok(), "{line}");
   }

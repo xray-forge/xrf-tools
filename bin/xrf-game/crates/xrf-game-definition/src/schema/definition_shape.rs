@@ -41,6 +41,20 @@ impl DefinitionShape {
     )
   }
 
+  /// Returns whether the field's own values are entities.
+  pub(crate) fn holds_entities(&self) -> bool {
+    matches!(
+      self,
+      Self::Value(DefinitionValueType::Entity)
+        | Self::List(DefinitionValueType::Entity)
+        | Self::NamedValues(DefinitionValueType::Entity)
+        | Self::ReferenceValues {
+          value: DefinitionValueType::Entity,
+          ..
+        }
+    )
+  }
+
   /// Returns the schema of the part, or of each part, that the field holds, `None` for values.
   pub fn get_part(&self) -> Option<&'static DefinitionSchema> {
     match self {

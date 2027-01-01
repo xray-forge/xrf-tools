@@ -1,6 +1,6 @@
 use xrf_definition::DefinitionNames;
 use xrf_game_definition::{DefinitionFieldIssue, DefinitionFields, DefinitionReader};
-use xrf_game_expression::ExpressionScope;
+use xrf_game_expression::{ExpressionEntity, ExpressionScope};
 
 use crate::function::action::bound_action::BoundAction;
 use crate::function::action::game_action_error::GameActionError;
@@ -38,13 +38,17 @@ impl GameActionBinding {
       return None;
     }
 
-    Some(ReadAction {
-      entry: action.get_entry(),
-      entities: reader
+    let mut entities: Vec<ExpressionEntity> = reader.list_entities::<F>();
+
+    entities.extend(
+      reader
         .get_scope()
-        .map(|scope| action.list_entities(scope))
-        .unwrap_or_default(),
-      emitted: action.get_emitted().cloned(),
+        .and_then(|scope| action.find_undeclared_entity(scope)),
+    );
+
+    Some(ReadAction {
+      entities,
+      requirement: action.get_requirement(),
       run: Self::bind_action(action),
     })
   }

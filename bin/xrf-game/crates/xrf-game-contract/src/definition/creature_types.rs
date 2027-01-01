@@ -24,6 +24,11 @@ impl CreatureTypes {
     self.entities.get(entity).copied()
   }
 
+  /// Returns whether a creature of `entity` can be made in play: a monster or a stalker.
+  pub fn is_spawned(&self, entity: &EntityName) -> bool {
+    matches!(self.get(entity), Some(CreatureType::Monster | CreatureType::Stalker))
+  }
+
   /// Returns the type of object `id`, or `None` for one that does not exist or is no creature.
   pub fn find(&self, objects: &ObjectRegistry, id: ObjectId) -> Option<CreatureType> {
     self.get(&objects.get_records().get(id)?.entity)

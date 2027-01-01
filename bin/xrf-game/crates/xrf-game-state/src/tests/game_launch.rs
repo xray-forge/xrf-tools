@@ -358,12 +358,19 @@ fn refuses_to_launch_what_nothing_moves() {
 
   let offline: u64 = ObjectId::of_index(40).get_raw();
   let mut launch = |object: u64| {
-    state.run_action(&GameActionCommand::new("launch", Some(object)).with_parameter("velocity", "0, 1, 0"))
+    state.run_action(
+      &GameActionCommand::new("launch")
+        .with_object(object)
+        .with_parameter("velocity", "0, 1, 0"),
+    )
   };
 
   assert_eq!(
     launch(offline),
     Err(GameActionError::Creature(CreatureError::Offline { object: offline }))
   );
-  assert_eq!(launch(999), Err(GameActionError::ObjectNotFound { object: 999 }));
+  assert_eq!(
+    launch(999),
+    Err(GameActionError::Object(String::from("the game has no object 999")))
+  );
 }

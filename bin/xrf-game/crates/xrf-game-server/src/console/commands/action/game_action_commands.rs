@@ -47,9 +47,13 @@ impl GameActionCommands {
       Err(message) => return ConsoleReply::Now(ConsoleAnswer::fail(message)),
     };
 
-    line.send(
+    line.send_taken(
       GameCommandKind::World(GameWorldCommand::RunAction(command)),
-      &format!("Action {name} is done"),
+      move |tick| {
+        let outcome: &str = if tick.is_some() { "done" } else { "sent" };
+
+        ConsoleAnswer::succeed(vec![format!("Action {name} is {outcome}")])
+      },
     )
   }
 }

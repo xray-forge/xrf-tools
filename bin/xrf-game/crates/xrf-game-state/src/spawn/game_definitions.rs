@@ -28,8 +28,8 @@ use xrf_game_navigation::CreatureLocomotionDefinition;
 use xrf_game_objects::EntityName;
 use xrf_game_relations::{FactionDefinition, RelationDefinitions, RelationScaleDefinition, SpeciesDefinition};
 use xrf_game_script::{
-  ConditionReads, EventChecks, EventDefinition, EventDefinitions, LogicDefinitions, RuleDefinition, RuleDefinitions,
-  StateMachineDefinition, StateMachineDefinitions, WorldRead,
+  ConditionReads, EventChecks, EventDefinition, EventDefinitions, GameActionCall, GameActionRequirement,
+  LogicDefinitions, RuleDefinition, RuleDefinitions, StateMachineDefinition, StateMachineDefinitions, WorldRead,
 };
 use xrf_game_simulation::SquadDescription;
 use xrf_game_volumes::LevelVolume;
@@ -205,6 +205,39 @@ impl GameDefinitions {
       Self::check_items(loader, &entities, &items, &weapons, &armors, &slots);
       Self::check_counts::<RuleDefinition>(loader, &items, Self::list_rule_conditions(&rules));
       Self::check_counts::<StateMachineDefinition>(loader, &items, Self::list_transition_conditions(&state_machines));
+
+      let find_problem = |requirement: &GameActionRequirement| match requirement {
+        GameActionRequirement::Item(entity) if items.get(entity).is_none() => {
+          Some(format!("gives '{entity}', an entity that is no item"))
+        }
+        GameActionRequirement::Creature(entity) if !creatures.types.is_spawned(entity) => {
+          Some(format!("spawns '{entity}', an entity that is no monster or stalker"))
+        }
+        GameActionRequirement::Projectile(entity) if projectiles.get(entity).is_none() => {
+          Some(format!("throws '{entity}', an entity that is no projectile"))
+        }
+        GameActionRequirement::Explosive(entity) if explosions.get(entity).is_none() => {
+          Some(format!("explodes '{entity}', an entity that has no explosion"))
+        }
+        _ => None,
+      };
+
+      Self::check_actions::<RuleDefinition>(
+        loader,
+        rules
+          .iter()
+          .flat_map(|(_, rule)| rule.actions.iter().map(|action| (rule.name.as_str(), action))),
+        find_problem,
+      );
+      Self::check_actions::<StateMachineDefinition>(
+        loader,
+        state_machines.iter().flat_map(|(_, state_machine)| {
+          state_machine
+            .list_actions()
+            .map(|action| (state_machine.name.as_str(), action))
+        }),
+        find_problem,
+      );
     }
 
     Self {
@@ -478,6 +511,20 @@ impl GameDefinitions {
     for entity in armors.list_entities() {
       if !items.get(entity).is_some_and(|item| slots.is_wearable(item)) {
         warn(entity, "names an armor and is worn in no slot, so it protects nobody");
+      }
+    }
+  }
+
+  /// Warns of each of `actions`, given with the names of their definitions `T`, whose entity `find_problem` finds to be
+  /// of another kind than the action takes.
+  fn check_actions<'a, T: DefinitionType>(
+    loader: &mut DefinitionLoader,
+    actions: impl Iterator<Item = (&'a str, &'a GameActionCall)>,
+    find_problem: impl Fn(&GameActionRequirement) -> Option<String>,
+  ) {
+    for (name, action) in actions {
+      if let Some(problem) = action.get_requirement().and_then(&find_problem) {
+        loader.push_warning::<T>(name, format!("{problem}, so nothing is done"));
       }
     }
   }

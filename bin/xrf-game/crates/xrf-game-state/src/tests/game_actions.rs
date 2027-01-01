@@ -3,11 +3,12 @@
 use std::f32::consts::FRAC_PI_2;
 
 use xrf_game_contract::{CreatureIntent, CreatureRequests, MovementHeading};
+use xrf_game_expression::ExpressionEntity;
 use xrf_game_facts::{FactValue, FactValues};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_script::{
-  CreatureError, GameAction, GameActionCommand, GameActionError, GameObjectApi, KnockDownAction, LaunchAction,
-  VelocitySpace,
+  AttackAction, CreatureError, GameAction, GameActionCommand, GameActionError, GameObjectApi, KnockDownAction,
+  LaunchAction, VelocitySpace,
 };
 use xrf_math::glam::Vec3;
 
@@ -44,7 +45,8 @@ fn asks_the_same_of_a_creature_by_a_command_as_by_a_script() {
 
   for space in ["world", "local"] {
     for action in ["launch", "knock_down"] {
-      let command: GameActionCommand = GameActionCommand::new(action, Some(stalker.get_raw()))
+      let command: GameActionCommand = GameActionCommand::new(action)
+        .with_object(stalker.get_raw())
         .with_parameter("velocity", "0.1, 4.7, -2.3")
         .with_parameter("space", space);
 
@@ -65,7 +67,8 @@ fn turns_a_local_velocity_to_the_creature_s_facing_and_adds_each_launch() {
   place.direction.y = -FRAC_PI_2;
   game.world.objects.move_to(stalker, place);
 
-  let command: GameActionCommand = GameActionCommand::new("launch", Some(stalker.get_raw()))
+  let command: GameActionCommand = GameActionCommand::new("launch")
+    .with_object(stalker.get_raw())
     .with_parameter("velocity", "1, 2, 3")
     .with_parameter("space", "local");
 
@@ -93,36 +96,80 @@ fn turns_a_local_velocity_to_the_creature_s_facing_and_adds_each_launch() {
 #[test]
 fn refuses_a_malformed_command_and_requests_nothing() {
   let (mut game, stalker): (GameState, ObjectId) = shooter();
-  let raw: Option<u64> = Some(stalker.get_raw());
   let mut refuse =
     |command: GameActionCommand| -> String { game.run_action(&command).expect_err("a refusal").to_string() };
 
   assert_eq!(
-    refuse(GameActionCommand::new("lanch", raw)),
+    refuse(GameActionCommand::new("lanch").with_object(stalker)),
     "no action is named 'lanch'; did you mean 'launch'?"
   );
   assert_eq!(
-    refuse(GameActionCommand::new("stagger", None)),
+    refuse(GameActionCommand::new("stagger")),
     GameActionError::MissingObject.to_string()
   );
   assert_eq!(
-    refuse(GameActionCommand::new("add_fact", raw)),
+    refuse(GameActionCommand::new("add_fact").with_object(stalker)),
     GameActionError::UnexpectedObject.to_string()
   );
   assert_eq!(
-    refuse(GameActionCommand::new("stagger", raw)),
+    refuse(GameActionCommand::new("stagger").with_object(stalker)),
     GameActionError::Creature(CreatureError::NeverStaggers {
       object: stalker.get_raw()
     })
     .to_string()
   );
   assert_eq!(
-    refuse(GameActionCommand::new("launch", raw).with_parameter("velocity", "0, 51, 0")),
+    refuse(
+      GameActionCommand::new("launch")
+        .with_object(stalker)
+        .with_parameter("velocity", "0, 51, 0")
+    ),
     "parameter 'velocity': is 0, 51, 0, and takes a number from -50 to 50 metres a second"
   );
-  assert!(refuse(GameActionCommand::new("launch", raw)).contains("velocity"));
-  assert!(refuse(GameActionCommand::new("stagger", raw).with_parameter("force", "1")).contains("force"));
+  assert!(refuse(GameActionCommand::new("launch").with_object(stalker)).contains("velocity"));
+  assert!(
+    refuse(
+      GameActionCommand::new("stagger")
+        .with_object(stalker)
+        .with_parameter("force", "1")
+    )
+    .contains("force")
+  );
   assert_eq!(requests(&game, stalker), None);
+}
+
+#[test]
+fn refuses_an_attack_by_or_on_the_dead_and_on_itself() {
+  let (mut game, stalker): (GameState, ObjectId) = shooter();
+  let player: ObjectId = game.world.player;
+  let object: u64 = stalker.get_raw();
+  let attack = |game: &mut GameState, target: ObjectId| {
+    let mut api: GameObjectApi<'_> = game.open_scripts(0);
+    let outcome = AttackAction {
+      target: ExpressionEntity::Object(target),
+    }
+    .run(&mut api, stalker);
+
+    api.close();
+
+    outcome
+  };
+  let refusal = |error: CreatureError| Err(GameActionError::Creature(error));
+
+  assert_eq!(
+    attack(&mut game, stalker),
+    refusal(CreatureError::TargetsItself { object })
+  );
+  game.world.objects.set_creature(player, ObjectCreature { health: 0.0 });
+  assert_eq!(
+    attack(&mut game, player),
+    refusal(CreatureError::TargetDead {
+      object: player.get_raw()
+    })
+  );
+  game.world.objects.set_creature(stalker, ObjectCreature { health: 0.0 });
+  assert_eq!(attack(&mut game, player), refusal(CreatureError::Dead { object }));
+  assert!(game.world.stores.attacks.is_empty());
 }
 
 #[test]
@@ -137,7 +184,7 @@ fn names_an_entity_by_an_object_s_id_the_actor_or_a_fact_and_by_nothing_else() {
   let set = |game: &mut GameState, fact: &str, value: &str| -> Result<(), String> {
     game
       .run_action(
-        &GameActionCommand::new("set_fact", None)
+        &GameActionCommand::new("set_fact")
           .with_parameter("fact", fact)
           .with_parameter("value", value),
       )
@@ -153,6 +200,20 @@ fn names_an_entity_by_an_object_s_id_the_actor_or_a_fact_and_by_nothing_else() {
 
   assert_eq!(set(&mut game, "guide", &stalker.to_string()), Ok(()));
   assert_eq!(set(&mut game, "friend", "guide"), Ok(()));
+
+  // The object an action is done to is named the same way.
+  let launch = |game: &mut GameState, object: &str| {
+    game.run_action(
+      &GameActionCommand::new("launch")
+        .with_object(object)
+        .with_parameter("velocity", "0, 1, 0"),
+    )
+  };
+
+  assert_eq!(launch(&mut game, "friend"), Ok(()));
+  assert!(requests(&game, stalker).is_some());
+  assert_eq!(launch(&mut game, "none"), Err(GameActionError::EntityNotFound));
+  assert!(matches!(launch(&mut game, "subject"), Err(GameActionError::Object(_))));
   assert_eq!(get(&game, "friend"), Some(FactValue::Entity(Some(stalker))));
   assert_eq!(set(&mut game, "guide", "actor"), Ok(()));
   assert_eq!(get(&game, "guide"), Some(FactValue::Entity(Some(player_id()))));

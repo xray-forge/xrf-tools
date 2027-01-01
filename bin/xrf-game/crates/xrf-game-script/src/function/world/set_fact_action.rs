@@ -57,13 +57,8 @@ impl GameAction for SetFactAction {
     problem.map(|problem| format!("cannot set the fact '{fact}': {problem}"))
   }
 
-  fn list_entities(&self, scope: ExpressionScope<'_>) -> Vec<ExpressionEntity> {
-    self
-      .get_entity()
-      .filter(|_| self.takes_entity(scope))
-      .cloned()
-      .into_iter()
-      .collect()
+  fn find_undeclared_entity(&self, scope: ExpressionScope<'_>) -> Option<ExpressionEntity> {
+    self.get_entity().filter(|_| self.takes_entity(scope)).cloned()
   }
 
   fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> Result<(), GameActionError> {

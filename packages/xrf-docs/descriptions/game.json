@@ -1352,10 +1352,10 @@
               "type": "string"
             },
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             }
           },
           "required": [
@@ -1369,17 +1369,17 @@
       },
       {
         "name": "action attack",
-        "about": "orders an online creature to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on",
+        "about": "orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on",
         "availability": "development",
         "usage": "<object> <target>",
         "input": {
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             },
             "target": {
               "description": "Creature to attack",
@@ -1406,10 +1406,10 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             }
           },
           "required": [
@@ -1461,10 +1461,10 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             },
             "state": {
               "description": "State it enters; its initial one without one",
@@ -1541,10 +1541,10 @@
               "type": "string"
             },
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             }
           },
           "required": [
@@ -1575,10 +1575,10 @@
               "type": "string"
             },
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             }
           },
           "required": [
@@ -1622,10 +1622,10 @@
               "type": "string"
             },
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             },
             "power": {
               "description": "Power of the hit",
@@ -1651,10 +1651,10 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             },
             "space": {
               "description": "Axes of the velocity",
@@ -1694,10 +1694,10 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             },
             "space": {
               "description": "Axes of the velocity",
@@ -1743,10 +1743,10 @@
               "type": "string"
             },
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             }
           },
           "required": [
@@ -1773,10 +1773,10 @@
               "type": "string"
             },
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             },
             "value": {
               "description": "New value, limited to the attribute's range",
@@ -1837,10 +1837,10 @@
               "type": "number"
             },
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             }
           },
           "required": [
@@ -1893,10 +1893,10 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             }
           },
           "required": [
@@ -1916,10 +1916,10 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             },
             "state_machine": {
               "description": "State machine to start",
@@ -1945,10 +1945,10 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             }
           },
           "required": [
@@ -1961,17 +1961,17 @@
       },
       {
         "name": "action stop_patrol",
-        "about": "ends the patrol walk of a creature or a squad where it stands",
+        "about": "ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is",
         "availability": "development",
         "usage": "<object>",
         "input": {
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             }
           },
           "required": [
@@ -2020,10 +2020,10 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Id of the object, as `find` shows it",
-              "maximum": 9007199254740991,
-              "minimum": 0,
-              "type": "integer"
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
             },
             "patrol": {
               "description": "Patrol of the played level, by its name there",
@@ -8901,7 +8901,7 @@
           "name": "attack",
           "kind": "action",
           "subject": "entity",
-          "about": "Orders an online creature to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on.",
+          "about": "Orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on.",
           "parameters": [
             {
               "name": "target",
@@ -9759,7 +9759,7 @@
           "name": "stop_patrol",
           "kind": "action",
           "subject": "entity",
-          "about": "Ends the patrol walk of a creature or a squad where it stands.",
+          "about": "Ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is.",
           "parameters": [],
           "result": null
         },
@@ -18179,7 +18179,7 @@
                   },
                   {
                     "name": "attack",
-                    "about": "Orders an online creature to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on."
+                    "about": "Orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on."
                   },
                   {
                     "name": "clear_effects",
@@ -18251,7 +18251,7 @@
                   },
                   {
                     "name": "stop_patrol",
-                    "about": "Ends the patrol walk of a creature or a squad where it stands."
+                    "about": "Ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is."
                   },
                   {
                     "name": "throw",
@@ -20194,7 +20194,7 @@
                   },
                   {
                     "name": "attack",
-                    "about": "Orders an online creature to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on."
+                    "about": "Orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on."
                   },
                   {
                     "name": "clear_effects",
@@ -20266,7 +20266,7 @@
                   },
                   {
                     "name": "stop_patrol",
-                    "about": "Ends the patrol walk of a creature or a squad where it stands."
+                    "about": "Ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is."
                   },
                   {
                     "name": "throw",

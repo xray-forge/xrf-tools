@@ -53,7 +53,7 @@ impl DeclaredStateMachine {
   }
 
   /// Returns the actions of its states, then those of its transitions.
-  pub(crate) fn list_actions(&self) -> impl Iterator<Item = &GameActionCall> {
+  pub fn list_actions(&self) -> impl Iterator<Item = &GameActionCall> {
     self
       .states
       .iter()

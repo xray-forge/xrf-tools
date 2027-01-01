@@ -3,7 +3,7 @@ help [name] - lists the commands. With the name of a command or variable, descri
 action - lists its commands: add_fact, apply_effect, attack, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, knock_down, launch, remove_effect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
   action add_fact <fact> [amount] - adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end
   action apply_effect <object> <effect> - puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking
-  action attack <object> <target> - orders an online creature to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
+  action attack <object> <target> - orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
   action clear_effects <object> - takes every effect off a living creature online, whatever put them on
   action emit_event <event> [<name>=<value>...] - emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
   action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts
@@ -21,7 +21,7 @@ action - lists its commands: add_fact, apply_effect, attack, clear_effects, emit
   action stagger <object> - makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not
   action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again
   action stop_attack <object> - ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is
-  action stop_patrol <object> - ends the patrol walk of a creature or a squad where it stands
+  action stop_patrol <object> - ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is
   action throw <projectile> [speed] - throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does
   action walk_patrol <object> <patrol> [route] - walks an online creature along a patrol from its nearest point. A squad follows its first member in a file
 alife - shows the state of A-Life: its online objects and squads, its switch distances and its last update
@@ -138,7 +138,7 @@ help [name] - lists the commands. With the name of a command or variable, descri
 action - lists its commands: add_fact, apply_effect, attack, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, knock_down, launch, remove_effect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
   action add_fact <fact> [amount] - adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end
   action apply_effect <object> <effect> - puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking
-  action attack <object> <target> - orders an online creature to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
+  action attack <object> <target> - orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
   action clear_effects <object> - takes every effect off a living creature online, whatever put them on
   action emit_event <event> [<name>=<value>...] - emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
   action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts
@@ -156,7 +156,7 @@ action - lists its commands: add_fact, apply_effect, attack, clear_effects, emit
   action stagger <object> - makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not
   action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again
   action stop_attack <object> - ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is
-  action stop_patrol <object> - ends the patrol walk of a creature or a squad where it stands
+  action stop_patrol <object> - ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is
   action throw <projectile> [speed] - throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does
   action walk_patrol <object> <patrol> [route] - walks an online creature along a patrol from its nearest point. A squad follows its first member in a file
 
@@ -167,7 +167,7 @@ action add_fact <fact> [amount] - adds to an integer fact of the world, such as 
 action apply_effect <object> <effect> - puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking
 
 > help action attack
-action attack <object> <target> - orders an online creature to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
+action attack <object> <target> - orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
 
 > help action clear_effects
 action clear_effects <object> - takes every effect off a living creature online, whatever put them on
@@ -224,7 +224,7 @@ action start_state_machine <state_machine> [object] - starts a state machine in 
 action stop_attack <object> - ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is
 
 > help action stop_patrol
-action stop_patrol <object> - ends the patrol walk of a creature or a squad where it stands
+action stop_patrol <object> - ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is
 
 > help action throw
 action throw <projectile> [speed] - throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does

@@ -13,6 +13,7 @@ use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::bound_action::BoundAction;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::action::game_action_name::GameActionName;
+use crate::function::action::game_action_requirement::GameActionRequirement;
 use crate::function::action::read_action::ReadAction;
 use crate::function::declaration::game_function_declaration::GameFunctionDeclaration;
 use crate::function::declaration::game_function_subject_kind::GameFunctionSubjectKind;
@@ -31,10 +32,8 @@ pub struct GameActionCall {
   /// Entities its parameters name.
   entities: Vec<ExpressionEntity>,
   run: Box<BoundAction>,
-  /// State machine it has enter a state.
-  entry: Option<StateMachineEntry>,
-  /// Event it emits.
-  emitted: Option<EmitEventAction>,
+  /// What it needs the definition it names to be.
+  requirement: Option<GameActionRequirement>,
 }
 
 impl GameActionCall {
@@ -53,9 +52,17 @@ impl GameActionCall {
     self.entity.is_some()
   }
 
+  /// Returns what it needs the definition it names to be, if not any declared one does.
+  pub fn get_requirement(&self) -> Option<&GameActionRequirement> {
+    self.requirement.as_ref()
+  }
+
   /// Returns the state machine it has enter a state, if it moves one.
   pub(crate) fn get_entry(&self) -> Option<&StateMachineEntry> {
-    self.entry.as_ref()
+    match self.get_requirement()? {
+      GameActionRequirement::State(entry) => Some(entry),
+      _ => None,
+    }
   }
 
   /// Returns the name of the state machine it has enter a state, if it moves one.
@@ -65,7 +72,10 @@ impl GameActionCall {
 
   /// Returns the event it emits, if it emits one.
   pub(crate) fn get_emitted(&self) -> Option<&EmitEventAction> {
-    self.emitted.as_ref()
+    match self.get_requirement()? {
+      GameActionRequirement::Event(emitted) => Some(emitted),
+      _ => None,
+    }
   }
 
   /// Returns the roles by which it names an entity: the one it is asked of and those of its parameters.
@@ -169,9 +179,8 @@ impl DefinitionPart for GameActionCall {
 
     let ReadAction {
       run,
-      entry,
       entities,
-      emitted,
+      requirement,
     } = read?;
 
     Some(Self {
@@ -179,8 +188,7 @@ impl DefinitionPart for GameActionCall {
       entity: entity?,
       entities,
       run,
-      entry,
-      emitted,
+      requirement,
     })
   }
 }

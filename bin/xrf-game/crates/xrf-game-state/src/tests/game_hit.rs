@@ -106,7 +106,10 @@ fn refuses_a_hit_that_nothing_would_take() {
         bone: String::from("tail"),
       }),
     ),
-    (hit(nobody, &[]), GameActionError::ObjectNotFound { object: 999 }),
+    (
+      hit(nobody, &[]),
+      GameActionError::Object(String::from("the game has no object 999")),
+    ),
   ] {
     assert_eq!(stepper.step_refused(command), GameError::Action(error));
   }

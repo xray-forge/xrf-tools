@@ -46,8 +46,9 @@ whose value it cannot compare (`GameFunctionValue`): a text, which it could not 
 A definition calls an action as a record, `{ action = set_health, entity = guide, health = 0.5 }`, read into a
 `GameActionCall`. The word of `action` picks the fields beside it: the parameters the action declares and, unless it is
 about the world, the `entity` it is asked of. An action may refuse its own parameters by what the game declares
-(`GameAction::find_problem`), as `set_fact` refuses a value its fact does not take. An action that names an entity that
-is not there does nothing.
+(`GameAction::find_problem`), as `set_fact` refuses a value its fact does not take, and it says what it needs the
+definition it names to be (`GameAction::get_requirement`), by which a load warns of `give_item` of no item. An action
+that names an entity that is not there does nothing, and the log tells of it once.
 
 ## Rules
 

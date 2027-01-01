@@ -127,13 +127,18 @@ impl CrowdScene {
   pub(crate) fn arm(&mut self) {
     self.step(self.list_creatures().map(CrowdGear::give_rifle).collect());
     // Only an order to attack has a creature draw its weapon. The player here has no health, so nobody can attack it.
-    self.step(self.order_attacks(self.creatures.first().copied()));
+    self.step(self.order_attacks());
 
     for _ in 0..Self::DRAW_TICKS {
       self.step(Vec::new());
     }
 
-    self.step(self.order_attacks(None));
+    self.step(
+      self
+        .list_creatures()
+        .map(|id| run_action("stop_attack", Some(id), &[]))
+        .collect(),
+    );
   }
 
   pub(crate) fn get_tick(&self) -> u64 {
@@ -225,13 +230,14 @@ impl CrowdScene {
       .expect("loaded");
   }
 
-  /// Returns commands that have every creature attack `target`, or end its attack for `None`.
-  fn order_attacks(&self, target: Option<ObjectId>) -> Vec<GameCommand> {
+  /// Returns commands that have every creature attack the first, and the first the next, as none attacks itself.
+  fn order_attacks(&self) -> Vec<GameCommand> {
     self
       .list_creatures()
-      .map(|id| match target {
-        Some(target) => order_attack(id, target),
-        None => run_action("stop_attack", Some(id), &[]),
+      .filter_map(|id| {
+        let target: ObjectId = self.list_creatures().find(|target| *target != id)?;
+
+        Some(order_attack(id, target))
       })
       .collect()
   }

@@ -1,9 +1,7 @@
 use std::sync::LazyLock;
 
 use serde_json::Value;
-use xrf_game_command::{
-  CommandArgument, CommandAvailability, CommandKind, CommandPresence, CommandSignature, CommandValues,
-};
+use xrf_game_command::{CommandArgument, CommandAvailability, CommandPresence, CommandSignature, CommandValues};
 use xrf_game_script::{
   GameActionCommand, GameFunctionDeclaration, GameFunctionKind, GameFunctionSubjectKind, GameFunctions,
 };
@@ -48,16 +46,11 @@ impl GameActionSignature {
   ///
   /// Returns the reason a named value does not read.
   pub(crate) fn create_command(&self, values: &CommandValues) -> Result<GameActionCommand, String> {
-    let object: Option<u64> = values.get(Self::OBJECT).and_then(Value::as_u64);
-    let mut command: GameActionCommand = GameActionCommand::new(self.signature.name, object);
+    let mut command: GameActionCommand = GameActionCommand::new(self.signature.name);
 
-    for argument in self
-      .signature
-      .arguments
-      .iter()
-      .filter(|argument| argument.name != Self::OBJECT)
-    {
+    for argument in &self.signature.arguments {
       command = match values.get(argument.name) {
+        Some(Value::String(object)) if argument.name == Self::OBJECT => command.with_object(object),
         Some(Value::Array(items)) if argument.presence == CommandPresence::Repeated => {
           Self::add_named_values(command, argument.name, items)?
         }
@@ -128,8 +121,8 @@ impl GameActionSignature {
 
     Some(CommandArgument::new(
       Self::OBJECT,
-      "Id of the object, as `find` shows it",
-      CommandKind::of_whole(0, i128::from(u64::MAX)),
+      "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+      GameActionArgument::TEXT,
       presence,
     ))
   }

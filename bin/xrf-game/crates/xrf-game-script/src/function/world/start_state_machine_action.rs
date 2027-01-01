@@ -3,6 +3,7 @@ use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::game_action_error::GameActionError;
+use crate::function::action::game_action_requirement::GameActionRequirement;
 use crate::function::game_action::GameAction;
 use crate::logic::state_machine::declared::state_machine_entry::StateMachineEntry;
 use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
@@ -21,11 +22,11 @@ impl GameAction for StartStateMachineAction {
 
   type Subject = Option<ObjectId>;
 
-  fn get_entry(&self) -> Option<StateMachineEntry> {
-    Some(StateMachineEntry {
+  fn get_requirement(&self) -> Option<GameActionRequirement> {
+    Some(GameActionRequirement::State(StateMachineEntry {
       state_machine: String::from(self.state_machine.get_name()),
       state: None,
-    })
+    }))
   }
 
   fn run(&self, api: &mut GameObjectApi<'_>, subject: Option<ObjectId>) -> Result<(), GameActionError> {
@@ -35,7 +36,7 @@ impl GameAction for StartStateMachineAction {
       .context
       .logic
       .state_machines
-      .start(api.context.logic.definitions.state_machines, instance)?;
+      .start(api.context.logic.definitions.state_machines, instance);
 
     Ok(())
   }

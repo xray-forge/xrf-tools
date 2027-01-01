@@ -12,7 +12,7 @@ use crate::state::level::game_level_entry::GameLevelEntry;
 pub enum GameCommandKind<L = Box<GameLevelEntry>> {
   /// Instructs one creature, as a player's keys or a network peer would.
   Control(GameControlCommand),
-  /// Changes the world directly: a pose, game time, a patrol, a level, a spawn, an order.
+  /// Changes the world directly: a pose, game time, a level, a difficulty, or what an action does.
   World(GameWorldCommand<L>),
 }
 

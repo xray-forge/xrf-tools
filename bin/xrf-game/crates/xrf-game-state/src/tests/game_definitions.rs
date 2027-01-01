@@ -185,6 +185,27 @@ fn warns_of_a_condition_that_counts_an_entity_that_is_no_item() {
 }
 
 #[test]
+fn warns_of_an_action_whose_entity_is_no_such_thing() {
+  assert_eq!(
+    list_issues(
+      "[entity.door]\nis_solid = true\n[fact.seen]\n\
+       [rule.seen]\nif = seen\n\
+       do.1 = { action = give_item, entity = actor, item = door }\n\
+       do.2 = { action = spawn, creature = door }\n\
+       do.3 = { action = throw, projectile = door }\n\
+       [state_machine.quest]\ninitial = open\nautostart = true\nstates.open.final = true\n\
+       states.open.enter.1 = { action = explode, explosive = door, position = [0, 0, 0] }\n"
+    ),
+    [
+      "game.ltx:4: warning: [rule.seen]: gives 'door', an entity that is no item, so nothing is done",
+      "game.ltx:4: warning: [rule.seen]: spawns 'door', an entity that is no monster or stalker, so nothing is done",
+      "game.ltx:4: warning: [rule.seen]: throws 'door', an entity that is no projectile, so nothing is done",
+      "game.ltx:9: warning: [state_machine.quest]: explodes 'door', an entity that has no explosion, so nothing is done",
+    ]
+  );
+}
+
+#[test]
 fn fails_a_creature_naming_a_health_nothing_declares() {
   let (definitions, issues) = read(
     vec![DefinitionSource {

@@ -581,34 +581,35 @@ fn starts_for_the_entity_of_an_action_and_refuses_a_subject_too_many_or_missing(
     .expect("a step");
   step(&mut stepper, 1);
   assert_eq!(list_states(stepper.get_state(), "door"), ["7 open"]);
+  assert!(
+    stepper
+      .get_state()
+      .logic_trace
+      .iter()
+      .flat_map(|firing| &firing.actions)
+      .all(|action| action.error.is_none())
+  );
 
   let refused =
     |definitions: &str, command: GameCommand| -> String { format!("{:?}", open(definitions).apply(command)) };
 
   assert!(refused(DOORS, enter("door", None)).contains("MissingSubject"));
-  assert!(refused(DOORS, start_for("door", 90_000)).contains("ObjectNotFound"));
+  assert!(refused(DOORS, start_for("door", 90_000)).contains("the game has no object 90000"));
   assert!(refused(QUEST, start_for("quest", 7)).contains("UnexpectedSubject"));
 }
 
 #[test]
-fn an_action_starts_a_state_machine_once_and_tells_why_it_does_not_again() {
+fn an_action_starts_a_state_machine_and_leaves_one_that_starts_already() {
   let mut game: GameState = open(DOORS);
-  let start = |object: Option<u64>| -> GameActionCommand {
-    GameActionCommand::new("start_state_machine", object).with_parameter("state_machine", "door")
-  };
-  let state_machine: String = String::from("door");
+  let start: GameActionCommand = GameActionCommand::new("start_state_machine").with_parameter("state_machine", "door");
+  let start_for_one: GameActionCommand = start.clone().with_object(7);
 
-  assert_eq!(game.run_action(&start(Some(7))), Ok(()));
+  assert_eq!(game.run_action(&start_for_one), Ok(()));
+  assert_eq!(game.run_action(&start_for_one), Ok(()));
   assert_eq!(
-    game.run_action(&start(Some(7))),
-    Err(GameActionError::StateMachine(StateMachineError::AlreadyRunning {
-      state_machine: state_machine.clone()
-    }))
-  );
-  assert_eq!(
-    game.run_action(&start(None)),
+    game.run_action(&start),
     Err(GameActionError::StateMachine(StateMachineError::MissingSubject {
-      state_machine
+      state_machine: String::from("door")
     }))
   );
 }
@@ -647,7 +648,7 @@ when.event = alarm
 do.1 = { action = set_fact, fact = raided, value = false }
 ",
   );
-  let command: GameActionCommand = GameActionCommand::new("emit_event", None).with_parameter("event", "alarm");
+  let command: GameActionCommand = GameActionCommand::new("emit_event").with_parameter("event", "alarm");
 
   for _ in 0..LogicEvent::MAX_EMITTED {
     assert_eq!(game.run_action(&command), Ok(()));

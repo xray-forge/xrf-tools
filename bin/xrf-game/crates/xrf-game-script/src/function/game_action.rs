@@ -3,9 +3,8 @@ use xrf_game_expression::{ExpressionEntity, ExpressionScope};
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::game_action_error::GameActionError;
+use crate::function::action::game_action_requirement::GameActionRequirement;
 use crate::function::declaration::game_function_subject::GameFunctionSubject;
-use crate::function::world::emit_event_action::EmitEventAction;
-use crate::logic::state_machine::declared::state_machine_entry::StateMachineEntry;
 
 /// Change made to an object or to the world, declared on the struct of its parameters, as a [`crate::GameCondition`]
 /// is.
@@ -23,18 +22,15 @@ pub trait GameAction: DefinitionPart + Send + Sync + 'static {
     None
   }
 
-  /// Returns the state machine it has enter a state, for checks and graphs; `None` for an action that moves none.
-  fn get_entry(&self) -> Option<StateMachineEntry> {
+  /// Returns what it needs the definition it names to be, for checks and graphs of definitions; `None` when any
+  /// declared one does.
+  fn get_requirement(&self) -> Option<GameActionRequirement> {
     None
   }
 
-  /// Returns the entities its parameters name in `scope`, for checks of the roles they play.
-  fn list_entities(&self, _scope: ExpressionScope<'_>) -> Vec<ExpressionEntity> {
-    Vec::new()
-  }
-
-  /// Returns the event it emits, for checks; `None` for an action that emits none.
-  fn get_emitted(&self) -> Option<&EmitEventAction> {
+  /// Returns the entity that a parameter names though its declaration does not tell so, by what `scope` declares.
+  /// Those of parameters that are declared as entities are known without it.
+  fn find_undeclared_entity(&self, _scope: ExpressionScope<'_>) -> Option<ExpressionEntity> {
     None
   }
 

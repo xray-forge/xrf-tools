@@ -22,8 +22,6 @@ pub enum StateMachineError {
     /// Names of the states it has.
     states: Vec<String>,
   },
-  /// The state machine runs, or is to start already.
-  AlreadyRunning { state_machine: String },
 }
 
 impl Display for StateMachineError {
@@ -57,7 +55,6 @@ impl Display for StateMachineError {
         "state machine '{state_machine}' has no state '{state}', only {}",
         states.join(", ")
       ),
-      Self::AlreadyRunning { state_machine } => write!(formatter, "state machine '{state_machine}' runs already"),
     }
   }
 }

@@ -408,55 +408,55 @@ the path alone shows the value, and a path with a value sets it. The bridge's `g
 
 Common commands; `help` lists all of them:
 
-| Command                                         | Effect                                                                            |
-| ----------------------------------------------- | --------------------------------------------------------------------------------- |
-| `start [seed]`, `stop`                          | Start a [new game](#a-new-game) (stopping the current one), or return to no game. |
-| `rules difficulty [difficulty] [preset]`        | Show the running game's [difficulties](#difficulties), or choose a preset of one. |
-| `travel <level>`                                | Move the actor to another level, as X-Ray's `jump_to_level` does.                 |
-| `save [name]`, `load [name]`                    | Save the game, or load a save; without a name, a quick save or the last save.     |
-| `saves`, `saves delete <name>`                  | List the saves, or delete one with its backup.                                    |
-| `status`, `alife`, `hooks`                      | Show the game, A-Life or the script hooks.                                        |
-| `find <text> [count]`                           | Find objects by name, entity, placement key, story id or id.                      |
-| `inspect <object>`                              | Open the inspector on an object, by id, placement key or story id.                |
-| `camera goto <object>`                          | Fly the [free camera](#free-camera) to an object, named as for `inspect`.         |
-| `facts list [text]`                             | List the facts this game has set, or those whose name contains a text.            |
-| `logic rules [text]`                            | List the world's rules: what wakes each, and whether it has run.                  |
-| `logic trace [text]`                            | Show the latest runs of rules and state machines, with what each read and did.    |
-| `logic rule <name>`                             | Show one rule: what keeps it from running, and how often it fired.                |
-| `logic state_machines [text]`                   | List the state machines, such as quests, and the state each is in.                |
-| `logic state_machine <name> [subject]`          | Show one state machine: its states, and what each transition still waits for.     |
-| `logic events [text]`                           | List the events rules can wait for, with their roles and who emits each.          |
-| `logic stats [text]`                            | Show how often rules and state machines were triggered, evaluated and fired.      |
-| `facts test <condition>`                        | Show whether a condition holds, with the value of each part of it.                |
-| `relations faction <name> [other]`              | Show how factions regard each other; `relations species` does for species.        |
-| `patrol list [count]`                           | List the level's patrols, nearest first.                                          |
-| `action set_fact <fact> [value]`                | Set a fact of the world; without a value, a boolean becomes true.                 |
-| `action emit_event <event> [role=id]..`         | Wake what waits for an event, as if it had happened.                              |
-| `action give_loadout <id> <loadout> [on]`       | Give a loadout beside what is held; `on` gives it in place of that.               |
-| `action start_state_machine <name> [id]`        | Start a state machine, for an object if it runs for a subject.                    |
-| `action launch <id> <x> <y> <z> [local]`        | Throw an online creature off its feet, in m/s; `local` is right, up and ahead.    |
-| `action knock_down <id> <x> <y> <z> [local]`    | Knock a creature or the player down, in m/s; it gets up again.                    |
-| `action stagger <id>`                           | Have a creature stagger as if hits wore it down.                                  |
-| `action set_health <id> <health>`               | Set a creature's health, 1 being full; one left with none dies.                   |
-| `action set_attribute <id> <attribute> <value>` | Set a stored attribute of a creature, such as satiety.                            |
-| `action give_item <id> <item>`                  | Create an item in a creature's inventory.                                         |
-| `action spawn <creature> [<x> <y> <z>]`         | Create a creature at a place; by default 4 m ahead of the player.                 |
-| `action walk_patrol <id> <patrol> [stop]`       | Walk a creature or squad along a patrol; `stop` ends at a dead end.               |
-| `action attack <id> <target>`                   | Have a creature attack another; `actor` is the player.                            |
-| `action hit <id> <damage type> [power] ..`      | Hit a creature without a weapon; armour and immunities weaken it as any hit.      |
-| `action explode <entity> <x> <y> <z>`           | Set off an entity's explosion at a place: its blast and its fragments.            |
-| `action throw <entity> [speed]`                 | Throw a grenade or another projectile along the player's view, at 20 m/s.         |
-| `action apply_effect <id> <effect>`             | Put an effect on a creature; `remove_effect` and `clear_effects` end them.        |
-| `action enter_state <name> [state] [id]`        | Put a state machine in a state on the next tick; its initial one by default.      |
-| `alife events [count]`                          | Show recent A-Life switches.                                                      |
-| `damage events [count] [creature]`              | Show the latest hits, with the power after everything that weakened them.         |
-| `damage table [creature] [bone] [power] ..`     | Show what a hit of each damage type would do to a creature, and hit nobody.       |
-| `effects status`                                | Count the effects on creatures, and the creatures under each.                     |
-| `effects events [count] [creature]`             | Show the latest changes of effects, each with its cause.                          |
-| `log level [target] [level\|default]`           | Show or set the log level for all targets or a prefix.                            |
-| `settings list [part]`, `settings save`         | List the settings, or save those changed.                                         |
-| `hud [part] [on\|off]`                          | Show or hide the HUD or a part. See [Hiding the HUD](#hiding-the-hud).            |
-| `time [hh:mm]`, `time factor [factor]`          | Show or move the time of day, or its game seconds a second.                       |
+| Command                                             | Effect                                                                            |
+| --------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `start [seed]`, `stop`                              | Start a [new game](#a-new-game) (stopping the current one), or return to no game. |
+| `rules difficulty [difficulty] [preset]`            | Show the running game's [difficulties](#difficulties), or choose a preset of one. |
+| `travel <level>`                                    | Move the actor to another level, as X-Ray's `jump_to_level` does.                 |
+| `save [name]`, `load [name]`                        | Save the game, or load a save; without a name, a quick save or the last save.     |
+| `saves`, `saves delete <name>`                      | List the saves, or delete one with its backup.                                    |
+| `status`, `alife`, `hooks`                          | Show the game, A-Life or the script hooks.                                        |
+| `find <text> [count]`                               | Find objects by name, entity, placement key, story id or id.                      |
+| `inspect <object>`                                  | Open the inspector on an object, by id, placement key or story id.                |
+| `camera goto <object>`                              | Fly the [free camera](#free-camera) to an object, named as for `inspect`.         |
+| `facts list [text]`                                 | List the facts this game has set, or those whose name contains a text.            |
+| `logic rules [text]`                                | List the world's rules: what wakes each, and whether it has run.                  |
+| `logic trace [text]`                                | Show the latest runs of rules and state machines, with what each read and did.    |
+| `logic rule <name>`                                 | Show one rule: what keeps it from running, and how often it fired.                |
+| `logic state_machines [text]`                       | List the state machines, such as quests, and the state each is in.                |
+| `logic state_machine <name> [subject]`              | Show one state machine: its states, and what each transition still waits for.     |
+| `logic events [text]`                               | List the events rules can wait for, with their roles and who emits each.          |
+| `logic stats [text]`                                | Show how often rules and state machines were triggered, evaluated and fired.      |
+| `facts test <condition>`                            | Show whether a condition holds, with the value of each part of it.                |
+| `relations faction <name> [other]`                  | Show how factions regard each other; `relations species` does for species.        |
+| `patrol list [count]`                               | List the level's patrols, nearest first.                                          |
+| `action set_fact <fact> [value]`                    | Set a fact of the world; without a value, a boolean becomes true.                 |
+| `action emit_event <event> [role=id]..`             | Wake what waits for an event, as if it had happened.                              |
+| `action give_loadout <object> <loadout> [on]`       | Give a loadout beside what is held; `on` gives it in place of that.               |
+| `action start_state_machine <name> [object]`        | Start a state machine, for an object if it runs for a subject.                    |
+| `action launch <object> <x> <y> <z> [local]`        | Throw an online creature off its feet, in m/s; `local` is right, up and ahead.    |
+| `action knock_down <object> <x> <y> <z> [local]`    | Knock a creature or the player down, in m/s; it gets up again.                    |
+| `action stagger <object>`                           | Have a creature stagger as if hits wore it down.                                  |
+| `action set_health <object> <health>`               | Set a creature's health, 1 being full; one left with none dies.                   |
+| `action set_attribute <object> <attribute> <value>` | Set a stored attribute of a creature, such as satiety.                            |
+| `action give_item <object> <item>`                  | Create an item in a creature's inventory.                                         |
+| `action spawn <creature> [<x> <y> <z>]`             | Create a creature at a place; by default 4 m ahead of the player.                 |
+| `action walk_patrol <object> <patrol> [stop]`       | Walk a creature or squad along a patrol; `stop` ends at a dead end.               |
+| `action attack <object> <target>`                   | Have a creature attack another; `actor` is the player.                            |
+| `action hit <object> <damage type> [power] ..`      | Hit a creature without a weapon; armour and immunities weaken it as any hit.      |
+| `action explode <entity> <x> <y> <z>`               | Set off an entity's explosion at a place: its blast and its fragments.            |
+| `action throw <entity> [speed]`                     | Throw a grenade or another projectile along the player's view, at 20 m/s.         |
+| `action apply_effect <object> <effect>`             | Put an effect on a creature; `remove_effect` and `clear_effects` end them.        |
+| `action enter_state <name> [state] [object]`        | Put a state machine in a state on the next tick; its initial one by default.      |
+| `alife events [count]`                              | Show recent A-Life switches.                                                      |
+| `damage events [count] [creature]`                  | Show the latest hits, with the power after everything that weakened them.         |
+| `damage table [creature] [bone] [power] ..`         | Show what a hit of each damage type would do to a creature, and hit nobody.       |
+| `effects status`                                    | Count the effects on creatures, and the creatures under each.                     |
+| `effects events [count] [creature]`                 | Show the latest changes of effects, each with its cause.                          |
+| `log level [target] [level\|default]`               | Show or set the log level for all targets or a prefix.                            |
+| `settings list [part]`, `settings save`             | List the settings, or save those changed.                                         |
+| `hud [part] [on\|off]`                              | Show or hide the HUD or a part. See [Hiding the HUD](#hiding-the-hud).            |
+| `time [hh:mm]`, `time factor [factor]`              | Show or move the time of day, or its game seconds a second.                       |
 
 ## Developer tools
 

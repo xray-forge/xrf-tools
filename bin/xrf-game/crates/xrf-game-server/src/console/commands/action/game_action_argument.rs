@@ -11,7 +11,7 @@ pub(crate) struct GameActionArgument;
 
 impl GameActionArgument {
   /// Kind of a word that the action itself reads: a text, or the name of a definition or an entity.
-  const TEXT: CommandKind = CommandKind::Text {
+  pub(crate) const TEXT: CommandKind = CommandKind::Text {
     most: CommandKind::LONGEST_WORD,
   };
 

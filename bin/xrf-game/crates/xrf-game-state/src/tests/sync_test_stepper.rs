@@ -75,8 +75,7 @@ fn finds_commands_whose_order_matters() {
 #[test]
 #[should_panic(expected = "commands of tick 0 are refused")]
 fn finds_a_refused_command() {
-  SyncTestStepper::new(state).step([world_command(GameWorldCommand::RunAction(GameActionCommand::new(
-    "stagger",
-    Some(9_999),
-  )))]);
+  SyncTestStepper::new(state).step([world_command(GameWorldCommand::RunAction(
+    GameActionCommand::new("stagger").with_object(9_999),
+  ))]);
 }

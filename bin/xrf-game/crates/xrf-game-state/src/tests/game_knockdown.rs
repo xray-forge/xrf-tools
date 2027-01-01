@@ -302,9 +302,12 @@ fn refuses_to_knock_down_or_stagger_what_nothing_moves() {
   let mut state: GameState = fall_state();
 
   let player: u64 = state.world.player.get_raw();
-  let mut stagger = |object: u64| state.run_action(&GameActionCommand::new("stagger", Some(object)));
+  let mut stagger = |object: u64| state.run_action(&GameActionCommand::new("stagger").with_object(object));
 
-  assert_eq!(stagger(9_999), Err(GameActionError::ObjectNotFound { object: 9_999 }));
+  assert_eq!(
+    stagger(9_999),
+    Err(GameActionError::Object(String::from("the game has no object 9999")))
+  );
   assert_eq!(
     stagger(player),
     Err(GameActionError::Creature(CreatureError::NeverStaggers {

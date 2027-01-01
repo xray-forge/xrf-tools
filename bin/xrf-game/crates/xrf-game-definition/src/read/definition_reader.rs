@@ -5,7 +5,7 @@ use xrf_definition::{
   DefinitionEntry, DefinitionEntryField, DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionLocation,
   DefinitionReferenceUse, DefinitionSyntax,
 };
-use xrf_game_expression::ExpressionScope;
+use xrf_game_expression::{ExpressionEntity, ExpressionScope};
 use xrf_ltx::LtxValue;
 
 use crate::read::definition_field::DefinitionField;
@@ -155,6 +155,37 @@ impl<'a> DefinitionReader<'a> {
       .list_under(&self.path)
       .map(|(path, field)| (String::from(path), field.value.clone()))
       .collect()
+  }
+
+  /// Returns the entities that the part's own fields name, of those `T` declares to hold entities. Those of the parts
+  /// it holds are not among them.
+  pub fn list_entities<T: DefinitionPart>(&self) -> Vec<ExpressionEntity> {
+    let Some(scope) = self.scope else {
+      return Vec::new();
+    };
+    let mut entities: Vec<ExpressionEntity> = Vec::new();
+
+    for field in &T::describe().fields {
+      if !field.shape.holds_entities() {
+        continue;
+      }
+
+      let path: String = self.join(field.name);
+      let written = self
+        .entry
+        .get_field(&path)
+        .into_iter()
+        .chain(self.entry.list_under(&path).map(|(_, written)| written));
+
+      entities.extend(
+        written
+          .filter_map(|written| DefinitionSyntax::split_texts(&written.value).ok())
+          .flatten()
+          .filter_map(|text| ExpressionEntity::read(&text, scope).ok()),
+      );
+    }
+
+    entities
   }
 
   /// Reports a failure of the part as a whole that only its type can find, such as two fields that do not go together.

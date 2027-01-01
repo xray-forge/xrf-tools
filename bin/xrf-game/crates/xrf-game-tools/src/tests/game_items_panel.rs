@@ -1,7 +1,6 @@
 //! Items panel: the listed catalog and the lines of a Give.
 
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use xrf_game_contract::ItemType;
 use xrf_game_devtools::{DevtoolsItems, DevtoolsItemsRequest};
@@ -11,7 +10,7 @@ use xrf_game_presentation::{GameCatalogItem, GameFrameTimes, GameItemCatalog};
 use xrf_game_server::GameServerLine;
 use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::GameState;
-use xrf_game_state::fixtures::fixture_states::{player_id, start_loop, state};
+use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 use xrf_icon_renderer::{IconRenderConfig, IconView};
 use xrf_item::{Item, ItemCategory, ItemCells, ItemIcon, ItemIconRender, ItemIconSource};
 use xrf_math::Rect;
@@ -88,10 +87,6 @@ fn gives_as_many_give_lines_as_counted() {
   let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let mut panel: GameItemsPanel = GameItemsPanel::default();
 
-  while game.get_snapshots().get_latest().is_none() {
-    std::thread::sleep(Duration::from_millis(1));
-  }
-
   panel.fill(&crate::devtools::game_panel_context::GamePanelContext {
     items: Some(&items),
     game_loop: Some(&game),
@@ -102,7 +97,7 @@ fn gives_as_many_give_lines_as_counted() {
     .get_items_mut()
     .ask(DevtoolsItemsRequest::Give { item: 0, count: 2 });
 
-  let line: String = format!("action give_item {} medkit", player_id().get_raw());
+  let line: String = String::from("action give_item actor medkit");
 
   assert_eq!(
     panel.take_requests(),

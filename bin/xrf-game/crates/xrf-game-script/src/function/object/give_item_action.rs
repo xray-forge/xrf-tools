@@ -5,6 +5,7 @@ use xrf_game_objects::{EntityName, ObjectId};
 use crate::api::game_object_api::GameObjectApi;
 use crate::api::script_context::ScriptContext;
 use crate::function::action::game_action_error::GameActionError;
+use crate::function::action::game_action_requirement::GameActionRequirement;
 use crate::function::game_action::GameAction;
 
 /// Creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full.
@@ -18,6 +19,10 @@ impl GameAction for GiveItemAction {
   const NAME: &'static str = "give_item";
 
   type Subject = ObjectId;
+
+  fn get_requirement(&self) -> Option<GameActionRequirement> {
+    Some(GameActionRequirement::Item(EntityName::new(self.item.get_name())))
+  }
 
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
     let ScriptContext { objects, inventory, .. } = &mut api.context;
