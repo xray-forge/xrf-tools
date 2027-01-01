@@ -4,7 +4,7 @@ use xray_ogf::fixtures::OgfSkeletonFixture;
 use xray_ogf::{OgfBone, OgfBoneIkData};
 use xray_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit};
 use xrf_math::{Affine3d, Vector3d};
-use xrf_skeleton::{Bone, HitShape, JointLimit, Skeleton};
+use xrf_skeleton::{Bone, BoneJoint, HitShape, JointLimit, Skeleton};
 
 use crate::xray_skeleton_import::XraySkeletonImport;
 
@@ -100,30 +100,43 @@ fn reads_each_flag_as_what_passes_through_the_shape() {
 }
 
 #[test]
-fn turns_the_stored_limits_back_and_welds_a_rigid_bone_and_one_of_an_unknown_kind() {
+fn reads_the_limits_that_each_kind_of_joint_takes() {
+  let limit = |minimum: f32, maximum: f32| JointLimit { minimum, maximum };
+  // Each negated, with the ends swapped, and the last with its greatest first.
+  let stored: [(f32, f32); 3] = [(-0.5, 0.0), (-0.25, 1.0), (1.0, -1.0)];
   let joint = |kind: SkeletonJointKind| {
     let mut bind: OgfBoneIkData = bind();
 
     bind.joint.kind = kind;
-    bind.joint.limits[1] = SkeletonJointLimit {
-      min: -0.25,
-      max: 1.0,
+    bind.joint.limits = stored.map(|(min, max)| SkeletonJointLimit {
+      min,
+      max,
       spring_factor: 0.0,
       damping_factor: 0.0,
-    };
+    });
 
     read(bind).joint
   };
-  let turning: [JointLimit; 3] = joint(SkeletonJointKind::Joint).expect("a joint").limits;
 
-  assert_eq!(
-    turning[1],
-    JointLimit {
-      minimum: -1.0,
-      maximum: 0.25
-    }
-  );
-  assert!(joint(SkeletonJointKind::None).is_some());
+  for (kind, limits) in [
+    (
+      SkeletonJointKind::Joint,
+      [limit(0.0, 0.5), limit(-1.0, 0.25), JointLimit::LOCKED],
+    ),
+    (
+      SkeletonJointKind::Wheel,
+      [limit(0.0, 0.5), JointLimit::LOCKED, JointLimit::FREE],
+    ),
+    (
+      SkeletonJointKind::Slider,
+      [JointLimit::LOCKED, JointLimit::LOCKED, limit(-1.0, 0.25)],
+    ),
+    (SkeletonJointKind::Cloth, [JointLimit::FREE; 3]),
+    (SkeletonJointKind::None, [JointLimit::FREE; 3]),
+  ] {
+    assert_eq!(joint(kind), Some(BoneJoint { limits }), "{kind:?}");
+  }
+
   assert_eq!(joint(SkeletonJointKind::Rigid), None);
   assert_eq!(joint(SkeletonJointKind::Unknown(7)), None);
 }

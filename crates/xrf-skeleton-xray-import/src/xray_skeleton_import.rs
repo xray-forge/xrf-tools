@@ -1,5 +1,5 @@
 use xray_ogf::{OgfBone, OgfBoneIkData, OgfJointIkData};
-use xray_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind};
+use xray_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Affine3d;
 use xrf_skeleton::{Bone, BoneJoint, HitShape, JointLimit, Skeleton};
@@ -68,21 +68,35 @@ impl XraySkeletonImport {
     }
   }
 
-  /// Reads a joint. A visual stores each of its limits negated, with the ends swapped. The rest of a record of a kind
-  /// the engine does not name is whatever was in memory, so its bone is welded.
+  /// Reads a joint by the limits that the engine takes for its kind (`BuildJoint`, `PHShellBuildJoint.h`): cloth takes
+  /// none, a wheel the first, and a slider the first for its way and the second for its turn. The rest of a record of a
+  /// kind the engine does not name is whatever was in memory, so its bone is welded.
   fn read_joint(joint: &OgfJointIkData) -> Option<BoneJoint> {
+    let [first, second, third] = joint.limits.each_ref().map(Self::read_limit);
+
     match joint.kind {
       SkeletonJointKind::Rigid | SkeletonJointKind::Unknown(_) => None,
-      SkeletonJointKind::Cloth
-      | SkeletonJointKind::Joint
-      | SkeletonJointKind::Wheel
-      | SkeletonJointKind::None
-      | SkeletonJointKind::Slider => Some(BoneJoint {
-        limits: joint.limits.each_ref().map(|limit| JointLimit {
-          minimum: -limit.max,
-          maximum: -limit.min,
-        }),
+      SkeletonJointKind::Joint => Some(BoneJoint {
+        limits: [first, second, third],
       }),
+      SkeletonJointKind::Wheel => Some(BoneJoint::new_wheel(first)),
+      SkeletonJointKind::Slider => Some(BoneJoint::new_slider(second)),
+      SkeletonJointKind::Cloth | SkeletonJointKind::None => Some(BoneJoint::FREE),
+    }
+  }
+
+  /// Reads a limit, which a visual stores negated, with the ends swapped. One with the greatest first, or that is no
+  /// number, locks its axis.
+  fn read_limit(limit: &SkeletonJointLimit) -> JointLimit {
+    let read: JointLimit = JointLimit {
+      minimum: -limit.max,
+      maximum: -limit.min,
+    };
+
+    if read.minimum <= read.maximum {
+      read
+    } else {
+      JointLimit::LOCKED
     }
   }
 }

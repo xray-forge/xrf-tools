@@ -5,8 +5,10 @@ that play, collide and shoot them know no X-Ray format. A cycle plays at the eng
 
 - `XraySkeletonImport::read` takes the bones of an OGF with their bind records.
   - Limits are stored negated with their ends swapped, and come out as the turns they allow.
-  - A bone of a rigid joint is welded to its parent. Every other named kind is read as a joint that turns, even a slider,
-    whose first limit is a distance. Springs, friction and breaking are not read.
+  - A bone of a rigid joint is welded to its parent. Every other named kind turns by the limits that the engine takes
+    for it: a ball by all three, a wheel freely about Z and within the first about X, a slider within the second about Z,
+    and cloth or no joint every way. The slide of a slider, springs, friction and breaking are not read.
+  - A limit with its greatest turn first locks its axis.
   - A record whose shape or joint is of a kind the engine does not name holds whatever was in memory when it was saved,
     so the bone gets no shape and is welded.
 - `XrayClipImport::read_bank` takes the motion bank of an OGF, and `read_omf` the bytes of an animation file.
