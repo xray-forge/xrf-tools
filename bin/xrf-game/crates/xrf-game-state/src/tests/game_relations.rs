@@ -264,6 +264,16 @@ fn keeps_factions_by_name_through_a_save_and_while_offline_until_the_object_is_r
     let faction: FactionId = definitions.relations.factions.find(name).expect("a faction");
 
     game.world.stores.factions.insert(id, faction, 0);
+    assert!(game.world.objects.set_trader(
+      id,
+      ObjectTrader {
+        profile: String::from("default"),
+        character: None,
+        rank: None,
+        reputation: None,
+        is_infinite_ammo: false,
+      }
+    ));
   }
 
   let body: Vec<u8> = game
@@ -283,6 +293,11 @@ fn keeps_factions_by_name_through_a_save_and_while_offline_until_the_object_is_r
   assert_eq!(notes.len(), 1, "{notes:?}");
   assert_eq!(loading.get_relations().get_faction_name(first), None);
   assert_eq!(loading.get_relations().get_faction_name(second), Some("freedom"));
+  assert_eq!(
+    loading.get_relations().find_pair(first, second),
+    Some(RelationPair::NoFaction),
+    "one whose faction is gone is still a person"
+  );
 
   game.world.objects.bring_online(first, 0);
   game.world.objects.take_offline(first);

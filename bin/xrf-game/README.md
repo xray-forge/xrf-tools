@@ -191,8 +191,9 @@ every issue in one run. It checks in this order:
 4. `new games`: the actors that new games are played as;
 5. `xray sections`: every section that X-Ray makes an object of has an entity, with an item or a creature where the
    section is one. A start of a game does not check it;
-6. `factions`: a definition declares the faction of every character. A tree without factions has none to declare. It
-   does not tell of a character file that does not read, which the log of a start does;
+6. `factions`: every character names a faction that a definition declares. A tree without factions has none to name. It
+   finds nothing while a definition fails, and does not tell of a character file that does not read, which the log of a
+   start does;
 7. `definitions`: the definition files, those of every level too, and that a level is declared for each directory of
    them;
 8. `models`: the model that each `visual` names has a file, under `models` or X-Ray's `meshes`, or beside the level of

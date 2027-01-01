@@ -106,29 +106,30 @@ impl FactionAssignment<'_> {
     )
   }
 
-  /// Adds a warning to `issues` for each of `characters` whose faction nothing declares. A game without factions has
-  /// none to declare.
+  /// Adds a warning to `issues` for each of `characters` that names no faction or one that nothing declares. A game
+  /// without factions has none to name.
   pub(crate) fn check_characters(relations: &RelationDefinitions, characters: &Characters, issues: &mut ConfigIssues) {
     if relations.factions.is_empty() {
       return;
     }
 
     for character in characters.get_characters().values() {
-      if let Some(name) = character.get_community()
-        && Self::find_community(relations, name).is_none()
-      {
-        issues.push(ConfigIssue {
-          file: String::from(character.get_logical_path()),
-          section: None,
-          key: None,
-          message: format!(
-            "the character '{}' is of '{name}' and gets no faction: {}",
-            character.get_id(),
-            Self::describe_undeclared(name)
-          ),
-          severity: Severity::Warning,
-        });
-      }
+      let problem: String = match character.get_community() {
+        None => String::from("names no community, so it has only the faction that its placement or its entity gives"),
+        Some(name) if Self::find_community(relations, name).is_none() => format!(
+          "is of '{name}' and gets no faction: {}",
+          Self::describe_undeclared(name)
+        ),
+        Some(_) => continue,
+      };
+
+      issues.push(ConfigIssue {
+        file: String::from(character.get_logical_path()),
+        section: None,
+        key: None,
+        message: format!("the character '{}' {problem}", character.get_id()),
+        severity: Severity::Warning,
+      });
     }
   }
 

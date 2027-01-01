@@ -190,38 +190,55 @@ fn warns_of_a_section_without_an_entity_or_its_item_at_its_header() {
 }
 
 #[test]
-fn warns_of_a_character_whose_faction_nothing_declares() {
-  let report: Report = validate(
-    "factions",
+fn warns_of_a_character_that_names_no_declared_faction() {
+  let characters: [(&str, &str); 2] = [
+    (
+      "configs/system.ltx",
+      "[profiles]\nfiles =\nspecific_characters_files = people\n",
+    ),
+    (
+      "configs/gameplay/people.xml",
+      "<xml><specific_character id=\"guard\"><community>dolg</community></specific_character>\
+       <specific_character id=\"stray\"><community>renegade</community></specific_character>\
+       <specific_character id=\"nobody\"></specific_character></xml>",
+    ),
+  ];
+  let definitions: (&str, &str) = (
+    "definitions/factions.ltx",
+    "[relation_scale.faction]\nlevels.neutral.attitude = neutral\n[faction.dolg]\n",
+  );
+  let without: Report = validate("no-factions", &characters).expect("the tree is checked");
+  let report: Report =
+    validate("factions", &[characters.as_slice(), &[definitions]].concat()).expect("the tree is checked");
+
+  let refused: Report = validate(
+    "refused-faction",
     &[
-      (
-        "configs/system.ltx",
-        "[profiles]\nfiles =\nspecific_characters_files = people\n",
-      ),
-      (
-        "configs/gameplay/people.xml",
-        "<xml><specific_character id=\"guard\"><community>dolg</community></specific_character>\
-         <specific_character id=\"stray\"><community>renegade</community></specific_character></xml>",
-      ),
-      (
-        "definitions/factions.ltx",
-        "[relation_scale.faction]\nlevels.neutral.attitude = neutral\n[faction.dolg]\n",
-      ),
-    ],
+      characters.as_slice(),
+      &[
+        definitions,
+        ("definitions/more.ltx", "![faction.dolg]\nregards.dolg = many\n"),
+      ],
+    ]
+    .concat(),
   )
   .expect("the tree is checked");
+
+  assert!(check(&without, "factions").findings().is_empty());
+  assert_eq!(check(&refused, "definitions").status(), Status::Failed);
+  assert!(check(&refused, "factions").findings().is_empty());
+
   let factions: &CheckReport = check(&report, "factions");
 
   assert_eq!(factions.status(), Status::Passed);
-  assert_eq!(factions.findings().len(), 1, "{factions:?}");
-  assert!(
-    has(
-      factions,
-      "configs\\gameplay\\people.xml",
-      "the character 'stray' is of 'renegade' and gets no faction: nothing declares [faction.renegade]"
-    ),
-    "{factions:?}"
-  );
+  assert_eq!(factions.findings().len(), 2, "{factions:?}");
+
+  for message in [
+    "the character 'stray' is of 'renegade' and gets no faction: nothing declares [faction.renegade]",
+    "the character 'nobody' names no community",
+  ] {
+    assert!(has(factions, "configs\\gameplay\\people.xml", message), "{factions:?}");
+  }
 }
 
 #[test]

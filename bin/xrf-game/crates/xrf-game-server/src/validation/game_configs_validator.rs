@@ -95,9 +95,16 @@ impl GameConfigsValidator {
       XraySectionCheck::run(configs.get_system(), &definitions.definitions.entities, issues);
     }));
     checks.push(GameConfigCheck::run(Self::FACTIONS_CHECK, |issues| {
-      definitions
-        .definitions
-        .check_characters(&configs.read_characters().characters, issues);
+      // A faction that fails to load is left out, and would be told of again for each of its characters.
+      if definitions
+        .issues
+        .iter()
+        .all(|issue| issue.severity != Severity::Failure)
+      {
+        definitions
+          .definitions
+          .check_characters(&configs.read_characters().characters, issues);
+      }
     }));
 
     let mut reports: Vec<CheckReport> = vec![resolved];

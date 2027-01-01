@@ -258,7 +258,7 @@ impl GameDefinitions {
     Ok(game)
   }
 
-  /// Adds a warning to `issues` for each of `characters` whose faction no definition declares.
+  /// Adds a warning to `issues` for each of `characters` that names no faction or one that no definition declares.
   pub fn check_characters(&self, characters: &Characters, issues: &mut ConfigIssues) {
     FactionAssignment::check_characters(&self.relations, characters, issues);
   }
