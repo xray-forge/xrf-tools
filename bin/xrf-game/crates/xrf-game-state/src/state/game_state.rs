@@ -721,23 +721,20 @@ impl LoopState for GameState {
       poses: objects
         .get_online()
         .iter()
-        .filter_map(|(id, _)| {
+        .map(|(id, _)| id)
+        .filter(|id| objects.get_parent(*id).is_none())
+        .filter_map(|id| {
           let record: &ObjectRecord = objects.get_records().get(id)?;
 
           Some(GamePose {
             id,
             position: record.position,
             direction: record.direction,
-            holder: objects.get_parent(id),
             teleports: objects.get_teleports(id),
             motion: self.world.stores.animation.motions.get(id).cloned(),
             bones: self.find_fallen_bones(id),
             visual: objects.get_visuals().get(id).map(|visual| Arc::clone(&visual.name)),
-            // What is held is not drawn from its pose, but by who has it in hand.
-            appearance: match objects.get_parent(id) {
-              Some(_) => None,
-              None => self.get_inventory().find_appearance(objects, id),
-            },
+            appearance: self.get_inventory().find_appearance(objects, id),
             light: self.find_light(record),
             creature_type: self.find_creature_type(id),
             is_moving: self.world.stores.projectiles.contains(id) || self.world.stores.rigid_bodies.contains(id),

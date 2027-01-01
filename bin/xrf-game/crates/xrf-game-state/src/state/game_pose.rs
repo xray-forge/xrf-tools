@@ -9,7 +9,7 @@ use xrf_game_objects::{ObjectId, ObjectPlace, ObjectTeleports, TeleportKind};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_visual::ObjectLight;
 
-/// Pose of an online object after a tick, which presentation interpolates between two ticks.
+/// Pose, after a tick, of an online object that nothing holds. Presentation interpolates it between two ticks.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GamePose {
   pub id: ObjectId,
@@ -17,8 +17,6 @@ pub struct GamePose {
   pub position: Vec3,
   /// Direction from the object's record.
   pub direction: Vec3,
-  /// Holder, a box or a creature; `None` for a free-standing object.
-  pub holder: Option<ObjectId>,
   /// Teleports and their cuts (`ObjectRegistry::get_teleports`); a change between two frames means the object was
   /// placed, not moved.
   pub teleports: ObjectTeleports,

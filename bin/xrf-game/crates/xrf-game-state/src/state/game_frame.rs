@@ -54,7 +54,8 @@ pub struct GameFrame {
   pub elapsed_per_tick: u64,
   /// Game seconds per simulated second.
   pub time_factor: f32,
-  /// Poses of every online object, in id order, so two frames blend in one pass.
+  /// Poses of every online object that nothing holds, in id order, so two frames blend in one pass. What is held is
+  /// drawn by who has it in hand, if at all.
   pub poses: Vec<GamePose>,
   /// Projectiles of the level that do not lie still, in id order.
   pub flights: Vec<GameFlight>,

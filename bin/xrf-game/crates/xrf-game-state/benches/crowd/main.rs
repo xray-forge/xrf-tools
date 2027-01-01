@@ -1,9 +1,9 @@
 //! Times a tick of the whole game with a crowd walking, wearing and carrying items, holding rifles, packed together,
 //! launched into the air and knocked down, on a generated map as large as several shipped levels.
 //!
-//! Each system's time is printed beside the tick. The creatures have no motions, since a tick poses only those shot at
-//! or down. Ticks run back to back rather than at the game's rate: on an otherwise idle machine a tick waited for costs
-//! several times as much, because the processor clocks down.
+//! The time of each system and of the frame built after the tick is printed beside the tick. The creatures have no
+//! motions, since a tick poses only those shot at or down. Ticks run back to back rather than at the game's rate: on an
+//! otherwise idle machine a tick waited for costs several times as much, because the processor clocks down.
 
 #![expect(
   clippy::print_stderr,

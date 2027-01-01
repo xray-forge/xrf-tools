@@ -29,12 +29,11 @@ fn object_visuals() -> Arc<GameObjectVisuals> {
 }
 
 /// Slot 2 has no visual, so it is not drawn; every other slot is a crate.
-fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
+fn pose(index: u32, x: f32) -> GamePose {
   GamePose {
     id: ObjectId::of_index(index),
     position: Vec3::new(x, 0.0, 0.0),
     direction: Vec3::ZERO,
-    holder: holder.map(ObjectId::of_index),
     teleports: ObjectTeleports::default(),
     motion: None,
     bones: None,
@@ -50,7 +49,7 @@ fn dog(index: u32, x: f32) -> GamePose {
   GamePose {
     visual: Some(Arc::from("dog")),
     creature_type: Some(CreatureType::Monster),
-    ..pose(index, x, None)
+    ..pose(index, x)
   }
 }
 
@@ -122,23 +121,12 @@ fn waits_for_the_loops_first_frame() {
 }
 
 #[test]
-fn feeds_each_online_object_with_a_look_and_no_holder_by_its_id() {
+fn feeds_each_object_with_a_look_by_its_id() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
 
-  // Slot 2 has no visual, and slot 3 is held by slot 0.
-  frames.publish(
-    Instant::now(),
-    frame(
-      1,
-      vec![
-        pose(0, 0.0, None),
-        pose(1, 1.0, None),
-        pose(2, 2.0, None),
-        pose(3, 0.0, Some(0)),
-      ],
-    ),
-  );
+  // Slot 2 has no visual.
+  frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0), pose(1, 1.0), pose(2, 2.0)]));
 
   let read: ProviderRead = read(&provider, None);
 
@@ -148,15 +136,15 @@ fn feeds_each_online_object_with_a_look_and_no_holder_by_its_id() {
   assert_eq!(&*read.objects[1].model.visual, "crate");
 }
 
-fn lamp(index: u32, x: f32, holder: Option<u32>, light: &Arc<ObjectLight>) -> GamePose {
+fn lamp(index: u32, x: f32, light: &Arc<ObjectLight>) -> GamePose {
   GamePose {
     light: Some(Arc::clone(light)),
-    ..pose(index, x, holder)
+    ..pose(index, x)
   }
 }
 
 #[test]
-fn lists_the_light_of_each_object_with_a_visual_or_without_until_it_is_held() {
+fn lists_the_light_of_each_object_with_a_visual_or_without_until_it_is_gone() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
   let light: Arc<ObjectLight> = Arc::new(ObjectLight {
@@ -200,30 +188,15 @@ fn lists_the_light_of_each_object_with_a_visual_or_without_until_it_is_held() {
 
   // Slot 2 has no visual.
   assert_eq!(
-    list(vec![
-      pose(0, 0.0, None),
-      lamp(1, 1.0, None, &light),
-      lamp(2, 2.0, None, &light)
-    ]),
+    list(vec![pose(0, 0.0), lamp(1, 1.0, &light), lamp(2, 2.0, &light)]),
     [(1, 1.0, true), (2, 2.0, false)]
   );
   assert_eq!(
-    list(vec![
-      pose(0, 0.0, None),
-      lamp(1, 1.0, None, &light),
-      lamp(2, 3.0, None, &light)
-    ]),
+    list(vec![pose(0, 0.0), lamp(1, 1.0, &light), lamp(2, 3.0, &light)]),
     [(1, 1.0, true), (2, 3.0, false)]
   );
-  assert_eq!(
-    list(vec![
-      pose(0, 0.0, None),
-      lamp(1, 1.0, Some(0), &light),
-      lamp(2, 3.0, None, &light)
-    ]),
-    [(2, 3.0, false)]
-  );
-  assert_eq!(list(vec![pose(0, 0.0, None), pose(2, 3.0, None)]), []);
+  assert_eq!(list(vec![pose(0, 0.0), lamp(2, 3.0, &light)]), [(2, 3.0, false)]);
+  assert_eq!(list(vec![pose(0, 0.0), pose(2, 3.0)]), []);
 
   revisions.dedup();
   assert_eq!(revisions.len(), 4, "each change is a new revision");
@@ -234,15 +207,12 @@ fn holds_its_revision_over_ticks_that_change_nothing_drawn() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
 
-  frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0, None), pose(1, 1.0, None)]));
+  frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0), pose(1, 1.0)]));
 
   let revision: u64 = read(&provider, None).get_revision();
 
   // A new tick and an undrawn object coming online keep the revision.
-  frames.publish(
-    Instant::now(),
-    frame(2, vec![pose(0, 0.0, None), pose(1, 1.0, None), pose(2, 9.0, None)]),
-  );
+  frames.publish(Instant::now(), frame(2, vec![pose(0, 0.0), pose(1, 1.0), pose(2, 9.0)]));
 
   let unchanged: ProviderRead = read(&provider, Some(revision));
 
@@ -251,7 +221,7 @@ fn holds_its_revision_over_ticks_that_change_nothing_drawn() {
 
   frames.publish(
     Instant::now() + Duration::from_millis(10),
-    frame(3, vec![pose(0, 0.0, None), pose(1, 4.0, None)]),
+    frame(3, vec![pose(0, 0.0), pose(1, 4.0)]),
   );
 
   assert_ne!(read(&provider, Some(revision)).get_revision(), revision);
@@ -262,7 +232,7 @@ fn reads_what_a_save_loaded_at_the_tick_drawn_last_draws() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
 
-  frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0, None)]));
+  frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0)]));
 
   let revision: u64 = read(&provider, None).get_revision();
 
@@ -270,7 +240,7 @@ fn reads_what_a_save_loaded_at_the_tick_drawn_last_draws() {
     Instant::now(),
     LoopFrame {
       restores: 1,
-      ..frame(1, vec![pose(1, 0.0, None)])
+      ..frame(1, vec![pose(1, 0.0)])
     },
   );
 
@@ -282,11 +252,11 @@ fn leaves_out_an_object_switched_offline() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
 
-  frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0, None), pose(1, 1.0, None)]));
+  frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0), pose(1, 1.0)]));
 
   let revision: u64 = read(&provider, None).get_revision();
 
-  frames.publish(Instant::now(), frame(2, vec![pose(1, 1.0, None)]));
+  frames.publish(Instant::now(), frame(2, vec![pose(1, 1.0)]));
 
   let after: ProviderRead = read(&provider, Some(revision));
 
@@ -299,17 +269,17 @@ fn draws_a_creature_created_in_play_in_the_visual_its_pose_wears() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
 
-  frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0, None)]));
+  frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0)]));
 
   let revision: u64 = read(&provider, None).get_revision();
   let created: GamePose = GamePose {
     visual: Some(Arc::from("monsters\\dog\\dog_weak")),
     creature_type: Some(CreatureType::Monster),
-    ..pose(5, 2.0, None)
+    ..pose(5, 2.0)
   };
 
   // The object was created after the game opened, so only the next frame names its visual.
-  frames.publish(Instant::now(), frame(2, vec![pose(0, 0.0, None), created]));
+  frames.publish(Instant::now(), frame(2, vec![pose(0, 0.0), created]));
 
   let after: ProviderRead = read(&provider, Some(revision));
 
@@ -326,11 +296,11 @@ fn draws_an_item_made_in_play_static_where_it_lies_in_the_games_group() {
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
   let dropped: GamePose = GamePose {
     visual: Some(Arc::from("dynamics\\weapons\\wpn_ak74\\wpn_ak74")),
-    ..pose(5, 2.0, None)
+    ..pose(5, 2.0)
   };
 
   // No spawn packet names the dropped object, only the frame's pose.
-  frames.publish(Instant::now(), frame(1, vec![dropped.clone()]));
+  frames.publish(Instant::now(), frame(1, vec![dropped]));
 
   let lying: ProviderRead = read(&provider, None);
 
@@ -344,19 +314,7 @@ fn draws_an_item_made_in_play_static_where_it_lies_in_the_games_group() {
   );
   assert_eq!(lying.objects[0].transform.w_axis.truncate(), Vec3::new(2.0, 0.0, 0.0));
 
-  frames.publish(
-    Instant::now(),
-    frame(
-      2,
-      vec![
-        pose(0, 0.0, None),
-        GamePose {
-          holder: Some(ObjectId::of_index(0)),
-          ..dropped
-        },
-      ],
-    ),
-  );
+  frames.publish(Instant::now(), frame(2, vec![pose(0, 0.0)]));
 
   assert_eq!(read(&provider, None).list_keys(), [WorldObjectKey::new(0)]);
 }
@@ -401,7 +359,7 @@ fn draws_an_object_facing_where_its_place_was_turned_to_go() {
         tick,
         vec![GamePose {
           direction: ObjectPlace::get_facing(travel),
-          ..pose(0, 0.0, None)
+          ..pose(0, 0.0)
         }],
       ),
     );
@@ -421,35 +379,24 @@ fn draws_an_object_facing_where_its_place_was_turned_to_go() {
 }
 
 #[test]
-fn feeds_no_object_its_holder_carries() {
-  let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
-
-  frames.publish(
-    Instant::now(),
-    frame(1, vec![pose(1, 1.0, None), pose(3, 1.0, Some(1))]),
-  );
-
-  assert_eq!(read(&provider, None).list_keys(), [WorldObjectKey::new(1)]);
-}
-
-#[test]
-fn frames_each_online_object_with_what_holds_it() {
+fn frames_an_object_only_while_nothing_holds_it() {
   let mut state: GameState = fixture_states::state();
   let holder: ObjectId = ObjectId::of_index(0);
   let held: ObjectId = ObjectId::of_index(1);
 
+  for id in [holder, held] {
+    state.world.objects.bring_online(id, 0);
+  }
+
   assert!(state.world.objects.transfer(held, Some(holder), 0));
 
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
+  let is_framed = |state: &GameState, id: ObjectId| state.get_frame().poses.iter().any(|pose| pose.id == id);
 
-  stepper.step([]).expect("a step");
+  assert!(is_framed(&state, holder));
+  assert!(!is_framed(&state, held));
 
-  let poses: Vec<GamePose> = stepper.get_state().get_frame().poses;
-  let holder_of = |id: ObjectId| poses.iter().find(|pose| pose.id == id).map(|pose| pose.holder);
-
-  assert_eq!(holder_of(held), Some(Some(holder)));
-  assert_eq!(holder_of(holder), Some(None));
+  assert!(state.world.objects.transfer(held, None, 0));
+  assert!(is_framed(&state, held));
 }
 
 #[test]
@@ -519,10 +466,7 @@ fn holds_its_revision_while_a_movable_object_moves_and_moves_it_when_a_static_on
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
 
-  frames.publish(
-    Instant::now(),
-    frame(1, vec![dog(0, 0.0), dog(1, 1.0), pose(3, 2.0, None)]),
-  );
+  frames.publish(Instant::now(), frame(1, vec![dog(0, 0.0), dog(1, 1.0), pose(3, 2.0)]));
 
   let revision: u64 = read(&provider, None).get_revision();
   let turned: GamePose = GamePose {
@@ -532,11 +476,11 @@ fn holds_its_revision_while_a_movable_object_moves_and_moves_it_when_a_static_on
 
   frames.publish(
     Instant::now(),
-    frame(2, vec![dog(0, 0.5), turned.clone(), pose(3, 2.0, None)]),
+    frame(2, vec![dog(0, 0.5), turned.clone(), pose(3, 2.0)]),
   );
   assert_eq!(read(&provider, Some(revision)).answer, WorldObjectRead::Unchanged);
 
-  frames.publish(Instant::now(), frame(3, vec![dog(0, 0.5), turned, pose(3, 4.0, None)]));
+  frames.publish(Instant::now(), frame(3, vec![dog(0, 0.5), turned, pose(3, 4.0)]));
   assert_ne!(read(&provider, Some(revision)).get_revision(), revision);
 }
 
@@ -548,23 +492,17 @@ fn changes_its_revision_with_what_stands_and_how() {
 
     read(&GameObjectProvider::new(Arc::clone(&frames), object_visuals), None).get_revision()
   };
-  let crates = || vec![pose(0, 0.0, None), pose(1, 1.0, None)];
+  let crates = || vec![pose(0, 0.0), pose(1, 1.0)];
   let standing: u64 = revision_of(object_visuals(), crates());
   let barrel: GamePose = GamePose {
     visual: Some(Arc::from("barrel")),
-    ..pose(1, 1.0, None)
+    ..pose(1, 1.0)
   };
 
   assert_eq!(revision_of(object_visuals(), crates()), standing);
 
-  assert_ne!(
-    revision_of(object_visuals(), vec![pose(0, 0.0, None), dog(1, 1.0)]),
-    standing
-  );
-  assert_ne!(
-    revision_of(object_visuals(), vec![pose(0, 0.0, None), barrel]),
-    standing
-  );
+  assert_ne!(revision_of(object_visuals(), vec![pose(0, 0.0), dog(1, 1.0)]), standing);
+  assert_ne!(revision_of(object_visuals(), vec![pose(0, 0.0), barrel]), standing);
 
   frames.publish(Instant::now(), frame(1, vec![dog(0, 0.0), dog(1, 1.0)]));
 
@@ -702,22 +640,12 @@ fn snaps_an_object_teleported_or_loaded_since_the_frame_drawn_before_on_ticks_un
 }
 
 #[test]
-fn reads_no_transform_of_a_held_static_or_unseen_object() {
+fn reads_no_transform_of_a_static_or_unseen_object() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
   let start: Instant = Instant::now();
-  // Slot 1 is a held dog, slot 2 is not drawn and slot 4 is a static crate; all move.
-  let poses = |x: f32| {
-    vec![
-      dog(0, x),
-      GamePose {
-        holder: Some(ObjectId::of_index(0)),
-        ..dog(1, x)
-      },
-      pose(2, x, None),
-      pose(4, x, None),
-    ]
-  };
+  // Slot 2 is not drawn and slot 4 is a static crate; all move.
+  let poses = |x: f32| vec![dog(0, x), pose(2, x), pose(4, x)];
 
   publish_two(&frames, start, poses(0.0), poses(1.0));
 
@@ -757,7 +685,7 @@ fn draws_movable_objects_at_the_latest_tick_while_the_loop_stands_still() {
 }
 
 fn level_frame(tick: u64, entered: u32, restores: u64) -> LoopFrame<GameFrame> {
-  let framed: LoopFrame<GameFrame> = frame(tick, vec![pose(0, 0.0, None)]);
+  let framed: LoopFrame<GameFrame> = frame(tick, vec![pose(0, 0.0)]);
 
   LoopFrame {
     restores,
@@ -810,7 +738,7 @@ fn a_gun_on_the_ground_hides_what_it_lacks_and_carries_the_models_at_its_sockets
       hidden_nodes: vec![Arc::from("launcher")],
       attachments,
     })),
-    ..pose(5, 0.0, None)
+    ..pose(5, 0.0)
   };
   let [scope, light] = [(1, 5), (3, 1)].map(|(item, parent)| AttachedModel {
     item: ObjectId::of_index(item),

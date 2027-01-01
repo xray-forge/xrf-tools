@@ -30,9 +30,9 @@ impl GameObjectVisuals {
     is_detector_hidden: false,
   };
 
-  /// Returns the presentation of `pose`, or `None` when it is not drawn: held, `player`, or without a visual.
+  /// Returns the presentation of `pose`, or `None` when it is not drawn: `player`, or without a visual.
   fn find_stand(&self, pose: &GamePose, player: ObjectId) -> Option<GameDrawnStand> {
-    if pose.holder.is_some() || pose.id == player || pose.visual.is_none() {
+    if pose.id == player || pose.visual.is_none() {
       return None;
     }
 
@@ -79,9 +79,9 @@ impl GameObjectVisuals {
     })
   }
 
-  /// Returns the light that `pose` gives, drawn or not, unless it is held or is `player`.
+  /// Returns the light that `pose` gives, drawn or not, unless it is `player`.
   pub(crate) fn find_light(pose: &GamePose, player: ObjectId) -> Option<WorldObjectLight> {
-    if pose.holder.is_some() || pose.id == player {
+    if pose.id == player {
       return None;
     }
 

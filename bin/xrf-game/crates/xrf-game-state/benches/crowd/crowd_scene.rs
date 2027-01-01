@@ -4,14 +4,14 @@ use xrf_game_alife::AlifeSettings;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_graph::{GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols};
-use xrf_game_loop::{LoopSpans, LoopStepper};
+use xrf_game_loop::{LoopFrame, LoopSpans, LoopStepper};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectVisual, TeleportCause};
 use xrf_game_state::fixtures::fixture_falls::{creature_shapes, knock_down, launch};
 use xrf_game_state::fixtures::fixture_states::{
   LEVEL, STALKERS, STEP, order_attack, patrol_state, play_on, record, run_action, stand_player, static_data_mut,
   walk_patrol,
 };
-use xrf_game_state::{GameCommand, GameLevelVisuals, GameState, GameStaticData};
+use xrf_game_state::{GameCommand, GameFrame, GameLevelVisuals, GameState, GameStaticData};
 use xrf_game_weapons::WeaponState;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
@@ -143,6 +143,11 @@ impl CrowdScene {
 
   pub(crate) fn get_tick(&self) -> u64 {
     self.stepper.get_time().tick
+  }
+
+  /// Builds the frame that the loop would publish for the tick just stepped.
+  pub(crate) fn build_frame(&self) -> LoopFrame<GameFrame> {
+    self.stepper.get_frame()
   }
 
   pub(crate) fn step(&mut self, commands: Vec<GameCommand>) {

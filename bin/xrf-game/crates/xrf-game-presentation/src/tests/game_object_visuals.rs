@@ -35,7 +35,6 @@ fn pose(id: ObjectId, visual: Option<&str>, creature_type: Option<CreatureType>)
     id,
     position: Vec3::ZERO,
     direction: Vec3::ZERO,
-    holder: None,
     teleports: ObjectTeleports::default(),
     motion: None,
     bones: None,
@@ -90,21 +89,6 @@ fn stands_anything_else_static_in_the_games_one_group() {
     drawn(&pose(ObjectId::of_index(5), None, None)).is_none(),
     "a place has no visual"
   );
-}
-
-#[test]
-fn draws_nothing_a_holder_carries() {
-  for (id, creature_type) in [
-    (ObjectId::of_index(3), None),
-    (ObjectId::of_index(4), Some(CreatureType::Monster)),
-  ] {
-    let held: GamePose = GamePose {
-      holder: Some(ObjectId::of_index(0)),
-      ..pose(id, Some(RIFLE), creature_type)
-    };
-
-    assert!(drawn(&held).is_none());
-  }
 }
 
 #[test]

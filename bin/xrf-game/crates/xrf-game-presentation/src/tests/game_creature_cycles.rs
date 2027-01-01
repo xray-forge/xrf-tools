@@ -48,7 +48,6 @@ fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> Loo
         id: ObjectId::of_index(0),
         position: Vec3::ZERO,
         direction: Vec3::ZERO,
-        holder: None,
         teleports: ObjectTeleports::default(),
         motion,
         bones: None,

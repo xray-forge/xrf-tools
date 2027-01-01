@@ -1,3 +1,4 @@
+use std::hint::black_box;
 use std::time::{Duration, Instant};
 
 use xrf_game_loop::{LoopSpan, LoopSpans, LoopState};
@@ -5,11 +6,13 @@ use xrf_game_state::{GameCommand, GameState};
 
 use crate::crowd_scene::CrowdScene;
 
-/// Tick times, whole and per system.
+/// Tick times, whole and per system, and the time of the frame built after each.
 pub(crate) struct TickTimes {
   ticks: u32,
   whole: Duration,
   worst: Duration,
+  /// Time of the frames, which no tick's time holds.
+  frames: Duration,
   /// Time per system, in step order.
   systems: Vec<Duration>,
 }
@@ -23,11 +26,12 @@ impl TickTimes {
       ticks: 0,
       whole: Duration::ZERO,
       worst: Duration::ZERO,
+      frames: Duration::ZERO,
       systems: vec![Duration::ZERO; GameState::SYSTEMS.len()],
     }
   }
 
-  /// Steps `scene` one tick with `commands` and returns the time taken.
+  /// Steps `scene` one tick with `commands`, builds its frame and returns the tick's time alone.
   pub(crate) fn time(&mut self, scene: &mut CrowdScene, commands: Vec<GameCommand>) -> Duration {
     let mut systems: Vec<Duration> = vec![Duration::ZERO; self.systems.len()];
     let began: Instant = Instant::now();
@@ -35,6 +39,10 @@ impl TickTimes {
     scene.step_timed(commands, LoopSpans::timed(&mut systems));
 
     let taken: Duration = began.elapsed();
+    let framing: Instant = Instant::now();
+
+    black_box(scene.build_frame());
+    self.frames += framing.elapsed();
 
     self.ticks += 1;
     self.whole += taken;
@@ -47,7 +55,7 @@ impl TickTimes {
     taken
   }
 
-  /// Prints the mean time of a tick and of each system above the smallest share, the costliest first.
+  /// Prints the mean time of a tick, of a frame and of each system above the smallest share, the costliest first.
   pub(crate) fn tell(&self, name: &str) {
     if self.ticks == 0 {
       return;
@@ -69,10 +77,11 @@ impl TickTimes {
       .collect();
 
     eprintln!(
-      "{name}: {:.0} us a tick over {} ticks, {:.0} at worst: {}",
+      "{name}: {:.0} us a tick over {} ticks, {:.0} at worst, and {:.0} us a frame: {}",
       to_us(self.whole),
       self.ticks,
       self.worst.as_secs_f64() * 1e6,
+      to_us(self.frames),
       told.join(", ")
     );
   }

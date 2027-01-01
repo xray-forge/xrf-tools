@@ -67,11 +67,10 @@ impl GameDrawView for KeptView {
 const FEET: Vec3 = Vec3::new(10.0, 2.0, 30.0);
 
 fn frame() -> LoopFrame<GameFrame> {
-  let pose = |index: u32, holder: Option<u32>| GamePose {
+  let pose = |index: u32| GamePose {
     id: ObjectId::of_index(index),
     position: Vec3::new(f32::from(u16::try_from(index).expect("it fits")), 0.0, 0.0),
     direction: Vec3::ZERO,
-    holder: holder.map(ObjectId::of_index),
     teleports: ObjectTeleports::default(),
     motion: None,
     bones: None,
@@ -102,7 +101,7 @@ fn frame() -> LoopFrame<GameFrame> {
       elapsed: 0,
       elapsed_per_tick: 10,
       time_factor: 1.0,
-      poses: vec![pose(3, None), pose(4, Some(3))],
+      poses: vec![pose(3)],
       flights: Vec::new(),
       level_entered: 0,
       graph_level: None,
@@ -219,7 +218,7 @@ fn marks_an_outlined_object_nothing_draws_where_its_read_placed_it() {
   drawing.update(&view, &lend(3));
   assert!(get_overlays(view.take()).is_empty());
 
-  // Held by another object, so not drawn: a disc and a tick mark its position in renderer space.
+  // Held by another object, so in no frame: a disc and a tick mark its position in renderer space.
   drawing.update(&view, &lend(4));
 
   let sent: Vec<Vec<RenderOverlay>> = get_overlays(view.take());
