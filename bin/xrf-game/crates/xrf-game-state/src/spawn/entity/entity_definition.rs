@@ -32,7 +32,7 @@ pub struct EntityDefinition {
   /// Creature it is; without it, the object neither lives nor moves.
   pub creature: Option<DefinitionReference<CreatureKind>>,
   /// Faction of the squad or the creature it is, unless its placement or its character gives another. A creature with a
-  /// faction is a person, whom others with one regard by it.
+  /// faction is a person, whom other people regard by it.
   pub faction: Option<DefinitionReference<FactionKind>>,
   /// Inventory it carries items in; without it, the object holds none and nobody searches its body.
   pub inventory: Option<DefinitionReference<CreatureInventoryKind>>,

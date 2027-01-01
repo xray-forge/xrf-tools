@@ -10883,7 +10883,7 @@
             },
             {
               "name": "species",
-              "about": "Species, by which it and others regard each other unless both have a faction; without it, neither side takes the other for friend or foe.",
+              "about": "Species, by which it and others regard each other unless both are people, whom factions judge; without it, neither side takes the other for friend or foe.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -13666,7 +13666,7 @@
             },
             {
               "name": "faction",
-              "about": "Faction of the squad or the creature it is, unless its placement or its character gives another. A creature with a faction is a person, whom others with one regard by it.",
+              "about": "Faction of the squad or the creature it is, unless its placement or its character gives another. A creature with a faction is a person, whom other people regard by it.",
               "shape": "value",
               "value": {
                 "schema": {

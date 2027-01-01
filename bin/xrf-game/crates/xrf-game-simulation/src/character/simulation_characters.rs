@@ -29,8 +29,8 @@ impl SimulationCharacters<'_> {
   const PROFILE_RANK_DOMAIN: u64 = RandomAddress::domain("simulation.character.profile_rank");
   const PROFILE_REPUTATION_DOMAIN: u64 = RandomAddress::domain("simulation.character.profile_reputation");
 
-  /// Assigns a character to every trader without one, in id order, and returns an issue for each left without a declared
-  /// one.
+  /// Assigns a character to every trader without one, in id order, and returns an issue for each left without a
+  /// declared one.
   ///
   /// A trader whose spawn names a character gets that character's visual.
   pub fn pick_all(&self, objects: &mut ObjectRegistry) -> Vec<String> {

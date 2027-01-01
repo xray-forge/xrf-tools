@@ -19,8 +19,8 @@ pub struct Relations<'a> {
 }
 
 impl<'a> Relations<'a> {
-  /// Returns how `holder` regards `target`, or `None` where nothing tells: they are not both people, and one has no
-  /// species.
+  /// Returns how `holder` regards `target`, or `None` where nothing tells: species decide, and one of them has
+  /// none.
   pub fn find(&self, holder: ObjectId, target: ObjectId) -> Option<Relation<'a>> {
     self.definitions.get(self.find_pair(holder, target)?)
   }

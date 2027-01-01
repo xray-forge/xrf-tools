@@ -14,8 +14,8 @@ use crate::spawn::creature_kind::CreatureKind;
 pub struct CreatureDefinition {
   /// Type of the creature, by which systems choose their rules for it.
   pub(crate) r#type: CreatureType,
-  /// Species, by which it and others regard each other unless both have a faction; without it, neither side takes the
-  /// other for friend or foe.
+  /// Species, by which it and others regard each other unless both are people, whom factions judge; without it, neither
+  /// side takes the other for friend or foe.
   pub(crate) species: Option<DefinitionReference<SpeciesKind>>,
   /// Health, bleeding and healing; without it, nothing harms the creature.
   pub(crate) health: Option<DefinitionReference<CreatureHealthKind>>,

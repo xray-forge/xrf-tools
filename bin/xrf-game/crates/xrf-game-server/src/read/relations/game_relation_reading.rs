@@ -21,7 +21,8 @@ pub(crate) struct GameRelationReading {
 }
 
 impl GameRelationReading {
-  /// Creates the reading of the relation that `pair` has by `definitions`, or `None` for ids of others.
+  /// Creates the reading of the relation that `pair` has by `definitions`, or `None` for an id past the last
+  /// definition.
   pub(crate) fn of(definitions: &RelationDefinitions, pair: RelationPair) -> Option<Self> {
     Some(Self::create(
       definitions.get(pair)?,
