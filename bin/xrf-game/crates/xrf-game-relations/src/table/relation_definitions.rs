@@ -58,7 +58,8 @@ impl RelationDefinitions {
     }
   }
 
-  /// Returns the relation that `pair` decides, or `None` for ids of other definitions.
+  /// Returns the relation that `pair` decides, or `None` for an id past the last definition and in a table
+  /// without levels.
   pub fn get(&self, pair: RelationPair) -> Option<Relation<'_>> {
     match pair {
       RelationPair::Factions(holder, target) => self.factions.get(holder, target),
@@ -67,7 +68,7 @@ impl RelationDefinitions {
     }
   }
 
-  /// Returns the field that decides the relation of `pair`, or `None` for ids of other definitions.
+  /// Returns the field that decides the relation of `pair`, or `None` for an id past the last definition.
   pub fn get_source(&self, pair: RelationPair) -> Option<RelationSource<'_>> {
     match pair {
       RelationPair::Factions(holder, target) => self.factions.get_source(holder, target),

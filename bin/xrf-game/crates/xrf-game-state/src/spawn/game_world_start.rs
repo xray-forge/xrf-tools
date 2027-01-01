@@ -126,7 +126,8 @@ impl GameWorldStart {
       ))
     })?;
 
-    // The character that the placement gives is of the actor placed.
+    // The placement's character part is for the actor placed, and `FactionAssignment` would give the new one its
+    // faction.
     if let Some(key) = self
       .objects
       .get_records()

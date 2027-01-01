@@ -1,16 +1,19 @@
-use crate::read::relations::game_relation_pair::GameRelationPair;
+use crate::read::relations::game_mutual_relation::GameMutualRelation;
 use crate::read::relations::game_relation_reading::GameRelationReading;
 
 /// Relations of one definition.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum GameRelationReport {
+pub(crate) enum GameDefinitionRelationReport {
   /// With itself, then with every other definition of its kind, by name.
-  Every { name: String, pairs: Vec<GameRelationPair> },
+  Every {
+    name: String,
+    pairs: Vec<GameMutualRelation>,
+  },
   /// With one alone.
-  One { name: String, pair: GameRelationPair },
+  One { name: String, pair: GameMutualRelation },
 }
 
-impl GameRelationReport {
+impl GameDefinitionRelationReport {
   /// Describes the relations: a line a pair, or a line a way for one pair, with what decides it.
   pub(crate) fn describe(&self) -> Vec<String> {
     match self {
@@ -19,7 +22,7 @@ impl GameRelationReport {
     }
   }
 
-  fn describe_every(name: &str, pairs: &[GameRelationPair]) -> Vec<String> {
+  fn describe_every(name: &str, pairs: &[GameMutualRelation]) -> Vec<String> {
     let rows: Vec<[String; 3]> = std::iter::once([
       String::new(),
       format!("{name} regards it"),
@@ -47,8 +50,8 @@ impl GameRelationReport {
       .collect()
   }
 
-  fn describe_one(name: &str, pair: &GameRelationPair) -> Vec<String> {
-    let GameRelationPair {
+  fn describe_one(name: &str, pair: &GameMutualRelation) -> Vec<String> {
+    let GameMutualRelation {
       other,
       to_other,
       from_other,

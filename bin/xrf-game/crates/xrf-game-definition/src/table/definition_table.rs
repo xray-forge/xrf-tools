@@ -66,12 +66,12 @@ impl<I: DefinitionId, T> DefinitionTable<I, T> {
     }
   }
 
-  /// Returns the definition `id`, or `None` for an id of other definitions.
+  /// Returns the definition `id`, or `None` for an id past the last definition.
   pub fn get(&self, id: I) -> Option<&T> {
     self.get_entry(id.get_key().get_index()).map(|entry| &entry.definition)
   }
 
-  /// Returns the name of the definition `id`, or `None` for an id of other definitions.
+  /// Returns the name of the definition `id`, or `None` for an id past the last definition.
   pub fn get_name(&self, id: I) -> Option<&str> {
     self.find_key(id.get_key().get_index())
   }

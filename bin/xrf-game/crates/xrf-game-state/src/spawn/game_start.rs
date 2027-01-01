@@ -150,7 +150,12 @@ impl GameStart {
         GameWorldStart {
           graph,
           mut contents,
-          placed: GamePlacements { placements, parts, .. },
+          placed:
+            GamePlacements {
+              placements,
+              parts: placement_parts,
+              ..
+            },
           level_placed,
           mut objects,
           player,
@@ -378,7 +383,7 @@ impl GameStart {
       entities: &definitions.entities,
       characters: &characters,
     }
-    .assign_all(&objects, &parts.characters);
+    .assign_all(&objects, &placement_parts.characters);
     let gaits: CreatureGaits = Self::read_gaits(&creatures);
     let death_motions: CreatureDeathMotions =
       Self::read_death_motions(configs.get_system(), &definitions.entities, &creatures.locomotions);

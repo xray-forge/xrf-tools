@@ -5,7 +5,7 @@ use crate::console::commands::relations::game_relation_arguments::GameRelationAr
 use crate::console::commands::relations::game_relation_commands::GameRelationCommands;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
-use crate::read::relations::game_relation_read::GameRelationRead;
+use crate::read::relations::game_definition_relation_read::GameDefinitionRelationRead;
 use crate::read::relations::game_relation_table::GameRelationTable;
 
 /// `relations species <name> [other]`: shows how species regard each other by the definitions. Development runs only.
@@ -25,7 +25,7 @@ impl ConsoleDeclaration<GameServerFamily> for GameRelationSpeciesCommand {
   fn run(line: &mut GameServerLine<'_>, arguments: GameRelationArguments) -> ConsoleReply {
     let GameRelationArguments { name, other } = arguments;
 
-    line.ask(GameRelationRead {
+    line.ask(GameDefinitionRelationRead {
       table: GameRelationTable::Species,
       name,
       other,

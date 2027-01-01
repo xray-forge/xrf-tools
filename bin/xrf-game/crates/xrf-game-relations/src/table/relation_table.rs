@@ -70,7 +70,7 @@ impl<I: DefinitionId> RelationTable<I> {
     Self { rules, scale, values }
   }
 
-  /// Returns how `holder` regards `target`, or `None` for ids of other definitions and in a table without levels,
+  /// Returns how `holder` regards `target`, or `None` for an id past the last definition and in a table without levels,
   /// which a load refuses.
   pub fn get(&self, holder: I, target: I) -> Option<Relation<'_>> {
     let [holder, target] = [holder, target].map(|id| id.get_key().get_index() as usize);
@@ -88,7 +88,7 @@ impl<I: DefinitionId> RelationTable<I> {
     self.create_relation(Self::UNDECLARED)
   }
 
-  /// Returns the field that decides how `holder` regards `target`, or `None` for ids of other definitions.
+  /// Returns the field that decides how `holder` regards `target`, or `None` for an id past the last definition.
   pub fn get_source(&self, holder: I, target: I) -> Option<RelationSource<'_>> {
     Self::decide(&self.rules, holder, target).map(|(_, source)| source)
   }
@@ -98,7 +98,7 @@ impl<I: DefinitionId> RelationTable<I> {
     self.rules.find(name)
   }
 
-  /// Returns the name of the definition `id`, or `None` for an id of other definitions.
+  /// Returns the name of the definition `id`, or `None` for an id past the last definition.
   pub fn get_name(&self, id: I) -> Option<&str> {
     self.rules.get_name(id)
   }
@@ -165,7 +165,8 @@ impl<I: DefinitionId> RelationTable<I> {
     Some((Self::UNDECLARED, RelationSource::Undeclared))
   }
 
-  /// Returns the name of the definition `id`, then that of its base, or `None` for an id of other definitions.
+  /// Returns the name of the definition `id`, then that of its base, or `None` for an id past the last
+  /// definition.
   fn list_with_base(rules: &DefinitionTable<I, RelationRules>, id: I) -> Option<Vec<&str>> {
     Some(
       std::iter::once(rules.get_name(id)?)
