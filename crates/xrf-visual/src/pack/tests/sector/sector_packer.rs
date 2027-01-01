@@ -496,7 +496,7 @@ fn test_packs_the_stored_vertex_byte_for_byte_but_each_direction_z() {
 }
 
 #[test]
-fn test_packs_a_baked_colour_and_widens_a_missing_lightmap_coordinate_to_zero() {
+fn test_packs_a_baked_colour_in_place_of_a_missing_lightmap_coordinate() {
   let bytes: Vec<u8> = new_geometry_fixture(
     &[
       GeomBuffer {
@@ -532,7 +532,7 @@ fn test_packs_a_baked_colour_and_widens_a_missing_lightmap_coordinate_to_zero() 
         .lightmap_uvs
         .expect("a sector one of whose ranges is lightmapped")
     ),
-    vec![0, 0, 16384, -16384]
+    vec![8208, -192, 16384, -16384]
   );
   // The vertex-lit range has no tangents or binormals, so it packs neutral ones.
   assert_eq!(

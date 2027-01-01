@@ -123,11 +123,13 @@ impl SectorVertexArrays {
 
     if self.attributes.lightmap_uvs {
       self.lightmap_uvs.reserve(count * 2);
-      self.lightmap_uvs.extend(
-        payload
-          .vertices()
-          .flat_map(|vertex| vertex.get_lightmap_coordinate().unwrap_or(Self::NEUTRAL_LIGHTMAP)),
-      );
+      // The renderer reads both from one word, so a vertex lit by its own colour holds that colour here.
+      self.lightmap_uvs.extend(payload.vertices().flat_map(|vertex| {
+        vertex
+          .get_lightmap_coordinate()
+          .or_else(|| vertex.get_color().map(Self::pack_color))
+          .unwrap_or(Self::NEUTRAL_LIGHTMAP)
+      }));
     }
 
     if self.attributes.colors {
@@ -196,6 +198,11 @@ impl SectorVertexArrays {
 
   fn push_bytes(builder: &mut VisualBufferBuilder, declared: bool, values: &[u8]) -> Option<VisualSection> {
     declared.then(|| builder.push_u8_section(values))
+  }
+
+  /// Returns a colour's four bytes as the two shorts of a lightmap coordinate.
+  const fn pack_color([blue, green, red, sun]: [u8; 4]) -> [i16; 2] {
+    [i16::from_le_bytes([blue, green]), i16::from_le_bytes([red, sun])]
   }
 
   /// Appends one direction of every vertex, four bytes each with z negated, or the neutral one where a vertex has none.
