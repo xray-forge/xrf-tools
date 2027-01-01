@@ -30,6 +30,11 @@ impl SpawnVisuals {
     self.definitions.get_or_init(read)
   }
 
+  /// Returns whether the visual of `key` is read, or its read failed.
+  pub(crate) fn is_read(&self, key: &SpawnVisualKey) -> bool {
+    self.visuals.is_read(key)
+  }
+
   /// Returns the visual of `key`, read by `read` on first request; concurrent requests wait for that read.
   ///
   /// # Errors

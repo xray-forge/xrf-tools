@@ -32,6 +32,11 @@ impl<K: Clone + Eq + Hash, V: Clone + Send + Sync> ReadCache<K, V> {
     cell.get_or_init(read).clone()
   }
 
+  /// Returns whether the value of `key` is read, or its read failed.
+  pub(crate) fn is_read(&self, key: &K) -> bool {
+    self.lock().get(key).is_some_and(|cell| cell.get().is_some())
+  }
+
   /// Returns a cache of the values read so far, which later reads into this one do not reach.
   pub(crate) fn to_detached(&self) -> Self {
     let cells: HashMap<K, Cell<V>> = self

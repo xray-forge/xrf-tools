@@ -29,6 +29,32 @@ impl<'a> AuthoredClips<'a> {
     self.definitions.get_rig(authored.rig.as_deref()?)
   }
 
+  /// Reads the clip sets that `authored` plays from other files in parallel on the caller's pool, so that a later read
+  /// of the model finds them. Outside any pool it does nothing, since that read takes as long. The glTF file is not
+  /// read yet, so the sets that the definition of a model without bones names are read for nothing.
+  pub(crate) fn read_ahead(&self, authored: &AuthoredFile) {
+    if current_thread_index().is_none() {
+      return;
+    }
+
+    let masks: &[RigMask] = self.get_masks(authored);
+
+    self
+      .definitions
+      .list_clip_sets(&authored.clip_sets)
+      .into_par_iter()
+      .filter(|it| !Self::is_of_file(it, authored))
+      .for_each(|set| {
+        // One that does not read is logged, and left out when the model is read.
+        let _ = self.read(ClipSetRead {
+          set,
+          masks,
+          is_own: false,
+          file: None,
+        });
+      });
+  }
+
   /// Creates the skeleton that plays the clips of `authored`, whose glTF file is `file` and has the bones of
   /// `skeleton`: those of the clip sets it names, in their order. The clips in its own file come first when none of the
   /// sets is of that file. A set of another file that does not read is logged and left out.
@@ -52,10 +78,7 @@ impl<'a> AuthoredClips<'a> {
 
     let own: ClipSetSource = ClipSetSource::undescribed(&authored.path);
     let sets: Vec<&ClipSetSource> = self.definitions.list_clip_sets(&authored.clip_sets);
-    let masks: &[RigMask] = self
-      .find_rig(authored)
-      .map(|it| it.masks.as_slice())
-      .unwrap_or_default();
+    let masks: &[RigMask] = self.get_masks(authored);
     let mut file: Option<GltfFile> = Some(file);
     let mut reads: Vec<ClipSetRead<'_>> = Vec::with_capacity(sets.len() + 1);
 
@@ -91,6 +114,14 @@ impl<'a> AuthoredClips<'a> {
       skeleton,
       libraries.into_iter().flatten().collect(),
     ))
+  }
+
+  /// Returns the masks of the rig of `authored`, none for a model without one.
+  fn get_masks(&self, authored: &AuthoredFile) -> &'a [RigMask] {
+    self
+      .find_rig(authored)
+      .map(|it| it.masks.as_slice())
+      .unwrap_or_default()
   }
 
   fn is_of_file(set: &ClipSetSource, authored: &AuthoredFile) -> bool {

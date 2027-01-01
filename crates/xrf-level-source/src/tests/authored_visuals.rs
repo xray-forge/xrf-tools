@@ -799,6 +799,40 @@ fn plays_its_own_file_as_a_set_says_when_one_is_of_it() -> XrfResult {
 }
 
 #[test]
+fn a_model_drawn_from_a_pool_reads_each_of_its_files_once() -> XrfResult {
+  let tree: FixtureTree = FixtureTree::new("authored_visual_clips_pooled");
+
+  write_clips(&tree, "plank.glb", vec![hold_lid("turn", 2.0)])?;
+  write_clips(&tree, "lids.glb", vec![hold_lid("idle", 4.0)])?;
+  write_animated(
+    &tree,
+    "[own, lids]",
+    &[
+      ("own", "source = models\\dynamics\\box\\plank.glb"),
+      ("lids", "source = models\\dynamics\\box\\lids.glb"),
+    ],
+  )?;
+
+  let host: XrayVfsHost = XrayVfsHost::new(XrayVfs::new().with_read_trace());
+  let search: XraySearch = host.search(&XrayRoots::one(tree.root().to_path_buf(), XrayMountMode::Directory))?;
+  let reader: SpawnVisualReader =
+    SpawnVisualReader::new(Arc::new(SpawnVisuals::new()), search, XrayTextureScope::shared());
+  let visual: Arc<SpawnVisual> = create_test_pool(2).install(|| reader.get(NAME))?;
+
+  assert_eq!(
+    visual.rest.as_ref().and_then(|it| it.find("lid")).map(|it| it.c.y),
+    Some(4.0)
+  );
+
+  let vfs: Arc<XrayVfs> = host.get_vfs();
+  let reads = vfs.get_read_trace().expect("the trace").get_summary(0);
+
+  assert_eq!((reads.paths, reads.reads), (3, 3), "the definition and two models");
+
+  Ok(())
+}
+
+#[test]
 fn draws_a_model_without_the_clip_sets_that_do_not_read() -> XrfResult {
   let tree: FixtureTree = FixtureTree::new("authored_visual_clips_refused");
 

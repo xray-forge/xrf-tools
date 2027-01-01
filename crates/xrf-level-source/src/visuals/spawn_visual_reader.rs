@@ -81,6 +81,13 @@ impl SpawnVisualReader {
       motion: motion.to_owned(),
     };
 
+    // A visual is read on one thread, so what can be read on every worker is read before.
+    if !self.visuals.is_read(&key)
+      && let Ok(VisualFile::Authored(file)) = self.find_file(name)
+    {
+      self.open_clips(self.get_definitions()).read_ahead(&file);
+    }
+
     self.visuals.get_or_read(key, || {
       self
         .read(name, motion)
