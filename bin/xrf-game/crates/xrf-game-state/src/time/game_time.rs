@@ -17,7 +17,8 @@ pub struct GameTime {
   clock: GameClock,
   /// Game milliseconds since the start.
   elapsed: u64,
-  /// Loop tick a command applied now belongs to: the one after the last stepped.
+  /// Loop tick that changes made now belong to: within a step, its own up to the last system; between steps, the next,
+  /// which also takes the commands.
   tick: u64,
   /// Length of a loop tick at the last step; zero before the first.
   #[state(
@@ -38,17 +39,22 @@ impl GameTime {
     }
   }
 
-  /// Returns the loop's current tick, between two steps.
+  /// Returns the loop tick that changes made now belong to.
   pub(crate) fn get_tick(&self) -> u64 {
     self.tick
   }
 
-  /// Returns the loop's current tick and tick length, between two steps.
+  /// Returns the loop tick that changes made now belong to, with the tick length.
   pub(crate) fn get_loop_time(&self) -> LoopTime {
     LoopTime {
       tick: self.tick,
       step: self.step,
     }
+  }
+
+  /// Moves on to the tick after the one of `time`, whose step is over.
+  pub(crate) fn end_step(&mut self, time: &LoopTime) {
+    self.tick = time.tick + 1;
   }
 
   /// Takes the tick length of `other`, the time this one replaces in the same loop.
@@ -124,10 +130,10 @@ impl LoopSystem for GameTime {
     Ok(())
   }
 
-  /// Advances by the tick's step and keeps the next tick and the step's length.
+  /// Advances the game's milliseconds by the tick's step and keeps the step's length. The tick stays until
+  /// [`Self::end_step`], as later systems of the same step still change the state.
   fn step(&mut self, time: &LoopTime, (): ()) -> XrfResult<()> {
     self.advance(time.step);
-    self.tick = time.tick + 1;
     self.step = time.step;
 
     Ok(())

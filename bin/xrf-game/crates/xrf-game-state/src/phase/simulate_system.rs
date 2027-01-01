@@ -5,7 +5,7 @@ pub enum SimulateSystem {
   Sound,
   /// Physics bodies of the level.
   Physics,
-  /// Game time.
+  /// Game time; the loop's tick moves on only as the step ends.
   Time,
   /// Online switching, offline updates and hooks of A-Life.
   Alife,

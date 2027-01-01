@@ -1,13 +1,16 @@
+use xrf_game_loop::LoopTime;
+
 use crate::phase::game_channels::GameChannels;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 
 impl GameState {
-  /// Turns the tick's channels into events, in the order the phases wrote them, and empties every channel.
+  /// Turns the tick's channels into events, in the order the phases wrote them, empties every channel and ends the
+  /// step of `time`.
   ///
   /// Strikes and their hits, launches, hits, blast hits, exertions and attribute changes raise no event, since their
   /// results do; who entered or exited a volume shows nothing.
-  pub(crate) fn step_publish(&mut self, events: &mut Vec<GameEvent>) {
+  pub(crate) fn step_publish(&mut self, time: &LoopTime, events: &mut Vec<GameEvent>) {
     let GameChannels {
       creature_strikes,
       searches,
@@ -62,5 +65,7 @@ impl GameState {
     hits.clear();
     attribute_changes.clear();
     volume_events.clear();
+
+    self.progress.time.end_step(time);
   }
 }

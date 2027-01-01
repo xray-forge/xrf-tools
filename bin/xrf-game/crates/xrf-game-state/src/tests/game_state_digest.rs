@@ -926,11 +926,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     });
   });
   moves(&["progress.time.tick"], |game| {
-    game
-      .progress
-      .time
-      .step(&LoopTime::new(Duration::ZERO), ())
-      .expect("the time steps");
+    game.progress.time.end_step(&LoopTime::new(Duration::ZERO));
   });
   moves(&["world.stores.health"], |game| {
     let player: ObjectId = game.world.player;

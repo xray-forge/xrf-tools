@@ -532,7 +532,7 @@ impl LoopState for GameState {
       GameSystem::ScriptUpdate => self.step_script_update(time.step, time.tick),
       GameSystem::Logic => self.step_logic(time.step, time.tick),
       GameSystem::Perceive => self.step_perceive(time),
-      GameSystem::Publish => self.step_publish(events),
+      GameSystem::Publish => self.step_publish(time, events),
     }
 
     Ok(())

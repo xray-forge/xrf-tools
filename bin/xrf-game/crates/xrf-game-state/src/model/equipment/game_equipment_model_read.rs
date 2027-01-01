@@ -28,7 +28,6 @@ impl LoopModelRead<GameState> for GameEquipmentModelRead {
         .iter_carried(self.owner)
         .map(|item| state.world.stores.inventory.places.get_changed_tick(item))
         .collect(),
-      state.progress.time.get_tick(),
     )
   }
 

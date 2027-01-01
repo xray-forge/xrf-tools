@@ -69,7 +69,6 @@ impl LoopModelRead<GameState> for GameConditionModelRead {
         stores.health.wounds.get_changed_tick(player),
         stores.effects.get_changed_tick(player),
       ],
-      state.progress.time.get_tick(),
     )
     .with_values(
       Self::list_remaining(state)

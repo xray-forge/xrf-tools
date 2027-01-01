@@ -25,7 +25,7 @@ pub enum GameSystem {
   Logic,
   /// Creatures remember who struck them and whom they heard this tick, before Publish empties the channels.
   Perceive,
-  /// The tick's channels become events and are left empty.
+  /// The tick's channels become events and are left empty, and the clock moves on to the next tick.
   Publish,
 }
 

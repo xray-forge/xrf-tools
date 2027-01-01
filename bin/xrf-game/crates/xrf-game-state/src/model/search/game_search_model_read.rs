@@ -68,7 +68,6 @@ impl LoopModelRead<GameState> for GameSearchModelRead {
           .iter()
           .map(|child| stores.inventory.places.get_changed_tick(*child))
           .collect(),
-        state.progress.time.get_tick(),
       )
       .with_values(objects.get_records().get(self.holder).map_or_else(Vec::new, |record| {
         record.position.to_array().map(|axis| u64::from(axis.to_bits())).into()

@@ -89,7 +89,6 @@ impl LoopModelRead<GameState> for GameInventoryModelRead {
           .map(|item| stores.inventory.places.get_changed_tick(item)),
       )
       .collect(),
-      state.progress.time.get_tick(),
     )
     .with_values(vec![u64::from(
       state

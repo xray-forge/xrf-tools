@@ -42,7 +42,6 @@ impl LoopModelRead<GameState> for GameWeaponModelRead {
             .map(|item| stores.inventory.places.get_changed_tick(item)),
         )
         .collect(),
-      state.progress.time.get_tick(),
     )
     .with_values(
       hand

@@ -68,7 +68,8 @@ impl GameSaved {
       // Read by the names of the events, so one no longer declared is already left out.
       emitted_events: _,
     } = &mut self.progress;
-    let tick: u64 = time.get_tick();
+    // The tick stepped last, as the next step writes rows after this and model keys must see them change again.
+    let tick: u64 = time.get_tick().saturating_sub(1);
     let changed_facts: Vec<FactId> = static_data.facts.list_changed(changes);
     let mut dropped: Vec<String> = facts.reconcile(&static_data.facts);
 

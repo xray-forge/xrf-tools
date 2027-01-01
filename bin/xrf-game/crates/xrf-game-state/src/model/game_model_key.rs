@@ -4,28 +4,22 @@
 /// Values are read directly where their row changes far more often than they do, or where they change as time passes
 /// and their row does not. An absent row is `None`.
 ///
-/// `is_fresh` tells whether a row changed at or after the tick of the key. Two writes around the game time step can
-/// share a tick, and equal ticks alone would miss the second. The flag turns off at the next key when nothing more is
-/// written, and a later write changes the tick, so the keys differ either way.
+/// Keys are found between steps and a whole step stamps one tick, so a row written since the last key carries another.
+/// What writes rows between steps, as the fitting of a loaded save does, stamps the tick stepped last.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameModelKey {
   stamps: Vec<u64>,
   values: Vec<u64>,
   rows: Vec<Option<u64>>,
-  is_fresh: bool,
 }
 
 impl GameModelKey {
-  /// Creates the key of tables stamped `stamps` and rows changed at `rows`, found at game tick `tick`, without direct
-  /// values.
-  pub(crate) fn new(stamps: Vec<u64>, rows: Vec<Option<u64>>, tick: u64) -> Self {
-    let is_fresh: bool = rows.iter().flatten().any(|changed| *changed >= tick);
-
+  /// Creates the key of tables stamped `stamps` and rows changed at `rows`, without direct values.
+  pub(crate) fn new(stamps: Vec<u64>, rows: Vec<Option<u64>>) -> Self {
     Self {
       stamps,
       values: Vec::new(),
       rows,
-      is_fresh,
     }
   }
 

@@ -11,7 +11,7 @@ use xrf_game_contract::{DamageTypeId, ItemType, MovementAction, MovementInputKin
 use xrf_game_graph::{GraphVertex, LevelId, WorldGraphBuilder};
 use xrf_game_health::CreatureWounds;
 use xrf_game_inventory::{InventoryMut, ItemDefinitions, ItemPlace, SlotDefinitions};
-use xrf_game_loop::{LoopState, LoopStepper};
+use xrf_game_loop::{LoopState, LoopStepper, LoopTime};
 use xrf_game_movement::{MovementInput, WalkStance};
 use xrf_game_objects::{EntityName, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_serialization::{StateEncoder, StateKeyChanges, StateKeys, StateReadNote, StateSerialize, StateWriter};
@@ -22,8 +22,8 @@ use crate::fixtures::combat_fixtures::{STALKER_DEFINITIONS, add_shooter, arm, ar
 use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
 use crate::fixtures::difficulty_fixtures::{DIFFICULTIES, choose_presets, with_difficulties};
 use crate::fixtures::fixture_states::{
-  LEVEL, NEXT_LEVEL, PRIMARY_SLOT, create_item, edit_inventory, next_level, patrol_state, player_control, player_id,
-  record, squad_state, state, static_data_mut, travel_state, walking_state, world_command,
+  LEVEL, NEXT_LEVEL, PRIMARY_SLOT, STEP, create_item, edit_inventory, next_level, patrol_state, player_control,
+  player_id, record, squad_state, state, static_data_mut, travel_state, walking_state, world_command,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::state::digest::game_state_digest::GameStateDigest;
@@ -588,6 +588,7 @@ fn places_again_what_a_save_held_in_a_slot_that_nothing_declares_any_more() {
     .expect("given");
 
   assert_eq!(game.get_inventory().get_place_name(rifle), Some(PRIMARY_SLOT));
+  game.progress.time.end_step(&LoopTime { tick: 6, step: STEP });
 
   let mut other: GameState = create();
   let slots: SlotDefinitions = SlotDefinitions::new(
@@ -614,6 +615,11 @@ fn places_again_what_a_save_held_in_a_slot_that_nothing_declares_any_more() {
   assert_eq!(
     saved.reconcile(&other.static_data, &StateKeyChanges::default()),
     ["1 held items are placed again, as nothing declares the slots they were in"]
+  );
+  assert_eq!(
+    saved.world.stores.inventory.places.get_changed_tick(rifle),
+    Some(6),
+    "the next step, of tick 7, changes it again for a model's key"
   );
   other.load_saved(saved).expect("loaded");
   assert_eq!(other.get_inventory().get_place(rifle), Some(ItemPlace::Pack));

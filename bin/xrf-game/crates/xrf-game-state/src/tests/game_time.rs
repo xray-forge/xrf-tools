@@ -1,8 +1,9 @@
 use std::time::Duration;
 
-use xrf_game_loop::LoopSystem;
+use xrf_game_loop::{LoopState, LoopSystem, LoopTime};
 
-use crate::fixtures::fixture_states::time_of_day_ms;
+use crate::fixtures::fixture_states::{STEP, time_of_day_ms, walking_state};
+use crate::state::game_state::GameState;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::time::game_time_command::GameTimeCommand;
@@ -89,6 +90,21 @@ fn moves_forward_to_the_next_time_of_day_asked_and_never_back() {
     .expect("taken");
 
   assert_eq!(time.get_elapsed(), u64::from(time_of_day_ms(21, 30)));
+}
+
+#[test]
+fn stamps_every_change_of_a_step_with_its_own_tick() {
+  let mut game: GameState = walking_state();
+  let time: LoopTime = LoopTime { tick: 0, step: STEP };
+
+  for system in GameState::SYSTEMS {
+    assert_eq!(game.progress.time.get_tick(), 0, "before {system:?}");
+    game.step_system(*system, &time, &mut Vec::new()).expect("a step");
+    game.apply_deferred();
+  }
+
+  assert_eq!(game.progress.time.get_tick(), 1);
+  assert_eq!(game.progress.time.get_elapsed(), 100);
 }
 
 #[test]
