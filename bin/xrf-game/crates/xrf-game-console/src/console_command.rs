@@ -60,7 +60,7 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
   ///
   /// A `Development` command is refused outside a development run (`ConsoleContext::is_development`) before its words
   /// or values are read. Supplied words must be in the context's list (`ConsoleContext::list_supplied`), in any case
-  /// when typed and exactly when given as values. Refusals use the command model's text.
+  /// when typed and exactly when given as values. Errors use the command model's text.
   pub fn of_signature(
     signature: CommandSignature,
     run: impl for<'a> Fn(&mut F::Context<'a>, &CommandValues) -> ConsoleReply + Clone + Send + 'static,

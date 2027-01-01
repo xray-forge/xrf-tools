@@ -24,7 +24,7 @@ use crate::compile::settled_unit::SettledUnit;
 use crate::form::SourceForm;
 use crate::level::{LevelPacker, LevelPaths};
 use crate::record::{BuildFile, BuildUnit, FileDigest, RecordPath};
-use crate::rule::{AssetFinding, AssetUnit};
+use crate::rule::{AssetError, AssetUnit};
 use crate::tree::{AssetTree, AssetTreeWriter};
 
 /// One pass over the units of a plan. `incremental` decides whether a unit is built, up to date or stale, and `writer`
@@ -286,7 +286,7 @@ impl<'a> CompileRun<'a> {
       Some(form) => match form.pack(&unit.asset, &directory) {
         Ok(bytes) => bytes,
         Err(error) => {
-          return Ok(CompiledUnit::Refused(AssetFinding::new(&unit.asset, error.to_string())));
+          return Ok(CompiledUnit::Refused(AssetError::new(&unit.asset, error.to_string())));
         }
       },
       None => directory

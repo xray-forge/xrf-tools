@@ -32,8 +32,8 @@ impl CompilePlan {
     for path in source.list_files() {
       match AssetUnit::of_rawdata(path) {
         Ok(unit) => {
-          if let Some(finding) = source.find_ambiguity(path) {
-            plan.refused.push(finding.clone());
+          if let Some(error) = source.find_ambiguity(path) {
+            plan.refused.push(error.clone().into());
             blocked.insert(unit.asset.clone());
           }
 
@@ -47,9 +47,9 @@ impl CompilePlan {
 
           units.entry(unit).or_default().push(path.clone());
         }
-        Err(finding) => {
+        Err(error) => {
           plan.assets.insert(path.clone());
-          plan.refused.push(finding);
+          plan.refused.push(error.into());
         }
       }
     }
@@ -87,7 +87,7 @@ impl CompilePlan {
     self.units.iter().chain(&self.levels).chain(&self.spawns)
   }
 
-  /// Returns a refusal when the files of `level` cannot be its scene.
+  /// Returns the reason the files of `level` cannot be its scene, or `None` when they can.
   fn refuse_level(source: &AssetTree, level: &XrayLogicalPath) -> Option<AssetFinding> {
     let file: XrayLogicalPath = LevelPaths::get_level_file(level).ok()?;
     let scene: XrayLogicalPath = LevelPaths::get_scene(level).ok()?;

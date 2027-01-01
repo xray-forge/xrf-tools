@@ -155,8 +155,8 @@ impl GamedataCompiler {
             None => continue,
           }
         }
-        CompiledUnit::Refused(finding) => {
-          result.refused.push(finding);
+        CompiledUnit::Refused(error) => {
+          result.refused.push(error.into());
 
           continue;
         }

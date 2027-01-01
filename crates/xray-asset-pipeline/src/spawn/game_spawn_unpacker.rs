@@ -5,7 +5,7 @@ use xrf_job::JobHandle;
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 
 use crate::decompile::{DecompilePlan, DecompiledFile, DecompiledUnit};
-use crate::rule::{AssetFinding, AssetRule, AssetUnit};
+use crate::rule::{AssetError, AssetFinding, AssetRule, AssetUnit};
 use crate::spawn::game_spawn_configs::GameSpawnConfigs;
 use crate::spawn::game_spawn_level_files::GameSpawnLevelFiles;
 use crate::spawn::game_spawn_recipe::GameSpawnRecipe;
@@ -24,7 +24,7 @@ impl GameSpawnUnpacker<'_> {
   /// # Errors
   ///
   /// Returns an error when the spawn cannot be read, or the job is cancelled.
-  pub(crate) fn unpack(&self, asset: &XrayAsset) -> XrfResult<Result<DecompiledUnit, AssetFinding>> {
+  pub(crate) fn unpack(&self, asset: &XrayAsset) -> XrfResult<Result<DecompiledUnit, AssetError>> {
     let path: &XrayLogicalPath = asset.get_logical_path();
     let bytes: Vec<u8> = self.gamedata.read_asset(asset)?;
 

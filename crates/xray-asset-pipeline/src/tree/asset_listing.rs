@@ -4,7 +4,7 @@ use xrf_fs::format_path;
 use xrf_vfs::{XrayAsset, XrayCollisionSite, XrayLogicalPath, XrayPathCollision, XraySearch, XraySkippedMount};
 
 use crate::record::{BuildRecord, RawdataRecord};
-use crate::rule::AssetFinding;
+use crate::rule::AssetError;
 
 /// Files of a search that the pipeline accounts for: all except its own records and the files that a repository, an
 /// editor or the host keeps beside a tree.
@@ -14,7 +14,7 @@ pub(crate) struct AssetListing {
   pub(crate) assets: Vec<XrayAsset>,
   /// Assets whose path another loose file also has, so the tree does not say which is meant. Such a pair inside a
   /// shipped volume is not listed, since nobody edits it and the game reads only one.
-  ambiguous: HashMap<XrayLogicalPath, AssetFinding>,
+  ambiguous: HashMap<XrayLogicalPath, AssetError>,
 }
 
 impl AssetListing {
@@ -58,8 +58,8 @@ impl AssetListing {
     })
   }
 
-  /// Returns the refusal of the file at `path` when another file has the same path.
-  pub(crate) fn find_ambiguity(&self, path: &XrayLogicalPath) -> Option<&AssetFinding> {
+  /// Returns the error of the file at `path` when another file has the same path.
+  pub(crate) fn find_ambiguity(&self, path: &XrayLogicalPath) -> Option<&AssetError> {
     self.ambiguous.get(path)
   }
 
@@ -76,8 +76,8 @@ impl AssetListing {
       || path.split('\\').next() == Some(BuildRecord::STORE_DIRECTORY)
   }
 
-  fn refuse(collision: &XrayPathCollision) -> AssetFinding {
-    AssetFinding::new(
+  fn refuse(collision: &XrayPathCollision) -> AssetError {
+    AssetError::new(
       &collision.logical_path,
       format!(
         "{} and {} differ only in case, and the game reads them as one file",

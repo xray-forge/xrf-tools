@@ -7,7 +7,7 @@ use crate::decompile::seeded_file::SeededFile;
 use crate::decompile::seeded_unit::SeededUnit;
 use crate::level::LevelPaths;
 use crate::record::{FileDigest, RawdataFile, RawdataRecord, RecordPath};
-use crate::rule::{AssetFinding, AssetRule, AssetUnit};
+use crate::rule::{AssetError, AssetFinding, AssetRule, AssetUnit};
 use crate::spawn::GameSpawnRecipe;
 use crate::tree::{AssetTree, AssetTreeWriter, AssetWrite};
 
@@ -22,15 +22,15 @@ pub(crate) struct GamedataSeeder<'a> {
 }
 
 impl GamedataSeeder<'_> {
-  /// Writes a unit by [`Self::seed`], or returns the refusal it came with.
+  /// Writes a unit by [`Self::seed`], or reports the error it came with.
   ///
   /// # Errors
   ///
   /// Returns the errors of [`Self::seed`].
-  pub(crate) fn seed_any(&self, decompiled: Result<DecompiledUnit, AssetFinding>) -> XrfResult<SeededUnit> {
+  pub(crate) fn seed_any(&self, decompiled: Result<DecompiledUnit, AssetError>) -> XrfResult<SeededUnit> {
     match decompiled {
       Ok(decompiled) => self.seed(decompiled),
-      Err(finding) => Ok(SeededUnit::refuse(vec![finding])),
+      Err(error) => Ok(SeededUnit::refuse(vec![error.into()])),
     }
   }
 
@@ -118,8 +118,8 @@ impl GamedataSeeder<'_> {
     Ok(seeded)
   }
 
-  /// Returns a refusal when the tree has the unit in its other form, as it is or as sources, because a compile could
-  /// not tell which to use.
+  /// Returns the reason to write nothing when the tree has the unit in its other form, as it is or as sources, because
+  /// a compile could not tell which to use.
   fn refuse_other_form(&self, decompiled: &DecompiledUnit) -> Option<AssetFinding> {
     let path: &XrayLogicalPath = &decompiled.unit.asset;
 

@@ -1,7 +1,7 @@
 /// One end of a real number's bounds.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum CommandRealEnd {
-  /// Not declared: only the type's range limits it, which refusals, help and schemas do not name.
+  /// Not declared: only the type's range limits it, which errors, help and schemas do not name.
   Undeclared,
   /// Included in the bounds (`min = ..`, `max = ..`).
   Closed(f64),

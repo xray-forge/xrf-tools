@@ -6,7 +6,7 @@ use xrf_vfs::{XrayLogicalPath, XrayMountMode, XraySearch, XraySearchPlan, XrayVf
 use crate::compile::compile_unit::CompileUnit;
 use crate::compile::compiled_unit::CompiledUnit;
 use crate::record::{BuildFile, BuildUnit, FileDigest, RecordPath};
-use crate::rule::AssetFinding;
+use crate::rule::AssetError;
 use crate::spawn::{GameSpawnConfigs, GameSpawnLevelFiles, GameSpawnRecipe};
 use crate::tree::{AssetTree, AssetTreeWriter};
 
@@ -41,7 +41,7 @@ impl GameSpawnCompile<'_> {
     };
     let bytes: Vec<u8> = match self.build(recipe, &mut record) {
       Ok(bytes) => bytes,
-      Err(error) => return Ok(CompiledUnit::Refused(AssetFinding::new(asset, error.to_string()))),
+      Err(error) => return Ok(CompiledUnit::Refused(AssetError::new(asset, error.to_string()))),
     };
 
     record.writes.push(BuildFile {

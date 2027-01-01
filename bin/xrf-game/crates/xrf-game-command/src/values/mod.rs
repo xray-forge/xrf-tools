@@ -1,4 +1,4 @@
-//! Command values, read from words or JSON and written back to words, and their refusals.
+//! Command values, read from words or JSON and written back to words, and their errors.
 
 pub(crate) mod command_argument_error;
 pub(crate) mod command_values;

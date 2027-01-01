@@ -4,7 +4,7 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::decompile::decompiled_file::DecompiledFile;
 use crate::form::{SourceForm, SourceMatch};
-use crate::rule::{AssetFinding, AssetRule, AssetUnit};
+use crate::rule::{AssetError, AssetFinding, AssetRule, AssetUnit};
 
 /// Rawdata made from a unit of the gamedata.
 pub(crate) struct DecompiledUnit {
@@ -20,15 +20,15 @@ impl DecompiledUnit {
   ///
   /// # Errors
   ///
-  /// Returns a refusal naming the file when its rule does not read it, or does not read the sources it made.
-  pub(crate) fn of(unit: AssetUnit, bytes: Vec<u8>) -> Result<Self, AssetFinding> {
+  /// Returns an error naming the file when its rule does not read it, or does not read the sources it made.
+  pub(crate) fn of(unit: AssetUnit, bytes: Vec<u8>) -> Result<Self, AssetError> {
     let Some(form) = unit.rule.get_source_form() else {
       return Ok(Self::keep(&unit.asset, bytes, None));
     };
 
     match Self::unpack(&unit, form, &bytes) {
       Err(XrfError::Unsupported { message }) => Ok(Self::keep(&unit.asset, bytes, Some(message))),
-      decompiled => decompiled.map_err(|error| AssetFinding::new(&unit.asset, error.to_string())),
+      decompiled => decompiled.map_err(|error| AssetError::new(&unit.asset, error.to_string())),
     }
   }
 

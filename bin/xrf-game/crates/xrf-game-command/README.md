@@ -65,7 +65,7 @@ A line gives arguments by their places. One of a single word may also be given b
 built line writes a name only where the place would not do.
 
 Real and point bounds are `CommandRealBounds`. Each end is a `CommandRealEnd`: closed, open, or undeclared. An
-undeclared end is limited only by the type's own range and is never mentioned in refusals, help or schema. An open bound
+undeclared end is limited only by the type's own range and is never mentioned in errors, help or schema. An open bound
 is refused as `factor is 0, past its bound above 0`. `is_single` marks values that narrow to `f32`.
 
 A text word holds at most `CommandKind::LONGEST_WORD` (128) characters, and a rest-of-line argument at most
@@ -111,7 +111,7 @@ let _ = Step::create_release_line(&StepArguments { ticks: None });
 
 - `read_words` reads it from a console line's words; `read_json` from JSON.
 - `create_line` writes it back to words; `read_arguments` reads it into the arguments type.
-- Refusals (`CommandArgumentError`) use the console's wording.
+- Errors (`CommandArgumentError`) use the console's wording.
 
 The signature writes the console's `help` line and listings (`format_help`, `describe`) and the bridge's tool schema
 (`create_schema`).

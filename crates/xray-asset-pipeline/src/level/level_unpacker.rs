@@ -61,12 +61,14 @@ impl LevelUnpacker<'_> {
     }
   }
 
-  /// Returns a refusal when no rule takes the file at `path`.
+  /// Returns the reason no rule takes the file at `path`, or `None` when one does.
   fn refuse(&self, path: &XrayLogicalPath) -> Option<AssetFinding> {
-    match self.listing.find_ambiguity(path) {
-      Some(finding) => Some(finding.clone()),
-      None => AssetUnit::of_gamedata(path).err(),
-    }
+    self
+      .listing
+      .find_ambiguity(path)
+      .cloned()
+      .or_else(|| AssetUnit::of_gamedata(path).err())
+      .map(AssetFinding::from)
   }
 
   /// Keeps the level as its files, each by its own rule, except those in `refused`. `reason` says why.
@@ -95,7 +97,7 @@ impl LevelUnpacker<'_> {
 
       match DecompiledUnit::of(AssetUnit::new(path, AssetRule::of_asset(path)), bytes) {
         Ok(unit) => units.push(unit),
-        Err(finding) => refused.push(finding),
+        Err(error) => refused.push(error.into()),
       }
     }
 
@@ -394,7 +396,7 @@ impl LevelUnpacker<'_> {
     })
   }
 
-  /// Returns the refusal of `level` for `finding`.
+  /// Reports `finding` of the scene of `level` as one of its file.
   pub(crate) fn refuse_finding(level: &XrayLogicalPath, finding: &LevelSceneFinding) -> AssetFinding {
     AssetFinding::new(
       &level.join(&finding.file).unwrap_or_else(|_| level.clone()),

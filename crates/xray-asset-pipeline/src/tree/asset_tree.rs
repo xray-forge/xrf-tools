@@ -7,7 +7,7 @@ use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayMountMode, XraySearchPlan};
 
 use crate::form::SourceForm;
 use crate::level::LevelPaths;
-use crate::rule::{AssetFinding, AssetRule};
+use crate::rule::{AssetError, AssetRule};
 use crate::tree::asset_listing::AssetListing;
 
 /// Directory that the pipeline owns, rawdata or compiled gamedata, identified by the record at its root.
@@ -103,8 +103,8 @@ impl AssetTree {
     self.listing.assets.iter().map(XrayAsset::get_logical_path).collect()
   }
 
-  /// Returns the refusal of an ambiguous file, as [`AssetListing::find_ambiguity`] does.
-  pub(crate) fn find_ambiguity(&self, path: &XrayLogicalPath) -> Option<&AssetFinding> {
+  /// Returns the error of an ambiguous file, as [`AssetListing::find_ambiguity`] does.
+  pub(crate) fn find_ambiguity(&self, path: &XrayLogicalPath) -> Option<&AssetError> {
     self.listing.find_ambiguity(path)
   }
 
