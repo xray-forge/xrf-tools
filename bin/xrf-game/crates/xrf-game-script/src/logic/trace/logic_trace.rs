@@ -97,14 +97,17 @@ impl LogicTrace {
       let Some(error) = &action.error else {
         continue;
       };
-      let failure: LogicFailure = LogicFailure {
-        source: firing.source.clone(),
-        text: Arc::clone(&action.text),
-        error: error.clone(),
-      };
 
-      if !self.failures.iter().any(|told| failure.is_told_by(told)) {
-        self.failures.push(failure);
+      if !self
+        .failures
+        .iter()
+        .any(|it| it.tells_of(&firing.source, &action.text, error))
+      {
+        self.failures.push(LogicFailure {
+          source: firing.source.clone(),
+          text: Arc::clone(&action.text),
+          error: error.clone(),
+        });
       }
     }
 

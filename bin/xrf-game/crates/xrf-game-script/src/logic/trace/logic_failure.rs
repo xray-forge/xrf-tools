@@ -19,12 +19,13 @@ pub(crate) struct LogicFailure {
 }
 
 impl LogicFailure {
-  /// Returns whether a log that was told of `other` needs no word of this one: the same action failed, for whatever
-  /// subject, or both lost an event, which is told once for all that emit.
-  pub(crate) fn is_told_by(&self, other: &Self) -> bool {
-    match (self.is_event_lost(), other.is_event_lost()) {
+  /// Returns whether a log that was told of this one needs no word of `error`, by which the action `text` of `source`
+  /// was not done: the same action failed, for whatever subject, or both lost an event, which is told once for all that
+  /// emit.
+  pub(crate) fn tells_of(&self, source: &LogicSource, text: &str, error: &GameActionError) -> bool {
+    match (self.is_event_lost(), Self::is_loss_of_event(error)) {
       (true, true) => true,
-      (false, false) => self.text == other.text && self.source.is_of_same_definition(&other.source),
+      (false, false) => &*self.text == text && self.source.is_of_same_definition(source),
       _ => false,
     }
   }
@@ -55,6 +56,10 @@ impl LogicFailure {
   }
 
   fn is_event_lost(&self) -> bool {
-    self.error == GameActionError::Event(EventError::TooMany)
+    Self::is_loss_of_event(&self.error)
+  }
+
+  fn is_loss_of_event(error: &GameActionError) -> bool {
+    *error == GameActionError::Event(EventError::TooMany)
   }
 }
