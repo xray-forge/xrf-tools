@@ -245,7 +245,7 @@ impl GameView {
 
   /// Sets whether a loading view covers the level, which then streams in at a load's pace (`World::set_covered`).
   ///
-  /// Only a change reaches the world, since the render thread holds its lock for whole frames.
+  /// Only a change reaches the world, so that the main thread rarely waits for its lock.
   pub(crate) fn set_covered(&self, is_covered: bool) {
     if self.is_covered.swap(is_covered, Ordering::AcqRel) != is_covered {
       self.lock_world().set_covered(Self::VIEWPORT, is_covered);

@@ -14,7 +14,7 @@ without the root export.
 ## Flow
 
 `GameServer<P>` runs one game at a time, from opening to stop. The running game is a `GameSimulation`: its loop, level,
-seed, recording, save context, gameplay log and the histories of its events.
+seed, recording, save context and the histories of its events.
 
 - **Loads.** Each opening, level change and preload is a `GameLoadTask` on the run's single load queue, over the
   `LoadWorkers` it receives, so level reads share the pool's limit with the view's loads. A load also reads the parts
@@ -22,14 +22,16 @@ seed, recording, save context, gameplay log and the histories of its events.
 - **Settling.** A load stays unsettled until the server's part has finished and the view has released it, in either
   order.
 - **Level changes** (`travel`). A level the world still holds changes seamlessly: the loop keeps running while the level
-  reads, and enters it at the next tick. In a replay the loop waits at the tick that enters a level until the pump has
-  read it. A level that fails to read faults the replay's loop, which ends the run.
-- **Preloads** (`preload`). A windowed run can keep a second level loaded beside the current one. The preload reads at
-  lower priority, takes the objects of the level's own but neither its physics nor its AI map, and ends with a
-  `Preloaded` notice. A travel to a level still preloading joins that read, raises its priority, and enters the level
-  seamlessly once read.
+  reads, and enters it at the next tick. Any other holds the loop until it is entered. In a replay the loop waits at the
+  tick that enters a level until the pump has read it. A level that fails to read faults the replay's loop, which ends
+  the run.
+- **Preloads** (`preload`). A windowed run can keep other levels loaded beside the current one, each with a preload of
+  its own. The preload reads at lower priority, takes the objects of the level's own but neither its physics nor its AI
+  map, and ends with a `Preloaded` notice. A travel to a level still preloading takes over that read and raises its
+  priority. The level has no scene to show yet, so the travel holds the loop as to any other level.
 - **Restores.** A save is restored in place when the game already runs on the save's level; otherwise it opens as a new
-  session on that level. One of a level the running game's world lacks is refused, and the game plays on.
+  session on that level. One of a level the running game's world lacks is refused, and the game plays on. A replay
+  refuses every load, as it makes those of its recording.
 - **Stop.** Stopping joins the game's loop.
 - **Notices.** The server reports to its owner through `GameServerNotice`, collected after each console line's effects
   and once per frame after the pump. `wait` blocks a windowless run until a notice arrives, such as the replay verdict

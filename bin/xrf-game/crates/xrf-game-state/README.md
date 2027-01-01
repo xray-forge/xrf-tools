@@ -117,7 +117,7 @@ in code. `DifficultyValues` declares every value that a preset may set, each rea
 ## Tick phases
 
 Each tick runs the phases (`phase/`, named by `GameSystem`) in this order: intake, think, act, resolve, simulate, script
-update, perceive, publish. Systems pass results to each other only through the tick's channels.
+update, logic, perceive, publish. Systems pass results to each other only through the tick's channels.
 
 - **Requests** (`GameStores::requests`) are one-time actions for a creature. Each system that acts on them takes its
   own part, and empty rows are removed, so consumed requests leave no trace in the digest. A request made after its
