@@ -1,7 +1,7 @@
 use xrf_level_source::LevelMapArea;
 use xrf_renderer_contract::{RENDER_MAP_MOST_PIXELS, RenderMapCapture};
 
-use crate::request::{LEVEL_MAP_DEFAULT_SETTLE_FRAMES, LevelMapPlan, LevelMapRequest};
+use crate::request::{LEVEL_MAP_DEFAULT_SETTLE_FRAMES, LevelMapPlan, LevelMapRequest, LevelMapSupersampling};
 
 const ZATON: LevelMapArea = LevelMapArea {
   min_x: -600.0,
@@ -59,9 +59,10 @@ fn supersamples_only_what_every_gpu_draws() {
   let get_factors = |long_side: u32| -> (u32, Vec<u32>) {
     let request: LevelMapRequest = new_request(ZATON, long_side);
 
-    assert_eq!(request.plan().unwrap().supersampling, request.get_supersampling());
-
-    (request.get_supersampling(), request.list_supersamplings())
+    (
+      request.plan().unwrap().supersampling,
+      LevelMapSupersampling::of_size(long_side).list(),
+    )
   };
 
   assert_eq!(get_factors(1024), (2, vec![1, 2, 4]));

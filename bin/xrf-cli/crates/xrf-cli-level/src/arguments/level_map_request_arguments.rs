@@ -2,7 +2,7 @@ use clap::{Arg, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::ArgumentChoice;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level_map_renderer::{
-  LEVEL_MAP_DEFAULT_LONG_SIDE, LEVEL_MAP_DEFAULT_SETTLE_FRAMES, LevelMapRequest, LevelMapVolume,
+  LEVEL_MAP_DEFAULT_LONG_SIDE, LEVEL_MAP_DEFAULT_SETTLE_FRAMES, LevelMapRequest, LevelMapSupersampling, LevelMapVolume,
 };
 use xrf_level_source::LevelMapArea;
 use xrf_renderer_contract::RENDER_MAP_MOST_PIXELS;
@@ -119,7 +119,7 @@ impl LevelMapRequestArguments {
   /// Returns an error when the supersampling is past the limit of the size, or `--top` is not above `--bottom`.
   pub(crate) fn check(matches: &ArgMatches) -> XrfResult {
     if !matches.contains_id(Self::PIXELS_PER_METRE) {
-      LevelMapRequest::resolve_supersampling(Self::get_size(matches), Self::get_supersampling(matches))?;
+      LevelMapSupersampling::of_size(Self::get_size(matches)).resolve(Self::get_supersampling(matches))?;
     }
 
     if let (Some(bottom), Some(top)) = (matches.get_one::<f32>(Self::BOTTOM), matches.get_one::<f32>(Self::TOP))
@@ -137,7 +137,8 @@ impl LevelMapRequestArguments {
   ///
   /// Returns an error that names the level.
   pub(crate) fn check_area(matches: &ArgMatches, level: &str, area: &LevelMapArea) -> XrfResult {
-    LevelMapRequest::resolve_supersampling(Self::get_long_side(matches, area), Self::get_supersampling(matches))
+    LevelMapSupersampling::of_size(Self::get_long_side(matches, area))
+      .resolve(Self::get_supersampling(matches))
       .map(|_| ())
       .map_err(|error| XrfError::invalid(format!("Level {level} has no such map: {error}")))
   }

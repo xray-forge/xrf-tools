@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_level_map_renderer::{LevelMapPlan, LevelMapRequest};
+use xrf_level_map_renderer::{LevelMapPlan, LevelMapRequest, LevelMapSupersampling};
 
 /// Plan of a level map, with the supersampling of its size, which a request that describes no map has too.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -16,10 +16,12 @@ pub(crate) struct MapPlanOutcome {
 
 impl MapPlanOutcome {
   pub(crate) fn new(map: &LevelMapRequest) -> Self {
+    let supersampling: LevelMapSupersampling = LevelMapSupersampling::of_size(map.long_side);
+
     Self {
       plan: map.plan().ok(),
-      supersampling: map.get_supersampling(),
-      supersamplings: map.list_supersamplings(),
+      supersampling: map.supersampling.unwrap_or(supersampling.get_default()),
+      supersamplings: supersampling.list(),
     }
   }
 }
