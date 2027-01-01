@@ -12,7 +12,8 @@ const WAIT: Duration = Duration::from_secs(10);
 // Loads are handed over from outside the pool, so the pool runs them in turn with other work.
 #[test]
 fn queues_no_more_than_two_rounds_of_loads_on_the_pool_ahead_of_other_work() {
-  let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(2)));
+  // One worker, since another could end a load past the bound before the other work reads the count.
+  let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(1)));
   let bound: u32 = workers.get_width() as u32 * 2;
   let (open, gate): (Sender<()>, Receiver<()>) = channel();
   let gate: Arc<Mutex<Receiver<()>>> = Arc::new(Mutex::new(gate));
@@ -29,10 +30,8 @@ fn queues_no_more_than_two_rounds_of_loads_on_the_pool_ahead_of_other_work() {
     });
   }
 
-  // Every worker holds a load behind the shut gate.
-  for _ in 0..workers.get_width() {
-    starts.recv_timeout(WAIT).expect("a load starts");
-  }
+  // The worker holds a load behind the shut gate.
+  starts.recv_timeout(WAIT).expect("a load starts");
 
   let (seen, ran_before): (Sender<u32>, Receiver<u32>) = channel();
   let counter: Arc<AtomicU32> = Arc::clone(&ran);
