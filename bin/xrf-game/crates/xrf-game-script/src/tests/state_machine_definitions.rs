@@ -10,6 +10,7 @@ use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
+use crate::logic::state_machine::declared::state_machine_graph_checks::StateMachineGraphChecks;
 use crate::logic::state_machine::declared::transition_id::TransitionId;
 use crate::logic::state_machine::run::transition_instance_id::TransitionInstanceId;
 use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
@@ -38,7 +39,11 @@ fn read(text: &str) -> (StateMachineDefinitions, Vec<String>) {
   let state_machines: StateMachineDefinitions = StateMachineDefinitions::read(&mut loader, &facts, &events);
   let rules: RuleDefinitions = RuleDefinitions::read(&mut loader, &facts, &events, &state_machines);
 
-  state_machines.check_graphs(&mut loader, &rules);
+  StateMachineGraphChecks {
+    state_machines: &state_machines,
+    rules: &rules,
+  }
+  .check(&mut loader);
 
   let issues: Vec<String> = loader.finish().iter().map(|issue| issue.describe()).collect();
 

@@ -28,7 +28,7 @@ use xrf_game_objects::EntityName;
 use xrf_game_relations::{FactionDefinition, RelationDefinitions, RelationScaleDefinition, SpeciesDefinition};
 use xrf_game_script::{
   ConditionReads, EventChecks, EventDefinition, EventDefinitions, LogicDefinitions, RuleDefinition, RuleDefinitions,
-  StateMachineDefinition, StateMachineDefinitions, WorldRead,
+  StateMachineDefinition, StateMachineDefinitions, StateMachineGraphChecks, WorldRead,
 };
 use xrf_game_simulation::SquadDescription;
 use xrf_game_volumes::LevelVolume;
@@ -190,7 +190,11 @@ impl GameDefinitions {
     let placements: PlacementDefinitions =
       PlacementDefinitions::read(loader, &entities, &slots, &items, &weapons, &creatures.types);
 
-    state_machines.check_graphs(loader, &rules);
+    StateMachineGraphChecks {
+      state_machines: &state_machines,
+      rules: &rules,
+    }
+    .check(loader);
     EventChecks {
       events: &events,
       logic: LogicDefinitions {

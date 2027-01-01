@@ -109,6 +109,7 @@ pub use crate::logic::state_machine::declared::declared_state_machine::DeclaredS
 pub use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
 pub use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 pub use crate::logic::state_machine::declared::state_machine_entry::StateMachineEntry;
+pub use crate::logic::state_machine::declared::state_machine_graph_checks::StateMachineGraphChecks;
 pub use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
 pub use crate::logic::state_machine::declared::transition_id::TransitionId;
 pub use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;

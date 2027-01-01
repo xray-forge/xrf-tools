@@ -1,10 +1,16 @@
+use std::cmp::Reverse;
+
 use serde::Serialize;
-use xrf_collections::BTreeSet;
+use xrf_collections::{BTreeSet, OrderedMap};
+use xrf_game_definition::DefinitionLoader;
 
 use crate::function::action::game_action_call::GameActionCall;
 use crate::logic::condition::condition_reads::ConditionReads;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
+use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
+use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
+use crate::logic::state_machine::written::transition_definition::TransitionDefinition;
 
 /// State machine of a game.
 #[derive(Debug, Serialize)]
@@ -24,6 +30,79 @@ pub struct DeclaredStateMachine {
 }
 
 impl DeclaredStateMachine {
+  /// Creates the state machine `name` from its `definition`, or reports to `loader` why a transition waits for nothing
+  /// sound.
+  pub(crate) fn new(loader: &mut DefinitionLoader, name: String, definition: StateMachineDefinition) -> Option<Self> {
+    let StateMachineDefinition {
+      initial,
+      autostart: is_autostart,
+      subject: has_subject,
+      states: written,
+      transitions: shared,
+    } = definition;
+    let mut states: Vec<DeclaredState> = Vec::with_capacity(written.len());
+    let mut transitions: Vec<Option<DeclaredTransition>> = Vec::new();
+    let mut declare = |from: Option<&str>, written: OrderedMap<String, TransitionDefinition>| {
+      for (transition_name, transition) in written {
+        let TransitionDefinition {
+          when,
+          r#if: condition,
+          to,
+          priority,
+          r#do: actions,
+        } = transition;
+
+        transitions.push(match TransitionTrigger::read(when) {
+          Ok(trigger) => Some(DeclaredTransition {
+            name: transition_name,
+            from: from.map(String::from),
+            to,
+            trigger,
+            condition,
+            priority,
+            actions,
+          }),
+          Err(problem) => {
+            let part: String = from.map(|state| format!("states.{state}.")).unwrap_or_default();
+
+            loader.push_failure::<StateMachineDefinition>(
+              &name,
+              &format!("{part}transitions.{transition_name}.when"),
+              problem,
+            );
+
+            None
+          }
+        });
+      }
+    };
+
+    for (state, definition) in written {
+      declare(Some(&state), definition.transitions);
+      states.push(DeclaredState {
+        name: state,
+        enter: definition.enter,
+        is_final: definition.r#final,
+      });
+    }
+
+    declare(None, shared);
+
+    let mut transitions: Vec<DeclaredTransition> = transitions.into_iter().collect::<Option<_>>()?;
+
+    // Stable, so those of one priority stay as written.
+    transitions.sort_by_key(|transition| Reverse(transition.priority));
+
+    Some(Self {
+      name,
+      initial,
+      is_autostart,
+      has_subject,
+      states,
+      transitions,
+    })
+  }
+
   /// Returns the state `name`.
   pub fn find_state(&self, name: &str) -> Option<&DeclaredState> {
     self

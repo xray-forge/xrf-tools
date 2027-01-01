@@ -1,8 +1,6 @@
-use std::cmp::Reverse;
 use std::ops::Range;
 
 use serde::{Serialize, Serializer};
-use xrf_collections::{BTreeSet, OrderedMap};
 use xrf_game_definition::{DefinitionLoader, DefinitionTable};
 use xrf_game_expression::{Condition, ExpressionScope};
 use xrf_game_facts::FactDefinitions;
@@ -17,20 +15,17 @@ use crate::function::expression::game_expression_functions::GameExpressionFuncti
 use crate::function::world::in_state_condition::InStateCondition;
 use crate::logic::condition::condition_reads::ConditionReads;
 use crate::logic::condition::state_read::StateRead;
-use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
 use crate::logic::state_machine::declared::state_machine_checks::StateMachineChecks;
 use crate::logic::state_machine::declared::state_machine_entry::StateMachineEntry;
 use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
-use crate::logic::state_machine::declared::state_machine_warnings::StateMachineWarnings;
 use crate::logic::state_machine::declared::transition_id::TransitionId;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
 use crate::logic::state_machine::run::state_machine_error::StateMachineError;
 use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
-use crate::logic::state_machine::written::transition_definition::TransitionDefinition;
 use crate::logic::wake::logic_index::LogicIndex;
 use crate::logic::wake::world_read::WorldRead;
 
@@ -64,7 +59,7 @@ impl StateMachineDefinitions {
     let mut declared: Self = Self::default();
 
     for (name, definition) in loader.read_in::<StateMachineDefinition>(scope) {
-      if let Some(state_machine) = Self::declare(loader, name, definition)
+      if let Some(state_machine) = DeclaredStateMachine::new(loader, name, definition)
         && StateMachineChecks::new(&state_machine, events).check(loader)
       {
         declared.state_machines.push(state_machine.name.clone(), state_machine);
@@ -89,75 +84,6 @@ impl StateMachineDefinitions {
     }
 
     declared
-  }
-
-  /// Warns of each state machine that nothing starts, each state nothing leads to, and each that nothing leaves without
-  /// being final. The actions of `rules` and of every state machine count, so it is skipped after a failure: what was
-  /// refused may be what starts one or enters a state.
-  pub fn check_graphs(&self, loader: &mut DefinitionLoader, rules: &RuleDefinitions) {
-    if loader.has_failures() {
-      return;
-    }
-
-    self.warn_not_started(loader, rules);
-
-    let entries: Vec<&StateMachineEntry> = rules
-      .iter()
-      .flat_map(|(_, rule)| &rule.actions)
-      .chain(self.iter().flat_map(|(_, state_machine)| state_machine.list_actions()))
-      .filter_map(GameActionCall::get_entry)
-      .collect();
-
-    for (_, state_machine) in self.iter() {
-      StateMachineWarnings {
-        state_machine,
-        entered: entries
-          .iter()
-          .filter(|entry| entry.state_machine == state_machine.name)
-          .filter_map(|entry| entry.state.as_deref())
-          .collect(),
-      }
-      .report(loader);
-    }
-  }
-
-  /// Warns of each state machine that nothing starts: not the game's start, an action of `rules`, nor a state machine
-  /// that one of them starts.
-  fn warn_not_started(&self, loader: &mut DefinitionLoader, rules: &RuleDefinitions) {
-    let mut started: BTreeSet<&str> = BTreeSet::new();
-    let mut open: Vec<&str> = self
-      .iter()
-      .filter(|(_, state_machine)| state_machine.is_autostart)
-      .map(|(_, state_machine)| state_machine.name.as_str())
-      .chain(
-        rules
-          .iter()
-          .flat_map(|(_, rule)| &rule.actions)
-          .filter_map(GameActionCall::get_started),
-      )
-      .collect();
-
-    // Followed from what starts by itself, so state machines that only start each other are found.
-    while let Some(name) = open.pop() {
-      if started.insert(name)
-        && let Some(state_machine) = self.find(name).and_then(|id| self.get(id))
-      {
-        open.extend(state_machine.list_started());
-      }
-    }
-
-    for (_, state_machine) in self.iter() {
-      if !started.contains(state_machine.name.as_str()) {
-        loader.push_warning::<StateMachineDefinition>(
-          &state_machine.name,
-          if state_machine.has_subject {
-            "never starts: start it by the action 'start_state_machine' with an 'entity'"
-          } else {
-            "never starts: write 'autostart = true', or start it by the action 'start_state_machine'"
-          },
-        );
-      }
-    }
   }
 
   /// Returns the state machine `state_machine`, or `None` for an id of other definitions.
@@ -363,83 +289,6 @@ impl StateMachineDefinitions {
     self
       .iter_transitions(state_machine)
       .filter(|(_, transition)| !state.is_final && transition.leaves(&state.name))
-  }
-
-  /// Creates the state machine `name` from its `definition`, or reports to `loader` why a transition waits for nothing
-  /// sound.
-  fn declare(
-    loader: &mut DefinitionLoader,
-    name: String,
-    definition: StateMachineDefinition,
-  ) -> Option<DeclaredStateMachine> {
-    let StateMachineDefinition {
-      initial,
-      autostart: is_autostart,
-      subject: has_subject,
-      states: written,
-      transitions: shared,
-    } = definition;
-    let mut states: Vec<DeclaredState> = Vec::with_capacity(written.len());
-    let mut transitions: Vec<Option<DeclaredTransition>> = Vec::new();
-    let mut declare = |from: Option<&str>, written: OrderedMap<String, TransitionDefinition>| {
-      for (transition_name, transition) in written {
-        let TransitionDefinition {
-          when,
-          r#if: condition,
-          to,
-          priority,
-          r#do: actions,
-        } = transition;
-
-        transitions.push(match TransitionTrigger::read(when) {
-          Ok(trigger) => Some(DeclaredTransition {
-            name: transition_name,
-            from: from.map(String::from),
-            to,
-            trigger,
-            condition,
-            priority,
-            actions,
-          }),
-          Err(problem) => {
-            let part: String = from.map(|state| format!("states.{state}.")).unwrap_or_default();
-
-            loader.push_failure::<StateMachineDefinition>(
-              &name,
-              &format!("{part}transitions.{transition_name}.when"),
-              problem,
-            );
-
-            None
-          }
-        });
-      }
-    };
-
-    for (state, definition) in written {
-      declare(Some(&state), definition.transitions);
-      states.push(DeclaredState {
-        name: state,
-        enter: definition.enter,
-        is_final: definition.r#final,
-      });
-    }
-
-    declare(None, shared);
-
-    let mut transitions: Vec<DeclaredTransition> = transitions.into_iter().collect::<Option<_>>()?;
-
-    // Stable, so those of one priority stay as written.
-    transitions.sort_by_key(|transition| Reverse(transition.priority));
-
-    Some(DeclaredStateMachine {
-      name,
-      initial,
-      is_autostart,
-      has_subject,
-      states,
-      transitions,
-    })
   }
 
   /// Numbers the transitions, and lists them by what wakes them, changes of `facts` and `events` among it.
