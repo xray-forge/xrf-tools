@@ -76,7 +76,8 @@ player is refused. Each refusal is a `PatrolError`.
   never turns straight back while another link leads on.
 - At a dead end, `PatrolRouteType::Continue` walks back and `Stop` ends the walk. A point without links always ends it.
 - The creature slows down only for the point its walk ends at.
-- `PatrolRoutes::stop`, of the action `stop_patrol`, ends the walk where the creature stands.
+- `PatrolRoutes::stop`, of the action `stop_patrol`, ends the walk where the creature stands, and leaves one that
+  walks none as it is.
 
 ## Squads
 

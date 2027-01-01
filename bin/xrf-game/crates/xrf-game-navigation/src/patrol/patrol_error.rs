@@ -46,10 +46,6 @@ pub enum PatrolError {
   PatrolEmpty {
     patrol: String,
   },
-  /// The object to stop, or its squad, has neither a route nor a formation slot.
-  NotFollowing {
-    object: u64,
-  },
 }
 
 impl fmt::Display for PatrolError {
@@ -67,7 +63,6 @@ impl fmt::Display for PatrolError {
       }
       Self::PatrolNotFound { patrol } => write!(formatter, "the level has no patrol '{patrol}'"),
       Self::PatrolEmpty { patrol } => write!(formatter, "patrol '{patrol}' has no points"),
-      Self::NotFollowing { object } => write!(formatter, "object {object} follows no patrol"),
     }
   }
 }

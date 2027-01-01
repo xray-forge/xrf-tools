@@ -315,34 +315,29 @@ impl PatrolRoutes {
   }
 
   /// Ends the follow or formation slot of object `id` where it stands; for a squad, its commander's follow and every
-  /// slot behind it.
+  /// slot behind it. One that follows nothing is left as it is.
   ///
   /// # Errors
   ///
-  /// Returns an error for an object that follows nothing.
+  /// Returns an error for an object that is neither a creature nor a squad.
   pub fn stop(id: ObjectId, context: PatrolChangeContext<'_>) -> Result<(), PatrolError> {
     let PatrolChangeContext { stores, objects, .. } = context;
-    let object: u64 = id.get_raw();
 
     if objects.get_groups().contains(id) {
-      let Some(commander) = objects.get_group_members(id).first().copied() else {
-        return Err(PatrolError::NotFollowing { object });
-      };
-      let is_following: bool = stores.routes.remove(commander).is_some();
-      let released: usize = FormationSlots::release_followers(stores, commander);
-
-      if !is_following && released == 0 {
-        return Err(PatrolError::NotFollowing { object });
+      if let Some(commander) = objects.get_group_members(id).first().copied() {
+        stores.routes.remove(commander);
+        FormationSlots::release_followers(stores, commander);
       }
 
       return Ok(());
     }
 
-    let is_following: bool = stores.routes.remove(id).is_some();
-
-    if !FormationSlots::release(stores, id) && !is_following {
-      return Err(PatrolError::NotFollowing { object });
+    if !objects.get_creatures().contains(id) {
+      return Err(PatrolError::NotCreature { object: id.get_raw() });
     }
+
+    stores.routes.remove(id);
+    FormationSlots::release(stores, id);
 
     Ok(())
   }

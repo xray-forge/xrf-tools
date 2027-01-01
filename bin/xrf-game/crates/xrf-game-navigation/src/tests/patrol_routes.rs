@@ -10,7 +10,6 @@ use xrf_random::{RandomAddress, RandomStream};
 use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_status::MoveStatus;
 use crate::path::path_follower::PathFollower;
-use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route::PatrolRoute;
 use crate::patrol::patrol_route_type::PatrolRouteType;
 use crate::patrol::patrol_routes::PatrolRoutes;
@@ -234,7 +233,7 @@ fn ends_the_walk_at_the_only_point_of_a_patrol_with_no_links() {
 }
 
 #[test]
-fn stops_a_follow_where_the_creature_stands_and_refuses_a_stop_of_none() {
+fn stops_a_follow_where_the_creature_stands_and_leaves_one_that_follows_none() {
   let mut world: World = World::new();
   let dog: ObjectId = create(&mut world.objects, "dog", Vec3::ZERO, *LEVEL);
 
@@ -255,10 +254,7 @@ fn stops_a_follow_where_the_creature_stands_and_refuses_a_stop_of_none() {
   assert_eq!(world.get_position(dog), stood);
   assert!(world.stores.routes.is_empty());
   assert!(world.stores.paths.is_empty());
-  assert_eq!(
-    world.stop(dog),
-    Err(PatrolError::NotFollowing { object: dog.get_raw() })
-  );
+  assert_eq!(world.stop(dog), Ok(()), "it stands already");
 }
 
 #[test]

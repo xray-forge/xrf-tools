@@ -103,11 +103,10 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
   }
 
   for object in [stalker, squad] {
-    assert_eq!(
-      world.stop(object),
-      Err(PatrolError::NotFollowing { object: raw(object) })
-    );
+    assert_eq!(world.stop(object), Ok(()), "it walks none already");
   }
+
+  assert_eq!(world.stop(knife), Err(PatrolError::NotCreature { object: raw(knife) }));
 
   assert!(world.stores.routes.is_empty());
   assert!(world.stores.slots.is_empty());
