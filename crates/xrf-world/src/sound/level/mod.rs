@@ -3,7 +3,7 @@ pub(crate) mod level_sound;
 pub(crate) mod level_sound_outlet;
 pub(crate) mod listener_room;
 pub(crate) mod listener_room_candidate;
-pub(crate) mod queued_one_shot_sound;
+pub(crate) mod one_shot_request;
 pub(crate) mod sound_clock;
 pub(crate) mod sound_frame_header;
 pub(crate) mod sound_time;

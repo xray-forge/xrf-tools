@@ -25,6 +25,7 @@ use crate::input::game_input_actions::GameInputActions;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::load::game_presentation_start::GamePresentationStart;
+use crate::play::game_followed_restores::GameFollowedRestores;
 use crate::play::game_level_distances::GameLevelDistances;
 use crate::play::game_level_streaming_policy::GameLevelStreamingPolicy;
 use crate::play::game_level_streaming_state::GameLevelStreamingState;
@@ -72,8 +73,9 @@ pub struct GameRunning {
   hud_visibility: Arc<GameHudVisibility>,
   /// HUD and the screen open over the game.
   screens: GamePlayerScreens,
-  /// Count of restores (`LoopFrame::restores`) followed so far.
-  restores: u64,
+  restores: GameFollowedRestores,
+  /// Whether the view still has to show the end of a replay (`follow_replay`).
+  is_replay_followed: bool,
   /// Object provider of the shown level, which the next level's continues; `None` before the first.
   objects: Option<Arc<GameObjectProvider>>,
   /// Choice of the levels to preload and their priority.
@@ -147,7 +149,9 @@ impl GameRunning {
       explosions: Arc::new(GameExplosions::new(explosions)),
       hud_visibility: Arc::clone(hud_visibility),
       screens,
-      restores: 0,
+      restores: GameFollowedRestores::default(),
+      // A short replay may be over before the first frame.
+      is_replay_followed: true,
       objects: None,
       streaming: GameLevelStreamingPolicy::new(graph, &settings.streaming),
       preloaded: Vec::new(),
@@ -381,20 +385,39 @@ impl GameRunning {
     self.camera_manager.get_control_rotation().face(heading);
   }
 
-  /// Drops what an earlier state left on the screen once the loop counts `restores` loads, those of a replay as well.
-  fn follow_restores(&mut self, restores: u64) {
-    if self.restores != restores {
-      self.restores = restores;
-      self.drop_transient_state();
+  /// Turns the control rotation to the replayed player's heading, so the view shows the recording and play continues
+  /// from where it ended.
+  ///
+  /// It turns once more after the replay's end, whose last frames may all pass between two calls. A free camera is not
+  /// affected.
+  pub(crate) fn follow_replay(&mut self, simulation: &GameSimulation) {
+    // Read before the frame: the loop publishes the last replayed frame before it ends the replay.
+    let is_replaying: bool = simulation.get_loop().is_replaying();
+
+    if (is_replaying || self.is_replay_followed)
+      && let Some(latest) = simulation.get_latest()
+    {
+      self
+        .camera_manager
+        .get_control_rotation()
+        .face(latest.state.camera.get_heading());
     }
+
+    self.is_replay_followed = is_replaying;
   }
 
-  /// Drops what does not outlive a load or a level change: the open screen, and the shots and
-  /// explosions still shown or not shown yet.
+  /// Drops what does not outlive a load or a level change: the open screen, the one-off sounds, and the particles and
+  /// lights of shots and explosions.
   fn drop_transient_state(&mut self) {
     self.screens.close();
-    self.player_hud.forget_shots();
-    self.explosions.forget();
+
+    if let Some(one_shots) = &self.one_shots {
+      one_shots.stop_all();
+    }
+
+    if let Some(objects) = &self.objects {
+      objects.forget_effects();
+    }
   }
 
   /// Returns the press of `event` under the bindings, or `None` when no binding reads it.
@@ -474,13 +497,14 @@ impl GameRunning {
   pub(crate) fn play_events(&mut self, events: Vec<LoopEvent<GameEvent>>, simulation: &GameSimulation) {
     let player: ObjectId = simulation.get_player();
     let listener: Option<ObjectId> = (self.camera_manager.get_view_target() == GameViewTarget::Actor).then_some(player);
-    let told: Option<u64> = events.last().map(|told| told.restores);
     let latest: Option<u64> = simulation.get_latest().map(|latest| latest.restores);
 
-    self.follow_restores(told.max(latest).unwrap_or(self.restores));
+    if self.restores.follow(latest, &events) {
+      self.drop_transient_state();
+    }
 
     for told in events {
-      if told.restores < self.restores {
+      if self.restores.is_outdated(&told) {
         continue;
       }
 

@@ -3,6 +3,7 @@
 pub(crate) mod game_arrival_preload;
 pub(crate) mod game_cursor;
 pub(crate) mod game_flow;
+pub(crate) mod game_followed_restores;
 pub(crate) mod game_level_distance;
 pub(crate) mod game_level_distances;
 pub(crate) mod game_level_streaming_band;

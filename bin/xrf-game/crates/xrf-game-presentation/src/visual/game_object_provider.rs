@@ -1,7 +1,7 @@
 use std::hash::{Hash, Hasher};
 use std::iter::Peekable;
 use std::slice::Iter;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
@@ -61,6 +61,8 @@ pub(crate) struct GameObjectProvider {
   ///
   /// A restored save keeps its own count of entered levels, so a new restore reads `level` again.
   restores: AtomicU64,
+  /// Whether the next read ends the effects the world plays (`forget_effects`).
+  is_effects_restart: AtomicBool,
 }
 
 impl GameObjectProvider {
@@ -78,6 +80,7 @@ impl GameObjectProvider {
       fallen: Mutex::default(),
       level: AtomicU64::new(0),
       restores: AtomicU64::new(u64::MAX),
+      is_effects_restart: AtomicBool::new(false),
     }
   }
 
@@ -119,6 +122,20 @@ impl GameObjectProvider {
       flights: Some(flights),
       ..self
     }
+  }
+
+  /// Ends every shot and explosion shown so far: the particles and lights not shown yet, and with the next read those
+  /// the world plays.
+  pub(crate) fn forget_effects(&self) {
+    if let Some(hud) = &self.player_hud {
+      hud.forget_shots();
+    }
+
+    if let Some(explosions) = &self.explosions {
+      explosions.forget();
+    }
+
+    self.is_effects_restart.store(true, Ordering::Release);
   }
 
   /// Returns the revision of `latest` with what the player's slots hold, which the loop publishes apart from its frame.
@@ -427,6 +444,8 @@ impl WorldObjectProvider for GameObjectProvider {
     self.append_transforms(&read, now, frame);
     self.append_cycles(&read, &mut frame.cycles);
     self.append_grass_benders(&read.latest.state, &mut frame.grass_benders);
+    // Taken before the effects, so those started after the restart outlive it.
+    frame.is_effects_restart = self.is_effects_restart.swap(false, Ordering::AcqRel);
 
     if let Some(hud) = &self.player_hud {
       hud.take_effects(&mut frame.effects);

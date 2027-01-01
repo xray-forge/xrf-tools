@@ -6,7 +6,7 @@ use xrf_collections::HashMap;
 use crate::host::sound::world_one_shot_sound::WorldOneShotSound;
 use crate::host::sound::world_sound::WorldSound;
 use crate::host::world_level_source::WorldLevelSource;
-use crate::sound::level::queued_one_shot_sound::QueuedOneShotSound;
+use crate::sound::level::one_shot_request::OneShotRequest;
 
 /// Player of host one-shot sounds for one level, opened by `World::open_one_shot_sounds`.
 ///
@@ -16,12 +16,12 @@ pub struct WorldOneShotSounds {
   source: Arc<dyn WorldLevelSource>,
   /// One-shot sounds by reference, each read once.
   sounds: HashMap<String, WorldSound>,
-  queue: Sender<QueuedOneShotSound>,
+  queue: Sender<OneShotRequest>,
 }
 
 impl WorldOneShotSounds {
-  /// Creates a player for the level of `source` that queues sounds on `queue`.
-  pub(crate) fn new(source: Arc<dyn WorldLevelSource>, queue: Sender<QueuedOneShotSound>) -> Self {
+  /// Creates a player for the level of `source` that queues its requests on `queue`.
+  pub(crate) fn new(source: Arc<dyn WorldLevelSource>, queue: Sender<OneShotRequest>) -> Self {
     Self {
       source,
       sounds: HashMap::new(),
@@ -47,6 +47,12 @@ impl WorldOneShotSounds {
     }
 
     // Sending fails once the level is gone, when the sound has nowhere to play.
-    let _ = self.queue.send(QueuedOneShotSound { one_shot, sound });
+    let _ = self.queue.send(OneShotRequest::Play { one_shot, sound });
+  }
+
+  /// Ends every one-shot sound the level's hosts played before this call, on the level's next sound frame.
+  pub fn stop_all(&self) {
+    // Sending fails once the level is gone, and its sounds with it.
+    let _ = self.queue.send(OneShotRequest::StopAll);
   }
 }

@@ -70,6 +70,7 @@ struct SocketScene {
   /// Emitter added last.
   emitter: Option<ProxyHandle<RenderEmitter>>,
   finished: Vec<ProxyHandle<RenderEmitter>>,
+  is_restart: bool,
 }
 
 impl SocketScene {
@@ -116,6 +117,7 @@ impl SocketScene {
       sustained: Vec::new(),
       emitter: None,
       finished: Vec::new(),
+      is_restart: false,
     }
   }
 
@@ -144,6 +146,7 @@ impl SocketScene {
         library: Some(&self.library),
       },
       HostedEffects {
+        is_restart: self.is_restart,
         effects: if is_starting { std::slice::from_ref(&flame) } else { &[] },
         sustained: &self.sustained,
         lights: std::slice::from_ref(&light),
@@ -307,6 +310,26 @@ fn moves_a_sustained_effect_with_its_object_and_lets_it_die_out_once_unlisted() 
 
   scene.finished.extend(scene.emitter);
   assert!(scene.advance(camera, false).is_emitter_removed);
+}
+
+#[test]
+fn removes_the_effects_of_before_a_restart_at_once_and_starts_those_listed_with_it() {
+  let mut scene: SocketScene = SocketScene::start(movable(1, &Arc::from(VISUAL), 6.0));
+  let camera: CameraFrame = stand(Vec3::ZERO, None);
+
+  scene.advance(camera, true);
+  scene.is_restart = true;
+
+  let posts: SocketPosts = scene.advance(camera, false);
+
+  assert!(posts.is_emitter_removed && !posts.is_stopped, "{posts:?}");
+  assert!(posts.added.is_none() && posts.moved.is_none(), "{posts:?}");
+
+  scene.sustained = vec![trail(1.0)];
+
+  let posts: SocketPosts = scene.advance(camera, false);
+
+  assert!(posts.added.is_some() && !posts.is_emitter_removed, "{posts:?}");
 }
 
 #[test]

@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_game_overlay::{OverlayImage, OverlayLoading};
-use xrf_game_server::{GameLoadId, GameLoadKind, GameReplayVerdict, GameServer, GameServerNotice, GameSimulation};
+use xrf_game_server::{GameLoadId, GameLoadKind, GameReplayVerdict, GameServer, GameServerNotice};
 use xrf_game_settings::GameSettings;
 
 use crate::hud::game_hud_visibility::GameHudVisibility;
@@ -11,7 +11,6 @@ use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::play::game_running::GameRunning;
 use crate::render::game_view::GameView;
 use crate::view::game_camera_manager::GameCameraManager;
-use crate::view::game_control_rotation::GameControlRotation;
 
 /// Presentation's state of the server's flow on the main thread: no game, the menu, a load or a game played.
 ///
@@ -201,11 +200,6 @@ impl GameFlow {
     self.loading_picture.take()
   }
 
-  /// Returns the actor's control rotation.
-  pub(crate) fn get_control_rotation(&self) -> &Arc<GameControlRotation> {
-    self.camera_manager.get_control_rotation()
-  }
-
   /// Returns the camera manager.
   pub fn get_camera_manager(&self) -> &Arc<GameCameraManager> {
     &self.camera_manager
@@ -214,16 +208,6 @@ impl GameFlow {
   /// Returns the visible parts of the HUD.
   pub fn get_hud_visibility(&self) -> &Arc<GameHudVisibility> {
     &self.hud_visibility
-  }
-
-  /// Turns the control rotation to the replayed player's heading, so the view shows the recording and play continues
-  /// from it.
-  ///
-  /// A free camera is not affected.
-  pub(crate) fn follow_replay(&self, simulation: &GameSimulation) {
-    if let Some(heading) = simulation.get_replayed_heading() {
-      self.get_control_rotation().face(heading);
-    }
   }
 
   /// Takes the reason the run's host or the last game did not open or the last level change failed, once.

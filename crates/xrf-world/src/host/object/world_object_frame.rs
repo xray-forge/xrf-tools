@@ -38,6 +38,9 @@ pub struct WorldObjectFrame {
   /// Bone transforms set by the host, listed every frame they apply. The object's cycles advance unseen meanwhile and
   /// are drawn again from the first frame without an entry.
   pub poses: Vec<WorldHostPose>,
+  /// Whether the effects of earlier reads end at once, with their particles and before those of this read start, as when
+  /// the host loads another state.
+  pub is_effects_restart: bool,
   /// Effects started since the last read, each played once.
   pub effects: Vec<WorldHostEffect>,
   /// Effects that last while listed; one that is not listed dies out.
@@ -53,7 +56,7 @@ pub struct WorldObjectFrame {
 }
 
 impl WorldObjectFrame {
-  /// Empties every list and keeps the capacity.
+  /// Empties every list, keeping its capacity, and resets the rest.
   pub fn clear(&mut self) {
     let Self {
       objects,
@@ -63,6 +66,7 @@ impl WorldObjectFrame {
       launches,
       cycles,
       poses,
+      is_effects_restart,
       effects,
       sustained_effects,
       sustained_sounds,
@@ -78,6 +82,7 @@ impl WorldObjectFrame {
     launches.clear();
     cycles.clear();
     poses.clear();
+    *is_effects_restart = false;
     effects.clear();
     sustained_effects.clear();
     sustained_sounds.clear();

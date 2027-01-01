@@ -141,7 +141,7 @@ One viewport is heard at a time, from its camera; every other scene plays on sil
   as the player's footsteps. Open it once per level and play from the host's thread without the world. `play(cue)` takes
   a `WorldOneShotSound` (reference for the source's `read_sound`, kind, position, 2D flag, volume, speed and the
   settings that replace the recording's own), reads the sound on first use, and queues it to start on the scene's next
-  sound frame.
+  sound frame. `stop_all()` ends those played before it, as when the host loads another state.
 - `has_sound` tells whether a viewport's scene plays sound, `report_sound` reports it, and `command_music` steers its
   music.
 

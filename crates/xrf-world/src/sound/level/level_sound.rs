@@ -25,7 +25,7 @@ use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::emitters::sound_play::SoundPlay;
 use crate::sound::level::effect_sound::EffectSound;
 use crate::sound::level::level_sound_outlet::LevelSoundOutlet;
-use crate::sound::level::queued_one_shot_sound::QueuedOneShotSound;
+use crate::sound::level::one_shot_request::OneShotRequest;
 use crate::sound::level::sound_clock::SoundClock;
 use crate::sound::level::sound_frame_header::SoundFrameHeader;
 use crate::sound::level::sound_time::SoundTime;
@@ -70,10 +70,12 @@ pub(crate) struct LevelSound {
   heard_jumps: CameraJumps,
   is_audible: bool,
   game_time: u32,
-  /// Host one-shot sounds queued since the last frame.
-  one_shots: Receiver<QueuedOneShotSound>,
+  /// Emitters of the host one-shot sounds that still play.
+  one_shots: Vec<u64>,
+  /// Requests of the one-shot sound players since the last frame.
+  one_shot_requests: Receiver<OneShotRequest>,
   /// Sender given to each one-shot sound player.
-  one_shot_queue: Sender<QueuedOneShotSound>,
+  one_shot_queue: Sender<OneShotRequest>,
 }
 
 struct LevelSounds {
@@ -97,7 +99,7 @@ impl LevelSounds {
 
 impl LevelSound {
   pub(crate) fn start(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
-    let (one_shot_queue, one_shots) = mpsc::channel::<QueuedOneShotSound>();
+    let (one_shot_queue, one_shot_requests) = mpsc::channel::<OneShotRequest>();
 
     Self {
       pending: Self::read_sounds(source, workers),
@@ -116,7 +118,8 @@ impl LevelSound {
       heard_jumps: CameraJumps::default(),
       is_audible: false,
       game_time: 0,
-      one_shots,
+      one_shots: Vec::new(),
+      one_shot_requests,
       one_shot_queue,
     }
   }
@@ -210,7 +213,7 @@ impl LevelSound {
     }
 
     self.hosted.update(&mut self.emitters, engine, context.hosted, now);
-    self.play_one_shots(engine, now);
+    self.take_one_shots(engine, now);
     self.emitters.retire(now);
     self.send(
       SoundFrameHeader {
@@ -378,6 +381,7 @@ impl LevelSound {
     self.rain = RainSound::default();
     self.hosted.restart();
     self.effects.clear();
+    self.one_shots.clear();
     self.emitters = SoundEmitters::default();
 
     if let Some(outlet) = self.outlet.get_mut() {
@@ -447,18 +451,30 @@ impl LevelSound {
     }
   }
 
-  /// Starts at `now` the host one-shot sounds queued since the last frame; missing files play nothing.
-  fn play_one_shots(&mut self, engine: XrayEngine, now: Duration) {
-    for QueuedOneShotSound { one_shot, sound } in self.one_shots.try_iter() {
-      self.emitters.play(
-        engine,
-        SoundPlay {
-          is_2d: one_shot.is_2d,
-          volume: one_shot.volume,
-          frequency: one_shot.frequency,
-          ..SoundPlay::new(&sound, one_shot.kind, one_shot.position, now)
-        },
-      );
+  /// Starts and stops host one-shot sounds at `now`, as requested since the last frame and in that order; missing files
+  /// play nothing.
+  fn take_one_shots(&mut self, engine: XrayEngine, now: Duration) {
+    self.one_shots.retain(|id| self.emitters.is_playing(*id, now));
+
+    for request in self.one_shot_requests.try_iter() {
+      match request {
+        OneShotRequest::Play { one_shot, sound } => {
+          self.one_shots.extend(self.emitters.play(
+            engine,
+            SoundPlay {
+              is_2d: one_shot.is_2d,
+              volume: one_shot.volume,
+              frequency: one_shot.frequency,
+              ..SoundPlay::new(&sound, one_shot.kind, one_shot.position, now)
+            },
+          ));
+        }
+        OneShotRequest::StopAll => {
+          for id in self.one_shots.drain(..) {
+            self.emitters.stop(id);
+          }
+        }
+      }
     }
   }
 

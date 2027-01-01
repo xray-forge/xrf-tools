@@ -2,7 +2,6 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 
 use xrf_error::XrfResult;
-use xrf_game_contract::MovementHeading;
 use xrf_game_loop::{GameLoop, LoopError, LoopEvent, LoopFrame, LoopPace, LoopStatus, LoopSubscription};
 use xrf_game_movement::{MovementEvent, MoverEvent};
 use xrf_game_objects::ObjectId;
@@ -305,15 +304,6 @@ impl GameSimulation {
   /// Returns the pace of the loop: running, held or stepping.
   pub fn get_pace(&self) -> LoopPace {
     self.game_loop.get_snapshots().get_pace()
-  }
-
-  /// Returns the replayed heading of the player; `None` after the replay or without one.
-  pub fn get_replayed_heading(&self) -> Option<MovementHeading> {
-    if !self.game_loop.is_replaying() {
-      return None;
-    }
-
-    self.get_latest().map(|frame| frame.state.camera.get_heading())
   }
 
   /// Returns the creature the player controls.

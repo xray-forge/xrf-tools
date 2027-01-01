@@ -62,7 +62,7 @@ impl GameExplosions {
     }
   }
 
-  /// Forgets every explosion, before a new level shows them at the wrong place.
+  /// Forgets every explosion: the lights still fading and the particles the world has not taken.
   pub(crate) fn forget(&self) {
     let mut shown: MutexGuard<'_, GameShownExplosions> = self.lock();
 

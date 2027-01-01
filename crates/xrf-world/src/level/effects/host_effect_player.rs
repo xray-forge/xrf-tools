@@ -57,8 +57,8 @@ impl HostEffectPlayer {
     }
   }
 
-  /// Removes effects whose particles died, moves the following ones, starts the effects of `hosted`, and updates its
-  /// sustained effects and lights.
+  /// Removes effects whose particles died, or all of them when `hosted` restarts, moves the following ones, starts the
+  /// effects of `hosted`, and updates its sustained effects and lights.
   ///
   /// An effect starts, and a light exists, only when `places` finds its anchor.
   pub(crate) fn advance(
@@ -68,6 +68,10 @@ impl HostEffectPlayer {
     hosted: HostedEffects<'_>,
     places: &mut AnchorPlaces<'_>,
   ) {
+    if hosted.is_restart {
+      self.release(updates, systems.emitters);
+    }
+
     self.playing.retain(|effect| {
       let is_finished: bool = systems.finished.contains(&effect.emitter);
 

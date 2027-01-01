@@ -410,6 +410,7 @@ impl LevelObjects {
   pub(crate) fn list_effects(&self) -> HostedEffects<'_> {
     match &self.origin {
       ObjectOrigin::Host { frame, .. } => HostedEffects {
+        is_restart: frame.is_effects_restart,
         effects: &frame.effects,
         sustained: &frame.sustained_effects,
         lights: &frame.lights,

@@ -105,8 +105,8 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
   }
 
   fn update(&mut self, context: &mut GameLayerContext<'_>) -> XrfResult<()> {
-    if let Some(simulation) = context.server.get_simulation() {
-      context.flow.follow_replay(simulation);
+    if let (Some(running), Some(simulation)) = (context.flow.get_running_mut(), context.server.get_simulation()) {
+      running.follow_replay(simulation);
     }
 
     self.with_situation(context, |input, situation, acts| input.update(situation, acts));

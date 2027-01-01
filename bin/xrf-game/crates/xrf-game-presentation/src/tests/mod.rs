@@ -12,6 +12,7 @@ mod game_explosions;
 mod game_fallen_poses;
 mod game_flights;
 mod game_flow;
+mod game_followed_restores;
 mod game_frame_report;
 mod game_frame_times;
 mod game_free_flight;

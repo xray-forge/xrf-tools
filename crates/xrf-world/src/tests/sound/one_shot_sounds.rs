@@ -189,6 +189,49 @@ fn plays_a_hosts_one_shot_sound_once_from_the_listener_on_the_world_bus() {
 }
 
 #[test]
+fn stops_the_one_shot_sounds_played_before_a_stop_and_none_played_after_it() {
+  let sink: KeepingSink = KeepingSink::default();
+  let sent: Arc<Mutex<Vec<WorldSoundFrame>>> = Arc::clone(&sink.sent);
+  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+    sound_sink: Mutex::new(Some(Box::new(sink))),
+    ..TestLevelSource::default()
+  });
+  let workers: LoadWorkers = create_workers();
+  let mut sound: LevelSound = LevelSound::start(&source, &workers);
+
+  sound.open_outlet(&source);
+
+  let mut zones: NoZones = NoZones(LevelCampfires::default());
+  let opened: Instant = Instant::now();
+  let mut one_shots: WorldOneShotSounds = sound.open_one_shot_sounds(&source);
+  let list_volumes = || -> Vec<f32> {
+    let frames = sent.lock().unwrap();
+
+    frames
+      .last()
+      .expect("a frame")
+      .sound
+      .emitters
+      .iter()
+      .map(|emitter| emitter.volume)
+      .collect()
+  };
+
+  one_shots.play(step());
+  advance(&mut sound, &mut zones, opened, Duration::from_millis(100));
+
+  assert_eq!(list_volumes(), [0.5]);
+
+  // One that plays, one not started yet, and one of after the stop.
+  one_shots.play(step());
+  one_shots.stop_all();
+  one_shots.play(WorldOneShotSound { volume: 0.25, ..step() });
+  advance(&mut sound, &mut zones, opened, Duration::from_millis(200));
+
+  assert_eq!(list_volumes(), [0.25]);
+}
+
+#[test]
 fn plays_a_one_shot_sound_by_the_hosts_settings_and_the_next_by_the_recordings_own() {
   let sink: KeepingSink = KeepingSink::default();
   let sent: Arc<Mutex<Vec<WorldSoundFrame>>> = Arc::clone(&sink.sent);
