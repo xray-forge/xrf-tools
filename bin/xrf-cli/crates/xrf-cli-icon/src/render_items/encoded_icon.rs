@@ -3,7 +3,8 @@ use std::path::PathBuf;
 use xrf_error::XrfResult;
 use xrf_fs::StagedBatch;
 use xrf_icon_renderer::IconPicture;
-use xrf_image::RgbaImage;
+
+use crate::render_items::drawn_icon::DrawnIcon;
 
 /// Icon in the bytes of its file, not written yet.
 pub(crate) struct EncodedIcon {
@@ -12,15 +13,15 @@ pub(crate) struct EncodedIcon {
 }
 
 impl EncodedIcon {
-  /// Encodes `icon` in the format that `path` names.
+  /// Encodes `icon` in the format that its path names.
   ///
   /// # Errors
   ///
   /// Returns an error when the format is not known or takes no such picture.
-  pub(crate) fn new(path: PathBuf, icon: &RgbaImage) -> XrfResult<Self> {
+  pub(crate) fn new(icon: DrawnIcon) -> XrfResult<Self> {
     Ok(Self {
-      bytes: IconPicture::encode(icon, &path)?,
-      path,
+      bytes: IconPicture::encode(&icon.image, &icon.path)?,
+      path: icon.path,
     })
   }
 

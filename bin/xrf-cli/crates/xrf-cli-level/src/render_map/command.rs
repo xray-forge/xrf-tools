@@ -21,7 +21,7 @@ use crate::arguments::{
 };
 use crate::level_map_rendering::LevelMapRendering;
 use crate::render_map::failed_level_map::FailedLevelMap;
-use crate::render_map::level_map_report::LevelMapReport;
+use crate::render_map::level_map_results::LevelMapResults;
 use crate::render_map::level_map_run::LevelMapRun;
 use crate::render_map::level_map_target::LevelMapTarget;
 use crate::render_map::report::LevelRenderMapReport;
@@ -145,33 +145,7 @@ impl GenericCommand for RenderMapCommand {
       look: &look,
       rendering,
     };
-    let mut maps: Vec<LevelMapReport> = Vec::new();
-    let mut failures: Vec<FailedLevelMap> = Vec::new();
-
-    for target in &targets {
-      match run.draw(target) {
-        Ok(map) => maps.push(map),
-        Err(error) => {
-          // A renderer failure is not the level's fault and would fail every later level too.
-          let is_fatal: bool = matches!(error, XrfError::Internal { .. });
-
-          // The error of the only level ends the command, which prints it.
-          if targets.len() > 1 {
-            xrf_output::failure!(output, "No map of {}: {error}", target.level);
-          }
-
-          failures.push(FailedLevelMap {
-            level: target.level.clone(),
-            error,
-          });
-
-          if is_fatal {
-            break;
-          }
-        }
-      }
-    }
-
+    let LevelMapResults { maps, mut failures } = run.draw_all(&targets);
     let drawn: usize = maps.len();
 
     context.set_result(|| LevelRenderMapReport {

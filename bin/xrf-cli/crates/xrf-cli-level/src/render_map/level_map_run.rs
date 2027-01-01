@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use clap::ArgMatches;
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::StagedFile;
+use xrf_fs::StagedBatch;
 use xrf_image::{RgbaImage, imageops};
 use xrf_level_map_renderer::{
   AnnotationCanvas, AnnotationPicture, LevelAnnotations, LevelMapDrawing, LevelMapFormat, LevelMapLook,
@@ -19,7 +19,9 @@ use crate::arguments::{LevelMapAnnotationArguments, LevelMapOutputArguments, Lev
 use crate::level_map_rendering::LevelMapRendering;
 use crate::render_map::drawn_annotations::DrawnAnnotations;
 use crate::render_map::drawn_level_map::DrawnLevelMap;
+use crate::render_map::failed_level_map::FailedLevelMap;
 use crate::render_map::level_map_report::LevelMapReport;
+use crate::render_map::level_map_results::LevelMapResults;
 use crate::render_map::level_map_target::LevelMapTarget;
 
 /// Maps drawn one after another through one renderer. Each level is opened, drawn, written and released before the
@@ -34,6 +36,37 @@ pub(crate) struct LevelMapRun<'a> {
 }
 
 impl LevelMapRun<'_> {
+  /// Draws the map of each of `targets`. One that fails leaves the others to be drawn, but for a failure of the
+  /// renderer, which is not the level's fault and would fail every later level too.
+  pub(crate) fn draw_all(&mut self, targets: &[LevelMapTarget]) -> LevelMapResults {
+    let mut results: LevelMapResults = LevelMapResults::default();
+
+    for target in targets {
+      match self.draw(target) {
+        Ok(map) => results.maps.push(map),
+        Err(error) => {
+          let is_fatal: bool = matches!(error, XrfError::Internal { .. });
+
+          // The error of the only level ends the command, which prints it.
+          if targets.len() > 1 {
+            xrf_output::failure!(self.output, "No map of {}: {error}", target.level);
+          }
+
+          results.failures.push(FailedLevelMap {
+            level: target.level.clone(),
+            error,
+          });
+
+          if is_fatal {
+            break;
+          }
+        }
+      }
+    }
+
+    results
+  }
+
   /// Draws and writes the map of `target`, or only plans it when there is no renderer.
   ///
   /// # Errors
@@ -88,11 +121,16 @@ impl LevelMapRun<'_> {
       let over: Option<&str> = svg.filter(|_| annotations_path.is_none());
       let picture: RgbaImage = Self::compose(self.matches, map, request.long_side, over)?;
 
-      StagedFile::write_creating_directories(&files.get_map_path(), &LevelMapPicture::encode(picture, format)?)?;
+      // Together, so that no map is left beside annotations of another.
+      let batch: StagedBatch = StagedBatch::default();
+
+      batch.stage_creating_directories(&files.get_map_path(), &LevelMapPicture::encode(picture, format)?)?;
 
       if let (Some(path), Some(svg)) = (&annotations_path, svg) {
-        StagedFile::write(path, svg.as_bytes())?;
+        batch.stage(path, svg.as_bytes())?;
       }
+
+      batch.publish()?;
 
       let duration: Duration = started_at.elapsed();
 

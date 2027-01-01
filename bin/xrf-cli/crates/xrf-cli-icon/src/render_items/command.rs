@@ -4,19 +4,16 @@ use std::time::Instant;
 use clap::builder::PossibleValuesParser;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
-use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{WrittenFiles, format_path};
 use xrf_icon_renderer::{IconQuality, IconRenderConfig, ItemTree};
-use xrf_image::RgbaImage;
 use xrf_item::Item;
-use xrf_job::JobScope;
-use xrf_job::parallel::join;
 use xrf_output::OutputOptions;
 
 use crate::arguments::{IconPictureArguments, ItemRenderArguments, ItemSelection, ItemTreeArguments};
-use crate::icon_rendering::IconRendering;
 use crate::render_items::encoded_icon::EncodedIcon;
+use crate::render_items::item_drawing::ItemDrawing;
+use crate::render_items::planned_icon::PlannedIcon;
 use crate::render_items::report::IconRenderItemsReport;
 use crate::render_items::skipped_item::SkippedItem;
 
@@ -82,16 +79,20 @@ impl GenericCommand for RenderItemsCommand {
       ItemSelection::of(matches).select(&tree.list.items, |item| ItemRenderArguments::has_model(matches, item))?;
 
     // Read before anything is drawn, so an invalid section stops the run at once.
-    let renders: Vec<(&Item, IconRenderConfig)> = selected
+    let planned: Vec<PlannedIcon<'_>> = selected
       .iter()
       .filter_map(|item| {
-        ItemRenderArguments::read(matches, &tree, item)
-          .transpose()
-          .map(|render| render.map(|render| (*item, render)))
+        let render: XrfResult<IconRenderConfig> = ItemRenderArguments::read(matches, &tree, item).transpose()?;
+
+        Some(render.map(|render| PlannedIcon {
+          item,
+          render,
+          name: format!("{}.{format}", item.section),
+        }))
       })
       .collect::<XrfResult<_>>()?;
     let quality: IconQuality = IconPictureArguments::get_quality(matches, IconQuality::DEFAULT_DENSITY);
-    let kept: usize = selected.len() - renders.len();
+    let kept: usize = selected.len() - planned.len();
 
     ItemRenderArguments::warn_of_unused(matches, selected.iter().copied(), &output);
 
@@ -102,59 +103,23 @@ impl GenericCommand for RenderItemsCommand {
       );
     }
 
-    if renders.is_empty() {
+    if planned.is_empty() {
       return Err(XrfError::not_found("No item asked for is drawn from a model").into());
     }
 
-    let names: Vec<String> = renders
-      .iter()
-      .map(|(item, _)| format!("{}.{format}", item.section))
-      .collect();
-
-    let written: WrittenFiles = WrittenFiles::new(destination).with_files(names.iter().map(String::as_str));
+    let written: WrittenFiles = WrittenFiles::new(destination).with_files(planned.iter().map(|it| it.name.as_str()));
 
     // Found here, since the icons are written only after all of them are drawn.
     written.ensure_writable()?;
     written.ensure_free(matches.get_flag("force"))?;
 
-    xrf_output::info!(output, "Drawing the icons of {} items", renders.len());
+    xrf_output::info!(output, "Drawing the icons of {} items", planned.len());
 
-    let mut rendering: IconRendering = IconRendering::start(&tree.files)?;
-    let working: JobScope = CliJob::for_output(&output).enter("Drawing icons", Some(renders.len() as u64));
-    let mut rendered: Vec<String> = Vec::new();
-    let mut skipped: Vec<SkippedItem> = Vec::new();
-    // The last icon is encoded while the next one is drawn, so the renderer never waits for an encode.
-    let mut last: Option<(PathBuf, RgbaImage)> = None;
-    // Held until all are drawn, so that a refused run leaves no directory either.
-    let mut encoded: Vec<EncodedIcon> = Vec::with_capacity(renders.len());
-
-    for ((item, render), name) in renders.into_iter().zip(names) {
-      let before: Option<(PathBuf, RgbaImage)> = last.take();
-      let (drawn, before): (XrfResult<RgbaImage>, XrfResult<Option<EncodedIcon>>) = join(
-        || rendering.get_icons().render_item(item, &render, quality, &tree.files),
-        || before.map(|(path, icon)| EncodedIcon::new(path, &icon)).transpose(),
-      );
-
-      encoded.extend(before?);
-      working.advance();
-
-      match drawn {
-        Ok(icon) => {
-          last = Some((destination.join(name), icon));
-          rendered.push(item.section.clone());
-        }
-        // A renderer failure is not the item's fault and would fail every other item too.
-        Err(error @ XrfError::Internal { .. }) => return Err(error.into()),
-        Err(error) => skipped.push(SkippedItem {
-          section: item.section.clone(),
-          reason: error.to_string(),
-        }),
-      }
-    }
-
-    if let Some((path, icon)) = last {
-      encoded.push(EncodedIcon::new(path, &icon)?);
-    }
+    let ItemDrawing {
+      rendered,
+      skipped,
+      icons,
+    } = ItemDrawing::draw(&planned, &tree.files, quality, destination, &output)?;
 
     for SkippedItem { section, reason } in &skipped {
       xrf_output::warning!(output, "Skipped '{section}': {reason}");
@@ -165,7 +130,7 @@ impl GenericCommand for RenderItemsCommand {
     let is_refused: bool = matches.get_flag("strict") && left > 0;
 
     if !is_refused {
-      EncodedIcon::write_all(&encoded)?;
+      EncodedIcon::write_all(&icons)?;
     }
 
     context.set_result(|| {

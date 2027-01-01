@@ -154,7 +154,12 @@ impl GenericCommand for RenderSheetCommand {
     let destination: &PathBuf = matches.get_one::<PathBuf>("dest").expect("Expected a destination");
 
     EquipmentSheet::require_format(destination)?;
-    WrittenFiles::of_path(destination).ensure_free(matches.get_flag("force"))?;
+
+    let written: WrittenFiles = WrittenFiles::of_path(destination);
+
+    written.ensure_free(matches.get_flag("force"))?;
+    // Found here, since the sheet is written only after every item is drawn.
+    written.ensure_writable()?;
 
     let tree: ItemTree = ItemTreeArguments::open(matches)?;
     let layout: ItemIconSheet = ItemIconSheet {
@@ -202,6 +207,8 @@ impl GenericCommand for RenderSheetCommand {
     }
 
     if matches.get_flag("strict") && failed > 0 {
+      context.set_result(|| IconRenderSheetReport::new(destination, density, sheet, false))?;
+
       return Err(XrfError::invalid(format!("{failed} pictures could not be had, so no sheet was written")).into());
     }
 
@@ -220,7 +227,7 @@ impl GenericCommand for RenderSheetCommand {
 
     let (width, height): (u32, u32) = sheet.ground.dimensions();
 
-    context.set_result(|| IconRenderSheetReport::new(destination, density, sheet))?;
+    context.set_result(|| IconRenderSheetReport::new(destination, density, sheet, true))?;
 
     xrf_output::success!(
       output,

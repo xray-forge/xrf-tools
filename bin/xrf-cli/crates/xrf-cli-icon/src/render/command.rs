@@ -119,7 +119,11 @@ impl GenericCommand for RenderCommand {
       );
     }
 
-    WrittenFiles::of_path(destination).ensure_free(matches.get_flag("force"))?;
+    let written: WrittenFiles = WrittenFiles::of_path(destination);
+
+    written.ensure_free(matches.get_flag("force"))?;
+    // Found here, since the icon is written only after it is drawn.
+    written.ensure_writable()?;
 
     let mode: XrayMountMode = XrayRootsArguments::source_of(matches)?;
     let GivenModel { scene, files } = GivenModel::read(
