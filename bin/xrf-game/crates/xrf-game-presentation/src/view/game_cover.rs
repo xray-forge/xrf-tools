@@ -76,7 +76,7 @@ impl GameCover {
     }
   }
 
-  /// Removes the cover at once, as for a refused jump.
+  /// Removes the cover at once.
   pub(crate) fn withdraw(&mut self) {
     self.hold = None;
   }

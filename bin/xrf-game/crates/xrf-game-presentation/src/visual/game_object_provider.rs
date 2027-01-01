@@ -19,6 +19,7 @@ use xrf_world::{
 };
 
 use crate::visual::game_creature_cycles::GameCreatureCycles;
+use crate::visual::game_drawn_revision::GameDrawnRevision;
 use crate::visual::game_explosions::GameExplosions;
 use crate::visual::game_fallen_poses::GameFallenPoses;
 use crate::visual::game_flights::GameFlights;
@@ -46,11 +47,8 @@ pub(crate) struct GameObjectProvider {
   explosions: Option<Arc<GameExplosions>>,
   /// Trails of the projectiles; `None` draws none.
   flights: Option<Arc<GameFlights>>,
-  /// Tick of the last computed revision, `u64::MAX` before any, and the revision itself.
-  ///
-  /// Only the render thread reads the snapshots, so the two are always written together.
-  seen_tick: AtomicU64,
-  seen_revision: AtomicU64,
+  /// Last computed revision, `None` before any, used only by the render thread.
+  seen: Mutex<Option<GameDrawnRevision>>,
   /// Latest frame of the last drawn read, against which teleports are declared; `None` before the first.
   drawn: Mutex<Option<Arc<LoopFrame<GameFrame>>>>,
   /// Drawn bones of fallen creatures, used only by the render thread.
@@ -75,8 +73,7 @@ impl GameObjectProvider {
       player_hud: None,
       explosions: None,
       flights: None,
-      seen_tick: AtomicU64::new(u64::MAX),
-      seen_revision: AtomicU64::new(0),
+      seen: Mutex::new(None),
       drawn: Mutex::new(None),
       fallen: Mutex::default(),
       level: AtomicU64::new(0),
@@ -137,12 +134,17 @@ impl GameObjectProvider {
     hasher.finish()
   }
 
-  /// Returns the revision of what `latest` draws, computed once per tick.
+  /// Returns the revision of what `latest` draws, computed once per frame of the loop.
   ///
   /// It changes when a drawn object, its look, a light or the place of what does not move does.
   fn get_drawn_revision(&self, latest: &LoopFrame<GameFrame>) -> u64 {
-    if self.seen_tick.load(Ordering::Relaxed) == latest.tick {
-      return self.seen_revision.load(Ordering::Relaxed);
+    let mut seen: MutexGuard<'_, Option<GameDrawnRevision>> = self.seen.lock().unwrap_or_else(PoisonError::into_inner);
+
+    if let Some(seen) = &*seen
+      && seen.tick == latest.tick
+      && seen.restores == latest.restores
+    {
+      return seen.revision;
     }
 
     let mut hasher: FxHasher = FxHasher::default();
@@ -190,8 +192,11 @@ impl GameObjectProvider {
 
     let revision: u64 = hasher.finish();
 
-    self.seen_revision.store(revision, Ordering::Relaxed);
-    self.seen_tick.store(latest.tick, Ordering::Relaxed);
+    *seen = Some(GameDrawnRevision {
+      tick: latest.tick,
+      restores: latest.restores,
+      revision,
+    });
 
     revision
   }

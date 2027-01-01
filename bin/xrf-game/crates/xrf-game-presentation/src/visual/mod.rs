@@ -1,6 +1,7 @@
 //! Visuals of online A-Life objects and of the first-person hands, and the provider that places them in the world.
 
 pub(crate) mod game_creature_cycles;
+pub(crate) mod game_drawn_revision;
 pub(crate) mod game_drawn_stand;
 pub(crate) mod game_effect_group;
 pub(crate) mod game_empty_object_provider;

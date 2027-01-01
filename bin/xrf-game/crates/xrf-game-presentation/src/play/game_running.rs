@@ -72,6 +72,8 @@ pub struct GameRunning {
   hud_visibility: Arc<GameHudVisibility>,
   /// HUD and the screen open over the game.
   screens: GamePlayerScreens,
+  /// Count of restores (`LoopFrame::restores`) followed so far.
+  restores: u64,
   /// Object provider of the shown level, which the next level's continues; `None` before the first.
   objects: Option<Arc<GameObjectProvider>>,
   /// Choice of the levels to preload and their priority.
@@ -145,6 +147,7 @@ impl GameRunning {
       explosions: Arc::new(GameExplosions::new(explosions)),
       hud_visibility: Arc::clone(hud_visibility),
       screens,
+      restores: 0,
       objects: None,
       streaming: GameLevelStreamingPolicy::new(graph, &settings.streaming),
       preloaded: Vec::new(),
@@ -198,8 +201,7 @@ impl GameRunning {
     source: Arc<dyn WorldLevelSource>,
     environment: Option<&LevelEnvironment>,
   ) {
-    // Shots and explosions not drawn before the level change do not belong to the new level.
-    self.forget_effects();
+    self.drop_transient_state();
 
     let mut objects: GameObjectProvider = GameObjectProvider::new(
       Arc::clone(simulation.get_loop().get_snapshots()),
@@ -374,15 +376,23 @@ impl GameRunning {
     wanted
   }
 
-  /// Continues from a save the loop restored in place: faces the loaded player's `heading` and forgets earlier
-  /// shots and explosions.
+  /// Turns the control rotation to the `heading` of the player of a save the loop restored in place.
   pub(crate) fn take_restored(&self, heading: MovementHeading) {
     self.camera_manager.get_control_rotation().face(heading);
-    self.forget_effects();
   }
 
-  /// Forgets the shots and explosions that the world has not shown.
-  fn forget_effects(&self) {
+  /// Drops what an earlier state left on the screen once the loop counts `restores` loads, those of a replay as well.
+  fn follow_restores(&mut self, restores: u64) {
+    if self.restores != restores {
+      self.restores = restores;
+      self.drop_transient_state();
+    }
+  }
+
+  /// Drops what does not outlive a load or a level change: the open screen, and the shots and
+  /// explosions still shown or not shown yet.
+  fn drop_transient_state(&mut self) {
+    self.screens.close();
     self.player_hud.forget_shots();
     self.explosions.forget();
   }
@@ -459,13 +469,21 @@ impl GameRunning {
   /// and the player's shots with their recoil. The player's own steps are heard from the actor's eyes only while the
   /// view is on the actor.
   ///
-  /// Replayed ticks open no window, and ticks of a fast-forwarded replay also play no sound and show no shot or
-  /// explosion.
+  /// Events from before the latest load are left out. Replayed ticks open no window, and ticks of a fast-forwarded
+  /// replay also play no sound and show no shot or explosion.
   pub(crate) fn play_events(&mut self, events: Vec<LoopEvent<GameEvent>>, simulation: &GameSimulation) {
     let player: ObjectId = simulation.get_player();
     let listener: Option<ObjectId> = (self.camera_manager.get_view_target() == GameViewTarget::Actor).then_some(player);
+    let told: Option<u64> = events.last().map(|told| told.restores);
+    let latest: Option<u64> = simulation.get_latest().map(|latest| latest.restores);
+
+    self.follow_restores(told.max(latest).unwrap_or(self.restores));
 
     for told in events {
+      if told.restores < self.restores {
+        continue;
+      }
+
       // Many fast-forwarded ticks pass in one frame, so their sounds, shots and explosions are skipped.
       let is_present: bool = !simulation.get_loop().is_fast_forwarded(told.tick);
 

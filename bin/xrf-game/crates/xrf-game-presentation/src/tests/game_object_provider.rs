@@ -258,6 +258,26 @@ fn holds_its_revision_over_ticks_that_change_nothing_drawn() {
 }
 
 #[test]
+fn reads_what_a_save_loaded_at_the_tick_drawn_last_draws() {
+  let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
+
+  frames.publish(Instant::now(), frame(1, vec![pose(0, 0.0, None)]));
+
+  let revision: u64 = read(&provider, None).get_revision();
+
+  frames.publish(
+    Instant::now(),
+    LoopFrame {
+      restores: 1,
+      ..frame(1, vec![pose(1, 0.0, None)])
+    },
+  );
+
+  assert_eq!(read(&provider, Some(revision)).list_keys(), [WorldObjectKey::new(1)]);
+}
+
+#[test]
 fn leaves_out_an_object_switched_offline() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());

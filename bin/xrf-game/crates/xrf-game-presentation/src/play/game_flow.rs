@@ -186,8 +186,9 @@ impl GameFlow {
     self.crossing = None;
     self.crossed = None;
     self.running = None;
-    // The next game's view starts on its actor.
+    // The next game's view starts on its actor, and uncovered though the game stopped during a covered level change.
     self.camera_manager.follow_actor();
+    self.camera_manager.withdraw_cover();
   }
 
   /// Returns the loading view of this frame, or `None` while no load covers the level.

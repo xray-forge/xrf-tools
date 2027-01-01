@@ -238,7 +238,7 @@ impl GameCameraManager {
     self.lock_cover().show_level(now);
   }
 
-  /// Removes the cover of a jump that was refused.
+  /// Removes the cover at once, as for a jump that was refused.
   pub(crate) fn withdraw_cover(&self) {
     self.lock_cover().withdraw();
   }
