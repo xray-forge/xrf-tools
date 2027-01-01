@@ -26,8 +26,8 @@ changes.
 - `spawn`: spawn object details and new game releases.
 - `weather`: weather cycles, their textures and file lookup (`LevelWeatherSource`).
 - `console`: console lighting settings.
-- `visuals`: spawned visuals, packed, posed at rest and dressed. `SpawnVisualReader` finds them beside the level, then
-  among the shared models, and keeps them in a session's `SpawnVisuals`. Shared, an authored model is under `models` and
+- `visuals`: spawned visuals, packed, posed at rest and dressed. `SpawnVisualFiles` finds them beside the level, then
+  among the shared models. `SpawnVisualReader` reads them and keeps them in a session's `SpawnVisuals`. Shared, an authored model is under `models` and
   X-Ray's under `meshes`, by the same path below. In either place the highest-priority root with a file of that name
   answers, with an authored `.glb` or `.gltf` before X-Ray's `.ogf`, so a mod's `.ogf` wins over the game's `.glb`. The
   `model` definition of a shared model's name comes before both of its root, and may draw the file of another model with

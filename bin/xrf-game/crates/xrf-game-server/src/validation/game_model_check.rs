@@ -109,14 +109,15 @@ impl GameModelCheck {
 
   /// Describes what is wrong with `model`, named by a definition of `level`; `None` when it is drawn as it should be.
   fn describe(reader: &SpawnVisualReader, model: &str, level: Option<&str>) -> Option<String> {
-    if let Some(source) = reader.find_missing_source(model) {
+    if let Some(source) = reader.get_files().find_missing_source(model) {
       return Some(format!(
         "'{model}' is drawn as a box, since its definition names {source}, which is not there"
       ));
     }
 
-    if reader.is_found(model) {
+    if reader.get_files().is_found(model) {
       return reader
+        .get_files()
         .find_hidden_model(model)
         .map(|hidden| format!("'{model}' is drawn from X-Ray's file in a root of higher priority than {hidden}"));
     }
@@ -127,7 +128,7 @@ impl GameModelCheck {
     // A model is named without the extension of its file.
     let advice: String = model
       .rsplit_once('.')
-      .filter(|(stem, _)| reader.is_found(stem))
+      .filter(|(stem, _)| reader.get_files().is_found(stem))
       .map(|(stem, _)| format!("; did you mean '{stem}'?"))
       .unwrap_or_default();
 

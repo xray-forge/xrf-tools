@@ -376,7 +376,7 @@ fn names_the_authored_model_that_a_file_of_x_ray_in_a_higher_root_hides() -> Xrf
   write_definitions(&game, "planks.ltx")?;
   write_ogf(&game, "plank")?;
 
-  assert_eq!(open(&game).find_hidden_model(NAME), None, "ours is drawn");
+  assert_eq!(open(&game).get_files().find_hidden_model(NAME), None, "ours is drawn");
 
   write_ogf(&mods, "mossy_plank")?;
   write_ogf(&mods, "barrel")?;
@@ -384,11 +384,15 @@ fn names_the_authored_model_that_a_file_of_x_ray_in_a_higher_root_hides() -> Xrf
   let reader: SpawnVisualReader = open_over(&mods, &game)?;
 
   assert_eq!(
-    reader.find_hidden_model(VARIANT).as_deref(),
+    reader.get_files().find_hidden_model(VARIANT).as_deref(),
     Some("definitions\\models\\box\\planks.ltx")
   );
-  assert_eq!(reader.find_hidden_model(NAME), None);
-  assert_eq!(reader.find_hidden_model("dynamics\\box\\barrel"), None, "none is ours");
+  assert_eq!(reader.get_files().find_hidden_model(NAME), None);
+  assert_eq!(
+    reader.get_files().find_hidden_model("dynamics\\box\\barrel"),
+    None,
+    "none is ours"
+  );
 
   Ok(())
 }
@@ -399,7 +403,7 @@ fn names_the_file_that_a_definition_names_and_that_is_not_there() -> XrfResult {
 
   write_definitions(&tree, "planks.ltx")?;
 
-  let lost: Option<String> = open(&tree).find_missing_source(VARIANT);
+  let lost: Option<String> = open(&tree).get_files().find_missing_source(VARIANT);
 
   assert_eq!(lost.as_deref(), Some("models\\dynamics\\box\\plank.glb"));
 
@@ -407,8 +411,8 @@ fn names_the_file_that_a_definition_names_and_that_is_not_there() -> XrfResult {
 
   let reader: SpawnVisualReader = open(&tree);
 
-  assert_eq!(reader.find_missing_source(VARIANT), None);
-  assert_eq!(reader.find_missing_source("dynamics\\box\\barrel"), None);
+  assert_eq!(reader.get_files().find_missing_source(VARIANT), None);
+  assert_eq!(reader.get_files().find_missing_source("dynamics\\box\\barrel"), None);
 
   Ok(())
 }
@@ -420,7 +424,7 @@ fn passes_over_an_authored_model_in_the_directory_of_x_ray() -> XrfResult {
   write(&tree, GltfPartFixture::default(), GltfFormat::Binary)?;
   xrf_fs::rename(tree.root().join("models"), tree.root().join("meshes"))?;
 
-  assert!(!open(&tree).is_found(NAME));
+  assert!(!open(&tree).get_files().is_found(NAME));
 
   Ok(())
 }
@@ -496,7 +500,7 @@ fn draws_a_variant_from_the_file_of_another_model_with_its_own_materials() -> Xr
       .any(|it| it.reference == "wood\\moss" && it.logical_path.is_some())
   );
   assert_eq!(reader.read_bounds(VARIANT)?, reader.read_bounds(NAME)?);
-  assert!(reader.is_found(VARIANT) && reader.is_drawable(VARIANT));
+  assert!(reader.get_files().is_found(VARIANT) && reader.is_drawable(VARIANT));
   assert_eq!(get_texture(&*reader.get(NAME)?), Some("wood\\wood_planks"));
 
   Ok(())

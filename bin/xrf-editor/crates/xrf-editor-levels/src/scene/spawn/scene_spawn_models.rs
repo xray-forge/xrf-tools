@@ -43,7 +43,7 @@ impl SceneSpawnModels {
         continue;
       };
 
-      if reader.is_found(&visual) {
+      if reader.get_files().is_found(&visual) {
         models.objects.push(SceneSpawnModel {
           id: SceneObjectId {
             tool: SceneToolKind::Spawn,

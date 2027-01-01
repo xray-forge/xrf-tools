@@ -27,7 +27,7 @@ pub use crate::parts::{
 };
 pub use crate::report::LevelReport;
 pub use crate::spawn::{LevelSpawnObjectDetails, LevelSpawnRelease};
-pub use crate::visuals::{BindPoseVisual, SpawnVisual, SpawnVisualReader, SpawnVisuals};
+pub use crate::visuals::{BindPoseVisual, SpawnVisual, SpawnVisualFiles, SpawnVisualReader, SpawnVisuals};
 pub use crate::weather::{
   EnvironmentCycleEntry, LevelWeatherCycle, LevelWeatherDescription, LevelWeatherSource, LevelWeatherTexture,
 };
