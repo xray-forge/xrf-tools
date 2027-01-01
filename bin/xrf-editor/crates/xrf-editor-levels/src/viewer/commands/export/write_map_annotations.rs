@@ -8,9 +8,10 @@ use xrf_level_map_renderer::LevelAnnotations;
 
 use crate::level::{LevelAnswer, SelectedLevels};
 use crate::viewer::LevelViewerDirectory;
-use crate::viewer::export::map::MapAnnotationsWriteRequest;
+use crate::viewer::export::map::{MapAnnotationsWriteOutcome, MapAnnotationsWriteRequest};
 
-/// Draws the open level's annotations over one of its level maps, writes them beside it as an SVG, and returns the SVG.
+/// Draws the open level's annotations over one of its level maps, writes them beside it as an SVG, and returns the SVG
+/// with the files of the level it lacks.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "write_map_annotations")]
 pub(crate) async fn levels_write_map_annotations(
@@ -20,7 +21,7 @@ pub(crate) async fn levels_write_map_annotations(
   directories: State<'_, EditorDirectories>,
   assets: State<'_, AssetMountState>,
   execution: State<'_, ExecutionState>,
-) -> TauriResult<SessionSnapshot<String>> {
+) -> TauriResult<SessionSnapshot<MapAnnotationsWriteOutcome>> {
   LevelViewerDirectory::require_screenshot(&directories, &request.path)?;
   request.area.require_ground()?;
 

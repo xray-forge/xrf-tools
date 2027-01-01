@@ -6,7 +6,7 @@ import { XrayEngineChoice } from "#/types/xrf-engine-target";
 import { JobOutcome } from "#/types/xrf-job";
 import { LevelMapDdsSettings, LevelMapPlan, LevelMapRequest } from "#/types/xrf-level-map-renderer";
 import { LevelObjectKind } from "#/types/xrf-level-presentation";
-import { LevelMapArea, LevelSource } from "#/types/xrf-level-source";
+import { LevelMapArea, LevelSource, UnreadableLevelFile } from "#/types/xrf-level-source";
 import { Vector2d, Vector3d } from "#/types/xrf-math";
 import {
   RenderHelperIcon,
@@ -129,6 +129,13 @@ export type LevelOpenRequest = {
   isDltx: boolean;
   /** Engine the game's configs, weather included, are read as, detected on `auto`. */
   engine: XrayEngineChoice;
+};
+
+/** Annotations drawn over a level map and written beside it. */
+export type MapAnnotationsWriteOutcome = {
+  svg: string;
+  /** Files of the level whose objects are asked for and not drawn, as they do not read. */
+  unreadable: Array<UnreadableLevelFile>;
 };
 
 /**

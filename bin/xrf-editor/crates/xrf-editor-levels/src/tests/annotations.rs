@@ -7,7 +7,7 @@ use xrf_level_presentation::LevelObjectKind;
 use xrf_level_source::LevelMapArea;
 use xrf_testing::GeneratedResources;
 
-use crate::viewer::export::map::MapAnnotationsWriteRequest;
+use crate::viewer::export::map::{MapAnnotationsWriteOutcome, MapAnnotationsWriteRequest};
 
 fn new_request(root: &Path) -> MapAnnotationsWriteRequest {
   MapAnnotationsWriteRequest {
@@ -35,10 +35,11 @@ fn writes_the_annotations_over_a_map_at_the_size_it_was_captured() -> TauriResul
   xrf_fs::create_dir_all(&root).expect("directory created");
   RgbaImage::new(40, 20).save(&request.path).expect("map written");
 
-  let svg: String = request.write(&LevelAnnotations::default(), &target)?;
+  let MapAnnotationsWriteOutcome { svg, unreadable } = request.write(&LevelAnnotations::default(), &target)?;
 
   assert!(svg.contains(r#"viewBox="0 0 40 20""#));
   assert!(svg.contains(r#"<g id="smart-terrains""#));
+  assert!(unreadable.is_empty());
   assert_eq!(xrf_fs::read_to_string(&target).expect("annotations written"), svg);
 
   Ok(())

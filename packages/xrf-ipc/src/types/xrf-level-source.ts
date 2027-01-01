@@ -283,3 +283,10 @@ export type SelectedLevelDescription = {
   /** Combined sector bounds, used to frame the camera. */
   bounds: VisualBounds | null;
 };
+
+/** File of a level that is there and does not read, so what it holds is left out. */
+export type UnreadableLevelFile = {
+  /** Name of the file in the level's directory. */
+  name: string;
+  reason: string;
+};

@@ -1,5 +1,6 @@
 //! Level map plans, captures, annotations and exports.
 
+mod map_annotations_write_outcome;
 mod map_annotations_write_request;
 mod map_capture_job;
 mod map_capture_request;
@@ -10,6 +11,7 @@ mod map_export_request;
 mod map_exporter;
 mod map_plan_outcome;
 
+pub(crate) use map_annotations_write_outcome::MapAnnotationsWriteOutcome;
 pub(crate) use map_annotations_write_request::MapAnnotationsWriteRequest;
 pub(crate) use map_capture_job::MapCaptureJob;
 pub(crate) use map_capture_request::MapCaptureRequest;

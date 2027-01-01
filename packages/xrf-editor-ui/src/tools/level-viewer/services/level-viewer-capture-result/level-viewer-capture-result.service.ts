@@ -2,12 +2,15 @@ import { inject, Injectable, OnDeactivation } from "@wirestate/core";
 import { BoundAction, Computed, RefObservable } from "@wirestate/mobx";
 import { cancelFlow, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
+import { MapAnnotationsWriteOutcome } from "@xrf/ipc/types/xrf-editor-levels";
+import { UnreadableLevelFile } from "@xrf/ipc/types/xrf-level-source";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
 import { LevelLoadService } from "@/core/level/services/level-load";
 import { LevelViewService } from "@/core/level/services/level-view";
+import { ENotificationSeverity } from "@/core/notifications/lib";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { CommandReporter } from "@/core/operations/lib/command-reporter";
 import { noop } from "@/lib/callbacks/noop";
@@ -79,6 +82,9 @@ export class LevelViewerCaptureResultService {
    */
   private annotationsWritten: Promise<unknown> = Promise.resolve();
 
+  /** Names of the unreadable level files that the user was told of for the current map. */
+  private readonly toldUnreadable: Set<string> = new Set();
+
   public constructor(
     private readonly loadService: LevelLoadService = inject(LevelLoadService),
     private readonly viewService: LevelViewService = inject(LevelViewService)
@@ -121,6 +127,7 @@ export class LevelViewerCaptureResultService {
     cancelFlow(this, "exportAs");
     this.captured = captured;
     this.exported.reset();
+    this.toldUnreadable.clear();
     this.showAnnotations(null);
   }
 
@@ -168,7 +175,7 @@ export class LevelViewerCaptureResultService {
     }
 
     const request = toMapAnnotationsWriteRequest(this.mapAnnotations, captured.image.path, captured.area);
-    const writing: Promise<SessionSnapshot<string>> = this.annotationsWritten.then(() =>
+    const writing: Promise<SessionSnapshot<MapAnnotationsWriteOutcome>> = this.annotationsWritten.then(() =>
       levelsCommands.writeMapAnnotations(sessionId, request)
     );
 
@@ -182,7 +189,8 @@ export class LevelViewerCaptureResultService {
     });
 
     if (result && this.captured === captured) {
-      this.showAnnotations(URL.createObjectURL(new Blob([result.value], { type: "image/svg+xml" })));
+      this.showAnnotations(URL.createObjectURL(new Blob([result.value.svg], { type: "image/svg+xml" })));
+      this.tellUnreadable(result.value.unreadable);
     }
   }
 
@@ -296,6 +304,21 @@ export class LevelViewerCaptureResultService {
   private async delete({ image }: ILevelCapture): Promise<void> {
     await this.annotationsWritten;
     await levelsCommands.deleteScreenshot(image.path);
+  }
+
+  /**
+   * Warns of the level files that do not read, whose objects the map lacks, once for each file of a map.
+   */
+  private tellUnreadable(unreadable: ReadonlyArray<UnreadableLevelFile>): void {
+    const untold: Array<UnreadableLevelFile> = unreadable.filter(({ name }) => !this.toldUnreadable.has(name));
+
+    if (untold.length) {
+      untold.forEach(({ name }) => this.toldUnreadable.add(name));
+      this.reporter.notify(ENotificationSeverity.WARNING, {
+        details: untold.map(({ reason }) => reason).join("\n"),
+        title: "The map lacks some annotations",
+      });
+    }
   }
 
   /**

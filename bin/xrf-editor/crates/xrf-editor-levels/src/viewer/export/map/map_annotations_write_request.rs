@@ -8,6 +8,8 @@ use xrf_level_map_renderer::{AnnotationCanvas, LevelAnnotations};
 use xrf_level_presentation::LevelObjectKind;
 use xrf_level_source::LevelMapArea;
 
+use crate::viewer::export::map::MapAnnotationsWriteOutcome;
+
 /// Request to draw annotations over a level map's PNG at `path` and write them beside it as an SVG.
 ///
 /// `area` is the ground the map covers, `kinds` the object kinds drawn, and `is_labelled` names every object.
@@ -22,12 +24,12 @@ pub(crate) struct MapAnnotationsWriteRequest {
 }
 
 impl MapAnnotationsWriteRequest {
-  /// Draws `annotations` at the size of the map, writes the SVG to `target` and returns it.
+  /// Draws `annotations` at the size of the map, writes the SVG to `target` and returns it with the files it lacks.
   ///
   /// # Errors
   ///
   /// Returns an error when the map's size cannot be read, or the SVG cannot be written.
-  pub(crate) fn write(&self, annotations: &LevelAnnotations, target: &Path) -> TauriResult<String> {
+  pub(crate) fn write(&self, annotations: &LevelAnnotations, target: &Path) -> TauriResult<MapAnnotationsWriteOutcome> {
     let (width, height): (u32, u32) = ImageFileReader::read_size(&self.path)
       .map_err(|error| format!("Failed to read map '{}': {error}", self.path.display()))?;
     let svg: String = AnnotationCanvas {
@@ -42,6 +44,9 @@ impl MapAnnotationsWriteRequest {
     StagedFile::write(target, svg.as_bytes())
       .map_err(|error| format!("Failed to write annotations '{}': {error}", target.display()))?;
 
-    Ok(svg)
+    Ok(MapAnnotationsWriteOutcome {
+      svg,
+      unreadable: annotations.list_unreadable(&self.kinds),
+    })
   }
 }

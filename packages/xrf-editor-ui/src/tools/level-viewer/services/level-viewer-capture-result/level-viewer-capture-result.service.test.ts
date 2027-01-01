@@ -4,7 +4,9 @@ import { waitFor } from "@testing-library/react";
 import { Container, EventBus, WireEvent } from "@wirestate/core";
 import { ELevelsCommand } from "@xrf/ipc/commands/levels";
 import { mockIpcCommands } from "@xrf/ipc/testing";
+import { MapAnnotationsWriteOutcome } from "@xrf/ipc/types/xrf-editor-levels";
 import { ELevelObjectKind } from "@xrf/ipc/types/xrf-level-presentation";
+import { UnreadableLevelFile } from "@xrf/ipc/types/xrf-level-source";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 
 import { mockLevelViewContainer } from "@/core/level/fixtures/level-container";
@@ -51,10 +53,14 @@ function mockResultContainer(raised: Array<INotificationPayload> = []): Containe
   return container;
 }
 
+function mockAnnotations(unreadable: Array<UnreadableLevelFile> = []): SessionSnapshot<MapAnnotationsWriteOutcome> {
+  return mockSessionSnapshot({ svg: "<svg/>", unreadable }, "session");
+}
+
 beforeEach(() => {
   URL.createObjectURL = jest.fn(() => "blob:annotations");
   URL.revokeObjectURL = jest.fn();
-  mockIpcCommands({ [ELevelsCommand.WRITE_MAP_ANNOTATIONS]: mockSessionSnapshot("<svg/>", "session") });
+  mockIpcCommands({ [ELevelsCommand.WRITE_MAP_ANNOTATIONS]: mockAnnotations() });
 });
 
 afterEach(() => {
@@ -70,7 +76,7 @@ describe("LevelViewerCaptureResultService", () => {
       [ELevelsCommand.WRITE_MAP_ANNOTATIONS]: ({ request }) => {
         asked.push(request);
 
-        return mockSessionSnapshot("<svg/>", "session");
+        return mockAnnotations();
       },
     });
 
@@ -102,11 +108,11 @@ describe("LevelViewerCaptureResultService", () => {
         events.push(`write ${request.kinds.length}`);
 
         return request.kinds.length
-          ? mockSessionSnapshot("<svg/>", "session")
-          : new Promise((resolve: (value: SessionSnapshot<string>) => void) => {
+          ? mockAnnotations()
+          : new Promise((resolve: (value: SessionSnapshot<MapAnnotationsWriteOutcome>) => void) => {
               firstWrite.finish = () => {
                 events.push("written 0");
-                resolve(mockSessionSnapshot("<svg/>", "session"));
+                resolve(mockAnnotations());
               };
             });
       },
@@ -133,6 +139,36 @@ describe("LevelViewerCaptureResultService", () => {
 
     expect(events).toEqual(["write 0", "written 0", "write 1", "export"]);
     expect(service.exported.value).toBe("C:/out/map_zaton.dds");
+  });
+
+  it("warns once a map of each level file that does not read, whose objects it lacks", async () => {
+    const raised: Array<INotificationPayload> = [];
+    const service: LevelViewerCaptureResultService = mockResult(raised);
+    const fog: UnreadableLevelFile = { name: "level.fog_vol", reason: "level.fog_vol ends early" };
+    const sounds: UnreadableLevelFile = { name: "level.snd_static", reason: "level.snd_static ends early" };
+
+    async function draw(unreadable: Array<UnreadableLevelFile>): Promise<Array<string | undefined>> {
+      raised.length = 0;
+      mockIpcCommands({ [ELevelsCommand.WRITE_MAP_ANNOTATIONS]: mockAnnotations(unreadable) });
+      await service.drawAnnotations();
+
+      return raised.map(({ details }) => details);
+    }
+
+    service.show(mockMapCapture());
+
+    expect(await draw([fog])).toEqual([fog.reason]);
+    expect(raised[0]).toMatchObject({
+      severity: ENotificationSeverity.WARNING,
+      source: EToolId.LEVEL_VIEWER,
+      title: "The map lacks some annotations",
+    });
+    expect(await draw([fog, sounds])).toEqual([sounds.reason]);
+    expect(await draw([fog, sounds])).toEqual([]);
+
+    service.show(mockMapCapture());
+
+    expect(await draw([fog])).toEqual([fog.reason]);
   });
 
   it("says why an action failed from the viewer, keeping the capture", async () => {

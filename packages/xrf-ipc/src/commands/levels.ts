@@ -11,6 +11,7 @@ import {
   LevelBuildResult,
   LevelDecompileResult,
   LevelOpenRequest,
+  MapAnnotationsWriteOutcome,
   MapAnnotationsWriteRequest,
   MapCaptureRequest,
   MapExportOutcome,
@@ -351,9 +352,15 @@ export const levelsCommands = {
    * heard camera follows focus again.
    */
   stopRecording: () => __TAURI_INVOKE<RecordingOutcome>(ELevelsCommand.STOP_RECORDING),
-  /** Draws the open level's annotations over one of its level maps, writes them beside it as an SVG, and returns the SVG. */
+  /**
+   * Draws the open level's annotations over one of its level maps, writes them beside it as an SVG, and returns the SVG
+   * with the files of the level it lacks.
+   */
   writeMapAnnotations: (sessionId: SessionId, request: MapAnnotationsWriteRequest) =>
-    __TAURI_INVOKE<SessionSnapshot<string>>(ELevelsCommand.WRITE_MAP_ANNOTATIONS, { sessionId, request }),
+    __TAURI_INVOKE<SessionSnapshot<MapAnnotationsWriteOutcome>>(ELevelsCommand.WRITE_MAP_ANNOTATIONS, {
+      sessionId,
+      request,
+    }),
   /** Writes a screenshot's report beside it as JSON and returns the report's path. */
   writeScreenshotReport: (path: string, text: string) =>
     __TAURI_INVOKE<string>(ELevelsCommand.WRITE_SCREENSHOT_REPORT, { path, text }),
