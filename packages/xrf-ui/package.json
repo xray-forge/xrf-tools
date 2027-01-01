@@ -29,8 +29,8 @@
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "@mui/system": "^9.6.0",
-    "@mui/x-data-grid": "^9.19.0",
-    "@mui/x-virtualizer": "0.7.7",
+    "@mui/x-data-grid": "^9.20.0",
+    "@mui/x-virtualizer": "0.8.0",
     "@xrf/collections": "workspace:*",
     "@xrf/format": "workspace:*",
     "@xrf/logging": "workspace:*",
@@ -53,8 +53,8 @@
   },
   "devDependencies": {
     "@jest/globals": "catalog:",
-    "@storybook/addon-a11y": "^11.0.7",
-    "@storybook/react-vite": "^11.0.7",
+    "@storybook/addon-a11y": "^11.1.0",
+    "@storybook/react-vite": "^11.1.0",
     "@tailwindcss/vite": "catalog:",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",
@@ -72,7 +72,7 @@
     "prettier-plugin-tailwindcss": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "storybook": "^11.0.7",
+    "storybook": "^11.1.0",
     "typescript": "catalog:",
     "vite": "catalog:"
   }
