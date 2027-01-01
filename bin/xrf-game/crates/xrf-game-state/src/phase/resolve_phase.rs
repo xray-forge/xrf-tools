@@ -28,8 +28,8 @@ pub(crate) struct ResolvePhase {
 }
 
 impl GameState {
-  /// Steps resolve `system`, as [`ResolveSystem`] describes each. Health also runs the before-hit guards first and
-  /// fires the hit and death callbacks after.
+  /// Steps resolve `system`, as [`ResolveSystem`] describes each. Health also runs the before-hit guards first.
+  /// After it, the dead leave their squads, and then the hit and death callbacks fire.
   pub(crate) fn step_resolve(&mut self, system: ResolveSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: ResolvePhase = ResolvePhase { _private: () };
 
@@ -149,6 +149,7 @@ impl GameState {
             game_step: time.step.mul_f32(self.progress.time.get_clock().factor),
           },
         );
+        self.step_squad_deaths(time.tick);
         self.fire_health_callbacks(time.tick);
       }
       ResolveSystem::Knockback => {

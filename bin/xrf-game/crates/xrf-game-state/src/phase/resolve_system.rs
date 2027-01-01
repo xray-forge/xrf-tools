@@ -11,7 +11,7 @@ pub enum ResolveSystem {
   Effects,
   /// Items used this tick; their effects start after those that end this tick are off.
   Uses,
-  /// Health, taken by the tick's hits and changed by its instant changes.
+  /// Health, taken by the tick's hits and changed by its instant changes. The dead leave their squads.
   Health,
   /// Shoves and knockdowns by the tick's hits of creatures left alive, and falls of the dead.
   Knockback,

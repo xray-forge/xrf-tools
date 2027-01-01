@@ -124,6 +124,7 @@ impl GameState {
 
             self.channels.decisions.write(&phase).push(decision);
           } else {
+            self.leave_squad(creature, time.tick);
             self.world.stores.end_creature(creature);
           }
         }

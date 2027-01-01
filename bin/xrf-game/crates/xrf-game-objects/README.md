@@ -80,7 +80,7 @@ Rows and relations change only through registry methods, which keep tables, inde
 | `move_to`                                 | Moves an object along a path, so presentation may interpolate.                                |
 | `teleport_to`                             | Places an object without a path for a `TeleportCause` and counts it as a snap or a cut.       |
 | `set_name`, `set_creature`, `set_ammo`, … | Write the other tables.                                                                       |
-| `form_group`, `join_group`                | Build squads. Joining leaves any previous squad.                                              |
+| `form_group`, `join_group`, `leave_group` | Build squads. Joining leaves any previous squad. The next member leads after the first.       |
 | `assign_character`                        | Marks the picked character used and frees the old one.                                        |
 
 - Records are read-only (`get_records`). Schedule rows can change in place (`get_schedules_mut`), since nothing indexes

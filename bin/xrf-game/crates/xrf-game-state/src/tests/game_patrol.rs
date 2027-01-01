@@ -4,16 +4,22 @@ use xrf_game_animation::{CreatureCycle, CreatureMotion};
 use xrf_game_loop::LoopState;
 use xrf_game_navigation::PatrolRouteType;
 use xrf_game_objects::{ObjectId, ObjectPlace};
+use xrf_game_script::{GameAction, GameObjectApi, ResurrectAction, ScriptEvent, ScriptModule};
 use xrf_math::glam::Vec3;
 use xrf_navigation_mesh::NavigationMesh;
 
+use crate::fixtures::combat_fixtures::{STALKER_DEFINITIONS, set_health};
+use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, read_definitions};
 use crate::fixtures::fixture_states::{
   PATROL, follow_patrol, ground_mesh, ground_mesh_over, patrol_state, run_action, squad_id, squad_members, squad_state,
-  walk_patrol, walker_id,
+  static_data_mut, walk_patrol, walker_id,
 };
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
+use crate::script::resolved_hooks::ResolvedHooks;
+use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
+use crate::state::game_static_data::GameStaticData;
 
 /// Tick at which a session's order to follow the patrol comes.
 const FOLLOWED: u64 = 10;
@@ -125,6 +131,135 @@ fn walks_a_creature_that_follows_a_patrol_until_it_stops() {
   assert!(stopped_at.z > start.z + 0.5, "{start} to {stopped_at}");
   assert_eq!(walker_at(&stepper), stopped_at);
   assert!(stepper.get_state().world.stores.navigation.routes.is_empty());
+}
+
+#[test]
+fn a_squad_walks_on_under_its_next_member_when_its_commander_dies() {
+  let [commander, second, third] = squad_members();
+  let kill = |member: ObjectId| run_action("set_health", Some(member), &[("health", "0")]);
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(squad_state);
+
+  stepper.step([walk_patrol(squad_id(), PATROL)]);
+  stepper.run([], 10);
+
+  let point: Option<u32> = stepper
+    .get_state()
+    .world
+    .stores
+    .navigation
+    .routes
+    .get(commander)
+    .map(|route| route.point);
+
+  stepper.step([kill(commander)]);
+
+  let state: &GameState = stepper.get_state();
+
+  assert_eq!(state.world.objects.get_group_members(squad_id()), [second, third]);
+  assert_eq!(
+    state
+      .world
+      .stores
+      .navigation
+      .routes
+      .iter()
+      .map(|(id, route)| (id, Some(route.point)))
+      .collect::<Vec<_>>(),
+    [(second, point)]
+  );
+  assert_eq!(
+    state
+      .world
+      .stores
+      .navigation
+      .slots
+      .iter()
+      .map(|(id, slot)| (id, slot.commander))
+      .collect::<Vec<_>>(),
+    [(third, second)]
+  );
+
+  // The squad takes a new order, and the last two dying at once leave none.
+  stepper.step([walk_patrol(squad_id(), PATROL)]);
+  stepper.step([kill(second), kill(third)]);
+
+  let state: &GameState = stepper.get_state();
+
+  assert!(!state.world.objects.get_records().contains(squad_id()));
+  assert!(state.world.objects.get_records().contains(third));
+  stepper.run([], 2);
+  assert!(stepper.get_state().world.stores.navigation.routes.is_empty());
+}
+
+#[test]
+fn a_squad_keeps_its_walk_when_a_follower_on_one_of_its_own_dies() {
+  let [commander, second, third] = squad_members();
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(squad_state);
+
+  // The third goes off alone, and nobody takes its walk over.
+  stepper.step([walk_patrol(third, PATROL)]);
+  stepper.step([run_action("set_health", Some(third), &[("health", "0")])]);
+  stepper.run([], 2);
+
+  let state: &GameState = stepper.get_state();
+
+  assert_eq!(state.world.objects.get_group_members(squad_id()), [commander, second]);
+  assert!(state.world.stores.navigation.routes.is_empty());
+  assert!(state.world.stores.navigation.slots.is_empty());
+}
+
+#[test]
+fn a_walk_ordered_for_the_commander_alone_ends_with_it() {
+  let [commander, second, third] = squad_members();
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(squad_state);
+
+  stepper.step([walk_patrol(commander, PATROL)]);
+  stepper.step([run_action("set_health", Some(commander), &[("health", "0")])]);
+
+  let state: &GameState = stepper.get_state();
+
+  assert_eq!(state.world.objects.get_group_members(squad_id()), [second, third]);
+  assert!(state.world.stores.navigation.routes.is_empty());
+}
+
+#[test]
+fn a_squad_walks_on_without_a_commander_that_a_script_brings_back_as_a_hit_kills_it() {
+  let [commander, second, third] = squad_members();
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+    let mut game: GameState = squad_state();
+    let mut module: ScriptModule = ScriptModule::default();
+
+    module.add_callback(
+      "death",
+      Arc::new(|api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
+        ResurrectAction { health: 1.0 }.run(api, object).expect("a creature");
+      }),
+    );
+    game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
+
+    let definitions: GameDefinitions = read_definitions(&format!("{DAMAGE_TYPES}{STALKER_DEFINITIONS}"));
+    let configs: &mut GameStaticData = static_data_mut(&mut game);
+
+    configs.facts = Arc::clone(&definitions.facts);
+    set_health(configs, &definitions);
+
+    game
+  });
+
+  stepper.step([walk_patrol(squad_id(), PATROL)]);
+  stepper.step([run_action(
+    "hit",
+    Some(commander),
+    &[("damage_type", "bullet"), ("power", "50")],
+  )]);
+  stepper.run([], 2);
+
+  let state: &GameState = stepper.get_state();
+  let routes: Vec<ObjectId> = state.world.stores.navigation.routes.iter().map(|(id, _)| id).collect();
+
+  assert!(state.world.objects.is_alive(commander));
+  assert_eq!(state.world.objects.get_group_members(squad_id()), [second, third]);
+  assert_eq!(routes, [second]);
 }
 
 #[test]

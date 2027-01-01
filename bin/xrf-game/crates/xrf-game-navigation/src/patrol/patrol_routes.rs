@@ -200,11 +200,7 @@ impl PatrolRoutes {
     )?;
 
     if let Some((_, followers)) = members.split_first() {
-      for follower in followers.iter().copied() {
-        stores.routes.remove(follower);
-      }
-
-      FormationSlots::assign(
+      Self::form_up(
         commander,
         followers,
         FormationContext {
@@ -340,6 +336,66 @@ impl PatrolRoutes {
     FormationSlots::release(stores, id);
 
     Ok(())
+  }
+
+  /// Hands the walk of `fallen`, which led `squad` and has left it, on to the member that leads the squad now.
+  ///
+  /// The new commander goes on to the same point at its own walking speed, in place of any walk of its own, and the
+  /// others form up behind it as at an order to the squad. The walk ends when nobody is left to lead it, or the new
+  /// commander cannot walk. A walk that no member followed in formation was `fallen`'s alone, and ends with it.
+  pub fn succeed(fallen: ObjectId, squad: ObjectId, context: FormationContext<'_>, tick: u64) {
+    let FormationContext {
+      config,
+      stores,
+      objects,
+    } = context;
+    let is_squads: bool = stores.slots.iter().any(|(_, slot)| slot.commander == fallen);
+    let Some(route) = stores.routes.remove(fallen).filter(|_| is_squads) else {
+      return;
+    };
+    let Some((commander, followers)) = objects.get_group_members(squad).split_first() else {
+      return;
+    };
+    let Some(settings) = objects
+      .get_entity(*commander)
+      .and_then(|entity| config.locomotion.get(entity))
+    else {
+      return;
+    };
+
+    FormationSlots::release(stores, *commander);
+    stores.routes.insert(
+      *commander,
+      PatrolRoute {
+        goal: MoveGoal {
+          speed: settings.max_walk_speed,
+          ..route.goal
+        },
+        ..route
+      },
+      tick,
+    );
+    stores.paths.remove(*commander);
+
+    Self::form_up(
+      *commander,
+      followers,
+      FormationContext {
+        config,
+        stores,
+        objects,
+      },
+      tick,
+    );
+  }
+
+  /// Ends any walk of their own of `followers` and gives them formation slots behind `commander`, in member order.
+  fn form_up(commander: ObjectId, followers: &[ObjectId], context: FormationContext<'_>, tick: u64) {
+    for follower in followers.iter().copied() {
+      context.stores.routes.remove(follower);
+    }
+
+    FormationSlots::assign(commander, followers, context, tick);
   }
 
   /// Returns whether a walk under `route_type` goes on past point `point` of `patrol`, reached from `previous`.

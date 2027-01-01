@@ -5,6 +5,7 @@ use xrf_game_contract::CreatureType;
 use xrf_game_death::{DeathLoot, DeathLootPlan, DeathLootScene, LootCountsDefinitions, LootMake};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::LoopTime;
+use xrf_game_navigation::{FormationContext, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectItem, ObjectRecord, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
 
@@ -13,26 +14,60 @@ use crate::state::game_state::GameState;
 impl GameState {
   const DEATH_LOOT_DOMAIN: u64 = RandomAddress::domain("death.loot");
 
-  /// Handles each stalker killed this tick, as xrf-engine's managers handle `STALKER_DEATH`: leaves its loot
-  /// ([`Self::leave_body_loot`]), then registers its corpse ([`Self::register_corpse`]). The player and other creatures
-  /// are skipped, and so is a stalker that a script already brought back to life.
-  pub(crate) fn step_deaths(&mut self, time: &LoopTime) {
-    let bodies: Vec<ObjectId> = self
-      .channels
-      .deaths
-      .get()
-      .iter()
-      .map(|death| death.creature)
-      .filter(|body| {
-        *body != self.world.player
-          && !self.world.objects.is_alive(*body)
-          && self.static_data.creature_types.find(&self.world.objects, *body) == Some(CreatureType::Stalker)
-      })
-      .collect();
+  /// Takes each creature killed this tick out of its squad ([`Self::leave_squad`]). Runs before scripts hear of the
+  /// deaths, so that one they bring back to life ends no walk of its squad.
+  pub(crate) fn step_squad_deaths(&mut self, tick: u64) {
+    let killed: Vec<ObjectId> = self.channels.deaths.get().iter().map(|death| death.creature).collect();
 
-    for body in bodies {
-      self.leave_body_loot(body, time.tick);
-      self.register_corpse(body, time);
+    for body in killed {
+      self.leave_squad(body, tick);
+    }
+  }
+
+  /// Handles each stalker killed this tick: it leaves its loot ([`Self::leave_body_loot`]) and is registered as a
+  /// corpse ([`Self::register_corpse`]), as xrf-engine's managers handle `STALKER_DEATH`. The player and one that a
+  /// script already brought back to life are skipped.
+  pub(crate) fn step_deaths(&mut self, time: &LoopTime) {
+    let killed: Vec<ObjectId> = self.channels.deaths.get().iter().map(|death| death.creature).collect();
+
+    for body in killed {
+      if body != self.world.player
+        && !self.world.objects.is_alive(body)
+        && self.static_data.creature_types.find(&self.world.objects, body) == Some(CreatureType::Stalker)
+      {
+        self.leave_body_loot(body, time.tick);
+        self.register_corpse(body, time);
+      }
+    }
+  }
+
+  /// Takes `body` out of its squad at its death, as xrf-engine's `Squad.onMemberDeath` does, or does nothing for one in
+  /// no squad. It does not return to the squad if it comes back to life.
+  ///
+  /// A commander's walk goes on under the next member ([`PatrolRoutes::succeed`]), and a squad whose last member died
+  /// is released.
+  pub(crate) fn leave_squad(&mut self, body: ObjectId, tick: u64) {
+    let objects: &mut ObjectRegistry = &mut self.world.objects;
+    let is_commander: bool = objects.find_led_group(body).is_some();
+    let Some(squad) = objects.leave_group(body) else {
+      return;
+    };
+
+    if is_commander {
+      PatrolRoutes::succeed(
+        body,
+        squad,
+        FormationContext {
+          config: &self.static_data.navigation,
+          stores: &mut self.world.stores.navigation,
+          objects,
+        },
+        tick,
+      );
+    }
+
+    if objects.get_group_members(squad).is_empty() {
+      objects.release(squad);
     }
   }
 

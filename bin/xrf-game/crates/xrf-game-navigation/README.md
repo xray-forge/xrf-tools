@@ -88,7 +88,8 @@ still.
 
 - Followers are sent to their slots each second, at the commander's speed, or at their own running speed while more than
   2 m farther from the commander than the slot. A slot past a wall or a ledge is held this side of it.
-- A follower whose commander's route ends loses its slot and stands. No other member takes over. A commander only held
+- A follower whose commander's route ends loses its slot and stands. A commander that dies hands its walk on to
+  the next member, and the others form up behind that one. A commander only held
   on its route keeps its followers.
 - Stopping a squad ends the commander's walk and every slot. Stopping a follower releases only its slot.
 

@@ -71,17 +71,21 @@ impl ObjectRegistry {
     true
   }
 
-  /// Removes `member` from its squad, if any.
-  pub(super) fn leave_group(&mut self, member: ObjectId) {
-    if let Some(row) = self.members.remove(member)
-      && let Some(group) = self.groups.get_mut(row.group)
-    {
-      group.members.retain(|id| *id != member);
+  /// Removes `member` from its squad (`unregister_member`) and returns the squad; `None` for an object in none.
+  ///
+  /// The member after a commander that leaves is the new one. A squad stays when its last member leaves.
+  pub fn leave_group(&mut self, member: ObjectId) -> Option<ObjectId> {
+    let ObjectMember { group } = self.members.remove(member)?;
+
+    if let Some(row) = self.groups.get_mut(group) {
+      row.members.retain(|id| *id != member);
     }
+
+    Some(group)
   }
 
   /// Returns the squad whose first member is `id`, which stands where `id` does (`register_member`).
-  pub(super) fn find_led_group(&self, id: ObjectId) -> Option<ObjectId> {
+  pub fn find_led_group(&self, id: ObjectId) -> Option<ObjectId> {
     let group: ObjectId = self.members.get(id)?.group;
 
     (self.get_group_members(group).first() == Some(&id)).then_some(group)
