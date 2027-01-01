@@ -25,6 +25,9 @@ use std::time::{Duration, Instant};
 use xray_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
 use xray_anm::AnmFile;
 use xray_ogf::fixtures::OgfSkeletonFixture;
+use xray_particles::{
+  ParticleEffect, ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk, ParticlesHeaderChunk,
+};
 use xray_skeleton::fixtures::SkeletonMotionFixture;
 use xray_spawn::SpawnId;
 use xrf_audio_scene::AudioSceneFrame;
@@ -230,10 +233,10 @@ impl WorldLevelSource for Level {
 
   fn read_particles(&self) -> XrfResult<Option<WorldLevelParticles>> {
     Ok((!self.placements.is_empty()).then(|| WorldLevelParticles {
-      library: Arc::new(ParticleLibrary::default()),
+      library: particle_library(),
       profile: ParticleEngineProfile::new(XrayEngine::Extended, ParticleEngineProfile::DEFAULT_UPDATE_COEFFICIENT),
       placements: self.placements.clone(),
-      materials: HashMap::new(),
+      sprites: Vec::new(),
       collider: None,
     }))
   }
@@ -511,6 +514,38 @@ fn placements() -> Vec<WorldParticlePlacement> {
     .collect()
 }
 
+/// Creates the library of the effects that [`placements`] name, each without particles and playing until it is stopped.
+fn particle_library() -> ParticleLibrary {
+  let campfire = ["idle", "disabled", "enabling"].map(|name| format!("campfires\\{name}"));
+  let zones = (1..8).map(|kind| format!("anomalies\\idle_{kind}"));
+
+  ParticleLibrary::from(ParticlesFile {
+    header: ParticlesHeaderChunk { version: 1 },
+    effects: ParticlesEffectsChunk {
+      effects: campfire
+        .into_iter()
+        .chain(zones)
+        .map(|name| ParticleEffect {
+          version: 1,
+          name,
+          max_particles: 1,
+          actions: Vec::new(),
+          flags: 1,
+          frame: None,
+          sprite: None,
+          time_limit: None,
+          collision: None,
+          velocity_scale: None,
+          description: None,
+          rotation: None,
+          editor_data: None,
+        })
+        .collect(),
+    },
+    groups: ParticlesGroupsChunk { groups: Vec::new() },
+  })
+}
+
 /// Creates the day's keyframe at `hour`, with values that differ from every other keyframe's.
 fn keyframe(hour: u32) -> WeatherDescriptor {
   let share: f32 = hour as f32 / KEYFRAMES as f32;
@@ -732,15 +767,6 @@ fn count_posed(frame: &RenderSceneFrame) -> (usize, usize) {
     })
 }
 
-/// Counts the particle systems a frame moves.
-fn count_moved_emitters(frame: &RenderSceneFrame) -> usize {
-  frame
-    .updates
-    .iter()
-    .filter(|update| matches!(update, RenderSceneUpdate::MoveEmitter { .. }))
-    .count()
-}
-
 fn bench_frame(criterion: &mut Criterion) {
   let mut posed: Shown = Shown::open(Level::default(), Host::new(creatures(), Revision::Held));
   let mut standing: Shown = Shown::open(Level::default(), Host::new(props(), Revision::Held));
@@ -776,9 +802,9 @@ fn bench_frame(criterion: &mut Criterion) {
     "nothing at rest is posted"
   );
   assert_eq!(
-    count_moved_emitters(&playing.advance(HashMap::new())),
-    usize::from(ZONES / 4),
-    "every zone a motion carries moves"
+    playing.advance(HashMap::new()).motions.len(),
+    usize::from(ZONE_MOTIONS),
+    "every motion of the zones plays"
   );
   assert_eq!(
     sounding.advance(HashMap::new()).sounding.len(),

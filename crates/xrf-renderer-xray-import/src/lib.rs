@@ -2,6 +2,7 @@
 
 pub(crate) mod grass;
 pub(crate) mod light;
+pub(crate) mod particle;
 pub(crate) mod sector;
 pub(crate) mod weather;
 
@@ -10,6 +11,7 @@ mod tests;
 
 pub use crate::grass::xray_grass_import::XrayGrassImport;
 pub use crate::light::xray_light_import::XrayLightImport;
+pub use crate::particle::xray_particle_sprite_import::XrayParticleSpriteImport;
 pub use crate::sector::imported_sector::ImportedSector;
 pub use crate::sector::xray_sector_import::XraySectorImport;
 pub use crate::sector::xray_sector_size::XraySectorSize;

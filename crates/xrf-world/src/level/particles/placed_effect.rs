@@ -1,7 +1,7 @@
-/// Effect slot of a placed particle system; only a campfire uses more than `Idle`.
+/// Effect slot of a particle emitter; only a campfire uses more than `Idle`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PlacedEffect {
-  /// Effect of a static system, or a zone's `idle_particles`.
+pub(crate) enum PlacedEffect {
+  /// Effect of a static system, a zone's `idle_particles`, or the one effect of any other emitter.
   Idle,
   /// A campfire's `disabled_particles`, played once as it goes out or when it is placed while out.
   Disabled,
@@ -10,14 +10,11 @@ pub enum PlacedEffect {
 }
 
 impl PlacedEffect {
-  /// Every slot, in index order.
-  pub const ALL: [Self; 3] = [Self::Idle, Self::Disabled, Self::Enabling];
-
   /// Number of effect slots of an emitter.
-  pub const COUNT: usize = Self::ALL.len();
+  pub(crate) const COUNT: usize = 3;
 
   /// Returns the slot's index, in declaration order.
-  pub fn get_index(self) -> usize {
+  pub(crate) fn get_index(self) -> usize {
     self as usize
   }
 }

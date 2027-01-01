@@ -8,5 +8,6 @@ pub(crate) mod level_clock_time;
 pub(crate) mod level_update_context;
 pub(crate) mod lights;
 pub(crate) mod loading;
+pub(crate) mod particles;
 pub(crate) mod streaming;
 pub(crate) mod world_level;

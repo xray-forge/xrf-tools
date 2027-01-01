@@ -20,14 +20,14 @@ The renderer reads no file of a game. The application fills these types, in code
 level's sectors differ: the renderer asks `RenderLevelSource::get_materials` for them. A skeleton stays with the world,
 which sends the renderer its poses. The weather comes with each view, in `RenderViewFrame`.
 
-| Content                  | Type                        | Filled from X-Ray's data by                                                                              |
-| ------------------------ | --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| How a surface is drawn   | `Material`                  | [xrf-material-xray-import](../xrf-material-xray-import/README.md)                                        |
-| A part of a level        | `StaticSector`              | [xrf-renderer-xray-import](../xrf-renderer-xray-import/README.md)                                        |
-| The grass of a level     | `RenderLevelGrass`          | `xrf-renderer-xray-import`                                                                               |
-| A model                  | `StaticModel`               | `WorldSpawnModel` of `xrf-world`, from a package of [xrf-visual](../xrf-visual/README.md)                |
-| A light                  | `RenderLight`               | `xrf-renderer-xray-import`, from the lights that `xrf-visual` packs                                      |
-| The particles of a level | `RenderParticleDefinitions` | `ParticleLibrary` of [xrf-particles](../xrf-particles/README.md), which the renderer simulates them with |
+| Content                  | Type                   | Filled from X-Ray's data by                                                               |
+| ------------------------ | ---------------------- | ----------------------------------------------------------------------------------------- |
+| How a surface is drawn   | `Material`             | [xrf-material-xray-import](../xrf-material-xray-import/README.md)                         |
+| A part of a level        | `StaticSector`         | [xrf-renderer-xray-import](../xrf-renderer-xray-import/README.md)                         |
+| The grass of a level     | `RenderLevelGrass`     | `xrf-renderer-xray-import`                                                                |
+| A model                  | `StaticModel`          | `WorldSpawnModel` of `xrf-world`, from a package of [xrf-visual](../xrf-visual/README.md) |
+| A light                  | `RenderLight`          | `xrf-renderer-xray-import`, from the lights that `xrf-visual` packs                       |
+| The particles of a level | `RenderLevelParticles` | `xrf-world`, which simulates them, with sprites from `xrf-renderer-xray-import`           |
 
 - `Material` belongs to [xrf-material](../xrf-material/README.md); the other types are this crate's. A sector's surface
   names its material by an index into the level's list. A model carries its own materials, and so do particles.
@@ -35,6 +35,9 @@ which sends the renderer its poses. The weather comes with each view, in `Render
   Both go to the GPU as they are.
 - `RenderSceneUpdate::SetLight` places a light or moves it for good. `RenderSceneFrame::light_states` changes one for a
   single frame, as a flicker or a light that is out.
+- The application simulates its particles behind `RenderParticleSimulation`, in a way of its own. The renderer calls it
+  once a frame, on a worker, with the views that draw particles, and gets those they may see. Each effect names its
+  `RenderParticleSprite` by an index.
 
 ## IPC types
 
@@ -53,7 +56,7 @@ The `typescript-bindings` feature derives the Specta types and registers the con
 ## Scene handles
 
 The world names each item of a scene by a `ProxyHandle` over a marker type of this crate: `RenderSector`,
-`RenderModel`, `RenderObject`, `RenderEmitter` or `RenderPlacedLight`. The markers have no values. The renderer keeps
+`RenderModel`, `RenderObject` or `RenderPlacedLight`. The markers have no values. The renderer keeps
 the items themselves in its own types.
 
 ## Checks

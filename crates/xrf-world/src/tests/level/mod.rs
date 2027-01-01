@@ -12,5 +12,6 @@ mod level_objects;
 mod level_streaming;
 mod model_skeleton;
 mod object_lights;
+pub(crate) mod particles;
 mod spawn_model;
 mod surface_tally;

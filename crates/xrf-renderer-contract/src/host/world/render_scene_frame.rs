@@ -29,10 +29,11 @@ pub struct RenderSceneFrame {
   pub opened: Instant,
   /// Playing time of the level at this frame, without its pauses; its picture, effects and sound run on it.
   pub level_time: Duration,
-  /// Engine time (`Device.dwTimeGlobal`), the sum of the frame steps, which never runs back.
+  /// Time the level's particles are moved to ([`RenderParticleStep::time`](crate::RenderParticleStep::time)), the sum
+  /// of the frames' steps, which never runs back.
   ///
-  /// Particles step by it, so a sequence's jump of the level clock is only a short step to them.
-  pub engine_time: Duration,
+  /// A sequence's jump of the level clock is therefore only a short step to them.
+  pub particle_time: Duration,
   /// Viewport whose camera stands for the actor: the first one that shows the scene.
   pub driver: Option<RenderViewportId>,
   /// Whether the world keeps the scene only in case its level opens again.

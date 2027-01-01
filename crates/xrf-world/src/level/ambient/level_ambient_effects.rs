@@ -2,18 +2,20 @@ use std::time::Duration;
 
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_particles::ParticleLibrary;
-use xrf_renderer_contract::{AmbientGust, PlacedEffect, RenderEmitter, RenderSceneUpdate};
-use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_renderer_contract::AmbientGust;
+use xrf_renderer_core::ProxyHandle;
 
 use crate::contract::weather::world_ambient_effect_report::WorldAmbientEffectReport;
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
 use crate::host::world_ambient::WorldAmbient;
 use crate::host::world_ambient_effect::WorldAmbientEffect;
 use crate::level::ambient::ambient_frame::AmbientFrame;
-use crate::level::ambient::ambient_systems::AmbientSystems;
 use crate::level::ambient::ambient_wind::AmbientWind;
 use crate::level::ambient::started_effect::StartedEffect;
+use crate::level::particles::particle_emitter::ParticleEmitter;
+use crate::level::particles::particle_simulation::ParticleSimulation;
+use crate::level::particles::particle_stop::ParticleStop;
+use crate::level::particles::placed_effect::PlacedEffect;
 use crate::random_generator::RandomGenerator;
 
 /// Seed of the schedule's random draws, the same on every level open so a driven capture repeats the same effects.
@@ -45,7 +47,7 @@ pub(crate) struct LevelAmbientEffects {
 
 /// Playing effect: its emitter, the names it is reported by, and whether it was stopped.
 struct PlayingEffect {
-  emitter: ProxyHandle<RenderEmitter>,
+  emitter: ProxyHandle<ParticleEmitter>,
   name: String,
   particles: String,
   is_stopping: bool,
@@ -67,28 +69,27 @@ impl Default for LevelAmbientEffects {
 }
 
 impl LevelAmbientEffects {
-  /// Advances the ambient effects and their wind by a frame in the engine's order, posting scene updates.
+  /// Advances the ambient effects and their wind by a frame in the engine's order, playing them in `simulation`.
   ///
   /// `outdoors` is the camera's position in engine space, `None` while indoors; `now` is on the engine's clock.
   pub(crate) fn update(
     &mut self,
-    updates: &mut Vec<RenderSceneUpdate>,
-    mut systems: AmbientSystems<'_>,
+    simulation: &mut ParticleSimulation,
     frame: Option<AmbientFrame<'_>>,
     outdoors: Option<Vec3>,
     now: Duration,
   ) {
     if let Some(playing) = &self.playing
-      && systems.finished.contains(&playing.emitter)
+      && simulation.is_finished(playing.emitter)
     {
-      self.release(updates, systems.emitters);
+      self.release(simulation);
     }
 
     self.wind.blow(now);
 
     if self.is_forced {
       self.is_forced = false;
-      self.release(updates, systems.emitters);
+      self.release(simulation);
       self.next_time = Duration::ZERO;
     }
 
@@ -97,7 +98,7 @@ impl LevelAmbientEffects {
       && now > self.next_time
       && let Some(frame) = frame
     {
-      self.start(updates, &mut systems, frame, eye, now);
+      self.start(simulation, frame, eye, now);
     }
 
     self.wind.rise(now);
@@ -108,11 +109,7 @@ impl LevelAmbientEffects {
         && !playing.is_stopping
       {
         playing.is_stopping = true;
-        updates.push(RenderSceneUpdate::StopEffect {
-          handle: playing.emitter,
-          effect: PlacedEffect::Idle,
-          is_deferred: true,
-        });
+        simulation.stop(playing.emitter, PlacedEffect::Idle, ParticleStop::Deferred);
       }
 
       self.wind.calm();
@@ -138,8 +135,13 @@ impl LevelAmbientEffects {
 
   /// Resets to the level's first frame: removes the playing effect, makes the next one due at once, and restarts the
   /// random draws and the wind.
-  pub(crate) fn restart(&mut self, updates: &mut Vec<RenderSceneUpdate>, emitters: &mut ProxyAllocator<RenderEmitter>) {
-    self.release(updates, emitters);
+  ///
+  /// `simulation` is `None` until the level's particles are read, while nothing plays.
+  pub(crate) fn restart(&mut self, simulation: Option<&mut ParticleSimulation>) {
+    if let Some(simulation) = simulation {
+      self.release(simulation);
+    }
+
     *self = Self::default();
   }
 
@@ -161,11 +163,10 @@ impl LevelAmbientEffects {
     }
   }
 
-  /// Removes the playing effect and its particles from the scene.
-  pub(crate) fn release(&mut self, updates: &mut Vec<RenderSceneUpdate>, emitters: &mut ProxyAllocator<RenderEmitter>) {
+  /// Removes the playing effect and its particles.
+  pub(crate) fn release(&mut self, simulation: &mut ParticleSimulation) {
     if let Some(playing) = self.playing.take() {
-      emitters.free(playing.emitter);
-      updates.push(RenderSceneUpdate::RemoveEmitter(playing.emitter));
+      simulation.remove_emitter(playing.emitter);
     }
   }
 
@@ -173,14 +174,7 @@ impl LevelAmbientEffects {
   /// (`get_rnd_effect_time`).
   ///
   /// An ambient without effects plays none and draws nothing.
-  fn start(
-    &mut self,
-    updates: &mut Vec<RenderSceneUpdate>,
-    systems: &mut AmbientSystems<'_>,
-    frame: AmbientFrame<'_>,
-    eye: Vec3,
-    now: Duration,
-  ) {
+  fn start(&mut self, simulation: &mut ParticleSimulation, frame: AmbientFrame<'_>, eye: Vec3, now: Duration) {
     // `Current[data_set]`, drawn only when the keyframes' ambients differ and only here where it is read, so the random
     // sequence does not depend on the frame rate.
     let name: Option<&str> = if frame.ambients.is_settled() {
@@ -209,7 +203,7 @@ impl LevelAmbientEffects {
     self.stop_time = now.saturating_add(effect.life_time);
     self.wind.start(effect, now);
 
-    let offset: Vec3 = self.draw_offset(effect, systems.engine);
+    let offset: Vec3 = self.draw_offset(effect, simulation.get_engine());
 
     self.played += 1;
     self.started = Some(StartedEffect {
@@ -218,9 +212,7 @@ impl LevelAmbientEffects {
     });
 
     // `CParticlesObject::Create`, then `play_at_pos`; an effect missing from the library plays nothing.
-    let library: &ParticleLibrary = systems.library;
-
-    if library.get_effect(&effect.particles).is_none() && library.get_group(&effect.particles).is_none() {
+    if !simulation.is_known(&effect.particles) {
       log::warn!(
         "The ambient effect '{chosen}' plays '{}', which no effect or group is",
         effect.particles
@@ -236,19 +228,13 @@ impl LevelAmbientEffects {
       self.next_time - now
     );
 
-    let emitter: ProxyHandle<RenderEmitter> = systems.emitters.allocate();
+    let emitter: ProxyHandle<ParticleEmitter> = simulation.add_emitter(
+      Mat4::from_translation(eye + offset),
+      FIRST_EFFECT_SEED + self.played,
+      false,
+    );
 
-    updates.push(RenderSceneUpdate::AddEmitter {
-      handle: emitter,
-      transform: Mat4::from_translation(eye + offset),
-      seed: FIRST_EFFECT_SEED + self.played,
-      is_first_person: false,
-    });
-    updates.push(RenderSceneUpdate::PlayEffect {
-      handle: emitter,
-      effect: PlacedEffect::Idle,
-      name: effect.particles.clone(),
-    });
+    simulation.play(emitter, PlacedEffect::Idle, &effect.particles, now);
     self.playing = Some(PlayingEffect {
       emitter,
       name: chosen.to_owned(),

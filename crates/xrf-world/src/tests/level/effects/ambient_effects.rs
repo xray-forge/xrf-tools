@@ -2,58 +2,23 @@
 
 use std::time::Duration;
 
-use xray_particles::{
-  ParticleEffect, ParticleEffectSprite, ParticlesEffectsChunk, ParticlesFile, ParticlesGroupsChunk,
-  ParticlesHeaderChunk,
-};
 use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
-use xrf_math::glam::{Mat4, Vec3};
-use xrf_particles::{ParticleEngineProfile, ParticleInstance, ParticleLibrary, ParticleObject, ParticleUpdateContext};
-use xrf_renderer_contract::{RenderEmitter, RenderSceneUpdate};
-use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_math::glam::Vec3;
+use xrf_renderer_contract::{RenderParticleStats, RenderParticleStep, RenderParticles};
 
+use crate::contract::weather::world_ambient_effect_report::WorldAmbientEffectReport;
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
 use crate::host::world_ambient::WorldAmbient;
 use crate::host::world_ambient_effect::WorldAmbientEffect;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::level::ambient::ambient_frame::AmbientFrame;
-use crate::level::ambient::ambient_systems::AmbientSystems;
 use crate::level::ambient::level_ambient_effects::LevelAmbientEffects;
+use crate::level::particles::particle_simulation::ParticleSimulation;
+use crate::tests::level::particles::fixtures::{simulate, still};
 use crate::weather::weather_ambients::WeatherAmbients;
 
 const OUTDOORS: Vec3 = Vec3::new(10.0, 2.0, -5.0);
-
-fn effect(name: &str) -> ParticleEffect {
-  ParticleEffect {
-    version: 1,
-    name: String::from(name),
-    max_particles: 1,
-    actions: Vec::new(),
-    flags: 1,
-    frame: None,
-    sprite: Some(ParticleEffectSprite {
-      shader_name: String::from("particles\\add"),
-      texture_name: String::from("pfx\\pfx_fog"),
-    }),
-    time_limit: None,
-    collision: None,
-    velocity_scale: None,
-    description: None,
-    rotation: None,
-    editor_data: None,
-  }
-}
-
-pub(super) fn library(names: &[&str]) -> ParticleLibrary {
-  ParticleLibrary::from(ParticlesFile {
-    header: ParticlesHeaderChunk { version: 1 },
-    effects: ParticlesEffectsChunk {
-      effects: names.iter().map(|name| effect(name)).collect(),
-    },
-    groups: ParticlesGroupsChunk { groups: Vec::new() },
-  })
-}
 
 fn weather(effects: &[&str]) -> WorldLevelWeather {
   WorldLevelWeather {
@@ -92,144 +57,55 @@ fn day() -> WeatherAmbients {
 }
 
 struct AmbientScene {
-  library: ParticleLibrary,
-  profile: ParticleEngineProfile,
+  simulation: ParticleSimulation,
   effects: LevelAmbientEffects,
-  allocator: ProxyAllocator<RenderEmitter>,
-  emitters: HashMap<ProxyHandle<RenderEmitter>, SceneEmitter>,
-  finished: Vec<ProxyHandle<RenderEmitter>>,
-}
-
-struct SceneEmitter {
-  transform: Mat4,
-  seed: i32,
-  object: Option<(ParticleObject, bool)>,
+  now: Duration,
+  playing: u32,
 }
 
 impl AmbientScene {
   fn new(engine: XrayEngine, particles: &[&str]) -> Self {
     Self {
-      library: library(particles),
-      profile: ParticleEngineProfile::new(engine, ParticleEngineProfile::DEFAULT_UPDATE_COEFFICIENT),
+      simulation: simulate(engine, particles.iter().map(|name| still(name)).collect()),
       effects: LevelAmbientEffects::default(),
-      allocator: ProxyAllocator::new(),
-      emitters: HashMap::new(),
-      finished: Vec::new(),
+      now: Duration::ZERO,
+      playing: 0,
     }
   }
 
   fn update(&mut self, frame: AmbientFrame<'_>, outdoors: Option<Vec3>, now: u64) {
-    let mut updates: Vec<RenderSceneUpdate> = Vec::new();
-    let finished: Vec<ProxyHandle<RenderEmitter>> = std::mem::take(&mut self.finished);
-
-    self.effects.update(
-      &mut updates,
-      AmbientSystems {
-        library: &self.library,
-        engine: self.profile.get_engine(),
-        emitters: &mut self.allocator,
-        finished: &finished,
-      },
-      Some(frame),
-      outdoors,
-      Duration::from_millis(now),
-    );
-
-    let context: ParticleUpdateContext<'_> = ParticleUpdateContext {
-      library: &self.library,
-      profile: &self.profile,
-      collider: None,
-    };
-
-    for update in updates {
-      match update {
-        RenderSceneUpdate::AddEmitter {
-          handle,
-          transform,
-          seed,
-          is_first_person: false,
-        } => {
-          self.emitters.insert(
-            handle,
-            SceneEmitter {
-              transform,
-              seed,
-              object: None,
-            },
-          );
-        }
-        RenderSceneUpdate::PlayEffect { handle, name, .. } => {
-          let emitter: &mut SceneEmitter = self.emitters.get_mut(&handle).expect("an emitter added");
-
-          if let Some(instance) = self.library.create(&name, emitter.seed) {
-            let mut object: ParticleObject = ParticleObject::new(instance);
-
-            object.update_parent(&emitter.transform, Vec3::ZERO);
-            object.play(now, &context);
-            emitter.object = Some((object, false));
-          }
-        }
-        RenderSceneUpdate::StopEffect {
-          handle, is_deferred, ..
-        } => {
-          let emitter: &mut SceneEmitter = self.emitters.get_mut(&handle).expect("an emitter added");
-
-          match &mut emitter.object {
-            Some((object, _)) if is_deferred => object.stop(true),
-            _ => emitter.object = None,
-          }
-        }
-        RenderSceneUpdate::RemoveEmitter(handle) => {
-          self.emitters.remove(&handle);
-        }
-        _ => panic!("The ambient effects post only to emitters"),
-      }
-    }
-
-    for (handle, emitter) in &mut self.emitters {
-      if let Some((object, is_told)) = &mut emitter.object {
-        object.advance(now, OUTDOORS, true, &context);
-
-        if !*is_told && !object.is_playing() {
-          *is_told = true;
-          self.finished.push(*handle);
-        }
-      }
-    }
+    self.now = Duration::from_millis(now);
+    self
+      .effects
+      .update(&mut self.simulation, Some(frame), outdoors, self.now);
+    self.step();
   }
 
   fn restart(&mut self) {
-    let mut updates: Vec<RenderSceneUpdate> = Vec::new();
-
-    self.effects.restart(&mut updates, &mut self.allocator);
-
-    for update in updates {
-      match update {
-        RenderSceneUpdate::RemoveEmitter(handle) => {
-          self.emitters.remove(&handle);
-        }
-        _ => panic!("A restart only takes emitters out"),
-      }
-    }
+    self.effects.restart(Some(&mut self.simulation));
+    self.step();
   }
 
-  fn get_playing_effect(&self) -> Option<(String, i32)> {
-    self.emitters.values().find_map(|emitter| {
-      let (object, _) = emitter.object.as_ref()?;
-      let name: String = match object.get_instance() {
-        ParticleInstance::Effect(effect) => effect.get_definition().name.clone(),
-        ParticleInstance::Group(_) => String::new(),
-      };
+  fn step(&mut self) {
+    let stats: RenderParticleStats = self.simulation.simulate(
+      &RenderParticleStep {
+        time: self.now,
+        eye: OUTDOORS,
+        frustums: &[],
+        is_parallel: false,
+      },
+      &mut RenderParticles::default(),
+    );
 
-      Some((name, emitter.seed))
-    })
+    self.playing = stats.effects;
   }
 
-  fn get_playing(&self) -> Option<&ParticleObject> {
+  fn get_started(&self) -> Option<WorldAmbientEffectReport> {
     self
-      .emitters
-      .values()
-      .find_map(|emitter| emitter.object.as_ref().map(|(object, _)| object))
+      .effects
+      .report(self.now)
+      .effect
+      .filter(|effect| self.playing > 0 && !effect.remaining.is_zero())
   }
 }
 
@@ -247,20 +123,16 @@ fn list_starts(engine: XrayEngine, names: &[&str], span: u64) -> Vec<(u64, Strin
   for now in (1..span).step_by(50) {
     scene.update(frame, Some(OUTDOORS), now);
 
-    let playing: Option<&ParticleObject> = scene.get_playing().filter(|it| !it.is_stopping());
+    let started: Option<WorldAmbientEffectReport> = scene.get_started();
+    let is_playing: bool = started.is_some();
 
-    if let Some(playing) = playing
+    if let Some(started) = started
       && !was_playing
     {
-      let name: String = match playing.get_instance() {
-        ParticleInstance::Effect(effect) => effect.get_definition().name.clone(),
-        ParticleInstance::Group(_) => String::new(),
-      };
-
-      starts.push((now, name));
+      starts.push((now, started.particles));
     }
 
-    was_playing = playing.is_some();
+    was_playing = is_playing;
   }
 
   starts
@@ -314,13 +186,14 @@ fn an_effect_stops_once_its_life_is_up_and_goes_once_it_has_died() {
 
   scene.update(frame, Some(OUTDOORS), 1);
   scene.update(frame, Some(OUTDOORS), 900);
-  assert!(scene.get_playing().is_some_and(|it| !it.is_stopping()));
+  assert!(scene.get_started().is_some());
 
   scene.update(frame, Some(OUTDOORS), 1_001);
-  assert!(scene.get_playing().is_none_or(|it| it.is_stopping()));
+  assert!(scene.get_started().is_none());
 
   scene.update(frame, Some(OUTDOORS), 1_100);
-  assert!(scene.get_playing().is_none());
+  assert_eq!(scene.playing, 0);
+  assert!(scene.effects.report(scene.now).effect.is_none(), "its emitter left");
 }
 
 #[test]
@@ -333,13 +206,13 @@ fn indoors_no_effect_starts_and_one_playing_stops() {
   };
 
   scene.update(frame, None, 1);
-  assert!(scene.get_playing().is_none());
+  assert_eq!(scene.playing, 0);
 
   let mut going_in: AmbientScene = AmbientScene::new(XrayEngine::Vanilla, &["nature\\fog"]);
 
   going_in.update(frame, Some(OUTDOORS), 1);
   going_in.update(frame, None, 100);
-  assert!(going_in.get_playing().is_none_or(|it| it.is_stopping()));
+  assert!(going_in.get_started().is_none());
 }
 
 #[test]
@@ -355,7 +228,7 @@ fn an_ambient_without_effects_plays_none() {
     Some(OUTDOORS),
     1,
   );
-  assert!(scene.get_playing().is_none());
+  assert_eq!(scene.playing, 0);
 }
 
 #[test]
@@ -396,7 +269,7 @@ fn playing_one_now_ends_the_one_playing_and_starts_without_waiting() {
   // Indoors the effect ends and none starts.
   scene.effects.play_now();
   scene.update(frame, None, 700);
-  assert!(scene.get_playing().is_none());
+  assert_eq!(scene.playing, 0);
 }
 
 // A sequence's first frame restarts the effects, so the first one plays again with its first seed.
@@ -416,7 +289,7 @@ fn a_restart_ends_what_plays_and_plays_on_as_from_the_first_frame() {
 
   scene.update(frame, Some(OUTDOORS), 1);
 
-  let first: (String, i32) = scene.get_playing_effect().expect("an effect plays at once");
+  let first: WorldAmbientEffectReport = scene.get_started().expect("an effect plays at once");
 
   for now in (51..45_000).step_by(50) {
     scene.update(frame, Some(OUTDOORS), now);
@@ -429,9 +302,14 @@ fn a_restart_ends_what_plays_and_plays_on_as_from_the_first_frame() {
 
   scene.restart();
 
-  assert!(scene.get_playing().is_none(), "what played left the scene");
+  assert_eq!(scene.playing, 0, "what played left the scene");
 
   scene.update(frame, Some(OUTDOORS), 45_001);
 
-  assert_eq!(scene.get_playing_effect(), Some(first));
+  assert_eq!(scene.get_started(), Some(first));
+  assert_eq!(
+    scene.effects.report(scene.now).played,
+    1,
+    "it draws the first seed again"
+  );
 }

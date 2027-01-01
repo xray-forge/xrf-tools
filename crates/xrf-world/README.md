@@ -46,8 +46,9 @@ The source is a `WorldLevelSource`, which the editor implements. It extends the 
 every read the world makes: packed sectors, lights, spawns and their models, grass, particles, motions, and the level's
 weather (a `WorldLevelWeather` whose `render` part the renderer draws with). Each read is called from loader threads,
 several at once. The world places each light in the scene and plays what changes of it: colour animations, flicker, and
-campfires and zones that go out. It keeps the level's placed particles (`WorldLevelParticles`) and decides what plays
-where. The renderer gets emitters and the effects to play at them, and simulates those itself.
+campfires and zones that go out. It plays the level's particles (`WorldLevelParticles`) with
+[xrf-particles](../xrf-particles/README.md): what plays where is decided before a frame, and the renderer then steps the
+simulation for the views it draws, as a `RenderParticleSimulation`.
 
 ### Shared scenes
 

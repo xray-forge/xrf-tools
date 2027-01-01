@@ -1,15 +1,11 @@
-use xrf_particles::ParticleLibrary;
-use xrf_renderer_contract::RenderEmitter;
-use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
-
 use crate::level::lights::level_lights::LevelLights;
+use crate::level::particles::particle_simulation::ParticleSimulation;
 
-/// Inputs of a host's effects: the scene's allocator of emitters, the level's lights, the emitters whose particles died,
-/// and the level's particle library, `None` while it is not read or particles are not drawn, so that no effect
-/// starts.
+/// Systems that a host's effects and lights play in.
 pub(crate) struct HostEffectSystems<'a> {
-  pub emitters: &'a mut ProxyAllocator<RenderEmitter>,
+  /// Simulation of the level's particles, or `None` until they are read.
+  pub simulation: Option<&'a mut ParticleSimulation>,
+  /// Whether the driving view draws particles; while it does not, no effect starts.
+  pub is_particle_drawn: bool,
   pub lights: &'a mut LevelLights,
-  pub finished: &'a [ProxyHandle<RenderEmitter>],
-  pub library: Option<&'a ParticleLibrary>,
 }

@@ -10,7 +10,7 @@ use crate::particle_library::ParticleLibrary;
 use crate::tests::fixtures::{context, effect, kill_old, moving, source};
 
 fn playing(definition: ParticleEffect) -> ParticleEffectInstance {
-  let mut instance: ParticleEffectInstance = ParticleEffectInstance::new(Arc::new(definition), 1);
+  let mut instance: ParticleEffectInstance = ParticleEffectInstance::new(Arc::new(definition), 0, 1);
 
   instance.play();
   instance
@@ -141,7 +141,7 @@ fn places_its_actions_and_bounds_its_particles_grown_by_their_size() {
 
 #[test]
 fn loops_without_a_time_limit() {
-  let instance: ParticleEffectInstance = ParticleEffectInstance::new(Arc::new(effect("loop", 1, vec![])), 1);
+  let instance: ParticleEffectInstance = ParticleEffectInstance::new(Arc::new(effect("loop", 1, vec![])), 0, 1);
 
   assert!(instance.is_looped());
   assert_eq!(instance.get_time_limit(), None);

@@ -67,7 +67,7 @@ impl TestLevel {
         workers: self.workers.clone(),
         opened: self.opened,
         level_time: Duration::ZERO,
-        engine_time: Duration::ZERO,
+        particle_time: Duration::ZERO,
         driver: None,
         is_released: false,
         updates,

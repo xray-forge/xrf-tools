@@ -161,31 +161,15 @@ impl CrateBorder {
         uses: &["xray-level", "xray-shaders"],
       },
       BorderException {
-        name: "xrf-renderer-features",
-        uses: &["xray-particles"],
-      },
-      BorderException {
         name: "xrf-world",
         uses: &["xray-level", "xray-ogf", "xray-skeleton"],
       },
     ],
     xray_free: &[
-      BorderException {
-        name: "xrf-renderer",
-        uses: &["xrf-renderer-contract", "xrf-renderer-features", "xrf-renderer-scene"],
-      },
-      BorderException {
-        name: "xrf-renderer-contract",
-        uses: &["xrf-particles"],
-      },
-      BorderException {
-        name: "xrf-renderer-features",
-        uses: &["xrf-particles", "xrf-renderer-contract", "xrf-renderer-scene"],
-      },
-      BorderException {
-        name: "xrf-renderer-scene",
-        uses: &["xrf-particles", "xrf-renderer-contract"],
-      },
+      "xrf-renderer",
+      "xrf-renderer-contract",
+      "xrf-renderer-features",
+      "xrf-renderer-scene",
     ],
     parts: &[
       CratePart {

@@ -1,7 +1,7 @@
 use xrf_math::glam::{Vec2, Vec3};
 use xrf_renderer_core::ShaderStruct;
 
-/// Corner of a particle's quad for `shaders/frame/particles.wgsl`: `FVF::LIT` in renderer space, plus its surface.
+/// Corner of a particle's quad for `shaders/frame/particles.wgsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 pub struct ParticleVertex {
@@ -16,7 +16,7 @@ pub struct ParticleVertex {
 }
 
 impl ParticleVertex {
-  /// Corners in a quad, which `QuadIB` draws as two triangles.
+  /// Corners in a quad, drawn as two triangles.
   pub(crate) const CORNERS: u32 = 4;
 
   /// Drawn through the view's first-person lens; the position is still the true one.

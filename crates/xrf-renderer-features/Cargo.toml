@@ -20,7 +20,6 @@ xrf-fs = { workspace = true }
 xrf-image = { workspace = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }
-xrf-particles = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-core = { workspace = true }
@@ -30,7 +29,6 @@ xrf-streaming = { workspace = true }
 [dev-dependencies]
 naga = { workspace = true }
 pollster = { workspace = true }
-xray-particles = { workspace = true }
 xrf-bench = { workspace = true }
 xrf-hash = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }

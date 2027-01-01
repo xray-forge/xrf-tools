@@ -4,7 +4,7 @@ use std::time::Instant;
 use xray_level::{LevelPsStaticFile, LevelPsStaticPlacement};
 use xray_particles::ParticlesFile;
 use xray_spawn::{AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact, AlifeObjectMotion, ClsId};
-use xrf_collections::{BTreeSet, HashMap};
+use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level_source::{
   LevelEnvironmentPart, LevelSource, LevelSpawnPart, LevelSpawnVisualsPart, LevelTextureReference, SelectedLevel,
@@ -14,6 +14,8 @@ use xrf_material::ParticleMaterial;
 use xrf_material_xray_import::{XrayMaterialImport, XraySurfaceResolver, XrayTextureScope};
 use xrf_math::Vector3d;
 use xrf_particles::ParticleLibrary;
+use xrf_renderer_contract::RenderParticleSprite;
+use xrf_renderer_xray_import::XrayParticleSpriteImport;
 use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;
 use xrf_visual::{VisualRestPose, VisualTransform};
@@ -115,27 +117,30 @@ impl LevelParticlesPart {
       .unwrap_or_default();
     let scope: XrayTextureScope = current.source.get_texture_scope();
     let resolver: XraySurfaceResolver = XraySurfaceResolver::open(search, scope.clone());
-    let mut materials: HashMap<String, ParticleMaterial> = HashMap::new();
     let mut references: BTreeSet<String> = BTreeSet::new();
 
     Self::report_unknown_effects(&library, &placements, &ambient_particles);
 
     // Every effect is described, as in `CPSLibrary::OnCreate`, because the game names effects the level does not, such
     // as muzzle flames and hit sparks. An effect without a sprite draws nothing.
-    for (name, effect) in library.list_effects() {
-      let Some(sprite) = effect.sprite.as_ref() else {
-        continue;
-      };
-      let textures: Vec<String> = sprite.list_textures();
+    let sprites: Vec<RenderParticleSprite> = library
+      .list_effects()
+      .map(|effect| {
+        let material: ParticleMaterial = effect.sprite.as_ref().map_or_else(ParticleMaterial::default, |sprite| {
+          let textures: Vec<String> = sprite.list_textures();
+          let material: ParticleMaterial =
+            XrayMaterialImport::read_particle(&resolver.describe(&sprite.shader_name, &textures));
 
-      references.extend(textures.iter().cloned());
-      materials.insert(
-        name.to_owned(),
-        XrayMaterialImport::read_particle(&resolver.describe(&sprite.shader_name, &textures)),
-      );
-    }
+          references.extend(textures);
 
-    LevelPresentationReport::particles(&current.source, &library, placements.len(), materials.len(), started);
+          material
+        });
+
+        XrayParticleSpriteImport::import(effect, material)
+      })
+      .collect();
+
+    LevelPresentationReport::particles(&current.source, &library, placements.len(), started);
 
     Ok(PackedLevelParticles {
       textures: references
@@ -144,7 +149,7 @@ impl LevelParticlesPart {
         .collect(),
       library,
       placements,
-      materials,
+      sprites,
     })
   }
 

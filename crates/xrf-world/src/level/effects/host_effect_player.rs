@@ -1,11 +1,11 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
-use xrf_particles::ParticleLibrary;
-use xrf_renderer_contract::{EngineSpace, PlacedEffect, RenderEmitter, RenderPlacedLight, RenderSceneUpdate};
-use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_renderer_contract::{EngineSpace, RenderPlacedLight, RenderSceneUpdate};
+use xrf_renderer_core::ProxyHandle;
 use xrf_visual::{LightDescription, LightKind};
 
 use crate::host::object::world_effect_key::WorldEffectKey;
@@ -19,6 +19,10 @@ use crate::level::effects::host_effect_systems::HostEffectSystems;
 use crate::level::effects::hosted_effects::HostedEffects;
 use crate::level::effects::playing_host_effect::PlayingHostEffect;
 use crate::level::lights::level_lights::LevelLights;
+use crate::level::particles::particle_emitter::ParticleEmitter;
+use crate::level::particles::particle_simulation::ParticleSimulation;
+use crate::level::particles::particle_stop::ParticleStop;
+use crate::level::particles::placed_effect::PlacedEffect;
 
 /// First seed of the simulations of a host's effects, clear of the seeds of placed systems and ambient effects.
 const FIRST_EFFECT_SEED: i32 = 1 << 25;
@@ -37,7 +41,7 @@ pub(crate) struct HostEffectPlayer {
   playing: Vec<PlayingHostEffect>,
   /// Emitters of the listed sustained effects; `None` for one whose particles all died or that no effect or group is, so
   /// that it does not start again.
-  sustained: HashMap<WorldEffectKey, Option<ProxyHandle<RenderEmitter>>>,
+  sustained: HashMap<WorldEffectKey, Option<ProxyHandle<ParticleEmitter>>>,
   /// Placed lights by their host's keys, and the buffer the next frame's are collected in.
   lights: HashMap<WorldEffectKey, ProxyHandle<RenderPlacedLight>>,
   standing: HashMap<WorldEffectKey, ProxyHandle<RenderPlacedLight>>,
@@ -58,27 +62,57 @@ impl HostEffectPlayer {
     }
   }
 
-  /// Removes effects whose particles died, or all of them when `hosted` restarts, moves the following ones, starts the
-  /// effects of `hosted`, and updates its sustained effects and lights.
+  /// Plays the effects of `hosted` at engine time `now`, and places its lights.
   ///
   /// An effect starts, and a light exists, only when `places` finds its anchor.
   pub(crate) fn advance(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
-    mut systems: HostEffectSystems<'_>,
+    HostEffectSystems {
+      simulation,
+      is_particle_drawn,
+      lights,
+    }: HostEffectSystems<'_>,
     hosted: HostedEffects<'_>,
     places: &mut AnchorPlaces<'_>,
+    now: Duration,
   ) {
-    if hosted.is_restart {
-      self.release(updates, systems.emitters);
+    if let Some(simulation) = simulation {
+      if hosted.is_restart {
+        self.release(simulation);
+      }
+
+      self.follow(simulation, places);
+      self.end_unlisted(simulation, hosted.sustained);
+
+      if is_particle_drawn {
+        for effect in hosted.effects {
+          self.start(simulation, effect, places, now);
+        }
+
+        self.sustain(simulation, hosted.sustained, places, now);
+      }
     }
 
+    self.stand(updates, lights, hosted.lights, places);
+  }
+
+  /// Removes every playing effect and its particles; the lights stay.
+  pub(crate) fn release(&mut self, simulation: &mut ParticleSimulation) {
+    let playing = self.playing.drain(..).map(|effect| effect.emitter);
+
+    for emitter in playing.chain(self.sustained.drain().filter_map(|(_, emitter)| emitter)) {
+      simulation.remove_emitter(emitter);
+    }
+  }
+
+  /// Removes the effects played once whose particles died, and moves those that follow their anchors.
+  fn follow(&mut self, simulation: &mut ParticleSimulation, places: &mut AnchorPlaces<'_>) {
     self.playing.retain(|effect| {
-      let is_finished: bool = systems.finished.contains(&effect.emitter);
+      let is_finished: bool = simulation.is_finished(effect.emitter);
 
       if is_finished {
-        systems.emitters.free(effect.emitter);
-        updates.push(RenderSceneUpdate::RemoveEmitter(effect.emitter));
+        simulation.remove_emitter(effect.emitter);
       }
 
       !is_finished
@@ -86,42 +120,46 @@ impl HostEffectPlayer {
 
     for effect in &self.playing {
       if let Some(place) = effect.following.as_ref().and_then(|anchor| places.find(anchor)) {
-        updates.push(RenderSceneUpdate::MoveEmitter {
-          handle: effect.emitter,
-          transform: EngineSpace::mirror_transform(place.transform),
-          velocity: Vec3::ZERO,
+        simulation.move_emitter(
+          effect.emitter,
+          EngineSpace::mirror_transform(place.transform),
+          Vec3::ZERO,
+        );
+      }
+    }
+  }
+
+  /// Stops the sustained effects that are not among `sustained` any more, and removes those whose particles died.
+  fn end_unlisted(&mut self, simulation: &mut ParticleSimulation, sustained: &[WorldHostSustainedEffect]) {
+    let listed: HashSet<WorldEffectKey> = sustained.iter().map(|effect| effect.key).collect();
+
+    for (_, emitter) in self.sustained.extract_if(|key, _| !listed.contains(key)) {
+      if let Some(emitter) = emitter {
+        simulation.stop(emitter, PlacedEffect::Idle, ParticleStop::Deferred);
+        self.playing.push(PlayingHostEffect {
+          emitter,
+          following: None,
         });
       }
     }
 
-    for effect in hosted.effects {
-      self.start(updates, &mut systems, effect, places);
-    }
-
-    self.sustain(updates, &mut systems, hosted.sustained, places);
-    self.stand(updates, systems.lights, hosted.lights, places);
-  }
-
-  /// Removes every playing effect and its particles from the scene; the lights stay.
-  pub(crate) fn release(&mut self, updates: &mut Vec<RenderSceneUpdate>, emitters: &mut ProxyAllocator<RenderEmitter>) {
-    let playing = self.playing.drain(..).map(|effect| effect.emitter);
-
-    for emitter in playing.chain(self.sustained.drain().filter_map(|(_, emitter)| emitter)) {
-      emitters.free(emitter);
-      updates.push(RenderSceneUpdate::RemoveEmitter(emitter));
+    for playing in self.sustained.values_mut() {
+      if let Some(emitter) = playing.take_if(|emitter| simulation.is_finished(*emitter)) {
+        simulation.remove_emitter(emitter);
+      }
     }
   }
 
   /// Plays `effect` once at its anchor.
   fn start(
     &mut self,
-    updates: &mut Vec<RenderSceneUpdate>,
-    systems: &mut HostEffectSystems<'_>,
+    simulation: &mut ParticleSimulation,
     effect: &WorldHostEffect,
     places: &mut AnchorPlaces<'_>,
+    now: Duration,
   ) {
     if let Some(place) = places.find(&effect.anchor)
-      && let Some(emitter) = self.play(updates, systems, &effect.particles, &place)
+      && let Some(emitter) = self.play(simulation, &effect.particles, &place, now)
     {
       self.playing.push(PlayingHostEffect {
         emitter,
@@ -133,53 +171,24 @@ impl HostEffectPlayer {
     }
   }
 
-  /// Starts the effects new in `sustained`, moves all of them with their anchors, and stops the earlier ones that are
-  /// not among them.
+  /// Starts the effects new in `sustained`, and moves all of them with their anchors.
   ///
   /// One whose anchor is not found stays where it was.
   fn sustain(
     &mut self,
-    updates: &mut Vec<RenderSceneUpdate>,
-    systems: &mut HostEffectSystems<'_>,
+    simulation: &mut ParticleSimulation,
     sustained: &[WorldHostSustainedEffect],
     places: &mut AnchorPlaces<'_>,
+    now: Duration,
   ) {
-    let listed: HashSet<WorldEffectKey> = sustained.iter().map(|effect| effect.key).collect();
-
-    for (_, emitter) in self.sustained.extract_if(|key, _| !listed.contains(key)) {
-      if let Some(emitter) = emitter {
-        updates.push(RenderSceneUpdate::StopEffect {
-          handle: emitter,
-          effect: PlacedEffect::Idle,
-          is_deferred: true,
-        });
-        self.playing.push(PlayingHostEffect {
-          emitter,
-          following: None,
-        });
-      }
-    }
-
-    for playing in self.sustained.values_mut() {
-      if let Some(emitter) = playing.take_if(|emitter| systems.finished.contains(emitter)) {
-        systems.emitters.free(emitter);
-        updates.push(RenderSceneUpdate::RemoveEmitter(emitter));
-      }
-    }
-
-    // Without a library, an effect starts once there is one.
-    if systems.library.is_none() {
-      return;
-    }
-
     for effect in sustained {
       let Some(place) = places.find(&effect.anchor) else {
         continue;
       };
-      let emitter: Option<ProxyHandle<RenderEmitter>> = match self.sustained.get(&effect.key) {
+      let emitter: Option<ProxyHandle<ParticleEmitter>> = match self.sustained.get(&effect.key) {
         Some(emitter) => *emitter,
         None => {
-          let emitter: Option<ProxyHandle<RenderEmitter>> = self.play(updates, systems, &effect.particles, &place);
+          let emitter: Option<ProxyHandle<ParticleEmitter>> = self.play(simulation, &effect.particles, &place, now);
 
           self.sustained.insert(effect.key, emitter);
 
@@ -188,26 +197,24 @@ impl HostEffectPlayer {
       };
 
       if let Some(emitter) = emitter {
-        updates.push(RenderSceneUpdate::MoveEmitter {
-          handle: emitter,
-          transform: EngineSpace::mirror_transform(place.transform),
-          velocity: EngineSpace::mirror(effect.velocity),
-        });
+        simulation.move_emitter(
+          emitter,
+          EngineSpace::mirror_transform(place.transform),
+          EngineSpace::mirror(effect.velocity),
+        );
       }
     }
   }
 
-  /// Plays `particles` at an emitter of their own at `place`; nothing plays without a library or when it lacks them.
+  /// Plays `particles` at an emitter of their own at `place`; nothing plays when no effect or group is named so.
   fn play(
     &mut self,
-    updates: &mut Vec<RenderSceneUpdate>,
-    systems: &mut HostEffectSystems<'_>,
+    simulation: &mut ParticleSimulation,
     particles: &Arc<str>,
     place: &AnchorPlace,
-  ) -> Option<ProxyHandle<RenderEmitter>> {
-    let library: &ParticleLibrary = systems.library?;
-
-    if library.get_effect(particles).is_none() && library.get_group(particles).is_none() {
+    now: Duration,
+  ) -> Option<ProxyHandle<ParticleEmitter>> {
+    if !simulation.is_known(particles) {
       if self.unknown.insert(Arc::clone(particles)) {
         log::warn!("A host's effect plays '{particles}', which no effect or group is");
       }
@@ -215,20 +222,15 @@ impl HostEffectPlayer {
       return None;
     }
 
-    let emitter: ProxyHandle<RenderEmitter> = systems.emitters.allocate();
-
     self.played = self.played.wrapping_add(1);
-    updates.push(RenderSceneUpdate::AddEmitter {
-      handle: emitter,
-      transform: EngineSpace::mirror_transform(place.transform),
-      seed: FIRST_EFFECT_SEED.wrapping_add(self.played),
-      is_first_person: place.is_first_person,
-    });
-    updates.push(RenderSceneUpdate::PlayEffect {
-      handle: emitter,
-      effect: PlacedEffect::Idle,
-      name: particles.to_string(),
-    });
+
+    let emitter: ProxyHandle<ParticleEmitter> = simulation.add_emitter(
+      EngineSpace::mirror_transform(place.transform),
+      FIRST_EFFECT_SEED.wrapping_add(self.played),
+      place.is_first_person,
+    );
+
+    simulation.play(emitter, PlacedEffect::Idle, particles, now);
 
     Some(emitter)
   }

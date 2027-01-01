@@ -92,8 +92,8 @@ pub struct LevelScene {
   pub grass_benders: Vec<RenderGrassBender>,
   /// Wetness of the level and fill of its puddles, shared by every view.
   pub(super) wetness: LevelWetness,
-  /// Engine time at this frame (`RenderSceneFrame::engine_time`), used to step and start particles.
-  engine_time: Duration,
+  /// Time the particles are moved to this frame (`RenderSceneFrame::particle_time`).
+  particle_time: Duration,
   /// Sectors and spawned models that failed since the last feedback to the world.
   sector_failures: Vec<RenderSectorFailure>,
   model_failures: Vec<RenderModelFailure>,
@@ -149,7 +149,7 @@ impl LevelScene {
       camera_hemi: None,
       grass_benders: Vec::new(),
       wetness: LevelWetness::default(),
-      engine_time: Duration::ZERO,
+      particle_time: Duration::ZERO,
       sector_failures: Vec::new(),
       model_failures: Vec::new(),
       unsettled_models: Vec::new(),
@@ -185,7 +185,7 @@ impl LevelScene {
       // The level's clock starts once, in `LevelScene::new`.
       opened: _,
       level_time,
-      engine_time,
+      particle_time,
       driver,
       is_released,
       updates,
@@ -211,8 +211,7 @@ impl LevelScene {
 
     // Set before the sectors are added, since it changes their pace.
     self.is_covered = is_covered;
-    // Set before the updates, which start effects at this time.
-    self.engine_time = engine_time;
+    self.particle_time = particle_time;
     self.clock.set_played(level_time);
 
     let assets: Arc<dyn RenderAssetSource> = Arc::clone(&self.source) as Arc<dyn RenderAssetSource>;
@@ -313,12 +312,12 @@ impl LevelScene {
 
   /// Starts the frame's step from the actor's view, once, before any view prepares.
   ///
-  /// Starts the particle step on `pool`, which `LevelParticles::settle` joins, counting an effect as in view when any
-  /// of `frustums` reaches it. Also advances the wetness by the rain at the actor.
+  /// Starts the particle step on `pool`, which `LevelParticles::settle` joins, for the views that draw particles, whose
+  /// frustums are `particle_frustums`. Also advances the wetness by the rain at the actor.
   pub fn begin_frame(
     &mut self,
     actor: &CameraView,
-    frustums: Vec<CameraFrustum>,
+    particle_frustums: Vec<CameraFrustum>,
     options: &RenderViewOptions,
     lighting: &RenderLighting,
     pool: &ThreadPool,
@@ -327,7 +326,7 @@ impl LevelScene {
 
     self
       .particles
-      .start_simulation(actor, frustums, options, self.engine_time, pool);
+      .start_simulation(actor.position, particle_frustums, self.particle_time, pool);
     self.wetness.advance(lighting, &options.features.rain, time);
   }
 
@@ -353,13 +352,16 @@ impl LevelScene {
   }
 
   /// Takes the feedback for the world since the last call: failed sectors and models, models with settled textures,
-  /// finished effects, readiness. The viewports add whether its skeletons are drawn.
+  /// readiness. The viewports add whether its skeletons are drawn.
+  ///
+  /// The particle step is joined first, so the world finds its simulation at rest.
   pub fn take_feedback(&mut self) -> RenderSceneFeedback {
+    self.particles.settle();
+
     RenderSceneFeedback {
       sector_failures: std::mem::take(&mut self.sector_failures),
       model_failures: std::mem::take(&mut self.model_failures),
       settled_models: std::mem::take(&mut self.settled_models),
-      finished_effects: self.particles.take_finished(),
       has_been_ready: self.load.has_been_ready(),
       is_skeleton_drawn: false,
       is_evicted: false,

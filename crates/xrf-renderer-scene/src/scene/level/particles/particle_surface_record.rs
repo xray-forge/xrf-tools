@@ -15,6 +15,6 @@ pub struct ParticleSurfaceRecord {
 }
 
 impl ParticleSurfaceRecord {
-  /// `Texture clamp`: clamped to the edge instead of wrapped.
+  /// Clamped to the edge instead of wrapped.
   pub const IS_CLAMPED: u32 = 1 << 0;
 }

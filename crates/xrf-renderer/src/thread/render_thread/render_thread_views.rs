@@ -147,8 +147,8 @@ impl RenderThread {
 
   /// Steps each scene once by its first view in `drawn`, before any view reads it.
   ///
-  /// Effects are stepped when any watching view sees them (`DrawnView::list_watching`). They run on workers while the
-  /// views are readied, and the scene's settle waits for them.
+  /// Effects are stepped for every watching view that draws particles (`DrawnView::list_watching`). They run on workers
+  /// while the views are readied, and the scene's settle waits for them.
   fn begin_scenes(&mut self, drawn: &[DrawnView]) {
     let mut simulated: Vec<RenderSceneId> = Vec::new();
 
@@ -167,17 +167,20 @@ impl RenderThread {
       {
         let (lighting, _): (Cow<'_, RenderLighting>, Option<&Arc<RenderLevelWeather>>) =
           Self::get_view_lighting(viewport.get_options(), viewport.get_world());
-        let frustums: Vec<CameraFrustum> = DrawnView::list_watching(drawn, scene_id)
+        let particle_frustums: Vec<CameraFrustum> = DrawnView::list_watching(drawn, scene_id)
           .filter_map(|view| {
             let viewport: &RenderViewport = self.viewports.get(&view.id.get_viewport())?;
 
-            Some(Self::get_camera_view(viewport, &view.rect).get_frustum())
+            viewport
+              .get_options()
+              .is_particle_drawn()
+              .then(|| Self::get_camera_view(viewport, &view.rect).get_frustum())
           })
           .collect();
 
         scene.level.begin_frame(
           &Self::get_camera_view(viewport, rect),
-          frustums,
+          particle_frustums,
           viewport.get_options(),
           &lighting,
           self.frame_threads.get_pool(),

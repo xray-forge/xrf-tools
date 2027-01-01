@@ -1,15 +1,15 @@
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::{ParticleObject, ParticleUpdateContext};
-use xrf_renderer_contract::PlacedEffect;
 
-use crate::scene::level::particles::placed::particle_stop::ParticleStop;
+use crate::level::particles::particle_stop::ParticleStop;
+use crate::level::particles::placed_effect::PlacedEffect;
 
-/// Objects playing at an emitter, one a [`PlacedEffect`], each with whether its end was reported to the world.
+/// Effects playing at an emitter, one a [`PlacedEffect`]. One that ended keeps its slot until it is stopped.
 #[derive(Default)]
-pub struct PlacedObjects([Option<(ParticleObject, bool)>; PlacedEffect::COUNT]);
+pub(crate) struct EmitterEffects([Option<ParticleObject>; PlacedEffect::COUNT]);
 
-impl PlacedObjects {
-  /// Plays an effect at the emitter unless it already plays, as a zone creates its idle object once. Does nothing for
+impl EmitterEffects {
+  /// Plays an effect at the emitter unless its slot is taken, as a zone creates its idle object once. Does nothing for
   /// an effect the library lacks.
   pub(crate) fn play(
     &mut self,
@@ -20,7 +20,7 @@ impl PlacedObjects {
     context: &ParticleUpdateContext<'_>,
     now: u64,
   ) {
-    let slot: &mut Option<(ParticleObject, bool)> = &mut self.0[effect.get_index()];
+    let slot: &mut Option<ParticleObject> = &mut self.0[effect.get_index()];
 
     if slot.is_some() {
       return;
@@ -37,15 +37,15 @@ impl PlacedObjects {
 
     object.update_parent(transform, Vec3::ZERO);
     object.play(now, context);
-    *slot = Some((object, false));
+    *slot = Some(object);
   }
 
   /// Stops an effect as `stop` asks.
   pub(crate) fn stop(&mut self, effect: PlacedEffect, stop: ParticleStop) {
-    let slot: &mut Option<(ParticleObject, bool)> = &mut self.0[effect.get_index()];
+    let slot: &mut Option<ParticleObject> = &mut self.0[effect.get_index()];
 
     match slot {
-      Some((object, _)) if stop == ParticleStop::Deferred => {
+      Some(object) if stop == ParticleStop::Deferred => {
         if !object.is_stopping() {
           object.stop(true);
         }
@@ -56,41 +56,28 @@ impl PlacedObjects {
 
   /// Moves every effect's sources to the emitter's new place, with its velocity (`UpdateParent`).
   pub(crate) fn move_to(&mut self, transform: &Mat4, velocity: Vec3) {
-    for (object, _) in self.0.iter_mut().flatten() {
+    for object in self.iter_mut() {
       object.update_parent(transform, velocity);
     }
   }
 
   /// Gives one effect's sources a velocity, as `CZoneCampfire::shedule_Update` moves its idle particles by the wind.
   pub(crate) fn carry(&mut self, effect: PlacedEffect, transform: &Mat4, velocity: Vec3) {
-    if let Some((object, _)) = &mut self.0[effect.get_index()] {
+    if let Some(object) = &mut self.0[effect.get_index()] {
       object.update_parent(transform, velocity);
     }
   }
 
-  /// Takes the effects that stopped since the last call, each reported once. They stay in place, so playing one again
-  /// does nothing until it is stopped.
-  pub(crate) fn take_finished(&mut self) -> Vec<PlacedEffect> {
-    let mut finished: Vec<PlacedEffect> = Vec::new();
-
-    for (index, slot) in self.0.iter_mut().enumerate() {
-      if let Some((object, is_told)) = slot
-        && !*is_told
-        && !object.is_playing()
-      {
-        *is_told = true;
-        finished.push(PlacedEffect::ALL[index]);
-      }
-    }
-
-    finished
+  /// Returns whether an effect played here and its last particle died.
+  pub(crate) fn is_finished(&self) -> bool {
+    self.iter().any(|object| !object.is_playing())
   }
 
   pub(crate) fn iter(&self) -> impl Iterator<Item = &ParticleObject> {
-    self.0.iter().flatten().map(|(object, _)| object)
+    self.0.iter().flatten()
   }
 
   pub(crate) fn iter_mut(&mut self) -> impl Iterator<Item = &mut ParticleObject> {
-    self.0.iter_mut().flatten().map(|(object, _)| object)
+    self.0.iter_mut().flatten()
   }
 }

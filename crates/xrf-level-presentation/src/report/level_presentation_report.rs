@@ -99,17 +99,10 @@ impl LevelPresentationReport {
     );
   }
 
-  /// Logs placed particle systems and their described effects.
-  pub(crate) fn particles(
-    source: &LevelSource,
-    library: &ParticleLibrary,
-    placements: usize,
-    effects: usize,
-    started: Instant,
-  ) {
+  /// Logs placed particle systems and the library they play from.
+  pub(crate) fn particles(source: &LevelSource, library: &ParticleLibrary, placements: usize, started: Instant) {
     log::info!(
-      "Placed the particle systems of {} in {}: {placements} placed, {effects} effects described of {} effects and \
-       {} groups",
+      "Placed the particle systems of {} in {}: {placements} placed, from {} effects and {} groups",
       source.get_label(),
       xrf_units::format_duration(started.elapsed()),
       library.get_effect_count(),

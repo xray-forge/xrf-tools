@@ -6,10 +6,11 @@ use std::time::{Duration, Instant};
 use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
 use xrf_math::Vector3d;
-use xrf_math::glam::Vec2;
+use xrf_math::glam::{Vec2, Vec3};
 use xrf_renderer_contract::{
-  LevelPart, LevelParts, RenderLevelPart, RenderLevelSource, RenderSceneFrame, RenderSceneId, RenderSceneUpdate,
-  RenderStreamingProgress, RenderViewportId, RenderWorld,
+  LevelPart, LevelParts, RenderLevelPart, RenderLevelSource, RenderParticleSimulation, RenderParticleStep,
+  RenderParticles, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderStreamingProgress, RenderViewportId,
+  RenderWorld,
 };
 use xrf_visual::{LightDescription, LightKind, LightSource};
 
@@ -88,6 +89,12 @@ fn is_helpers_posted(updates: &[RenderSceneUpdate]) -> bool {
   updates
     .iter()
     .any(|update| matches!(update, RenderSceneUpdate::SetPart(RenderLevelPart::Helpers(_))))
+}
+
+fn is_particles_posted(updates: &[RenderSceneUpdate]) -> bool {
+  updates
+    .iter()
+    .any(|update| matches!(update, RenderSceneUpdate::SetPart(RenderLevelPart::Particles(_))))
 }
 
 fn is_ai_map_posted(updates: &[RenderSceneUpdate]) -> bool {
@@ -238,6 +245,54 @@ fn a_reload_reads_again_only_what_it_names() {
   assert_eq!(reads.count(), [2, 2, 2, 2, 1]);
   // A reload that does not name the grass leaves it drawn.
   assert!(!is_grass_posted(&posted));
+}
+
+fn take_simulation(world: &mut World) -> Arc<dyn RenderParticleSimulation> {
+  advance_until_posted(world, is_particles_posted)
+    .into_iter()
+    .find_map(|update| match update {
+      RenderSceneUpdate::SetPart(RenderLevelPart::Particles(particles)) => Some(particles.simulation),
+      _ => None,
+    })
+    .expect("the level's particles are posted")
+}
+
+fn count_effects(simulation: &dyn RenderParticleSimulation) -> u32 {
+  let step: RenderParticleStep<'_> = RenderParticleStep {
+    time: Duration::ZERO,
+    eye: Vec3::ZERO,
+    frustums: &[],
+    is_parallel: false,
+  };
+
+  simulation.simulate(&step, &mut RenderParticles::default()).effects
+}
+
+// The renderer steps the old simulation until the new one reaches it, so a reload leaves it alone outside a frame.
+#[test]
+fn a_reload_ends_the_particles_before_it_with_the_next_frame() {
+  let particles: LevelParts = LevelParts::NONE.with(LevelPart::Particles);
+  let burning: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+    key: Some(String::from("zaton")),
+    particles: Some(String::from("fog")),
+    ..TestLevelSource::default()
+  });
+  let (mut world, _, _) = show(&Arc::default());
+
+  world.reload_scene("zaton", Arc::clone(&burning), particles);
+
+  let before: Arc<dyn RenderParticleSimulation> = take_simulation(&mut world);
+
+  assert_eq!(count_effects(&*before), 1);
+
+  world.reload_scene("zaton", Arc::clone(&burning), particles);
+  world.reload_scene("zaton", burning, particles);
+  assert_eq!(count_effects(&*before), 1);
+
+  let after: Arc<dyn RenderParticleSimulation> = take_simulation(&mut world);
+
+  assert_eq!(count_effects(&*before), 0);
+  assert_eq!(count_effects(&*after), 1);
 }
 
 fn light_at(x: f32, source: LightSource) -> LightDescription {

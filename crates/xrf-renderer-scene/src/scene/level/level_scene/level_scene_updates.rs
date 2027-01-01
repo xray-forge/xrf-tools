@@ -7,8 +7,6 @@ use crate::scene::level::ai_map::ai_map_level::AiMapLevel;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::load::level_posted_sector::LevelPostedSector;
 use crate::scene::level::page::helpers::level_helpers::LevelHelpers;
-use crate::scene::level::particles::placed::particle_emitter_proxy::ParticleEmitterProxy;
-use crate::scene::level::particles::placed::particle_stop::ParticleStop;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::texture::texture_cache::TextureCache;
 
@@ -133,12 +131,12 @@ impl LevelScene {
             .staged_helpers
             .stage(&self.workers, "helpers", move || LevelHelpers::new(helpers));
         }
-        RenderLevelPart::Particles(definitions) => {
-          xrf_profiler::scope!("add particle definitions");
+        RenderLevelPart::Particles(particles) => {
+          xrf_profiler::scope!("replace particles");
 
           self
             .particles
-            .add_definitions(context.device, context.textures, context.source, definitions);
+            .replace(context.device, context.textures, context.source, particles);
         }
         RenderLevelPart::AiMap(map) => {
           let device: wgpu::Device = context.device.clone();
@@ -148,33 +146,6 @@ impl LevelScene {
           });
         }
       },
-      RenderSceneUpdate::AddEmitter {
-        handle,
-        transform,
-        seed,
-        is_first_person,
-      } => self
-        .particles
-        .add_emitter(handle, ParticleEmitterProxy::new(transform, seed, is_first_person)),
-      RenderSceneUpdate::RemoveEmitter(handle) => self.particles.remove_emitter(handle),
-      RenderSceneUpdate::PlayEffect { handle, effect, name } => {
-        self.particles.play(handle, effect, &name, self.engine_time);
-      }
-      RenderSceneUpdate::StopEffect {
-        handle,
-        effect,
-        is_deferred,
-      } => self.particles.stop(handle, effect, ParticleStop::of(is_deferred)),
-      RenderSceneUpdate::MoveEmitter {
-        handle,
-        transform,
-        velocity,
-      } => self.particles.move_emitter(handle, transform, velocity),
-      RenderSceneUpdate::CarryEffect {
-        handle,
-        effect,
-        velocity,
-      } => self.particles.carry(handle, effect, velocity),
       RenderSceneUpdate::SetLight { handle, light } => {
         self.lights.set_light(handle, light, context.textures, context.source);
       }

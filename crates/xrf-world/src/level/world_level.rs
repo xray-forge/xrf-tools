@@ -142,7 +142,7 @@ impl WorldLevel {
 
     // The camera's hemi estimator traces the same collision form as the particles, so it is reloaded with them.
     if reload.contains(LevelPart::Particles) {
-      self.effects.reload(&mut self.queued, &source, workers);
+      self.effects.reload(&source, workers);
       self.effects.reload_hemi(&source, workers);
     }
 
@@ -212,15 +212,14 @@ impl WorldLevel {
 
   /// Applies the scene's report on the last frame, whether or not a viewport drives the level now.
   ///
-  /// It covers the sectors and models the scene refused, the models whose textures settled, finished effects,
-  /// readiness, and whether skeletons are drawn. The world itself reads whether the scene was evicted.
+  /// It covers the sectors and models the scene refused, the models whose textures settled, readiness, and whether
+  /// skeletons are drawn. The world itself reads whether the scene was evicted.
   pub(crate) fn take_feedback(
     &mut self,
     RenderSceneFeedback {
       sector_failures,
       model_failures,
       settled_models,
-      finished_effects,
       has_been_ready,
       is_skeleton_drawn,
       is_evicted: _,
@@ -230,7 +229,6 @@ impl WorldLevel {
       .streaming
       .take_failures(&mut self.animation, sector_failures, model_failures);
     self.streaming.settle_models(&settled_models);
-    self.effects.note_finished(finished_effects);
     self.has_been_ready |= has_been_ready;
     self.streaming.set_opened(self.has_been_ready);
     self.animation.set_skeleton_drawn(is_skeleton_drawn);
@@ -285,12 +283,14 @@ impl WorldLevel {
       camera: context.camera,
     };
 
+    self.effects.release_replaced();
     self.effects.play_hosted(
       &mut updates,
       context.options,
       self.streaming.get_objects().list_effects(),
       &mut places,
       &mut self.lights,
+      engine,
     );
 
     let hosted_sounds: Vec<HostedSound<'_>> = self
@@ -308,7 +308,7 @@ impl WorldLevel {
 
     // The first frame of a sequence restarts the ambient effects, as it does the sound schedules.
     if sound.sequence == Some(RenderViewSequenceCapture::Starting) {
-      self.effects.restart_ambient(&mut updates);
+      self.effects.restart_ambient();
     }
 
     let mut effects: EffectsFrame = self.effects.advance(
@@ -372,7 +372,7 @@ impl WorldLevel {
       workers: self.workers.clone(),
       opened: clock.opened,
       level_time: clock.level,
-      engine_time: engine,
+      particle_time: engine,
       driver: Some(driver),
       is_released: false,
       updates,
@@ -418,6 +418,7 @@ impl WorldLevel {
       &mut self.lights,
     );
     self.animation.take_skeletons();
+    self.effects.release_replaced();
     self.effects.take_read(&mut updates);
 
     let weather: Option<Arc<WorldLevelWeather>> = self.weather.poll().cloned();
@@ -436,7 +437,7 @@ impl WorldLevel {
       workers: self.workers.clone(),
       opened: clock.opened,
       level_time: clock.level,
-      engine_time: engine,
+      particle_time: engine,
       driver: None,
       is_released: false,
       updates,

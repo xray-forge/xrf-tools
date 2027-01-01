@@ -17,8 +17,8 @@ pub(super) struct CrateBorder {
   pub(super) exceptions: &'static [BorderException],
   /// Use X-Ray's crates in their tests and benches alone.
   pub(super) test_exceptions: &'static [BorderException],
-  /// Are to reach no X-Ray crate at all, and still do through the crates they list.
-  pub(super) xray_free: &'static [BorderException],
+  /// Reach no X-Ray crate at all, not even through other crates.
+  pub(super) xray_free: &'static [&'static str],
   /// Are parts of a library whose users name the library alone.
   pub(super) parts: &'static [CratePart],
 }
@@ -127,7 +127,7 @@ impl CrateBorder {
       .shared
       .iter()
       .chain(self.test_support)
-      .chain(self.xray_free.iter().map(|it| &it.name))
+      .chain(self.xray_free)
       .chain(self.parts.iter().map(|it| &it.name))
       .filter(|name| !crates.iter().any(|it| it.name == **name))
       .map(|name| format!("{name} is listed, but the workspace has no such crate: remove it from the list."))
@@ -185,34 +185,22 @@ impl CrateBorder {
   }
 
   fn list_reach_problems(&self, crates: &[WorkspaceCrate]) -> Vec<String> {
-    let mut problems: Vec<String> = Vec::new();
-
-    for entry in self.xray_free {
-      let reaching: Vec<&str> = crates
-        .iter()
-        .filter(|it| it.name == entry.name)
-        .flat_map(|it| &it.dependencies)
-        .filter(|it| !it.is_dev() && self.find_side(&it.name) != CrateSide::XRay)
-        .map(|it| it.name.as_str())
-        .filter(|name| self.is_reaching_xray(name, crates))
-        .collect();
-
-      for used in reaching.iter().filter(|it| !entry.uses.contains(it)) {
-        problems.push(format!(
-          "{} is to be free of X-Ray's crates, and reaches one through {used}: give it a type of ours.",
-          entry.name
-        ));
-      }
-
-      for used in entry.uses.iter().filter(|it| !reaching.contains(it)) {
-        problems.push(format!(
-          "{} no longer reaches X-Ray's crates through {used}: remove it from the entry.",
-          entry.name
-        ));
-      }
-    }
-
-    problems
+    crates
+      .iter()
+      .filter(|it| self.xray_free.contains(&it.name.as_str()))
+      .flat_map(|user| {
+        user
+          .dependencies
+          .iter()
+          .filter(|it| !it.is_dev() && self.is_reaching_xray(&it.name, crates))
+          .map(|it| {
+            format!(
+              "{} is free of X-Ray's crates, and reaches one through {}: give it a type of ours.",
+              user.name, it.name
+            )
+          })
+      })
+      .collect()
   }
 
   /// Returns whether `name` is an X-Ray crate, or uses one outside tests, directly or through other crates.

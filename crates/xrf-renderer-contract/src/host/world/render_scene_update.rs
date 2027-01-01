@@ -1,9 +1,7 @@
-use xrf_math::glam::{Mat4, Vec3, Vec4};
+use xrf_math::glam::Vec4;
 use xrf_renderer_core::ProxyHandle;
 
 use crate::host::level::part::render_level_part::RenderLevelPart;
-use crate::host::level::particles::placed_effect::PlacedEffect;
-use crate::host::world::handle::render_emitter::RenderEmitter;
 use crate::host::world::handle::render_model::RenderModel;
 use crate::host::world::handle::render_object::RenderObject;
 use crate::host::world::handle::render_placed_light::RenderPlacedLight;
@@ -48,44 +46,6 @@ pub enum RenderSceneUpdate {
   UpdateLighting(Vec<StaticObjectLighting>),
   /// Sets a completely read part of the level, replacing the one before.
   SetPart(RenderLevelPart),
-  /// Adds a particle emitter at `transform` in engine space, with nothing playing; `seed` starts the runs of its
-  /// effects.
-  ///
-  /// A first-person emitter also stands at its true place, but its particles are drawn through the first-person lens,
-  /// and not at all in a view without one.
-  AddEmitter {
-    handle: ProxyHandle<RenderEmitter>,
-    transform: Mat4,
-    seed: i32,
-    is_first_person: bool,
-  },
-  /// Removes an emitter and everything it plays.
-  RemoveEmitter(ProxyHandle<RenderEmitter>),
-  /// Plays an effect at an emitter unless its slot is already playing.
-  PlayEffect {
-    handle: ProxyHandle<RenderEmitter>,
-    effect: PlacedEffect,
-    name: String,
-  },
-  /// Stops an effect; with `is_deferred` its living particles stay, otherwise they vanish.
-  StopEffect {
-    handle: ProxyHandle<RenderEmitter>,
-    effect: PlacedEffect,
-    is_deferred: bool,
-  },
-  /// Moves an emitter with its effects and gives their sources `velocity`, both in engine space.
-  MoveEmitter {
-    handle: ProxyHandle<RenderEmitter>,
-    transform: Mat4,
-    velocity: Vec3,
-  },
-  /// Moves the sources of one effect at a velocity while the emitter stands still, as wind does with a campfire's
-  /// flames.
-  CarryEffect {
-    handle: ProxyHandle<RenderEmitter>,
-    effect: PlacedEffect,
-    velocity: Vec3,
-  },
   /// Places a light, or replaces the one at the handle. One that casts shadows keeps its largest range, its cone and its
   /// shadow's near plane at its handle, since its shadow is drawn again only as it moves or turns.
   SetLight {

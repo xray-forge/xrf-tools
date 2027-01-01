@@ -3,13 +3,14 @@
 Turns what X-Ray's files hold into what [xrf-renderer](../xrf-renderer/README.md) draws, in the types of
 [xrf-renderer-contract](../xrf-renderer-contract/README.md). The renderer then reads no X-Ray format itself.
 
-| Type                    | Gives                                                                              |
-| ----------------------- | ---------------------------------------------------------------------------------- |
-| `XraySectorImport`      | The geometry of one sector of a level, as a `StaticSector`                         |
-| `XraySectorSize`        | An upper bound of that geometry from the visuals' headers, as a `StaticSectorSize` |
-| `XrayGrassImport`       | The grass of a level, as a `RenderLevelGrass`                                      |
-| `XrayLightImport`       | A light of a level or an object, as a `RenderLight`                                |
-| `XrayWetSurfacesImport` | How rain wets a level's surfaces, as `RenderWetSurfaces`                           |
+| Type                       | Gives                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| `XraySectorImport`         | The geometry of one sector of a level, as a `StaticSector`                         |
+| `XraySectorSize`           | An upper bound of that geometry from the visuals' headers, as a `StaticSectorSize` |
+| `XrayGrassImport`          | The grass of a level, as a `RenderLevelGrass`                                      |
+| `XrayLightImport`          | A light of a level or an object, as a `RenderLight`                                |
+| `XrayParticleSpriteImport` | How the particles of an effect are drawn, as a `RenderParticleSprite`              |
+| `XrayWetSurfacesImport`    | How rain wets a level's surfaces, as `RenderWetSurfaces`                           |
 
 It needs no graphics device, so a loader thread can run it.
 
@@ -79,6 +80,24 @@ fn print_light(light: &LightDescription) {
 - **Shafts.** The stock engine gives them to the lights that ask, and the extended one to every light that describes
   them, fainter and fading with distance.
 - **At rest.** The light is imported as it is placed. Its animation, flicker and switching are for the caller to play.
+
+## Import a particle sprite
+
+```rust,no_run
+use xray_particles::ParticleEffect;
+use xrf_material::ParticleMaterial;
+use xrf_renderer_xray_import::XrayParticleSpriteImport;
+
+fn print_sprite(effect: &ParticleEffect, material: ParticleMaterial) {
+  let sprite = XrayParticleSpriteImport::import(effect, material);
+
+  println!("{}: {:?}", effect.name, sprite.alignment);
+}
+```
+
+- **Flags.** An effect stores values that its flags leave unused. Only those in use are imported.
+- **Standing still.** A sprite that follows its path has none while its particle stands still, so the effect's rotation
+  lays it then.
 
 ## Checks
 

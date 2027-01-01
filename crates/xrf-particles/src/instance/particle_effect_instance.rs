@@ -12,13 +12,13 @@ use crate::pool::particle::Particle;
 use crate::pool::particle_bounds::ParticleBounds;
 use crate::pool::particle_event::ParticleEvent;
 use crate::pool::particle_pool::ParticlePool;
-use crate::sprite::particle_sprite_properties::ParticleSpriteProperties;
 
 /// `PS::CParticleEffect`: one playing copy of an effect, stepped at the engine's fixed rate.
 pub struct ParticleEffectInstance {
   definition: Arc<ParticleEffect>,
+  /// Index of the definition in its library.
+  index: u32,
   flags: ParticleEffectFlags,
-  sprite: ParticleSpriteProperties,
   actions: Vec<ParticleRunningAction>,
   pool: ParticlePool,
   /// `m_Frame.m_iFrameCount` and `m_fSpeed`, or the engine's defaults when the effect has no frame chunk.
@@ -46,8 +46,9 @@ impl ParticleEffectInstance {
   /// Most collision picks per particle in one step.
   const MAX_PICKS: u32 = 2;
 
-  /// Creates a stopped copy of the definition, `Compile`, with a random sequence started from `seed`.
-  pub fn new(definition: Arc<ParticleEffect>, seed: i32) -> Self {
+  /// Creates a stopped copy of the definition at `index` of its library, `Compile`, with a random sequence started from
+  /// `seed`.
+  pub fn new(definition: Arc<ParticleEffect>, index: u32, seed: i32) -> Self {
     let flags: ParticleEffectFlags = ParticleEffectFlags(definition.flags);
     let (frame_count, frame_speed) = definition
       .frame
@@ -69,7 +70,7 @@ impl ParticleEffectInstance {
     Self {
       actions: definition.actions.iter().map(ParticleRunningAction::from).collect(),
       flags,
-      sprite: ParticleSpriteProperties::of(&definition),
+      index,
       pool,
       frame_count,
       frame_speed,
@@ -93,9 +94,10 @@ impl ParticleEffectInstance {
     &self.definition
   }
 
-  /// Returns how the effect's particles are drawn.
-  pub fn get_sprite(&self) -> &ParticleSpriteProperties {
-    &self.sprite
+  /// Returns the index of the effect's definition in its library, in the order of
+  /// [`ParticleLibrary::list_effects`](crate::ParticleLibrary::list_effects).
+  pub fn get_index(&self) -> u32 {
+    self.index
   }
 
   pub fn get_pool(&self) -> &ParticlePool {

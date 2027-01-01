@@ -42,7 +42,7 @@ fn falling(flags: u32) -> ParticleEffectInstance {
     collide_sqr_cutoff: 0.0,
   });
 
-  let mut instance: ParticleEffectInstance = ParticleEffectInstance::new(Arc::new(definition), 1);
+  let mut instance: ParticleEffectInstance = ParticleEffectInstance::new(Arc::new(definition), 0, 1);
 
   instance.play();
   instance

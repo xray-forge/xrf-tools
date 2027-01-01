@@ -124,7 +124,6 @@ pub use crate::scene::level::particles::level_particles::LevelParticles;
 pub use crate::scene::level::particles::particle_blend::ParticleBlend;
 pub use crate::scene::level::particles::particle_effect_draw::ParticleEffectDraw;
 pub use crate::scene::level::particles::particle_surface_record::ParticleSurfaceRecord;
-pub use crate::scene::level::particles::placed::particle_emitter_proxy::ParticleEmitterProxy;
 pub use crate::scene::level::wetness::level_wetness::LevelWetness;
 pub use crate::scene::level::wetness::rain_wetness::RainWetness;
 pub use crate::scene::static_scene::draw::slot::static_row::StaticRow;

@@ -57,9 +57,9 @@ several threads.
 
 ## Drawing
 
-`ParticleEffectInstance::get_sprite` tells how an effect's particles are drawn: the direction a sprite is turned to
-(`ParticleAlignment`), how much its speed stretches it, and the frames of its texture (`ParticleTextureSheet`). The
-particles themselves are in `get_pool`, in engine space.
+This crate draws nothing. The particles of a playing effect are in `ParticleEffectInstance::get_pool`, in engine space.
+`get_index` gives the effect's place in `ParticleLibrary::list_effects`, so a renderer can prepare what each effect
+draws with once, and find it by that index.
 
 ## Engine differences
 

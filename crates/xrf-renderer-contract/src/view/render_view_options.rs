@@ -54,6 +54,11 @@ impl RenderViewOptions {
     self.features.color_space == RenderColorSpace::Linear && self.mode.is_lit && !self.mode.is_wireframe
   }
 
+  /// Returns whether the view draws particles, which needs them shown and a lit view.
+  pub fn is_particle_drawn(&self) -> bool {
+    self.show.is_particled && self.mode.is_lit
+  }
+
   /// Returns whether the lights' specular scales with their light as their diffuse does (`get_light_specular`).
   ///
   /// This holds at the anchored and physical levels. Otherwise the engine's specular weight over the authored colour is

@@ -536,15 +536,15 @@ impl WorldLevelSource for LevelRenderSource {
       .extend(packed.textures.iter().map(convert_texture_reference));
 
     Ok(Some(WorldLevelParticles {
-      library: Arc::new(packed.library),
+      library: packed.library,
       profile: ParticleEngineProfile::new(level.engine.engine, ParticleEngineProfile::DEFAULT_UPDATE_COEFFICIENT),
       placements: packed.placements,
-      materials: packed.materials,
+      sprites: packed.sprites,
       collider: collision
         .inspect_err(|error| LevelPresentationReport::missing_particle_collision(&level.source, error))
         .ok()
         .map(|collision| {
-          Arc::new(LevelParticleCollider::new(Arc::clone(&collision.tracer))) as Arc<dyn ParticleCollider>
+          Box::new(LevelParticleCollider::new(Arc::clone(&collision.tracer))) as Box<dyn ParticleCollider>
         }),
     }))
   }

@@ -1,7 +1,7 @@
 use std::ops::Range;
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{CameraFrustum, CameraView, EngineSpace, RenderViewOptions};
+use xrf_renderer_contract::{CameraFrustum, CameraView, RenderViewOptions};
 use xrf_renderer_scene::{LevelParticles, ParticleBlend, ParticleEffectDraw, ScreenTiles};
 
 use crate::feature::effects::particles::particle_batch::ParticleBatch;
@@ -18,35 +18,35 @@ struct DrawnEffect<'a> {
 }
 
 impl ParticlesView {
-  /// Fills the quads with the effects of `particles` in the view's camera, far to near, after `LevelParticles::settle`;
+  /// Fills the quads with the effects of `level` in the view's camera, far to near, after `LevelParticles::settle`;
   /// none while the view draws no particles.
   ///
   /// A first-person effect is always filled where the view has a `first_person` lens, which can see outside the
   /// camera's frustum, and skipped where it has none.
   pub fn fill(
     &mut self,
-    particles: &LevelParticles,
+    level: &LevelParticles,
     view: &CameraView,
     first_person: Option<FirstPersonLens>,
     options: &RenderViewOptions,
   ) {
     self.clear();
 
-    if !options.show.is_particled || !options.mode.is_lit {
+    if !options.is_particle_drawn() {
       return;
     }
 
-    let eye: Vec3 = EngineSpace::mirror(view.position);
     let frustum: CameraFrustum = view.get_frustum();
     let world_sprite: ParticleSprite = ParticleSprite::new(view);
     let first_person_sprite: Option<ParticleSprite> =
       first_person.map(|lens| ParticleSprite::new_first_person(view, lens));
     let mut drawn: Vec<DrawnEffect<'_>> = Vec::new();
 
-    for draw in particles.list_effects() {
+    for draw in level.list_effects() {
       let ParticleEffectDraw {
-        effect,
+        particles,
         surface,
+        sphere,
         is_first_person,
         ..
       } = draw;
@@ -57,21 +57,16 @@ impl ParticlesView {
       };
       let is_drawing: bool = surface.blend.is_some() || surface.is_distorting;
 
-      if is_drawing
-        && !effect.get_pool().is_empty()
-        && (is_first_person || LevelParticles::is_in_view(&frustum, effect.get_bounds()))
-      {
-        let (center, _) = effect.get_bounds().get_sphere();
-
+      if is_drawing && !particles.is_empty() && (is_first_person || frustum.reaches(sphere)) {
         drawn.push(DrawnEffect {
-          distance_squared: center.distance_squared(eye),
+          distance_squared: sphere.truncate().distance_squared(view.position),
           draw,
           sprite,
         });
       }
     }
 
-    // Sorted far to near, as `mapSorted` draws blended effects and `mapDistort` distorting ones.
+    // Far to near, since most of them blend with what is behind.
     drawn.sort_by(|a, b| b.distance_squared.total_cmp(&a.distance_squared));
 
     for DrawnEffect { draw, sprite, .. } in drawn {
@@ -96,7 +91,8 @@ impl ParticlesView {
     &mut self,
     sprite: &ParticleSprite,
     ParticleEffectDraw {
-      effect,
+      particles,
+      sprite: description,
       surface,
       surface_index,
       ..
@@ -105,7 +101,7 @@ impl ParticlesView {
     let (blend, is_distorting): (Option<ParticleBlend>, bool) = (surface.blend, surface.is_distorting);
     let first: u32 = self.vertices.len() as u32 / ParticleVertex::CORNERS;
 
-    sprite.push(effect, surface_index, &mut self.vertices);
+    sprite.push(particles, description, surface_index, &mut self.vertices);
 
     let end: u32 = self.vertices.len() as u32 / ParticleVertex::CORNERS;
 

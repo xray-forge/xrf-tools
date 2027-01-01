@@ -48,7 +48,7 @@ impl ParticlePass {
         source.cache,
         Self::create_pipelines(source, view_layout, &layout, texture_layout)?,
       ),
-      // Like the textures' own sampler, but clamped to the edge, as `Texture clamp` addresses a sprite.
+      // Like the textures' own sampler, but clamped to the edge.
       clamped_sampler: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("particles clamped"),
         address_mode_u: wgpu::AddressMode::ClampToEdge,
@@ -129,7 +129,7 @@ impl ParticlePass {
     pass
   }
 
-  /// Returns the vertices of a run of quads, six a quad as `QuadIB` indexes them.
+  /// Returns the vertices of a run of quads, six a quad.
   fn get_vertices(quads: Range<u32>) -> Range<u32> {
     quads.start * 6..quads.end * 6
   }
@@ -145,7 +145,7 @@ impl ParticlePass {
                   format: wgpu::TextureFormat,
                   blend: wgpu::BlendState|
      -> XrfResult<wgpu::RenderPipeline> {
-      // todo: Cull `dfCulling` effects' quads by `dfCullCCW` as `CParticleEffect::Render` does; both sides draw.
+      // todo: Cull one side of the sprites that ask for it; both sides draw.
       source.get_render_pipeline(
         &RenderPipelineDescription::new(label, "frame/particles", vertex)
           .with_fragment(fragment)

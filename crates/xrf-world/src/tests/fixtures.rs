@@ -4,10 +4,13 @@ use std::time::{Duration, Instant};
 
 use xray_anm::AnmFile;
 use xrf_collections::HashMap;
+use xrf_engine_target::XrayEngine;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::Material;
+use xrf_math::glam::Mat4;
 use xrf_math::{Aabb, Affine3d, Sphere, Vector3d};
+use xrf_particles::ParticleEngineProfile;
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLoadFailure,
   RenderSky, RenderSkyTextures, StaticObjectHemisphere, StaticSectorSize, WeatherTextureKind,
@@ -22,6 +25,8 @@ use xrf_visual::{
 use crate::contract::world_viewport_event::WorldViewportEvent;
 use crate::host::object::world_object_light::WorldObjectLight;
 use crate::host::particle::world_level_particles::WorldLevelParticles;
+use crate::host::particle::world_particle_placement::WorldParticlePlacement;
+use crate::host::particle::world_particle_source::WorldParticleSource;
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::host::sound::world_sound::WorldSound;
@@ -37,6 +42,7 @@ use crate::host::world_level_weather::WorldLevelWeather;
 use crate::host::world_sector::WorldSector;
 use crate::host::world_view_provider::WorldViewProvider;
 use crate::host::zone::world_level_zones::WorldLevelZones;
+use crate::tests::level::particles::fixtures::{library, still};
 
 /// Function that packs a sector of a test level.
 pub(crate) type TestSectorPack = Box<dyn Fn(u32) -> XrfResult<WorldSector> + Send + Sync>;
@@ -87,6 +93,8 @@ pub(crate) struct TestLevelSource {
   pub hemi: Option<Arc<HemiEstimator>>,
   /// Lighting of objects without an estimator, none by default.
   pub fallback: Option<StaticObjectHemisphere>,
+  /// Effect placed at the level's origin, which has no particles by default.
+  pub particles: Option<String>,
   /// Spawn to return, none by default.
   pub spawn: Option<WorldLevelSpawn>,
   /// Visuals read as empty models, empty by default; any other fails.
@@ -119,6 +127,7 @@ impl Default for TestLevelSource {
       ai_map_delay: Duration::ZERO,
       hemi: None,
       fallback: None,
+      particles: None,
       spawn: None,
       visuals: Vec::new(),
       skeletons: HashMap::new(),
@@ -374,7 +383,17 @@ impl WorldLevelSource for TestLevelSource {
   fn read_particles(&self) -> XrfResult<Option<WorldLevelParticles>> {
     self.reads.particles.fetch_add(1, Ordering::SeqCst);
 
-    Ok(None)
+    Ok(self.particles.as_ref().map(|name| WorldLevelParticles {
+      library: library(vec![still(name)]),
+      profile: ParticleEngineProfile::new(XrayEngine::Vanilla, ParticleEngineProfile::DEFAULT_UPDATE_COEFFICIENT),
+      placements: vec![WorldParticlePlacement {
+        source: WorldParticleSource::Static { name: name.clone() },
+        transform: Mat4::IDENTITY.to_cols_array(),
+        motion: None,
+      }],
+      sprites: Vec::new(),
+      collider: None,
+    }))
   }
 
   fn read_zones(&self) -> XrfResult<WorldLevelZones> {

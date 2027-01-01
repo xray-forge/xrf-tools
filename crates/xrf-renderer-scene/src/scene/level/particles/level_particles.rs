@@ -1,84 +1,69 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_collections::{BTreeSet, HashMap};
+use xrf_collections::BTreeSet;
 use xrf_job::parallel::ThreadPool;
-use xrf_job::parallel::prelude::*;
-use xrf_material::MaterialBlend;
-use xrf_math::glam::{Mat4, Vec3};
-use xrf_particles::{
-  ParticleBounds, ParticleCollider, ParticleEngineProfile, ParticleLibrary, ParticleObject, ParticleUpdateContext,
-};
+use xrf_material::{MaterialBlend, ParticleMaterial};
+use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{
-  CameraFrustum, CameraView, EngineSpace, PlacedEffect, RenderAssetSource, RenderEmitter, RenderParticleDefinitions,
-  RenderParticlesReport, RenderViewOptions,
+  CameraFrustum, RenderAssetSource, RenderLevelParticles, RenderParticleSimulation, RenderParticleSprite,
+  RenderParticleStats, RenderParticleStep, RenderParticles, RenderParticlesReport,
 };
-use xrf_renderer_core::{BufferInit, ProxyHandle, ProxyStore};
+use xrf_renderer_core::BufferInit;
 
 use crate::frame::frame_task::FrameTask;
 use crate::scene::level::particles::particle_blend::ParticleBlend;
 use crate::scene::level::particles::particle_effect_draw::ParticleEffectDraw;
 use crate::scene::level::particles::particle_surface::ParticleSurface;
 use crate::scene::level::particles::particle_surface_record::ParticleSurfaceRecord;
-use crate::scene::level::particles::placed::particle_emitter_proxy::ParticleEmitterProxy;
-use crate::scene::level::particles::placed::particle_stop::ParticleStop;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 
-/// Particles of a level: effect and group definitions, and the emitters the world placed.
+/// Particles of a level: the application's simulation, what its effects draw with, and the particles of this frame.
 ///
-/// Playing effects are stepped on the workers each frame, on the engine's schedule. Each view then fills quads for the
-/// effects it sees, far to near (`ParticlesView`). The world decides what plays where.
+/// The simulation is stepped on the workers each frame. Each view then fills quads for the effects it sees, far to near
+/// (`ParticlesView`).
 pub struct LevelParticles {
   systems: Option<LevelSystems>,
-  /// Empty while a step holds them, so any access settles the step first.
-  emitters: ProxyStore<ParticleEmitterProxy, RenderEmitter>,
-  /// Step running on the workers, which returns the emitters it took.
+  /// Particles of this frame; empty while a step holds them, and while no view draws any.
+  seen: RenderParticles,
+  /// Step running on the workers, which returns the particles it took.
   step: Option<FrameTask<ParticleStep>>,
-  /// Effects that stopped this frame, for the world's feedback.
-  finished: Vec<(ProxyHandle<RenderEmitter>, PlacedEffect)>,
   /// Records of the surfaces, read by every view's particle pass.
   surface_buffer: wgpu::Buffer,
   report: ParticlesTally,
 }
 
-/// Effect definitions and how each draws.
+/// Simulation of the level's particles, and how the sprites of its effects draw.
 struct LevelSystems {
-  library: Arc<ParticleLibrary>,
-  profile: ParticleEngineProfile,
-  collider: Option<Arc<dyn ParticleCollider>>,
+  simulation: Arc<dyn RenderParticleSimulation>,
+  sprites: Vec<RenderParticleSprite>,
+  /// Surface of each sprite.
   surfaces: Vec<ParticleSurface>,
-  /// Surface of each effect definition, by the definition's address.
-  surface_of: HashMap<usize, u32>,
   texture_slots: BTreeSet<u32>,
 }
 
-/// Result of a step: the emitters it took, the effects that stopped, its counts and its duration.
+/// Result of a step: the particles the views may see, its counts and its duration.
 struct ParticleStep {
-  emitters: ProxyStore<ParticleEmitterProxy, RenderEmitter>,
-  finished: Vec<(ProxyHandle<RenderEmitter>, PlacedEffect)>,
-  report: RenderParticlesReport,
+  seen: RenderParticles,
+  stats: RenderParticleStats,
   time: f32,
 }
 
 /// Totals of the frames since the last report.
 #[derive(Default)]
 struct ParticlesTally {
-  last: RenderParticlesReport,
+  last: RenderParticleStats,
   simulation_time: f32,
   frames: u32,
 }
 
 impl LevelParticles {
-  /// Fewest objects given to one worker; waking it for fewer costs more than it saves.
-  const STEPPED_PER_WORKER: usize = 8;
-
   pub fn new(device: &wgpu::Device) -> Self {
     Self {
       systems: None,
-      emitters: ProxyStore::new(),
+      seen: RenderParticles::default(),
       step: None,
-      finished: Vec::new(),
       surface_buffer: device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("particle surfaces"),
         size: size_of::<ParticleSurfaceRecord>() as u64,
@@ -89,55 +74,22 @@ impl LevelParticles {
     }
   }
 
-  /// Adds the effect definitions and requests the textures of every sprite.
-  pub fn add_definitions(
+  /// Takes the level's particles in place of those before, and requests the textures of every sprite.
+  pub fn replace(
     &mut self,
     device: &wgpu::Device,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
-    read: RenderParticleDefinitions,
+    RenderLevelParticles { simulation, sprites }: RenderLevelParticles,
   ) {
-    let mut surfaces: Vec<ParticleSurface> = Vec::with_capacity(read.materials.len());
-    let mut surface_of: HashMap<usize, u32> = HashMap::with_capacity(read.materials.len());
+    self.settle();
+    self.seen.clear();
+
     let mut texture_slots: BTreeSet<u32> = BTreeSet::new();
-
-    for (name, material) in &read.materials {
-      let Some(effect) = read.library.get_effect(name) else {
-        continue;
-      };
-      let mut request = |reference: &Option<String>, role: TextureRole| {
-        reference.as_deref().map_or(0, |reference| {
-          textures.request_atlas(reference, role, source, &mut texture_slots)
-        })
-      };
-
-      surface_of.insert(Arc::as_ptr(effect) as usize, surfaces.len() as u32);
-      surfaces.push(ParticleSurface {
-        record: ParticleSurfaceRecord {
-          texture: request(
-            &material.base_color_texture,
-            TextureRole::get_diffuse(material.blend.unwrap_or_default()),
-          ),
-          flags: if material.is_clamped {
-            ParticleSurfaceRecord::IS_CLAMPED
-          } else {
-            0
-          },
-          alpha_reference: match material.blend {
-            Some(
-              MaterialBlend::Masked { cutoff }
-              | MaterialBlend::Alpha { cutoff }
-              | MaterialBlend::Additive { cutoff, .. },
-            ) => cutoff,
-            Some(MaterialBlend::Opaque | MaterialBlend::Multiply { .. }) | None => 0.0,
-          },
-          // Neutral at mid grey while it loads, like the water's distortion map.
-          distortion: request(&material.distortion_texture, TextureRole::Distortion),
-        },
-        is_distorting: material.distortion_texture.is_some(),
-        blend: material.blend.map(ParticleBlend::from),
-      });
-    }
+    let surfaces: Vec<ParticleSurface> = sprites
+      .iter()
+      .map(|sprite| Self::read_surface(&sprite.material, textures, source, &mut texture_slots))
+      .collect();
 
     log::info!("Native viewport particles {} effect surfaces", surfaces.len());
 
@@ -157,180 +109,89 @@ impl LevelParticles {
       },
     );
     self.systems = Some(LevelSystems {
-      library: read.library,
-      profile: read.profile,
-      collider: read.collider,
+      simulation,
+      sprites,
       surfaces,
-      surface_of,
       texture_slots,
     });
   }
 
-  /// Places an emitter at the handle the world allocated.
-  pub fn add_emitter(&mut self, handle: ProxyHandle<RenderEmitter>, emitter: ParticleEmitterProxy) {
-    self.settle();
-    self.emitters.insert(handle, emitter);
-  }
-
-  /// Removes an emitter with everything playing at it.
-  pub(crate) fn remove_emitter(&mut self, handle: ProxyHandle<RenderEmitter>) {
-    self.settle();
-    self.emitters.remove(handle);
-  }
-
-  /// Plays an effect at an emitter from engine time `time`, unless it already plays there or no definitions are loaded.
-  pub fn play(&mut self, handle: ProxyHandle<RenderEmitter>, effect: PlacedEffect, name: &str, time: Duration) {
-    self.settle();
-
-    let now: u64 = time.as_millis() as u64;
-    let (Some(systems), Some(emitter)) = (&self.systems, self.emitters.get_mut(handle)) else {
-      return;
-    };
-    let context: ParticleUpdateContext<'_> = ParticleUpdateContext {
-      library: &systems.library,
-      profile: &systems.profile,
-      collider: systems.collider.as_deref(),
+  /// Returns how a sprite of `material` draws, requesting its textures and noting their slots in `texture_slots`.
+  fn read_surface(
+    material: &ParticleMaterial,
+    textures: &mut TextureCache,
+    source: &Arc<dyn RenderAssetSource>,
+    texture_slots: &mut BTreeSet<u32>,
+  ) -> ParticleSurface {
+    let mut request = |reference: &Option<String>, role: TextureRole| {
+      reference.as_deref().map_or(0, |reference| {
+        textures.request_atlas(reference, role, source, texture_slots)
+      })
     };
 
-    emitter
-      .objects
-      .play(effect, name, &emitter.transform, emitter.seed, &context, now);
-  }
-
-  /// Stops an effect playing at an emitter, as `stop` asks.
-  pub(crate) fn stop(&mut self, handle: ProxyHandle<RenderEmitter>, effect: PlacedEffect, stop: ParticleStop) {
-    self.settle();
-
-    if let Some(emitter) = self.emitters.get_mut(handle) {
-      emitter.objects.stop(effect, stop);
+    ParticleSurface {
+      record: ParticleSurfaceRecord {
+        texture: request(
+          &material.base_color_texture,
+          TextureRole::get_diffuse(material.blend.unwrap_or_default()),
+        ),
+        flags: if material.is_clamped {
+          ParticleSurfaceRecord::IS_CLAMPED
+        } else {
+          0
+        },
+        alpha_reference: match material.blend {
+          Some(
+            MaterialBlend::Masked { cutoff } | MaterialBlend::Alpha { cutoff } | MaterialBlend::Additive { cutoff, .. },
+          ) => cutoff,
+          Some(MaterialBlend::Opaque | MaterialBlend::Multiply { .. }) | None => 0.0,
+        },
+        // Neutral at mid grey while it loads, like the water's distortion map.
+        distortion: request(&material.distortion_texture, TextureRole::Distortion),
+      },
+      is_distorting: material.distortion_texture.is_some(),
+      blend: material.blend.map(ParticleBlend::from),
     }
   }
 
-  /// Moves an emitter and its effects, whose sources take on its velocity.
-  pub(crate) fn move_emitter(&mut self, handle: ProxyHandle<RenderEmitter>, transform: Mat4, velocity: Vec3) {
-    self.settle();
-
-    if let Some(emitter) = self.emitters.get_mut(handle) {
-      emitter.transform = transform;
-      emitter.objects.move_to(&transform, velocity);
-    }
-  }
-
-  /// Gives one effect's sources a velocity, at the emitter's current place.
-  pub(crate) fn carry(&mut self, handle: ProxyHandle<RenderEmitter>, effect: PlacedEffect, velocity: Vec3) {
-    self.settle();
-
-    if let Some(emitter) = self.emitters.get_mut(handle) {
-      emitter.objects.carry(effect, &emitter.transform, velocity);
-    }
-  }
-
-  /// Takes the effects that stopped playing since the last call, for the world.
-  pub(crate) fn take_finished(&mut self) -> Vec<(ProxyHandle<RenderEmitter>, PlacedEffect)> {
-    self.settle();
-
-    std::mem::take(&mut self.finished)
-  }
-
-  /// Starts stepping every playing effect on `pool` to engine time `time`.
+  /// Starts moving the particles to `time` on `pool`, for the views with `frustums` and the scene's driving `eye`.
   ///
-  /// An effect that any of `frustums` reaches is stepped every frame, others as often as the engine's scheduler would
-  /// by their distance from the `actor`'s eye. First-person effects step every frame, since no frustum here is the
-  /// first-person lens's.
-  ///
-  /// Engine time never runs back, unlike the level's clock. Does nothing while particles are not drawn.
-  pub fn start_simulation(
-    &mut self,
-    actor: &CameraView,
-    frustums: Vec<CameraFrustum>,
-    options: &RenderViewOptions,
-    time: Duration,
-    pool: &ThreadPool,
-  ) {
+  /// Nothing moves and nothing is drawn while `frustums` is empty, as no view then draws particles.
+  pub fn start_simulation(&mut self, eye: Vec3, frustums: Vec<CameraFrustum>, time: Duration, pool: &ThreadPool) {
     self.settle();
+    self.seen.clear();
 
-    let Some(level) = self.systems.as_ref() else {
+    let Some(systems) = self.systems.as_ref() else {
       return;
     };
 
-    if !options.show.is_particled || !options.mode.is_lit {
-      self.report.last = RenderParticlesReport::default();
+    if frustums.is_empty() {
+      self.report.last = RenderParticleStats::default();
 
       return;
     }
 
-    let now: u64 = time.as_millis() as u64;
-    let eye: Vec3 = EngineSpace::mirror(actor.position);
-    let (library, profile, collider) = (Arc::clone(&level.library), level.profile, level.collider.clone());
-    let mut emitters: ProxyStore<ParticleEmitterProxy, RenderEmitter> = std::mem::take(&mut self.emitters);
+    let simulation: Arc<dyn RenderParticleSimulation> = Arc::clone(&systems.simulation);
+    let mut seen: RenderParticles = std::mem::take(&mut self.seen);
 
+    // A step no worker was free for runs on the render thread, outside the pool.
     let step = move |is_parallel: bool| {
       xrf_profiler::scope!("particles");
 
       let started: Instant = Instant::now();
-      let context: ParticleUpdateContext<'_> = ParticleUpdateContext {
-        library: &library,
-        profile: &profile,
-        collider: collider.as_deref(),
-      };
-      // Most objects are neither in view nor due, so only the rest are split between workers.
-      let mut due: Vec<(&mut ParticleObject, bool)> = emitters
-        .as_mut_slice()
-        .iter_mut()
-        .flat_map(|emitter| {
-          let is_first_person: bool = emitter.is_first_person;
-
-          emitter.objects.iter_mut().map(move |object| (object, is_first_person))
-        })
-        .filter_map(|(object, is_first_person)| {
-          let bounds: ParticleBounds = object.get_instance().get_bounds();
-          let is_in_view: bool = is_first_person || frustums.iter().any(|frustum| Self::is_in_view(frustum, bounds));
-
-          object.is_due(now, is_in_view).then_some((object, is_in_view))
-        })
-        .collect();
-      let advance = |(object, is_in_view): &mut (&mut ParticleObject, bool)| -> u32 {
-        u32::from(object.advance(now, eye, *is_in_view, &context))
-      };
-      // A step no worker was free for runs on the render thread, outside the pool.
-      let simulated: u32 = if is_parallel {
-        due
-          .par_iter_mut()
-          .with_min_len(Self::STEPPED_PER_WORKER)
-          .map(advance)
-          .sum()
-      } else {
-        due.iter_mut().map(advance).sum()
-      };
-      let mut finished: Vec<(ProxyHandle<RenderEmitter>, PlacedEffect)> = Vec::new();
-      let mut report: RenderParticlesReport = RenderParticlesReport {
-        simulated,
-        ..RenderParticlesReport::default()
-      };
-
-      for (handle, emitter) in emitters.iter_mut() {
-        finished.extend(
-          emitter
-            .objects
-            .take_finished()
-            .into_iter()
-            .map(|effect| (handle, effect)),
-        );
-
-        for effect in emitter
-          .objects
-          .iter()
-          .flat_map(|object| object.get_instance().get_effects())
-        {
-          report.effects += u32::from(effect.is_playing());
-          report.particles += effect.get_pool().len() as u32;
-        }
-      }
+      let stats: RenderParticleStats = simulation.simulate(
+        &RenderParticleStep {
+          time,
+          eye,
+          frustums: &frustums,
+          is_parallel,
+        },
+        &mut seen,
+      );
 
       ParticleStep {
-        emitters,
-        finished,
-        report,
+        seen,
+        stats,
         time: started.elapsed().as_secs_f32() * 1000.0,
       }
     };
@@ -338,7 +199,7 @@ impl LevelParticles {
     self.step = Some(FrameTask::start(pool, step));
   }
 
-  /// Joins the running step and takes back its emitters and stopped effects, before any view fills its quads.
+  /// Joins the running step and takes its particles, before any view fills its quads.
   pub fn settle(&mut self) {
     let Some(step) = self.step.take() else {
       return;
@@ -346,46 +207,34 @@ impl LevelParticles {
 
     xrf_profiler::scope!("particles wait");
 
-    let Some(ParticleStep {
-      emitters,
-      finished,
-      report,
-      time,
-    }) = step.join()
-    else {
-      log::error!("A particle step ended without answering; its effects are gone");
+    let Some(ParticleStep { seen, stats, time }) = step.join() else {
+      log::error!("A particle step ended without answering; this frame draws no particles");
 
       return;
     };
 
-    self.emitters = emitters;
-    self.finished.extend(finished);
-    self.report.last = report;
+    self.seen = seen;
+    self.report.last = stats;
     self.report.simulation_time += time;
     self.report.frames += 1;
   }
 
-  /// Returns every placed effect that has a surface, with how it draws, after `settle`.
+  /// Returns every effect that a view may see this frame, with how it draws, after `settle`.
+  ///
+  /// An effect whose sprite the level does not have is left out.
   pub fn list_effects(&self) -> impl Iterator<Item = ParticleEffectDraw<'_>> {
-    debug_assert!(self.step.is_none(), "a running step holds the emitters");
+    debug_assert!(self.step.is_none(), "a running step holds the particles");
 
     self.systems.iter().flat_map(|systems| {
-      self.emitters.as_slice().iter().flat_map(|emitter| {
-        emitter
-          .objects
-          .iter()
-          .flat_map(|object| object.get_instance().get_effects())
-          .filter_map(|effect| {
-            let definition: usize = std::ptr::from_ref(effect.get_definition()) as usize;
-            let surface_index: u32 = *systems.surface_of.get(&definition)?;
-
-            Some(ParticleEffectDraw {
-              effect,
-              surface: &systems.surfaces[surface_index as usize],
-              surface_index,
-              is_first_person: emitter.is_first_person,
-            })
-          })
+      self.seen.effects.iter().filter_map(|effect| {
+        Some(ParticleEffectDraw {
+          particles: self.seen.get_particles(effect),
+          sprite: systems.sprites.get(effect.sprite as usize)?,
+          surface: systems.surfaces.get(effect.sprite as usize)?,
+          surface_index: effect.sprite,
+          sphere: effect.sphere,
+          is_first_person: effect.is_first_person,
+        })
       })
     })
   }
@@ -410,10 +259,17 @@ impl LevelParticles {
   pub fn take_report(&mut self, drawn: u32, is_driving: bool) -> RenderParticlesReport {
     self.settle();
 
+    let RenderParticleStats {
+      effects,
+      particles,
+      simulated,
+    } = self.report.last;
     let report: RenderParticlesReport = RenderParticlesReport {
-      simulation_time: self.report.simulation_time / self.report.frames.max(1) as f32,
+      effects,
+      particles,
+      simulated,
       drawn,
-      ..self.report.last
+      simulation_time: self.report.simulation_time / self.report.frames.max(1) as f32,
     };
 
     if is_driving {
@@ -422,12 +278,5 @@ impl LevelParticles {
     }
 
     report
-  }
-
-  /// Returns whether engine-space bounds are inside a renderer-space frustum.
-  pub fn is_in_view(frustum: &CameraFrustum, bounds: ParticleBounds) -> bool {
-    let (center, radius) = bounds.get_sphere();
-
-    frustum.reaches(EngineSpace::mirror(center).extend(radius))
   }
 }

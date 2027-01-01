@@ -7,8 +7,9 @@ use std::time::{Duration, Instant};
 use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3, camera};
-use xrf_particles::ParticleLibrary;
-use xrf_renderer_contract::{CameraFrame, EngineSpace, RenderEmitter, RenderObject, RenderSceneUpdate};
+use xrf_renderer_contract::{
+  CameraFrame, CameraView, EngineSpace, RenderObject, RenderParticleStep, RenderParticles, RenderSceneUpdate,
+};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::LightSource;
 
@@ -28,11 +29,14 @@ use crate::level::effects::host_effect_player::HostEffectPlayer;
 use crate::level::effects::host_effect_systems::HostEffectSystems;
 use crate::level::effects::hosted_effects::HostedEffects;
 use crate::level::lights::level_lights::LevelLights;
+use crate::level::particles::particle_emitter::ParticleEmitter;
+use crate::level::particles::particle_simulation::ParticleSimulation;
 use crate::tests::fixtures::TestLevelSource;
-use crate::tests::level::effects::ambient_effects::library;
 use crate::tests::level::level_objects::{Streamed, first_person, movable};
+use crate::tests::level::particles::fixtures::{SOURCE, flame, simulate, spark};
 
 const FLAME: &str = "weapons\\flame";
+const SPARK: &str = "weapons\\spark";
 
 const VISUAL: &str = "crate";
 
@@ -47,31 +51,40 @@ const KEY: WorldEffectKey = WorldEffectKey {
 
 const WAIT: Duration = Duration::from_secs(10);
 
+// Seconds that a particle of the fixtures has moved for when it is drawn.
+const AGE: f32 = 0.033;
+
 #[derive(Debug, Default)]
-struct SocketPosts {
-  added: Option<(Mat4, bool)>,
-  moved: Option<Mat4>,
+struct SocketFrame {
+  particles: RenderParticles,
   light: Option<Vec3>,
   is_light_removed: bool,
-  velocity: Vec3,
-  /// Whether an effect was stopped with its living particles left to die out.
-  is_stopped: bool,
-  is_emitter_removed: bool,
+}
+
+impl SocketFrame {
+  // At an emitter at `place` in renderer space, which moves at `velocity`.
+  fn is_burning_at(&self, place: Mat4, velocity: Vec3) -> bool {
+    let flame: Vec3 = place.transform_point3(EngineSpace::mirror(Vec3::from(SOURCE)));
+
+    self.particles.particles.len() == 1
+      && self.particles.particles[0].velocity.abs_diff_eq(velocity, 1e-4)
+      && self.particles.particles[0]
+        .position
+        .abs_diff_eq(flame + velocity * AGE, 1e-4)
+  }
 }
 
 struct SocketScene {
   streamed: Streamed,
   source: Arc<dyn WorldLevelSource>,
-  library: ParticleLibrary,
-  emitters: ProxyAllocator<RenderEmitter>,
+  simulation: ParticleSimulation,
   lights: LevelLights,
   effects: HostEffectPlayer,
   anchor: WorldHostAnchor,
   sustained: Vec<WorldHostSustainedEffect>,
-  /// Emitter added last.
-  emitter: Option<ProxyHandle<RenderEmitter>>,
-  finished: Vec<ProxyHandle<RenderEmitter>>,
   is_restart: bool,
+  now: Duration,
+  step: Duration,
 }
 
 impl SocketScene {
@@ -110,19 +123,18 @@ impl SocketScene {
     Self {
       streamed,
       source,
-      library: library(&[FLAME]),
-      emitters: ProxyAllocator::new(),
+      simulation: simulate(XrayEngine::Vanilla, vec![flame(FLAME), spark(SPARK)]),
       lights: LevelLights::new(XrayEngine::Vanilla),
       effects: HostEffectPlayer::new(),
       anchor: WorldHostAnchor::Socket(socket),
       sustained: Vec::new(),
-      emitter: None,
-      finished: Vec::new(),
       is_restart: false,
+      now: Duration::from_secs(1),
+      step: Duration::from_secs(1),
     }
   }
 
-  fn advance(&mut self, camera: CameraFrame, is_starting: bool) -> SocketPosts {
+  fn advance(&mut self, camera: CameraFrame, is_starting: bool) -> SocketFrame {
     let mut updates: Vec<RenderSceneUpdate> = Vec::new();
     let flame: WorldHostEffect = WorldHostEffect {
       anchor: self.anchor.clone(),
@@ -138,13 +150,13 @@ impl SocketScene {
       is_shadowed: false,
     };
 
+    self.now += self.step;
     self.effects.advance(
       &mut updates,
       HostEffectSystems {
-        emitters: &mut self.emitters,
+        simulation: Some(&mut self.simulation),
+        is_particle_drawn: true,
         lights: &mut self.lights,
-        finished: &self.finished,
-        library: Some(&self.library),
       },
       HostedEffects {
         is_restart: self.is_restart,
@@ -158,38 +170,32 @@ impl SocketScene {
         source: &self.source,
         camera,
       },
+      self.now,
     );
 
-    let mut posts: SocketPosts = SocketPosts::default();
+    let mut frame: SocketFrame = SocketFrame::default();
+    let everywhere: CameraView =
+      CameraView::new_orthographic(Vec3::ZERO, Mat4::IDENTITY, (1_000.0, 1_000.0), -1_000.0, 1_000.0);
 
-    self.finished.clear();
+    self.simulation.simulate(
+      &RenderParticleStep {
+        time: self.now,
+        eye: camera.position,
+        frustums: &[everywhere.get_frustum()],
+        is_parallel: false,
+      },
+      &mut frame.particles,
+    );
 
     for update in updates {
       match update {
-        RenderSceneUpdate::AddEmitter {
-          handle,
-          transform,
-          is_first_person,
-          ..
-        } => {
-          posts.added = Some((EngineSpace::mirror_transform(transform), is_first_person));
-          self.emitter = Some(handle);
-        }
-        RenderSceneUpdate::MoveEmitter {
-          transform, velocity, ..
-        } => {
-          posts.velocity = EngineSpace::mirror(velocity);
-          posts.moved = Some(EngineSpace::mirror_transform(transform));
-        }
-        RenderSceneUpdate::SetLight { light, .. } => posts.light = Some(light.position),
-        RenderSceneUpdate::RemoveLight(_) => posts.is_light_removed = true,
-        RenderSceneUpdate::StopEffect { is_deferred, .. } => posts.is_stopped = is_deferred,
-        RenderSceneUpdate::RemoveEmitter(_) => posts.is_emitter_removed = true,
-        _ => {}
+        RenderSceneUpdate::SetLight { light, .. } => frame.light = Some(light.position),
+        RenderSceneUpdate::RemoveLight(_) => frame.is_light_removed = true,
+        _ => panic!("a host's effects post only their lights"),
       }
     }
 
-    posts
+    frame
   }
 }
 
@@ -213,41 +219,48 @@ fn stands_a_first_person_socket_s_effect_truly_and_its_light_where_the_lens_show
     stand(Vec3::new(10.0, 2.0, -5.0), Some(60.0)),
     stand(Vec3::new(11.0, 2.0, -4.0), Some(60.0)),
   );
-  let posts: SocketPosts = scene.advance(first, true);
-  let (added, is_first_person): (Mat4, bool) = posts.added.expect("the flame started");
+  let frame: SocketFrame = scene.advance(first, true);
   let shown: Vec3 = first.place_first_person(OBJECT + OFFSET).expect("a lens");
-  let light: Vec3 = posts.light.expect("the light stood");
+  let light: Vec3 = frame.light.expect("the light stood");
 
-  assert!(is_first_person);
-  assert!(added.abs_diff_eq(first.view.inverse() * socket, 1e-5), "{added}");
+  assert!(frame.particles.effects[0].is_first_person);
+  assert!(
+    frame.is_burning_at(first.view.inverse() * socket, Vec3::ZERO),
+    "{frame:?}"
+  );
   assert!(light.abs_diff_eq(shown, 1e-5), "{light} against {shown}");
-  assert!(light.distance(added.w_axis.truncate()) > 0.1, "{light} by {added}");
+  assert!(
+    light.distance((first.view.inverse() * socket).w_axis.truncate()) > 0.1,
+    "{light}"
+  );
 
-  let moved: Mat4 = scene.advance(second, false).moved.expect("the flame followed");
-
-  assert!(moved.abs_diff_eq(second.view.inverse() * socket, 1e-5), "{moved}");
-
-  let posts: SocketPosts = scene.advance(stand(second.position, None), true);
+  let frame: SocketFrame = scene.advance(second, false);
 
   assert!(
-    posts.added.is_none() && posts.moved.is_none() && posts.light.is_none() && posts.is_light_removed,
-    "{posts:?}"
+    frame.is_burning_at(second.view.inverse() * socket, Vec3::ZERO),
+    "it followed: {frame:?}"
   );
+
+  let frame: SocketFrame = scene.advance(stand(second.position, None), true);
+
+  assert!(
+    frame.is_burning_at(second.view.inverse() * socket, Vec3::ZERO),
+    "neither moved nor joined: {frame:?}"
+  );
+  assert!(frame.light.is_none() && frame.is_light_removed, "{frame:?}");
 }
 
 #[test]
 fn stands_a_world_socket_s_effect_and_light_at_one_place_whatever_the_lens() {
-  let mut scene: SocketScene = SocketScene::start(movable(1, &Arc::from(VISUAL), 0.0));
-
   for lens in [None, Some(60.0)] {
-    let posts: SocketPosts = scene.advance(stand(Vec3::new(10.0, 2.0, -5.0), lens), true);
-    let (added, is_first_person): (Mat4, bool) = posts.added.expect("the flame started");
-    let light: Vec3 = posts.light.expect("the light stood");
+    let mut scene: SocketScene = SocketScene::start(movable(1, &Arc::from(VISUAL), 0.0));
+    let frame: SocketFrame = scene.advance(stand(Vec3::new(10.0, 2.0, -5.0), lens), true);
+    let light: Vec3 = frame.light.expect("the light stood");
 
-    assert!(!is_first_person, "{lens:?}");
+    assert!(!frame.particles.effects[0].is_first_person, "{lens:?}");
     assert!(
-      added.abs_diff_eq(Mat4::from_translation(OBJECT + OFFSET), 1e-5),
-      "{lens:?}: {added}"
+      frame.is_burning_at(Mat4::from_translation(OBJECT + OFFSET), Vec3::ZERO),
+      "{lens:?}: {frame:?}"
     );
     assert!(light.abs_diff_eq(OBJECT + OFFSET, 1e-5), "{lens:?}: {light}");
   }
@@ -260,24 +273,30 @@ fn stands_an_effect_and_light_at_a_fixed_place_without_any_object() {
 
   scene.anchor = WorldHostAnchor::Position(place);
 
-  let posts: SocketPosts = scene.advance(stand(Vec3::ZERO, Some(60.0)), true);
+  let frame: SocketFrame = scene.advance(stand(Vec3::ZERO, Some(60.0)), true);
 
-  assert_eq!(posts.added, Some((Mat4::from_translation(place), false)));
-  assert_eq!(posts.light, Some(place));
+  assert!(
+    frame.is_burning_at(Mat4::from_translation(place), Vec3::ZERO),
+    "{frame:?}"
+  );
+  assert_eq!(frame.light, Some(place));
 
-  let posts: SocketPosts = scene.advance(stand(Vec3::X, Some(60.0)), false);
+  let frame: SocketFrame = scene.advance(stand(Vec3::X, Some(60.0)), false);
 
-  assert!(posts.moved.is_none(), "it follows nothing: {posts:?}");
+  assert!(
+    frame.is_burning_at(Mat4::from_translation(place), Vec3::ZERO),
+    "it follows nothing: {frame:?}"
+  );
 }
 
-fn trail(x: f32) -> WorldHostSustainedEffect {
+fn trail(particles: &str, x: f32) -> WorldHostSustainedEffect {
   WorldHostSustainedEffect {
     key: KEY,
     anchor: WorldHostAnchor::Object {
       object: WorldObjectKey::new(1),
       offset: Mat4::from_translation(Vec3::Z),
     },
-    particles: Arc::from(FLAME),
+    particles: Arc::from(particles),
     velocity: Vec3::new(x, 2.0, 3.0),
   }
 }
@@ -288,29 +307,37 @@ fn moves_a_sustained_effect_with_its_object_and_lets_it_die_out_once_unlisted() 
   let place: Mat4 = scene.streamed.find(1).place.transform * Mat4::from_translation(Vec3::Z);
   let camera: CameraFrame = stand(Vec3::ZERO, None);
 
-  scene.sustained = vec![trail(1.0)];
+  for x in [1.0, 5.0] {
+    scene.sustained = vec![trail(FLAME, x)];
 
-  let posts: SocketPosts = scene.advance(camera, false);
+    // The first particle leaves before the emitter has its velocity.
+    scene.advance(camera, false);
 
-  assert_eq!(posts.added, Some((place, false)));
-  assert_eq!((posts.moved, posts.velocity), (Some(place), Vec3::new(1.0, 2.0, 3.0)));
+    let frame: SocketFrame = scene.advance(camera, false);
 
-  scene.sustained = vec![trail(5.0)];
-
-  let posts: SocketPosts = scene.advance(camera, false);
-
-  assert!(posts.added.is_none(), "it already plays: {posts:?}");
-  assert_eq!(posts.velocity, Vec3::new(5.0, 2.0, 3.0));
+    assert!(frame.is_burning_at(place, Vec3::new(x, 2.0, 3.0)), "{x}: {frame:?}");
+  }
 
   scene.sustained.clear();
+  scene.step = Duration::ZERO;
 
-  let posts: SocketPosts = scene.advance(camera, false);
+  let frame: SocketFrame = scene.advance(camera, false);
 
-  assert!(posts.is_stopped && !posts.is_emitter_removed, "{posts:?}");
-  assert!(posts.moved.is_none(), "it stays where it was: {posts:?}");
+  assert!(
+    frame.is_burning_at(place, Vec3::new(5.0, 2.0, 3.0)),
+    "its particle lives on where it was: {frame:?}"
+  );
 
-  scene.finished.extend(scene.emitter);
-  assert!(scene.advance(camera, false).is_emitter_removed);
+  scene.step = Duration::from_secs(1);
+
+  let emitter: ProxyHandle<ParticleEmitter> = ProxyAllocator::new().allocate();
+
+  assert!(scene.advance(camera, false).particles.effects.is_empty(), "it died out");
+  assert!(scene.simulation.is_finished(emitter), "the scene's first emitter");
+
+  scene.advance(camera, false);
+
+  assert!(!scene.simulation.is_finished(emitter), "its emitter left");
 }
 
 #[test]
@@ -318,19 +345,20 @@ fn removes_the_effects_of_before_a_restart_at_once_and_starts_those_listed_with_
   let mut scene: SocketScene = SocketScene::start(movable(1, &Arc::from(VISUAL), 6.0));
   let camera: CameraFrame = stand(Vec3::ZERO, None);
 
-  scene.advance(camera, true);
+  assert_eq!(scene.advance(camera, true).particles.effects.len(), 1);
+
   scene.is_restart = true;
+  scene.step = Duration::ZERO;
 
-  let posts: SocketPosts = scene.advance(camera, false);
+  assert!(
+    scene.advance(camera, false).particles.effects.is_empty(),
+    "gone with its particles"
+  );
 
-  assert!(posts.is_emitter_removed && !posts.is_stopped, "{posts:?}");
-  assert!(posts.added.is_none() && posts.moved.is_none(), "{posts:?}");
+  scene.sustained = vec![trail(FLAME, 1.0)];
+  scene.step = Duration::from_secs(1);
 
-  scene.sustained = vec![trail(1.0)];
-
-  let posts: SocketPosts = scene.advance(camera, false);
-
-  assert!(posts.added.is_some() && !posts.is_emitter_removed, "{posts:?}");
+  assert_eq!(scene.advance(camera, false).particles.effects.len(), 1);
 }
 
 #[test]
@@ -338,19 +366,35 @@ fn does_not_restart_a_sustained_effect_that_ended_while_listed() {
   let mut scene: SocketScene = SocketScene::start(movable(1, &Arc::from(VISUAL), 6.0));
   let camera: CameraFrame = stand(Vec3::ZERO, None);
 
-  scene.sustained = vec![trail(1.0)];
+  scene.sustained = vec![trail(SPARK, 1.0)];
+
+  scene.step = Duration::ZERO;
+  assert_eq!(scene.advance(camera, false).particles.effects.len(), 1, "it starts");
+
+  // It emits for the last time in the frame that ends it.
+  scene.step = Duration::from_secs(1);
   scene.advance(camera, false);
-  scene.finished.extend(scene.emitter);
 
-  assert!(scene.advance(camera, false).is_emitter_removed);
+  for frame in 0..3 {
+    assert!(
+      scene.advance(camera, false).particles.effects.is_empty(),
+      "it ended, {frame}"
+    );
+  }
 
-  let posts: SocketPosts = scene.advance(camera, false);
-
-  assert!(posts.added.is_none() && posts.moved.is_none(), "{posts:?}");
+  assert!(
+    !scene.simulation.is_finished(ProxyAllocator::new().allocate()),
+    "the scene's first emitter left"
+  );
 
   scene.sustained.clear();
   scene.advance(camera, false);
-  scene.sustained = vec![trail(1.0)];
+  scene.sustained = vec![trail(SPARK, 1.0)];
+  scene.step = Duration::ZERO;
 
-  assert!(scene.advance(camera, false).added.is_some(), "it is listed anew");
+  assert_eq!(
+    scene.advance(camera, false).particles.effects.len(),
+    1,
+    "it is listed anew"
+  );
 }

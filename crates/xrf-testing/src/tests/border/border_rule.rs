@@ -17,10 +17,7 @@ const BORDER: CrateBorder = CrateBorder {
     name: "xrf-game",
     uses: &["xray-spawn"],
   }],
-  xray_free: &[BorderException {
-    name: "xrf-viewer",
-    uses: &["xrf-screen"],
-  }],
+  xray_free: &["xrf-viewer"],
   parts: &[CratePart {
     name: "xrf-screen",
     users: &["xrf-viewer"],
@@ -66,7 +63,7 @@ fn list_crates() -> Vec<WorkspaceCrate> {
         depend("xray-spawn", Some("dev"), false),
       ],
     ),
-    ("xrf-screen", vec![depend("xrf-game", None, false)]),
+    ("xrf-screen", Vec::new()),
     (
       "xrf-viewer",
       vec![
@@ -235,14 +232,14 @@ fn refuses_an_exception_left_with_tests_alone() {
 }
 
 #[test]
-fn holds_an_x_ray_free_crate_to_the_ways_it_lists() {
+fn refuses_an_x_ray_free_crate_a_way_to_an_x_ray_crate() {
   assert_eq!(
     list_problems_with("xrf-viewer", depend("xrf-importer", None, false)),
-    ["xrf-viewer is to be free of X-Ray's crates, and reaches one through xrf-importer: give it a type of ours."]
+    ["xrf-viewer is free of X-Ray's crates, and reaches one through xrf-importer: give it a type of ours."]
   );
   assert_eq!(
-    list_problems_without("xrf-screen", "xrf-game"),
-    ["xrf-viewer no longer reaches X-Ray's crates through xrf-screen: remove it from the entry."]
+    list_problems_with("xrf-screen", depend("xrf-game", None, false)),
+    ["xrf-viewer is free of X-Ray's crates, and reaches one through xrf-screen: give it a type of ours."]
   );
 }
 

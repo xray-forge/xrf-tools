@@ -5,10 +5,3 @@ pub(crate) enum ParticleStop {
   AtOnce,
   Deferred,
 }
-
-impl ParticleStop {
-  /// Returns `Deferred` when `is_deferred`, else `AtOnce`.
-  pub(crate) fn of(is_deferred: bool) -> Self {
-    if is_deferred { Self::Deferred } else { Self::AtOnce }
-  }
-}
