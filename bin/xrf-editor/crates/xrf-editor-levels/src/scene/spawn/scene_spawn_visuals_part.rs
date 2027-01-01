@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_editor_core::session::{SessionPart, SessionSnapshot};
 use xrf_level_source::{SpawnVisualReader, SpawnVisuals};
-use xrf_material::XrayTextureScope;
+use xrf_material_xray_import::XrayTextureScope;
 use xrf_vfs::XraySearch;
 
 use crate::scene::SelectedScene;

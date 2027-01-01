@@ -103,6 +103,7 @@ fn create_details(models: usize) -> RenderLevelDetails {
   let models: Vec<DetailsModel> = (0..models)
     .map(|index| create_model(MODEL_TRIANGLES[index % MODEL_TRIANGLES.len()]))
     .collect();
+  let cutoffs: Vec<f32> = vec![0.5; models.len()];
   let buffer_length: u32 = buffer.len() as u32;
 
   RenderLevelDetails {
@@ -122,7 +123,7 @@ fn create_details(models: usize) -> RenderLevelDetails {
       },
       buffer,
     },
-    surfaces: Vec::new(),
+    cutoffs,
   }
 }
 

@@ -1,21 +1,21 @@
-use xrf_material::XraySurfaceDraw;
+use xrf_material::MaterialBlend;
 
-/// Blend equation of a particle sprite (`CBlender_Particle`), one pipeline each; also used by thunderbolts.
+/// Blend equation of a particle sprite, one pipeline each; also used by thunderbolts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum ParticleBlend {
   /// Replaces the scene.
   Opaque,
-  /// `SET`: alpha tested against its reference, then replaces the scene.
+  /// Alpha tested against its cutoff, then replaces the scene.
   CutOut,
-  /// `BLEND`: alpha blended.
+  /// Alpha blended.
   Blend,
-  /// `ADD`: added.
+  /// Added.
   Add,
-  /// `ALPHA-ADD`: added, weighted by its alpha.
+  /// Added, weighted by its alpha.
   AlphaAdd,
-  /// `MUL`: multiplied by the scene.
+  /// Multiplied by the scene.
   Multiply,
-  /// `MUL_2X`: multiplied by the scene and doubled.
+  /// Multiplied by the scene and doubled.
   MultiplyDoubled,
 }
 
@@ -30,22 +30,6 @@ impl ParticleBlend {
     Self::Multiply,
     Self::MultiplyDoubled,
   ];
-
-  /// Returns the equation of a surface's colour, or `None` for water or one without colour, such as an `l_special`.
-  pub(crate) fn of(draw: XraySurfaceDraw) -> Option<Self> {
-    match draw {
-      XraySurfaceDraw::Opaque => Some(Self::Opaque),
-      XraySurfaceDraw::AlphaTested { .. } => Some(Self::CutOut),
-      XraySurfaceDraw::Blended { .. } => Some(Self::Blend),
-      XraySurfaceDraw::Added { is_weighted, .. } => Some(if is_weighted { Self::AlphaAdd } else { Self::Add }),
-      XraySurfaceDraw::Multiplied { is_doubled } => Some(if is_doubled {
-        Self::MultiplyDoubled
-      } else {
-        Self::Multiply
-      }),
-      XraySurfaceDraw::Invisible | XraySurfaceDraw::Water { .. } => None,
-    }
-  }
 
   /// Returns the pipeline's index in [`Self::ALL`].
   pub(crate) fn get_index(self) -> usize {
@@ -97,27 +81,26 @@ impl ParticleBlend {
   }
 }
 
+impl From<MaterialBlend> for ParticleBlend {
+  fn from(blend: MaterialBlend) -> Self {
+    match blend {
+      MaterialBlend::Opaque => Self::Opaque,
+      MaterialBlend::Masked { .. } => Self::CutOut,
+      MaterialBlend::Alpha { .. } => Self::Blend,
+      MaterialBlend::Additive { is_weighted: true, .. } => Self::AlphaAdd,
+      MaterialBlend::Additive { .. } => Self::Add,
+      MaterialBlend::Multiply { is_doubled: true } => Self::MultiplyDoubled,
+      MaterialBlend::Multiply { .. } => Self::Multiply,
+    }
+  }
+}
+
 #[cfg(test)]
 mod tests {
-  use xrf_material::XraySurfaceDraw;
-
   use super::ParticleBlend;
 
   #[test]
-  fn takes_each_draw_to_its_equation_and_none_for_no_colour() {
-    assert_eq!(
-      ParticleBlend::of(XraySurfaceDraw::Added {
-        is_weighted: true,
-        reference: 0
-      }),
-      Some(ParticleBlend::AlphaAdd)
-    );
-    assert_eq!(
-      ParticleBlend::of(XraySurfaceDraw::Blended { reference: 0 }),
-      Some(ParticleBlend::Blend)
-    );
-    assert_eq!(ParticleBlend::of(XraySurfaceDraw::Invisible), None);
-
+  fn lists_every_equation_at_its_own_index() {
     for (index, blend) in ParticleBlend::ALL.iter().enumerate() {
       assert_eq!(blend.get_index(), index);
     }

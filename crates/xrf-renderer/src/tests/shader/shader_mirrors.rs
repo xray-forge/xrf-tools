@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use xrf_material::XraySurfaceEmission;
+use xrf_material::StandardMaterial;
 use xrf_renderer_contract::{RENDER_MAX_CONTACT_SHADOW_LIGHTS, RenderDebugView, VertexLayout};
 use xrf_renderer_core::{ShaderAddressSpace, ShaderLayoutVerifier};
 
@@ -696,7 +696,7 @@ fn the_self_lit_fill_is_stored_over_the_brightest_rust_gives() {
   let library: ShaderLibrary = ShaderLibrary::default();
   let brightest: f32 = get_float_constant(&library, "common/gbuffer_flags", "EMISSIVE_LIGHT");
 
-  assert_eq!(brightest, XraySurfaceEmission::Bright.get_light());
+  assert_eq!(brightest, StandardMaterial::MAX_EMISSION);
 }
 
 #[test]

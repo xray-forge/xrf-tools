@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_game_body::SkeletonSource;
 use xrf_level_source::{SpawnVisualReader, SpawnVisuals};
-use xrf_material::XrayTextureScope;
+use xrf_material_xray_import::XrayTextureScope;
 use xrf_vfs::XraySearch;
 use xrf_visual::AnimatedSkeleton;
 

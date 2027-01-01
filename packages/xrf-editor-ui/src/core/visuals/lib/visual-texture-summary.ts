@@ -1,6 +1,6 @@
 import { formatBytes } from "@xrf/format";
 import { AssetTextureDescriptor } from "@xrf/ipc/types/xrf-editor-core";
-import { EXrayBumpOutcome, XrayBumpOutcome, XrayMaterialDescriptor } from "@xrf/ipc/types/xrf-material";
+import { EXrayBumpOutcome, XrayBumpOutcome, XrayMaterialDescriptor } from "@xrf/ipc/types/xrf-material-xray-import";
 import { VisualTextureDependency } from "@xrf/ipc/types/xrf-visual";
 
 import { listLocatedAssets } from "@/core/assets/lib/resolution";

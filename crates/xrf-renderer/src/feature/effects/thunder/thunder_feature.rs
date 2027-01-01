@@ -1,4 +1,3 @@
-use xrf_material::XraySurfaceDraw;
 use xrf_renderer_contract::WeatherTextureKind;
 use xrf_renderer_core::{GraphDeclaration, StorageArray, UniformBinding};
 
@@ -71,10 +70,10 @@ impl ThunderFeature {
     self.uniform = ThunderUniform::new(strike);
     self.strike = Some(ThunderStrike {
       textures: [flat(model_texture), flat(&bolt.top.texture), flat(&bolt.center.texture)],
-      draws: [
-        model.map_or(XraySurfaceDraw::Opaque, |(_, model)| model.draw),
-        bolt.top.draw,
-        bolt.center.draw,
+      blends: [
+        model.map(|(_, model)| model.blend).unwrap_or_default(),
+        bolt.top.blend,
+        bolt.center.blend,
       ],
       model: bolt.model.filter(|_| model.is_some()),
       model_indices: model.map_or(0, |(buffers, _)| buffers.index_count),
@@ -113,7 +112,7 @@ impl ThunderFeature {
         model_indices: StorageArray::new(bindings.import_buffer(&mut *graph, "thunder indices", &buffers.indices)),
         lighting,
       });
-    let (draws, model_indices) = (strike.draws, strike.model_indices);
+    let (blends, model_indices) = (strike.blends, strike.model_indices);
 
     entries
       .iter()
@@ -125,7 +124,7 @@ impl ThunderFeature {
         passes
           .effects
           .thunder
-          .record(context, view, &entries, draws, model_indices);
+          .record(context, view, &entries, blends, model_indices);
       });
   }
 }

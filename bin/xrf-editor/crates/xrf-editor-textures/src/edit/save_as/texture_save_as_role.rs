@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_material::XrayBumpNaming;
+use xrf_material_xray_import::XrayBumpNaming;
 use xrf_vfs::XrayAssetType;
 
 /// Role of one file in a copied texture.

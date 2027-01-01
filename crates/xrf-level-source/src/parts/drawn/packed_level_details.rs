@@ -1,11 +1,10 @@
-use xrf_material::XraySurfaceDescriptor;
 use xrf_visual::DetailsPackage;
 
 use crate::parts::LevelTextureReference;
 
-/// Packed and dressed level grass.
+/// Packed level grass, with the alpha cutoff of each model and the textures they name.
 pub struct PackedLevelDetails {
   pub package: DetailsPackage,
-  pub surfaces: Vec<XraySurfaceDescriptor>,
+  pub cutoffs: Vec<f32>,
   pub textures: Vec<LevelTextureReference>,
 }

@@ -84,8 +84,8 @@ use which. Each game format has a crate of its own, and a structure two formats 
 | [xrf-icon-renderer](xrf-icon-renderer/README.md)               | Draw inventory icons from models, with no window            |
 | [xrf-item](xrf-item/README.md)                                 | Read inventory items: their sort, icon, model and addons    |
 | [xrf-level-source](xrf-level-source/README.md)                 | Open a compiled level for a host as data, part by part      |
-| [xrf-material](xrf-material/README.md)                         | Say how a surface is drawn, and find its textures           |
-| [xrf-material-xray-import](xrf-material-xray-import/README.md) | Read X-Ray's THM and shader files into `xrf-material`       |
+| [xrf-material](xrf-material/README.md)                         | Say how a surface is drawn, free of any file format         |
+| [xrf-material-xray-import](xrf-material-xray-import/README.md) | Describe X-Ray's surfaces, and read them as materials       |
 | [xrf-mesh](xrf-mesh/README.md)                                 | Hold the surfaces of a model, each with a material's name   |
 | [xrf-mesh-xray-import](xrf-mesh-xray-import/README.md)         | Read the geometry of X-Ray's models into `xrf-mesh`         |
 | [xrf-model-definition](xrf-model-definition/README.md)         | Write the LTX of a model, its rig and its clip sets         |

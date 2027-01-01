@@ -20,7 +20,7 @@ import {
   LevelTextureReference,
   SelectedLevelDescription,
 } from "@xrf/ipc/types/xrf-level-source";
-import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
+import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material-xray-import";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { XrayRevision } from "@xrf/ipc/types/xrf-vfs";
 import { Logger } from "@xrf/logging";

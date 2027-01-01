@@ -323,7 +323,7 @@ impl LevelEffects {
       library,
       profile,
       placements,
-      surfaces,
+      materials,
       collider,
     } = read;
 
@@ -331,7 +331,7 @@ impl LevelEffects {
       RenderParticleDefinitions {
         library: Arc::clone(&library),
         profile,
-        surfaces,
+        materials,
         collider,
       },
     )));

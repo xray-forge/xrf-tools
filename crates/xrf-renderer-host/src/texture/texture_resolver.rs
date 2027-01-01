@@ -1,7 +1,7 @@
 use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_material::XrayTextureScope;
+use xrf_material_xray_import::XrayTextureScope;
 use xrf_model_gltf_import::ModelImageReference;
 use xrf_vfs::{XrayAssetContainer, XrayAssetType, XrayFileStamp, XrayLogicalPath, XrayRoots, XraySearch, XrayVfsHost};
 

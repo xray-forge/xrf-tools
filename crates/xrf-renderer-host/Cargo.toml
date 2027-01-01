@@ -15,7 +15,7 @@ xrf-dds = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
-xrf-material = { workspace = true }
+xrf-material-xray-import = { workspace = true }
 xrf-model-gltf-import = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-vfs = { workspace = true }

@@ -2,12 +2,12 @@
 
 use xray_shaders::ShaderBlenderClass;
 use xray_shaders::fixtures::ShaderBlenderFixture;
-use xrf_material::{
+
+use crate::fixtures::FixtureTree;
+use crate::surface::{
   XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw, XraySurfaceEmission, XraySurfaceFade,
   XraySurfaceSampler,
 };
-
-use crate::fixtures::FixtureTree;
 use crate::tests::surface::surface_search::{describe, describe_dressed, library};
 
 /// Pass of `shaders/r3/effects_lightplanes.s`, which draws a lamp's light planes.

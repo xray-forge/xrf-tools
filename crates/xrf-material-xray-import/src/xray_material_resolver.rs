@@ -3,11 +3,13 @@ use std::sync::Arc;
 use xray_chunk::ChunkReader;
 use xray_thm::{ThmBumpChunk, ThmBumpMode, ThmDetailUsage, ThmFile, ThmMaterialChunk, ThmTextureType};
 use xrf_error::XrfResult;
-use xrf_material::{
-  XrayBumpFallback, XrayBumpMode, XrayBumpNaming, XrayBumpOutcome, XrayDetailUsage, XrayMaterialBump,
-  XrayMaterialBumpInput, XrayMaterialDeclaration, XrayMaterialDescriptor, XrayMaterialDetail, XrayTextureScope,
-};
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayResolution, XraySearch};
+
+use crate::descriptor::{
+  XrayBumpFallback, XrayBumpMode, XrayBumpNaming, XrayBumpOutcome, XrayDetailUsage, XrayMaterialBump,
+  XrayMaterialBumpInput, XrayMaterialDeclaration, XrayMaterialDescriptor, XrayMaterialDetail,
+};
+use crate::texture::XrayTextureScope;
 
 /// Reads a texture's descriptor and resolves the textures the renderer would bind from it.
 pub struct XrayMaterialResolver;

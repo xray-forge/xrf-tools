@@ -1,5 +1,7 @@
 use xray_shaders::{ShaderBlender, ShaderBlenderClass};
-use xrf_material::{XrayBumpNaming, XraySurfaceTerrain, XraySurfaceTerrainLayer};
+
+use crate::descriptor::XrayBumpNaming;
+use crate::surface::{XraySurfaceTerrain, XraySurfaceTerrainLayer};
 
 /// Terrain layers of the blender classes that the deferred renderers draw as terrain.
 pub(crate) struct XraySurfaceTerrainRule;

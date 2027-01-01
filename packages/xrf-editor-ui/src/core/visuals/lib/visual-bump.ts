@@ -1,4 +1,4 @@
-import { XrayMaterialDescriptor } from "@xrf/ipc/types/xrf-material";
+import { XrayMaterialDescriptor } from "@xrf/ipc/types/xrf-material-xray-import";
 import { XrayAsset } from "@xrf/ipc/types/xrf-vfs";
 import { VisualTextureDependency } from "@xrf/ipc/types/xrf-visual";
 import { Nullable } from "@xrf/types";

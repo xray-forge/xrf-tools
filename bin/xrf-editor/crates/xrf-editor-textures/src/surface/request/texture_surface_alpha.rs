@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
-use xrf_material::{MaterialBlend, XraySurfaceDraw};
+use xrf_material::MaterialBlend;
+use xrf_material_xray_import::XraySurfaceDraw;
 
 /// Use of a texture's alpha, after the engine's three kinds of shader.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -20,7 +21,7 @@ impl TextureSurfaceAlpha {
     match self {
       Self::Ignored => MaterialBlend::Opaque,
       Self::CutOut => MaterialBlend::Masked {
-        cutoff: f32::from(XraySurfaceDraw::DEFERRED_ALPHA_REFERENCE) / 255.0,
+        cutoff: XraySurfaceDraw::DEFERRED_CUTOFF,
       },
       Self::Blended => MaterialBlend::Alpha { cutoff: 0.0 },
     }

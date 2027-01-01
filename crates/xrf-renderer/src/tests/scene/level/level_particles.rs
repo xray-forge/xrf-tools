@@ -8,7 +8,7 @@ use xray_particles::{
 use xrf_collections::HashMap;
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
-use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor};
+use xrf_material::{MaterialBlend, ParticleMaterial};
 use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Vec3, camera};
 use xrf_particles::{ParticleEngineProfile, ParticleLibrary};
@@ -109,9 +109,12 @@ fn create_particles(context: &GpuContext, is_first_person: bool, time: Duration)
         groups: ParticlesGroupsChunk { groups: Vec::new() },
       })),
       profile: ParticleEngineProfile::default(),
-      surfaces: HashMap::from([(
+      materials: HashMap::from([(
         String::from(EFFECT),
-        XraySurfaceDescriptor::opaque(None, XraySurfaceDeclaration::Undeclared),
+        ParticleMaterial {
+          blend: Some(MaterialBlend::Opaque),
+          ..ParticleMaterial::default()
+        },
       )]),
       collider: None,
     },

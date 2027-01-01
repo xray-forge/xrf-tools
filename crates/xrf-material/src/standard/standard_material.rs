@@ -17,7 +17,8 @@ pub struct StandardMaterial {
   pub distortion_texture: Option<String>,
   /// Lighting model: 0 is Oren-Nayar, 1 Blinn, 2 Phong and 3 metal, and a value between two of them mixes them.
   pub lighting_model: f32,
-  /// Light the surface gives off, as a multiple of its colour; zero for a surface that is only lit.
+  /// Light the surface gives off, as a multiple of its colour, up to [`Self::MAX_EMISSION`]; zero for a surface
+  /// that is only lit.
   pub emission: f32,
   /// Unlit drawing of a blended surface by its angle to the eye.
   pub fade: Option<MaterialFade>,
@@ -36,6 +37,9 @@ pub struct StandardMaterial {
 impl StandardMaterial {
   /// Lighting model of a texture that names none.
   pub const DEFAULT_LIGHTING_MODEL: f32 = 1.0;
+
+  /// Brightest [`Self::emission`] that is drawn.
+  pub const MAX_EMISSION: f32 = 16.0;
 
   /// Opaque material without textures.
   pub const DEFAULT: Self = Self {

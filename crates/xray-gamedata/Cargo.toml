@@ -37,7 +37,6 @@ xrf-job = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-lua = { workspace = true }
-xrf-material = { workspace = true }
 xrf-material-xray-import = { workspace = true }
 xrf-output = { workspace = true }
 xrf-profiler = { workspace = true }

@@ -64,7 +64,7 @@ impl From<LevelThunderbolts> for RenderThunder {
       opacity: gradient.opacity,
       radius: gradient.radius,
       texture: gradient.texture.reference,
-      draw: gradient.draw,
+      blend: gradient.blend,
     };
 
     Self {
@@ -103,7 +103,7 @@ impl From<LevelThunderbolts> for RenderThunder {
         .into_iter()
         .map(|model| RenderThunderboltModel {
           mesh: model.mesh.into(),
-          draw: model.draw,
+          blend: model.blend,
         })
         .collect(),
       animators: thunder.animators,

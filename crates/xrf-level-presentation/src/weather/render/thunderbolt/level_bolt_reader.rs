@@ -2,8 +2,8 @@ use xray_light_anim::LightAnimFile;
 use xrf_collections::HashMap;
 use xrf_environment::{Thunderbolt, ThunderboltKey};
 use xrf_level_source::LevelWeatherSource;
-use xrf_material::XraySurfaceDraw;
-use xrf_material_xray_import::XraySurfaceResolver;
+use xrf_material::MaterialBlend;
+use xrf_material_xray_import::{XrayMaterialImport, XraySurfaceResolver};
 use xrf_visual::LightAnimatorDescription;
 
 use crate::report::LevelPresentationReport;
@@ -94,7 +94,7 @@ impl<'s, 'a> LevelBoltReader<'s, 'a> {
       .ok()
       .map(|model| {
         self.models.push(LevelThunderboltModel {
-          draw: self.describe_draw(&model.shader, &model.texture),
+          blend: self.read_blend(&model.shader, &model.texture),
           mesh: LevelWeatherModel::of(&model, self.source.locate(&model.texture)),
           name: name.to_owned(),
         });
@@ -131,14 +131,14 @@ impl<'s, 'a> LevelBoltReader<'s, 'a> {
     let texture: &str = bolt.get_text(keys.texture, engine);
 
     LevelThunderboltGradient {
-      draw: self.describe_draw(bolt.get_text(keys.shader, engine), texture),
+      blend: self.read_blend(bolt.get_text(keys.shader, engine), texture),
       opacity: bolt.get_number(keys.opacity, engine),
       radius: bolt.get_vector(keys.radius, engine),
       texture: self.source.locate(texture),
     }
   }
 
-  fn describe_draw(&self, shader: &str, texture: &str) -> XraySurfaceDraw {
-    self.resolver.describe(shader, &[texture.to_owned()]).draw
+  fn read_blend(&self, shader: &str, texture: &str) -> MaterialBlend {
+    XrayMaterialImport::read_thunderbolt_blend(&self.resolver.describe(shader, &[texture.to_owned()]))
   }
 }

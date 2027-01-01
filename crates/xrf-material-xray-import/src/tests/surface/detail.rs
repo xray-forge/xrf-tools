@@ -3,9 +3,9 @@
 use xray_shaders::fixtures::ShaderBlenderFixture;
 use xray_shaders::{ShaderBlender, ShaderBlenderClass};
 use xray_thm::ThmTextureFlag;
-use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor};
 
 use crate::fixtures::{FixtureTree, ThmFixture};
+use crate::surface::{XraySurfaceDeclaration, XraySurfaceDescriptor};
 use crate::tests::material_search::{BASE, BUMP, COMPANION, used_bump};
 use crate::tests::surface::surface_search::describe_dressed;
 

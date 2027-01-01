@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_material::XrayBumpNaming;
+use xrf_material_xray_import::XrayBumpNaming;
 
 /// References of a bump pair, which the tree folds under the texture declaring it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

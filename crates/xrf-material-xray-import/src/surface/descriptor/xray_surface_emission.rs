@@ -1,4 +1,5 @@
 use serde::Serialize;
+use xrf_material::StandardMaterial;
 
 /// Light that a self-lit surface writes into the light buffer, before the lights are added.
 ///
@@ -18,7 +19,7 @@ impl XraySurfaceEmission {
   /// Returns the light written into each colour channel.
   pub const fn get_light(self) -> f32 {
     match self {
-      Self::Bright => 16.0,
+      Self::Bright => StandardMaterial::MAX_EMISSION,
       Self::Dim => 1.0,
     }
   }

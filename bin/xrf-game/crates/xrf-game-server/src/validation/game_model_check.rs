@@ -8,7 +8,7 @@ use xrf_error::XrfResult;
 use xrf_game_definition::DefinitionKind;
 use xrf_game_state::{GameDefinitions, LevelDefinitions, PlacementKind};
 use xrf_level_source::{SpawnVisualReader, SpawnVisuals};
-use xrf_material::XrayTextureScope;
+use xrf_material_xray_import::XrayTextureScope;
 use xrf_vfs::XraySearch;
 
 use crate::host::game_file_system::GameFileSystem;

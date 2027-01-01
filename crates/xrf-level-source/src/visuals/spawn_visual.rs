@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use xrf_error::XrfError;
-use xrf_material::{Material, XraySurfaceDescriptor};
-use xrf_material_xray_import::XrayMaterialImport;
+use xrf_material::Material;
+use xrf_material_xray_import::{XrayMaterialImport, XraySurfaceDescriptor};
 use xrf_visual::{VisualPackage, VisualRestPose};
 
 use crate::parts::LevelTextureReference;

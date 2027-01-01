@@ -6,7 +6,7 @@ use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_level_source::LevelSurfacesPart;
-use xrf_material::XraySurfaceDescriptor;
+use xrf_material_xray_import::XraySurfaceDescriptor;
 
 use crate::level::{LevelAnswer, SelectedLevels};
 

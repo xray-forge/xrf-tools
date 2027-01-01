@@ -1,9 +1,11 @@
 //! Tests of resolving a bump pair and its outcome.
 
 use xray_thm::ThmBumpMode;
-use xrf_material::{XrayBumpFallback, XrayBumpMode, XrayBumpOutcome, XrayMaterialDeclaration, XrayMaterialDescriptor};
 use xrf_vfs::XrayResolution;
 
+use crate::descriptor::{
+  XrayBumpFallback, XrayBumpMode, XrayBumpOutcome, XrayMaterialDeclaration, XrayMaterialDescriptor,
+};
 use crate::fixtures::{FixtureTree, ThmFixture};
 use crate::tests::material_search::{BASE, BUMP, COMPANION, describe, located_path, used_bump};
 

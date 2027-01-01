@@ -8,7 +8,7 @@ import { listMockInvokeCalls, mockInvoke, mockIpcCommands, resetMockChannels, re
 import { SessionChange } from "@xrf/ipc/types/xrf-editor-core";
 import { ELevelObjectId, LevelObject } from "@xrf/ipc/types/xrf-level-presentation";
 import { LEVEL_GEOMETRY_PART, LEVEL_SPAWN_PART, LEVEL_SURFACES_PART } from "@xrf/ipc/types/xrf-level-source";
-import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
+import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material-xray-import";
 import { ERenderLevelHit, ERenderSelectionTarget, RenderLevelHit } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { LEVEL_VIEWPORT, mockAttachedLevelRender } from "@/core/level/fixtures/level-render";

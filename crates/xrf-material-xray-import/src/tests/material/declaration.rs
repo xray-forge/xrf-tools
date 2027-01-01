@@ -1,11 +1,12 @@
 //! Tests of the seven declaration states.
 
 use xray_thm::{ThmBumpMode, ThmTextureType};
-use xrf_material::{XrayBumpMode, XrayBumpOutcome, XrayMaterialDeclaration, XrayMaterialDescriptor, XrayTextureScope};
 use xrf_vfs::{XrayMountId, XraySearch, XrayVfs};
 
+use crate::descriptor::{XrayBumpMode, XrayBumpOutcome, XrayMaterialDeclaration, XrayMaterialDescriptor};
 use crate::fixtures::{FixtureTree, ThmFixture};
 use crate::tests::material_search::{BASE, BUMP, COMPANION, describe, search_over, used_bump};
+use crate::texture::XrayTextureScope;
 use crate::xray_material_resolver::XrayMaterialResolver;
 
 #[test]

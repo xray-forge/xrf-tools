@@ -48,7 +48,7 @@ import {
   LevelWeatherDescription,
   SelectedLevelDescription,
 } from "#/types/xrf-level-source";
-import { XraySurfaceDescriptor } from "#/types/xrf-material";
+import { XraySurfaceDescriptor } from "#/types/xrf-material-xray-import";
 import { Sphere } from "#/types/xrf-math";
 import { RenderViewportId } from "#/types/xrf-renderer-contract";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";

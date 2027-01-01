@@ -1,7 +1,7 @@
 use serde::Serialize;
+use xrf_material::MaterialNormalMap;
 
 use crate::descriptor::{XrayBumpMode, XrayMaterialBumpInput};
-use crate::standard::MaterialNormalMap;
 
 /// Bump declaration the engine uses, with both textures it binds.
 ///

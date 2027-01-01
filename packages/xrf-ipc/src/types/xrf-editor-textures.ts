@@ -2,7 +2,7 @@
 
 import { AssetSource, AssetTextureDescriptor, FileStamp } from "#/types/xrf-editor-core";
 import { JobOutcome } from "#/types/xrf-job";
-import { XrayMaterialDescriptor } from "#/types/xrf-material";
+import { XrayMaterialDescriptor } from "#/types/xrf-material-xray-import";
 import { SessionId } from "#/types/xrf-session";
 import { GenerateBumpFormat, TextureEncodingFormat, TextureEncodingQuality } from "#/types/xrf-texture";
 import { XrayAsset, XrayRoots } from "#/types/xrf-vfs";

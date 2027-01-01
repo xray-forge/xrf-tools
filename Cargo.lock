@@ -8437,7 +8437,6 @@ dependencies = [
  "xrf-ltx",
  "xrf-ltx-project",
  "xrf-lua",
- "xrf-material",
  "xrf-material-xray-import",
  "xrf-math",
  "xrf-output",
@@ -9335,7 +9334,6 @@ dependencies = [
  "xrf-image",
  "xrf-job",
  "xrf-ltx-project",
- "xrf-material",
  "xrf-material-xray-import",
  "xrf-math",
  "xrf-output",
@@ -9463,7 +9461,6 @@ dependencies = [
  "xrf-fs",
  "xrf-image",
  "xrf-job",
- "xrf-material",
  "xrf-material-xray-import",
  "xrf-output",
  "xrf-testing",
@@ -10058,7 +10055,6 @@ dependencies = [
  "xrf-icon-renderer",
  "xrf-image",
  "xrf-job",
- "xrf-material",
  "xrf-material-xray-import",
  "xrf-math",
  "xrf-object-visual",
@@ -11004,7 +11000,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-ltx-inspect",
  "xrf-ltx-project",
- "xrf-material",
+ "xrf-material-xray-import",
  "xrf-math",
  "xrf-model-definition",
  "xrf-navigation-mesh",
@@ -11785,18 +11781,13 @@ dependencies = [
 [[package]]
 name = "xrf-material"
 version = "0.1.0"
-dependencies = [
- "serde",
- "specta",
- "xrf-error",
- "xrf-testing",
- "xrf-vfs",
-]
 
 [[package]]
 name = "xrf-material-xray-import"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "specta",
  "xray-chunk",
  "xray-shaders",
  "xray-thm",
@@ -11951,7 +11942,6 @@ dependencies = [
  "xray-shaders",
  "xrf-bench",
  "xrf-error",
- "xrf-material",
  "xrf-material-xray-import",
  "xrf-math",
  "xrf-vfs",
@@ -12168,7 +12158,7 @@ dependencies = [
  "xrf-fs",
  "xrf-gltf",
  "xrf-image",
- "xrf-material",
+ "xrf-material-xray-import",
  "xrf-model-gltf-import",
  "xrf-renderer-contract",
  "xrf-testing",

@@ -1,6 +1,10 @@
 use xrf_material::{
-  Material, MaterialBlend, MaterialDetail, MaterialFade, MaterialParallax, MaterialReflection, StandardMaterial,
-  TerrainMaterial, TerrainMaterialLayer, WaterLayers, WaterMaterial, WaterShading, XrayBumpMode, XrayMaterialBump,
+  Material, MaterialBlend, MaterialDetail, MaterialFade, MaterialParallax, MaterialReflection, ParticleMaterial,
+  StandardMaterial, TerrainMaterial, TerrainMaterialLayer, WaterLayers, WaterMaterial, WaterShading,
+};
+
+use crate::descriptor::{XrayBumpMode, XrayMaterialBump};
+use crate::surface::{
   XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw, XraySurfaceEmission, XraySurfaceSampler,
   XraySurfaceTerrain,
 };
@@ -42,6 +46,9 @@ impl XrayMaterialImport {
   /// Suffix of a terrain detail's height, as third-party packs name it.
   const HEIGHT_SUFFIX: &'static str = "_height";
 
+  /// Sampler of the texture that a surface bends what is behind it by.
+  const DISTORTION_SAMPLER: &'static str = "s_distort";
+
   /// Returns the material of a `surface` coloured by the texture `base`.
   ///
   /// That is the surface's own first texture, except on a model that brings a picture for it.
@@ -65,6 +72,36 @@ impl XrayMaterialImport {
     }
   }
 
+  /// Returns the material of the sprite that an effect's `surface` describes.
+  pub fn read_particle(surface: &XraySurfaceDescriptor) -> ParticleMaterial {
+    let blend: Option<MaterialBlend> = Self::read_forward_blend(surface.draw);
+
+    ParticleMaterial {
+      blend,
+      base_color_texture: surface.textures.first().filter(|_| blend.is_some()).cloned(),
+      distortion_texture: Self::find_distortion(surface).map(str::to_owned),
+      is_clamped: surface.is_texture_clamped,
+    }
+  }
+
+  /// Returns the blend of the `surface` of a thunderbolt's model or glow. One without a colour pass is added, as the
+  /// engine adds its lightning.
+  pub fn read_thunderbolt_blend(surface: &XraySurfaceDescriptor) -> MaterialBlend {
+    Self::read_forward_blend(surface.draw).unwrap_or(MaterialBlend::Additive {
+      cutoff: 0.0,
+      is_weighted: false,
+    })
+  }
+
+  /// Returns the alpha below which a texel of a grass model's `surface` is not drawn. The engine tests all its grass,
+  /// by the reference of its deferred shader where the surface has none.
+  pub fn read_grass_cutoff(surface: &XraySurfaceDescriptor) -> f32 {
+    match surface.draw.to_blend() {
+      Some(MaterialBlend::Masked { cutoff }) => cutoff,
+      _ => XraySurfaceDraw::DEFERRED_CUTOFF,
+    }
+  }
+
   fn read_standard(surface: &XraySurfaceDescriptor, blend: MaterialBlend, base: Option<&str>) -> StandardMaterial {
     StandardMaterial {
       blend,
@@ -73,8 +110,7 @@ impl XrayMaterialImport {
       normal_map: surface.bump.as_ref().and_then(XrayMaterialBump::to_normal_map),
       parallax: Self::read_parallax(surface),
       reflection: Self::read_reflection(surface),
-      distortion_texture: surface
-        .find_sampler(XraySurfaceSampler::DISTORTION_ELEMENT, "s_distort")
+      distortion_texture: Self::find_distortion(surface)
         .filter(|_| surface.is_distorting)
         .map(str::to_owned),
       lighting_model: surface.material,
@@ -123,9 +159,7 @@ impl XrayMaterialImport {
       base_color_texture: find("s_base").or(base).map(str::to_owned),
       normal_map_texture: find("s_nmap").map(str::to_owned),
       foam_texture: find("s_leaves").map(str::to_owned),
-      distortion_texture: surface
-        .find_sampler(XraySurfaceSampler::DISTORTION_ELEMENT, "s_distort")
-        .map(str::to_owned),
+      distortion_texture: Self::find_distortion(surface).map(str::to_owned),
       is_soft,
       shading: match &surface.declaration {
         XraySurfaceDeclaration::Scripted { program, .. } => {
@@ -134,6 +168,23 @@ impl XrayMaterialImport {
         _ => WaterShading::Fresnel,
       },
     }
+  }
+
+  /// Returns the blend of a sprite or a bolt. The engine tests the alpha of those laid over the scene against zero,
+  /// whatever reference their shader names.
+  fn read_forward_blend(draw: XraySurfaceDraw) -> Option<MaterialBlend> {
+    draw.to_blend().map(|blend| match blend {
+      MaterialBlend::Alpha { .. } => MaterialBlend::Alpha { cutoff: 0.0 },
+      MaterialBlend::Additive { is_weighted, .. } => MaterialBlend::Additive {
+        cutoff: 0.0,
+        is_weighted,
+      },
+      MaterialBlend::Opaque | MaterialBlend::Masked { .. } | MaterialBlend::Multiply { .. } => blend,
+    })
+  }
+
+  fn find_distortion(surface: &XraySurfaceDescriptor) -> Option<&str> {
+    surface.find_sampler(XraySurfaceSampler::DISTORTION_ELEMENT, Self::DISTORTION_SAMPLER)
   }
 
   /// Returns what a water program of the extended engine draws, by the switches it defines (`shaders/r2/water_*.ps` in

@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use xrf_collections::{BTreeSet, HashMap};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::parallel::prelude::*;
-use xrf_material::{XraySurfaceDraw, XraySurfaceSampler};
+use xrf_material::MaterialBlend;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::{
   ParticleBounds, ParticleCollider, ParticleEngineProfile, ParticleLibrary, ParticleObject, ParticleUpdateContext,
@@ -24,9 +24,6 @@ use crate::scene::level::particles::placed::particle_emitter_proxy::ParticleEmit
 use crate::scene::level::particles::placed::particle_stop::ParticleStop;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
-
-/// Sampler name of the distortion map in an effect's `l_special` pass.
-const DISTORTION_SAMPLER: &str = "s_distort";
 
 /// Particles of a level: effect and group definitions, and the emitters the world placed.
 ///
@@ -100,24 +97,16 @@ impl LevelParticles {
     source: &Arc<dyn RenderAssetSource>,
     read: RenderParticleDefinitions,
   ) {
-    let mut surfaces: Vec<ParticleSurface> = Vec::with_capacity(read.surfaces.len());
-    let mut surface_of: HashMap<usize, u32> = HashMap::with_capacity(read.surfaces.len());
+    let mut surfaces: Vec<ParticleSurface> = Vec::with_capacity(read.materials.len());
+    let mut surface_of: HashMap<usize, u32> = HashMap::with_capacity(read.materials.len());
     let mut texture_slots: BTreeSet<u32> = BTreeSet::new();
 
-    for (name, descriptor) in &read.surfaces {
+    for (name, material) in &read.materials {
       let Some(effect) = read.library.get_effect(name) else {
         continue;
       };
-      let blend: Option<ParticleBlend> = ParticleBlend::of(descriptor.draw);
-      let texture: Option<&str> = descriptor
-        .textures
-        .first()
-        .map(String::as_str)
-        .filter(|_| blend.is_some());
-      let distortion: Option<&str> =
-        descriptor.find_sampler(XraySurfaceSampler::DISTORTION_ELEMENT, DISTORTION_SAMPLER);
-      let mut request = |reference: Option<&str>, role: TextureRole| {
-        reference.map_or(0, |reference| {
+      let mut request = |reference: &Option<String>, role: TextureRole| {
+        reference.as_deref().map_or(0, |reference| {
           textures.request_atlas(reference, role, source, &mut texture_slots)
         })
       };
@@ -126,24 +115,27 @@ impl LevelParticles {
       surfaces.push(ParticleSurface {
         record: ParticleSurfaceRecord {
           texture: request(
-            texture,
-            TextureRole::get_diffuse(descriptor.draw.to_blend().unwrap_or_default()),
+            &material.base_color_texture,
+            TextureRole::get_diffuse(material.blend.unwrap_or_default()),
           ),
-          flags: if descriptor.is_texture_clamped {
+          flags: if material.is_clamped {
             ParticleSurfaceRecord::IS_CLAMPED
           } else {
             0
           },
-          // Every forward particle pass tests alpha against zero, and `SET` against its own reference.
-          alpha_reference: match descriptor.draw {
-            XraySurfaceDraw::AlphaTested { reference } => f32::from(reference) / 255.0,
-            _ => 0.0,
+          alpha_reference: match material.blend {
+            Some(
+              MaterialBlend::Masked { cutoff }
+              | MaterialBlend::Alpha { cutoff }
+              | MaterialBlend::Additive { cutoff, .. },
+            ) => cutoff,
+            Some(MaterialBlend::Opaque | MaterialBlend::Multiply { .. }) | None => 0.0,
           },
           // Neutral at mid grey while it loads, like the water's distortion map.
-          distortion: request(distortion, TextureRole::Distortion),
+          distortion: request(&material.distortion_texture, TextureRole::Distortion),
         },
-        is_distorting: distortion.is_some(),
-        blend,
+        is_distorting: material.distortion_texture.is_some(),
+        blend: material.blend.map(ParticleBlend::from),
       });
     }
 

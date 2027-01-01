@@ -1,4 +1,4 @@
-use xrf_material::XraySurfaceDraw;
+use crate::surface::XraySurfaceDraw;
 
 /// Blend equation selected by the `Blending` token of `B_SCREEN_SET`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

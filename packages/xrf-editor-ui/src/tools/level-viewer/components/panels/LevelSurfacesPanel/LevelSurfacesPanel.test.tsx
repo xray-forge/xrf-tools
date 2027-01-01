@@ -8,7 +8,7 @@ import { SESSION_CHANGE_EVENT } from "@xrf/ipc/session";
 import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { SessionChange } from "@xrf/ipc/types/xrf-editor-core";
 import { LEVEL_SURFACES_PART } from "@xrf/ipc/types/xrf-level-source";
-import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
+import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material-xray-import";
 import { Nullable } from "@xrf/types";
 
 import { mockLevelRenderBindings } from "@/core/level/fixtures/level-render";

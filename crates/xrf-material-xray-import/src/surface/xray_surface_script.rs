@@ -5,13 +5,14 @@ use xray_shaders::{
   XrayShaderScript,
 };
 use xrf_extension::XrayExtension;
-use xrf_material::{
-  XrayMaterialDescriptor, XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw, XraySurfaceEmission,
-  XraySurfaceFade, XraySurfaceSampler, XrayTextureScope,
-};
 use xrf_vfs::{XrayAsset, XraySearch};
 
-use crate::surface::XraySurfaceScriptFile;
+use crate::descriptor::XrayMaterialDescriptor;
+use crate::surface::{
+  XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw, XraySurfaceEmission, XraySurfaceFade,
+  XraySurfaceSampler, XraySurfaceScriptFile,
+};
+use crate::texture::XrayTextureScope;
 use crate::xray_material_resolver::XrayMaterialResolver;
 
 /// Reads the renderer script of a shader name, which the engine prefers over the blender library.

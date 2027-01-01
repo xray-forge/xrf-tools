@@ -9,6 +9,8 @@ rust-version.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
+serde = { workspace = true }
+specta = { workspace = true, optional = true }
 xray-chunk = { workspace = true }
 xray-shaders = { workspace = true }
 xray-thm = { workspace = true }
@@ -30,6 +32,7 @@ xrf-testing = { workspace = true }
 [features]
 # Builders of descriptors and gamedata trees, which dependent crates' tests share.
 fixtures = ["xray-shaders/fixtures", "xrf-fs", "xrf-testing"]
+typescript-bindings = ["specta", "xrf-vfs/typescript-bindings"]
 
 [lints]
 workspace = true

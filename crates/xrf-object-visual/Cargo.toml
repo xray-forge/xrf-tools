@@ -21,7 +21,6 @@ xray-level = { workspace = true }
 xray-object-rawdata = { workspace = true, features = ["fixtures"] }
 xray-shaders = { workspace = true, features = ["fixtures"] }
 xrf-bench = { workspace = true }
-xrf-material = { workspace = true }
 xrf-material-xray-import = { workspace = true, features = ["fixtures"] }
 xrf-math = { workspace = true }
 xrf-vfs = { workspace = true }

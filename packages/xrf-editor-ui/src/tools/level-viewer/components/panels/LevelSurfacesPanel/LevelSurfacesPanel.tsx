@@ -1,6 +1,6 @@
 import { useInjection } from "@wirestate/react";
 import { formatCount } from "@xrf/format";
-import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
+import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material-xray-import";
 import { Maybe, Nullable } from "@xrf/types";
 import { EditorPanelEmpty } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";

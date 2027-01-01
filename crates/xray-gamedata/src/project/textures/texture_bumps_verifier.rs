@@ -3,8 +3,9 @@ use std::sync::Arc;
 use xray_thm::{ThmFile, ThmTrailingBytes};
 use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;
-use xrf_material::{XrayMaterialBumpInput, XrayMaterialDeclaration, XrayMaterialDescriptor};
-use xrf_material_xray_import::XrayMaterialResolver;
+use xrf_material_xray_import::{
+  XrayMaterialBumpInput, XrayMaterialDeclaration, XrayMaterialDescriptor, XrayMaterialResolver,
+};
 use xrf_report::Finding;
 use xrf_vfs::{XrayAsset, XrayAssetType as AssetType, XrayResolution, XraySearch};
 

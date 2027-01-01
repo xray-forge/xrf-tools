@@ -1,8 +1,8 @@
 //! Tests of the lighting model, `m_material`.
 
 use xray_thm::{ThmMaterial, ThmTextureType};
-use xrf_material::XrayMaterialDescriptor;
 
+use crate::descriptor::XrayMaterialDescriptor;
 use crate::fixtures::{FixtureTree, ThmFixture};
 use crate::tests::material_search::{BASE, describe};
 

@@ -1,4 +1,4 @@
-use xrf_material::XraySurfaceDraw;
+use crate::surface::XraySurfaceDraw;
 
 /// Blend equation selected by the `Blending` token of `B_PARTICLE`, as the deferred renderer compiles it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -1,8 +1,8 @@
 //! Tests of the four details and the mask of `B_BmmD`.
 
 use xray_shaders::fixtures::ShaderBlenderFixture;
-use xrf_material::{XraySurfaceDescriptor, XraySurfaceTerrain, XraySurfaceTerrainLayer};
 
+use crate::surface::{XraySurfaceDescriptor, XraySurfaceTerrain, XraySurfaceTerrainLayer};
 use crate::tests::surface::surface_search::{describe_dressed, library};
 
 fn describe_terrain(case: &str, blender: ShaderBlenderFixture, shader: &str) -> XraySurfaceDescriptor {

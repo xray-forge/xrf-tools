@@ -3,16 +3,17 @@ use std::sync::Arc;
 use xray_chunk::ChunkReader;
 use xray_shaders::{ShaderBlender, ShaderLibraryFile};
 use xrf_error::XrfResult;
-use xrf_material::{
-  XrayDetailUsage, XrayMaterialBump, XrayMaterialDescriptor, XrayMaterialDetail, XraySurfaceDeclaration,
-  XraySurfaceDescriptor, XraySurfaceDetail, XraySurfaceDraw, XrayTextureScope,
-};
 use xrf_vfs::{XrayAsset, XrayAssetType, XraySearch};
 
+use crate::descriptor::{XrayDetailUsage, XrayMaterialBump, XrayMaterialDescriptor, XrayMaterialDetail};
 use crate::surface::rule::{
   XraySurfaceAlpha, XraySurfaceBumpRule, XraySurfaceDetailRule, XraySurfaceRule, XraySurfaceTerrainRule,
 };
-use crate::surface::{XraySurfaceScript, XraySurfaceScripts};
+use crate::surface::{
+  XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDetail, XraySurfaceDraw, XraySurfaceScript,
+  XraySurfaceScripts,
+};
+use crate::texture::XrayTextureScope;
 use crate::xray_material_resolver::XrayMaterialResolver;
 
 /// Resolves surfaces from their shader names and textures.

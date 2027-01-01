@@ -3,7 +3,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
-use xrf_material::XrayTextureScope;
+use xrf_material_xray_import::XrayTextureScope;
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XrayRootProbe, XraySearch};
 
 /// Location a compiled level is read from.

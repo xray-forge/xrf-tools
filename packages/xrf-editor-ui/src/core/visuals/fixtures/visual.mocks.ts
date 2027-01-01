@@ -1,7 +1,7 @@
 import { EObjectInference } from "@xrf/ipc/types/xray-object-rawdata";
 import { AssetTextureDescriptor, EAssetSource } from "@xrf/ipc/types/xrf-editor-core";
 import { SelectedObjectDescription, SelectedVisualDescription } from "@xrf/ipc/types/xrf-editor-visuals";
-import { XrayMaterialDescriptor, XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
+import { XrayMaterialDescriptor, XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material-xray-import";
 import { Vector3d } from "@xrf/ipc/types/xrf-math";
 import {
   VisualBone,

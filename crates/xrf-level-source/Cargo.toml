@@ -70,7 +70,7 @@ typescript-bindings = [
   "xrf-engine-target/typescript-bindings",
   "xrf-environment/typescript-bindings",
   "xrf-ipc",
-  "xrf-material/typescript-bindings",
+  "xrf-material-xray-import/typescript-bindings",
   "xrf-math/typescript-bindings",
   "xrf-session/typescript-bindings",
   "xrf-vfs/typescript-bindings",

@@ -13,7 +13,8 @@ use xrf_level_source::{
   PackedLevelDetails, PackedLevelLights, PackedObjectLights, SelectedLevel,
 };
 use xrf_ltx::Ltx;
-use xrf_material::{Material, XraySurfaceDescriptor};
+use xrf_material::Material;
+use xrf_material_xray_import::XraySurfaceDescriptor;
 use xrf_math::Aabb;
 use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer_contract::{
@@ -474,7 +475,7 @@ impl WorldLevelSource for LevelRenderSource {
 
     Ok(Some(RenderLevelDetails {
       package: packed.package,
-      surfaces: packed.surfaces,
+      cutoffs: packed.cutoffs,
     }))
   }
 
@@ -536,7 +537,7 @@ impl WorldLevelSource for LevelRenderSource {
       library: Arc::new(packed.library),
       profile: ParticleEngineProfile::new(level.engine.engine, ParticleEngineProfile::DEFAULT_UPDATE_COEFFICIENT),
       placements: packed.placements,
-      surfaces: packed.surfaces,
+      materials: packed.materials,
       collider: collision
         .inspect_err(|error| LevelPresentationReport::missing_particle_collision(&level.source, error))
         .ok()

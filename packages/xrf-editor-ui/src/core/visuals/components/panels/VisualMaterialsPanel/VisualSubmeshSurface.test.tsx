@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { RenderResult } from "@testing-library/react";
-import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
+import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material-xray-import";
 
 import { mockAlphaSurfaceDescriptor, mockSurfaceDescriptor } from "@/core/visuals/fixtures/visual.mocks";
 import { renderWithProviders } from "@/fixtures/utils/render";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { TextureDescription } from "@xrf/ipc/types/xrf-editor-textures";
-import { XrayMaterialDescriptor } from "@xrf/ipc/types/xrf-material";
+import { XrayMaterialDescriptor } from "@xrf/ipc/types/xrf-material-xray-import";
 import { Nullable } from "@xrf/types";
 
 import { mockTextureDescription } from "@/core/textures/fixtures/texture.mocks";

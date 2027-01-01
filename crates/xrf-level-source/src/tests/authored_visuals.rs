@@ -8,7 +8,7 @@ use xrf_gltf::json::mesh::Mode;
 use xrf_gltf::{GltfBuilder, GltfContent, GltfFormat};
 use xrf_job::parallel::prelude::*;
 use xrf_job::testing::create_test_pool;
-use xrf_material::XrayTextureScope;
+use xrf_material_xray_import::XrayTextureScope;
 use xrf_material_xray_import::fixtures::FixtureTree;
 use xrf_math::{Aabb, Vector3d};
 use xrf_model_gltf_import::fixtures::{

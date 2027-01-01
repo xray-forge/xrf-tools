@@ -4,7 +4,7 @@ import {
   XraySurfaceDeclaration,
   XraySurfaceDescriptor,
   XraySurfaceDraw,
-} from "@xrf/ipc/types/xrf-material";
+} from "@xrf/ipc/types/xrf-material-xray-import";
 import { assertExhaustive, Maybe, Nullable } from "@xrf/types";
 
 import { ERenderDraw } from "@/core/render/lib/surface/render-draw";

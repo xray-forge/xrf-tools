@@ -1,8 +1,8 @@
 //! Tests of the queries on a resolved material.
 
 use xray_thm::{ThmTextureFlag, ThmTextureType};
-use xrf_material::XrayMaterialDescriptor;
 
+use crate::descriptor::XrayMaterialDescriptor;
 use crate::fixtures::{FixtureTree, ThmFixture};
 use crate::tests::material_search::{BASE, BUMP, COMPANION, bump_pair, describe, used_bump};
 

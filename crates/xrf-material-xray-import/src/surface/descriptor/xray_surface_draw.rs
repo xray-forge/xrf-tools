@@ -1,6 +1,5 @@
 use serde::Serialize;
-
-use crate::material_blend::MaterialBlend;
+use xrf_material::MaterialBlend;
 
 /// Draw mode of a surface once its shader is compiled.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -32,24 +31,29 @@ impl XraySurfaceDraw {
   /// Alpha reference of a cut-out surface: `def_aref`, a constant of the deferred pixel shader.
   pub const DEFERRED_ALPHA_REFERENCE: u8 = 200;
 
+  /// [`Self::DEFERRED_ALPHA_REFERENCE`] as an alpha in `[0, 1]`.
+  pub const DEFERRED_CUTOFF: f32 = Self::get_cutoff(Self::DEFERRED_ALPHA_REFERENCE);
+
   /// Returns how a surface drawn so is blended, or `None` for one that is invisible or water.
   pub fn to_blend(self) -> Option<MaterialBlend> {
-    let get_cutoff = |reference: u8| -> f32 { f32::from(reference) / 255.0 };
-
     match self {
       Self::Opaque => Some(MaterialBlend::Opaque),
       Self::AlphaTested { reference } => Some(MaterialBlend::Masked {
-        cutoff: get_cutoff(reference),
+        cutoff: Self::get_cutoff(reference),
       }),
       Self::Blended { reference } => Some(MaterialBlend::Alpha {
-        cutoff: get_cutoff(reference),
+        cutoff: Self::get_cutoff(reference),
       }),
       Self::Added { reference, is_weighted } => Some(MaterialBlend::Additive {
-        cutoff: get_cutoff(reference),
+        cutoff: Self::get_cutoff(reference),
         is_weighted,
       }),
       Self::Multiplied { is_doubled } => Some(MaterialBlend::Multiply { is_doubled }),
       Self::Invisible | Self::Water { .. } => None,
     }
+  }
+
+  const fn get_cutoff(reference: u8) -> f32 {
+    reference as f32 / 255.0
   }
 }

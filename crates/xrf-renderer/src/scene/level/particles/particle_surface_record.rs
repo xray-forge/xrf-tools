@@ -10,7 +10,7 @@ pub(crate) struct ParticleSurfaceRecord {
   pub flags: u32,
   /// Alpha a texel must exceed to be drawn, in `[0, 1]`.
   pub alpha_reference: f32,
-  /// Bindless slot of the `l_special` pass's distortion texture.
+  /// Bindless slot of the distortion texture.
   pub distortion: u32,
 }
 

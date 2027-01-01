@@ -1,6 +1,6 @@
 use xrf_collections::HashMap;
 use xrf_level_source::LevelTextureReference;
-use xrf_material::XraySurfaceDescriptor;
+use xrf_material::ParticleMaterial;
 use xrf_particles::ParticleLibrary;
 use xrf_renderer_contract::RenderParticlePlacement;
 
@@ -8,7 +8,7 @@ use xrf_renderer_contract::RenderParticlePlacement;
 pub struct PackedLevelParticles {
   pub library: ParticleLibrary,
   pub placements: Vec<RenderParticlePlacement>,
-  /// Surface of each playable effect, by name.
-  pub surfaces: HashMap<String, XraySurfaceDescriptor>,
+  /// Material of each playable effect, by name.
+  pub materials: HashMap<String, ParticleMaterial>,
   pub textures: Vec<LevelTextureReference>,
 }

@@ -9,9 +9,8 @@ use std::hint::black_box;
 
 use xray_shaders::fixtures::ShaderBlenderFixture;
 use xrf_bench::{Criterion, Throughput, bench_main};
-use xrf_material::{XraySurfaceDeclaration, XrayTextureScope};
-use xrf_material_xray_import::XraySurfaceResolver;
 use xrf_material_xray_import::fixtures::{FixtureTree, ThmFixture};
+use xrf_material_xray_import::{XraySurfaceDeclaration, XraySurfaceResolver, XrayTextureScope};
 use xrf_vfs::{XrayAssetType, XrayCachePolicy, XrayLookupScope, XrayMountId, XraySearch, XrayVfs};
 
 /// Number of blenders in the library.

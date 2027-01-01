@@ -8,17 +8,5 @@ rust-version.workspace = true
 [lib]
 path = "src/lib.rs"
 
-[dependencies]
-serde = { workspace = true }
-specta = { workspace = true, optional = true }
-xrf-error = { workspace = true }
-xrf-vfs = { workspace = true }
-
-[dev-dependencies]
-xrf-testing = { workspace = true }
-
-[features]
-typescript-bindings = ["specta", "xrf-vfs/typescript-bindings"]
-
 [lints]
 workspace = true

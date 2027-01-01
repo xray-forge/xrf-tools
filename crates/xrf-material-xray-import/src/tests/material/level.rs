@@ -3,15 +3,16 @@
 use xray_shaders::ShaderBlenderClass;
 use xray_shaders::fixtures::ShaderBlenderFixture;
 use xray_thm::{ThmBumpMode, ThmMaterial, ThmTextureFlag, ThmTextureType};
-use xrf_material::{
-  XrayBumpMode, XrayBumpOutcome, XrayDetailUsage, XrayMaterialBump, XrayMaterialDeclaration, XrayMaterialDescriptor,
-  XrayMaterialDetail, XraySurfaceDescriptor, XrayTextureScope,
-};
 use xrf_vfs::{XrayLogicalPath, XrayMountId, XrayResolution, XraySearch, XrayVfs};
 
+use crate::descriptor::{
+  XrayBumpMode, XrayBumpOutcome, XrayDetailUsage, XrayMaterialBump, XrayMaterialDeclaration, XrayMaterialDescriptor,
+  XrayMaterialDetail,
+};
 use crate::fixtures::{FixtureTree, ThmFixture};
-use crate::surface::XraySurfaceResolver;
+use crate::surface::{XraySurfaceDescriptor, XraySurfaceResolver};
 use crate::tests::material_search::{BASE, BUMP, COMPANION, bump_pair, located_path, search_over, used_bump};
+use crate::texture::XrayTextureScope;
 use crate::xray_material_resolver::XrayMaterialResolver;
 
 const LEVEL: &str = "k00_marsh";

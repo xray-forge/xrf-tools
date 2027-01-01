@@ -4,7 +4,7 @@ use xray_chunk::InMemoryChunkDataSource;
 use xray_level::LevelGeomSource;
 use xrf_error::XrfResult;
 use xrf_job::parallel;
-use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
+use xrf_material_xray_import::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_vfs::XraySearch;
 
 use crate::level::recorded_read::RecordedRead;

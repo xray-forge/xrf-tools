@@ -1,6 +1,6 @@
 use serde::Serialize;
 use xrf_collections::{BTreeMap, BTreeSet};
-use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
+use xrf_material_xray_import::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_model_gltf_import::ModelImageReference;
 use xrf_vfs::{XrayResolution, XraySearch};
 

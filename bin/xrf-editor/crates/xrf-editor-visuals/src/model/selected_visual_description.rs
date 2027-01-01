@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_collections::HashMap;
 use xrf_editor_core::assets::{AssetSource, AssetTextureDescriptor};
-use xrf_material::{XrayMaterialDescriptor, XraySurfaceDescriptor};
+use xrf_material_xray_import::{XrayMaterialDescriptor, XraySurfaceDescriptor};
 use xrf_vfs::{XrayAsset, XrayRoots};
 use xrf_visual::{VisualDependencies, VisualDescription};
 

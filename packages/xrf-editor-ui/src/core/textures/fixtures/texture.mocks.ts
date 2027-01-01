@@ -11,7 +11,7 @@ import {
   TextureRole,
   TextureVocabulary,
 } from "@xrf/ipc/types/xrf-editor-textures";
-import { XrayMaterialDescriptor } from "@xrf/ipc/types/xrf-material";
+import { XrayMaterialDescriptor } from "@xrf/ipc/types/xrf-material-xray-import";
 import { EGenerateBumpFormat } from "@xrf/ipc/types/xrf-texture";
 import { EXrayMountMode, XrayAsset, XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 

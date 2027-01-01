@@ -139,7 +139,7 @@ export type XrayMaterialDescriptor = {
   detail: XrayMaterialDetail | null;
   /**
    * Lighting model of the texture's surfaces, `m_material`: the class plus its weight, or [`Self::DEFAULT_MATERIAL`]
-   * when no descriptor is read (`TextureDescrManager.cpp`).
+   * when no descriptor is read or its weight is no number (`TextureDescrManager.cpp`).
    */
   material: number | null;
 };

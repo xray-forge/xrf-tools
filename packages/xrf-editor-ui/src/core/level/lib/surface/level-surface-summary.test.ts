@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
+import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material-xray-import";
 
 import {
   findLevelSurface,

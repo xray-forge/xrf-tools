@@ -2,7 +2,7 @@
 
 use xrf_environment::{EnvironmentCatalog, EnvironmentValue, Thunderbolt, ThunderboltCollection, ThunderboltKey};
 use xrf_level_source::{LevelWeatherSource, fixtures};
-use xrf_material::XrayTextureScope;
+use xrf_material_xray_import::XrayTextureScope;
 use xrf_material_xray_import::fixtures::FixtureTree;
 use xrf_vfs::XraySearch;
 

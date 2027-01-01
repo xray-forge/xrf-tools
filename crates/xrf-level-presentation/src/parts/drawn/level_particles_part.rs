@@ -10,8 +10,8 @@ use xrf_level_source::{
   LevelEnvironmentPart, LevelSource, LevelSpawnPart, LevelSpawnVisualsPart, LevelTextureReference, SelectedLevel,
 };
 use xrf_ltx::{Ltx, Section};
-use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
-use xrf_material_xray_import::XraySurfaceResolver;
+use xrf_material::ParticleMaterial;
+use xrf_material_xray_import::{XrayMaterialImport, XraySurfaceResolver, XrayTextureScope};
 use xrf_math::Vector3d;
 use xrf_particles::ParticleLibrary;
 use xrf_renderer_contract::{RenderParticlePlacement, RenderParticleSource};
@@ -50,7 +50,8 @@ impl LevelParticlesPart {
   /// Height in metres by which `CLevel::Load_GameSpecific_After` lifts planted systems.
   const PLANTED_LIFT: f32 = 0.01;
 
-  /// Reads the particle library with every effect's surface, and places the level's planted, zone and artefact systems.
+  /// Reads the particle library with every effect's material, and places the level's planted, zone and artefact
+  /// systems.
   ///
   /// # Errors
   ///
@@ -114,7 +115,7 @@ impl LevelParticlesPart {
       .unwrap_or_default();
     let scope: XrayTextureScope = current.source.get_texture_scope();
     let resolver: XraySurfaceResolver = XraySurfaceResolver::open(search, scope.clone());
-    let mut surfaces: HashMap<String, XraySurfaceDescriptor> = HashMap::new();
+    let mut materials: HashMap<String, ParticleMaterial> = HashMap::new();
     let mut references: BTreeSet<String> = BTreeSet::new();
 
     Self::report_unknown_effects(&library, &placements, &ambient_particles);
@@ -128,10 +129,13 @@ impl LevelParticlesPart {
       let textures: Vec<String> = sprite.list_textures();
 
       references.extend(textures.iter().cloned());
-      surfaces.insert(name.to_owned(), resolver.describe(&sprite.shader_name, &textures));
+      materials.insert(
+        name.to_owned(),
+        XrayMaterialImport::read_particle(&resolver.describe(&sprite.shader_name, &textures)),
+      );
     }
 
-    LevelPresentationReport::particles(&current.source, &library, placements.len(), surfaces.len(), started);
+    LevelPresentationReport::particles(&current.source, &library, placements.len(), materials.len(), started);
 
     Ok(PackedLevelParticles {
       textures: references
@@ -140,7 +144,7 @@ impl LevelParticlesPart {
         .collect(),
       library,
       placements,
-      surfaces,
+      materials,
     })
   }
 

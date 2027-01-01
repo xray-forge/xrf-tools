@@ -3,9 +3,10 @@
 use xray_shaders::ShaderBlenderClass;
 use xray_shaders::fixtures::ShaderBlenderFixture;
 use xray_thm::ThmMaterial;
-use xrf_material::{XrayMaterialDescriptor, XraySurfaceDescriptor};
 
+use crate::descriptor::XrayMaterialDescriptor;
 use crate::fixtures::FixtureTree;
+use crate::surface::XraySurfaceDescriptor;
 use crate::tests::material_search::{BASE, BUMP, COMPANION, located_path, used_bump};
 use crate::tests::surface::surface_search::describe_dressed;
 

@@ -4,7 +4,7 @@ use xrf_dds::DdsFile;
 use xrf_error::XrfResult;
 use xrf_gltf::GltfFormat;
 use xrf_image::{PngFile, Rgba, RgbaImage};
-use xrf_material::XrayTextureScope;
+use xrf_material_xray_import::XrayTextureScope;
 use xrf_model_gltf_import::fixtures::{GltfImageFixture, GltfPartFixture};
 use xrf_renderer_contract::get_texture_name;
 use xrf_testing::GeneratedResources;

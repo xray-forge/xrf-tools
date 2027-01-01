@@ -1,12 +1,12 @@
 //! Trees, search and draw mode shared by the surface tests.
 
 use xray_shaders::fixtures::ShaderBlenderFixture;
-use xrf_material::{XraySurfaceDescriptor, XraySurfaceDraw, XrayTextureScope};
 use xrf_vfs::{XrayMountId, XraySearch, XrayVfs};
 
 use crate::fixtures::FixtureTree;
-use crate::surface::XraySurfaceResolver;
+use crate::surface::{XraySurfaceDescriptor, XraySurfaceDraw, XraySurfaceResolver};
 use crate::tests::material_search::search_over;
+use crate::texture::XrayTextureScope;
 
 pub(crate) const CUT_OUT: XraySurfaceDraw = XraySurfaceDraw::AlphaTested {
   reference: XraySurfaceDraw::DEFERRED_ALPHA_REFERENCE,

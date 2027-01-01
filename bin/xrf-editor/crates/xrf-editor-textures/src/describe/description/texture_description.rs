@@ -4,8 +4,7 @@ use serde::Serialize;
 use xray_thm::ThmFile;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetSource, AssetTextureDescriptor};
-use xrf_material::{XrayMaterialBumpInput, XrayMaterialDescriptor, XrayTextureScope};
-use xrf_material_xray_import::XrayMaterialResolver;
+use xrf_material_xray_import::{XrayMaterialBumpInput, XrayMaterialDescriptor, XrayMaterialResolver, XrayTextureScope};
 use xrf_vfs::{XrayAsset, XrayAssetContainer, XrayAssetType, XrayLogicalPath, XrayRoots, XraySearch};
 
 use crate::browse::TextureBumpPair;

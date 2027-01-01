@@ -1,4 +1,4 @@
-import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
+import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material-xray-import";
 import { Nullable } from "@xrf/types";
 import { Chip } from "@xrf/ui/badge";
 import { EditorPanelProperty } from "@xrf/ui/editor/panel";

@@ -187,7 +187,6 @@ impl CrateBorder {
         name: "xrf-renderer",
         uses: &[
           "xrf-engine-target",
-          "xrf-material",
           "xrf-particles",
           "xrf-renderer-contract",
           "xrf-visual",
@@ -195,7 +194,7 @@ impl CrateBorder {
       },
       BorderException {
         name: "xrf-renderer-contract",
-        uses: &["xrf-engine-target", "xrf-material", "xrf-particles", "xrf-visual"],
+        uses: &["xrf-engine-target", "xrf-particles", "xrf-visual"],
       },
     ],
   };

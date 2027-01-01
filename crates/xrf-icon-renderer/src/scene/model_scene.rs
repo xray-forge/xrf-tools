@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
-use xrf_material::{Material, XrayTextureScope};
+use xrf_material::Material;
+use xrf_material_xray_import::XrayTextureScope;
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderModelSkeleton, RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject,

@@ -3,10 +3,10 @@
 use xray_level::LevelFile;
 use xray_shaders::fixtures::ShaderBlenderFixture;
 use xray_thm::{ThmBumpMode, ThmTextureFlag};
-use xrf_material::{
+use xrf_material_xray_import::fixtures::{FixtureTree, ThmFixture};
+use xrf_material_xray_import::{
   XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDetail, XraySurfaceDraw, XrayTextureScope,
 };
-use xrf_material_xray_import::fixtures::{FixtureTree, ThmFixture};
 
 use crate::fixtures::{mount_search, new_level};
 use crate::parts::LevelSurfacesPart;

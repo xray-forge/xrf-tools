@@ -22,12 +22,12 @@ pub(crate) struct GrassModelRecord {
 }
 
 impl GrassModelRecord {
-  /// Creates the record of `model`, with its texture slot, its alpha `reference` out of 255, its
+  /// Creates the record of `model`, with its texture slot, its alpha `cutoff`, its
   /// `(first_index, index_count)` in the arena, and its `spread` across the ground.
   pub(crate) fn of(
     model: &DetailsModel,
     texture: u32,
-    reference: u8,
+    cutoff: f32,
     (first_index, index_count): (u32, u32),
     spread: f32,
   ) -> Self {
@@ -35,7 +35,7 @@ impl GrassModelRecord {
       shape: Vec4::new(model.min_scale, model.max_scale, model.radius, model.height),
       is_waving: if model.is_waving { 1.0 } else { 0.0 },
       texture,
-      alpha_reference: f32::from(reference) / 255.0,
+      alpha_reference: cutoff,
       index_count,
       first_index,
       spread,

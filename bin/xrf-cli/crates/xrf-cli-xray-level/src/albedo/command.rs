@@ -2,7 +2,7 @@ use clap::{ArgMatches, Command};
 use xray_level::LevelFile;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::XrfError;
-use xrf_material::XrayTextureScope;
+use xrf_material_xray_import::XrayTextureScope;
 use xrf_output::OutputOptions;
 use xrf_vfs::XrayLogicalPath;
 

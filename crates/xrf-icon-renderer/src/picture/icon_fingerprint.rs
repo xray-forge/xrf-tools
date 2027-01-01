@@ -4,7 +4,7 @@ use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_hash::ContentKey;
 use xrf_item::ItemCells;
-use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
+use xrf_material_xray_import::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_model_gltf_import::ModelImageReference;
 use xrf_renderer_host::TextureResolver;
 use xrf_vfs::XraySearch;

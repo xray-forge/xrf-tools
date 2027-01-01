@@ -11,7 +11,7 @@ import {
   XrayMaterialDeclaration,
   XrayMaterialDescriptor,
   XrayMaterialDetail,
-} from "@xrf/ipc/types/xrf-material";
+} from "@xrf/ipc/types/xrf-material-xray-import";
 import { XrayAsset } from "@xrf/ipc/types/xrf-vfs";
 import { assertExhaustive, Nullable } from "@xrf/types";
 

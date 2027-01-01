@@ -5,7 +5,7 @@ use xrf_vfs::{XrayLogicalPath, XrayLookupScope, XrayMountId, XraySearch, XrayVfs
 
 use crate::texture::XrayTextureScope;
 
-const TREE: &str = "xrf_material/texture_scope";
+const TREE: &str = "xrf_material_xray_import/texture_scope";
 
 #[test]
 fn a_texture_resolves_beside_the_level_before_the_shared_tree() {

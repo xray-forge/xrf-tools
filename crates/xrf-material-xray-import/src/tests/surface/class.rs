@@ -2,13 +2,13 @@
 
 use xray_shaders::ShaderBlenderClass;
 use xray_shaders::fixtures::ShaderBlenderFixture;
-use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw, XrayTextureScope};
 use xrf_vfs::{XrayMountId, XraySearch, XrayVfs};
 
 use crate::fixtures::FixtureTree;
-use crate::surface::XraySurfaceResolver;
+use crate::surface::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw, XraySurfaceResolver};
 use crate::tests::material_search::search_over;
 use crate::tests::surface::surface_search::{CUT_OUT, describe, library};
+use crate::texture::XrayTextureScope;
 
 #[test]
 fn a_tree_without_a_library_answers_no_library_and_draws_opaque() {

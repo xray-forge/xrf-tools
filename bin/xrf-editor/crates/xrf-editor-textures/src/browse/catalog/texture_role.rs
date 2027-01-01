@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_material::XrayBumpNaming;
+use xrf_material_xray_import::XrayBumpNaming;
 
 /// Role of a texture by its name alone, without reading a descriptor.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

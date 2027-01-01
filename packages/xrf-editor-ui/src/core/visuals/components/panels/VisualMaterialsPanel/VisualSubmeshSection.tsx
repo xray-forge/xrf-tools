@@ -1,6 +1,6 @@
 import { ABSENT_VALUE } from "@xrf/format";
 import { AssetTextureDescriptor } from "@xrf/ipc/types/xrf-editor-core";
-import { XrayMaterialDescriptor, XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
+import { XrayMaterialDescriptor, XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material-xray-import";
 import { VisualSubmesh, VisualTextureDependency } from "@xrf/ipc/types/xrf-visual";
 import { Nullable } from "@xrf/types";
 import { Chip } from "@xrf/ui/badge";

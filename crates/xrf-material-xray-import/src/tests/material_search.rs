@@ -3,10 +3,11 @@
 use std::sync::Arc;
 
 use xray_thm::ThmBumpMode;
-use xrf_material::{XrayMaterialDescriptor, XrayTextureScope};
 use xrf_vfs::{XrayLookupScope, XrayMountId, XrayResolution, XraySearch, XrayVfs};
 
+use crate::descriptor::XrayMaterialDescriptor;
 use crate::fixtures::{FixtureTree, ThmFixture};
+use crate::texture::XrayTextureScope;
 use crate::xray_material_resolver::XrayMaterialResolver;
 
 pub(crate) const BASE: &str = "act\\act_stalker";

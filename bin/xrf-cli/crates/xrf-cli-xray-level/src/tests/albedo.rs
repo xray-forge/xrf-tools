@@ -6,7 +6,7 @@ use xray_level::{LevelFile, LevelHeaderChunk, LevelShaderEntry, LevelShaderRefer
 use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality};
 use xrf_error::XrfResult;
 use xrf_image::{Rgba, RgbaImage};
-use xrf_material::XrayTextureScope;
+use xrf_material_xray_import::XrayTextureScope;
 use xrf_testing::GeneratedResources;
 use xrf_texture::AlbedoVerdict;
 use xrf_vfs::{XrayLogicalPath, XrayMountMode, XrayRoots, XraySearch};

@@ -1,6 +1,7 @@
 # xrf-material-xray-import
 
-Reads X-Ray's material files into the types of [xrf-material](../xrf-material/README.md), by the engine's own rules.
+Finds X-Ray's textures, describes how its engine draws a surface, and reads the description into a material of
+[xrf-material](../xrf-material/README.md).
 
 Two independent sources decide how a surface is drawn, and neither is stored in the mesh:
 
@@ -15,11 +16,18 @@ The level reader, the icon renderer, the editor's level, model and texture views
 Binary THM parsing is in [xray-thm](../xray-thm/README.md); the shader library and scripts are in
 [xray-shaders](../xray-shaders/README.md).
 
+| Type                     | Says                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| `XraySurfaceDescriptor`  | How one surface is drawn: its shader, draw mode, textures and lighting model       |
+| `XrayMaterialDescriptor` | What one texture's descriptor declares, and the bump pair and detail bound from it |
+| `XrayTextureScope`       | Where a texture is looked for: the shared tree, or a level's directory first       |
+| `XrayBumpFallback`       | What the engine binds in place of a missing bump texture                           |
+| `XrayBumpNaming`         | How a bump and its companion are named                                             |
+
 ## Describe a material and a surface
 
 ```rust,no_run
-use xrf_material::XrayTextureScope;
-use xrf_material_xray_import::{XrayMaterialResolver, XraySurfaceResolver};
+use xrf_material_xray_import::{XrayMaterialResolver, XraySurfaceResolver, XrayTextureScope};
 use xrf_vfs::{XrayMountMode, XraySearchPlan};
 
 fn main() -> xrf_error::XrfResult {
@@ -48,6 +56,23 @@ that depends on the name of an X-Ray class, shader or texture is applied there: 
 the water programs. `base` is the texture that colours the surface: its own first one, or the picture of a model that
 brings its own.
 
+Sprites, bolts and grass have readers of their own:
+
+| Function                 | Returns                                                    |
+| ------------------------ | ---------------------------------------------------------- |
+| `read_particle`          | The `ParticleMaterial` of an effect's sprite               |
+| `read_thunderbolt_blend` | How a thunderbolt's model or glow is laid over the scene   |
+| `read_grass_cutoff`      | The alpha below which a grass model's texels are not drawn |
+
+## Find a texture
+
+`XrayTextureScope` sets where the renderer looks: `shared()` outside a level, `of_level(directory)` inside one, where a
+file of the level comes before the shared one.
+
+- `resolve_texture` returns the resolution; `locate_texture` returns the logical path found, or `None` for a missing
+  texture or an invalid reference.
+- `find_beside_level` looks in the level alone, for a file of any type.
+
 ## Choose a resolver
 
 **Textures.** `XrayMaterialResolver`:
@@ -68,6 +93,40 @@ reuse it for every surface, and open a new one when the library changes.
   changes nothing.
 - Bump inputs resolve in the level first. A `_bump` name that the shared tree lacks gets the engine's dummy, even when
   the level has the file.
+
+## Texture descriptors
+
+`XrayMaterialDescriptor` carries the located descriptor, its declaration, the bump outcome, the bound bump pair and
+detail texture if any, and `material`, the lighting model (`1.0` when no descriptor is read or its weight is no
+number).
+
+`XrayMaterialDeclaration` tells apart the ways a texture ends up flat:
+
+- no descriptor, or an unreadable one;
+- a texture type `LoadTHM` skips entirely;
+- no bump chunk, a disabled mode, or an empty name.
+
+Only `Declared` binds a pair. A missing descriptor does not mean the diffuse texture is missing.
+
+`XrayBumpOutcome` is the worse of the pair's two inputs:
+
+| Outcome   | Meaning                                                                           |
+| --------- | --------------------------------------------------------------------------------- |
+| `Flat`    | No bump                                                                           |
+| `Bumped`  | Both inputs found                                                                 |
+| `Dummy`   | A `_bump` file is absent, so the bump shader runs against the engine's flat dummy |
+| `Missing` | An input fell back to `ed\ed_not_existing_texture`, or to nothing                 |
+
+Check both the declaration (what was asked for) and the outcome (what was found or substituted).
+
+## Surface descriptors
+
+`XraySurfaceDescriptor` keeps the declaration, the shader a surface's name led to, separate from `XraySurfaceDraw`:
+`Opaque`, `AlphaTested`, `Blended`, `Added`, `Multiplied`, `Invisible` or `Water`. A surface whose shader could not be
+resolved is `Opaque`; its declaration tells it from an opaque shader.
+
+It also carries the detail texture, terrain layers, bump pair, environment cube, a script's samplers, and the clamp,
+distortion, emission, fade, shadow and object-LOD flags. `list_textures` returns every texture it is drawn with.
 
 ## Alpha and draw mode
 
@@ -102,7 +161,8 @@ A setting the library omits reads as its class's default: `Alpha ref` 32 (200 fo
 
 ## Features
 
-`fixtures` exposes builders of descriptors and gamedata trees for tests.
+- `fixtures` exposes builders of descriptors and gamedata trees for tests.
+- `typescript-bindings` derives frontend type metadata of the descriptors.
 
 ## Checks
 

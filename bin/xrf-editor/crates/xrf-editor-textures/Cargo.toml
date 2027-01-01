@@ -58,7 +58,7 @@ typescript-bindings = [
   "xrf-environment/typescript-bindings",
   "xrf-ipc",
   "xrf-job/typescript-bindings",
-  "xrf-material/typescript-bindings",
+  "xrf-material-xray-import/typescript-bindings",
   "xrf-renderer-contract/typescript-bindings",
   "xrf-texture/typescript-bindings",
   "xrf-vfs/typescript-bindings",

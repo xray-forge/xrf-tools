@@ -11,8 +11,7 @@ The crate is separate so that renderer builds taking `xrf-visual` do not pull in
 
 ```rust,no_run
 use xray_editable_object::EditableObjectFile;
-use xrf_material::XrayTextureScope;
-use xrf_material_xray_import::XraySurfaceResolver;
+use xrf_material_xray_import::{XraySurfaceResolver, XrayTextureScope};
 use xrf_object_visual::ObjectVisual;
 use xray_object_rawdata::{ObjectCompileOptions, ObjectCompileSource};
 use xrf_vfs::{XrayMountMode, XraySearchPlan};

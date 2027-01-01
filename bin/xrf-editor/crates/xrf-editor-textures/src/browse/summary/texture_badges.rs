@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_material::{XrayBumpOutcome, XrayMaterialDescriptor};
+use xrf_material_xray_import::{XrayBumpOutcome, XrayMaterialDescriptor};
 
 /// Badges of a texture in the tree, read from its descriptor alone.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

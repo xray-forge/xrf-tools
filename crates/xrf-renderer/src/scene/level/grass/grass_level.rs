@@ -1,7 +1,6 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use xrf_collections::BTreeSet;
-use xrf_material::XraySurfaceDraw;
 use xrf_renderer_contract::{RenderLevelDetails, read_pods};
 use xrf_renderer_core::BufferInit;
 use xrf_visual::{DetailsDescription, VisualSection};
@@ -78,10 +77,7 @@ impl GrassLevel {
       let base: u32 = (positions.len() / 3) as u32;
       let first_index: u32 = indices.len() as u32;
       let model_indices: Vec<u16> = read_pods(buffer, &model.indices);
-      let reference: u8 = match details.surfaces.get(index).map(|it| it.draw) {
-        Some(XraySurfaceDraw::AlphaTested { reference }) => reference,
-        _ => XraySurfaceDraw::DEFERRED_ALPHA_REFERENCE,
-      };
+      let cutoff: f32 = details.cutoffs.get(index).copied().unwrap_or_default();
 
       let model_positions: Vec<f32> = read_pods(buffer, &model.positions);
       let model_uvs: Vec<f32> = read_pods(buffer, &model.uvs);
@@ -94,7 +90,7 @@ impl GrassLevel {
         || model_indices.iter().any(|it| usize::from(*it) >= vertices)
       {
         log::warn!("Grass model {index} ({}) is damaged and draws nothing", model.texture);
-        records.push(GrassModelRecord::of(model, texture, reference, (first_index, 0), 0.0));
+        records.push(GrassModelRecord::of(model, texture, cutoff, (first_index, 0), 0.0));
 
         continue;
       }
@@ -112,7 +108,7 @@ impl GrassLevel {
       records.push(GrassModelRecord::of(
         model,
         texture,
-        reference,
+        cutoff,
         (first_index, model_indices.len() as u32),
         spread,
       ));

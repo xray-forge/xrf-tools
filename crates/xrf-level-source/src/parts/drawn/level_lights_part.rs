@@ -5,7 +5,7 @@ use xray_light_anim::LightAnimFile;
 use xray_spawn::AlifeObjectInherited;
 use xrf_collections::BTreeSet;
 use xrf_ltx::Ltx;
-use xrf_material::XrayTextureScope;
+use xrf_material_xray_import::XrayTextureScope;
 use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;
 use xrf_visual::{LightDescription, LightsPacker, ObjectLight, VisualRestPose};

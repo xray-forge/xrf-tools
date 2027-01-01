@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_environment::{WeatherDescriptor, WeatherMix, WeatherMixPoint, WeatherMixer, WeatherSunSource};
-use xrf_material::XraySurfaceDraw;
+use xrf_material::MaterialBlend;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{
   RenderLighting, RenderThunder, RenderThunderSettings, RenderThunderbolt, RenderThunderboltGradient,
@@ -354,8 +354,8 @@ fn thunder() -> RenderThunder {
     opacity: 1.0,
     radius: [0.1, 0.2],
     texture: "fx\\fx_glow".to_owned(),
-    draw: XraySurfaceDraw::Added {
-      reference: 0,
+    blend: MaterialBlend::Additive {
+      cutoff: 0.0,
       is_weighted: false,
     },
   };

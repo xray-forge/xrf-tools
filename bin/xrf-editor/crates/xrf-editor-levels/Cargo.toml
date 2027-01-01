@@ -108,7 +108,7 @@ typescript-bindings = [
   "xrf-level-presentation/typescript-bindings",
   "xrf-level-source/typescript-bindings",
   "xrf-ltx-project/typescript-bindings",
-  "xrf-material/typescript-bindings",
+  "xrf-material-xray-import/typescript-bindings",
   "xrf-math/typescript-bindings",
   "xrf-renderer-contract/typescript-bindings",
   "xrf-vfs/typescript-bindings",

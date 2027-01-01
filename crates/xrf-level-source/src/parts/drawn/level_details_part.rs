@@ -4,8 +4,7 @@ use xray_gamemtl::GameMtlFile;
 use xray_level::{LevelCformGeometry, LevelDetailsFile};
 use xrf_collections::{BTreeSet, HashSet};
 use xrf_error::XrfResult;
-use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
-use xrf_material_xray_import::XraySurfaceResolver;
+use xrf_material_xray_import::{XrayMaterialImport, XraySurfaceResolver, XrayTextureScope};
 use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;
 use xrf_visual::{DetailsPackage, DetailsPacker};
@@ -64,10 +63,12 @@ impl LevelDetailsPart {
 
     let scope: XrayTextureScope = source.get_texture_scope();
     let resolver: XraySurfaceResolver = XraySurfaceResolver::open(search, scope.clone());
-    let surfaces: Vec<XraySurfaceDescriptor> = details
+    let cutoffs: Vec<f32> = details
       .objects
       .iter()
-      .map(|model| resolver.describe(&model.shader, std::slice::from_ref(&model.texture)))
+      .map(|model| {
+        XrayMaterialImport::read_grass_cutoff(&resolver.describe(&model.shader, std::slice::from_ref(&model.texture)))
+      })
       .collect();
     let references: BTreeSet<&str> = details
       .objects
@@ -78,7 +79,7 @@ impl LevelDetailsPart {
 
     Ok(Some(PackedLevelDetails {
       package,
-      surfaces,
+      cutoffs,
       textures: references
         .into_iter()
         .map(|reference| LevelTextureReference::locate(&scope, search, reference.to_owned()))

@@ -233,7 +233,7 @@ impl WorldLevelSource for Level {
       library: Arc::new(ParticleLibrary::default()),
       profile: ParticleEngineProfile::new(XrayEngine::Extended, ParticleEngineProfile::DEFAULT_UPDATE_COEFFICIENT),
       placements: self.placements.clone(),
-      surfaces: HashMap::new(),
+      materials: HashMap::new(),
       collider: None,
     }))
   }

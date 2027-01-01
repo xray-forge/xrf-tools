@@ -1,4 +1,8 @@
-import { EXraySurfaceDeclaration, XraySurfaceDeclaration, XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
+import {
+  EXraySurfaceDeclaration,
+  XraySurfaceDeclaration,
+  XraySurfaceDescriptor,
+} from "@xrf/ipc/types/xrf-material-xray-import";
 import { Nullable } from "@xrf/types";
 import { IEditorFinding } from "@xrf/ui/editor/findings";
 

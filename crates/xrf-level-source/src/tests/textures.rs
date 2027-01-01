@@ -5,9 +5,8 @@ use xray_shaders::ShaderBlenderClass;
 use xray_shaders::fixtures::ShaderBlenderFixture;
 use xray_thm::{ThmBumpMode, ThmTextureFlag};
 use xrf_collections::BTreeSet;
-use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
-use xrf_material_xray_import::XraySurfaceResolver;
 use xrf_material_xray_import::fixtures::{FixtureTree, ThmFixture};
+use xrf_material_xray_import::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
 use xrf_vfs::{XrayLogicalPath, XrayResolution, XraySearch};
 
 use crate::fixtures::{mount_search, new_level};

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_error::XrfResult;
 use xrf_level_source::{SpawnVisualReader, SpawnVisuals};
-use xrf_material::XrayTextureScope;
+use xrf_material_xray_import::XrayTextureScope;
 use xrf_vfs::{XrayInputRecord, XrayRoots, XraySearch, XrayVfsHost};
 
 /// File tree that models are read from, as it was when opened.

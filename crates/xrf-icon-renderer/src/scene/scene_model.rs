@@ -3,8 +3,8 @@ use std::sync::Arc;
 use xray_ogf::OgfFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level_source::BindPoseVisual;
-use xrf_material::{Material, XraySurfaceDescriptor, XrayTextureScope};
-use xrf_material_xray_import::{XrayMaterialImport, XraySurfaceResolver};
+use xrf_material::Material;
+use xrf_material_xray_import::{XrayMaterialImport, XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
 use xrf_math::Sphere;
 use xrf_vfs::{XrayAssetType, XrayLogicalPath, XrayRoots, XraySearch};
 use xrf_visual::{

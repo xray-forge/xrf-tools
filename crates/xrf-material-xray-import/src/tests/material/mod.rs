@@ -1,5 +1,7 @@
-//! Tests of texture descriptors.
+//! Tests of texture descriptors and of the bump pair they name.
 
+mod bump_naming;
+mod bump_outcome;
 mod declaration;
 mod descriptor;
 mod detail;

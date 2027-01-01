@@ -26,7 +26,6 @@ xrf-fs = { workspace = true }
 xrf-icon-renderer = { workspace = true }
 xrf-image = { workspace = true }
 xrf-job = { workspace = true }
-xrf-material = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
@@ -41,6 +40,7 @@ tauri = { workspace = true, features = ["test"] }
 xrf-editor-core = { workspace = true, features = ["fixtures"] }
 xrf-environment = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
+xrf-material = { workspace = true }
 xrf-renderer = { workspace = true, features = ["testing"] }
 xrf-testing = { workspace = true }
 xrf-visual = { workspace = true }
@@ -52,7 +52,6 @@ typescript-bindings = [
   "tauri-specta",
   "xrf-editor-core/typescript-bindings",
   "xrf-job/typescript-bindings",
-  "xrf-material/typescript-bindings",
   "xrf-renderer-contract/typescript-bindings",
   "xrf-vfs/typescript-bindings",
   "xrf-world/typescript-bindings",

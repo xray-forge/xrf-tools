@@ -6,7 +6,8 @@ use xrf_editor_core::assets::{AssetMountState, FileStamp};
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_image::RgbaImage;
-use xrf_material::{Material, StandardMaterial, XrayMaterialBump, XrayMaterialDescriptor};
+use xrf_material::{Material, StandardMaterial};
+use xrf_material_xray_import::{XrayMaterialBump, XrayMaterialDescriptor};
 use xrf_mesh::Mesh;
 use xrf_mesh_xray_import::XrayMaterialName;
 use xrf_renderer_contract::{

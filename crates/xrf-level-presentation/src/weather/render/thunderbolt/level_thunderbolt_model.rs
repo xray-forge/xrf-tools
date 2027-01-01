@@ -1,4 +1,4 @@
-use xrf_material::XraySurfaceDraw;
+use xrf_material::MaterialBlend;
 
 use crate::weather::render::LevelWeatherModel;
 
@@ -8,5 +8,5 @@ pub struct LevelThunderboltModel {
   /// Model name under `meshes`, as written.
   pub name: String,
   pub mesh: LevelWeatherModel,
-  pub draw: XraySurfaceDraw,
+  pub blend: MaterialBlend,
 }

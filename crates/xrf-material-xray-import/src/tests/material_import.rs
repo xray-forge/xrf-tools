@@ -1,13 +1,16 @@
 //! Tests of the materials that described surfaces are read into.
 
 use xrf_material::{
-  Material, MaterialBlend, MaterialFade, MaterialNormalMap, MaterialParallax, MaterialReflection, StandardMaterial,
-  TerrainMaterial, WaterLayers, WaterMaterial, WaterShading, XrayBumpMode, XrayMaterialBump, XrayMaterialBumpInput,
-  XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDetail, XraySurfaceDraw, XraySurfaceEmission,
-  XraySurfaceFade, XraySurfaceSampler, XraySurfaceTerrain, XraySurfaceTerrainLayer,
+  Material, MaterialBlend, MaterialFade, MaterialNormalMap, MaterialParallax, MaterialReflection, ParticleMaterial,
+  StandardMaterial, TerrainMaterial, WaterLayers, WaterMaterial, WaterShading,
 };
 use xrf_vfs::XrayResolution;
 
+use crate::descriptor::{XrayBumpMode, XrayMaterialBump, XrayMaterialBumpInput};
+use crate::surface::{
+  XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDetail, XraySurfaceDraw, XraySurfaceEmission,
+  XraySurfaceFade, XraySurfaceSampler, XraySurfaceTerrain, XraySurfaceTerrainLayer,
+};
 use crate::xray_material_import::XrayMaterialImport;
 
 const BLENDED: XraySurfaceDraw = XraySurfaceDraw::Blended { reference: 0 };
@@ -337,6 +340,67 @@ fn distorts_by_the_special_passs_texture_only_where_the_surface_distorts() {
 
   assert_eq!(distortion(true).as_deref(), Some("pfx\\pfx_dist_glass"));
   assert_eq!(distortion(false), None);
+}
+
+#[test]
+fn a_sprite_without_a_colour_pass_keeps_its_distortion_alone() {
+  let sprite = |draw: XraySurfaceDraw| {
+    XrayMaterialImport::read_particle(&XraySurfaceDescriptor {
+      textures: vec![String::from("pfx\\pfx_smoke"), String::from("pfx\\pfx_other")],
+      samplers: vec![XraySurfaceSampler {
+        element: String::from(XraySurfaceSampler::DISTORTION_ELEMENT),
+        name: String::from("s_distort"),
+        texture: String::from("pfx\\pfx_dist"),
+      }],
+      is_texture_clamped: true,
+      ..of_program("particle", draw)
+    })
+  };
+  let distorting: ParticleMaterial = ParticleMaterial {
+    distortion_texture: Some(String::from("pfx\\pfx_dist")),
+    is_clamped: true,
+    ..ParticleMaterial::default()
+  };
+
+  assert_eq!(sprite(XraySurfaceDraw::Invisible), distorting);
+  // Its reference is not read where it is laid over the scene.
+  assert_eq!(
+    sprite(XraySurfaceDraw::Blended { reference: 50 }),
+    ParticleMaterial {
+      blend: Some(MaterialBlend::Alpha { cutoff: 0.0 }),
+      base_color_texture: Some(String::from("pfx\\pfx_smoke")),
+      ..distorting
+    }
+  );
+}
+
+#[test]
+fn a_bolt_without_a_colour_pass_is_added() {
+  let blend = |draw: XraySurfaceDraw| XrayMaterialImport::read_thunderbolt_blend(&of_program("lightning", draw));
+  let added: MaterialBlend = MaterialBlend::Additive {
+    cutoff: 0.0,
+    is_weighted: false,
+  };
+
+  assert_eq!(blend(XraySurfaceDraw::Invisible), added);
+  assert_eq!(blend(XraySurfaceDraw::Water { is_soft: true }), added);
+  assert_eq!(blend(BLENDED), MaterialBlend::Alpha { cutoff: 0.0 });
+}
+
+#[test]
+fn cuts_grass_by_its_own_reference_or_by_the_deferred_one() {
+  for (draw, cutoff) in [
+    (XraySurfaceDraw::AlphaTested { reference: 51 }, 0.2),
+    (XraySurfaceDraw::Opaque, 200.0 / 255.0),
+    (BLENDED, 200.0 / 255.0),
+    (XraySurfaceDraw::Invisible, 200.0 / 255.0),
+  ] {
+    assert_eq!(
+      XrayMaterialImport::read_grass_cutoff(&of_class("DETAIL", draw)),
+      cutoff,
+      "{draw:?}"
+    );
+  }
 }
 
 #[test]

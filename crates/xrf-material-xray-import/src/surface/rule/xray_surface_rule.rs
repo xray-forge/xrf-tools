@@ -1,6 +1,6 @@
 use xray_shaders::{ShaderBlender, ShaderBlenderClass};
-use xrf_material::XraySurfaceDraw;
 
+use crate::surface::XraySurfaceDraw;
 use crate::surface::rule::{XrayParticleBlending, XrayScreenSetBlending, XraySurfaceAlpha, XraySurfaceAlphaReference};
 
 /// Alpha rule of a blender class: the properties it reads and the pass the deferred renderer compiles from them.

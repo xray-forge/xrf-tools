@@ -6,7 +6,7 @@ use xray_level::LevelShaderEntry;
 use xray_spawn::SpawnLevelObjects;
 use xrf_definition::DefinitionIssues;
 use xrf_engine_target::XrayEngineResolution;
-use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw};
+use xrf_material_xray_import::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw};
 use xrf_model_definition::ClipSetSource;
 use xrf_session::SessionSnapshot;
 use xrf_visual::{LightDescription, SectorOutline};
