@@ -74,7 +74,9 @@ impl DefinitionKinds {
       .kinds
       .values()
       .fold(DefinitionKindParts::from(&self.schemas), |parts, kind| {
-        parts.with(kind.name, kind.schema.list_parts())
+        parts
+          .with(kind.name, kind.schema.list_parts())
+          .with_calls(kind.name, kind.schema.list_call_places())
       })
   }
 }

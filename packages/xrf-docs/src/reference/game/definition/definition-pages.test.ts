@@ -131,7 +131,13 @@ const EFFECT: IGameDefinitionKind = {
         variants: [
           {
             name: "health",
+            call: null,
             fields: [createField("amount", "How much.", { shape: "value", value: createValue({ type: "number" }) })],
+          },
+          {
+            name: "bleed",
+            call: "bleed(rate)",
+            fields: [createField("rate", "How fast.", { shape: "value", value: createValue({ type: "number" }) })],
           },
         ],
       },
@@ -170,6 +176,7 @@ describe("createDefinitionPages", () => {
       "### `first.place` {#first.place}\n\nDefault: none. Takes: three numbers split by commas, each from -1 to 1.\n",
       "### `attribute = health` {#first.health}\n\nFields beside `first.attribute = health`.\n",
       "#### `first.amount` {#first.health.amount}\n",
+      "### `bleed` {#first.bleed}\n\nWritten `first = bleed(rate)`. A patch changes one of its values by its path.\n",
     ]) {
       expect(effect).toContain(text);
     }

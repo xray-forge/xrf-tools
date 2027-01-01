@@ -93,7 +93,7 @@ fn a_grenade_a_rule_throws_burns_its_fuse_from_the_next_tick() {
       let mut state: GameState = throwing_state();
       let definitions: GameDefinitions = read_definitions(
         "[entity.grenade]\nprojectile = grenade\n[projectile.grenade]\nradius = 0.05\nfuse.time = 1\n[fact.alarm]\n\
-         [rule.trap]\nif = alarm\ndo.1 = { action = throw, projectile = grenade }\n",
+         [rule.trap]\nif = alarm\ndo = throw(grenade)\n",
       );
       let data = static_data_mut(&mut state);
 

@@ -110,7 +110,6 @@ pub use crate::logic::rule::rule_definitions::RuleDefinitions;
 pub use crate::logic::rule::rule_id::RuleId;
 pub use crate::logic::rule::rule_kind::RuleKind;
 pub use crate::logic::rule::rule_trigger::RuleTrigger;
-pub use crate::logic::rule::rule_when::RuleWhen;
 pub use crate::logic::state::rule_states::RuleStates;
 pub use crate::logic::state_machine::declared::declared_state::DeclaredState;
 pub use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;

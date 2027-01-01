@@ -88,6 +88,8 @@ impl<'a> LtxSchemaBuilder<'a> {
       schema.kind = None;
     } else if declaration == LtxSchemaKeyword::BuiltIn.as_name() {
       schema.built_in.clear();
+    } else if declaration == LtxSchemaKeyword::Call.as_name() {
+      schema.call = None;
     } else if declaration == LtxSchema::REST {
       schema.rest = Some(Self::create_any());
     } else if let Some(field) = Self::find_field_mut(schema, declaration) {
@@ -125,6 +127,11 @@ impl<'a> LtxSchemaBuilder<'a> {
       }
       LtxSchemaKeyword::BuiltIn => {
         schema.built_in = LtxSchemaDeclaration::read_names(&line.text)?;
+
+        Ok(())
+      }
+      LtxSchemaKeyword::Call => {
+        schema.call = Some(line.text.clone());
 
         Ok(())
       }

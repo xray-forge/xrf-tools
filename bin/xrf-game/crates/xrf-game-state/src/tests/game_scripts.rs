@@ -746,9 +746,7 @@ fn a_stalker_resurrected_as_it_dies_leaves_no_corpse() {
 fn rules_of(events: &[&str]) -> Arc<RuleDefinitions> {
   let rules: String = events
     .iter()
-    .map(|event| {
-      format!("[rule.{event}]\nwhen.event = {event}\ndo.1 = {{ action = set_health, entity = subject, health = 1 }}\n")
-    })
+    .map(|event| format!("[rule.{event}]\non = {event}\ndo = set_health(subject, 1)\n"))
     .collect();
 
   read_definitions(&rules).rules

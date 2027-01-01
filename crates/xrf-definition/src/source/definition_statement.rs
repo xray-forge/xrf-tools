@@ -1,5 +1,6 @@
 use xrf_ltx::{LtxValue, LtxValueField};
 
+use crate::call::definition_call_place::DefinitionCallPlace;
 use crate::issue::definition_location::DefinitionLocation;
 use crate::names::definition_key::DefinitionKey;
 use crate::source::definition_operation::DefinitionOperation;
@@ -17,6 +18,77 @@ pub(crate) struct DefinitionStatement {
 }
 
 impl DefinitionStatement {
+  /// Returns what the line does with the records that its calls stand for, at the `places` where a definition of its
+  /// kind may hold them. One that adds several calls is a statement for each.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason a call does not read, phrased with the field as its subject.
+  pub(crate) fn read_calls(self, places: &[DefinitionCallPlace]) -> Result<Vec<Self>, String> {
+    if places.is_empty() || self.value == LtxValue::Text(String::new()) {
+      return Ok(vec![self]);
+    }
+
+    let is_adding: bool = self.operation == DefinitionOperation::Append
+      && !matches!(self.value, LtxValue::Record(_))
+      && places.iter().any(|place| place.is_list && place.is_at(&self.path));
+    let value: LtxValue = match self.value {
+      // A record is added to a list whole, under a number that is not known yet.
+      value @ LtxValue::Record(_) if self.operation == DefinitionOperation::Append => {
+        Self::read_value_calls(&format!("{}.1", self.path), value, places)?
+      }
+      value => Self::read_value_calls(&self.path, value, places)?,
+    };
+
+    Ok(match value {
+      // Each is numbered after the last, whatever numbers it has among these.
+      LtxValue::Record(calls) if is_adding => calls
+        .into_iter()
+        .map(|LtxValueField { value, .. }| Self {
+          path: self.path.clone(),
+          operation: self.operation,
+          value,
+          location: self.location.clone(),
+        })
+        .collect(),
+      value => vec![Self { value, ..self }],
+    })
+  }
+
+  /// Returns `value`, written at `path`, with each call in it as the record it stands for.
+  fn read_value_calls(path: &str, value: LtxValue, places: &[DefinitionCallPlace]) -> Result<LtxValue, String> {
+    if let LtxValue::Record(fields) = value {
+      return fields
+        .into_iter()
+        .map(|LtxValueField { name, value }| {
+          Ok(LtxValueField {
+            value: Self::read_value_calls(&format!("{path}.{name}"), value, places)?,
+            name,
+          })
+        })
+        .collect::<Result<_, String>>()
+        .map(LtxValue::Record);
+    }
+
+    let Some(DefinitionCallPlace { is_list, calls, .. }) = places.iter().find(|place| place.is_at(path)) else {
+      return Ok(value);
+    };
+    let records: Vec<LtxValue> = calls.read_all(&value)?;
+
+    if *is_list {
+      let numbered = records.into_iter().enumerate().map(|(index, value)| LtxValueField {
+        name: (index + 1).to_string(),
+        value,
+      });
+
+      Ok(LtxValue::Record(numbered.collect()))
+    } else {
+      <[LtxValue; 1]>::try_from(records)
+        .map(|[record]| record)
+        .map_err(|records| format!("holds {} calls, and takes one", records.len()))
+    }
+  }
+
   /// Returns what the line does, one field at a time: `fire = { rate = 2 }` is `fire.rate = 2` from here on, which in a
   /// patch, `is_patch`, first clears `fire`.
   ///

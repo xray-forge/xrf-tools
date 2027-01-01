@@ -55,6 +55,7 @@ impl GameDefinitionDescriber {
                 .iter()
                 .map(|variant| GameDefinitionVariantDescription {
                   name: String::from(variant.name),
+                  call: part.schema.describe_call(variant.name),
                   fields: describe_fields(&variant.schema.fields),
                 })
                 .collect(),

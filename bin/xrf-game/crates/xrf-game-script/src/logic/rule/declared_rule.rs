@@ -27,15 +27,17 @@ impl DeclaredRule {
   /// Returns the reason it would never run or never do anything.
   pub(crate) fn new(name: String, definition: RuleDefinition, roles: &LogicRoles<'_>) -> Result<Self, String> {
     let RuleDefinition {
-      when,
+      on,
+      changed,
+      every,
       r#if: condition,
       r#do: actions,
       once: is_once,
     } = definition;
-    let trigger: RuleTrigger = RuleTrigger::read(when, condition.as_ref())?;
+    let trigger: RuleTrigger = RuleTrigger::read(on, changed, every, condition.as_ref())?;
 
     if actions.is_empty() {
-      return Err(String::from("does nothing: write its first action as 'do.1'"));
+      return Err(String::from("does nothing: write its actions as 'do = set_fact(name)'"));
     }
 
     if let Some(problem) = roles.find_problem(condition.as_ref(), &actions, trigger.get_event()) {

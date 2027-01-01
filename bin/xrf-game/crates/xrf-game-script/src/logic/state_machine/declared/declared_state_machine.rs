@@ -45,14 +45,17 @@ impl DeclaredStateMachine {
     let mut declare = |from: Option<&str>, written: OrderedMap<String, TransitionDefinition>| {
       for (transition_name, transition) in written {
         let TransitionDefinition {
-          when,
+          on,
+          changed,
+          after,
+          every,
           r#if: condition,
           to,
           priority,
           r#do: actions,
         } = transition;
 
-        transitions.push(match TransitionTrigger::read(when) {
+        transitions.push(match TransitionTrigger::read(on, changed, after, every) {
           Ok(trigger) => Some(DeclaredTransition {
             name: transition_name,
             from: from.map(String::from),
@@ -67,7 +70,7 @@ impl DeclaredStateMachine {
 
             loader.push_failure::<StateMachineDefinition>(
               &name,
-              &format!("{part}transitions.{transition_name}.when"),
+              &format!("{part}transitions.{transition_name}"),
               problem,
             );
 

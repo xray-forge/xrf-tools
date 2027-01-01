@@ -41,6 +41,10 @@ impl LtxSchemaWriter {
       ));
     }
 
+    if let Some(call) = &schema.call {
+      lines.push(Self::format_line(LtxSchemaKeyword::Call.as_name(), call));
+    }
+
     if !schema.description.is_empty() {
       lines.push(Self::format_line(
         LtxSchemaKeyword::SchemaDescription.as_name(),

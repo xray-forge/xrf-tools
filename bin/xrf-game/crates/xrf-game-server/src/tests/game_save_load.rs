@@ -169,29 +169,29 @@ fn loads_into_changed_definitions_and_evaluates_what_they_changed() {
 
 [rule.corrected]
 if = done
-do.1 = { action = set_fact, fact = paid }
+do = set_fact(paid)
 
 [rule.gate]
 if = gate_open
-do.1 = { action = set_fact, fact = paid }
+do = set_fact(paid)
 
 [rule.held]
 if = robbed
-do.1 = { action = set_fact, fact = lost }
+do = set_fact(lost)
 
 [rule.named]
 if = robbed
-do.1 = { action = set_fact, fact = paid }
+do = set_fact(paid)
 
 [state_machine.siege]
 initial = waiting
 autostart = true
-states.waiting.transitions.fallen = { when.after = 3600, to = fallen }
+states.waiting.transitions.fallen = { after = 3600, to = fallen }
 states.fallen.final = true
 ";
   let changed: String = SAVED
     .replace("[fact.lost]\n\n", "")
-    .replace("fact = lost", "fact = paid")
+    .replace("set_fact(lost)", "set_fact(paid)")
     .replace("if = done", "if = robbed")
     .replace("[fact.gate_open]", "[fact.gate_open]\ndefault = true")
     .replace("[rule.named]", "[rule.renamed]")

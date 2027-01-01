@@ -1,6 +1,7 @@
 //! LTX schemas of the kinds of definition, and the files written of them.
 
 use xrf_collections::BTreeMap;
+use xrf_definition::DefinitionKindParts;
 use xrf_game_definition::{
   Definition, DefinitionChoice, DefinitionKind, DefinitionKindSchema, DefinitionKinds, DefinitionNamedValues,
   DefinitionReference, DefinitionReferenceMap,
@@ -235,4 +236,9 @@ fn the_files_read_back_as_the_schemas_of_every_kind() {
     Vec::<String>::new()
   );
   assert_eq!(schemas, expected);
+  assert_eq!(
+    DefinitionKindParts::from(&schemas),
+    GameDefinitions::list_kinds().collect_parts(),
+    "a tool that reads the files reads definitions as the game does"
+  );
 }

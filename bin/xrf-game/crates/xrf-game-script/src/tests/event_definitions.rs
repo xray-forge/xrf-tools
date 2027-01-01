@@ -19,13 +19,13 @@ const SIGNAL: &str = "\
 roles = subject, scanner
 
 [rule.send]
-when.event = death
-do.1 = { action = emit_event, event = jup.signal, roles.subject = killer, roles.scanner = subject }
+on = death
+do = emit_event(jup.signal, subject = killer, scanner = subject)
 
 [rule.receive]
-when.event = jup.signal
+on = jup.signal
 if = scanner != actor and subject == actor
-do.1 = { action = set_fact, fact = met }
+do = set_fact(met)
 ";
 
 /// Reads `text` beside the fact `met`, and returns a line for each issue.
@@ -97,23 +97,23 @@ fn refuses_an_event_that_nothing_could_name_or_that_is_the_games_own() {
 fn refuses_an_action_or_a_wait_that_the_event_does_not_fit() {
   for (written, instead, issue) in [
     (
-      "when.event = jup.signal",
-      "when.event = jup.signa",
+      "on = jup.signal",
+      "on = jup.signa",
       "nothing declares [event.jup.signa]; did you mean 'jup.signal'?",
     ),
     (
-      "event = jup.signal, roles.subject",
-      "event = hit, roles.subject",
+      "emit_event(jup.signal",
+      "emit_event(hit",
       "emits 'hit', which the game alone tells",
     ),
     (
-      "roles.scanner = subject",
-      "roles.finder = subject",
+      "scanner = subject",
+      "finder = subject",
       "the event 'jup.signal' has no role 'finder': its roles are 'subject', 'scanner'",
     ),
     (
-      "roles.scanner = subject",
-      "roles.scanner = attacker",
+      "scanner = subject",
+      "scanner = attacker",
       "names 'attacker', which only what waits for 'hit' or 'hit_refused' has",
     ),
     (
@@ -135,9 +135,9 @@ fn refuses_an_action_or_a_wait_that_the_event_does_not_fit() {
 fn a_state_emits_events_as_it_is_entered_and_only_those_it_can() {
   let door = |event: &str| -> Vec<String> {
     read(&format!(
-      "[event.opened]\n[rule.told]\nwhen.event = opened\ndo.1 = {{ action = set_fact, fact = met }}\n\
+      "[event.opened]\n[rule.told]\non = opened\ndo = set_fact(met)\n\
        [state_machine.door]\nautostart = true\ninitial = open\nstates.open.final = true\n\
-       states.open.enter.1 = {{ action = emit_event, event = {event} }}\n"
+       states.open.enter = emit_event({event})\n"
     ))
   };
 
@@ -160,7 +160,7 @@ fn warns_of_an_event_nothing_emits_or_waits_for() {
 
 #[test]
 fn warns_of_a_role_that_what_waits_for_an_event_needs_and_no_action_fills() {
-  let issues: Vec<String> = read(&SIGNAL.replacen(", roles.scanner = subject", "", 1));
+  let issues: Vec<String> = read(&SIGNAL.replacen(", scanner = subject", "", 1));
 
   assert_eq!(issues.len(), 1, "{issues:?}");
   assert!(
@@ -170,9 +170,9 @@ fn warns_of_a_role_that_what_waits_for_an_event_needs_and_no_action_fills() {
 
   // A state machine that runs for a subject hears only of its own, though its transition names nobody.
   let issues: Vec<String> = read(
-    "[event.woken]\nroles = subject\n[rule.wake]\nwhen.event = death\ndo.1 = { action = emit_event, event = woken }\n\
-     do.2 = { action = start_state_machine, state_machine = guard, entity = killer }\n[state_machine.guard]\n\
-     subject = true\ninitial = asleep\nstates.asleep.transitions.awake = { when.event = woken, to = awake }\n\
+    "[event.woken]\nroles = subject\n[rule.wake]\non = death\n\
+     do = emit_event(woken), start_state_machine(guard, entity = killer)\n[state_machine.guard]\n\
+     subject = true\ninitial = asleep\nstates.asleep.transitions.awake = { on = woken, to = awake }\n\
      states.awake.final = true\n",
   );
 
@@ -190,16 +190,16 @@ fn refuses_rules_that_run_each_other_by_their_events_without_end() {
 [event.pong]
 
 [rule.starts]
-when.event = death
-do.1 = { action = emit_event, event = ping }
+on = death
+do = emit_event(ping)
 
 [rule.answers]
-when.event = ping
-do.1 = { action = emit_event, event = pong }
+on = ping
+do = emit_event(pong)
 
 [rule.asks]
-when.event = pong
-do.1 = { action = emit_event, event = ping }
+on = pong
+do = emit_event(ping)
 ";
   let issues: Vec<String> = read(ROUND);
 
@@ -210,9 +210,9 @@ do.1 = { action = emit_event, event = ping }
     "{issues:?}"
   );
 
-  for ended in ["when.event = pong\nif = met", "when.event = pong\nonce = true"] {
+  for ended in ["on = pong\nif = met", "on = pong\nonce = true"] {
     assert_eq!(
-      read(&ROUND.replacen("when.event = pong", ended, 1)),
+      read(&ROUND.replacen("on = pong", ended, 1)),
       Vec::<String>::new(),
       "{ended}"
     );

@@ -55,24 +55,24 @@ states.carrying.transitions.placed = { if = in_volume(actor, test_zone), to = pl
 states.placed.final = true
 
 [rule.item_added]
-when.event = item_added
+on = item_added
 if = subject == actor
-do.1 = { action = set_health, entity = subject, health = 1 }
+do = set_health(subject, 1)
 
 [rule.item_removed]
-when.event = item_removed
+on = item_removed
 if = subject == actor
-do.1 = { action = set_health, entity = subject, health = 1 }
+do = set_health(subject, 1)
 
 [rule.volume_entered]
-when.event = volume_entered
+on = volume_entered
 if = subject == actor
-do.1 = { action = set_health, entity = subject, health = 1 }
+do = set_health(subject, 1)
 
 [rule.volume_exited]
-when.event = volume_exited
+on = volume_exited
 if = subject == actor
-do.1 = { action = set_health, entity = subject, health = 1 }
+do = set_health(subject, 1)
 ";
 
 /// Returns the fixture game with [`SCANNER`]'s logic, a zone of 5 m at [`ZONE_AT`], and the scanner within the player's
@@ -476,10 +476,8 @@ states.living.transitions.dead = { if = not is_alive(subject), to = dead }
 states.dead.final = true
 
 [rule.begin]
-when.event = weapon_jammed
-do.1 = { action = start_state_machine, state_machine = carrier, entity = subject }
-do.2 = { action = start_state_machine, state_machine = visitor, entity = subject }
-do.3 = { action = start_state_machine, state_machine = patient, entity = subject }
+on = weapon_jammed
+do = start_state_machine(carrier, entity = subject), start_state_machine(visitor, entity = subject), start_state_machine(patient, entity = subject)
 ";
   let (mut game, scanner) = open();
   let GameDefinitions {
@@ -610,7 +608,7 @@ type = entity
 [state_machine.quest]
 initial = waiting
 autostart = true
-states.waiting.transitions.carried = { when.changed = holder, if = is_alive(holder), to = carried }
+states.waiting.transitions.carried = { changed = holder, if = is_alive(holder), to = carried }
 states.carried.transitions.lost = { if = not item_count(holder, scanner) > 0, to = lost }
 states.lost.final = true
 ",
@@ -658,10 +656,9 @@ type = entity
 [fact.heard]
 
 [rule.item_removed]
-when.event = item_removed
+on = item_removed
 if = subject == actor
-do.1 = { action = set_fact, fact = dropped, value = item }
-do.2 = { action = set_fact, fact = heard }
+do = set_fact(dropped, item), set_fact(heard)
 ",
   );
   let data = static_data_mut(&mut game);
@@ -730,9 +727,9 @@ type = entity
 [fact.is_used]
 
 [rule.used]
-when.event = item_removed
+on = item_removed
 if = item == key_item
-do.1 = { action = set_fact, fact = is_used }
+do = set_fact(is_used)
 ",
   );
   let data = static_data_mut(&mut game);
@@ -885,9 +882,9 @@ cost = 1
 items.bread = { item = bread, count = 2 }
 
 [rule.captured]
-when.event = volume_entered
+on = volume_entered
 if = subject == actor
-do.1 = { action = give_loadout, entity = subject, loadout = prisoner, is_replacing = true }
+do = give_loadout(subject, prisoner, true)
 ",
   );
   let (mut game, scanner) = open();

@@ -61,8 +61,8 @@ modes = single, automatic
 
 - Names are lowercase letters, digits, `_`, `-` and dots, which make a namespace: `[state_machine.jup_b32.scanner_1]` is
   the state machine `jup_b32.scanner_1`. A header's name ends at the first segment that is one of its kind's own parts,
-  so `[weapon.wpn_ak74.fire]` is still the part `fire`. A header has at most 32 names between dots, and so has the
-  whole path of a field inside its definition.
+  so `[weapon.wpn_ak74.fire]` is still the part `fire`. A header has at most 32 names between dots, and so has the whole
+  path of a field inside its definition.
 - A part that is a map has a name of the author's in place of a number: `states.scanning.final = true`. Where the order
   of its parts counts, it is the order they are written in, a later layer's last.
 - A list of values is one line, separated by commas: `modes = single, automatic`, or `modes = [single, automatic]`. A
@@ -71,6 +71,12 @@ modes = single, automatic
 - A part or a numbered record may be one line in braces, which shortens its dotted fields: `1 = { amount = 2 }` is
   `1.amount = 2`. Records nest: `1 = { bones = [head, neck], steps.1 = { wait = 5 } }`.
 - Inside braces a list needs its square brackets. Commas in brackets, quotes or parentheses do not split.
+- Where the schema has `@call`, a record is written as a call: `do = give_item(actor, medkit), set_fact(paid)` is
+  `do.1 = { action = give_item, entity = actor, item = medkit }`, then `do.2`. Values stand in the order of the schema's
+  fields, or have names and stand last: `start(camp.guard, entity = subject)`. A field that may be left out before one
+  that may not always has its name. A list of two values or more takes parentheses, `(1, 2, 3)`, and a name that no
+  field has goes into the record's map, if it has one. Calls become records before layers merge, so a patch sets
+  `do.1.item`.
 - A text takes quotes when it starts with `[` or `{`, when it contains `;` or `//`, or when it contains a comma inside a
   list or braces. Only the first quoted text of a line can contain `;` or `//`.
 - A comment starts at `;`, or at `//` with a space before it. Text that LTX would pass over or read otherwise than it
@@ -114,7 +120,7 @@ naming the line that deletes it: patch or delete that too. A part is not deleted
 
 `DefinitionTreeChecker::check` compares each definition with the schema that governs its kind, from the
 [xrf-ltx-schema](../xrf-ltx-schema/README.md) files or any other source. `DefinitionKindParts::from` takes the parts of
-each kind from the same schemas, so they are read before the first definition.
+each kind, and where calls stand, from the same schemas, so they are read before the first definition.
 
 A missing field, a value of another type or in another shape, and a number out of its bounds are failures. A field that
 the schema does not declare is a warning, since nothing reads it. A condition or an entity's name is checked by the game
@@ -123,8 +129,8 @@ alone, and so are rules between fields, the directory a definition stands in, an
 A part takes a header of its own only when the kind's schema declares its field by name. One that a pattern, `*` or a
 `mapping` allows is written below the definition: `fire.rate = 570`.
 
-The check also reports each reference to what no definition declares. A kind's schema lists the names that exist
-without a definition as `@built_in`.
+The check also reports each reference to what no definition declares. A kind's schema lists the names that exist without
+a definition as `@built_in`.
 
 ## Threads
 

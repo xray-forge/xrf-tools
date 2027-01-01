@@ -97,6 +97,7 @@ impl DefinitionPart for HitPush {
               schema: HitPush::describe_speeds(rule),
             })
             .collect(),
+          is_call: false,
         }),
       }
     });

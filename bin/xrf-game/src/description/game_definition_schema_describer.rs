@@ -28,6 +28,8 @@ impl GameDefinitionSchemaDescriber {
       }
 
       if let Some(variants) = &schema.variants {
+        described.call = variants.is_call.then(|| String::from(variants.field));
+
         let mut mapping: BTreeMap<String, String> = BTreeMap::new();
 
         // A word that adds no fields needs no schema.

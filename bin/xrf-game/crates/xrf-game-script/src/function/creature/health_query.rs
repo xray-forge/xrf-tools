@@ -5,7 +5,8 @@ use crate::api::game_query_context::GameQueryContext;
 use crate::function::expression::game_function_read::GameFunctionRead;
 use crate::function::game_value_query::GameValueQuery;
 
-/// Health of a creature, up to 1 for full health. Nothing tells when it changes, so what reads it needs a `when`.
+/// Health of a creature, up to 1 for full health. Nothing tells when it changes, so what
+/// reads it needs `on`, `changed` or `every`.
 #[derive(Clone, Copy, Debug, Definition)]
 pub struct HealthQuery {}
 

@@ -11,7 +11,7 @@ type = integer
 
 [rule.reward]
 if = robbed and artefacts_brought >= 3
-do.1 = { action = give_loadout, entity = actor, loadout = reward }
+do = give_loadout(actor, reward)
 once = true
 ```
 
@@ -61,13 +61,13 @@ them by a role, such as `subject` and `killer`:
 
 ```ltx
 [rule.revenge]
-when.event = death
+on = death
 if = subject == guide and killer == actor
-do.1 = { action = set_fact, fact = robbed }
+do = set_fact(robbed)
 ```
 
-A rule without a `when` runs as its condition becomes true. Some values, such as `health`, change without the game
-telling rules about it. A condition that has only these needs a `when`.
+A rule without `on`, `changed` or `every` runs as its condition becomes true. Some values, such as `health`, change
+without the game telling rules about it. A condition that has only these needs one of the three.
 
 ## When something is missing
 

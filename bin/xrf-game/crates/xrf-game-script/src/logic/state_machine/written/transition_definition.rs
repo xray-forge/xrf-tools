@@ -1,15 +1,30 @@
-use xrf_game_definition::Definition;
+use xrf_game_definition::{Definition, DefinitionReference};
 use xrf_game_expression::Condition;
+use xrf_game_facts::FactKind;
 
+use crate::event::declaration::event_kind::EventKind;
 use crate::function::action::game_action_call::GameActionCall;
-use crate::logic::state_machine::written::transition_when::TransitionWhen;
 
 /// A transition to another state.
+///
+/// One of `on`, `changed`, `after` and `every` is what it waits for. Without any, it is evaluated as the state is
+/// entered, and then each time a fact or the state of a state machine that its `if` reads changes.
 #[derive(Debug, Definition)]
 pub struct TransitionDefinition {
-  /// Trigger it waits for. Without it, the transition is evaluated as the state is entered, and then each time a fact
-  /// or the state of a state machine that its `if` reads changes.
-  pub when: Option<TransitionWhen>,
+  /// Event it is evaluated at: one of the game's own, such as `death`, or one that a definition declares. Its `if` and
+  /// its actions may name the event's entities by their roles, such as `subject`.
+  pub on: Option<DefinitionReference<EventKind>>,
+  /// Facts at whose changes it is evaluated, once a tick however many there were: `changed = brought`. What its `if`
+  /// reads beside them does not wake it, so it may ask for what nothing tells to have changed, such as health.
+  pub changed: Vec<DefinitionReference<FactKind>>,
+  /// Time in the state after which it may be taken, in real seconds of play. If its `if` does not hold then, a later
+  /// change of what that reads takes it.
+  #[field(above = 0, unit = "seconds")]
+  pub after: Option<f32>,
+  /// Time between evaluations, in real seconds of play from entering the state. It is for a condition on what nothing
+  /// tells to have changed, such as health.
+  #[field(above = 0, unit = "seconds")]
+  pub every: Option<f32>,
   /// Condition that must hold for the transition to be taken.
   pub r#if: Option<Condition>,
   /// State it leads to, which may be the same one, entered anew.

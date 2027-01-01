@@ -43,9 +43,11 @@ A condition written as text ([xrf-game-expression](../xrf-game-expression/README
 a definition's fields. `GameQueryContext` then answers each evaluation. A condition cannot call an action, or a query
 whose value it cannot compare (`GameFunctionValue`): a text, which it could not check, or a position.
 
-A definition calls an action as a record, `{ action = set_health, entity = guide, health = 0.5 }`, read into a
-`GameActionCall`. The word of `action` picks the fields beside it: the parameters the action declares and, unless it is
-about the world, the `entity` it is asked of. An action may refuse its own parameters by what the game declares
+A definition calls an action too: `set_health(guide, 0.5)`. An entity the action needs comes first, one it may have is
+given by name (`start_state_machine(guard, entity = subject)`), and the parameters it declares follow in their order or
+by name. [xrf-definition](../../../../crates/xrf-definition/README.md) turns the call into the record
+`{ action = set_health, entity = guide, health = 0.5 }` as it loads, so a patch may set `do.1.health`, and
+`GameActionCall` is read from that. An action may refuse its own parameters by what the game declares
 (`GameAction::find_problem`), as `set_fact` refuses a value its fact does not take, and it says what it needs the
 definition it names to be (`GameAction::get_requirement`), by which a load warns of `give_item` of no item. An action
 that names an entity that is not there does nothing, and the log tells of it once.
@@ -58,21 +60,20 @@ A rule runs actions when something happens (`src/logic/`). It is a definition:
 [rule.robbery_repaid]
 if = robbed and is_alive(guide)
 once = true
-do.1 = { action = set_fact, fact = robbed, value = false }
-do.2 = { action = set_health, entity = guide, health = 1 }
+do = set_fact(robbed, false), set_health(guide, 1)
 
 [rule.medic_lost]
-when.event = death
+on = death
 if = item_count(subject, medkit) > 0
-do.1 = { action = set_fact, fact = medic_died }
+do = set_fact(medic_died)
 ```
 
-- **When it runs.** Without `when`, each time its `if` becomes true, and at once if that is true as the game first has
-  the rule. While it stays true the rule does not run again. It is evaluated as what it reads changes, and after the
-  rule's own actions, so a rule that clears its fact is ready for the next tick. To repeat, say `when`:
-  - `when.changed`, facts whose every change runs it while its `if` holds; the rest of the `if` only guards;
-  - `when.event`;
-  - `when.every`, in seconds of play, first after that time.
+- **When it runs.** Without a trigger, each time its `if` becomes true, and at once if that is true as the game first
+  has the rule. While it stays true the rule does not run again. It is evaluated as what it reads changes, and after the
+  rule's own actions, so a rule that clears its fact is ready for the next tick. To repeat, name one of these:
+  - `changed`, facts whose every change runs it while its `if` holds; the rest of the `if` only guards;
+  - `on`, an event;
+  - `every`, in seconds of play, first after that time.
 - **What tells of its changes** is a `WorldRead`: a fact, the state of a state machine (`in_state`), who carries how
   many of an item (`item_count`), who is inside a volume (`in_volume`) and which creatures are alive (`is_alive`). Each
   function says by `get_read` whether its answer is one of them, never changes (`entity`), or changes without telling
@@ -103,9 +104,9 @@ do.1 = { action = set_fact, fact = medic_died }
   roles = subject, scanner
 
   [rule.scanner_found]
-  when.event = item_added
+  on = item_added
   if = item_count(subject, jup_b32_scanner_device) > 0
-  do.1 = { action = emit_event, event = jup_b32.signal, roles.subject = subject, roles.scanner = item }
+  do = emit_event(jup_b32.signal, subject = subject, scanner = item)
   ```
 
   It is heard on the next tick, and saved until then. A definition may not emit one of the game's own. A role may not
@@ -144,13 +145,13 @@ initial = offered
 autostart = true
 states.offered.transitions.carrying = { if = item_count(actor, jup_b32_scanner_device) > 0, to = carrying }
 states.carrying.transitions.scanning = { if = in_volume(actor, jup_b32_sr_scanner_place_1), to = scanning }
-states.scanning.enter.1 = { action = start_state_machine, state_machine = jup_b32.scanner_1 }
+states.scanning.enter = start_state_machine(jup_b32.scanner_1)
 states.scanning.transitions.done = { if = in_state(jup_b32.scanner_1, ready), to = done }
 states.done.final = true
 ```
 
-- **What wakes a transition.** Without `when`, entering its state, then a change of what its `if` reads, as for a rule.
-  Else `when.changed` or `when.event`, or `when.after` or `when.every`, both timed from entering the state. A state
+- **What wakes a transition.** Without a trigger, entering its state, then a change of what its `if` reads, as for a
+  rule. Else `on` an event or `changed` facts, or `after` or `every`, both timed from entering the state. A state
   machine that waits costs nothing: transitions are found by what changed, and times wait, with those of rules, in one
   queue (`LogicTimers`).
 - **Which is taken.** The first woken that holds, in the order written, those of the state before the shared
@@ -171,14 +172,14 @@ states.done.final = true
   [state_machine.guard]
   initial = calm
   subject = true
-  states.calm.transitions.alarmed = { when.event = hit, to = alarmed, do.1 = { action = add_fact, fact = alarms } }
-  states.alarmed.enter.1 = { action = set_fact, fact = last_alarmed, value = subject }
-  states.alarmed.transitions.calm = { when.after = 30, to = calm }
+  states.calm.transitions.alarmed = { on = hit, to = alarmed, do = add_fact(alarms) }
+  states.alarmed.enter = set_fact(last_alarmed, subject)
+  states.alarmed.transitions.calm = { after = 30, to = calm }
 
   [rule.guard_armed]
-  when.event = item_added
+  on = item_added
   if = item_count(subject, wpn_ak74) > 0
-  do.1 = { action = start_state_machine, state_machine = guard, entity = subject }
+  do = start_state_machine(guard, entity = subject)
   ```
 
   Its conditions and actions name that entity as `subject`, whatever woke them. An event with a `subject` wakes only the

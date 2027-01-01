@@ -1,4 +1,7 @@
-use xrf_definition::DefinitionEntry;
+use xrf_definition::{
+  DefinitionCallHolder, DefinitionCallParameter, DefinitionCallPlace, DefinitionCallSignature, DefinitionCallWalk,
+  DefinitionCalls, DefinitionEntry,
+};
 use xrf_text::EditDistance;
 
 use crate::schema::definition_field_schema::DefinitionFieldSchema;
@@ -37,6 +40,56 @@ impl DefinitionSchema {
       .iter()
       .filter(|field| field.shape.holds_parts())
       .map(|field| field.name)
+  }
+
+  /// Returns the calls that the part is written as, `None` for one written as a record alone.
+  pub fn find_calls(&self) -> Option<DefinitionCalls> {
+    let variants: &DefinitionVariants = self.variants.as_ref().filter(|variants| variants.is_call)?;
+
+    Some(DefinitionCalls::new(
+      variants.field,
+      variants.variants.iter().map(|variant| {
+        let parameters = variant.schema.fields.iter().map(|field| DefinitionCallParameter {
+          name: field.name,
+          is_optional: !field.is_required(),
+          is_map: matches!(
+            field.shape,
+            DefinitionShape::NamedValues(_) | DefinitionShape::ReferenceValues { .. }
+          ),
+        });
+
+        (variant.name, DefinitionCallSignature::new(parameters))
+      }),
+    ))
+  }
+
+  /// Describes the call of `word` that the part is written as, for a person: `give_item(entity, item)`. Returns `None`
+  /// for a part written as a record alone.
+  pub fn describe_call(&self, word: &str) -> Option<String> {
+    self.find_calls()?.describe(word)
+  }
+
+  /// Returns the places inside the part where calls may stand for records.
+  pub(crate) fn list_call_places(&'static self) -> Vec<DefinitionCallPlace> {
+    DefinitionCallWalk::new(
+      |schema: &'static Self| {
+        schema
+          .fields
+          .iter()
+          .filter_map(|field| {
+            let holder: DefinitionCallHolder = match field.shape {
+              DefinitionShape::Records(_) => DefinitionCallHolder::List,
+              DefinitionShape::Map(_) | DefinitionShape::OrderedMap(_) => DefinitionCallHolder::Map,
+              _ => DefinitionCallHolder::Part,
+            };
+
+            Some((field.name, holder, field.shape.get_part()?))
+          })
+          .collect()
+      },
+      Self::find_calls,
+    )
+    .list_places(self)
   }
 
   /// Returns the field at `path`, which must be a value or a list of values. `find_text` returns the text written at a

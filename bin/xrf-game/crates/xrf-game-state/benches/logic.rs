@@ -19,8 +19,8 @@ const GUARDED_DOORS: &str = "\
 [state_machine.door]
 initial = shut
 subject = true
-states.shut.transitions.opened = { when.after = 0.01, to = open }
-states.open.transitions.closed = { when.after = 0.01, to = shut }
+states.shut.transitions.opened = { after = 0.01, to = open }
+states.open.transitions.closed = { after = 0.01, to = shut }
 
 [state_machine.guard]
 initial = calm
@@ -29,9 +29,8 @@ states.calm.transitions.alarmed = { if = in_state(subject, door, open), to = ale
 states.alert.transitions.calmed = { if = in_state(subject, door, shut), to = calm }
 
 [rule.posted]
-when.event = death
-do.1 = { action = start_state_machine, state_machine = door, entity = subject }
-do.2 = { action = start_state_machine, state_machine = guard, entity = subject }
+on = death
+do = start_state_machine(door, entity = subject), start_state_machine(guard, entity = subject)
 ";
 
 /// Creates a game with `guards` creatures on guard, the first `doors` of them at doors that move.

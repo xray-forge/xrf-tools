@@ -4,8 +4,8 @@ Reads schemas of LTX sections and definitions from `*.schema.ltx` files, checks 
 and checks a text against the type a schema gives it.
 
 It does not access the disk and knows no kind of definition. The caller passes files as text, or fills an `LtxSchemaSet`
-itself and checks it with `LtxSchemaRules`, as a set from files is.
-[xrf-definition](../xrf-definition/README.md) walks a definition's fields with it.
+itself and checks it with `LtxSchemaRules`, as a set from files is. [xrf-definition](../xrf-definition/README.md) walks
+a definition's fields with it.
 
 ```rust
 use xrf_ltx_schema::{LtxSchemaMatch, LtxSchemaReader};
@@ -83,12 +83,13 @@ fact = string
 
 About a schema:
 
-| Keyword        | Meaning                                                                      |
-| -------------- | ---------------------------------------------------------------------------- |
-| `@kind`        | Kind of definition the schema governs.                                       |
-| `@built_in`    | Names of the kind that exist without a definition, so none may declare them. |
-| `@description` | Description of the schema.                                                   |
-| `@value`       | Type of the one value the schema describes, in place of fields.              |
+| Keyword        | Meaning                                                                              |
+| -------------- | ------------------------------------------------------------------------------------ |
+| `@kind`        | Kind of definition the schema governs.                                               |
+| `@built_in`    | Names of the kind that exist without a definition, so none may declare them.         |
+| `@call`        | Field whose word names a call that stands for the part: `word(value, name = value)`. |
+| `@description` | Description of the schema.                                                           |
+| `@value`       | Type of the one value the schema describes, in place of fields.                      |
 
 On a line below the field `x`:
 
@@ -122,6 +123,8 @@ In a record. It has exactly one of `type`, `enum`, `any_of`, `items`, `tuple`, `
 
 A tuple's last values may be optional, each a name with its mark: `{ tuple = [string, ?f32] }`.
 
+The parameters of a call are the fields that its word joins by `mapping`, in the order declared.
+
 ## Types
 
 | Type                | Value                                                   |
@@ -149,8 +152,8 @@ A tuple's last values may be optional, each a name with its mark: `{ tuple = [st
 `LtxSchemaReader::read` returns every issue with its file and line, and never stops at the first. A line that does not
 read takes any value, so a mistake in a schema is not reported again for each value it describes. A part whose schema is
 lost with a parent is the exception: the header of such a part reads as a definition of its own. A file that does not
-parse is left out whole. `LtxSchemaSet::is_complete` is false when a file, a header or a line
-that starts with `@` does not read: a schema or a kind that seems missing may be there.
+parse is left out whole. `LtxSchemaSet::is_complete` is false when a file, a header or a line that starts with `@` does
+not read: a schema or a kind that seems missing may be there.
 
 `join_fields` returns the fields that a written part may have, with those that its words join by `mapping`. Of two
 schemas that declare one name, the part's own wins, then the one joined first. A name wins over a pattern, and a pattern

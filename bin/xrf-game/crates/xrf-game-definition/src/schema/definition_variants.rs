@@ -7,6 +7,8 @@ pub struct DefinitionVariants {
   /// Name of the field whose word picks the variant.
   pub field: &'static str,
   pub variants: Vec<DefinitionVariant>,
+  /// Whether the part is written as a call of the word, such as `give_item(actor, medkit)`.
+  pub is_call: bool,
 }
 
 impl DefinitionVariants {

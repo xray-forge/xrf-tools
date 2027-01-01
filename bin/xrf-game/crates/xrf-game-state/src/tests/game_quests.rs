@@ -43,35 +43,32 @@ roles = receiver
 [state_machine.compass]
 initial = asked
 autostart = true
-transitions.sultan_died = { when.event = death, if = subject == compass.sultan, to = lost }
-transitions.barman_died = { when.event = death, if = subject == compass.barman, to = lost }
+transitions.sultan_died = { on = death, if = subject == compass.sultan, to = lost }
+transitions.barman_died = { on = death, if = subject == compass.barman, to = lost }
 
 [state_machine.compass.states]
-asked.transitions.for_barman = { when.event = compass.promised, if = receiver == compass.barman, to = for_barman }
-asked.transitions.for_sultan = { when.event = compass.promised, if = receiver == compass.sultan, to = for_sultan }
-for_barman.transitions.given = { when.event = compass.given, if = receiver == compass.barman, to = barman_has_it }
-for_barman.transitions.refused = { when.event = compass.refused, to = asked }
+asked.transitions.for_barman = { on = compass.promised, if = receiver == compass.barman, to = for_barman }
+asked.transitions.for_sultan = { on = compass.promised, if = receiver == compass.sultan, to = for_sultan }
+for_barman.transitions.given = { on = compass.given, if = receiver == compass.barman, to = barman_has_it }
+for_barman.transitions.refused = { on = compass.refused, to = asked }
 for_barman.transitions.sold = { if = compass.sold, to = broken }
-for_sultan.transitions.given = { when.event = compass.given, if = receiver == compass.sultan, to = sultan_has_it }
-for_sultan.transitions.crossed = { when.event = compass.given, if = receiver == compass.barman, to = barman_has_it }
-for_sultan.transitions.refused = { when.event = compass.refused, to = broken }
-barman_has_it.enter.1 = { action = add_fact, fact = compass.stalkers, amount = 200 }
-barman_has_it.enter.2 = { action = add_fact, fact = compass.bandits, amount = -250 }
+for_sultan.transitions.given = { on = compass.given, if = receiver == compass.sultan, to = sultan_has_it }
+for_sultan.transitions.crossed = { on = compass.given, if = receiver == compass.barman, to = barman_has_it }
+for_sultan.transitions.refused = { on = compass.refused, to = broken }
+barman_has_it.enter = add_fact(compass.stalkers, 200), add_fact(compass.bandits, -250)
 barman_has_it.final = true
-sultan_has_it.enter.1 = { action = add_fact, fact = compass.bandits, amount = 500 }
-sultan_has_it.enter.2 = { action = add_fact, fact = compass.stalkers, amount = -100 }
+sultan_has_it.enter = add_fact(compass.bandits, 500), add_fact(compass.stalkers, -100)
 sultan_has_it.final = true
 broken.final = true
 lost.final = true
 
 [rule.compass.told]
-when.event = item_added
-do.1 = { action = emit_event, event = compass.promised, roles.receiver = compass.barman }
-do.2 = { action = emit_event, event = compass.given, roles.receiver = compass.barman }
+on = item_added
+do = emit_event(compass.promised, receiver = compass.barman), emit_event(compass.given, receiver = compass.barman)
 
 [rule.compass.turned_away]
-when.event = item_removed
-do.1 = { action = emit_event, event = compass.refused, roles.receiver = compass.barman }
+on = item_removed
+do = emit_event(compass.refused, receiver = compass.barman)
 ";
 
 /// Guards who each behave on their own by one definition, and help that comes at the third alarm of them all.
@@ -82,22 +79,22 @@ type = integer
 [state_machine.camp.guard]
 initial = calm
 subject = true
-states.calm.transitions.alarmed = { when.event = hit, to = alarmed }
-states.alarmed.enter.1 = { action = add_fact, fact = camp.alarms }
-states.alarmed.transitions.calm = { when.after = 0.05, to = calm }
+states.calm.transitions.alarmed = { on = hit, to = alarmed }
+states.alarmed.enter = add_fact(camp.alarms)
+states.alarmed.transitions.calm = { after = 0.05, to = calm }
 states.dead.final = true
-transitions.died = { when.event = death, to = dead }
+transitions.died = { on = death, to = dead }
 
 [state_machine.camp.help]
 initial = resting
 autostart = true
 states.resting.transitions.called = { if = camp.alarms >= 3, to = coming }
-states.coming.transitions.arrived = { when.after = 0.1, to = there }
+states.coming.transitions.arrived = { after = 0.1, to = there }
 states.there.final = true
 
 [rule.camp.posted]
-when.event = item_added
-do.1 = { action = start_state_machine, state_machine = camp.guard, entity = subject }
+on = item_added
+do = start_state_machine(camp.guard, entity = subject)
 ";
 
 /// Five medkits brought within a time, a reward paid once, and a second quest that follows from how the first ended.
@@ -116,32 +113,32 @@ type = integer
 [state_machine.medic.supplies]
 initial = collecting
 autostart = true
-transitions.medic_died = { when.event = death, if = subject == medic, to = failed, priority = 1 }
+transitions.medic_died = { on = death, if = subject == medic, to = failed, priority = 1 }
 states.collecting.transitions.enough = { if = medic.brought >= 5, to = done }
-states.collecting.transitions.late = { when.after = 0.3, to = failed }
-states.done.enter.1 = { action = add_fact, fact = medic.money, amount = 3000 }
+states.collecting.transitions.late = { after = 0.3, to = failed }
+states.done.enter = add_fact(medic.money, 3000)
 states.done.final = true
 states.failed.final = true
 
 [rule.medic.brings]
-when.event = item_added
+on = item_added
 if = subject == medic and in_state(medic.supplies, collecting) and medic.brought < 5
-do.1 = { action = add_fact, fact = medic.brought }
+do = add_fact(medic.brought)
 
 [state_machine.medic.after]
 initial = waiting
 autostart = true
 states.waiting.transitions.thanks = { if = in_state(medic.supplies, done), to = friends }
 states.waiting.transitions.blame = { if = in_state(medic.supplies, failed), to = revenge }
-states.friends.transitions.helped = { when.event = medic.raid_over, to = paid }
-states.revenge.transitions.settled = { when.event = medic.raid_over, to = even }
-states.paid.enter.1 = { action = add_fact, fact = medic.money, amount = 1000 }
+states.friends.transitions.helped = { on = medic.raid_over, to = paid }
+states.revenge.transitions.settled = { on = medic.raid_over, to = even }
+states.paid.enter = add_fact(medic.money, 1000)
 states.paid.final = true
 states.even.final = true
 
 [rule.medic.raid]
-when.event = item_removed
-do.1 = { action = emit_event, event = medic.raid_over }
+on = item_removed
+do = emit_event(medic.raid_over)
 ";
 
 /// Game that plays one quest, whose people are objects of the fixture game.

@@ -1435,7 +1435,7 @@
               "type": "string"
             },
             "roles": {
-              "description": "Entities that play its parts, by role: `roles.scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's",
+              "description": "Entities that play its parts, by role: `scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's",
               "items": {
                 "maxLength": 128,
                 "minLength": 1,
@@ -8995,7 +8995,7 @@
             },
             {
               "name": "roles",
-              "about": "Entities that play its parts, by role: `roles.scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's.",
+              "about": "Entities that play its parts, by role: `scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's.",
               "shape": "named_values",
               "value": {
                 "schema": {
@@ -9193,7 +9193,7 @@
           "name": "health",
           "kind": "value",
           "subject": "entity",
-          "about": "Health of a creature, up to 1 for full health. Nothing tells when it changes, so what reads it needs a `when`.",
+          "about": "Health of a creature, up to 1 for full health. Nothing tells when it changes, so what reads it needs `on`, `changed` or `every`.",
           "parameters": [],
           "result": {
             "schema": {
@@ -12953,6 +12953,7 @@
             "variants": [
               {
                 "name": "blast",
+                "call": null,
                 "fields": [
                   {
                     "name": "shove",
@@ -12974,6 +12975,7 @@
               },
               {
                 "name": "blow",
+                "call": null,
                 "fields": [
                   {
                     "name": "player_shove",
@@ -13027,6 +13029,7 @@
               },
               {
                 "name": "shot",
+                "call": null,
                 "fields": [
                   {
                     "name": "creature_shove",
@@ -13064,6 +13067,7 @@
               },
               {
                 "name": "none",
+                "call": null,
                 "fields": []
               }
             ]
@@ -18092,14 +18096,51 @@
             ""
           ],
           "container": "single",
-          "about": "A rule of the world: when something happens and its condition holds, it runs its actions.",
+          "about": "A rule of the world: when something happens and its condition holds, it runs its actions. One of `on`, `changed` and `every` is what it waits for. Without any, it runs each time its `if` becomes true, and does not run again while that stays true. One that is true as the game first has the rule counts.",
           "fields": [
             {
-              "name": "when",
-              "about": "Trigger it waits for. Without it, the rule runs each time its `if` becomes true, and does not run again while that stays true. One that is true as the game first has the rule counts.",
-              "shape": "part",
-              "part": "when",
-              "optional": true,
+              "name": "on",
+              "about": "Event it runs at, once for each: one of the game's own, such as `death`, or one that a definition declares. Its `if` and its actions may name the event's entities by their roles, such as `subject`.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "event",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "changed",
+              "about": "Facts whose changes run it while its `if` holds, once a tick however many there were: `changed = brought`. What the `if` reads beside them does not run it, so it may ask for what nothing tells to have changed, such as health.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "fact",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "every",
+              "about": "Time between its runs, in real seconds of play whatever the game clock's speed. A new game's first run comes after it, not at the start.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
               "default": null,
               "required": false
             },
@@ -18140,62 +18181,6 @@
                 "words": []
               },
               "default": "false",
-              "required": false
-            }
-          ],
-          "variants": null
-        },
-        {
-          "paths": [
-            "when"
-          ],
-          "container": "single",
-          "about": "Trigger that a rule waits for: one of these.",
-          "fields": [
-            {
-              "name": "changed",
-              "about": "Facts whose changes run the rule while its `if` holds, once a tick however many there were: `changed = brought`. What the `if` reads beside them does not run it, so it may ask for what nothing tells to have changed, such as health.",
-              "shape": "list",
-              "value": {
-                "schema": {
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": "fact",
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "event",
-              "about": "Event the rule runs at, once for each: one of the game's own, such as `death`, or one that a definition declares. Its `if` and its actions may name the event's entities by their roles, such as `subject`.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": "event",
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "every",
-              "about": "Time between its runs, in real seconds of play whatever the game clock's speed. A new game's first run comes after it, not at the start.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "exclusiveMinimum": 0.0,
-                  "type": "number"
-                },
-                "unit": "seconds",
-                "reference": null,
-                "words": []
-              },
-              "default": null,
               "required": false
             }
           ],
@@ -18352,6 +18337,7 @@
             "variants": [
               {
                 "name": "add_fact",
+                "call": "add_fact(fact, amount)",
                 "fields": [
                   {
                     "name": "fact",
@@ -18387,6 +18373,7 @@
               },
               {
                 "name": "apply_effect",
+                "call": "apply_effect(entity, effect)",
                 "fields": [
                   {
                     "name": "entity",
@@ -18423,6 +18410,7 @@
               },
               {
                 "name": "attack",
+                "call": "attack(entity, target)",
                 "fields": [
                   {
                     "name": "entity",
@@ -18460,6 +18448,7 @@
               },
               {
                 "name": "clear_effects",
+                "call": "clear_effects(entity)",
                 "fields": [
                   {
                     "name": "entity",
@@ -18481,6 +18470,7 @@
               },
               {
                 "name": "emit_event",
+                "call": "emit_event(event, name = …)",
                 "fields": [
                   {
                     "name": "event",
@@ -18499,7 +18489,7 @@
                   },
                   {
                     "name": "roles",
-                    "about": "Entities that play its parts, by role: `roles.scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's.",
+                    "about": "Entities that play its parts, by role: `scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's.",
                     "shape": "named_values",
                     "value": {
                       "schema": {
@@ -18517,6 +18507,7 @@
               },
               {
                 "name": "enter_state",
+                "call": "enter_state(state_machine, state, entity = …)",
                 "fields": [
                   {
                     "name": "entity",
@@ -18568,6 +18559,7 @@
               },
               {
                 "name": "explode",
+                "call": "explode(explosive, position, attacker)",
                 "fields": [
                   {
                     "name": "explosive",
@@ -18624,6 +18616,7 @@
               },
               {
                 "name": "give_item",
+                "call": "give_item(entity, item)",
                 "fields": [
                   {
                     "name": "entity",
@@ -18660,6 +18653,7 @@
               },
               {
                 "name": "give_loadout",
+                "call": "give_loadout(entity, loadout, is_replacing)",
                 "fields": [
                   {
                     "name": "entity",
@@ -18711,6 +18705,7 @@
               },
               {
                 "name": "hit",
+                "call": "hit(entity, damage_type, power, bone, armor_piercing, attacker)",
                 "fields": [
                   {
                     "name": "entity",
@@ -18810,6 +18805,7 @@
               },
               {
                 "name": "knock_down",
+                "call": "knock_down(entity, velocity, space)",
                 "fields": [
                   {
                     "name": "entity",
@@ -18881,6 +18877,7 @@
               },
               {
                 "name": "launch",
+                "call": "launch(entity, velocity, space)",
                 "fields": [
                   {
                     "name": "entity",
@@ -18952,6 +18949,7 @@
               },
               {
                 "name": "remove_effect",
+                "call": "remove_effect(entity, effect)",
                 "fields": [
                   {
                     "name": "entity",
@@ -18988,6 +18986,7 @@
               },
               {
                 "name": "resurrect",
+                "call": "resurrect(entity, health)",
                 "fields": [
                   {
                     "name": "entity",
@@ -19026,6 +19025,7 @@
               },
               {
                 "name": "set_attribute",
+                "call": "set_attribute(entity, attribute, value)",
                 "fields": [
                   {
                     "name": "entity",
@@ -19130,6 +19130,7 @@
               },
               {
                 "name": "set_fact",
+                "call": "set_fact(fact, value)",
                 "fields": [
                   {
                     "name": "fact",
@@ -19165,6 +19166,7 @@
               },
               {
                 "name": "set_health",
+                "call": "set_health(entity, health)",
                 "fields": [
                   {
                     "name": "entity",
@@ -19203,6 +19205,7 @@
               },
               {
                 "name": "spawn",
+                "call": "spawn(creature, position)",
                 "fields": [
                   {
                     "name": "creature",
@@ -19243,6 +19246,7 @@
               },
               {
                 "name": "stagger",
+                "call": "stagger(entity)",
                 "fields": [
                   {
                     "name": "entity",
@@ -19264,6 +19268,7 @@
               },
               {
                 "name": "start_state_machine",
+                "call": "start_state_machine(state_machine, entity = …)",
                 "fields": [
                   {
                     "name": "entity",
@@ -19300,6 +19305,7 @@
               },
               {
                 "name": "stop_attack",
+                "call": "stop_attack(entity)",
                 "fields": [
                   {
                     "name": "entity",
@@ -19321,6 +19327,7 @@
               },
               {
                 "name": "stop_patrol",
+                "call": "stop_patrol(entity)",
                 "fields": [
                   {
                     "name": "entity",
@@ -19342,6 +19349,7 @@
               },
               {
                 "name": "throw",
+                "call": "throw(projectile, speed)",
                 "fields": [
                   {
                     "name": "projectile",
@@ -19379,6 +19387,7 @@
               },
               {
                 "name": "walk_patrol",
+                "call": "walk_patrol(entity, patrol, route)",
                 "fields": [
                   {
                     "name": "entity",
@@ -20410,6 +20419,7 @@
             "variants": [
               {
                 "name": "add_fact",
+                "call": "add_fact(fact, amount)",
                 "fields": [
                   {
                     "name": "fact",
@@ -20445,6 +20455,7 @@
               },
               {
                 "name": "apply_effect",
+                "call": "apply_effect(entity, effect)",
                 "fields": [
                   {
                     "name": "entity",
@@ -20481,6 +20492,7 @@
               },
               {
                 "name": "attack",
+                "call": "attack(entity, target)",
                 "fields": [
                   {
                     "name": "entity",
@@ -20518,6 +20530,7 @@
               },
               {
                 "name": "clear_effects",
+                "call": "clear_effects(entity)",
                 "fields": [
                   {
                     "name": "entity",
@@ -20539,6 +20552,7 @@
               },
               {
                 "name": "emit_event",
+                "call": "emit_event(event, name = …)",
                 "fields": [
                   {
                     "name": "event",
@@ -20557,7 +20571,7 @@
                   },
                   {
                     "name": "roles",
-                    "about": "Entities that play its parts, by role: `roles.scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's.",
+                    "about": "Entities that play its parts, by role: `scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's.",
                     "shape": "named_values",
                     "value": {
                       "schema": {
@@ -20575,6 +20589,7 @@
               },
               {
                 "name": "enter_state",
+                "call": "enter_state(state_machine, state, entity = …)",
                 "fields": [
                   {
                     "name": "entity",
@@ -20626,6 +20641,7 @@
               },
               {
                 "name": "explode",
+                "call": "explode(explosive, position, attacker)",
                 "fields": [
                   {
                     "name": "explosive",
@@ -20682,6 +20698,7 @@
               },
               {
                 "name": "give_item",
+                "call": "give_item(entity, item)",
                 "fields": [
                   {
                     "name": "entity",
@@ -20718,6 +20735,7 @@
               },
               {
                 "name": "give_loadout",
+                "call": "give_loadout(entity, loadout, is_replacing)",
                 "fields": [
                   {
                     "name": "entity",
@@ -20769,6 +20787,7 @@
               },
               {
                 "name": "hit",
+                "call": "hit(entity, damage_type, power, bone, armor_piercing, attacker)",
                 "fields": [
                   {
                     "name": "entity",
@@ -20868,6 +20887,7 @@
               },
               {
                 "name": "knock_down",
+                "call": "knock_down(entity, velocity, space)",
                 "fields": [
                   {
                     "name": "entity",
@@ -20939,6 +20959,7 @@
               },
               {
                 "name": "launch",
+                "call": "launch(entity, velocity, space)",
                 "fields": [
                   {
                     "name": "entity",
@@ -21010,6 +21031,7 @@
               },
               {
                 "name": "remove_effect",
+                "call": "remove_effect(entity, effect)",
                 "fields": [
                   {
                     "name": "entity",
@@ -21046,6 +21068,7 @@
               },
               {
                 "name": "resurrect",
+                "call": "resurrect(entity, health)",
                 "fields": [
                   {
                     "name": "entity",
@@ -21084,6 +21107,7 @@
               },
               {
                 "name": "set_attribute",
+                "call": "set_attribute(entity, attribute, value)",
                 "fields": [
                   {
                     "name": "entity",
@@ -21188,6 +21212,7 @@
               },
               {
                 "name": "set_fact",
+                "call": "set_fact(fact, value)",
                 "fields": [
                   {
                     "name": "fact",
@@ -21223,6 +21248,7 @@
               },
               {
                 "name": "set_health",
+                "call": "set_health(entity, health)",
                 "fields": [
                   {
                     "name": "entity",
@@ -21261,6 +21287,7 @@
               },
               {
                 "name": "spawn",
+                "call": "spawn(creature, position)",
                 "fields": [
                   {
                     "name": "creature",
@@ -21301,6 +21328,7 @@
               },
               {
                 "name": "stagger",
+                "call": "stagger(entity)",
                 "fields": [
                   {
                     "name": "entity",
@@ -21322,6 +21350,7 @@
               },
               {
                 "name": "start_state_machine",
+                "call": "start_state_machine(state_machine, entity = …)",
                 "fields": [
                   {
                     "name": "entity",
@@ -21358,6 +21387,7 @@
               },
               {
                 "name": "stop_attack",
+                "call": "stop_attack(entity)",
                 "fields": [
                   {
                     "name": "entity",
@@ -21379,6 +21409,7 @@
               },
               {
                 "name": "stop_patrol",
+                "call": "stop_patrol(entity)",
                 "fields": [
                   {
                     "name": "entity",
@@ -21400,6 +21431,7 @@
               },
               {
                 "name": "throw",
+                "call": "throw(projectile, speed)",
                 "fields": [
                   {
                     "name": "projectile",
@@ -21437,6 +21469,7 @@
               },
               {
                 "name": "walk_patrol",
+                "call": "walk_patrol(entity, patrol, route)",
                 "fields": [
                   {
                     "name": "entity",
@@ -21508,14 +21541,67 @@
             "transitions"
           ],
           "container": "map",
-          "about": "A transition to another state.",
+          "about": "A transition to another state. One of `on`, `changed`, `after` and `every` is what it waits for. Without any, it is evaluated as the state is entered, and then each time a fact or the state of a state machine that its `if` reads changes.",
           "fields": [
             {
-              "name": "when",
-              "about": "Trigger it waits for. Without it, the transition is evaluated as the state is entered, and then each time a fact or the state of a state machine that its `if` reads changes.",
-              "shape": "part",
-              "part": "states.name.transitions.name.when",
-              "optional": true,
+              "name": "on",
+              "about": "Event it is evaluated at: one of the game's own, such as `death`, or one that a definition declares. Its `if` and its actions may name the event's entities by their roles, such as `subject`.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "event",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "changed",
+              "about": "Facts at whose changes it is evaluated, once a tick however many there were: `changed = brought`. What its `if` reads beside them does not wake it, so it may ask for what nothing tells to have changed, such as health.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "fact",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "after",
+              "about": "Time in the state after which it may be taken, in real seconds of play. If its `if` does not hold then, a later change of what that reads takes it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "every",
+              "about": "Time between evaluations, in real seconds of play from entering the state. It is for a condition on what nothing tells to have changed, such as health.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
               "default": null,
               "required": false
             },
@@ -21571,78 +21657,6 @@
               "about": "Actions it runs as it is taken, in order, before those of the state it leads to.",
               "shape": "records",
               "part": "states.name.enter",
-              "default": null,
-              "required": false
-            }
-          ],
-          "variants": null
-        },
-        {
-          "paths": [
-            "states.name.transitions.name.when"
-          ],
-          "container": "single",
-          "about": "Trigger that a transition waits for: one of these.",
-          "fields": [
-            {
-              "name": "changed",
-              "about": "Facts at whose changes it is evaluated, once a tick however many there were: `changed = brought`. What its `if` reads beside them does not wake it, so it may ask for what nothing tells to have changed, such as health.",
-              "shape": "list",
-              "value": {
-                "schema": {
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": "fact",
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "event",
-              "about": "Event it is evaluated at: one of the game's own, such as `death`, or one that a definition declares. Its `if` and its actions may name the event's entities by their roles, such as `subject`.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": "event",
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "after",
-              "about": "Time in the state after which it may be taken, in real seconds of play. If its `if` does not hold then, a later change of what that reads takes it.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "exclusiveMinimum": 0.0,
-                  "type": "number"
-                },
-                "unit": "seconds",
-                "reference": null,
-                "words": []
-              },
-              "default": null,
-              "required": false
-            },
-            {
-              "name": "every",
-              "about": "Time between evaluations, in real seconds of play from entering the state. It is for a condition on what nothing tells to have changed, such as health.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "exclusiveMinimum": 0.0,
-                  "type": "number"
-                },
-                "unit": "seconds",
-                "reference": null,
-                "words": []
-              },
               "default": null,
               "required": false
             }

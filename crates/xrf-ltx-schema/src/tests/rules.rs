@@ -483,3 +483,17 @@ fn unions_that_name_each_other_along_many_ways_are_followed_once() {
     Err(String::from("'no' is none of these: bool; f32"))
   );
 }
+
+#[test]
+fn a_call_is_named_by_a_field_of_the_schema_that_takes_words() {
+  check_cases(&[
+    (
+      "[$one]\n@call = actoin\naction = { enum = [wait] }",
+      "2: [$one] @call: 'actoin' is no field of the schema; did you mean 'action'?",
+    ),
+    (
+      "[$one]\n@call = action\naction = string",
+      "2: [$one] @call: names 'action', which takes no word of an 'enum'",
+    ),
+  ]);
+}

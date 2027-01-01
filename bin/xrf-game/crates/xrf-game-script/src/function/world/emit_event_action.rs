@@ -18,7 +18,7 @@ use crate::logic::logic_event::LogicEvent;
 pub struct EmitEventAction {
   /// Event to emit.
   pub event: DefinitionReference<EventKind>,
-  /// Entities that play its parts, by role: `roles.scanner = subject` in a definition, `scanner=7` in a command. A part
+  /// Entities that play its parts, by role: `scanner = subject` in a definition, `scanner=7` in a command. A part
   /// left out, or given by a fact that holds nobody, is nobody's.
   pub roles: DefinitionNamedValues<ExpressionEntity>,
 }

@@ -183,6 +183,7 @@ fn describe() -> GameDescription {
             field: String::from("modes"),
             variants: vec![GameDefinitionVariantDescription {
               name: String::from("single"),
+              call: None,
               fields: Vec::new(),
             }],
           }),
@@ -308,7 +309,7 @@ fn writes_each_section_as_plain_json_in_its_format_version() {
       }],
       "variants": {
         "field": "modes",
-        "variants": [{ "name": "single", "fields": [] }],
+        "variants": [{ "name": "single", "call": null, "fields": [] }],
       },
     })
   );
@@ -343,7 +344,7 @@ fn digests_the_canonical_json_to_one_stable_number_a_change_moves() {
   assert_ne!(digest, GameDescriptionDigest::of(&changed));
   assert_eq!(
     digest.to_string(),
-    "a9a5ceb3db4aaf5e",
+    "0311b27ddd9bdcfb",
     "pinned: a change of the hash or of the canonical form moves every bridge's digest"
   );
 }

@@ -95,7 +95,7 @@ impl<'m> StateMachineChecks<'m> {
       failures.push((
         format!("states.{}.transitions", round[0]),
         format!(
-          "goes round for ever, a state each tick, as nothing waits in '{}': write a 'when' in one of the transitions",
+          "goes round for ever, a state each tick, as nothing waits in '{}': give one of the transitions 'on', 'after' or an 'if'",
           round.join("', '")
         ),
       ));
@@ -153,8 +153,7 @@ impl<'m> StateMachineChecks<'m> {
   /// Returns the reason `transition` would not be evaluated again as what its condition reads changes, if it would not.
   /// One followed by the same transition without a condition is evaluated once by design.
   fn find_wait_problem(&self, transition: &DeclaredTransition) -> Option<String> {
-    const REMEDY: &str =
-      "write 'when.changed', 'when.event' or 'when.every', or add the same transition without an 'if' after it";
+    const REMEDY: &str = "write 'on', 'changed' or 'every', or add the same transition without an 'if' after it";
 
     let condition: &Condition = transition.condition.as_ref()?;
     let is_branch: bool = self

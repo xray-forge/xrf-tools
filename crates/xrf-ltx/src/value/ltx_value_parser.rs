@@ -175,6 +175,9 @@ impl<'a> LtxValueParser<'a> {
         '(' => parentheses += 1,
         ')' if parentheses == 0 => return Err(self.refuse("has a ')' that closes nothing")),
         ')' => parentheses -= 1,
+        '[' if parentheses > 0 => {
+          return Err(self.refuse("has a '[' inside parentheses, where a list takes parentheses too: '(1, 2, 3)'"));
+        }
         '[' | '{' => {
           return Err(self.refuse(format!("has a '{symbol}' inside a text, which takes quotes")));
         }

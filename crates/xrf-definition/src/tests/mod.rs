@@ -1,3 +1,4 @@
+mod calls;
 mod checks;
 mod files;
 mod fixtures;

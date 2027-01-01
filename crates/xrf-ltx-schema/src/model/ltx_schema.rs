@@ -13,6 +13,8 @@ pub struct LtxSchema {
   pub kind: Option<String>,
   /// Names of the kind that exist without a definition, so none may declare them.
   pub built_in: Vec<String>,
+  /// Field whose word is the name of a call that stands for the part, `None` for one written as a record alone.
+  pub call: Option<String>,
   /// Description for a person, empty when none is written.
   pub description: String,
   /// Fields by name, in the order declared.

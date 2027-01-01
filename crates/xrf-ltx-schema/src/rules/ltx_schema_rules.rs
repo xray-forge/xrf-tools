@@ -89,6 +89,7 @@ impl<'a> LtxSchemaRules<'a> {
 
     self.check_kinds();
     self.check_built_in();
+    self.check_calls();
     self.check_loops("joins the fields of its own schema again", |_, schema| {
       Self::list_mapping_leads(schema)
     });
@@ -169,6 +170,35 @@ impl<'a> LtxSchemaRules<'a> {
 
       if let Err(message) = checked {
         self.refuse(name, LtxSchemaKeyword::BuiltIn.as_name(), message);
+      }
+    }
+  }
+
+  /// Checks that the word of a call is that of a field the schema has, which takes one of several words.
+  fn check_calls(&mut self) {
+    let schemas: &'a LtxSchemaSet = self.schemas;
+
+    for (name, schema) in schemas.iter() {
+      let Some(call) = &schema.call else {
+        continue;
+      };
+      let message: Option<String> = match schema.fields.get(call) {
+        None => Some(LtxSchemaKeyword::describe_unknown(
+          "field of the schema",
+          call,
+          schema.fields.keys().map(String::as_str),
+        )),
+        // One whose line does not read takes any value, and is reported there.
+        Some(field) if field.value == LtxSchemaType::ANY || self.is_unknown(&field.value) => None,
+        Some(field) => schemas
+          .list_alternatives(&field.value)
+          .iter()
+          .all(|value| !matches!(value, LtxSchemaType::Enum(_)))
+          .then(|| format!("names '{call}', which takes no word of an 'enum'")),
+      };
+
+      if let Some(message) = message {
+        self.refuse(name, LtxSchemaKeyword::Call.as_name(), message);
       }
     }
   }

@@ -101,12 +101,14 @@ function listSections({ parts }: IGameDefinitionKind): Array<ISection> {
         entries: part.fields.map((field) => createEntry(field, owner, owner, listed)),
         isVariant: false,
       },
-      ...(part.variants?.variants ?? []).map(({ fields, name }) => {
+      ...(part.variants?.variants ?? []).map(({ call, fields, name }) => {
         const id: string = `${owner}.${name}`;
         const picker: string = `${part.variants?.field} = ${name}`;
 
         return {
-          introduction: `\n### \`${picker}\` {#${id}}\n\nFields beside \`${owner}.${picker}\`.\n`,
+          introduction: call
+            ? `\n### \`${name}\` {#${id}}\n\nWritten \`${owner} = ${call}\`. A patch changes one of its values by its path.\n`
+            : `\n### \`${picker}\` {#${id}}\n\nFields beside \`${owner}.${picker}\`.\n`,
           level: 4,
           entries: fields.map((field) => createEntry(field, owner, id, listed)),
           isVariant: true,
@@ -119,7 +121,7 @@ function listSections({ parts }: IGameDefinitionKind): Array<ISection> {
 /**
  * Writes the heading of a part and what its fields have in common.
  */
-function writeIntroduction({ about, container, paths }: IGameDefinitionPart): string {
+function writeIntroduction({ about, container, paths, variants }: IGameDefinitionPart): string {
   const [path] = paths;
 
   const texts: Array<string> = [
@@ -127,7 +129,10 @@ function writeIntroduction({ about, container, paths }: IGameDefinitionPart): st
     formatProse(about),
     {
       single: "",
-      list: `A list of records numbered from 1. The fields below are those of the first. A record may also stand on one \
+      list: variants?.variants.some(({ call }) => call)
+        ? `A list of calls separated by commas, as \`${path} = name(value), name(value)\`. They are numbered from 1, and the \
+fields below are those of the first.`
+        : `A list of records numbered from 1. The fields below are those of the first. A record may also stand on one \
 line, as \`${path}.1 = { ... }\`.`,
       map: `Parts under names of your own, for which \`name\` stands below. A part may also stand on one line, as \
 \`${path}.name = { ... }\`.`,

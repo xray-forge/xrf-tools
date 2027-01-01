@@ -8,5 +8,4 @@ pub(crate) mod rule_id;
 pub(crate) mod rule_kind;
 pub(crate) mod rule_step;
 pub(crate) mod rule_trigger;
-pub(crate) mod rule_when;
 pub(crate) mod woken_rule;

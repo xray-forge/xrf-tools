@@ -21,26 +21,25 @@ type = entity
 [rule.guide_cured]
 if = robbed or guide != none
 once = true
-do.1 = { action = set_fact, fact = robbed, value = false }
-do.2 = { action = set_health, entity = guide, health = 1 }
+do = set_fact(robbed, false), set_health(guide, 1)
 
 [rule.mourning]
-when.event = death
-do.1 = { action = set_fact, fact = robbed }
+on = death
+do = set_fact(robbed)
 
 [rule.night]
-when.every = 86400
+every = 86400
 if = robbed
-do.1 = { action = set_fact, fact = robbed }
+do = set_fact(robbed)
 
 [rule.searching]
-when.changed = guide
+changed = guide
 if = health(guide) < 0.5
-do.1 = { action = set_fact, fact = robbed }
+do = set_fact(robbed)
 
 [rule.widowed]
 if = robbed and not is_alive(guide)
-do.1 = { action = set_fact, fact = robbed }
+do = set_fact(robbed)
 ",
   );
   let mut game: GameState = state();
@@ -68,8 +67,8 @@ do.1 = { action = set_fact, fact = robbed }
     [
       "  if robbed: true, reads true",
       "  if guide != none: false, reads none",
-      "  do action = set_fact, fact = robbed, value = false: done",
-      "  do action = set_health, entity = guide, health = 1: not done, the entity it names is not there",
+      "  do set_fact(robbed, false): done",
+      "  do set_health(guide, 1): not done, the entity it names is not there",
     ]
   );
   assert_eq!(
@@ -91,7 +90,7 @@ do.1 = { action = set_fact, fact = robbed }
   assert_eq!(
     answer("logic rule widowed").lines[1..3],
     [
-      "  do action = set_fact, fact = robbed",
+      "  do set_fact(robbed)",
       "  now holds: runs again once its condition has stopped holding and becomes true",
     ]
   );
@@ -108,11 +107,11 @@ fn shows_where_a_state_machine_stands_and_what_it_waits_for_and_moves_it() {
 [state_machine.quest]
 initial = offered
 autostart = true
-transitions.failed = { when.event = death, if = subject == actor, to = failed }
-states.offered.enter.1 = { action = set_fact, fact = met, value = false }
+transitions.failed = { on = death, if = subject == actor, to = failed }
+states.offered.enter = set_fact(met, false)
 states.offered.transitions.quest_done = { if = met, to = quest_done }
 states.quest_done.final = true
-states.quest_done.enter.1 = { action = start_state_machine, state_machine = quest.spare }
+states.quest_done.enter = start_state_machine(quest.spare)
 states.failed.final = true
 
 [state_machine.quest.spare]
@@ -146,9 +145,9 @@ states.idle.final = true
       "starts quest.spare",
       "state failed (final)",
       "state offered (initial)",
-      "    do action = set_fact, fact = met, value = false",
+      "    do set_fact(met, false)",
       "state quest_done (final)",
-      "    do action = start_state_machine, state_machine = quest.spare",
+      "    do start_state_machine(quest.spare)",
       "> quest_done: offered -> quest_done, if met; met reads false",
       "> failed: any state -> failed, at each death, if subject == actor",
     ]
@@ -171,7 +170,7 @@ states.idle.final = true
     trace[head + 1..head + 3],
     [
       "  if met: true, reads true",
-      "  do action = start_state_machine, state_machine = quest.spare: done",
+      "  do start_state_machine(quest.spare): done",
     ]
   );
   assert_eq!(
@@ -219,19 +218,18 @@ fn emits_an_event_for_the_logic_alone_and_shows_why_it_moved_nothing() {
 roles = subject, teller
 
 [rule.mourning]
-when.event = death
+on = death
 if = not subject != actor and killer != none
-do.1 = { action = set_fact, fact = mourned }
-do.2 = { action = emit_event, event = told, roles.teller = actor }
+do = set_fact(mourned), emit_event(told, teller = actor)
 
 [rule.hear]
-when.event = told
-do.1 = { action = set_fact, fact = mourned }
+on = told
+do = set_fact(mourned)
 
 [state_machine.quest]
 initial = open
 autostart = true
-states.open.transitions.done = { when.event = death, if = killer == actor, to = done }
+states.open.transitions.done = { on = death, if = killer == actor, to = done }
 states.done.final = true
 ",
   );
@@ -282,8 +280,8 @@ states.done.final = true
     rule[..4],
     [
       "mourning: at each death, if not subject != actor and killer != none",
-      "  do action = set_fact, fact = mourned",
-      "  do action = emit_event, event = told, roles.teller = actor",
+      "  do set_fact(mourned)",
+      "  do emit_event(told, teller = actor)",
       "  triggered 1, evaluated 1, fired 0 since the start or load",
     ]
   );
@@ -352,8 +350,8 @@ states.shut.transitions.open = { if = not locked and subject == actor, to = open
 states.open.final = true
 
 [rule.start]
-when.event = death
-do.1 = { action = start_state_machine, state_machine = door, entity = subject }
+on = death
+do = start_state_machine(door, entity = subject)
 ",
   );
   let mut game: GameState = state();

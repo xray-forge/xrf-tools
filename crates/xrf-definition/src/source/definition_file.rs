@@ -95,7 +95,15 @@ impl DefinitionFile {
           let statements: Result<Vec<DefinitionStatement>, String> = line
             .check_comment(value.as_deref().unwrap_or_default())
             .and_then(|()| Self::read_statement(part, name, value.as_deref(), *operation, location.clone()))
-            .and_then(|statement| statement.split(part.is_patch()));
+            .and_then(|statement| statement.read_calls(kind_parts.get_calls(&part.key.kind)))
+            .and_then(|statements| {
+              let split: Result<Vec<Vec<DefinitionStatement>>, String> = statements
+                .into_iter()
+                .map(|statement| statement.split(part.is_patch()))
+                .collect();
+
+              split.map(|statements| statements.into_iter().flatten().collect())
+            });
 
           match statements {
             Ok(statements) => part.statements.extend(statements),

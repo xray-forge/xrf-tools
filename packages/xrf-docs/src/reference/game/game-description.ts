@@ -109,7 +109,8 @@ export type TGameField = TGameFieldShape & {
 export interface IGameDefinitionVariants {
   /** Field whose word picks the variant. */
   field: string;
-  variants: Array<{ name: string; fields: Array<TGameField> }>;
+  /** A variant written as a call has it in `call`, with the names of its parameters: `give_item(entity, item)`. */
+  variants: Array<{ name: string; call: string | null; fields: Array<TGameField> }>;
 }
 
 export interface IGameDefinitionPart {

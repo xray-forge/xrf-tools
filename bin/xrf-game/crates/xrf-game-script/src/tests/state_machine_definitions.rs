@@ -68,9 +68,9 @@ fn reads_a_state_machine_with_nested_names_and_wakes_its_transitions_by_what_the
 [state_machine.jup.door]
 initial = shut
 autostart = true
-transitions.shut = { when.event = death, if = subject == actor, to = shut }
+transitions.shut = { on = death, if = subject == actor, to = shut }
 states.shut.transitions.unlocked = { if = opened, to = open }
-states.shut.transitions.timeout = { when.after = 5, to = open }
+states.shut.transitions.timeout = { after = 5, to = open }
 states.open.final = true
 
 [state_machine.jup.guard]
@@ -130,8 +130,8 @@ fn refuses_what_would_never_run_as_written() {
       "may miss what it waits for, as nothing tells when 'health' changes",
     ),
     (
-      "states.shut.transitions.open = { when = { after = 1, every = 2 }, to = open }",
-      "waits for more than one thing: write 'changed', 'event', 'after' or 'every'",
+      "states.shut.transitions.open = { after = 1, every = 2, to = open }",
+      "waits for more than one thing: write one of 'on', 'changed', 'after' and 'every'",
     ),
     (
       "states.shut.transitions.open = { if = met and is_alive(subject), to = open }",
@@ -164,7 +164,7 @@ fn warns_of_a_state_nothing_reaches_or_leaves_and_of_a_state_machine_nothing_sta
   assert!(
     read_issue(
       "states.shut.transitions.stuck = { if = met, to = stuck }\nstates.shut.transitions.open = { if = opened, to = open }\n\
-       states.stuck.enter.1 = { action = set_fact, fact = met }"
+       states.stuck.enter = set_fact(met)"
     )
     .contains("never leaves its state 'stuck'")
   );
@@ -174,8 +174,8 @@ fn warns_of_a_state_nothing_reaches_or_leaves_and_of_a_state_machine_nothing_sta
   );
   assert!(
     read_issue(
-      "states.shut.transitions.late = { when.after = 5, to = open }\n\
-       states.shut.transitions.soon = { when.after = 1, to = open }"
+      "states.shut.transitions.late = { after = 5, to = open }\n\
+       states.shut.transitions.soon = { after = 1, to = open }"
     )
     .contains("never takes 'states.shut.transitions.late'")
   );
@@ -185,7 +185,7 @@ fn warns_of_a_state_nothing_reaches_or_leaves_and_of_a_state_machine_nothing_sta
     "[state_machine.door]\nautostart = true\ninitial = shut\nstates.shut.transitions.open = { if = met, to = open }\n\
      states.open.final = true\nstates.forced.final = true\n\
      states.jammed.transitions.forced = { if = opened, to = forced }\n\
-     [rule.jam]\nif = met\ndo.1 = { action = enter_state, state_machine = door, state = jammed }\n",
+     [rule.jam]\nif = met\ndo = enter_state(door, jammed)\n",
   );
 
   assert!(issues.is_empty(), "{issues:?}");
@@ -212,8 +212,8 @@ fn warns_of_a_state_nothing_reaches_or_leaves_and_of_a_state_machine_nothing_sta
 
   let door = "initial = shut\nstates.shut.final = true\n";
   let (_, issues) = read(&format!(
-    "[state_machine.left]\n{door}[state_machine.started]\n{door}[rule.starts]\nif = met\ndo.1 = {{ action = \
-     start_state_machine, state_machine = started }}\n"
+    "[state_machine.left]\n{door}[state_machine.started]\n{door}[rule.starts]\nif = met\ndo = \
+     start_state_machine(started)\n"
   ));
 
   assert_eq!(issues.len(), 1, "{issues:?}");
@@ -223,15 +223,15 @@ fn warns_of_a_state_nothing_reaches_or_leaves_and_of_a_state_machine_nothing_sta
   );
 
   let (_, issues) = read(
-    "[state_machine.again]\ninitial = done\nstates.done.final = true\nstates.done.enter.1 = { action = \
-     start_state_machine, state_machine = again }\n",
+    "[state_machine.again]\ninitial = done\nstates.done.final = true\nstates.done.enter = \
+     start_state_machine(again)\n",
   );
 
   assert_eq!(issues.len(), 1, "one that only starts itself: {issues:?}");
 
   let (_, issues) = read(&format!(
-    "[state_machine.started]\n{door}[rule.starts]\nif = lost\ndo.1 = {{ action = start_state_machine, state_machine = \
-     started }}\n"
+    "[state_machine.started]\n{door}[rule.starts]\nif = lost\ndo = \
+     start_state_machine(started)\n"
   ));
 
   assert_eq!(issues.len(), 1, "only the refused rule, which starts it: {issues:?}");
@@ -251,7 +251,7 @@ states.tails.final = true
 
 [rule.won]
 if = in_state(coin, head)
-do.1 = { action = set_fact, fact = met }
+do = set_fact(met)
 ",
   );
 
@@ -270,9 +270,9 @@ fn tries_transitions_in_the_order_written_with_those_of_a_higher_priority_first(
 initial = wave
 autostart = true
 transitions.quit = { if = met, to = lost }
-transitions.killed = { when.event = death, if = subject == actor, to = lost, priority = 2 }
+transitions.killed = { on = death, if = subject == actor, to = lost, priority = 2 }
 states.wave.transitions.won = { if = opened, to = won }
-states.wave.transitions.timeout = { when.after = 8, to = lost }
+states.wave.transitions.timeout = { after = 8, to = lost }
 states.wave.transitions.betrayed = { if = met, to = lost, priority = 1 }
 states.won.final = true
 states.lost.final = true
@@ -301,8 +301,8 @@ states.lost.final = true
 fn refuses_an_action_that_enters_a_state_the_state_machine_does_not_have() {
   let ask = |state: &str| {
     format!(
-      "[state_machine.door]\ninitial = shut\nstates.shut.final = true\n[rule.start]\nif = met\ndo.1 = {{ action = \
-       enter_state, state_machine = door, state = {state} }}\n"
+      "[state_machine.door]\ninitial = shut\nstates.shut.final = true\n[rule.start]\nif = met\ndo = \
+       enter_state(door, {state})\n"
     )
   };
 
@@ -324,15 +324,12 @@ fn holds_one_that_runs_for_a_subject_to_naming_it() {
 [state_machine.door]
 initial = shut
 subject = true
-states.shut.enter.1 = { action = stagger, entity = subject }
+states.shut.enter = stagger(subject)
 states.shut.transitions.open = { if = is_alive(subject) and met, to = open }
 states.open.final = true
 ";
-  let start: &str =
-    "[rule.start]\nif = met\ndo.1 = { action = start_state_machine, state_machine = door, entity = actor }\n";
-  let ask = |condition: &str| {
-    format!("{DOOR}{start}[rule.ask]\nif = {condition}\ndo.1 = {{ action = set_fact, fact = met }}\n")
-  };
+  let start: &str = "[rule.start]\nif = met\ndo = start_state_machine(door, entity = actor)\n";
+  let ask = |condition: &str| format!("{DOOR}{start}[rule.ask]\nif = {condition}\ndo = set_fact(met)\n");
 
   for sound in [format!("{DOOR}{start}"), ask("in_state(actor, door, open)")] {
     assert_eq!(read(&sound).1, Vec::<String>::new());
@@ -344,7 +341,7 @@ states.open.final = true
       "names no subject to start for: start it by the action 'start_state_machine' with an 'entity'",
     ),
     (
-      DOOR.replace("entity = subject", "entity = killer"),
+      DOOR.replace("stagger(subject)", "stagger(killer)"),
       "names an entity of an event, and any transition may lead here",
     ),
     (

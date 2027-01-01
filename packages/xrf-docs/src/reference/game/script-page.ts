@@ -44,7 +44,7 @@ tick, so what it changes is saved and replayed.
 ${simulation.functions.map(writeFunction).join("")}
 ## Events
 
-Events that the game itself tells. A rule or a transition waits for one by its name, as in \`when.event = death\`, and
+Events that the game itself tells. A rule or a transition waits for one by its name, as in \`on = death\`, and
 names its entities by their roles. A definition of the kind [\`event\`](./definitions/event.md) declares more.
 ${events.join("")}`,
   };

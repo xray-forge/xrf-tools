@@ -154,12 +154,14 @@ class DefinitionTemplate {
  * Lists the lines of the fields that each word of a field adds, all as comments.
  */
 function listVariants({ field: picker, variants }: IGameDefinitionVariants, owner: string): Array<string> {
-  return variants.flatMap(({ fields, name }) => {
+  return variants.flatMap(({ call, fields, name }) => {
     const picked: string = `${owner}.${picker} = ${name}`;
 
     return [
       "",
-      ...wrapComment(`--- Beside ${picked}:`),
+      ...wrapComment(
+        call ? `--- ${owner} = ${call}. A patch changes one of its values by its path:` : `--- Beside ${picked}:`
+      ),
       ...fields.flatMap((field) => {
         const value: IGameValue | undefined = getValue(field);
 

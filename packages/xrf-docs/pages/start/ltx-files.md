@@ -96,6 +96,7 @@ The page of each kind says what a field takes:
 | Position, rotation, colour | `0, 1.5, 0`           | Three numbers                                                            |
 | [List](#lists)             | `single, automatic`   | Values separated by commas                                               |
 | [Record](#records)         | `{ rate = 570 }`      | Fields in braces, separated by commas                                    |
+| [Call](#calls)             | `set_fact(robbed)`    | The name of an action with its values in parentheses                     |
 | Condition                  | `robbed and not dead` | True or false at a given moment. [Conditions](/game/conditions) explains |
 
 Many numbers have limits, such as a chance from 0 to 1. A value outside them is an error.
@@ -131,6 +132,25 @@ modifiers.2.magnitude = -10
 ```
 
 A record can hold lists and other records.
+
+### Calls
+
+An [action](/game/script-functions) is written as a call, as a function in a [condition](/game/conditions) is. Calls are
+separated by commas and run in order:
+
+```ltx
+[rule.robbery_repaid]
+if = robbed
+do = give_item(actor, medkit), set_fact(robbed, false)
+```
+
+- The entity that an action needs comes first, then its other values in the order its page lists them.
+- A value can have its name instead: `give_item(actor, item = medkit)`. Values with names stand last.
+- An entity that an action can do without always has its name: `start_state_machine(camp.guard, entity = subject)`.
+- A position takes parentheses of its own: `spawn(dog_weak, (10, 0, -4))`.
+
+Each call is a record of a list, numbered from 1. So a mod can change one value of the first as `do.1.item = bandage`, or
+the whole call as `do.1 = give_item(actor, bandage)`. It adds one to the end with `>do = set_fact(paid)`.
 
 ### Quotes
 

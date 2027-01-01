@@ -32,18 +32,18 @@ const QUEST: &str = "\
 initial = offered
 autostart = true
 states.offered.transitions.scanning = { if = placed, to = scanning }
-states.scanning.enter.1 = { action = start_state_machine, state_machine = quest.scanner }
+states.scanning.enter = start_state_machine(quest.scanner)
 states.scanning.transitions.done = { if = in_state(quest.scanner, ready), to = done }
 states.done.final = true
 
 [state_machine.quest.scanner]
 initial = warming
-states.warming.transitions.ready = { when.after = 0.05, to = ready }
+states.warming.transitions.ready = { after = 0.05, to = ready }
 states.ready.final = true
 
 [rule.quest_reward]
 if = in_state(quest, done)
-do.1 = { action = set_fact, fact = paid }
+do = set_fact(paid)
 ";
 
 /// Returns the fixture game with the facts, rules and state machines of `definitions`.
@@ -245,13 +245,13 @@ fn evaluates_a_time_that_passed_again_when_its_condition_changes_and_an_interval
 [state_machine.late]
 initial = waiting
 autostart = true
-states.waiting.transitions.gone = { when.after = 0.03, if = met, to = gone }
+states.waiting.transitions.gone = { after = 0.03, if = met, to = gone }
 states.gone.final = true
 
 [state_machine.pulse]
 initial = beating
 autostart = true
-states.beating.transitions.beating = { when.every = 0.04, if = not met, to = beating }
+states.beating.transitions.beating = { every = 0.04, if = not met, to = beating }
 ",
     ),
   );
@@ -277,8 +277,8 @@ states.shut.transitions.open = { if = met, to = open }
 states.open.final = true
 
 [rule.opens]
-when.every = 0.05
-do.1 = { action = start_state_machine, state_machine = door }
+every = 0.05
+do = start_state_machine(door)
 ";
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, open(DOOR));
 
@@ -332,8 +332,8 @@ fn stays_in_the_state_a_shared_transition_leads_to_while_its_condition_holds() {
 initial = calm
 autostart = true
 transitions.angry = { if = robbed, to = angry }
-states.calm.transitions.asleep = { when.after = 3600, to = asleep }
-states.angry.transitions.asleep = { when.after = 0.03, to = asleep }
+states.calm.transitions.asleep = { after = 3600, to = asleep }
+states.angry.transitions.asleep = { after = 0.03, to = asleep }
 states.asleep.final = true
 ",
     ),
@@ -361,14 +361,14 @@ fn counts_each_time_from_entering_the_state_down_to_a_single_tick() {
 [state_machine.door]
 initial = shut
 autostart = true
-states.shut.transitions.open = { when.after = 0.01, to = open }
-states.open.transitions.done = { when.every = 0.01, if = met, to = done }
+states.shut.transitions.open = { after = 0.01, to = open }
+states.open.transitions.done = { every = 0.01, if = met, to = done }
 states.done.final = true
 
 [state_machine.pulse]
 initial = beating
 autostart = true
-states.beating.transitions.beaten = { when.every = 0.04, to = beaten }
+states.beating.transitions.beaten = { every = 0.04, to = beaten }
 states.beating.transitions.resting = { if = met, to = resting }
 states.resting.transitions.beating = { if = met, to = beating }
 states.beaten.final = true
@@ -414,24 +414,24 @@ type = integer
 [state_machine.door]
 initial = shut
 subject = true
-transitions.sealed = { when.event = alarm, to = sealed }
-states.shut.transitions.open = { when.event = hit, to = open, do.1 = { action = set_fact, fact = last, value = subject } }
-states.open.enter.1 = { action = add_fact, fact = opened }
-states.open.transitions.shut = { when.after = 0.03, if = subject == last, to = shut }
+transitions.sealed = { on = alarm, to = sealed }
+states.shut.transitions.open = { on = hit, to = open, do = set_fact(last, subject) }
+states.open.enter = add_fact(opened)
+states.open.transitions.shut = { after = 0.03, if = subject == last, to = shut }
 states.sealed.final = true
 
 [rule.start]
-when.event = death
-do.1 = { action = start_state_machine, state_machine = door, entity = subject }
+on = death
+do = start_state_machine(door, entity = subject)
 
 [rule.alarmed]
-when.event = hit
+on = hit
 if = opened == 1000
-do.1 = { action = emit_event, event = alarm }
+do = emit_event(alarm)
 
 [rule.watch]
 if = in_state(last, door, open)
-do.1 = { action = set_fact, fact = seen }
+do = set_fact(seen)
 ";
 
 fn get(game: &GameState, name: &str) -> FactValue {
@@ -491,7 +491,7 @@ type = entity
 [state_machine.post]
 initial = held
 subject = true
-states.held.transitions.left = { when.event = hit, to = left }
+states.held.transitions.left = { on = hit, to = left }
 states.left.final = true
 
 [state_machine.guard]
@@ -507,10 +507,8 @@ states.calm.transitions.alarmed = { if = in_state(boss, post, left) and in_state
 states.alarmed.final = true
 
 [rule.posted]
-when.event = death
-do.1 = { action = start_state_machine, state_machine = post, entity = subject }
-do.2 = { action = start_state_machine, state_machine = guard, entity = subject }
-do.3 = { action = start_state_machine, state_machine = deputy, entity = subject }
+on = death
+do = start_state_machine(post, entity = subject), start_state_machine(guard, entity = subject), start_state_machine(deputy, entity = subject)
 ";
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, open(POSTS));
   // Returns how many transitions the step after `command` looks at, which hears of the post that it leaves.
@@ -565,24 +563,20 @@ type = integer
 
 [state_machine.lock]
 initial = shut
-states.shut.transitions.by_first = { when.event = first, to = took_first }
-states.shut.transitions.by_second = { when.event = second, to = took_second }
-states.shut.transitions.knocked = { when.event = knock, to = shut, do.1 = { action = add_fact, fact = knocks } }
-states.took_first.transitions.open = { when.event = second, to = open }
-states.took_second.transitions.open = { when.event = first, to = open }
+states.shut.transitions.by_first = { on = first, to = took_first }
+states.shut.transitions.by_second = { on = second, to = took_second }
+states.shut.transitions.knocked = { on = knock, to = shut, do = add_fact(knocks) }
+states.took_first.transitions.open = { on = second, to = open }
+states.took_second.transitions.open = { on = first, to = open }
 states.open.final = true
 
 [rule.begin]
 if = knocks == 0
-do.1 = { action = start_state_machine, state_machine = lock }
-do.2 = { action = emit_event, event = knock }
-do.3 = { action = emit_event, event = knock }
-do.4 = { action = emit_event, event = knock }
+do = start_state_machine(lock), emit_event(knock), emit_event(knock), emit_event(knock)
 
 [rule.unlock]
 if = knocks == 3
-do.1 = { action = emit_event, event = second }
-do.2 = { action = emit_event, event = first }
+do = emit_event(second), emit_event(first)
 ";
 
 #[test]
@@ -616,14 +610,14 @@ fn a_creature_hit_and_killed_in_one_tick_ends_dead() {
 [state_machine.prey]
 initial = calm
 subject = true
-transitions.killed = { when.event = death, to = dead }
-states.calm.transitions.hurt = { when.event = hit, to = wounded }
-states.wounded.transitions.calm = { when.after = 5, to = calm }
+transitions.killed = { on = death, to = dead }
+states.calm.transitions.hurt = { on = hit, to = wounded }
+states.wounded.transitions.calm = { after = 5, to = calm }
 states.dead.final = true
 
 [rule.hunted]
-when.event = item_added
-do.1 = { action = start_state_machine, state_machine = prey, entity = subject }
+on = item_added
+do = start_state_machine(prey, entity = subject)
 ",
     ),
   );
@@ -712,11 +706,11 @@ fn an_action_emits_no_more_events_than_a_tick_takes() {
 
 [rule.warned]
 if = raided
-do.1 = { action = emit_event, event = alarm }
+do = emit_event(alarm)
 
 [rule.heard]
-when.event = alarm
-do.1 = { action = set_fact, fact = raided, value = false }
+on = alarm
+do = set_fact(raided, false)
 ",
   );
   let command: GameActionCommand = GameActionCommand::new("emit_event").with_parameter("event", "alarm");
@@ -746,19 +740,19 @@ type = entity
 [state_machine.post]
 initial = held
 subject = true
-states.held.transitions.held = { when.every = 0.02, to = held }
+states.held.transitions.held = { every = 0.02, to = held }
 
 [rule.posted]
-when.event = death
-do.1 = { action = start_state_machine, state_machine = post, entity = subject }
+on = death
+do = start_state_machine(post, entity = subject)
 
 [rule.lost]
 if = guard != none and not in_state(guard, post, held)
-do.1 = { action = set_fact, fact = lost }
+do = set_fact(lost)
 
 [rule.nobody]
 if = armed and guard == none
-do.1 = { action = set_fact, fact = nobody }
+do = set_fact(nobody)
 ";
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, open(WATCHED));
 

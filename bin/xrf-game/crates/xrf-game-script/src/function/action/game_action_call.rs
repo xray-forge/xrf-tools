@@ -2,9 +2,10 @@ use std::fmt::{self, Debug, Formatter};
 use std::sync::{Arc, LazyLock};
 
 use serde::{Serialize, Serializer};
+use xrf_definition::DefinitionCalls;
 use xrf_game_definition::{
-  DefinitionFieldSchema, DefinitionItem, DefinitionPart, DefinitionReader, DefinitionSchema, DefinitionShape,
-  DefinitionVariant, DefinitionVariants,
+  DefinitionFieldSchema, DefinitionFields, DefinitionItem, DefinitionPart, DefinitionReader, DefinitionSchema,
+  DefinitionShape, DefinitionVariant, DefinitionVariants,
 };
 use xrf_game_expression::{ExpressionEntity, ExpressionRole};
 use xrf_game_objects::ObjectId;
@@ -20,12 +21,13 @@ use crate::function::declaration::game_function_subject_kind::GameFunctionSubjec
 use crate::function::world::emit_event_action::EmitEventAction;
 use crate::logic::state_machine::declared::state_machine_entry::StateMachineEntry;
 
-/// Action as a definition's record writes it: `{ action = set_health, entity = guide, health = 0.5 }`.
+/// Action as a definition calls it: `set_health(guide, 0.5)`.
 ///
-/// The word of `action` picks the fields beside it: the entity it is asked of, unless it is about the world, and the
-/// parameters its function declares.
+/// The load reads it as the record it stands for, `{ action = set_health, entity = guide, health = 0.5 }`. The word of
+/// `action` picks the fields beside it: the entity it is asked of, unless it is about the world, and the parameters its
+/// function declares.
 pub struct GameActionCall {
-  /// Fields as written, for tools.
+  /// The call, for tools.
   text: Arc<str>,
   /// Entity it is asked of.
   entity: Option<ExpressionEntity>,
@@ -37,12 +39,12 @@ pub struct GameActionCall {
 }
 
 impl GameActionCall {
-  /// Returns the fields as written, by name.
+  /// Returns the call, with its values as written.
   pub fn get_text(&self) -> &str {
     &self.text
   }
 
-  /// Returns the fields as written, sharing the text.
+  /// Returns the call as [`Self::get_text`] does, sharing the text.
   pub(crate) fn share_text(&self) -> Arc<str> {
     Arc::clone(&self.text)
   }
@@ -105,6 +107,16 @@ impl GameActionCall {
     (self.run)(api, entity)
   }
 
+  /// Writes `fields`, those of its record, as the call it stands for.
+  fn write_text(fields: &DefinitionFields) -> String {
+    static CALLS: LazyLock<Option<DefinitionCalls>> = LazyLock::new(|| GameActionCall::describe().find_calls());
+
+    CALLS
+      .as_ref()
+      .and_then(|calls| calls.write(fields.iter()))
+      .unwrap_or_else(|| fields.to_string())
+  }
+
   fn describe_action() -> DefinitionFieldSchema {
     DefinitionFieldSchema::new::<GameActionName>("action", "What it does.")
   }
@@ -159,6 +171,7 @@ impl DefinitionPart for GameActionCall {
               schema,
             })
             .collect(),
+          is_call: true,
         }),
       }
     });
@@ -184,7 +197,7 @@ impl DefinitionPart for GameActionCall {
     } = read?;
 
     Some(Self {
-      text: Arc::from(reader.list_fields().to_string()),
+      text: Arc::from(Self::write_text(&reader.list_fields())),
       entity: entity?,
       entities,
       run,

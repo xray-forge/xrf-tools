@@ -5,7 +5,6 @@ use xrf_game_definition::DefinitionReference;
 use xrf_game_facts::FactKind;
 
 use crate::event::declaration::event_kind::EventKind;
-use crate::logic::state_machine::written::transition_when::TransitionWhen;
 
 /// Trigger that a transition of a state machine waits for.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -24,24 +23,19 @@ pub enum TransitionTrigger {
 }
 
 impl TransitionTrigger {
-  /// Returns the trigger that `when` names.
+  /// Returns the one trigger given, or [`Self::Condition`] without any.
   ///
   /// # Errors
   ///
   /// Returns the reason it names more than one, or a time too long to count.
-  pub(crate) fn read(when: Option<TransitionWhen>) -> Result<Self, String> {
+  pub(crate) fn read(
+    event: Option<DefinitionReference<EventKind>>,
+    changed: Vec<DefinitionReference<FactKind>>,
+    after: Option<f32>,
+    every: Option<f32>,
+  ) -> Result<Self, String> {
     let count = |seconds: f32| {
       Duration::try_from_secs_f32(seconds).map_err(|error| format!("cannot wait for {seconds} seconds: {error}"))
-    };
-
-    let Some(TransitionWhen {
-      changed,
-      event,
-      after,
-      every,
-    }) = when
-    else {
-      return Ok(Self::Condition);
     };
 
     match (changed.is_empty(), event, after, every) {
@@ -49,11 +43,9 @@ impl TransitionTrigger {
       (true, Some(event), None, None) => Ok(Self::Event(event)),
       (true, None, Some(seconds), None) => count(seconds).map(Self::After),
       (true, None, None, Some(seconds)) => count(seconds).map(Self::Interval),
-      (true, None, None, None) => Err(String::from(
-        "names nothing to wait for: write 'changed', 'event', 'after' or 'every'",
-      )),
+      (true, None, None, None) => Ok(Self::Condition),
       _ => Err(String::from(
-        "waits for more than one thing: write 'changed', 'event', 'after' or 'every'",
+        "waits for more than one thing: write one of 'on', 'changed', 'after' and 'every'",
       )),
     }
   }

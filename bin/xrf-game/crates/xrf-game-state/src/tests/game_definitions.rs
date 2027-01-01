@@ -173,7 +173,7 @@ fn warns_of_a_condition_that_counts_an_entity_that_is_no_item() {
   assert_eq!(
     list_issues(
       "[entity.door]\nis_solid = true\n[fact.seen]\n\
-       [rule.seen]\nif = item_count(actor, door) > 0\ndo.1 = { action = set_fact, fact = seen }\n\
+       [rule.seen]\nif = item_count(actor, door) > 0\ndo = set_fact(seen)\n\
        [state_machine.quest]\ninitial = open\nautostart = true\n\
        states.open.transitions.done = { if = item_count(actor, door) > 0, to = done }\nstates.done.final = true\n"
     ),
@@ -190,17 +190,15 @@ fn warns_of_an_action_whose_entity_is_no_such_thing() {
     list_issues(
       "[entity.door]\nis_solid = true\n[fact.seen]\n\
        [rule.seen]\nif = seen\n\
-       do.1 = { action = give_item, entity = actor, item = door }\n\
-       do.2 = { action = spawn, creature = door }\n\
-       do.3 = { action = throw, projectile = door }\n\
+       do = give_item(actor, door), spawn(door), throw(door)\n\
        [state_machine.quest]\ninitial = open\nautostart = true\nstates.open.final = true\n\
-       states.open.enter.1 = { action = explode, explosive = door, position = [0, 0, 0] }\n"
+       states.open.enter = explode(door, (0, 0, 0))\n"
     ),
     [
       "game.ltx:4: warning: [rule.seen]: gives 'door', an entity that is no item, so nothing is done",
       "game.ltx:4: warning: [rule.seen]: spawns 'door', an entity that is no monster or stalker, so nothing is done",
       "game.ltx:4: warning: [rule.seen]: throws 'door', an entity that is no projectile, so nothing is done",
-      "game.ltx:9: warning: [state_machine.quest]: explodes 'door', an entity that has no explosion, so nothing is done",
+      "game.ltx:7: warning: [state_machine.quest]: explodes 'door', an entity that has no explosion, so nothing is done",
     ]
   );
 }
@@ -235,7 +233,7 @@ volume.shapes.1.radius = 1
 
 [rule.seen]
 if = in_volume(actor, Zat_Yard) or in_volume(actor, zat_yrad) or in_volume(actor, jup_yard)
-do.1 = { action = set_fact, fact = seen }
+do = set_fact(seen)
 
 [state_machine.quest]
 initial = open
