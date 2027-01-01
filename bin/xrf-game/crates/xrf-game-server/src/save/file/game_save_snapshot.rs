@@ -1,6 +1,6 @@
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
-use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SaveName, SavePart, SavePlayer};
+use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SaveName, SavePlayer};
 use xrf_game_state::{GameSaved, GameState, GameStateDigest};
 
 use crate::save::file::game_save_context::GameSaveContext;
@@ -79,14 +79,6 @@ impl GameSaveSnapshot {
       },
       player: self.player.clone(),
       seed: self.seed,
-      parts: GameSaved::PARTS
-        .iter()
-        .map(|(name, version)| SavePart {
-          name: (*name).to_owned(),
-          version: *version,
-        })
-        .collect(),
-      migrations: Vec::new(),
       digest: GameStateDigest::of_saved(self.tick, &self.saved).get_value(),
     }
   }

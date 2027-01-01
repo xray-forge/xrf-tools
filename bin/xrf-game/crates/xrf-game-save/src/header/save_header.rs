@@ -1,7 +1,6 @@
 use xrf_game_serialization::StateSerialize;
 
 use crate::header::save_moment::SaveMoment;
-use crate::header::save_part::SavePart;
 use crate::header::save_player::SavePlayer;
 use crate::origin::save_origin::SaveOrigin;
 
@@ -20,10 +19,6 @@ pub struct SaveHeader {
   pub player: SavePlayer,
   /// Seed of the game's random draws.
   pub seed: u64,
-  /// Parts of the body, each with a version.
-  pub parts: Vec<SavePart>,
-  /// Ids of the migrations already applied to the body, so a load applies each once.
-  pub migrations: Vec<String>,
   /// State digest at the snapshot, which a load by the same build and data must reproduce.
   #[state(required)]
   pub digest: u64,

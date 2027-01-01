@@ -1,6 +1,4 @@
-use crate::{
-  SaveBuild, SaveFile, SaveHeader, SaveKey, SaveKeySpace, SaveLevel, SaveMoment, SaveOrigin, SavePart, SavePlayer,
-};
+use crate::{SaveBuild, SaveFile, SaveHeader, SaveKey, SaveKeySpace, SaveLevel, SaveMoment, SaveOrigin, SavePlayer};
 
 /// Returns the key space `name` of `keys`, each with its length as its fingerprint.
 pub(crate) fn space(name: &str, keys: &[&str]) -> SaveKeySpace {
@@ -48,17 +46,6 @@ pub(crate) fn file(written_unix_ms: u64, body: usize) -> SaveFile {
         health: 0.75,
       },
       seed: 42,
-      parts: vec![
-        SavePart {
-          name: "world".to_owned(),
-          version: 1,
-        },
-        SavePart {
-          name: "progress".to_owned(),
-          version: 1,
-        },
-      ],
-      migrations: Vec::new(),
       digest: 0xf709_9425_c2ea_66a8,
     },
     thumbnail: b"\x89PNG\r\n\x1a\nthumbnail".to_vec(),

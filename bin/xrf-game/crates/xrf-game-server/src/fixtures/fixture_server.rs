@@ -220,8 +220,6 @@ pub fn write_save(directory: &Path, name: &str, written_unix_ms: u64) -> PathBuf
         health: 1.0,
       },
       seed: 0,
-      parts: Vec::new(),
-      migrations: Vec::new(),
       digest: 0,
     },
     thumbnail: Vec::new(),

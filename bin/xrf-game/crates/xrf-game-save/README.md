@@ -19,12 +19,11 @@ encodes it with `GameState::write_saved` and reads it back by name.
   the decompressed body. The body's buffer grows while it decompresses, so a false length causes no huge allocation.
 - The preamble's format number changes only with its own layout. The header and the body are read by name: a later build
   skips unknown fields, gives missing ones their defaults and reads renamed ones by `#[state(renamed_from = "old")]`.
-  Raise a part's version in the header ([`SavePart`]) only when a field keeps its name but changes its meaning. A
-  migration then converts it once, and the header lists the migrations applied.
+  Give a field that changes its meaning a new name, so an older save's value is skipped and not misread.
 
 ## Origin and differences
 
-[`SaveOrigin`] records the build, the level with a fingerprint of its files, and every entry of each table of game data
+[`SaveOrigin`] records the build, the level with a fingerprint of its AI map, and every entry of each table of game data
 the body refers to: its key and a fingerprint of what it said. [`SaveOrigin::compare`] lists the differences from the
 loading game as [`SaveDifference`]s: keys that are gone, changed or added. Each becomes one warning line, and the save
 still loads. [`SaveOrigin::list_changes`] gives the changed keys, which the game reconciles the state with. The state

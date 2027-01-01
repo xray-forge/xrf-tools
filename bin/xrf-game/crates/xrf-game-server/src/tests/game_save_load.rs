@@ -40,8 +40,6 @@ fn loads_a_body_through_its_proof_back_to_the_digest_its_header_recorded() {
       health: 1.0,
     },
     seed: 0,
-    parts: Vec::new(),
-    migrations: Vec::new(),
     digest,
   };
   let recorded: SaveHeader = header(GameStateDigest::of_saved(40, &saved).get_value());

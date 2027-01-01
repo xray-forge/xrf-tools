@@ -41,8 +41,6 @@ fn write_save(store: &SaveStore, name: &str) {
         health: 1.0,
       },
       seed: 0,
-      parts: Vec::new(),
-      migrations: Vec::new(),
       digest: 0,
     },
     thumbnail: GameSaveThumbnail::encode(&screenshot_frame(640, 400)).expect("a thumbnail"),

@@ -163,7 +163,7 @@ fn reads_a_header_carrying_a_field_it_does_not_know() {
 
   assert_eq!(read.origin, header.origin);
   assert_eq!(read.digest, header.digest);
-  assert!(read.parts.is_empty());
+  assert_eq!(read.seed, 0);
   assert_eq!(later.difficulty, 3);
 }
 

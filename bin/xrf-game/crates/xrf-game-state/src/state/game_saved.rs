@@ -31,9 +31,6 @@ pub struct GameSaved {
 }
 
 impl GameSaved {
-  /// Names and versions of the saved parts. A version changes only when a migration must read the part's older meaning.
-  pub const PARTS: [(&'static str, u32); 4] = [("world", 1), ("progress", 1), ("rules", 1), ("level", 1)];
-
   /// Encodes the parts as a save's body, naming game data by `keys`.
   ///
   /// # Errors

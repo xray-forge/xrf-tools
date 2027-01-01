@@ -13,7 +13,6 @@ pub use crate::file::save_file::SaveFile;
 pub use crate::file::save_summary::SaveSummary;
 pub use crate::header::save_header::SaveHeader;
 pub use crate::header::save_moment::SaveMoment;
-pub use crate::header::save_part::SavePart;
 pub use crate::header::save_player::SavePlayer;
 pub use crate::origin::save_build::SaveBuild;
 pub use crate::origin::save_difference::SaveDifference;
