@@ -11,12 +11,13 @@ use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedTree;
 
+use crate::import::definition_import_directory::DefinitionImportDirectory;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 use crate::import::xray_spawn::XraySpawn;
-use crate::level::level_graph_file::LevelGraphFile;
+use crate::level::imported_levels::ImportedLevels;
 use crate::level::level_import::LevelImport;
 use crate::tests::fixtures::create_spawn;
 
@@ -88,8 +89,7 @@ fn parts_the_graph_into_one_for_each_level_and_links_between_them() {
 
   spawn.graph.vertices[1].game_point.y = 50.0;
 
-  let (texts, graphs): (Vec<DefinitionText>, Vec<LevelGraphFile>) =
-    LevelImport::read_all(&spawn, &mut notes).expect("the levels import");
+  let ImportedLevels { texts, graphs } = LevelImport::read_all(&spawn, &mut notes).expect("the levels import");
   let files: Vec<(String, String)> = texts
     .into_iter()
     .map(DefinitionText::into_file)
@@ -191,9 +191,8 @@ fn lists_the_files_of_levels_and_sounds_that_the_import_does_not_write() {
   .expect("the tree is written");
 
   assert_eq!(
-    import(&spawn())
-      .expect("imported")
-      .list_other_files(&root)
+    DefinitionImportDirectory::new(&root)
+      .list_other_files(&import(&spawn()).expect("imported"))
       .expect("listed"),
     [
       "levels/marsh.graph",

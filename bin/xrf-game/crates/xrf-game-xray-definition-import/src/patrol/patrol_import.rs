@@ -11,6 +11,7 @@ use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::xray_spawn::XraySpawn;
 use crate::level::level_import::LevelImport;
+use crate::patrol::imported_patrol::ImportedPatrol;
 
 /// Import of the patrol paths of a spawn.
 pub(crate) struct PatrolImport;
@@ -32,18 +33,17 @@ impl PatrolImport {
     for patrol in &spawn.patrols {
       let own_name: String = DefinitionKey::clean_name(&patrol.name);
       let subject: String = format!("patrol {}", patrol.name);
-      let (level, definition): (&str, WrittenDefinition) =
-        match Self::read(patrol, spawn, &levels, &areas, &subject, notes) {
-          Ok(read) => read,
-          Err(reason) => {
-            notes.push(DefinitionImportNote::of_section(
-              &subject,
-              &format!("is left out: {reason}"),
-            ));
+      let ImportedPatrol { level, definition } = match Self::read(patrol, spawn, &levels, &areas, &subject, notes) {
+        Ok(read) => read,
+        Err(reason) => {
+          notes.push(DefinitionImportNote::of_section(
+            &subject,
+            &format!("is left out: {reason}"),
+          ));
 
-            continue;
-          }
-        };
+          continue;
+        }
+      };
 
       if PatrolDefinition::describe().has_part(&own_name) {
         notes.push(DefinitionImportNote::of_section(
@@ -78,7 +78,7 @@ impl PatrolImport {
       .collect()
   }
 
-  /// Reads `patrol` with the level it lies on.
+  /// Reads `patrol`, on the level it lies on.
   ///
   /// # Errors
   ///
@@ -90,7 +90,7 @@ impl PatrolImport {
     areas: &BTreeMap<&str, BTreeSet<&'l str>>,
     subject: &str,
     notes: &mut Vec<DefinitionImportNote>,
-  ) -> Result<(&'l str, WrittenDefinition), String> {
+  ) -> Result<ImportedPatrol<'l>, String> {
     let on: BTreeSet<&'l str> = Self::list_levels(patrol, spawn, levels);
     let area: &str = Self::get_area(&patrol.name);
     let level: &'l str = match (Self::get_only(&on), areas.get(area).and_then(Self::get_only)) {
@@ -119,7 +119,7 @@ impl PatrolImport {
     let definition: WrittenDefinition = definition.finish();
 
     if definition.get_issues().is_empty() {
-      Ok((level, definition))
+      Ok(ImportedPatrol { level, definition })
     } else {
       Err(definition.get_issues().join("; "))
     }

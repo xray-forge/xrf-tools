@@ -52,7 +52,7 @@ impl SlotImport {
     let mut slots: Vec<ImportedSlot> = Vec::new();
 
     for slot in XraySlot::ALL {
-      let Some((is_drawn, is_kept_on_drop)) = Self::read_flags(slot, inventory, is_first) else {
+      let Some(mut imported) = Self::read_slot(slot, inventory, is_first) else {
         continue;
       };
       let fitting: Vec<&ObjectSection<'_>> = items
@@ -73,9 +73,10 @@ impl SlotImport {
       }
 
       let is_always_filled: bool = is_first && slot.number.is_some();
-      let is_filled: bool = is_always_filled || fitting.iter().any(|item| !is_in_ruck(item));
 
-      if is_filled && !is_always_filled {
+      imported.is_filled = is_always_filled || fitting.iter().any(|item| !is_in_ruck(item));
+
+      if imported.is_filled && !is_always_filled {
         notes.extend(fitting.iter().filter(|item| is_in_ruck(item)).map(|item| {
           DefinitionImportNote::of_key(
             item.name,
@@ -88,12 +89,7 @@ impl SlotImport {
         }));
       }
 
-      slots.push(ImportedSlot {
-        slot,
-        is_drawn,
-        is_kept_on_drop,
-        is_filled,
-      });
+      slots.push(imported);
     }
 
     Self::note_unwritten(&slots, items, notes);
@@ -285,32 +281,41 @@ impl SlotImport {
       .unwrap_or(0)
   }
 
-  /// Returns whether the item of `slot` can be taken in hand, and whether it stays there on a drop, or `None` for a
-  /// slot that the tree does not have. A tree that declares none, which X-Ray would give no slot, gets every one, and
-  /// the bolt alone stays.
+  /// Reads `slot` as `inventory` declares it, filled by nothing yet; `None` for a slot that the tree does not have. A
+  /// tree that declares none, which X-Ray would give no slot, gets every one, and the bolt alone stays in hand on a
+  /// drop.
   ///
   /// Shadow of Chernobyl's configs do not say what can be taken in hand, which its code does.
-  fn read_flags(slot: XraySlot, inventory: Option<ConfigSection<'_>>, is_first: bool) -> Option<(bool, bool)> {
+  fn read_slot(slot: XraySlot, inventory: Option<ConfigSection<'_>>, is_first: bool) -> Option<ImportedSlot> {
+    let imported: ImportedSlot = ImportedSlot {
+      slot,
+      is_drawn: false,
+      is_kept_on_drop: false,
+      is_filled: false,
+    };
     // The belt is no slot of X-Ray's.
     let Some(number) = slot.number else {
-      return Some((false, false));
+      return Some(imported);
     };
     let Some((inventory, count)) = inventory
       .map(|inventory| (inventory, Self::count_declared(inventory)))
       .filter(|(_, count)| *count > 0)
     else {
-      return Some((slot.is_drawn, number == XraySlot::BOLT));
+      return Some(ImportedSlot {
+        is_drawn: slot.is_drawn,
+        is_kept_on_drop: number == XraySlot::BOLT,
+        ..imported
+      });
     };
 
-    (number <= count).then(|| {
-      (
-        inventory
-          .get_bool(&format!("slot_active_{number}"))
-          .unwrap_or(is_first && slot.is_drawn),
-        inventory
-          .get_bool(&format!("slot_persistent_{number}"))
-          .unwrap_or(false),
-      )
+    (number <= count).then(|| ImportedSlot {
+      is_drawn: inventory
+        .get_bool(&format!("slot_active_{number}"))
+        .unwrap_or(is_first && slot.is_drawn),
+      is_kept_on_drop: inventory
+        .get_bool(&format!("slot_persistent_{number}"))
+        .unwrap_or(false),
+      ..imported
     })
   }
 }

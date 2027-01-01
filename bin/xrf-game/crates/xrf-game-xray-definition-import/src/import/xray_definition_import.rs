@@ -1,19 +1,10 @@
-use std::path::{Path, PathBuf};
-
 use xray_spawn::AlifeClass;
 use xrf_collections::BTreeSet;
-use xrf_definition::{DefinitionIssues, DefinitionLayer, DefinitionSource};
+use xrf_definition::DefinitionIssues;
 use xrf_error::{XrfError, XrfResult};
-use xrf_extension::XrayExtension;
-use xrf_fs::{DirEntry, StagedBatch, WrittenFiles};
 use xrf_game_config::ConfigFile;
-use xrf_game_definition::DefinitionLoader;
-use xrf_game_graph::LevelGraph;
-use xrf_game_state::{GameDefinitions, LevelContents};
 use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx_project::LtxProject;
-use xrf_sound_definition::SoundDefinitions;
-use xrf_sound_xray_import::ExistingSoundFiles;
 
 use crate::armor::armor_import::ArmorImport;
 use crate::body::body_zone_import::BodyZoneImport;
@@ -30,10 +21,12 @@ use crate::import::config_reader::ConfigReader;
 use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
+use crate::import::loaded_definitions::LoadedDefinitions;
 use crate::import::object_sections::ObjectSections;
 use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_spawn::XraySpawn;
 use crate::item::item_import::ItemImport;
+use crate::level::imported_levels::ImportedLevels;
 use crate::level::level_graph_file::LevelGraphFile;
 use crate::level::level_import::LevelImport;
 use crate::loot::loot_counts_import::LootCountsImport;
@@ -45,6 +38,7 @@ use crate::sound::sound_definition_import::SoundDefinitionImport;
 use crate::sound::sound_import::SoundImport;
 use crate::visual::creature_visual_import::CreatureVisualImport;
 use crate::weapon::ammo_import::AmmoImport;
+use crate::weapon::imported_weapons::ImportedWeapons;
 use crate::weapon::launched_projectiles::LaunchedProjectiles;
 use crate::weapon::projectile_import::ProjectileImport;
 use crate::weapon::weapon_attachment_import::WeaponAttachmentImport;
@@ -115,23 +109,23 @@ impl XrayDefinitionImport {
     let armor: DefinitionText = ArmorImport::read_all(&reader, &items, &mut references, &mut notes);
     let projectiles: LaunchedProjectiles = LaunchedProjectiles::read(&reader, &items, &mut notes);
     let ammo: DefinitionText = AmmoImport::read_all(&items, &projectiles, &mut references);
-    let (mut hud_uses, firearms, launchers) =
+    let mut weapons: ImportedWeapons =
       WeaponImport::read_all(&reader, &items, &mounts, &projectiles, &mut references, &mut notes);
     let throwables: DefinitionText =
-      WeaponThrowImport::read_all(&reader, &items, &mut hud_uses, &mut references, &mut notes);
+      WeaponThrowImport::read_all(&reader, &items, &mut weapons.huds, &mut references, &mut notes);
     let melee: DefinitionText =
-      WeaponStrikeImport::read_all(&reader, &items, &mut hud_uses, &mut references, &mut notes);
-    let huds: DefinitionText = WeaponHudImport::read_all(&reader, &hud_uses, &files.hud_motions, &mut notes);
+      WeaponStrikeImport::read_all(&reader, &items, &mut weapons.huds, &mut references, &mut notes);
+    let huds: DefinitionText = WeaponHudImport::read_all(&reader, &weapons.huds, &files.hud_motions, &mut notes);
 
     let attachments: DefinitionText =
-      WeaponAttachmentImport::read_all(&items, &mounts, &launchers, &mut references, &mut notes);
+      WeaponAttachmentImport::read_all(&items, &mounts, &weapons.launchers, &mut references, &mut notes);
 
     texts.extend([
       slots.write(),
       mounts.write(),
       armor,
       ammo,
-      firearms,
+      weapons.text,
       throwables,
       melee,
       attachments,
@@ -173,36 +167,40 @@ impl XrayDefinitionImport {
     texts.push(DamageTypeImport::read_all());
     texts.push(BodyZoneImport::read_all());
 
-    let mut loot_names: BTreeSet<&str> = BTreeSet::new();
-
-    if let Some(drops) = &files.drops {
-      let import: LootCountsImport<'_> = LootCountsImport {
+    let loot_counts: Option<DefinitionText> = files.drops.as_ref().map(|drops| {
+      LootCountsImport {
         items: &items,
         notes: &mut notes,
-      };
-      let (loot_counts, names): (DefinitionText, BTreeSet<&str>) = import.read_all(drops);
+      }
+      .read_all(drops)
+    });
+    let loot_names: BTreeSet<&str> = loot_counts.iter().flat_map(DefinitionText::list_names).collect();
 
-      texts.push(loot_counts);
-      loot_names = names;
-    }
+    let difficulties: DefinitionText =
+      DifficultyImport::read_all(&mut CreatureSections::new(&reader, &mut notes), &loot_names);
 
-    texts.push(DifficultyImport::read_all(
-      &mut CreatureSections::new(&reader, &mut notes),
-      &loot_names,
-    ));
+    texts.extend(loot_counts);
+    texts.push(difficulties);
     notes.extend(reader.take_malformed());
     notes.extend(reader.list_unread());
 
     let mut graphs: Vec<LevelGraphFile> = Vec::new();
 
     if let Some(spawn) = spawn {
-      let (levels, level_graphs) = LevelImport::read_all(spawn, &mut notes)?;
+      let levels: ImportedLevels = LevelImport::read_all(spawn, &mut notes)?;
 
-      texts.extend(levels);
-      graphs = level_graphs;
-      texts.extend(PlacementImport::read_all(
-        spawn, &entities, &mounts, &relations, &mut notes,
-      ));
+      texts.extend(levels.texts);
+      graphs = levels.graphs;
+      texts.extend(
+        PlacementImport {
+          released: &spawn.released,
+          entities: &entities,
+          mounts: &mounts,
+          relations: &relations,
+          notes: &mut notes,
+        }
+        .read_all(spawn),
+      );
       texts.extend(PatrolImport::read_all(spawn, &mut notes));
     }
 
@@ -228,12 +226,12 @@ impl XrayDefinitionImport {
     written.extend(references.sounds.write()?);
     written.extend(SoundImport::read_all(&files.sounds, &mut notes)?);
 
-    let (definitions, issues): (GameDefinitions, DefinitionIssues) = Self::load(&written, config);
+    let loaded: LoadedDefinitions = LoadedDefinitions::load(&written, config);
 
-    relations.check(&definitions.relations)?;
+    relations.check(&loaded.definitions.relations)?;
 
-    if !graphs.is_empty() && issues.count_failures() == 0 {
-      Self::check_graph(&definitions, &graphs)?;
+    if !graphs.is_empty() && loaded.issues.count_failures() == 0 {
+      loaded.check_graph(&graphs)?;
     }
 
     Ok(Self {
@@ -241,226 +239,16 @@ impl XrayDefinitionImport {
       graphs,
       notes,
       has_sounds: files.sounds.iter().any(|it| it.sound.is_ok()),
-      issues,
+      issues: loaded.issues,
     })
   }
 
-  /// Joins `graphs` into the world's graph as a start does, by the levels of `definitions`.
-  ///
-  /// # Errors
-  ///
-  /// Returns the error that a start would stop at, as for a vertex or an edge that is no number.
-  fn check_graph(definitions: &GameDefinitions, graphs: &[LevelGraphFile]) -> XrfResult {
-    definitions
-      .levels
-      .create_graph(|name| {
-        let path: String = LevelGraphFile::get_path(name);
-        let file: &LevelGraphFile = graphs
-          .iter()
-          .find(|graph| graph.path == path)
-          .ok_or_else(|| XrfError::invalid(format!("the level '{name}' has no graph")))?;
-
-        LevelGraph::decode(&file.bytes)
-      })
-      .map(drop)
-      .map_err(|error| XrfError::invalid(format!("the game would refuse the spawn's graph: {error}")))
-  }
-
-  /// Loads `files` as the game does, those for sounds and those of each level apart, for the sections of `system`, and
-  /// returns the definitions with every issue found.
-  ///
-  /// The writer checks each value by its field alone. This also finds what only the system reading a kind refuses.
-  fn load(files: &[DefinitionImportFile], system: &ConfigFile) -> (GameDefinitions, DefinitionIssues) {
-    let create_layer = |is_read: &dyn Fn(&str) -> bool| DefinitionLayer {
-      files: files
-        .iter()
-        .filter(|file| is_read(&file.path))
-        .map(DefinitionImportFile::to_source)
-        .collect(),
-    };
-    let mut issues: DefinitionIssues = DefinitionIssues::default();
-    let sounds: SoundDefinitions = SoundDefinitions::read(&[create_layer(&SoundImport::has_file)], &mut issues);
-    let create_loader = |level: Option<&str>| {
-      let layer: DefinitionLayer =
-        create_layer(&|path| !SoundImport::has_file(path) && LevelImport::find_level(path) == level);
-
-      DefinitionLoader::new(GameDefinitions::list_kinds(), &[layer])
-    };
-    let mut loader: DefinitionLoader = create_loader(None).with_others(sounds.get_names().clone());
-    let definitions: GameDefinitions = GameDefinitions::read(&mut loader, Some(system));
-
-    issues.append(loader.finish());
-
-    for level in definitions.levels.list_names() {
-      let mut loader: DefinitionLoader = create_loader(Some(level)).with_others(definitions.get_names().clone());
-
-      LevelContents::read(&mut loader, level, &definitions);
-      issues.append(loader.finish());
-    }
-
-    (definitions, issues)
-  }
-
-  /// Lists the files of levels, placements and sounds under `directory`, a tree's `definitions`, that this import does
-  /// not write, such as those of another spawn's levels or written by hand. The game reads those of the levels it has,
-  /// and all of those for sounds.
-  ///
-  /// # Errors
-  ///
-  /// Returns an IO error when a directory of them does not read.
-  pub fn list_other_files(&self, directory: &Path) -> XrfResult<Vec<String>> {
-    let mut others: Vec<String> = Self::list_files(
-      directory,
-      &[
-        LevelImport::DIRECTORY,
-        PlacementImport::DIRECTORY,
-        SoundImport::DIRECTORY,
-      ],
-    )?;
-
-    others.retain(|path| {
-      let mut written = self
-        .files
-        .iter()
-        .map(|file| &file.path)
-        .chain(self.graphs.iter().map(|graph| &graph.path));
-
-      !written.any(|it| it.eq_ignore_ascii_case(path))
-    });
-
-    Ok(others)
-  }
-
-  /// Reads the files for sounds under `directory`.
-  ///
-  /// # Errors
-  ///
-  /// Returns an IO error when a directory or a file does not read.
-  fn read_existing_sounds(directory: &Path) -> XrfResult<ExistingSoundFiles> {
-    Self::list_files(directory, &[SoundImport::DIRECTORY])?
-      .into_iter()
-      .map(|path| {
-        Ok(DefinitionSource {
-          bytes: xrf_fs::read_file(&directory.join(&path), "Definitions of sounds were not read")?,
-          path,
-        })
-      })
-      .collect::<XrfResult<_>>()
-      .map(ExistingSoundFiles::new)
-  }
-
-  /// Lists the definition files and level graphs in `directories` below `directory`, and in those within them, by their
-  /// paths there with `/` separators. A missing directory has none.
-  ///
-  /// # Errors
-  ///
-  /// Returns an IO error when a directory does not read.
-  fn list_files(directory: &Path, directories: &[&str]) -> XrfResult<Vec<String>> {
-    let mut found: Vec<String> = Vec::new();
-    let mut directories: Vec<String> = directories.iter().copied().map(String::from).collect();
-
-    while let Some(kind) = directories.pop() {
-      let files: PathBuf = directory.join(&kind);
-
-      if !files.is_dir() {
-        continue;
-      }
-
-      for entry in xrf_fs::read_dir(files)? {
-        let entry: DirEntry = entry?;
-        let name: PathBuf = PathBuf::from(entry.file_name());
-        let path: String = format!("{kind}/{}", name.display());
-
-        if entry.file_type()?.is_dir() {
-          directories.push(path);
-        } else if XrayExtension::Ltx.matches_path(&name)
-          || name
-            .extension()
-            .is_some_and(|extension| extension.eq_ignore_ascii_case(LevelGraph::FILE_EXTENSION))
-        {
-          found.push(path);
-        }
-      }
-    }
-
-    found.sort();
-
-    Ok(found)
-  }
-
-  /// Checks that nothing under `directory`, a tree's `definitions`, stands in the way of [`Self::write`].
-  ///
-  /// # Errors
-  ///
-  /// Returns an already-exists error when a file to replace exists and `is_forced` is not set, or an invalid error when
-  /// a file for sounds that stays does not read beside the new ones.
-  pub fn check_directory(&self, directory: &Path, is_forced: bool) -> XrfResult {
-    self.find_old_sounds(directory, is_forced).map(|_| ())
-  }
-
-  /// Finds the files with settings of sounds under `directory` that the import replaces, once nothing there stands in
-  /// its way. The game would read those files beside the new ones, so with sounds in the tree each counts as one to
-  /// replace.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error as [`Self::check_directory`] does.
-  fn find_old_sounds(&self, directory: &Path, is_forced: bool) -> XrfResult<WrittenFiles> {
-    let existing: ExistingSoundFiles = if self.has_sounds {
-      Self::read_existing_sounds(directory)?
-    } else {
-      ExistingSoundFiles::default()
-    };
-    let old_sounds: WrittenFiles = WrittenFiles::new(directory).with_files(existing.list_replaced());
-
-    old_sounds
-      .clone()
-      .with_files(self.files.iter().map(|file| file.path.as_str()))
-      .with_files(self.graphs.iter().map(|graph| graph.path.as_str()))
-      .ensure_free(is_forced)?;
-
-    let sounds: Vec<DefinitionSource> = self
+  /// Lists the paths of the definition files and the level graphs.
+  pub(crate) fn list_paths(&self) -> impl Iterator<Item = &str> {
+    self
       .files
       .iter()
-      .filter(|file| SoundImport::has_file(&file.path))
-      .map(DefinitionImportFile::to_source)
-      .collect();
-
-    existing.check_beside(&sounds)?;
-
-    Ok(old_sounds)
-  }
-
-  /// Writes every file under `directory`, a tree's `definitions`, and returns the paths there of the old files with
-  /// settings of sounds that it removed.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error of [`Self::check_directory`] or of a file that cannot be written, with nothing changed, or an IO
-  /// error when a written file cannot be put in place or an old one removed.
-  pub fn write(&self, directory: &Path, is_forced: bool) -> XrfResult<Vec<String>> {
-    let old_sounds: WrittenFiles = self.find_old_sounds(directory, is_forced)?;
-
-    let staged: StagedBatch = StagedBatch::default();
-
-    for file in &self.files {
-      staged.stage_creating_directories(&directory.join(&file.path), file.text.as_bytes())?;
-    }
-
-    for graph in &self.graphs {
-      staged.stage_creating_directories(&directory.join(&graph.path), &graph.bytes)?;
-    }
-
-    staged.publish()?;
-
-    let written: Vec<PathBuf> = self.files.iter().map(|file| directory.join(&file.path)).collect();
-
-    Ok(
-      old_sounds
-        .remove_stale(&written)?
-        .iter()
-        .map(|path| xrf_fs::format_portable_path(path.strip_prefix(directory).unwrap_or(path)))
-        .collect(),
-    )
+      .map(|file| file.path.as_str())
+      .chain(self.graphs.iter().map(|graph| graph.path.as_str()))
   }
 }

@@ -4,7 +4,7 @@ use std::path::Path;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::ConfigSource;
 use xrf_game_server::{GameConfigs, GameFileSystem};
-use xrf_game_xray_definition_import::XrayDefinitionImport;
+use xrf_game_xray_definition_import::{DefinitionImportDirectory, XrayDefinitionImport};
 use xrf_job::ExecutionRequest;
 use xrf_model_xray_import::{ModelImportReport, StagedModelImport};
 
@@ -41,6 +41,7 @@ impl GameRunImportXrayDefinitions {
   /// Returns an error as [`Self::run`] does.
   fn import(plan: &GameImportXrayDefinitionsPlan) -> XrfResult<GameExit> {
     let directory: &Path = &plan.directory;
+    let definitions: DefinitionImportDirectory<'_> = DefinitionImportDirectory::new(directory);
     let mut notes: Vec<String> = Vec::new();
     let models: Option<GameModelImport> = GameModelImport::choose(plan.models, directory, &mut notes)?;
     let files: GameFileSystem = GameFileSystem::mount(&plan.tree.read_root()?)?;
@@ -56,10 +57,10 @@ impl GameRunImportXrayDefinitions {
     )?;
 
     // Both are refused before either is written, and the models take the longest.
-    import.check_directory(directory, plan.is_forced)?;
+    definitions.check(&import, plan.is_forced)?;
 
     let staged: Option<StagedModelImport> = models.as_ref().map(|it| it.stage(&files, plan.is_forced)).transpose()?;
-    let removed: Vec<String> = import.write(directory, plan.is_forced)?;
+    let removed: Vec<String> = definitions.write(&import, plan.is_forced)?;
     let report: Option<ModelImportReport> = staged.map(StagedModelImport::publish).transpose().map_err(|error| {
       XrfError::invalid(format!(
         "the definitions are written, but not all of the models, which '--force --models' writes again: {error}"
@@ -93,7 +94,7 @@ impl GameRunImportXrayDefinitions {
       )?;
     }
 
-    for other in import.list_other_files(directory)? {
+    for other in definitions.list_other_files(&import)? {
       writeln!(
         output,
         "Left {} as it was, as the import gives no such file",

@@ -2,6 +2,8 @@ use xrf_game_ballistics::ExplosionDefinition;
 use xrf_game_definition::DefinitionWriter;
 
 use crate::damage::hit_type::HitType;
+use crate::damage::imported_blast::ImportedBlast;
+use crate::damage::imported_fragments::ImportedFragments;
 use crate::entity::entity_section::EntitySection;
 use crate::entity::entity_sections::EntitySections;
 use crate::entity::imported_references::ImportedReferences;
@@ -98,8 +100,8 @@ impl ExplosionImport {
       // The section is not opened, so what else a prop's says is not noted.
       let section: ConfigSection<'_> = ConfigSection::new(config, name, section);
       let mut explosion: DefinitionWriter = DefinitionWriter::new::<ExplosionDefinition>();
-      let blast: Option<(f32, &str)> = Self::find_blast(section, notes);
-      let fragments: Option<(f32, &str)> = Self::find_fragments(section, notes);
+      let blast: Option<ImportedBlast> = Self::find_blast(section, notes);
+      let fragments: Option<ImportedFragments> = Self::find_fragments(section, notes);
 
       if blast.is_some() || fragments.is_some() {
         let lines: SoundLineImport<'_> = SoundLineImport { name, section, config };
@@ -114,14 +116,14 @@ impl ExplosionImport {
 
         Self::write_light(section, &mut explosion, notes);
 
-        if let Some((radius, damage_type)) = blast {
+        if let Some(ImportedBlast { radius, damage_type }) = blast {
           explosion.start_part("blast");
           explosion.write("radius", radius);
           Self::write_numbers(section, &Self::BLAST_NUMBERS, &mut explosion, notes);
           explosion.write("damage_type", damage_type);
         }
 
-        if let Some((count, damage_type)) = fragments {
+        if let Some(ImportedFragments { count, damage_type }) = fragments {
           explosion.start_part("fragments");
           explosion.write("count", count.trunc());
           Self::write_numbers(section, &Self::FRAGMENT_NUMBERS, &mut explosion, notes);
@@ -161,19 +163,19 @@ impl ExplosionImport {
     explosion.write("time", time);
   }
 
-  /// Returns the radius and damage type of the blast of `section`, `None` without a radius above 0 or a hit type.
-  fn find_blast(section: ConfigSection<'_>, notes: &mut Vec<DefinitionImportNote>) -> Option<(f32, &'static str)> {
+  /// Returns the blast of `section`, `None` without a radius above 0 or a hit type.
+  fn find_blast(section: ConfigSection<'_>, notes: &mut Vec<DefinitionImportNote>) -> Option<ImportedBlast> {
     let radius: f32 = section.get_f32(Self::RADIUS_KEY).filter(|radius| *radius > 0.0)?;
 
-    Some((
+    Some(ImportedBlast {
       radius,
-      Self::read_damage_type(section, Self::BLAST_TYPE_KEY, "blast", notes)?,
-    ))
+      damage_type: Self::read_damage_type(section, Self::BLAST_TYPE_KEY, "blast", notes)?,
+    })
   }
 
-  /// Returns the count and damage type of the fragments of `section`, `None` without a count, speed and range above 0
+  /// Returns the fragments of `section`, `None` without a count, speed and range above 0
   /// or a hit type.
-  fn find_fragments(section: ConfigSection<'_>, notes: &mut Vec<DefinitionImportNote>) -> Option<(f32, &'static str)> {
+  fn find_fragments(section: ConfigSection<'_>, notes: &mut Vec<DefinitionImportNote>) -> Option<ImportedFragments> {
     let count: f32 = section.get_f32(Self::COUNT_KEY).filter(|count| *count >= 1.0)?;
 
     for (_, key) in &Self::FRAGMENT_NUMBERS[..2] {
@@ -188,10 +190,10 @@ impl ExplosionImport {
       }
     }
 
-    Some((
+    Some(ImportedFragments {
       count,
-      Self::read_damage_type(section, Self::FRAGMENT_TYPE_KEY, "fragments", notes)?,
-    ))
+      damage_type: Self::read_damage_type(section, Self::FRAGMENT_TYPE_KEY, "fragments", notes)?,
+    })
   }
 
   /// Writes the field of each of `numbers`. A missing one is noted and written as 0.

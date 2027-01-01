@@ -15,6 +15,7 @@ use crate::import::object_section::ObjectSection;
 use crate::import::object_sections::ObjectSections;
 use crate::sound::sound_definition_import::SoundDefinitionImport;
 use crate::weapon::firearm_class::FirearmClass;
+use crate::weapon::imported_weapons::ImportedWeapons;
 use crate::weapon::launched_projectiles::LaunchedProjectiles;
 use crate::weapon::weapon_hud_look::WeaponHudLook;
 use crate::weapon::weapon_hud_use::WeaponHudUse;
@@ -63,8 +64,7 @@ impl WeaponImport<'_> {
   const LENS_DEGREES: f32 = 83.0;
 
   /// Reads every firearm of `items`, whose attachments are in `mounts` and whose rounds launch `projectiles`, with the
-  /// launchers under their barrels. Returns what they need of each hud section, the file and the names of the
-  /// launchers, and adds each firearm to `references`.
+  /// launchers under their barrels, and adds each firearm to `references`.
   pub(crate) fn read_all(
     config: &ConfigReader<'_>,
     items: &ObjectSections<'_>,
@@ -72,7 +72,7 @@ impl WeaponImport<'_> {
     projectiles: &LaunchedProjectiles,
     references: &mut ImportedReferences,
     notes: &mut Vec<DefinitionImportNote>,
-  ) -> (BTreeMap<String, WeaponHudUse>, DefinitionText, BTreeSet<String>) {
+  ) -> ImportedWeapons {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
     let mut huds: BTreeMap<String, WeaponHudUse> = BTreeMap::new();
     let mut launchers: WeaponLauncherImport<'_> = WeaponLauncherImport::new(config, items, mounts, projectiles);
@@ -118,7 +118,11 @@ impl WeaponImport<'_> {
       text.push(name, launcher);
     }
 
-    (huds, text, launchers.into_keys().collect())
+    ImportedWeapons {
+      text,
+      huds,
+      launchers: launchers.into_keys().collect(),
+    }
   }
 
   /// Reads the firearm of the definition name `name`, and adds its launcher to `launchers` and its hud section to

@@ -11,6 +11,7 @@ use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::sound::sound_definition_import::SoundDefinitionImport;
+use crate::weapon::imported_trail_light::ImportedTrailLight;
 
 /// Import of the flight of each grenade and bolt (`CMissile::Load`, `CGrenade::Load`), and of each launcher's rocket or
 /// grenade (`CCustomRocket::Load`).
@@ -142,7 +143,7 @@ impl ProjectileImport {
     projectile.write("radius", Self::RADIUS);
     projectile.write("is_facing_flight", true);
 
-    let light: Option<(ConfigVector, f32)> = Self::find_light(section, notes);
+    let light: Option<ImportedTrailLight> = Self::find_light(section, notes);
     let has_engine: bool = section.get_bool("engine_present") == Some(true);
 
     projectile.start_part("trail");
@@ -153,8 +154,8 @@ impl ProjectileImport {
     }
 
     // X-Ray puts the light out with the engine, and lights it for the whole flight of what has none.
-    if !has_engine {
-      Self::write_light(light, "trail.light", &mut projectile);
+    if !has_engine && let Some(light) = light {
+      light.write("trail.light", &mut projectile);
     }
 
     projectile.start_part("fuse");
@@ -176,7 +177,10 @@ impl ProjectileImport {
         projectile.write("lift", (lift / Self::LAUNCHED_MASS).max(0.0));
         projectile.start_part("engine.trail");
         Self::write_particles(section, "engine_particles", &mut projectile);
-        Self::write_light(light, "engine.trail.light", &mut projectile);
+
+        if let Some(light) = light {
+          light.write("engine.trail.light", &mut projectile);
+        }
       } else {
         notes.push(DefinitionImportNote::of_key(
           section.get_name(),
@@ -189,13 +193,14 @@ impl ProjectileImport {
     projectile.finish()
   }
 
-  /// Returns the colour and range of the light of `section`, `None` with its lights off. A light without a whole colour
+  /// Returns the light of `section`, `None` with its lights off. A light without a whole colour
   /// or a range above 0 is noted.
-  fn find_light(section: ConfigSection<'_>, notes: &mut Vec<DefinitionImportNote>) -> Option<(ConfigVector, f32)> {
+  fn find_light(section: ConfigSection<'_>, notes: &mut Vec<DefinitionImportNote>) -> Option<ImportedTrailLight> {
     section.get_bool("lights_enabled").filter(|is_on| *is_on)?;
 
-    let light: Option<(ConfigVector, f32)> = ConfigVector::read(section, "trail_light_color")
-      .zip(section.get_f32("trail_light_range").filter(|range| *range > 0.0));
+    let light: Option<ImportedTrailLight> = ConfigVector::read(section, "trail_light_color")
+      .zip(section.get_f32("trail_light_range").filter(|range| *range > 0.0))
+      .map(|(color, range)| ImportedTrailLight { color, range });
 
     if light.is_none() {
       notes.push(DefinitionImportNote::of_key(
@@ -206,15 +211,6 @@ impl ProjectileImport {
     }
 
     light
-  }
-
-  /// Writes `light` as the part at `path`.
-  fn write_light(light: Option<(ConfigVector, f32)>, path: &str, projectile: &mut DefinitionWriter) {
-    if let Some((color, range)) = light {
-      projectile.start_part(path);
-      projectile.write("color", color);
-      projectile.write("range", range);
-    }
   }
 
   /// Writes the particles that `key` of `section` names into the current part.

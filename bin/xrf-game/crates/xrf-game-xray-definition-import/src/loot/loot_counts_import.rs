@@ -7,6 +7,7 @@ use xrf_ltx::Section;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::object_sections::ObjectSections;
+use crate::loot::imported_loot_count::ImportedLootCount;
 
 /// Import of the counts of what the dead drop, a section of `managers\drop_manager.ltx` for each difficulty.
 pub(crate) struct LootCountsImport<'a> {
@@ -31,13 +32,10 @@ impl LootCountsImport<'_> {
 
   /// Writes the counts of `drops`, those of a difficulty but the default one only where they differ from it. An item
   /// that the default one counts and another does not, for want of its section too, is counted 0 there.
-  ///
-  /// Returns the file with the names of the counts written.
-  pub(crate) fn read_all(mut self, drops: &ConfigFile) -> (DefinitionText, BTreeSet<&'static str>) {
+  pub(crate) fn read_all(mut self, drops: &ConfigFile) -> DefinitionText {
     let mut text: DefinitionText = DefinitionText::new(Self::PATH);
-    let mut names: BTreeSet<&'static str> = BTreeSet::new();
     let mut unknown: BTreeSet<String> = BTreeSet::new();
-    let mut read = |section: &str| -> BTreeMap<String, (u16, u16)> {
+    let mut read = |section: &str| -> BTreeMap<String, ImportedLootCount> {
       let Some(counts) = drops.get_ltx().section(section) else {
         self.notes.push(DefinitionImportNote::of_section(
           section,
@@ -49,29 +47,27 @@ impl LootCountsImport<'_> {
 
       self.read_section(section, counts, &mut unknown)
     };
-    let default: BTreeMap<String, (u16, u16)> = read(Self::DEFAULT_SECTION);
+    let default: BTreeMap<String, ImportedLootCount> = read(Self::DEFAULT_SECTION);
 
     if !default.is_empty() {
       text.push(LootCountsDefinitions::DEFAULT, &Self::write(&default));
-      names.insert(LootCountsDefinitions::DEFAULT);
     }
 
     for (section, name) in Self::SECTIONS {
-      let mut counts: BTreeMap<String, (u16, u16)> = read(section);
+      let mut counts: BTreeMap<String, ImportedLootCount> = read(section);
 
       for item in default.keys() {
-        counts.entry(item.clone()).or_insert((0, 0));
+        counts.entry(item.clone()).or_default();
       }
 
       counts.retain(|item, bounds| default.get(item) != Some(bounds));
 
       if !counts.is_empty() {
         text.push(name, &Self::write(&counts));
-        names.insert(name);
       }
     }
 
-    (text, names)
+    text
   }
 
   /// Returns the least and the greatest count of each item of `counts`, by the item's name. What does not read is noted
@@ -81,8 +77,8 @@ impl LootCountsImport<'_> {
     section: &str,
     counts: &Section,
     unknown: &mut BTreeSet<String>,
-  ) -> BTreeMap<String, (u16, u16)> {
-    let mut read: BTreeMap<String, (u16, u16)> = BTreeMap::new();
+  ) -> BTreeMap<String, ImportedLootCount> {
+    let mut read: BTreeMap<String, ImportedLootCount> = BTreeMap::new();
 
     for (key, text) in counts {
       if self.items.find(key).is_none() {
@@ -101,10 +97,10 @@ impl LootCountsImport<'_> {
 
       match bounds.as_deref() {
         Some([min]) => {
-          read.insert(SectionNames::get_name(key), (*min, *min));
+          read.insert(SectionNames::get_name(key), ImportedLootCount { min: *min, max: *min });
         }
         Some([min, max]) => {
-          read.insert(SectionNames::get_name(key), (*min, *max));
+          read.insert(SectionNames::get_name(key), ImportedLootCount { min: *min, max: *max });
         }
         _ => self.notes.push(DefinitionImportNote::of_key(
           section,
@@ -124,10 +120,10 @@ impl LootCountsImport<'_> {
     (bound.fract() == 0.0 && (0.0..=f32::from(u16::MAX)).contains(&bound)).then_some(bound as u16)
   }
 
-  fn write(counts: &BTreeMap<String, (u16, u16)>) -> WrittenDefinition {
+  fn write(counts: &BTreeMap<String, ImportedLootCount>) -> WrittenDefinition {
     let mut definition: DefinitionWriter = DefinitionWriter::new::<LootCountsDefinition>();
 
-    for (item, (min, max)) in counts {
+    for (item, ImportedLootCount { min, max }) in counts {
       definition.write(&format!("counts.{item}.min"), min);
 
       if max != min {

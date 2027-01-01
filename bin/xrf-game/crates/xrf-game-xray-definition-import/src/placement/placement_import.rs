@@ -21,6 +21,7 @@ use crate::import::definition_text::DefinitionText;
 use crate::import::xray_spawn::XraySpawn;
 use crate::level::level_import::LevelImport;
 use crate::placement::custom_data_import::CustomDataImport;
+use crate::placement::imported_placement::ImportedPlacement;
 use crate::placement::light_import::LightImport;
 use crate::placement::placed_item_import::PlacedItemImport;
 use crate::placement::volume_import::VolumeImport;
@@ -28,9 +29,16 @@ use crate::relation::relation_import::RelationImport;
 use crate::weapon::weapon_mount_import::WeaponMountImport;
 
 /// Import of the objects that a spawn places, each as what its entity does not say already.
-pub(crate) struct PlacementImport;
+pub(crate) struct PlacementImport<'a> {
+  /// What a new game does with objects of the spawn, by their names.
+  pub(crate) released: &'a HashMap<String, LevelSpawnRelease>,
+  pub(crate) entities: &'a EntitySections<'a>,
+  pub(crate) mounts: &'a WeaponMountImport,
+  pub(crate) relations: &'a RelationImport,
+  pub(crate) notes: &'a mut Vec<DefinitionImportNote>,
+}
 
-impl PlacementImport {
+impl PlacementImport<'_> {
   /// Directory of the files of the whole world's objects, one for each level.
   pub(crate) const DIRECTORY: &'static str = "placements";
 
@@ -46,23 +54,17 @@ impl PlacementImport {
   /// Bit of `eTraderFlagInfiniteAmmo`, which keeps the ammo of whoever carries it from running out.
   const INFINITE_AMMO_FLAG: u32 = 1;
 
-  /// Reads each object of `spawn` whose section is one of `entities` into a file of its level: the one that is read
+  /// Reads each object of `spawn` whose section is one of the entities into a file of its level: the one that is read
   /// with the level ([`Self::is_level_scoped`]), or the whole world's. An object left out is noted, and so is what a
   /// placement cannot say.
-  pub(crate) fn read_all(
-    spawn: &XraySpawn,
-    entities: &EntitySections<'_>,
-    mounts: &WeaponMountImport,
-    relations: &RelationImport,
-    notes: &mut Vec<DefinitionImportNote>,
-  ) -> Vec<DefinitionText> {
+  pub(crate) fn read_all(mut self, spawn: &XraySpawn) -> Vec<DefinitionText> {
     let placed: &SpawnPlacedObjects = &spawn.objects;
     let levels: HashMap<u8, String> = spawn.list_level_names();
     let mut files: BTreeMap<(&str, bool), BTreeMap<PlacementKey, WrittenDefinition>> = BTreeMap::new();
     let mut keys: BTreeSet<PlacementKey> = BTreeSet::new();
 
     for skipped in &placed.skipped {
-      notes.push(DefinitionImportNote::of_section(
+      self.notes.push(DefinitionImportNote::of_section(
         &format!("spawn object {}", skipped.index),
         &format!("is left out: it does not read: {}", skipped.reason),
       ));
@@ -72,21 +74,21 @@ impl PlacementImport {
       let name: &str = &object.header.name;
       let level: Option<&str> = level.and_then(|level| levels.get(&level)).map(String::as_str);
 
-      match Self::read(object, level, &spawn.released, entities, mounts, relations, notes) {
-        Ok((_, key, _, _)) if keys.contains(&key) => {
-          notes.push(DefinitionImportNote::of_section(
+      match self.read(object, level) {
+        Ok(ImportedPlacement { key, .. }) if keys.contains(&key) => {
+          self.notes.push(DefinitionImportNote::of_section(
             name,
             &format!("is left out: another object takes the name [placement.{key}]"),
           ));
         }
-        Ok((level, key, placement, is_level_scoped)) => {
-          keys.insert(key.clone());
+        Ok(placement) => {
+          keys.insert(placement.key.clone());
           files
-            .entry((level, is_level_scoped))
+            .entry((placement.level, placement.is_level_scoped))
             .or_default()
-            .insert(key, placement);
+            .insert(placement.key, placement.definition);
         }
-        Err(reason) => notes.push(DefinitionImportNote::of_section(
+        Err(reason) => self.notes.push(DefinitionImportNote::of_section(
           name,
           &format!("is left out: {reason}"),
         )),
@@ -107,29 +109,21 @@ impl PlacementImport {
       .collect()
   }
 
-  /// Reads the placement of `object` on `level`, with the level, the key, and whether it is read with that level. One
-  /// of `released` is left out.
+  /// Reads the placement of `object` on `level`. One that a new game removes or replaces is left out.
   ///
   /// # Errors
   ///
   /// Returns why the object is left out.
-  fn read<'l>(
-    object: &AlifeObject,
-    level: Option<&'l str>,
-    released: &HashMap<String, LevelSpawnRelease>,
-    entities: &EntitySections<'_>,
-    mounts: &WeaponMountImport,
-    relations: &RelationImport,
-    notes: &mut Vec<DefinitionImportNote>,
-  ) -> Result<(&'l str, PlacementKey, WrittenDefinition, bool), String> {
+  fn read<'l>(&mut self, object: &AlifeObject, level: Option<&'l str>) -> Result<ImportedPlacement<'l>, String> {
     let level: &str = level.ok_or("it stands on no level")?;
     let key: PlacementKey = PlacementKey::new(Some(level), &object.header.name).map_err(|error| error.to_string())?;
-    let entity: &EntitySection<'_> = entities
+    let entity: &EntitySection<'_> = self
+      .entities
       .find(&object.header.section)
       .ok_or_else(|| format!("its section [{}] gives no entity", object.header.section))?;
 
     match LevelSpawnRelease::find(
-      released,
+      self.released,
       &object.header.name,
       entity.class == AlifeClass::CseAlifeInventoryBox,
     ) {
@@ -160,28 +154,24 @@ impl PlacementImport {
       ));
     }
 
-    let placement: WrittenDefinition = Self::write(object, &header, entity, mounts, relations, notes);
+    let definition: WrittenDefinition = self.write(object, &header, entity);
 
-    if !placement.get_issues().is_empty() {
-      return Err(placement.get_issues().join("; "));
+    if !definition.get_issues().is_empty() {
+      return Err(definition.get_issues().join("; "));
     }
 
-    Self::note_name(object, &header, &key, &entity.class, notes);
+    self.note_name(object, &header, &key, &entity.class);
 
-    let is_level_scoped: bool = Self::is_level_scoped(&placement, entity);
-
-    Ok((level, key, placement, is_level_scoped))
+    Ok(ImportedPlacement {
+      level,
+      key,
+      is_level_scoped: Self::is_level_scoped(&definition, entity),
+      definition,
+    })
   }
 
   /// Writes the placement of `object`, of the header `header`.
-  fn write(
-    object: &AlifeObject,
-    header: &str,
-    entity: &EntitySection<'_>,
-    mounts: &WeaponMountImport,
-    relations: &RelationImport,
-    notes: &mut Vec<DefinitionImportNote>,
-  ) -> WrittenDefinition {
+  fn write(&mut self, object: &AlifeObject, header: &str, entity: &EntitySection<'_>) -> WrittenDefinition {
     let inherited: &AlifeObjectInherited = &object.inherited;
     let mut placement: DefinitionWriter = DefinitionWriter::new::<PlacementDefinition>();
 
@@ -199,7 +189,7 @@ impl PlacementImport {
         placement.write("switching", switching.get_name());
       }
 
-      CustomDataImport::write(&mut placement, header, &part.custom_data, entity.section, notes);
+      CustomDataImport::write(&mut placement, header, &part.custom_data, entity.section, self.notes);
     }
 
     let visual: Option<&str> = Self::read_visual(inherited, entity.section);
@@ -208,22 +198,31 @@ impl PlacementImport {
       placement.write("visual", visual);
     }
 
-    PlacedItemImport::write(&mut placement, header, inherited, entity, mounts, notes);
-    LightImport::write(&mut placement, header, object, entity.section, visual.is_some(), notes);
-    VolumeImport::write(&mut placement, header, inherited, notes);
+    PlacedItemImport::write(&mut placement, header, inherited, entity, self.mounts, self.notes);
+    LightImport::write(
+      &mut placement,
+      header,
+      object,
+      entity.section,
+      visual.is_some(),
+      self.notes,
+    );
+    VolumeImport::write(&mut placement, header, inherited, self.notes);
 
     if let Some(trader) = inherited.get_trader() {
-      if let Err(reason) = Self::write_character(&mut placement, trader, entity.section, relations) {
-        notes.push(DefinitionImportNote::of_key(header, "character.faction", reason));
+      if let Err(reason) = Self::write_character(&mut placement, trader, entity.section, self.relations) {
+        self
+          .notes
+          .push(DefinitionImportNote::of_key(header, "character.faction", reason));
       }
 
-      Self::note_ammo(trader, header, inherited, notes);
+      self.note_ammo(trader, header, inherited);
     }
 
     if let Some(creature) = inherited.get_creature()
       && creature.health < SimulationCreature::CREATED_HEALTH
     {
-      notes.push(DefinitionImportNote::of_section(
+      self.notes.push(DefinitionImportNote::of_section(
         header,
         &format!(
           "has a health of {} in the spawn, and starts with a full one",
@@ -235,7 +234,7 @@ impl PlacementImport {
     match inherited {
       AlifeObjectInherited::CseAlifeObjectClimable(climable) => match Self::read_ladder(climable) {
         Some(size) => placement.write("ladder.size", ConfigVector::of(size)),
-        None => notes.push(DefinitionImportNote::of_key(
+        None => self.notes.push(DefinitionImportNote::of_key(
           header,
           "ladder",
           "is left out: its climbable has no box with a run and a width",
@@ -244,7 +243,7 @@ impl PlacementImport {
       AlifeObjectInherited::CseAlifeInventoryBox(inventory_box)
         if inventory_box.can_take == 0 || inventory_box.is_closed != 0 =>
       {
-        notes.push(DefinitionImportNote::of_section(
+        self.notes.push(DefinitionImportNote::of_section(
           header,
           "is closed or takes nothing in the spawn, and opens and takes as any box here",
         ));
@@ -313,13 +312,7 @@ impl PlacementImport {
   }
 
   /// Notes the name of a smart terrain or a volume that its key changes, since squads and rules find one by it.
-  fn note_name(
-    object: &AlifeObject,
-    header: &str,
-    key: &PlacementKey,
-    class: &AlifeClass,
-    notes: &mut Vec<DefinitionImportNote>,
-  ) {
+  fn note_name(&mut self, object: &AlifeObject, header: &str, key: &PlacementKey, class: &AlifeClass) {
     let name: &str = &object.header.name;
 
     if key.as_str().split_once('.').is_none_or(|(_, own)| own == name) {
@@ -327,12 +320,12 @@ impl PlacementImport {
     }
 
     if *class == AlifeClass::SeSmartTerrain {
-      notes.push(DefinitionImportNote::of_section(
+      self.notes.push(DefinitionImportNote::of_section(
         header,
         &format!("is the smart terrain '{name}', which squads no longer find by that name"),
       ));
     } else if !VolumeImport::get_shapes(&object.inherited).is_empty() {
-      notes.push(DefinitionImportNote::of_section(
+      self.notes.push(DefinitionImportNote::of_section(
         header,
         &format!("is the volume '{name}', which rules no longer find by that name"),
       ));
@@ -341,12 +334,7 @@ impl PlacementImport {
 
   /// Notes ammo of the `trader` of `inherited` that never runs out where it does here, or the other way round: a
   /// stalker's never does here, and an actor's does.
-  fn note_ammo(
-    trader: &AlifeObjectTraderAbstract,
-    header: &str,
-    inherited: &AlifeObjectInherited,
-    notes: &mut Vec<DefinitionImportNote>,
-  ) {
+  fn note_ammo(&mut self, trader: &AlifeObjectTraderAbstract, header: &str, inherited: &AlifeObjectInherited) {
     let is_infinite: bool = trader.trader_flags & Self::INFINITE_AMMO_FLAG != 0;
 
     if is_infinite
@@ -355,7 +343,7 @@ impl PlacementImport {
         AlifeObjectInherited::SeActor(_) | AlifeObjectInherited::ClearSkySeActor(_)
       )
     {
-      notes.push(DefinitionImportNote::of_section(
+      self.notes.push(DefinitionImportNote::of_section(
         header,
         if is_infinite {
           "never runs out of ammo in the spawn, and does here, as an actor"

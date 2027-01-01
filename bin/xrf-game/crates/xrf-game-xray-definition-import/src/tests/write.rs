@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use xrf_game_config::ConfigFile;
 use xrf_testing::GeneratedTree;
 
+use crate::import::definition_import_directory::DefinitionImportDirectory;
 use crate::import::xray_config_files::XrayConfigFiles;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 
@@ -19,12 +20,14 @@ fn replaces_a_file_already_there_only_when_forced() {
     XrayDefinitionImport::read(&system, &XrayConfigFiles::default(), None).expect("imported");
   let read = || xrf_fs::read_to_string(root.join("items/consumables.ltx")).expect("the file");
 
-  assert!(import.check_directory(&root, false).is_err());
-  assert!(import.check_directory(&root, true).is_ok());
-  assert!(import.write(&root, false).is_err());
+  assert!(DefinitionImportDirectory::new(&root).check(&import, false).is_err());
+  assert!(DefinitionImportDirectory::new(&root).check(&import, true).is_ok());
+  assert!(DefinitionImportDirectory::new(&root).write(&import, false).is_err());
   assert_eq!(read(), "[item.bread]\n", "an edited file stays as it is");
 
-  import.write(&root, true).expect("replaced");
+  DefinitionImportDirectory::new(&root)
+    .write(&import, true)
+    .expect("replaced");
 
   assert_eq!(read(), import.files[0].text);
   assert_eq!(xrf_fs::read_to_string(root.join("notes.txt")).expect("kept"), "kept");
@@ -43,7 +46,7 @@ fn a_file_that_cannot_be_written_leaves_the_others_as_they_were() {
     XrayDefinitionImport::read(&system, &XrayConfigFiles::default(), None).expect("imported");
 
   assert!(import.files.iter().any(|file| file.path.starts_with("entities/")));
-  assert!(import.write(&root, true).is_err());
+  assert!(DefinitionImportDirectory::new(&root).write(&import, true).is_err());
   assert_eq!(
     xrf_fs::read_to_string(root.join("items/consumables.ltx")).expect("the file"),
     "[item.bread]\n"

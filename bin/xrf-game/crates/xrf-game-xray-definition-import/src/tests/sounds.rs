@@ -7,6 +7,7 @@ use xrf_sound_xray_import::fixtures::SoundFixture;
 use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayMountMode, XrayRoots};
 
+use crate::import::definition_import_directory::DefinitionImportDirectory;
 use crate::import::xray_definition_import::XrayDefinitionImport;
 
 /// Imports a tree of `sounds`, by their paths in it, and a config.
@@ -99,14 +100,15 @@ fn replaces_every_other_file_for_sounds_only_when_forced() -> XrfResult {
   )?;
   let with_sounds: XrayDefinitionImport = import("old-rules-new", &[("sounds/weapons/shot.ogg", &near)])?;
   let without_sounds: XrayDefinitionImport = import("old-rules-none", &[])?;
+  let directory: DefinitionImportDirectory<'_> = DefinitionImportDirectory::new(&written);
 
-  assert_eq!(without_sounds.write(&written, false)?, Vec::<String>::new());
+  assert_eq!(directory.write(&without_sounds, false)?, Vec::<String>::new());
   assert_eq!(
-    without_sounds.list_other_files(&written)?,
+    directory.list_other_files(&without_sounds)?,
     ["sounds/deep/hand.LTX", "sounds/hand_made.ltx"]
   );
 
-  assert!(with_sounds.write(&written, false).is_err());
+  assert!(directory.write(&with_sounds, false).is_err());
   assert!(!written.join("sounds/weapons.ltx").exists());
 
   let broken: PathBuf = written.join("sounds/broken.ltx");
@@ -114,22 +116,22 @@ fn replaces_every_other_file_for_sounds_only_when_forced() -> XrfResult {
   xrf_fs::write(&broken, "[[sound.step\n")?;
 
   assert!(
-    with_sounds
-      .write(&written, true)
+    directory
+      .write(&with_sounds, true)
       .is_err_and(|error| error.to_string().contains("sounds/broken.ltx:1: failure: "))
   );
   assert!(written.join("sounds/deep/hand.LTX").is_file(), "nothing is changed");
 
   xrf_fs::remove_file(&broken)?;
 
-  assert_eq!(with_sounds.write(&written, true)?, ["sounds/deep/hand.LTX"]);
+  assert_eq!(directory.write(&with_sounds, true)?, ["sounds/deep/hand.LTX"]);
   assert!(written.join("sounds/weapons.ltx").is_file());
   assert!(written.join("sounds/notes.txt").is_file());
   assert!(
     written.join("sounds/hand_made.ltx").is_file(),
     "a definition that others may name stays"
   );
-  assert_eq!(with_sounds.write(&written, true)?, Vec::<String>::new());
+  assert_eq!(directory.write(&with_sounds, true)?, Vec::<String>::new());
 
   Ok(())
 }

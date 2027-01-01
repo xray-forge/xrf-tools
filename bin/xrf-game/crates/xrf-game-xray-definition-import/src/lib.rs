@@ -25,6 +25,7 @@ pub(crate) mod weapon;
 mod tests;
 
 pub use crate::check::xray_section_check::XraySectionCheck;
+pub use crate::import::definition_import_directory::DefinitionImportDirectory;
 pub use crate::import::definition_import_file::DefinitionImportFile;
 pub use crate::import::definition_import_note::DefinitionImportNote;
 pub use crate::import::xray_definition_import::XrayDefinitionImport;

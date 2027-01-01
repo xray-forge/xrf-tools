@@ -1,7 +1,7 @@
 use xray_spawn::{GraphEdge, GraphVertex, SpawnGraphsChunk, U32Bytes};
 use xrf_collections::{BTreeMap, HashMap};
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_definition::{DefinitionWriter, WrittenDefinition};
+use xrf_game_definition::DefinitionWriter;
 use xrf_game_graph::{LevelGraph, LevelGraphEdge, LevelGraphVertex};
 use xrf_game_state::LevelDefinition;
 use xrf_math::glam::Vec3;
@@ -10,7 +10,10 @@ use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::import::xray_spawn::XraySpawn;
+use crate::level::imported_level::ImportedLevel;
+use crate::level::imported_levels::ImportedLevels;
 use crate::level::level_graph_file::LevelGraphFile;
+use crate::level::level_vertex::LevelVertex;
 
 /// Import of the levels of a spawn. The graph of the whole game is parted into one for each level, and an edge from a
 /// level to another becomes a link of the level it leaves.
@@ -19,8 +22,8 @@ use crate::level::level_graph_file::LevelGraphFile;
 pub(crate) struct LevelImport<'a> {
   graph: &'a SpawnGraphsChunk,
   names: HashMap<u8, String>,
-  /// Place of each vertex in the graph of its level.
-  places: Vec<u32>,
+  /// Every vertex of the graph, in its order.
+  vertices: Vec<LevelVertex<'a>>,
 }
 
 impl<'a> LevelImport<'a> {
@@ -46,14 +49,11 @@ impl<'a> LevelImport<'a> {
   /// # Errors
   ///
   /// Returns an error when the graph contradicts itself, or two levels share an id or a name.
-  pub(crate) fn read_all(
-    spawn: &'a XraySpawn,
-    notes: &mut Vec<DefinitionImportNote>,
-  ) -> XrfResult<(Vec<DefinitionText>, Vec<LevelGraphFile>)> {
+  pub(crate) fn read_all(spawn: &'a XraySpawn, notes: &mut Vec<DefinitionImportNote>) -> XrfResult<ImportedLevels> {
     let graph: &SpawnGraphsChunk = &spawn.graph;
     let names: HashMap<u8, String> = spawn.list_level_names();
     let mut counts: HashMap<u8, u32> = HashMap::new();
-    let mut places: Vec<u32> = Vec::with_capacity(graph.vertices.len());
+    let mut vertices: Vec<LevelVertex<'a>> = Vec::with_capacity(graph.vertices.len());
 
     for (index, vertex) in graph.vertices.iter().enumerate() {
       if !names.contains_key(&vertex.level_id) {
@@ -65,18 +65,17 @@ impl<'a> LevelImport<'a> {
 
       let count: &mut u32 = counts.entry(vertex.level_id).or_default();
 
-      places.push(*count);
+      vertices.push(LevelVertex { vertex, place: *count });
       *count += 1;
     }
 
-    let import: Self = Self { graph, names, places };
+    let import: Self = Self { graph, names, vertices };
     let mut texts: BTreeMap<&str, DefinitionText> = BTreeMap::new();
     let mut graphs: Vec<LevelGraphFile> = Vec::new();
 
     for level in &graph.levels {
       let name: &str = &import.names[&level.id];
-      let (definition, graph): (WrittenDefinition, LevelGraph) =
-        import.read_level(level.id, name, Vec3::from(&level.offset), notes)?;
+      let ImportedLevel { definition, graph } = import.read_level(level.id, name, Vec3::from(&level.offset), notes)?;
       let text: DefinitionText = DefinitionText::of_definitions(
         format!("{}/{name}.ltx", Self::DIRECTORY),
         &BTreeMap::from([(name, definition)]),
@@ -96,7 +95,10 @@ impl<'a> LevelImport<'a> {
       });
     }
 
-    Ok((texts.into_values().collect(), graphs))
+    Ok(ImportedLevels {
+      texts: texts.into_values().collect(),
+      graphs,
+    })
   }
 
   /// Reads the level `id`, called `name`, whose origin X-Ray puts at `offset` of its game space.
@@ -110,7 +112,7 @@ impl<'a> LevelImport<'a> {
     name: &str,
     offset: Vec3,
     notes: &mut Vec<DefinitionImportNote>,
-  ) -> XrfResult<(WrittenDefinition, LevelGraph)> {
+  ) -> XrfResult<ImportedLevel> {
     let mut definition: DefinitionWriter = DefinitionWriter::new::<LevelDefinition>();
     let mut graph: LevelGraph = LevelGraph::default();
     let mut links: u32 = 0;
@@ -118,7 +120,7 @@ impl<'a> LevelImport<'a> {
 
     definition.write("offset", ConfigVector::of(offset));
 
-    for (index, vertex) in (0..).zip(&self.graph.vertices) {
+    for (index, LevelVertex { vertex, .. }) in (0..).zip(&self.vertices) {
       if vertex.level_id != id {
         continue;
       }
@@ -128,16 +130,16 @@ impl<'a> LevelImport<'a> {
       let mut edges: Vec<LevelGraphEdge> = Vec::new();
 
       for edge in self.list_edges(index, vertex)? {
-        let (to, target): (u32, &GraphVertex) = self.find_target(index, edge)?;
+        let target: LevelVertex<'_> = self.find_target(index, edge)?;
 
-        if target.level_id == id {
+        if target.vertex.level_id == id {
           edges.push(LevelGraphEdge {
-            to,
+            to: target.place,
             distance: edge.distance,
           });
         } else {
           links += 1;
-          self.write_link(&mut definition, links, position, target, edge.distance);
+          self.write_link(&mut definition, links, position, target.vertex, edge.distance);
         }
       }
 
@@ -159,7 +161,10 @@ impl<'a> LevelImport<'a> {
       ));
     }
 
-    Ok((definition.finish(), graph))
+    Ok(ImportedLevel {
+      definition: definition.finish(),
+      graph,
+    })
   }
 
   /// Writes the link `number` of a level, from `position` on it to the vertex `target` of another.
@@ -190,19 +195,14 @@ impl<'a> LevelImport<'a> {
       .ok_or_else(|| XrfError::invalid(format!("game vertex {index}'s edges lie off the edge table")))
   }
 
-  /// Returns the vertex that `edge` leads to from the one at `from`, with its place in the graph of its level.
-  fn find_target(&self, from: u32, edge: &GraphEdge) -> XrfResult<(u32, &'a GraphVertex)> {
+  /// Returns the vertex that `edge` leads to from the one at `from`.
+  fn find_target(&self, from: u32, edge: &GraphEdge) -> XrfResult<LevelVertex<'a>> {
     let to: usize = edge.game_vertex_id.get_index();
 
-    self
-      .places
-      .get(to)
-      .copied()
-      .zip(self.graph.vertices.get(to))
-      .ok_or_else(|| {
-        XrfError::invalid(format!(
-          "game vertex {from} has an edge to vertex {to}, which the graph lacks"
-        ))
-      })
+    self.vertices.get(to).copied().ok_or_else(|| {
+      XrfError::invalid(format!(
+        "game vertex {from} has an edge to vertex {to}, which the graph lacks"
+      ))
+    })
   }
 }

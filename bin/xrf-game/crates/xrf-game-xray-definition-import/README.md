@@ -5,7 +5,7 @@ so a tree made for X-Ray is imported once, and the written files are edited from
 
 `XrayDefinitionImport::read_tree` takes the tree's config project, its resolved `system.ltx` and the bytes of its spawn
 file, and returns the files as text and the levels' graphs, with a note for everything it did not import.
-`XrayDefinitionImport::write` writes them to a directory, and refuses to replace existing files unless forced.
+`DefinitionImportDirectory::write` writes them to a directory, and refuses to replace existing files unless forced.
 `xrf-game import-xray-definitions` runs both. Models are not its part: for them the command also runs
 [xrf-model-xray-import](../../../../crates/xrf-model-xray-import/README.md).
 

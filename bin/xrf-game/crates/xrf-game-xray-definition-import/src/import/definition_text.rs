@@ -13,7 +13,8 @@ pub(crate) struct DefinitionText {
   /// Path under a tree's `definitions`.
   path: String,
   text: String,
-  definitions: usize,
+  /// Names of the definitions, in the order added.
+  names: Vec<String>,
   /// Values the game would refuse, each a line naming the file.
   issues: Vec<String>,
 }
@@ -23,7 +24,7 @@ impl DefinitionText {
     Self {
       path: path.into(),
       text: String::new(),
-      definitions: 0,
+      names: Vec::new(),
       issues: Vec::new(),
     }
   }
@@ -43,12 +44,17 @@ impl DefinitionText {
   }
 
   pub(crate) fn is_empty(&self) -> bool {
-    self.definitions == 0
+    self.names.is_empty()
+  }
+
+  /// Lists the names of the added definitions.
+  pub(crate) fn list_names(&self) -> impl Iterator<Item = &str> {
+    self.names.iter().map(String::as_str)
   }
 
   /// Adds `definition` under `name`.
   pub(crate) fn push(&mut self, name: &str, definition: &WrittenDefinition) {
-    self.definitions += 1;
+    self.names.push(String::from(name));
     definition.write(name, &mut self.text);
     self.issues.extend(
       definition
@@ -71,7 +77,7 @@ impl DefinitionText {
   pub(crate) fn into_file(self) -> XrfResult<DefinitionImportFile> {
     Ok(DefinitionImportFile {
       path: self.path,
-      definitions: self.definitions,
+      definitions: self.names.len(),
       text: Ltx::format_from_str(&self.text)?,
     })
   }
