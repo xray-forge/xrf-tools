@@ -210,7 +210,7 @@ impl GameInspectorPanel {
         inspector.absent = None;
         Self::show_lines(inspector, Some(object));
         self.shown = Some(object.id);
-        self.place = Some(object.record.position);
+        self.place = Some(Vec3::from_array(object.position_m));
         self.is_gone = false;
         match GameInspectCommand::create_object_line(object.id) {
           Ok(line) => self.requests.push(GamePanelRequest::Console(line)),
@@ -221,7 +221,7 @@ impl GameInspectorPanel {
         inspector.picked = Some(report.target.describe_missing());
       }
       (GameObjectReference::Id(id), object) if self.shown == Some(*id) => {
-        self.place = object.as_ref().map(|object| object.record.position);
+        self.place = object.as_ref().map(|object| Vec3::from_array(object.position_m));
         self.is_gone = object.is_none();
 
         if let Some(object) = object {

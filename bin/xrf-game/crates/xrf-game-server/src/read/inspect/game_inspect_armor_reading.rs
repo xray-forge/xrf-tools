@@ -3,6 +3,7 @@ use xrf_collections::BTreeMap;
 use xrf_game_health::ArmorBullets;
 
 use crate::read::inspect::game_inspect_armor::GameInspectArmor;
+use crate::read::inspect::game_inspect_piercing_bands_reading::GameInspectPiercingBandsReading;
 
 /// Armour that an inspected creature wears, as agents read it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -22,8 +23,8 @@ pub(crate) struct GameInspectArmorReading<'a> {
   pub(crate) hit_fraction: f32,
   /// Piercing above the armour a bullet needs to keep its power.
   pub(crate) piercing_scale: f32,
-  /// Margin and stopped factor of armour that weighs bullets by bands of piercing; null for other armour.
-  pub(crate) piercing_bands: Option<[f32; 2]>,
+  /// Bands of piercing of armour that weighs bullets by them; null for other armour.
+  pub(crate) piercing_bands: Option<GameInspectPiercingBandsReading>,
   /// Armour of every bone without a plate.
   pub(crate) bone_armor_default: f32,
   /// Armour of each bone a plate covers.
@@ -49,7 +50,7 @@ impl<'a> GameInspectArmorReading<'a> {
         .collect(),
       hit_fraction: bullets.hit_fraction,
       piercing_scale: bullets.piercing_scale,
-      piercing_bands: bullets.piercing_bands.map(|bands| [bands.margin, bands.stopped_factor]),
+      piercing_bands: bullets.piercing_bands.as_ref().map(GameInspectPiercingBandsReading::of),
       bone_armor_default: bullets.default_armor,
       bone_armor: bullets.list_bones().collect(),
       wear: armor.wear.iter().map(|(name, value)| (name.as_str(), *value)).collect(),

@@ -1,3 +1,4 @@
+use serde::{Serialize, Serializer};
 use xrf_game_health::{
   ArmorBullets, ArmorDefinition, ArmorPlate, CreatureCondition, CreatureDamageModel, CreatureWound, CreatureWounds,
   DamageRules, HitImmunitiesSource, SkinArmor,
@@ -6,6 +7,7 @@ use xrf_game_inventory::Inventory;
 use xrf_game_objects::ObjectId;
 
 use crate::read::inspect::game_inspect_armor::GameInspectArmor;
+use crate::read::inspect::game_inspect_damage_model_reading::GameInspectDamageModelReading;
 
 /// Damage model of an inspected creature: what weighs its hits, its last chance, its open wounds and its
 /// last attacker.
@@ -256,5 +258,12 @@ impl GameInspectDamageModel {
   /// that passes.
   fn describe_stopped(hit_fraction: f32, piercing_scale: f32) -> String {
     format!("  stopped bullet keeps {hit_fraction:.2}, AP scale {piercing_scale:.2}")
+  }
+}
+
+impl Serialize for GameInspectDamageModel {
+  /// Writes the model as agents read it: armour by bone, where its lines tell it by plate.
+  fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+    GameInspectDamageModelReading::of(self).serialize(serializer)
   }
 }

@@ -6,7 +6,7 @@ use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{
   EntityName, ObjectAmmo, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind,
-  ObjectSwitching, ObjectTrader, ObjectWeapon, PlacementKey, StoryId,
+  ObjectSwitching, ObjectTrader, PlacementKey, StoryId,
 };
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
@@ -15,6 +15,7 @@ use xrf_math::glam::Vec3;
 
 use crate::read::game_object_reference::GameObjectReference;
 use crate::read::game_read::GameRead;
+use crate::read::inspect::game_inspect_motion::GameInspectMotion;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_report::GameInspectReport;
@@ -100,9 +101,9 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
   let member: GameInspectObject = report.object.expect("the member stands");
 
   assert_eq!(member.id, added.member);
-  assert_eq!(member.record.name, "zat_member");
+  assert_eq!(member.name, "zat_member");
   assert_eq!(member.level.as_deref(), Some("shore"));
-  assert_eq!(member.online_since, Some(0), "online since the first update");
+  assert_eq!(member.online_since_tick, Some(0), "online since the first update");
   assert_eq!(member.squad.as_ref().map(|squad| squad.id), Some(added.squad));
   assert_eq!(
     member.smart.as_ref().map(|smart| smart.name.as_str()),
@@ -110,7 +111,7 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
   );
   assert_eq!(member.children.count, 1);
   assert_eq!(member.children.listed[0].id, added.item);
-  assert_eq!(member.creature, Some(ObjectCreature { health: 0.75 }));
+  assert_eq!(member.health, Some(0.75));
   assert_eq!(
     member.describe_schedule(),
     ["a creature, under A-Life's direct control", "not updated offline yet"],
@@ -142,21 +143,21 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
   assert_eq!(member.describe_health(), ["no creature: hits dropped"]);
 
   let walking: GameInspectObject = GameInspectObject {
-    motion: Some(CreatureMotion::begin(
+    motion: Some(GameInspectMotion::of(&CreatureMotion::begin(
       CreatureKind::Stalker,
       CreatureCycle::Walk,
       12,
       1.0,
-    )),
+    ))),
     ..member.clone()
   };
   let dead: GameInspectObject = GameInspectObject {
-    motion: Some(CreatureMotion::begin(
+    motion: Some(GameInspectMotion::of(&CreatureMotion::begin(
       CreatureKind::Stalker,
       CreatureCycle::Death(Arc::from("norm_death_0")),
       40,
       1.0,
-    )),
+    ))),
     ..member
   };
 
@@ -176,15 +177,21 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
   );
 
   let rifle: GameInspectObject = GameInspectObject {
-    ammo: None,
-    weapon: Some(ObjectWeapon {
-      rounds: 30,
-      ammo_type: 1,
-    }),
+    rounds: None,
+    magazine_rounds: Some(30),
+    ammo_type: Some(1),
+    secondary_magazine_rounds: Some(1),
+    secondary_ammo_type: Some(0),
     ..item
   };
 
-  assert_eq!(rifle.describe_concerns(), ["30 rounds loaded of ammo type 1"]);
+  assert_eq!(
+    rifle.describe_concerns(),
+    [
+      "30 rounds loaded of ammo type 1",
+      "1 rounds loaded for its second attack, of ammo type 0"
+    ]
+  );
 
   let squad: GameInspectObject = read(&stepper, GameObjectReference::Id(added.squad))
     .object

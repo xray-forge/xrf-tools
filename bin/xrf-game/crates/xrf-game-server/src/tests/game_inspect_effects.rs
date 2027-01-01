@@ -18,7 +18,6 @@ use crate::read::game_object_reference::GameObjectReference;
 use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_read::GameInspectRead;
-use crate::read::inspect::game_inspect_reading::GameInspectReading;
 use crate::tests::fixtures::{affected, define_effects};
 
 fn read(stepper: &LoopStepper<GameState>) -> GameInspectObject {
@@ -147,7 +146,7 @@ fn reads_neither_effects_nor_attributes_of_an_offline_creature_which_nothing_hol
     .set_creature(player_id(), ObjectCreature { health: 1.0 });
 
   let object: GameInspectObject = read(&LoopStepper::new(STEP, game));
-  let reading: Value = serde_json::to_value(GameInspectReading::of(&object)).expect("serialized");
+  let reading: Value = serde_json::to_value(&object).expect("serialized");
 
   assert_eq!(reading.get("effects"), Some(&Value::Null));
   assert_eq!(reading.get("attributes"), Some(&Value::Null));
@@ -156,7 +155,7 @@ fn reads_neither_effects_nor_attributes_of_an_offline_creature_which_nothing_hol
 #[test]
 fn reads_for_agents_what_acts_on_a_creature_with_the_base_a_config_gives() {
   let object: GameInspectObject = read(&affected());
-  let reading: Value = serde_json::to_value(GameInspectReading::of(&object)).expect("serialized");
+  let reading: Value = serde_json::to_value(&object).expect("serialized");
 
   assert_eq!(
     reading["effects"][1],
@@ -213,7 +212,7 @@ fn tells_what_the_player_wears_and_changes_its_attributes_by_it() {
   assert_eq!(stepper.get_state().get_load(player_id()).max_carry, 45.0);
 
   let object: GameInspectObject = read(&stepper);
-  let reading: Value = serde_json::to_value(GameInspectReading::of(&object)).expect("serialized");
+  let reading: Value = serde_json::to_value(&object).expect("serialized");
 
   assert_eq!(object.describe_worn()[1..], ["  carry_weight +10"]);
   assert_eq!(object.describe_attributes()[3], "carry_weight 45.000: base 35.000, +10");

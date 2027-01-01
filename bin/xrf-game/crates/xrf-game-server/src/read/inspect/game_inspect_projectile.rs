@@ -16,8 +16,8 @@ pub(crate) struct GameInspectProjectile {
   /// Weapon that launched it; null for one thrown by hand, or once the weapon is gone.
   pub(crate) weapon: Option<GameInspectRelative>,
   pub(crate) stage: GameProjectileStage,
-  /// Metres a second in engine space.
-  pub(crate) velocity: [f32; 3],
+  /// Velocity in engine space.
+  pub(crate) velocity_m_per_s: [f32; 3],
   /// Seconds until its fuse ends it; null when only a contact does.
   pub(crate) fuse_left_s: Option<f32>,
   pub(crate) is_ended_by_contact: bool,
@@ -36,7 +36,7 @@ impl GameInspectProjectile {
         .weapon
         .and_then(|weapon| GameInspectRelative::find(objects, weapon)),
       stage: projectile.stage,
-      velocity: projectile.velocity.to_array(),
+      velocity_m_per_s: projectile.velocity.to_array(),
       fuse_left_s: projectile.fuse_left.as_ref().map(Duration::as_secs_f32),
       is_ended_by_contact: projectile.is_ended_by_contact,
       burn_left_s: projectile.burn_left.as_ref().map(Duration::as_secs_f32),
@@ -53,7 +53,7 @@ impl GameInspectProjectile {
     let mut lines: Vec<String> = vec![format!(
       "{} at {:.1} m/s, thrown by {owner}",
       self.stage.get_name(),
-      Vec3::from_array(self.velocity).length()
+      Vec3::from_array(self.velocity_m_per_s).length()
     )];
 
     lines.extend(

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
-use xrf_game_server::{GameInspectRead, GameInspectReading, GameObjectReference};
+use xrf_game_server::{GameInspectRead, GameObjectReference};
 
 use crate::control::read::game_read_declaration::GameReadDeclaration;
 use crate::control::read::game_read_line::GameReadLine;
@@ -31,7 +31,7 @@ impl GameReadDeclaration for GameControlObjectRead {
   fn run(line: &mut GameReadLine<'_>, arguments: GameControlObjectArguments) -> GameReadReply {
     match GameObjectReference::parse(&arguments.object) {
       Ok(target) => line.ask(GameInspectRead { target }, |report| match &report.object {
-        Some(object) => GameReadReply::encode(&GameInspectReading::of(object)),
+        Some(object) => GameReadReply::encode(object),
         None => Err(report.target.describe_missing()),
       }),
       Err(reason) => GameReadReply::Now(Err(reason)),

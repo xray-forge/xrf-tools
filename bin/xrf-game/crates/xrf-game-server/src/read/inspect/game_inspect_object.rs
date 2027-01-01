@@ -1,16 +1,14 @@
 use std::fmt::Display;
 
-use xrf_game_animation::{CreatureCycle, CreatureMotion};
-use xrf_game_objects::{
-  ObjectAmmo, ObjectCreature, ObjectId, ObjectRecord, ObjectSchedule, ObjectScheduleKind, ObjectSwitching,
-  ObjectTrader, ObjectWeapon, PlacementKey,
-};
-use xrf_math::glam::Vec3;
+use serde::{Serialize, Serializer};
+use xrf_game_objects::{EntityName, ObjectId, ObjectScheduleKind, ObjectSwitching};
 
+use crate::read::game_id_number::GameIdNumber;
 use crate::read::inspect::game_inspect_attribute::GameInspectAttribute;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
 use crate::read::inspect::game_inspect_effect::GameInspectEffect;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
+use crate::read::inspect::game_inspect_motion::GameInspectMotion;
 use crate::read::inspect::game_inspect_projectile::GameInspectProjectile;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
@@ -22,81 +20,126 @@ use crate::read::relations::game_object_relation_subject::GameObjectRelationSubj
 use crate::read::relations::game_relation_reading::GameRelationReading;
 use crate::read::weapon::game_attack_reading::GameAttackReading;
 
-/// Object copied by the inspect read. The inspector and the console both show its lines.
-#[derive(Clone, Debug, PartialEq)]
+/// Object copied by the inspect read: the inspector and the console show its lines, and agents read its values.
+/// Positions are in engine space.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct GameInspectObject {
+  /// Id, as `inspect` takes it.
+  #[serde(serialize_with = "GameIdNumber::serialize")]
   pub id: ObjectId,
-  pub record: ObjectRecord,
-  /// Name of its level; `None` off the graph.
+  /// Registry slot.
+  pub(crate) slot: u32,
+  /// Slot generation.
+  pub(crate) generation: u32,
+  /// Name.
+  pub(crate) name: String,
+  /// Entity it is an object of.
+  pub(crate) entity: EntityName,
+  /// Placement key, as `inspect` takes it too; null for an object created during play.
+  pub(crate) placement: Option<String>,
+  /// Story id; null when none.
+  pub(crate) story_id: Option<String>,
+  /// Online switching: `byDistance`, `alwaysOnline`, `alwaysOffline` or `group`.
+  #[serde(serialize_with = "GameInspectObject::serialize_switching")]
+  pub(crate) switching: ObjectSwitching,
+  /// Tick the object came online at; null while offline.
+  pub(crate) online_since_tick: Option<u64>,
+  /// Position in metres.
+  pub position_m: [f32; 3],
+  /// Spawn angles in degrees.
+  pub(crate) angles_deg: [f32; 3],
+  /// Name of its level; null off the graph.
   pub(crate) level: Option<String>,
-  /// Tick the object came online at; `None` while offline.
-  pub(crate) online_since: Option<u64>,
+  /// World graph vertex; null when none.
+  pub(crate) game_vertex: Option<usize>,
+  /// Parent; null when none.
   pub(crate) parent: Option<GameInspectRelative>,
+  /// Children.
   pub(crate) children: GameInspectRelatives,
-  /// Squad the object belongs to; `None` when in none.
+  /// Squad; null when none.
   pub(crate) squad: Option<GameInspectRelative>,
-  /// Members of the squad; `None` when the object is no squad.
+  /// Squad members; null when the object is no squad.
   pub(crate) members: Option<GameInspectRelatives>,
-  /// Smart terrain assigned to the object or to its squad.
+  /// Assigned smart terrain; null when none.
   pub(crate) smart: Option<GameInspectRelative>,
-  /// Volumes the creature is inside of.
+  /// Volumes, such as quest zones and smart terrains, that a creature is inside of.
   pub(crate) volumes: GameInspectRelatives,
   /// Creatures inside the object's own volume.
   pub(crate) occupants: GameInspectRelatives,
-  /// Faction of a person or a squad; `None` for any other.
+  /// Faction of a person or a squad; null for any other.
   pub(crate) faction: Option<String>,
-  /// Species of a creature; `None` for any other.
+  /// Species of a creature; null for any other.
   pub(crate) species: Option<String>,
-  /// Its regard for the player; `None` for the player and where nothing tells.
+  /// Its regard for the player, as `relation` gives it; null for the player and where nothing tells.
   pub(crate) to_player: Option<GameRelationReading>,
   /// Regard of the player for it.
   pub(crate) from_player: Option<GameRelationReading>,
-  pub(crate) schedule: Option<ObjectSchedule>,
-  pub(crate) creature: Option<ObjectCreature>,
-  /// Damage model of a creature; `None` for an object without one.
+  /// Schedule row kind: `creature`, `smartTerrain` or `group`; null when A-Life never updates the object offline.
+  #[serde(serialize_with = "GameInspectObject::serialize_schedule_kind")]
+  pub(crate) schedule_kind: Option<ObjectScheduleKind>,
+  /// Whether a script controls the object directly; null without a schedule row.
+  pub(crate) is_directly_controlled: Option<bool>,
+  /// Tick of the last offline update; null before the first or without a schedule row.
+  pub(crate) schedule_updated_tick: Option<u64>,
+  /// Creature health from its record; null for a non-creature.
+  pub(crate) health: Option<f32>,
+  /// Damage model of a creature; null for an object without one.
   pub(crate) damage_model: Option<GameInspectDamageModel>,
-  /// Effects on a creature, in the order first put on; `None` for an object that is no creature online.
+  /// Effects on a creature, in the order first put on; null for an object that is no creature online.
   pub(crate) effects: Option<Vec<GameInspectEffect>>,
-  /// Attributes of a creature; `None` for an object that is no creature online.
+  /// Attributes of a creature: each stored one, and each other one an effect or a worn item modifies; null for an
+  /// object that is no creature online.
   pub(crate) attributes: Option<Vec<GameInspectAttribute>>,
-  /// Items a creature wears, with what each changes; `None` for an object that is no creature online.
+  /// Items a creature wears, with what each changes; null for an object that is no creature.
   pub(crate) worn: Option<Vec<GameInspectWornItem>>,
-  /// Memory of a creature, newest first; `None` for an object without one.
+  /// Memory of a creature, newest first; null for an object without one.
   pub(crate) memory: Option<Vec<GameInspectStimulus>>,
-  /// Cycle the creature plays; `None` for an object that does not walk.
-  pub(crate) motion: Option<CreatureMotion>,
-  pub(crate) trader: Option<ObjectTrader>,
-  pub(crate) ammo: Option<ObjectAmmo>,
-  /// Magazine of a firearm; `None` for other objects.
-  pub(crate) weapon: Option<ObjectWeapon>,
-  /// Magazine of the second attack built into a firearm; `None` until it was first loaded.
-  pub(crate) secondary_weapon: Option<ObjectWeapon>,
-  /// Ways a weapon attacks, with every value of each; empty for other objects.
-  pub(crate) attacks: Vec<GameAttackReading>,
-  /// Flight of a projectile; `None` for an object that flies nowhere.
+  /// Cycle of a walking creature; null for an object that does not walk.
+  pub(crate) motion: Option<GameInspectMotion>,
+  /// Trader profile; null for a non-trader.
+  pub(crate) profile: Option<String>,
+  /// Trader character; null when none.
+  pub(crate) character: Option<String>,
+  /// Trader rank; null when none.
+  pub(crate) rank: Option<i32>,
+  /// Trader reputation; null when none.
+  pub(crate) reputation: Option<i32>,
+  /// Whether a living trader reloads without ammo in its inventory; null for a non-trader.
+  pub(crate) is_infinite_ammo: Option<bool>,
+  /// Ammunition rounds; null for non-ammunition.
+  pub(crate) rounds: Option<u16>,
+  /// Rounds in a firearm's magazine; null for other objects.
+  pub(crate) magazine_rounds: Option<u16>,
+  /// Loaded ammo type, an index into the firearm's `ammo_class`; null for other objects.
+  pub(crate) ammo_type: Option<u8>,
+  /// Rounds for the second attack built into a firearm; null for other objects, and until it was first loaded.
+  pub(crate) secondary_magazine_rounds: Option<u16>,
+  /// Loaded ammo type of that second attack, an index into the firearm's `ammo_class`; null as its rounds are.
+  pub(crate) secondary_ammo_type: Option<u8>,
+  /// Ways a weapon attacks, its own first, with each value of the next shot or strike and its `sources`; null for
+  /// other objects.
+  pub(crate) attacks: Option<Vec<GameAttackReading>>,
+  /// Flight of a projectile; null for an object that flies nowhere.
   pub(crate) projectile: Option<GameInspectProjectile>,
-  /// Fall of a loose item; `None` for an object at rest or held.
+  /// Fall of a loose item; null for an object at rest or held.
   pub(crate) rigid_body: Option<GameInspectRigidBody>,
-  /// Name of its slot in the holder's inventory, or of the pack; `None` when no owner holds it.
-  pub(crate) place: Option<String>,
-  /// Inventory of the object; `None` when it keeps none.
+  /// Place in the holder's inventory: the name of its slot, or `pack`; null when no owner holds it.
+  pub(crate) item_place: Option<String>,
+  /// Inventory of the object; null when it keeps none.
   pub(crate) inventory: Option<GameInspectInventory>,
 }
 
 impl GameInspectObject {
   /// Describes the object on one line: id, name and entity.
   pub(crate) fn describe_summary(&self) -> String {
-    format!("{} {}: {}", self.id, self.record.name, self.record.entity)
+    format!("{} {}: {}", self.id, self.name, self.entity)
   }
 
   /// Describes the identity: summary, id slot and generation, placement and story id, switching and online state.
   pub fn describe_object(&self) -> Vec<String> {
-    let placement: &str = self
-      .record
-      .placement
-      .as_ref()
-      .map_or("none, made during play", PlacementKey::as_str);
-    let switching: &str = match self.record.switching {
+    let placement: &str = self.placement.as_deref().unwrap_or("none, made during play");
+    let switching: &str = match self.switching {
       ObjectSwitching::ByDistance => "by distance from the player",
       ObjectSwitching::AlwaysOnline => "never: always online",
       ObjectSwitching::AlwaysOffline => "never: always offline",
@@ -105,35 +148,30 @@ impl GameInspectObject {
 
     vec![
       self.describe_summary(),
-      format!("slot {}, generation {}", self.id.get_index(), self.id.get_generation()),
+      format!("slot {}, generation {}", self.slot, self.generation),
       format!(
         "placement {placement}, story id {}",
-        Self::describe_option(self.record.story_id.as_ref())
+        Self::describe_option(self.story_id.as_ref())
       ),
       format!("switches {switching}"),
       self
-        .online_since
+        .online_since_tick
         .map_or_else(|| String::from("offline"), |tick| format!("online since tick {tick}")),
     ]
   }
 
   /// Describes the place: position and angles in engine axes, level and graph vertices.
   pub fn describe_place(&self) -> Vec<String> {
-    let position: Vec3 = self.record.position;
-    let angles: Vec3 = self.record.direction;
+    let [x, y, z]: [f32; 3] = self.position_m;
+    let [pitch, yaw, roll]: [f32; 3] = self.angles_deg;
 
     vec![
-      format!("at x {:.2} y {:.2} z {:.2}", position.x, position.y, position.z),
-      format!(
-        "angles x {:.1}° y {:.1}° z {:.1}°",
-        angles.x.to_degrees(),
-        angles.y.to_degrees(),
-        angles.z.to_degrees()
-      ),
+      format!("at x {x:.2} y {y:.2} z {z:.2}"),
+      format!("angles x {pitch:.1}° y {yaw:.1}° z {roll:.1}°"),
       format!(
         "level {}, game vertex {}",
         Self::describe_option(self.level.as_ref()),
-        Self::describe_option(self.record.game_vertex)
+        Self::describe_option(self.game_vertex)
       ),
     ]
   }
@@ -141,7 +179,7 @@ impl GameInspectObject {
   /// Describes the relations: parent, children, squad or members, assigned smart terrain, who is inside what, and who
   /// it and the player are to each other.
   pub fn describe_relations(&self) -> Vec<String> {
-    let mut lines: Vec<String> = vec![match (&self.parent, &self.place) {
+    let mut lines: Vec<String> = vec![match (&self.parent, &self.item_place) {
       (None, _) => String::from("held by nothing"),
       (Some(parent), None) => format!("held by {}", parent.describe()),
       (Some(parent), Some(place)) => format!("held by {}, in its {place}", parent.describe()),
@@ -198,15 +236,15 @@ impl GameInspectObject {
 
   /// Describes the schedule: the kind of offline update, the controller and the last update's tick.
   pub fn describe_schedule(&self) -> Vec<String> {
-    let Some(schedule) = &self.schedule else {
+    let Some(kind) = self.schedule_kind else {
       return vec![String::from("A-Life never updates it offline: it has no schedule row")];
     };
-    let kind: &str = match schedule.kind {
+    let kind: &str = match kind {
       ObjectScheduleKind::Creature => "a creature",
       ObjectScheduleKind::SmartTerrain => "a smart terrain",
       ObjectScheduleKind::Group => "a squad",
     };
-    let control: &str = if schedule.direct_control {
+    let control: &str = if self.is_directly_controlled == Some(true) {
       "under A-Life's direct control"
     } else {
       "steered by a script"
@@ -214,7 +252,7 @@ impl GameInspectObject {
 
     vec![
       format!("{kind}, {control}"),
-      schedule.updated.map_or_else(
+      self.schedule_updated_tick.map_or_else(
         || String::from("not updated offline yet"),
         |tick| format!("last updated offline at tick {tick}"),
       ),
@@ -225,46 +263,41 @@ impl GameInspectObject {
   pub fn describe_concerns(&self) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
 
-    if let Some(creature) = &self.creature {
-      lines.push(format!("health {:.2}", creature.health));
+    if let Some(health) = self.health {
+      lines.push(format!("health {health:.2}"));
     }
 
     if let Some(motion) = &self.motion {
-      lines.push(Self::describe_motion(motion));
+      lines.push(motion.describe());
     }
 
-    if let Some(trader) = &self.trader {
+    if let Some(profile) = &self.profile {
       lines.push(format!(
-        "profile {}, character {}",
-        trader.profile,
-        Self::describe_option(trader.character.as_deref())
+        "profile {profile}, character {}",
+        Self::describe_option(self.character.as_deref())
       ));
       lines.push(format!(
         "rank {}, reputation {}",
-        Self::describe_option(trader.rank),
-        Self::describe_option(trader.reputation)
+        Self::describe_option(self.rank),
+        Self::describe_option(self.reputation)
       ));
 
-      if trader.is_infinite_ammo {
+      if self.is_infinite_ammo == Some(true) {
         lines.push(String::from("infinite ammo: reloads from nothing while alive"));
       }
     }
 
-    if let Some(ammo) = &self.ammo {
-      lines.push(format!("{} rounds left", ammo.rounds));
+    if let Some(rounds) = self.rounds {
+      lines.push(format!("{rounds} rounds left"));
     }
 
-    if let Some(weapon) = &self.weapon {
-      lines.push(format!(
-        "{} rounds loaded of ammo type {}",
-        weapon.rounds, weapon.ammo_type
-      ));
+    if let (Some(rounds), Some(ammo_type)) = (self.magazine_rounds, self.ammo_type) {
+      lines.push(format!("{rounds} rounds loaded of ammo type {ammo_type}"));
     }
 
-    if let Some(weapon) = &self.secondary_weapon {
+    if let (Some(rounds), Some(ammo_type)) = (self.secondary_magazine_rounds, self.secondary_ammo_type) {
       lines.push(format!(
-        "{} rounds loaded for its second attack, of ammo type {}",
-        weapon.rounds, weapon.ammo_type
+        "{rounds} rounds loaded for its second attack, of ammo type {ammo_type}"
       ));
     }
 
@@ -281,7 +314,7 @@ impl GameInspectObject {
 
   /// Describes the damage model of a creature, or that its hits are dropped; empty for other objects.
   pub fn describe_health(&self) -> Vec<String> {
-    match (&self.creature, &self.damage_model) {
+    match (self.health, &self.damage_model) {
       (None, _) => Vec::new(),
       (Some(_), None) => vec![String::from("no creature: hits dropped")],
       (Some(_), Some(model)) => model.describe(),
@@ -290,7 +323,12 @@ impl GameInspectObject {
 
   /// Describes the ways a weapon attacks, with every value of each and what makes it so; empty for other objects.
   pub fn describe_attacks(&self) -> Vec<String> {
-    self.attacks.iter().flat_map(GameAttackReading::describe).collect()
+    self
+      .attacks
+      .iter()
+      .flatten()
+      .flat_map(GameAttackReading::describe)
+      .collect()
   }
 
   /// Describes the flight of a projectile; empty for other objects.
@@ -349,21 +387,41 @@ impl GameInspectObject {
       .collect()
   }
 
-  /// Describes the cycle and its rate, or the death motion, and the tick it began at.
-  fn describe_motion(motion: &CreatureMotion) -> String {
-    match &motion.cycle {
-      CreatureCycle::Death(name) => format!("death {name} since tick {}", motion.started),
-      cycle => format!(
-        "{} ×{:.2} since tick {}",
-        cycle.get_label(),
-        motion.rate,
-        motion.started
-      ),
-    }
-  }
-
   /// Formats `value`, or `none`.
   fn describe_option(value: Option<impl Display>) -> String {
     value.map_or_else(|| String::from("none"), |value| value.to_string())
+  }
+
+  /// Writes the name of `switching`.
+  ///
+  /// # Errors
+  ///
+  /// Returns the error of `serializer`.
+  fn serialize_switching<S: Serializer>(switching: &ObjectSwitching, serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.serialize_str(match switching {
+      ObjectSwitching::ByDistance => "byDistance",
+      ObjectSwitching::AlwaysOnline => "alwaysOnline",
+      ObjectSwitching::AlwaysOffline => "alwaysOffline",
+      ObjectSwitching::Group => "group",
+    })
+  }
+
+  /// Writes the name of the schedule row `kind`, or null without one.
+  ///
+  /// # Errors
+  ///
+  /// Returns the error of `serializer`.
+  #[expect(clippy::ref_option, reason = "serde lends the field as it is")]
+  fn serialize_schedule_kind<S: Serializer>(
+    kind: &Option<ObjectScheduleKind>,
+    serializer: S,
+  ) -> Result<S::Ok, S::Error> {
+    kind
+      .map(|kind| match kind {
+        ObjectScheduleKind::Creature => "creature",
+        ObjectScheduleKind::SmartTerrain => "smartTerrain",
+        ObjectScheduleKind::Group => "group",
+      })
+      .serialize(serializer)
   }
 }

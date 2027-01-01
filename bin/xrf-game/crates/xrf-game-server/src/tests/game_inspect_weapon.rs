@@ -20,7 +20,6 @@ use crate::read::game_object_reference::GameObjectReference;
 use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_read::GameInspectRead;
-use crate::read::inspect::game_inspect_reading::GameInspectReading;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::weapon::game_attack_reading::GameAttackReading;
 use crate::read::weapon::game_attack_value_reading::GameAttackValueReading;
@@ -68,7 +67,7 @@ fn tells_the_whole_shot_of_a_rifle_with_what_the_difficulty_makes_of_the_players
   );
   assert!(lines.contains(&String::from("  range 600.000 m")), "{lines:?}");
 
-  let reading: Value = serde_json::to_value(GameInspectReading::of(&object)).expect("serialized");
+  let reading: Value = serde_json::to_value(&object).expect("serialized");
 
   assert_eq!(reading["attacks"].as_array().map(Vec::len), Some(1));
   assert_eq!(
@@ -93,7 +92,7 @@ fn tells_a_stalkers_shot_whole_and_no_attack_of_what_is_no_weapon() {
 
   assert_eq!(player.describe_attacks(), Vec::<String>::new());
   assert_eq!(
-    serde_json::to_value(GameInspectReading::of(&player)).expect("serialized")["attacks"],
+    serde_json::to_value(&player).expect("serialized")["attacks"],
     Value::Null
   );
 }
@@ -179,7 +178,7 @@ fn reads_a_weapon_in_a_bag_as_who_carries_the_bag_would_fire_it() {
     assert!(objects.transfer(rifle, Some(bag), 0));
     assert!(objects.transfer(bag, is_carried.then_some(stalker), 0));
 
-    read(&LoopStepper::new(STEP, game), rifle).attacks[0].values[0].value
+    read(&LoopStepper::new(STEP, game), rifle).attacks.expect("a weapon")[0].values[0].value
   };
 
   assert_eq!(read_power(true), 0.6, "the stalker's own power");
@@ -214,7 +213,7 @@ fn reads_the_attack_that_is_not_in_use_as_from_the_hip() {
   game.world.stores.weapons.holders.insert(player_id(), holder, 0);
 
   let object: GameInspectObject = read(&LoopStepper::new(STEP, game), rifle);
-  let [primary, second] = object.attacks.as_slice() else {
+  let [primary, second] = object.attacks.as_deref().unwrap_or_default() else {
     panic!("two attacks: {:?}", object.attacks);
   };
   let get_value = |attack: &GameAttackReading, name: &str| {

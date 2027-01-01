@@ -12,7 +12,6 @@ use crate::read::game_object_reference::GameObjectReference;
 use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_read::GameInspectRead;
-use crate::read::inspect::game_inspect_reading::GameInspectReading;
 
 fn struck_id() -> ObjectId {
   ObjectId::of_index(3)
@@ -74,7 +73,7 @@ fn tells_the_newest_first_how_long_ago_each_was_and_a_subject_let_go_by_its_id()
 fn reads_for_agents_what_a_struck_creature_remembers_the_subject_null_once_let_go() {
   let stepper: LoopStepper<GameState> = struck();
   let object: GameInspectObject = read(&stepper, struck_id());
-  let reading: Value = serde_json::to_value(GameInspectReading::of(&object)).expect("serialized");
+  let reading: Value = serde_json::to_value(&object).expect("serialized");
 
   assert_eq!(
     reading["memory"],
@@ -84,6 +83,7 @@ fn reads_for_agents_what_a_struck_creature_remembers_the_subject_null_once_let_g
         "subject": { "id": player_id().get_raw(), "name": "actor", "isOnline": false },
         "sense": "hit",
         "tick": 200,
+        "ageS": 0.5,
         "positionM": [1.0, 2.0, -3.0],
         "strength": 0.5,
       },
@@ -92,6 +92,7 @@ fn reads_for_agents_what_a_struck_creature_remembers_the_subject_null_once_let_g
         "subject": null,
         "sense": "hit",
         "tick": 50,
+        "ageS": 2.0,
         "positionM": [1.0, 2.0, -3.0],
         "strength": 0.25,
       },
@@ -102,7 +103,7 @@ fn reads_for_agents_what_a_struck_creature_remembers_the_subject_null_once_let_g
 #[test]
 fn shows_no_memory_of_a_creature_without_one_its_reading_null_and_present() {
   let object: GameInspectObject = read(&struck(), player_id());
-  let reading: Value = serde_json::to_value(GameInspectReading::of(&object)).expect("serialized");
+  let reading: Value = serde_json::to_value(&object).expect("serialized");
 
   assert!(object.describe_memory().is_empty());
   assert_eq!(reading.get("memory"), Some(&Value::Null));

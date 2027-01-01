@@ -9,7 +9,6 @@ use xrf_game_objects::{EntityName, ObjectId};
 
 use crate::read::inspect::game_inspect_armor::GameInspectArmor;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
-use crate::read::inspect::game_inspect_damage_model_reading::GameInspectDamageModelReading;
 
 /// Returns `factor` as the immunity to each of `damage_types`.
 fn immunities(damage_types: &[&str], factor: f32) -> Vec<(String, f32)> {
@@ -129,7 +128,7 @@ fn tells_the_outfit_and_helmet_worn_and_reads_them_for_agents() {
     ]
   );
 
-  let reading: Value = serde_json::to_value(GameInspectDamageModelReading::of(&model)).expect("serialized");
+  let reading: Value = serde_json::to_value(&model).expect("serialized");
   let outfit: &Value = &reading["armors"][0];
 
   assert_eq!(
@@ -194,7 +193,7 @@ fn tells_what_a_difficulty_sets_for_the_player() {
     ["immunities (difficulty): all whole", "damage taken (difficulty) ×0.80"]
   );
 
-  let reading: Value = serde_json::to_value(GameInspectDamageModelReading::of(&model)).expect("serialized");
+  let reading: Value = serde_json::to_value(&model).expect("serialized");
 
   assert_eq!(reading["immunitiesSource"], json!("difficulty"));
   assert_eq!(reading["damageTaken"], json!(0.8_f32));
@@ -248,7 +247,7 @@ fn tells_a_monsters_hide_and_reads_it_for_agents() {
     ]
   );
 
-  let reading: Value = serde_json::to_value(GameInspectDamageModelReading::of(&monster)).expect("serialized");
+  let reading: Value = serde_json::to_value(&monster).expect("serialized");
 
   assert_eq!(reading["immunitiesSource"], json!("creature"));
   assert_eq!(reading["immunities"]["bullet"], json!(1.0));
@@ -268,7 +267,7 @@ fn tells_a_monsters_hide_and_reads_it_for_agents() {
   assert_eq!(reading["bleedingPerGameS"].to_string(), "0.0", "no negative zero");
 
   let model: GameInspectDamageModel = stalker();
-  let reading: Value = serde_json::to_value(GameInspectDamageModelReading::of(&model)).expect("serialized");
+  let reading: Value = serde_json::to_value(&model).expect("serialized");
 
   assert_eq!(reading["wounds"], json!([{ "bone": "bip01_spine", "size": 0.5 }]));
   assert_eq!(reading["bleedingPerGameS"], json!(0.005_f32));
