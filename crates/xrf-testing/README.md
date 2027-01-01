@@ -138,5 +138,8 @@ on ours, so no other `xray-*` crate uses them. Only importers and tools of X-Ray
 the exceptions named in `src/tests/border/workspace_border.rs`. An exception nothing needs any more fails too, so remove
 it with its last use.
 
-They also hold the order of `xrf-renderer`'s modules, read from its sources: each module uses only itself and those
+The renderer and its contract are to reach no `xray-*` crate at all, not even through another crate. The same file lists
+the crates through which they still do.
+
+The tests also hold the order of `xrf-renderer`'s modules, read from its sources: each module uses only itself and those
 below it, besides the exceptions named in `src/tests/layers/renderer_layers.rs`, which go the same way.

@@ -182,5 +182,21 @@ impl CrateBorder {
         uses: &["xray-ogf", "xray-skeleton"],
       },
     ],
+    xray_free: &[
+      BorderException {
+        name: "xrf-renderer",
+        uses: &[
+          "xrf-engine-target",
+          "xrf-material",
+          "xrf-particles",
+          "xrf-renderer-contract",
+          "xrf-visual",
+        ],
+      },
+      BorderException {
+        name: "xrf-renderer-contract",
+        uses: &["xrf-engine-target", "xrf-material", "xrf-particles", "xrf-visual"],
+      },
+    ],
   };
 }

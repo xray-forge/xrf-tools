@@ -16,6 +16,8 @@ pub(super) struct CrateBorder {
   pub(super) exceptions: &'static [BorderException],
   /// Use X-Ray's crates in their tests and benches alone.
   pub(super) test_exceptions: &'static [BorderException],
+  /// Are to reach no X-Ray crate at all, and still do through the crates they list.
+  pub(super) xray_free: &'static [BorderException],
 }
 
 impl CrateBorder {
@@ -43,6 +45,7 @@ impl CrateBorder {
     problems.extend(self.list_unknown_crates(crates));
     problems.extend(self.list_idle_crates(crates));
     problems.extend(self.list_idle_exceptions(crates));
+    problems.extend(self.list_reach_problems(crates));
 
     problems
   }
@@ -107,6 +110,7 @@ impl CrateBorder {
       .shared
       .iter()
       .chain(self.test_support)
+      .chain(self.xray_free.iter().map(|it| &it.name))
       .filter(|name| !crates.iter().any(|it| it.name == **name))
       .map(|name| format!("{name} is listed, but the workspace has no such crate: remove it from the list."))
       .collect()
@@ -160,5 +164,46 @@ impl CrateBorder {
     }
 
     problems
+  }
+
+  fn list_reach_problems(&self, crates: &[WorkspaceCrate]) -> Vec<String> {
+    let mut problems: Vec<String> = Vec::new();
+
+    for entry in self.xray_free {
+      let reaching: Vec<&str> = crates
+        .iter()
+        .filter(|it| it.name == entry.name)
+        .flat_map(|it| &it.dependencies)
+        .filter(|it| !it.is_dev() && self.find_side(&it.name) != CrateSide::XRay)
+        .map(|it| it.name.as_str())
+        .filter(|name| self.is_reaching_xray(name, crates))
+        .collect();
+
+      for used in reaching.iter().filter(|it| !entry.uses.contains(it)) {
+        problems.push(format!(
+          "{} is to be free of X-Ray's crates, and reaches one through {used}: give it a type of ours.",
+          entry.name
+        ));
+      }
+
+      for used in entry.uses.iter().filter(|it| !reaching.contains(it)) {
+        problems.push(format!(
+          "{} no longer reaches X-Ray's crates through {used}: remove it from the entry.",
+          entry.name
+        ));
+      }
+    }
+
+    problems
+  }
+
+  /// Returns whether `name` is an X-Ray crate, or uses one outside tests, directly or through other crates.
+  fn is_reaching_xray(&self, name: &str, crates: &[WorkspaceCrate]) -> bool {
+    self.find_side(name) == CrateSide::XRay
+      || crates
+        .iter()
+        .filter(|it| it.name == name)
+        .flat_map(|it| &it.dependencies)
+        .any(|it| !it.is_dev() && self.is_reaching_xray(&it.name, crates))
   }
 }
