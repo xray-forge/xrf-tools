@@ -13,6 +13,7 @@ use crate::control::read::declared::game_control_frame_read::GameControlFrameRea
 use crate::control::read::declared::game_control_navigation_read::GameControlNavigationRead;
 use crate::control::read::declared::game_control_object_read::GameControlObjectRead;
 use crate::control::read::declared::game_control_paths_read::GameControlPathsRead;
+use crate::control::read::declared::game_control_quests_read::GameControlQuestsRead;
 use crate::control::read::declared::game_control_relation_read::GameControlRelationRead;
 use crate::control::read::declared::game_control_sound_read::GameControlSoundRead;
 use crate::control::read::declared::game_control_state_machine_read::GameControlStateMachineRead;
@@ -48,6 +49,7 @@ impl Default for GameReads {
         GameReadEntry::of::<GameControlDamageEventsRead>(),
         GameReadEntry::of::<GameControlDamageTableRead>(),
         GameReadEntry::of::<GameControlNavigationRead>(),
+        GameReadEntry::of::<GameControlQuestsRead>(),
         GameReadEntry::of::<GameControlStateMachinesRead>(),
         GameReadEntry::of::<GameControlStateMachineRead>(),
         GameReadEntry::of::<GameControlFrameRead>(),

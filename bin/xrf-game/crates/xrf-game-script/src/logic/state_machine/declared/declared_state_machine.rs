@@ -1,7 +1,7 @@
 use std::cmp::Reverse;
 
 use serde::Serialize;
-use xrf_collections::{BTreeSet, OrderedMap};
+use xrf_collections::{BTreeMap, BTreeSet, OrderedMap};
 use xrf_game_definition::DefinitionLoader;
 use xrf_game_facts::FactDefinitions;
 
@@ -10,14 +10,17 @@ use crate::logic::condition::condition_reads::ConditionReads;
 use crate::logic::condition::logic_fields::LogicFields;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
+use crate::logic::state_machine::declared::state_machine_form::StateMachineForm;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
 use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
 use crate::logic::state_machine::written::transition_definition::TransitionDefinition;
 
-/// State machine of a game.
+/// State machine of a game, a quest among them.
 #[derive(Debug, Serialize)]
 pub struct DeclaredStateMachine {
   pub name: String,
+  /// Kind of definition it is written as.
+  pub form: StateMachineForm,
   /// State it starts in, one of `states`.
   pub initial: String,
   /// Whether it starts with the game.
@@ -29,12 +32,19 @@ pub struct DeclaredStateMachine {
   /// Transitions, in the order they are evaluated: by priority, then those of each state as written, then those out of
   /// every state.
   pub transitions: Vec<DeclaredTransition>,
+  /// States that a quest had before, each with the one that a save in it goes on in. Empty for what is no quest.
+  pub former: BTreeMap<String, String>,
 }
 
 impl DeclaredStateMachine {
-  /// Creates the state machine `name` from its `definition`, or reports to `loader` why a transition waits for nothing
-  /// sound.
-  pub(crate) fn new(loader: &mut DefinitionLoader, name: String, definition: StateMachineDefinition) -> Option<Self> {
+  /// Creates the state machine `name` from its `definition`, which is written in the `form`, or reports to `loader` why
+  /// a transition waits for nothing sound.
+  pub(crate) fn new(
+    loader: &mut DefinitionLoader,
+    name: String,
+    form: StateMachineForm,
+    definition: StateMachineDefinition,
+  ) -> Option<Self> {
     let StateMachineDefinition {
       initial,
       autostart: is_autostart,
@@ -64,6 +74,7 @@ impl DeclaredStateMachine {
             Ok(trigger) => Some(DeclaredTransition {
               name: transition_name,
               from: from.map(String::from),
+              spared: (form == StateMachineForm::Quest && from.is_none()).then(|| initial.clone()),
               to,
               trigger,
               condition,
@@ -71,13 +82,9 @@ impl DeclaredStateMachine {
               actions,
             }),
             Err(problem) => {
-              let part: String = from.map(|state| format!("states.{state}.")).unwrap_or_default();
+              let path: String = form.get_transitions_path(from);
 
-              loader.push_failure::<StateMachineDefinition>(
-                &name,
-                &format!("{part}transitions.{transition_name}"),
-                problem,
-              );
+              form.push_failure(loader, &name, &format!("{path}.{transition_name}"), problem);
 
               None
             }
@@ -104,11 +111,13 @@ impl DeclaredStateMachine {
 
     Some(Self {
       name,
+      form,
       initial,
       is_autostart,
       has_subject,
       states,
       transitions,
+      former: BTreeMap::new(),
     })
   }
 
@@ -135,8 +144,7 @@ impl DeclaredStateMachine {
       .transitions
       .iter()
       .filter_map(|transition| transition.condition.as_ref())
-      .flat_map(ConditionReads::list_states)
-      .map(|read| read.condition.state_machine.get_name())
+      .flat_map(ConditionReads::list_state_machines)
       .collect()
   }
 

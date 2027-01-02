@@ -1,4 +1,5 @@
 use serde::Serialize;
+use xrf_game_script::QuestStates;
 
 use crate::read::logic::state_machine::game_state_machine_subject::GameStateMachineSubject;
 
@@ -7,6 +8,8 @@ use crate::read::logic::state_machine::game_state_machine_subject::GameStateMach
 #[serde(rename_all = "camelCase")]
 pub struct GameStateMachineListRow {
   pub name: String,
+  /// Whether it is a quest.
+  pub is_quest: bool,
   /// Entity it runs for; `None` for a state machine that runs for none, and for a row about all it runs for.
   pub subject: Option<GameStateMachineSubject>,
   /// Number of entities it runs for; `None` for a state machine that runs for none.
@@ -33,11 +36,17 @@ impl GameStateMachineListRow {
     format!("{}: {}", self.describe_name(), self.describe())
   }
 
+  /// Returns whether it is a quest that nothing has started yet.
+  pub(crate) fn is_waiting(&self) -> bool {
+    self.is_quest && self.state.as_deref() == Some(QuestStates::WAITING)
+  }
+
   /// Describes where it stands, to follow its name: `in scanning for 12.5 s`, `finished in done`, `not started` or
-  /// `runs for 3 subjects`.
+  /// `runs for 3 subjects`, and `waiting to start` for a quest.
   pub fn describe(&self) -> String {
     match (&self.state, self.in_state_s) {
       (Some(state), _) if self.is_finished => format!("finished in {state}"),
+      _ if self.is_waiting() => String::from("waiting to start"),
       (Some(state), Some(time)) => format!("in {state} for {time:.1} s"),
       (Some(state), None) => format!("in {state}"),
       (None, _) => match self.subjects.filter(|_| self.subject.is_none()) {

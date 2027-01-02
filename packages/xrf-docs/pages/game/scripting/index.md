@@ -65,6 +65,7 @@ do = set_fact(ambushed)
 
 ## Reference
 
+- [Quests](/game/scripting/quests): how to write one.
 - [Functions](/game/scripting/functions): what can be asked and changed.
 - [Events](/game/scripting/events): what the game tells.
 - [Objects](/game/scripting/objects): the types of objects, and what each can do.

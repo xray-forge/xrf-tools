@@ -26,6 +26,7 @@ use crate::function::world::cancel_event_action::CancelEventAction;
 use crate::function::world::emit_event_action::EmitEventAction;
 use crate::function::world::enter_state_action::EnterStateAction;
 use crate::function::world::explode_action::ExplodeAction;
+use crate::function::world::has_ended_condition::HasEndedCondition;
 use crate::function::world::in_state_condition::InStateCondition;
 use crate::function::world::increment_fact_action::IncrementFactAction;
 use crate::function::world::set_fact_action::SetFactAction;
@@ -43,6 +44,7 @@ impl GameFunctions {
   /// Returns every native function, in name order.
   pub fn list() -> Vec<GameFunctionDeclaration> {
     let mut functions: Vec<GameFunctionDeclaration> = vec![
+      GameFunctionDeclaration::of_condition::<HasEndedCondition>(),
       GameFunctionDeclaration::of_condition::<InStateCondition>(),
       GameFunctionDeclaration::of_condition::<InVolumeCondition>(),
       GameFunctionDeclaration::of_condition::<IsAliveCondition>(),

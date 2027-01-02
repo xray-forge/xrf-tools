@@ -9,4 +9,10 @@ pub trait DefinitionKind: 'static {
   fn list_built_in() -> Vec<&'static str> {
     Vec::new()
   }
+
+  /// Returns the wider kind that each of these is one of, if there is one: a quest is a state machine. What names one
+  /// of that kind may name one of these, unless one of its own has the name.
+  fn get_wider() -> Option<&'static str> {
+    None
+  }
 }

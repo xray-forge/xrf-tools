@@ -1,6 +1,7 @@
 use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
 
 use crate::console::commands::logic::game_logic_events_command::GameLogicEventsCommand;
+use crate::console::commands::logic::game_logic_quests_command::GameLogicQuestsCommand;
 use crate::console::commands::logic::game_logic_rule_command::GameLogicRuleCommand;
 use crate::console::commands::logic::game_logic_rules_command::GameLogicRulesCommand;
 use crate::console::commands::logic::game_logic_state_machine_command::GameLogicStateMachineCommand;
@@ -20,6 +21,7 @@ impl GameLogicCommands {
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameServerFamily>) {
     registry.register(ConsoleCommand::of::<GameLogicRulesCommand>());
     registry.register(ConsoleCommand::of::<GameLogicRuleCommand>());
+    registry.register(ConsoleCommand::of::<GameLogicQuestsCommand>());
     registry.register(ConsoleCommand::of::<GameLogicStateMachinesCommand>());
     registry.register(ConsoleCommand::of::<GameLogicStateMachineCommand>());
     registry.register(ConsoleCommand::of::<GameLogicEventsCommand>());

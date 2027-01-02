@@ -154,7 +154,7 @@ do = set_fact(medic_died)
 
 ## State machines
 
-A `state_machine` definition is something of the world that is in one state at a time, such as a quest or a door.
+A `state_machine` definition is something of the world that is in one state at a time, such as an alarm or a door.
 
 ```ltx
 [state_machine.jup_b32]
@@ -217,6 +217,35 @@ states.done.final = true
   and a subject left out where one is needed, or given where none is. A state nothing leads to, one nothing leaves that
   is not final, a transition another is always taken before, be it a shared one or a shorter `after`, and a state
   machine nothing starts are warnings.
+
+## Quests
+
+A `quest` definition is a state machine that starts when something happens and ends once:
+
+```ltx
+[quest.fetch]
+starts.asked = { if = fetch.asked, to = search }
+starts.found = { if = item_count(actor, old_key) > 0, to = bring }
+transitions.giver_died = { on = death, if = subject == fetch.giver, to = failed }
+
+[quest.fetch.states]
+search.transitions.found = { if = item_count(actor, old_key) > 0, to = bring }
+bring.transitions.brought = { if = fetch.brought, to = done }
+done.enter = give_item(actor, medkit)
+```
+
+- **It runs as a state machine** (`QuestStates::create_state_machine`), so its transitions, timers, saves and tools are
+  the ones above, and the two share one space of names: `in_state(fetch, search)` asks about either.
+- **`waiting`** is its state until one of its `starts` is taken. Shared `transitions` do not leave it, so a quest cannot
+  fail before it starts.
+- **`done`, `failed` and `cancelled`** are its endings (`QuestEnding`), there without being written. `has_ended(fetch)`
+  and `has_ended(fetch, done)` ask for them. Nothing leaves an ending.
+- **From outside**, `enter_state(fetch, cancelled)` moves a quest that has not ended, as a mod may. Starting one is
+  refused at load, as is entering `waiting`: a mod adds to `starts` instead. `action enter_state fetch waiting` in the
+  console sets an ended quest back, for tests.
+- **A state that a save is in and the quest no longer has** goes on in the one that `former.search = find` names.
+  Otherwise the quest is cancelled, and the log says so. Neither runs an action, and it does not start again.
+- **Warnings** tell of a quest that never starts, never ends, or stays in a state.
 
 ## Handlers
 

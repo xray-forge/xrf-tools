@@ -26,8 +26,8 @@ impl<'d> LogicDefinitions<'d> {
     let actions = self
       .rules
       .list_actions()
-      .chain(self.state_machines.list_actions())
-      .map(|(_, action)| action);
+      .map(|(_, action)| action)
+      .chain(self.state_machines.list_actions().map(|(_, action)| action));
     let mut emitted: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
 
     for emit in actions.filter_map(GameActionCall::get_emitted) {
@@ -64,6 +64,6 @@ impl<'d> LogicDefinitions<'d> {
         (state_machine.has_subject && field == ExpressionField::SUBJECT)
           || LogicFields::new(transition.condition.as_ref(), &transition.actions).contains(field)
       })
-      .map(|(state_machine, _)| format!("[state_machine.{}]", state_machine.name))
+      .map(|(state_machine, _)| format!("[{}.{}]", state_machine.form.get_kind(), state_machine.name))
   }
 }

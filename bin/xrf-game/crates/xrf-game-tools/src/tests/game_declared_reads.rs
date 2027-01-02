@@ -112,6 +112,7 @@ fn lists_each_read_once_and_runs_every_one_it_lists() {
       "damage_events",
       "damage_table",
       "navigation",
+      "quests",
       "state_machines",
       "state_machine",
       "frame",
@@ -136,7 +137,7 @@ fn refuses_an_unknown_read_and_another_reads_argument_naming_what_there_is() {
     (
       "dreams",
       json!({}),
-      "'dreams' is no read: one of status, alife, events, find, object, relation, paths, falls, effects, effect_events, damage_events, damage_table, navigation, state_machines, state_machine, frame, weather, sound",
+      "'dreams' is no read: one of status, alife, events, find, object, relation, paths, falls, effects, effect_events, damage_events, damage_table, navigation, quests, state_machines, state_machine, frame, weather, sound",
     ),
     (
       "alife",
@@ -218,6 +219,7 @@ fn refuses_a_value_past_its_bound_and_takes_one_at_it() {
     ("paths", json!({ "rows": 200 })),
     ("falls", json!({ "rows": 200 })),
     ("navigation", json!({ "point": [1.0, 2.0, -3.5] })),
+    ("quests", json!({ "text": "jup", "rows": 200 })),
     ("state_machines", json!({ "text": "jup", "rows": 200 })),
     ("state_machine", json!({ "name": "jup.door" })),
     ("find", json!({ "text": "ы".repeat(200), "rows": 200 })),
@@ -301,6 +303,7 @@ fn states_the_kept_history_and_each_default_as_they_are() {
     ("damage_events", "rows", GameDamageEventsReading::ROWS),
     ("paths", "rows", GameCreaturePathsRead::PANEL.rows),
     ("falls", "rows", GameCreatureFallsRead::PANEL.rows),
+    ("quests", "rows", GameStateMachineListRead::ROWS),
     ("state_machines", "rows", GameStateMachineListRead::ROWS),
     ("find", "rows", GameFindRead::ROWS),
     ("sound", "voices", GameAudioPanel::VOICES),

@@ -55,6 +55,7 @@ impl GameStateMachinesPanel {
   fn create_list(report: &GameStateMachineListReport) -> DevtoolsTable {
     let mut table: DevtoolsTable = DevtoolsTable::new(vec![
       DevtoolsTableColumn::text("name"),
+      DevtoolsTableColumn::text("quest"),
       DevtoolsTableColumn::text("state"),
       DevtoolsTableColumn::number("for s"),
       DevtoolsTableColumn::text("finished"),
@@ -63,6 +64,7 @@ impl GameStateMachinesPanel {
     for row in &report.state_machines {
       table.push(vec![
         row.describe_name(),
+        String::from(if row.is_quest { "yes" } else { "" }),
         row.state.clone().unwrap_or_else(|| String::from("-")),
         row
           .in_state_s
@@ -231,6 +233,7 @@ impl GamePanelSource for GameStateMachinesPanel {
 
     if let Some(game_loop) = context.game_loop {
       let read: GameStateMachineListRead = GameStateMachineListRead {
+        is_of_quests: false,
         text: None,
         rows: GameStateMachineListRead::ROWS,
       };

@@ -488,3 +488,72 @@ states.done.final = true
     assert_eq!(read, due);
   }
 }
+
+#[test]
+fn lists_quests_apart_from_what_else_is_in_a_state_and_moves_one_until_it_ends() {
+  let GameDefinitions {
+    facts, state_machines, ..
+  } = read_definitions(
+    "\
+[fact.asked]
+
+[quest.fetch]
+starts.asked = { if = asked, to = search }
+
+[quest.fetch.states]
+search.transitions.found = { on = item_added, to = done }
+
+[quest.rescue]
+starts.asked = { if = asked and not asked, to = done }
+
+[state_machine.alarm]
+initial = quiet
+autostart = true
+states.quiet.final = true
+",
+  );
+  let mut game: GameState = state();
+  let data = static_data_mut(&mut game);
+
+  data.facts = facts;
+  data.state_machines = state_machines;
+
+  let mut console: ServerConsole = ServerConsole::over(game);
+  let mut answer = |line: &str| -> Vec<String> { wait_line(&mut console.ask(line)).lines };
+
+  answer("action set_fact asked");
+  answer("action enter_state fetch search");
+
+  // How long a quest is in a state depends on when the line is run.
+  let quests: Vec<String> = answer("logic quests");
+
+  assert!(quests[0].starts_with("fetch   in search for "), "{quests:?}");
+  assert_eq!(quests[1..], ["rescue  waiting to start"]);
+  assert_eq!(
+    answer("logic state_machines")[1..],
+    ["alarm   finished in quiet", "rescue  waiting to start"]
+  );
+  assert_eq!(answer("logic quests none"), ["None of the 2 declared quests"]);
+  assert_eq!(
+    answer("action start_state_machine fetch"),
+    ["Not taken: quest 'fetch' starts by its own 'starts' alone"]
+  );
+  assert_eq!(
+    answer("action enter_state fetch failed"),
+    ["Action enter_state is done"]
+  );
+  answer("logic quests");
+  assert_eq!(
+    answer("action enter_state fetch search"),
+    ["Not taken: quest 'fetch' has ended in 'failed' and stays so"]
+  );
+  answer("action set_fact asked false");
+  assert_eq!(
+    answer("action enter_state fetch waiting"),
+    ["Action enter_state is done"]
+  );
+  assert_eq!(
+    answer("logic quests"),
+    ["fetch   waiting to start", "rescue  waiting to start"]
+  );
+}

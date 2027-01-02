@@ -59,10 +59,11 @@ impl<I: DefinitionId, T> DefinitionTable<I, T> {
   }
 
   /// Takes the fingerprint of each definition that `loader` read as a `D`, so a load finds those that changed since the
-  /// save (`DefinitionLoader::find_fingerprint`). One that the game declares itself has none.
+  /// save (`DefinitionLoader::find_fingerprint`). One that the game declares itself has none. Called once for each
+  /// type, where several share the table.
   pub fn read_fingerprints<D: DefinitionType>(&mut self, loader: &DefinitionLoader) {
     for entry in &mut self.entries {
-      entry.fingerprint = loader.find_fingerprint::<D>(&entry.name);
+      entry.fingerprint = loader.find_fingerprint::<D>(&entry.name).or(entry.fingerprint);
     }
   }
 

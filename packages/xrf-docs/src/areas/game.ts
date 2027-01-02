@@ -20,6 +20,7 @@ export const GAME_AREA: IArea = {
       text: "Scripting",
       items: [
         { text: "Overview", link: "/game/scripting/" },
+        { text: "Quests", link: "/game/scripting/quests" },
         { text: "Conditions", link: "/game/conditions" },
         { text: "Functions", link: "/game/scripting/functions" },
         { text: "Events", link: "/game/scripting/events" },

@@ -1489,7 +1489,7 @@
       },
       {
         "name": "action enter_state",
-        "about": "puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts",
+        "about": "puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts. A quest that has ended stays so",
         "availability": "development",
         "usage": "<state_machine> [state] [object]",
         "input": {
@@ -1996,7 +1996,7 @@
       },
       {
         "name": "action start_state_machine",
-        "about": "starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again",
+        "about": "starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again. A quest is refused: its own `starts` start it",
         "availability": "development",
         "usage": "<state_machine> [object]",
         "input": {
@@ -3140,6 +3140,26 @@
         "answer": null
       },
       {
+        "name": "logic quests",
+        "about": "lists the quests, at most 50: the state each is in and for how long, those running first and those waiting to start last. `logic state_machine <name>` shows one",
+        "availability": "development",
+        "usage": "[text]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "description": "Part of the names of the quests; every one without it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "logic rule",
         "about": "shows a rule: what wakes it, the parts of its condition that do not hold now, its actions, how often it was triggered and fired, and why the latest event did not fire it",
         "availability": "development",
@@ -3213,7 +3233,7 @@
       },
       {
         "name": "logic state_machines",
-        "about": "lists the world's state machines, such as quests, at most 50: the state each is in and for how long, those running first. One that runs for a subject has a line for each",
+        "about": "lists the world's state machines, quests among them, at most 50: the state each is in and for how long, those running first. One that runs for a subject has a line for each",
         "availability": "development",
         "usage": "[text]",
         "input": {
@@ -8825,8 +8845,29 @@
       }
     },
     {
+      "name": "quests",
+      "about": "quests: the state each is in and for how long, those running first and those waiting to start last. `state_machine` shows one",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "description": "Most quests to list, 50 by default",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "text": {
+            "description": "Part of the names of the quests; every one without it",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
       "name": "state_machines",
-      "about": "state machines of the world, such as quests: the state each is in and for how long, those running first",
+      "about": "state machines of the world, quests among them: the state each is in and for how long, those running first",
       "input": {
         "additionalProperties": false,
         "properties": {
@@ -9180,7 +9221,7 @@
             "type": "GameObject",
             "is_optional": true
           },
-          "about": "Puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts.",
+          "about": "Puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts. A quest that has ended stays so.",
           "parameters": [
             {
               "name": "state_machine",
@@ -9366,6 +9407,63 @@
           "result": null
         },
         {
+          "name": "has_ended",
+          "kind": "condition",
+          "subject": null,
+          "about": "Whether a quest has ended, in the `ending` if one is given and in any without. It stays so, as an ended quest never starts again.",
+          "parameters": [
+            {
+              "name": "quest",
+              "about": "Quest it asks about.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "quest",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "ending",
+              "about": "How it ended.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "done",
+                    "failed",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "done",
+                    "about": "The quest is done."
+                  },
+                  {
+                    "name": "failed",
+                    "about": "The player failed it."
+                  },
+                  {
+                    "name": "cancelled",
+                    "about": "It ended without success or failure, as when it was refused."
+                  }
+                ]
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "result": null
+        },
+        {
           "name": "health",
           "kind": "value",
           "subject": {
@@ -9483,11 +9581,11 @@
             "type": "GameObject",
             "is_optional": true
           },
-          "about": "Whether a state machine is in a state. One that runs for a subject is asked with that entity first: `in_state(guide, door, open)`. False for a state machine that has not started. A finished state machine stays in its final state.",
+          "about": "Whether a state machine or a quest is in a state. One that runs for a subject is asked with that entity first: `in_state(guide, door, open)`. False for a state machine that has not started. A finished state machine stays in its final state.",
           "parameters": [
             {
               "name": "state_machine",
-              "about": "State machine it asks about.",
+              "about": "State machine or quest it asks about.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -10049,7 +10147,7 @@
             "type": "GameObject",
             "is_optional": true
           },
-          "about": "Starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again.",
+          "about": "Starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again. A quest is refused: its own `starts` start it.",
           "parameters": [
             {
               "name": "state_machine",
@@ -18096,6 +18194,1598 @@
       ]
     },
     {
+      "name": "quest",
+      "parts": [
+        {
+          "paths": [
+            ""
+          ],
+          "container": "single",
+          "about": "A quest: a state machine that waits until one of its `starts` is taken, and ends once, in `done`, `failed` or `cancelled`. Those states and `waiting` are there without being written. Saves keep the state.",
+          "fields": [
+            {
+              "name": "starts",
+              "about": "Transitions out of `waiting`, the state a quest is in until one of them is taken.",
+              "shape": "map",
+              "part": "starts",
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "states",
+              "about": "States of the quest. `done`, `failed` and `cancelled` are written only to give them actions.",
+              "shape": "map",
+              "part": "states",
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "transitions",
+              "about": "Transitions out of every state between the start and the end, but for the state each leads to. Of one priority, those of the state itself go first.",
+              "shape": "map",
+              "part": "starts",
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "former",
+              "about": "States that saves of earlier versions may be in, each with the state to go on in: `former.search = find`. A quest whose saved state is neither here nor in `states` is cancelled, and runs no action.",
+              "shape": "named_values",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "starts",
+            "states.name.transitions",
+            "transitions"
+          ],
+          "container": "map",
+          "about": "A transition to another state. One of `on`, `changed`, `after`, `after_game`, `every` and `every_game` is what it waits for. Without any, it is evaluated as the state is entered, and then each time a fact or the state of a state machine that its `if` reads changes.",
+          "fields": [
+            {
+              "name": "on",
+              "about": "Event it is evaluated at: one of the game's own, such as `death`, or one that a definition declares. Its `if` reads the fields of the event by their names, and its actions name the entities among them, such as `subject`.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "event",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "changed",
+              "about": "Facts at whose changes it is evaluated, once a tick however many there were: `changed = brought`. What its `if` reads beside them does not wake it, so it may ask for what nothing tells to have changed, such as health.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "fact",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "after",
+              "about": "Time in the state after which it may be taken, in real seconds of play. If its `if` does not hold then, a later change of what that reads takes it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "after_game",
+              "about": "Time in the state after which it may be taken, as for `after`, but on the game's clock, which runs faster and may jump ahead: `after_game = 7200` is two hours of the game.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "game seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "every",
+              "about": "Time between evaluations, in real seconds of play from entering the state. It is for a condition on what nothing tells to have changed, such as health.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "every_game",
+              "about": "Time between evaluations, as for `every`, but on the game's clock. Time that jumps ahead evaluates it once.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "game seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "if",
+              "about": "Condition that must hold for the transition to be taken.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "format": "condition",
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "to",
+              "about": "State it leads to, which may be the same one, entered anew.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "priority",
+              "about": "Priority over others: of transitions that could be taken at once, one of a higher priority is.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "0",
+              "required": false
+            },
+            {
+              "name": "do",
+              "about": "Actions it runs as it is taken, in order, before those of the state it leads to.",
+              "shape": "records",
+              "part": "starts.name.do",
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "starts.name.do",
+            "states.name.enter"
+          ],
+          "container": "list",
+          "about": "An action, with its parameters as the fields beside its name.",
+          "fields": [
+            {
+              "name": "action",
+              "about": "What it does.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "enum": [
+                    "add_fact",
+                    "apply_effect",
+                    "attack",
+                    "cancel_event",
+                    "clear_effects",
+                    "emit_event",
+                    "enter_state",
+                    "explode",
+                    "give_item",
+                    "give_loadout",
+                    "hit",
+                    "increment_fact",
+                    "knock_down",
+                    "launch",
+                    "remove_effect",
+                    "resurrect",
+                    "set_attribute",
+                    "set_fact",
+                    "set_health",
+                    "spawn",
+                    "stagger",
+                    "start_state_machine",
+                    "stop_attack",
+                    "stop_patrol",
+                    "throw",
+                    "walk_patrol"
+                  ],
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "add_fact",
+                    "about": "Adds an amount to an integer fact of the world, such as a debt. A sum past the range of an integer stays at its end."
+                  },
+                  {
+                    "name": "apply_effect",
+                    "about": "Puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking."
+                  },
+                  {
+                    "name": "attack",
+                    "about": "Orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on."
+                  },
+                  {
+                    "name": "cancel_event",
+                    "about": "Cancels an emitted event that is not told yet, such as one with a `delay`. Every one that waits with this name and this subject is cancelled; when none does, nothing happens. One whose time comes in this very tick is told all the same."
+                  },
+                  {
+                    "name": "clear_effects",
+                    "about": "Takes every effect off a living creature online, whatever put them on."
+                  },
+                  {
+                    "name": "emit_event",
+                    "about": "Emits an event, which rules, state machines and script handlers hear on the next tick, or after a `delay`. At most 1024 wait at once. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused."
+                  },
+                  {
+                    "name": "enter_state",
+                    "about": "Puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts. A quest that has ended stays so."
+                  },
+                  {
+                    "name": "explode",
+                    "about": "Sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets."
+                  },
+                  {
+                    "name": "give_item",
+                    "about": "Creates an item at once in the inventory of one whose entity has an `inventory`, as creatures do. It is placed as a taken item is. An ammo box is full."
+                  },
+                  {
+                    "name": "give_loadout",
+                    "about": "Gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do."
+                  },
+                  {
+                    "name": "hit",
+                    "about": "Hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill."
+                  },
+                  {
+                    "name": "increment_fact",
+                    "about": "Adds 1 to an integer fact of the world, such as a count of items brought."
+                  },
+                  {
+                    "name": "knock_down",
+                    "about": "Knocks an online creature down: it falls limp, thrown with a velocity."
+                  },
+                  {
+                    "name": "launch",
+                    "about": "Launches an online creature off the ground, as a jump or a blast does."
+                  },
+                  {
+                    "name": "remove_effect",
+                    "about": "Takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing."
+                  },
+                  {
+                    "name": "resurrect",
+                    "about": "Brings a dead creature back to life at once, its wounds closed, with no effect, attack or walk of before. It keeps its items and attributes, such as radiation. One that is alive is left as it is."
+                  },
+                  {
+                    "name": "set_attribute",
+                    "about": "Sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply."
+                  },
+                  {
+                    "name": "set_fact",
+                    "about": "Sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing."
+                  },
+                  {
+                    "name": "set_health",
+                    "about": "Sets the health of a living creature at once. One left with none dies in the next health step, and only `resurrect` brings it back."
+                  },
+                  {
+                    "name": "spawn",
+                    "about": "Creates a monster or stalker online at full health at once. A stalker gets a character and its supplies."
+                  },
+                  {
+                    "name": "stagger",
+                    "about": "Makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not."
+                  },
+                  {
+                    "name": "start_state_machine",
+                    "about": "Starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again. A quest is refused: its own `starts` start it."
+                  },
+                  {
+                    "name": "stop_attack",
+                    "about": "Ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is."
+                  },
+                  {
+                    "name": "stop_patrol",
+                    "about": "Ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is."
+                  },
+                  {
+                    "name": "throw",
+                    "about": "Throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does."
+                  },
+                  {
+                    "name": "walk_patrol",
+                    "about": "Walks an online creature, never the actor, along a patrol from its nearest point. A squad follows its first member in a file."
+                  }
+                ]
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "variants": {
+            "field": "action",
+            "variants": [
+              {
+                "name": "add_fact",
+                "call": "add_fact(fact, amount)",
+                "fields": [
+                  {
+                    "name": "fact",
+                    "about": "Fact to add to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "fact",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "amount",
+                    "about": "Amount to add, below 0 to take away.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "integer"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "apply_effect",
+                "call": "apply_effect(entity, effect)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "effect",
+                    "about": "Effect to put on.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "effect",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "attack",
+                "call": "attack(entity, target)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "target",
+                    "about": "Creature to attack.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "cancel_event",
+                "call": "cancel_event(event, subject)",
+                "fields": [
+                  {
+                    "name": "event",
+                    "about": "Event to cancel.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "event",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "subject",
+                    "about": "Whom or what it is about. Left out for an event without a subject.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "clear_effects",
+                "call": "clear_effects(entity)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "emit_event",
+                "call": "emit_event(event, delay, name = …)",
+                "fields": [
+                  {
+                    "name": "event",
+                    "about": "Event to emit.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "event",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "delay",
+                    "about": "Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped when an entity that the event needs leaves the game meanwhile.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": "seconds",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "0.0",
+                    "required": false
+                  },
+                  {
+                    "name": "fields",
+                    "about": "What it tells, by field: `scanner = subject, strength = 0.8` in a definition, `scanner=7` in a command. A field may be left out only when the event declares it with a `?`. An entity may be one that the event waited for tells; a number, a text and a yes or no are written out.",
+                    "shape": "named_values",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "enter_state",
+                "call": "enter_state(state_machine, state, entity = …)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done for, if it is for one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  },
+                  {
+                    "name": "state_machine",
+                    "about": "State machine to move.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "state_machine",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "state",
+                    "about": "State it enters; its initial one without one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "explode",
+                "call": "explode(explosive, position, attacker)",
+                "fields": [
+                  {
+                    "name": "explosive",
+                    "about": "Entity whose explosion it is.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "entity",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "position",
+                    "about": "Place it goes off at, in engine space.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "type": "array"
+                      },
+                      "unit": "metres",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "attacker",
+                    "about": "Object its hits count as dealt by; the player without one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "give_item",
+                "call": "give_item(entity, item)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "item",
+                    "about": "Entity of the item.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "entity",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "give_loadout",
+                "call": "give_loadout(entity, loadout, is_replacing)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "loadout",
+                    "about": "Loadout to give.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "loadout",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "is_replacing",
+                    "about": "Whether everything it holds goes first, but for quest items. Otherwise the items come beside it.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "boolean"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "false",
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "hit",
+                "call": "hit(entity, damage_type, power, bone, armor_piercing, attacker)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "damage_type",
+                    "about": "Damage type of the hit.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "damage_type",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "power",
+                    "about": "Power of the hit.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "exclusiveMinimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "1.0",
+                    "required": false
+                  },
+                  {
+                    "name": "bone",
+                    "about": "Bone it lands on, such as bip01_head; none without one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  },
+                  {
+                    "name": "armor_piercing",
+                    "about": "Piercing of the hit against armour.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "0.0",
+                    "required": false
+                  },
+                  {
+                    "name": "attacker",
+                    "about": "Object the hit counts as dealt by; the creature itself without one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "increment_fact",
+                "call": "increment_fact(fact)",
+                "fields": [
+                  {
+                    "name": "fact",
+                    "about": "Fact to add 1 to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "fact",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "knock_down",
+                "call": "knock_down(entity, velocity, space)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "velocity",
+                    "about": "Change of its velocity.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "items": {
+                          "maximum": 50.0,
+                          "minimum": -50.0,
+                          "type": "number"
+                        },
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "type": "array"
+                      },
+                      "unit": "metres a second",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "space",
+                    "about": "Axes of the velocity.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "enum": [
+                          "world",
+                          "local"
+                        ],
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": [
+                        {
+                          "name": "world",
+                          "about": "Axes of the world."
+                        },
+                        {
+                          "name": "local",
+                          "about": "Right of the creature, up and ahead of it, by its facing without the pitch."
+                        }
+                      ]
+                    },
+                    "default": "world",
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "launch",
+                "call": "launch(entity, velocity, space)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "velocity",
+                    "about": "Change of its velocity.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "items": {
+                          "maximum": 50.0,
+                          "minimum": -50.0,
+                          "type": "number"
+                        },
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "type": "array"
+                      },
+                      "unit": "metres a second",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "space",
+                    "about": "Axes of the velocity.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "enum": [
+                          "world",
+                          "local"
+                        ],
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": [
+                        {
+                          "name": "world",
+                          "about": "Axes of the world."
+                        },
+                        {
+                          "name": "local",
+                          "about": "Right of the creature, up and ahead of it, by its facing without the pitch."
+                        }
+                      ]
+                    },
+                    "default": "world",
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "remove_effect",
+                "call": "remove_effect(entity, effect)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "effect",
+                    "about": "Effect to take off.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "effect",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "resurrect",
+                "call": "resurrect(entity, health)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "health",
+                    "about": "Health it comes back with, 1 being full.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "exclusiveMinimum": 0.0,
+                        "maximum": 1.0,
+                        "type": "number"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "1.0",
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "set_attribute",
+                "call": "set_attribute(entity, attribute, value)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "attribute",
+                    "about": "Stored attribute, such as satiety, radiation or alcohol.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": [
+                        {
+                          "name": "satiety",
+                          "about": "How fed a creature is, 0 to 1"
+                        },
+                        {
+                          "name": "radiation",
+                          "about": "The radiation a creature holds, 0 to 1"
+                        },
+                        {
+                          "name": "alcohol",
+                          "about": "How drunk a creature is, 0 to 1"
+                        },
+                        {
+                          "name": "health",
+                          "about": "Health, 0 to 1"
+                        },
+                        {
+                          "name": "power",
+                          "about": "Stamina, 0 to 1"
+                        },
+                        {
+                          "name": "wounds",
+                          "about": "Open wounds: a change closes each by its size"
+                        },
+                        {
+                          "name": "health_restore",
+                          "about": "Health regained a game second"
+                        },
+                        {
+                          "name": "wounds_healing",
+                          "about": "Size each wound closes by a game second"
+                        },
+                        {
+                          "name": "power_restore",
+                          "about": "Stamina restored a game second at full satiety"
+                        },
+                        {
+                          "name": "radiation_decay",
+                          "about": "Radiation lost a game second"
+                        },
+                        {
+                          "name": "carry_weight",
+                          "about": "Kilograms a creature may carry"
+                        },
+                        {
+                          "name": "radiation_gain",
+                          "about": "Radiation gained a game second"
+                        },
+                        {
+                          "name": "satiety_restore",
+                          "about": "Satiety regained a game second"
+                        }
+                      ]
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "value",
+                    "about": "New value, limited to the attribute's range.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "number"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "set_fact",
+                "call": "set_fact(fact, value)",
+                "fields": [
+                  {
+                    "name": "fact",
+                    "about": "Fact to set.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "fact",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "value",
+                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a field of the event such as `subject` in a definition, or an object's id in a command.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "set_health",
+                "call": "set_health(entity, health)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "health",
+                    "about": "New health, 1 being full.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "maximum": 1.0,
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "spawn",
+                "call": "spawn(creature, position)",
+                "fields": [
+                  {
+                    "name": "creature",
+                    "about": "Entity of the creature.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "entity",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "position",
+                    "about": "Place of the creature in engine space, on the ground there if creatures walk on any; 4 metres ahead of the player without one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "type": "array"
+                      },
+                      "unit": "metres",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "stagger",
+                "call": "stagger(entity)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "start_state_machine",
+                "call": "start_state_machine(state_machine, entity = …)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done for, if it is for one.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  },
+                  {
+                    "name": "state_machine",
+                    "about": "State machine to start.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "state_machine",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "stop_attack",
+                "call": "stop_attack(entity)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "stop_patrol",
+                "call": "stop_patrol(entity)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "throw",
+                "call": "throw(projectile, speed)",
+                "fields": [
+                  {
+                    "name": "projectile",
+                    "about": "Entity that flies.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "entity",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "speed",
+                    "about": "Speed along the view, to which the player's own is added.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "maximum": 200.0,
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": "metres a second",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "20.0",
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "name": "walk_patrol",
+                "call": "walk_patrol(entity, patrol, route)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "patrol",
+                    "about": "Patrol of the played level, by its name there.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "route",
+                    "about": "What it does at a dead end.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "enum": [
+                          "stop",
+                          "continue"
+                        ],
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": [
+                        {
+                          "name": "stop",
+                          "about": "Ends the follow there."
+                        },
+                        {
+                          "name": "continue",
+                          "about": "Walks back the way it came."
+                        }
+                      ]
+                    },
+                    "default": "continue",
+                    "required": false
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "paths": [
+            "states"
+          ],
+          "container": "map",
+          "about": "A state of a quest.",
+          "fields": [
+            {
+              "name": "enter",
+              "about": "Actions run each time the state is entered, in order. They name no entity of an event, as any transition may lead here.",
+              "shape": "records",
+              "part": "starts.name.do",
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "transitions",
+              "about": "Transitions out of the state, each under a name. Of several that could be taken at once, the first written is, but for one of a higher `priority`. Nothing leaves `done`, `failed` and `cancelled`.",
+              "shape": "map",
+              "part": "starts",
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        }
+      ]
+    },
+    {
       "name": "relation_scale",
       "parts": [
         {
@@ -18735,7 +20425,7 @@
                   },
                   {
                     "name": "enter_state",
-                    "about": "Puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts."
+                    "about": "Puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts. A quest that has ended stays so."
                   },
                   {
                     "name": "explode",
@@ -18795,7 +20485,7 @@
                   },
                   {
                     "name": "start_state_machine",
-                    "about": "Starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again."
+                    "about": "Starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again. A quest is refused: its own `starts` start it."
                   },
                   {
                     "name": "stop_attack",
@@ -20720,7 +22410,7 @@
             ""
           ],
           "container": "single",
-          "about": "A state machine: something of the world that is in one state at a time, such as a quest, or each door of a level. Saves keep the state.",
+          "about": "A state machine: something of the world that is in one state at a time, such as an alarm, or each door of a level. Saves keep the state. A quest has a kind of its own, `quest`.",
           "fields": [
             {
               "name": "initial",
@@ -20900,7 +22590,7 @@
                   },
                   {
                     "name": "enter_state",
-                    "about": "Puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts."
+                    "about": "Puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts. A quest that has ended stays so."
                   },
                   {
                     "name": "explode",
@@ -20960,7 +22650,7 @@
                   },
                   {
                     "name": "start_state_machine",
-                    "about": "Starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again."
+                    "about": "Starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again. A quest is refused: its own `starts` start it."
                   },
                   {
                     "name": "stop_attack",

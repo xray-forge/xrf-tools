@@ -7,12 +7,12 @@ use crate::function::game_condition::GameCondition;
 use crate::logic::state_machine::written::state_machine_kind::StateMachineKind;
 use crate::logic::wake::world_read::WorldRead;
 
-/// Whether a state machine is in a state. One that runs for a subject is asked with that entity first:
+/// Whether a state machine or a quest is in a state. One that runs for a subject is asked with that entity first:
 /// `in_state(guide, door, open)`. False for a state machine that has not started. A finished state machine stays in its
 /// final state.
 #[derive(Clone, Debug, Definition)]
 pub struct InStateCondition {
-  /// State machine it asks about.
+  /// State machine or quest it asks about.
   pub state_machine: DefinitionReference<StateMachineKind>,
   /// State of that state machine.
   pub state: String,

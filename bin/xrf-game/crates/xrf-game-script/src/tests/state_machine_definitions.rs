@@ -7,6 +7,7 @@ use xrf_game_objects::ObjectId;
 
 use crate::event::declaration::event_definition::EventDefinition;
 use crate::event::declaration::event_definitions::EventDefinitions;
+use crate::logic::quest::written::quest_definition::QuestDefinition;
 use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
@@ -19,7 +20,7 @@ use crate::logic::wake::world_read::WorldRead;
 
 /// Reads the state machines and rules of `text` beside the facts `met` and `opened`, and returns the state machines
 /// with a line for each issue.
-fn read(text: &str) -> (StateMachineDefinitions, Vec<String>) {
+pub(crate) fn read(text: &str) -> (StateMachineDefinitions, Vec<String>) {
   let layers: [DefinitionLayer; 1] = [DefinitionLayer {
     files: vec![DefinitionSource {
       path: String::from("story.ltx"),
@@ -31,6 +32,7 @@ fn read(text: &str) -> (StateMachineDefinitions, Vec<String>) {
       .with::<FactDefinition>()
       .with::<EventDefinition>()
       .with::<StateMachineDefinition>()
+      .with::<QuestDefinition>()
       .with::<RuleDefinition>(),
     &layers,
   );

@@ -1,6 +1,7 @@
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::rule::rule_id::RuleId;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
+use crate::logic::state_machine::declared::state_machine_form::StateMachineForm;
 use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 
 /// Piece of the world's logic that ran.
@@ -42,7 +43,10 @@ impl LogicSource {
   pub(crate) fn describe(&self, rules: &RuleDefinitions, state_machines: &StateMachineDefinitions) -> String {
     let kind: &str = match self {
       Self::Rule(_) => "rule",
-      Self::StateMachine { .. } => "state machine",
+      Self::StateMachine { id, .. } => state_machines
+        .get(id.state_machine)
+        .map_or(StateMachineForm::StateMachine, |declared| declared.form)
+        .get_noun(),
     };
 
     format!("{kind} '{}'", self.find_name(rules, state_machines).unwrap_or_default())

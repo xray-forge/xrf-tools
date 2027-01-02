@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use xrf_game_facts::{FactValue, FactValues};
 use xrf_game_loop::LoopStepper;
-use xrf_game_serialization::StateReadNote;
+use xrf_game_serialization::{StateKeyChanges, StateReadNote};
 
 use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{emit_event, set_fact, state, static_data_mut};
@@ -141,6 +141,51 @@ on = item_removed
 do = emit_event(medic.raid_over)
 ";
 
+/// A quest as its own kind: two ways in, a theft on the way, and a bonus that waits for its end.
+const FETCH: &str = "\
+[fact.fetch.asked]
+
+[fact.fetch.stolen]
+
+[fact.fetch.entered]
+type = integer
+
+[fact.fetch.paid]
+type = integer
+
+[fact.fetch.bonus]
+type = integer
+
+[event.fetch.brought]
+
+[event.fetch.scandal]
+
+[quest.fetch]
+starts.asked = { if = fetch.asked, to = search }
+starts.found = { on = item_added, to = bring }
+transitions.scandal = { on = fetch.scandal, to = failed }
+
+[quest.fetch.states]
+search.enter = increment_fact(fetch.entered)
+search.transitions.found = { on = item_added, to = bring }
+bring.transitions.stolen = { if = fetch.stolen, to = search, do = set_fact(fetch.stolen, false) }
+bring.transitions.brought = { on = fetch.brought, to = done }
+done.enter = add_fact(fetch.paid, 500)
+
+[rule.fetch.bonus]
+if = has_ended(fetch, done)
+once = true
+do = increment_fact(fetch.bonus)
+
+[rule.fetch.brought]
+on = item_removed
+do = emit_event(fetch.brought)
+
+[rule.fetch.scandal]
+on = death
+do = emit_event(fetch.scandal)
+";
+
 /// Game that plays one quest, whose people are objects of the fixture game.
 struct QuestPlay {
   definitions: &'static str,
@@ -203,6 +248,33 @@ impl QuestPlay {
       .step([emit_event(event, [(field, entity)])])
       .expect("a step");
     self.step(2);
+  }
+
+  /// Saves the game and goes on in one that has `definitions` instead. Returns what the load told.
+  fn load_into(&mut self, definitions: &'static str) -> Vec<String> {
+    let game: &GameState = self.stepper.get_state();
+    let tick: u64 = self.stepper.get_time().tick;
+    let body: Vec<u8> = game
+      .take_saved()
+      .encode(&game.static_data.get_state_keys())
+      .expect("a save");
+    let mut loaded: GameState = Self::open(definitions);
+    let (mut saved, _): (GameSaved, Vec<StateReadNote>) = loaded.read_saved(&body).expect("read");
+    let told: Vec<String> = saved.reconcile(&loaded, &StateKeyChanges::default());
+
+    loaded.load_saved(saved).expect("loaded");
+    self.definitions = definitions;
+    self
+      .stepper
+      .restore(tick, |game| {
+        *game = loaded;
+
+        Ok(())
+      })
+      .expect("the loaded game");
+    self.step(2);
+
+    told
   }
 
   /// Saves the game and goes on in one that loads it, which must be the same.
@@ -391,4 +463,173 @@ fn a_quest_pays_once_or_runs_out_of_time_and_the_next_follows_from_its_end() {
   assert_eq!(lost.list_states("medic.supplies"), ["collecting"]);
   lost.emit("death", "subject", 7);
   assert_eq!(lost.list_states("medic.after"), ["revenge"]);
+}
+
+#[test]
+fn a_quest_waits_for_a_start_and_pays_once_at_its_end() {
+  let mut play: QuestPlay = QuestPlay::start(FETCH, &[]);
+
+  play.emit("death", "subject", 7);
+  assert_eq!(
+    play.list_states("fetch"),
+    ["waiting"],
+    "it cannot fail before it starts"
+  );
+
+  play.set("fetch.asked", "true");
+  play.step(2);
+  play.save_and_load();
+  assert_eq!(play.list_states("fetch"), ["search"]);
+
+  play.emit("item_added", "subject", 7);
+  play.set("fetch.stolen", "true");
+  play.step(2);
+  assert_eq!(play.list_states("fetch"), ["search"], "it is stolen");
+  assert_eq!(play.count("fetch.entered"), 2);
+
+  play.emit("item_added", "subject", 7);
+  play.save_and_load();
+  play.emit("item_removed", "subject", 7);
+  play.step(2);
+
+  for _ in 0..2 {
+    assert_eq!(play.list_states("fetch"), ["done"]);
+    assert_eq!((play.count("fetch.paid"), play.count("fetch.bonus")), (500, 1));
+    play.save_and_load();
+    play.emit("death", "subject", 7);
+    play.emit("item_added", "subject", 7);
+  }
+}
+
+#[test]
+fn a_quest_is_entered_by_what_happened_before_it_was_offered() {
+  let mut play: QuestPlay = QuestPlay::start(FETCH, &[]);
+
+  play.emit("item_added", "subject", 7);
+  assert_eq!(play.list_states("fetch"), ["bring"]);
+  play.emit("death", "subject", 7);
+  play.step(2);
+  assert_eq!(play.list_states("fetch"), ["failed"]);
+  assert_eq!((play.count("fetch.paid"), play.count("fetch.bonus")), (0, 0));
+}
+
+#[test]
+fn a_quest_whose_state_is_gone_goes_on_where_it_is_told_or_is_cancelled_for_good() {
+  /// `search` is `look` now.
+  const RENAMED: &str = "\
+[fact.fetch.asked]
+
+[fact.fetch.cancelled]
+type = integer
+
+[quest.fetch]
+starts.asked = { if = fetch.asked, to = look }
+former.search = look
+
+[quest.fetch.states]
+look.transitions.found = { on = item_added, to = done }
+look.transitions.refused = { on = death, to = cancelled }
+cancelled.enter = increment_fact(fetch.cancelled)
+
+[rule.fetch.gone]
+if = has_ended(fetch, cancelled)
+do = set_fact(fetch.asked, false)
+";
+  const FORGOTTEN: &str = "\
+[fact.fetch.asked]
+
+[fact.fetch.cancelled]
+type = integer
+
+[quest.fetch]
+starts.asked = { if = fetch.asked, to = look }
+
+[quest.fetch.states]
+look.transitions.found = { on = item_added, to = done }
+look.transitions.refused = { on = death, to = cancelled }
+cancelled.enter = increment_fact(fetch.cancelled)
+
+[rule.fetch.gone]
+if = has_ended(fetch, cancelled)
+do = set_fact(fetch.asked, false)
+";
+  let search = || -> QuestPlay {
+    let mut play: QuestPlay = QuestPlay::start(FETCH, &[]);
+
+    play.set("fetch.asked", "true");
+    play.step(2);
+
+    play
+  };
+  let mut renamed: QuestPlay = search();
+
+  assert_eq!(renamed.load_into(RENAMED), Vec::<String>::new());
+  assert_eq!(renamed.list_states("fetch"), ["look"]);
+  renamed.emit("item_added", "subject", 7);
+  assert_eq!(renamed.list_states("fetch"), ["done"]);
+
+  let mut forgotten: QuestPlay = search();
+
+  assert_eq!(
+    forgotten.load_into(FORGOTTEN),
+    ["Quest 'fetch' is cancelled: it has no state 'search' any more"]
+  );
+  assert_eq!(
+    forgotten.list_states("fetch"),
+    ["cancelled"],
+    "it does not start again, though what starts it holds"
+  );
+  assert_eq!(forgotten.count("fetch.cancelled"), 0, "a load runs no action");
+}
+
+#[test]
+fn a_mod_ends_a_quest_from_outside_and_nothing_moves_it_after() {
+  const ENDED: &str = "\
+[fact.fetch.asked]
+
+[fact.fetch.entered]
+type = integer
+
+[quest.fetch]
+starts.asked = { if = fetch.asked, to = search }
+
+[quest.fetch.states]
+search.transitions.found = { on = item_added, to = done }
+done.enter = increment_fact(fetch.entered)
+
+[rule.fetch.refused]
+on = death
+do = enter_state(fetch, cancelled)
+
+[rule.fetch.late]
+on = item_removed
+do = enter_state(fetch, search)
+";
+  let mut play: QuestPlay = QuestPlay::start(ENDED, &[]);
+
+  play.set("fetch.asked", "true");
+  play.step(2);
+
+  // It is asked to leave in the tick in which it is done.
+  play
+    .stepper
+    .step([
+      emit_event("item_added", [("subject", 7)]),
+      emit_event("item_removed", [("subject", 7)]),
+    ])
+    .expect("a step");
+  play.step(3);
+  assert_eq!(play.list_states("fetch"), ["done"]);
+
+  // And once it is done.
+  play.emit("death", "subject", 7);
+  assert_eq!(play.list_states("fetch"), ["done"]);
+  assert_eq!(play.count("fetch.entered"), 1);
+
+  let mut refused: QuestPlay = QuestPlay::start(ENDED, &[]);
+
+  refused.emit("death", "subject", 7);
+  refused.set("fetch.asked", "true");
+  refused.step(2);
+  assert_eq!(refused.list_states("fetch"), ["cancelled"], "before it started");
 }

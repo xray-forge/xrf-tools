@@ -60,6 +60,14 @@ impl ConditionReads {
     })
   }
 
+  /// Returns the names of the state machines whose state `condition` asks for.
+  pub(crate) fn list_state_machines(condition: &Condition) -> impl Iterator<Item = &str> {
+    Self::list_calls(condition).filter_map(|(call, _)| match call.get_read() {
+      GameFunctionRead::Tracked(WorldRead::StateMachine(name)) => Some(&**name),
+      _ => None,
+    })
+  }
+
   /// Returns the functions that nothing tells to have changed, quoted: `'health'`. `None` without any.
   pub(crate) fn describe_untracked(&self) -> Option<String> {
     if self.untracked.is_empty() {

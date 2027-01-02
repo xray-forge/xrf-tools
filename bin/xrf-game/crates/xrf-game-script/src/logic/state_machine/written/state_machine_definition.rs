@@ -5,8 +5,8 @@ use crate::logic::state_machine::written::state_definition::StateDefinition;
 use crate::logic::state_machine::written::state_machine_kind::StateMachineKind;
 use crate::logic::state_machine::written::transition_definition::TransitionDefinition;
 
-/// A state machine: something of the world that is in one state at a time, such as a quest, or each door of a level.
-/// Saves keep the state.
+/// A state machine: something of the world that is in one state at a time, such as an alarm, or each door of a level.
+/// Saves keep the state. A quest has a kind of its own, `quest`.
 #[derive(Debug, Definition)]
 #[definition(kind = StateMachineKind)]
 pub struct StateMachineDefinition {

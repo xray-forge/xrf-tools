@@ -44,6 +44,7 @@ impl GameRead for GameStateMachineRead {
 
     if subject.is_some() && !declared.has_subject {
       return Err(StateMachineError::UnexpectedSubject {
+        form: declared.form,
         state_machine: self.name,
       });
     }

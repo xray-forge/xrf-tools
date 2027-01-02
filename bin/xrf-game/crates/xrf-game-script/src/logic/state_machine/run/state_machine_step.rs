@@ -138,6 +138,21 @@ impl StateMachineStep<'_> {
     trace: &mut LogicTrace,
   ) {
     for StateMachineRequest { id, state } in wakes.requests {
+      // A quest may have ended after the state was asked for.
+      if api
+        .context
+        .logic
+        .state_machines
+        .is_kept_ended(self.definitions, id, &state)
+      {
+        log::debug!(
+          "Quest '{}' ended in the tick it was asked to enter '{state}', and stays so",
+          self.definitions.get(id.state_machine).map_or("", |quest| &quest.name)
+        );
+
+        continue;
+      }
+
       let from: Option<String> = api.context.logic.state_machines.get(id).map(|row| row.state.clone());
       let actions: Vec<LogicActionOutcome> = self.enter(api, tick, id, &state);
 

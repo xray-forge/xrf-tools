@@ -1,6 +1,7 @@
 use std::ops::Range;
 
 use serde::{Serialize, Serializer};
+use xrf_collections::BTreeMap;
 use xrf_game_definition::{DefinitionLoader, DefinitionTable};
 use xrf_game_expression::{Condition, ExpressionScope};
 use xrf_game_facts::FactDefinitions;
@@ -15,11 +16,14 @@ use crate::function::expression::game_expression_functions::GameExpressionFuncti
 use crate::function::world::in_state_condition::InStateCondition;
 use crate::logic::condition::condition_reads::ConditionReads;
 use crate::logic::condition::state_read::StateRead;
+use crate::logic::quest::quest_states::QuestStates;
+use crate::logic::quest::written::quest_definition::QuestDefinition;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
 use crate::logic::state_machine::declared::state_machine_checks::StateMachineChecks;
 use crate::logic::state_machine::declared::state_machine_entry::StateMachineEntry;
+use crate::logic::state_machine::declared::state_machine_form::StateMachineForm;
 use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
 use crate::logic::state_machine::declared::transition_id::TransitionId;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
@@ -29,8 +33,8 @@ use crate::logic::state_machine::written::state_machine_definition::StateMachine
 use crate::logic::wake::logic_index::LogicIndex;
 use crate::logic::wake::world_read::WorldRead;
 
-/// State machines of a game, in name order, with the transitions that each trigger wakes. They are read once at its
-/// start and never saved or digested; `WorldStateMachines` keeps the state of each.
+/// State machines of a game, quests among them, in name order, with the transitions that each trigger wakes. They are
+/// read once at its start and never saved or digested; `WorldStateMachines` keeps the state of each.
 #[derive(Debug, Default)]
 pub struct StateMachineDefinitions {
   /// State machines, in name order.
@@ -43,10 +47,11 @@ pub struct StateMachineDefinitions {
 }
 
 impl StateMachineDefinitions {
-  /// Reads every state machine of `loader`, whose conditions and actions name `facts`, `events` and the native
-  /// functions. Read them after both.
+  /// Reads every state machine and quest of `loader`, whose conditions and actions name `facts`, `events` and the
+  /// native functions. Read them after both.
   ///
-  /// It is a failure for one to name a state that is not there, or to have a transition that would never be evaluated.
+  /// It is a failure for one to name a state that is not there, or to have a transition that would never be evaluated,
+  /// and for a quest to share its name with a state machine.
   pub fn read(loader: &mut DefinitionLoader, facts: &FactDefinitions, events: &EventDefinitions) -> Self {
     let functions: GameExpressionFunctions<'_> = GameExpressionFunctions::new(facts.get_definition_names());
     let scope: ExpressionScope<'_> = ExpressionScope {
@@ -60,22 +65,21 @@ impl StateMachineDefinitions {
     };
     let mut declared: Self = Self::default();
 
-    for (name, definition) in loader.read_in::<StateMachineDefinition>(scope) {
-      if let Some(state_machine) = DeclaredStateMachine::new(loader, name, definition)
-        && StateMachineChecks::new(&state_machine, events).check(loader)
-      {
-        declared.state_machines.push(state_machine.name.clone(), state_machine);
+    for (name, state_machine) in Self::read_each(loader, scope) {
+      if StateMachineChecks::new(&state_machine, events).check(loader) {
+        declared.state_machines.push(name, state_machine);
       }
     }
 
     declared
       .state_machines
       .read_fingerprints::<StateMachineDefinition>(loader);
+    declared.state_machines.read_fingerprints::<QuestDefinition>(loader);
     declared.index(facts, events);
 
     for (_, state_machine) in declared.iter() {
       for hidden in state_machine.list_hidden(facts) {
-        loader.push_warning::<StateMachineDefinition>(&state_machine.name, hidden);
+        state_machine.form.push_warning(loader, &state_machine.name, hidden);
       }
 
       let conditions = state_machine.transitions.iter().filter_map(|it| it.condition.as_ref());
@@ -85,11 +89,48 @@ impl StateMachineDefinitions {
         .into_iter()
         .chain(declared.list_start_problems(state_machine.list_actions()))
       {
-        loader.push_definition_failure::<StateMachineDefinition>(&state_machine.name, problem);
+        state_machine
+          .form
+          .push_definition_failure(loader, &state_machine.name, problem);
       }
     }
 
     declared
+  }
+
+  /// Reads each state machine and quest of `loader` by its name.
+  fn read_each(loader: &mut DefinitionLoader, scope: ExpressionScope<'_>) -> BTreeMap<String, DeclaredStateMachine> {
+    let mut read: BTreeMap<String, DeclaredStateMachine> = BTreeMap::new();
+
+    for (name, definition) in loader.read_in::<StateMachineDefinition>(scope) {
+      if let Some(state_machine) =
+        DeclaredStateMachine::new(loader, name.clone(), StateMachineForm::StateMachine, definition)
+      {
+        read.insert(name, state_machine);
+      }
+    }
+
+    for (name, definition) in loader.read_in::<QuestDefinition>(scope) {
+      if loader.list_names::<StateMachineDefinition>().any(|other| other == name) {
+        StateMachineForm::Quest.push_definition_failure(
+          loader,
+          &name,
+          "shares its name with a state machine, and conditions ask for the state of either by name",
+        );
+
+        continue;
+      }
+
+      let former: BTreeMap<String, String> = definition.former.0.clone();
+
+      if let Some(definition) = QuestStates::create_state_machine(loader, &name, definition)
+        && let Some(quest) = DeclaredStateMachine::new(loader, name.clone(), StateMachineForm::Quest, definition)
+      {
+        read.insert(name, DeclaredStateMachine { former, ..quest });
+      }
+    }
+
+    read
   }
 
   /// Returns the state machine `state_machine`, or `None` for an id of other definitions.
@@ -125,6 +166,7 @@ impl StateMachineDefinitions {
         state_machine: String::from(name),
       }),
       (false, Some(_)) => Err(StateMachineError::UnexpectedSubject {
+        form: declared.form,
         state_machine: String::from(name),
       }),
       _ => Ok(StateMachineInstanceId { state_machine, subject }),
@@ -141,23 +183,21 @@ impl StateMachineDefinitions {
     self.state_machines.iter()
   }
 
-  /// Returns the condition of each transition that has one, with the name of its state machine.
-  pub fn list_conditions(&self) -> impl Iterator<Item = (&str, &Condition)> {
+  /// Returns the condition of each transition that has one, with its state machine.
+  pub fn list_conditions(&self) -> impl Iterator<Item = (&DeclaredStateMachine, &Condition)> {
     self.iter().flat_map(|(_, state_machine)| {
       state_machine
         .transitions
         .iter()
-        .filter_map(|transition| Some((state_machine.name.as_str(), transition.condition.as_ref()?)))
+        .filter_map(move |transition| Some((state_machine, transition.condition.as_ref()?)))
     })
   }
 
-  /// Returns every action of a state or a transition, with the name of its state machine.
-  pub fn list_actions(&self) -> impl Iterator<Item = (&str, &GameActionCall)> {
-    self.iter().flat_map(|(_, state_machine)| {
-      state_machine
-        .list_actions()
-        .map(|action| (state_machine.name.as_str(), action))
-    })
+  /// Returns every action of a state or a transition, with its state machine.
+  pub fn list_actions(&self) -> impl Iterator<Item = (&DeclaredStateMachine, &GameActionCall)> {
+    self
+      .iter()
+      .flat_map(|(_, state_machine)| state_machine.list_actions().map(move |action| (state_machine, action)))
   }
 
   /// Returns the key space by which a save names state machines.
@@ -224,7 +264,8 @@ impl StateMachineDefinitions {
   }
 
   /// Returns the reasons that `actions` cannot start the state machines they name: one that runs for a subject takes an
-  /// entity, and no other does, and none enters a state it does not have.
+  /// entity, and no other does, and none enters a state it does not have. None starts a quest, which its own `starts`
+  /// do.
   pub(crate) fn list_start_problems<'a>(&self, actions: impl IntoIterator<Item = &'a GameActionCall>) -> Vec<String> {
     actions
       .into_iter()
@@ -232,6 +273,14 @@ impl StateMachineDefinitions {
         let entry: &StateMachineEntry = action.get_entry()?;
         let state_machine: &DeclaredStateMachine = self.get(self.find(&entry.state_machine)?)?;
         let name: &str = &state_machine.name;
+
+        if state_machine.form == StateMachineForm::Quest
+          && entry.state.as_deref().unwrap_or(QuestStates::WAITING) == QuestStates::WAITING
+        {
+          return Some(format!(
+            "starts the quest '{name}', which only its own 'starts' do: add one there"
+          ));
+        }
 
         match (state_machine.has_subject, action.has_entity()) {
           (true, false) => Some(format!(

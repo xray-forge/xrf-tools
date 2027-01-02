@@ -1,13 +1,13 @@
 use xrf_game_ballistics::{ExplosionDefinitions, ProjectileDefinitions};
 use xrf_game_contract::{CreatureTypes, ItemType};
-use xrf_game_definition::{DefinitionLoader, DefinitionType};
+use xrf_game_definition::DefinitionLoader;
 use xrf_game_expression::Condition;
 use xrf_game_health::ArmorDefinitions;
 use xrf_game_inventory::{ItemDefinitions, SlotDefinitions};
 use xrf_game_objects::EntityName;
 use xrf_game_script::{
-  ConditionReads, GameActionCall, GameActionRequirement, RuleDefinition, RuleDefinitions, StateMachineDefinition,
-  StateMachineDefinitions, WorldRead,
+  ConditionReads, GameActionCall, GameActionRequirement, RuleDefinition, RuleDefinitions, StateMachineDefinitions,
+  WorldRead,
 };
 use xrf_game_weapons::WeaponDefinitions;
 
@@ -38,10 +38,30 @@ impl EntityChecks<'_> {
     }
 
     self.check_items(loader);
-    self.check_counts::<RuleDefinition>(loader, self.rules.list_conditions());
-    self.check_counts::<StateMachineDefinition>(loader, self.state_machines.list_conditions());
-    self.check_actions::<RuleDefinition>(loader, self.rules.list_actions());
-    self.check_actions::<StateMachineDefinition>(loader, self.state_machines.list_actions());
+
+    for (rule, condition) in self.rules.list_conditions() {
+      self.check_counts(condition, |warning| {
+        loader.push_warning::<RuleDefinition>(rule, warning);
+      });
+    }
+
+    for (state_machine, condition) in self.state_machines.list_conditions() {
+      self.check_counts(condition, |warning| {
+        state_machine.form.push_warning(loader, &state_machine.name, warning);
+      });
+    }
+
+    for (rule, action) in self.rules.list_actions() {
+      if let Some(warning) = self.find_action_warning(action) {
+        loader.push_warning::<RuleDefinition>(rule, warning);
+      }
+    }
+
+    for (state_machine, action) in self.state_machines.list_actions() {
+      if let Some(warning) = self.find_action_warning(action) {
+        state_machine.form.push_warning(loader, &state_machine.name, warning);
+      }
+    }
   }
 
   /// Warns of a firearm without a weapon, of ammo without rounds and of worn armour without protection, and of an
@@ -95,41 +115,24 @@ impl EntityChecks<'_> {
     }
   }
 
-  /// Warns of each entity that `conditions`, given with the names of their definitions `T`, count and that is no item.
-  fn check_counts<'a, T: DefinitionType>(
-    &self,
-    loader: &mut DefinitionLoader,
-    conditions: impl Iterator<Item = (&'a str, &'a Condition)>,
-  ) {
-    for (name, condition) in conditions {
-      for read in ConditionReads::of(condition).tracked {
-        if let WorldRead::Items(entity) = read
-          && self.items.get(&entity).is_none()
-        {
-          loader.push_warning::<T>(
-            name,
-            format!("counts '{entity}', an entity that is no item, so the count stays 0"),
-          );
-        }
+  /// Gives `warn` a warning for each entity that `condition` counts and that is no item.
+  fn check_counts(&self, condition: &Condition, mut warn: impl FnMut(String)) {
+    for read in ConditionReads::of(condition).tracked {
+      if let WorldRead::Items(entity) = read
+        && self.items.get(&entity).is_none()
+      {
+        warn(format!(
+          "counts '{entity}', an entity that is no item, so the count stays 0"
+        ));
       }
     }
   }
 
-  /// Warns of each of `actions`, given with the names of their definitions `T`, whose entity is of another kind than
-  /// the action takes.
-  fn check_actions<'a, T: DefinitionType>(
-    &self,
-    loader: &mut DefinitionLoader,
-    actions: impl Iterator<Item = (&'a str, &'a GameActionCall)>,
-  ) {
-    for (name, action) in actions {
-      if let Some(problem) = action
-        .get_requirement()
-        .and_then(|requirement| self.find_problem(requirement))
-      {
-        loader.push_warning::<T>(name, format!("{problem}, so nothing is done"));
-      }
-    }
+  /// Returns a warning when the entity that `action` names is of another kind than it takes.
+  fn find_action_warning(&self, action: &GameActionCall) -> Option<String> {
+    let problem: String = self.find_problem(action.get_requirement()?)?;
+
+    Some(format!("{problem}, so nothing is done"))
   }
 
   /// Returns why the entity of `requirement` is not of the kind it asks for, or `None` where it is.

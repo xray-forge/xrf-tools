@@ -10,6 +10,7 @@ fn shows_a_long_condition_whole_in_rows_that_never_widen_the_panel() {
     .join(" and ");
   let reading: GameStateMachineReading = GameStateMachineReading {
     row: GameStateMachineListRow {
+      is_quest: false,
       name: String::from("quest"),
       subject: None,
       subjects: None,

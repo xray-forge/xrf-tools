@@ -192,6 +192,31 @@ fn the_guide_to_scripting_has_examples_that_load() -> XrfResult {
 }
 
 #[test]
+fn the_guide_to_quests_has_examples_that_load() -> XrfResult {
+  let examples: String = read_examples("game/scripting/quests.md")?;
+  let (quests, patch): (&str, &str) = examples.split_once("![quest.fetch]").expect("the patch of a mod");
+  let items: &str = "[item.medkit]\ntype = consumable\nweight = 0.1\ncost = 100\n[entity.medkit]\nitem = medkit\n\
+                     [item.old_key]\ntype = consumable\nweight = 0.1\ncost = 1\n[entity.old_key]\nitem = old_key\n";
+
+  assert_eq!(
+    load("my_quests.ltx", &format!("{quests}\n{items}")),
+    Vec::<String>::new()
+  );
+  assert_eq!(
+    load(
+      "my_quests.ltx",
+      &format!(
+        "{quests}\n[quest.fetch.former]\n{}\n{items}",
+        patch.trim().trim_start_matches("former.")
+      )
+    ),
+    Vec::<String>::new()
+  );
+
+  Ok(())
+}
+
+#[test]
 fn the_guide_to_definitions_has_an_example_that_loads() -> XrfResult {
   let example: String = read_examples("game/definitions/index.md")?;
 

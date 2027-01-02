@@ -381,7 +381,7 @@ fn says_why_a_game_that_cannot_describe_itself_leaves_the_bridges_own_tools_alon
 #[test]
 fn refuses_an_argument_the_read_named_does_not_take_and_no_read_at_all_before_a_game_is_asked() {
   let mut server: McpServer = server();
-  let unnamed: &str = "'what' names the read, one of status, alife, events, find, object, relation, paths, falls, effects, effect_events, damage_events, damage_table, navigation, state_machines, state_machine, frame, weather, sound";
+  let unnamed: &str = "'what' names the read, one of status, alife, events, find, object, relation, paths, falls, effects, effect_events, damage_events, damage_table, navigation, quests, state_machines, state_machine, frame, weather, sound";
 
   for (arguments, refusal) in [
     (
@@ -468,13 +468,13 @@ fn offers_a_read_only_the_game_knows_of_and_asks_for_it_by_its_name() {
   let mut reads: Vec<GameReadDescription> = read_pinned_description().reads;
 
   reads.push(GameReadDescription {
-    name: String::from("quests"),
-    about: String::from("the quests taken"),
+    name: String::from("rumours"),
+    about: String::from("the rumours heard"),
     input: json!({
       "type": "object",
       "properties": {
-        "rows": { "type": "integer", "minimum": 0, "maximum": 200, "description": "Quests listed" },
-        "giver": { "type": "string", "maxLength": 64, "description": "Who gave them" }
+        "rows": { "type": "integer", "minimum": 0, "maximum": 200, "description": "Rumours listed" },
+        "teller": { "type": "string", "maxLength": 64, "description": "Who told them" }
       },
       "additionalProperties": false
     }),
@@ -486,29 +486,29 @@ fn offers_a_read_only_the_game_knows_of_and_asks_for_it_by_its_name() {
 
   assert_eq!(
     properties["what"]["enum"].as_array().and_then(|names| names.last()),
-    Some(&json!("quests"))
+    Some(&json!("rumours"))
   );
   assert!(
     listed["description"]
       .as_str()
-      .is_some_and(|text| text.ends_with("\n- `quests`: the quests taken."))
+      .is_some_and(|text| text.ends_with("\n- `rumours`: the rumours heard."))
   );
   assert_eq!(
-    properties["giver"],
-    json!({ "type": "string", "maxLength": 64, "description": "quests: Who gave them" })
+    properties["teller"],
+    json!({ "type": "string", "maxLength": 64, "description": "rumours: Who told them" })
   );
   assert!(
     properties["rows"]["description"]
       .as_str()
-      .is_some_and(|text| text.starts_with("alife: ") && text.ends_with("; quests: Quests listed"))
+      .is_some_and(|text| text.starts_with("alife: ") && text.ends_with("; rumours: Rumours listed"))
   );
   assert_eq!(
     tool
-      .create_request(&json!({ "what": "quests", "giver": "sidorovich" }))
+      .create_request(&json!({ "what": "rumours", "teller": "sidorovich" }))
       .expect("a request"),
     GameRequestKind::Read {
-      name: String::from("quests"),
-      values: json!({ "giver": "sidorovich" }),
+      name: String::from("rumours"),
+      values: json!({ "teller": "sidorovich" }),
     }
   );
   assert!(

@@ -4,8 +4,8 @@ use serde::Serialize;
 use xrf_game_expression::{Condition, ExpressionFields};
 use xrf_game_loop::{LoopStepper, LoopTime};
 use xrf_game_script::{
-  DeclaredStateMachine, GameActionCall, LogicClock, LogicId, LogicTime, StateMachineId, StateMachineInstance,
-  StateMachineInstanceId, TransitionInstanceId, TransitionTrigger,
+  DeclaredStateMachine, GameActionCall, LogicClock, LogicId, LogicTime, StateMachineForm, StateMachineId,
+  StateMachineInstance, StateMachineInstanceId, TransitionInstanceId, TransitionTrigger,
 };
 use xrf_game_state::{GameState, GameTime};
 
@@ -145,6 +145,7 @@ impl GameStateMachineReading {
 
     GameStateMachineListRow {
       name: declared.name.clone(),
+      is_quest: declared.form == StateMachineForm::Quest,
       subject: id.subject.map(|subject| GameStateMachineSubject {
         id: subject.get_raw(),
         name: state

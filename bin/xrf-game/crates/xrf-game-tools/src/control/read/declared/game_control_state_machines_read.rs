@@ -22,7 +22,7 @@ pub(crate) struct GameControlStateMachinesRead;
 
 impl CommandDeclaration for GameControlStateMachinesRead {
   const NAME: &'static str = "state_machines";
-  const ABOUT: &'static str = "state machines of the world, such as quests: the state each is in and for how long, those \
+  const ABOUT: &'static str = "state machines of the world, quests among them: the state each is in and for how long, those \
     running first";
 
   type Availability = Release;
@@ -35,6 +35,7 @@ impl GameReadDeclaration for GameControlStateMachinesRead {
       GameStateMachineListRead {
         text: arguments.text,
         rows: arguments.rows.unwrap_or(GameStateMachineListRead::ROWS),
+        is_of_quests: false,
       },
       |report| GameReadReply::encode(&report),
     )

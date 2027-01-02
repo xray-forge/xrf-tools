@@ -27,8 +27,8 @@ use xrf_game_navigation::CreatureLocomotionDefinition;
 use xrf_game_objects::EntityName;
 use xrf_game_relations::{FactionDefinition, RelationDefinitions, RelationScaleDefinition, SpeciesDefinition};
 use xrf_game_script::{
-  ConditionReads, EventChecks, EventDefinition, EventDefinitions, LogicDefinitions, RuleDefinition, RuleDefinitions,
-  StateMachineDefinition, StateMachineDefinitions, StateMachineGraphChecks, WorldRead,
+  ConditionReads, EventChecks, EventDefinition, EventDefinitions, LogicDefinitions, QuestDefinition, RuleDefinition,
+  RuleDefinitions, StateMachineDefinition, StateMachineDefinitions, StateMachineGraphChecks, WorldRead,
 };
 use xrf_game_simulation::SquadDescription;
 use xrf_game_volumes::LevelVolume;
@@ -328,7 +328,7 @@ impl GameDefinitions {
     let state_machines = self
       .state_machines
       .list_conditions()
-      .map(|(name, condition)| (format!("state_machine.{name}"), condition));
+      .map(|(declared, condition)| (format!("{}.{}", declared.form.get_kind(), declared.name), condition));
 
     rules
       .chain(state_machines)
@@ -415,6 +415,7 @@ impl GameDefinitions {
       .with::<FactDefinition>()
       .with::<EventDefinition>()
       .with::<StateMachineDefinition>()
+      .with::<QuestDefinition>()
       .with::<RuleDefinition>()
       .with::<NewGameDefinition>()
       .with::<LevelDefinition>()

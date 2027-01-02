@@ -12,8 +12,8 @@ use crate::logic::condition::logic_fields::LogicFields;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
+use crate::logic::state_machine::declared::state_machine_form::StateMachineForm;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
-use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
 
 /// Checks of one state machine's own graph, which its definition alone decides.
 pub(crate) struct StateMachineChecks<'m> {
@@ -31,6 +31,7 @@ impl<'m> StateMachineChecks<'m> {
   /// is.
   pub(crate) fn check(&self, loader: &mut DefinitionLoader) -> bool {
     let name: &str = &self.state_machine.name;
+    let form: StateMachineForm = self.state_machine.form;
     let mut failures: Vec<(String, String)> = Vec::new();
 
     if let Some(problem) = self.find_state_problem(&self.state_machine.initial) {
@@ -51,16 +52,16 @@ impl<'m> StateMachineChecks<'m> {
 
       if state.is_final && self.list_own(state).next().is_some() {
         failures.push((
-          format!("states.{}.transitions", state.name),
+          form.get_transitions_path(Some(&state.name)),
           String::from("leaves a final state, which nothing does"),
         ));
       }
     }
 
     for transition in &self.state_machine.transitions {
-      let path: String = transition.get_path();
+      let path: String = transition.get_path(form);
 
-      if let Some(problem) = self.find_state_problem(&transition.to) {
+      if let Some(problem) = self.find_target_problem(&transition.to) {
         failures.push((format!("{path}.to"), problem));
       }
 
@@ -79,7 +80,7 @@ impl<'m> StateMachineChecks<'m> {
 
     if let Some(round) = self.find_round() {
       failures.push((
-        format!("states.{}.transitions", round[0]),
+        form.get_transitions_path(Some(round[0])),
         format!(
           "goes round for ever, a state each tick, as nothing waits in '{}': give one of the transitions 'on', 'after' or an 'if'",
           round.join("', '")
@@ -87,11 +88,23 @@ impl<'m> StateMachineChecks<'m> {
       ));
     }
 
-    for (path, problem) in &failures {
-      loader.push_failure::<StateMachineDefinition>(name, path, problem);
+    for (state, later) in &self.state_machine.former {
+      let problem: Option<String> = if self.state_machine.find_state(state).is_some() {
+        Some(format!("the {} still has the state '{state}'", form.get_noun()))
+      } else {
+        self.find_target_problem(later)
+      };
+
+      failures.extend(problem.map(|problem| (format!("former.{state}"), problem)));
     }
 
-    failures.is_empty()
+    let is_sound: bool = failures.is_empty();
+
+    for (path, problem) in failures {
+      form.push_failure(loader, name, &path, problem);
+    }
+
+    is_sound
   }
 
   /// Returns the reason `condition` or `actions` ask for a subject that neither the state machine nor `waited`, the
@@ -108,9 +121,12 @@ impl<'m> StateMachineChecks<'m> {
         .is_some_and(DeclaredEvent::has_subject);
 
     if !has_subject && LogicFields::new(condition, actions).has_subject() {
-      return Some(String::from(
-        "names 'subject', which only a state machine with 'subject = true' has, or what waits for an event that has one",
-      ));
+      return Some(String::from(match self.state_machine.form {
+        StateMachineForm::StateMachine => {
+          "names 'subject', which only a state machine with 'subject = true' has, or what waits for an event that has one"
+        }
+        StateMachineForm::Quest => "names 'subject', which only what waits for an event that has one knows",
+      }));
     }
 
     LogicFields::find_event_problem(actions, self.events)
@@ -193,11 +209,22 @@ impl<'m> StateMachineChecks<'m> {
   fn find_state_problem(&self, name: &str) -> Option<String> {
     self.state_machine.find_state(name).is_none().then(|| {
       let names = self.state_machine.states.iter().map(|state| state.name.as_str());
+      let noun: &str = self.state_machine.form.get_noun();
 
       match EditDistance::find_closest(name, names) {
-        Some(closest) => format!("the state machine has no state '{name}'; did you mean '{closest}'?"),
-        None => format!("the state machine has no state '{name}'"),
+        Some(closest) => format!("the {noun} has no state '{name}'; did you mean '{closest}'?"),
+        None => format!("the {noun} has no state '{name}'"),
       }
     })
+  }
+
+  /// Returns the reason that nothing may lead to the state `name`: there is none, or it is where a quest waits to
+  /// start.
+  fn find_target_problem(&self, name: &str) -> Option<String> {
+    if self.state_machine.form == StateMachineForm::Quest && name == self.state_machine.initial {
+      return Some(format!("leads back to '{name}', and a quest starts once"));
+    }
+
+    self.find_state_problem(name)
   }
 }

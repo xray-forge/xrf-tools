@@ -7,7 +7,7 @@ action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear
   action cancel_event <event> [subject] - cancels an emitted event that is not told yet, such as one with a `delay`. Every one that waits with this name and this subject is cancelled; when none does, nothing happens. One whose time comes in this very tick is told all the same
   action clear_effects <object> - takes every effect off a living creature online, whatever put them on
   action emit_event <event> [delay=<delay>] [<name>=<value>...] - emits an event, which rules, state machines and script handlers hear on the next tick, or after a `delay`. At most 1024 wait at once. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
-  action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts
+  action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts. A quest that has ended stays so
   action explode <explosive> <x> <y> <z> [attacker] - sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets
   action give_item <object> <item> - creates an item at once in the inventory of one whose entity has an `inventory`, as creatures do. It is placed as a taken item is. An ammo box is full
   action give_loadout <object> <loadout> [on|off] - gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do
@@ -22,7 +22,7 @@ action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear
   action set_health <object> <health> - sets the health of a living creature at once. One left with none dies in the next health step, and only `resurrect` brings it back
   action spawn <creature> [<x> <y> <z>] - creates a monster or stalker online at full health at once. A stalker gets a character and its supplies
   action stagger <object> - makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not
-  action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again
+  action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again. A quest is refused: its own `starts` start it
   action stop_attack <object> - ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is
   action stop_patrol <object> - ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is
   action throw <projectile> [speed] - throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does
@@ -68,12 +68,13 @@ inventory [owner] - lists the items of an owner, the player by default, or what 
 load [name] - loads a save by name, or the last one written, as X-Ray's load_last_save. A running game on the save's level is replaced in place; otherwise it opens as a new session
 log - lists its commands: level
   log level [target] [error|warn|info|debug|trace|off|default] - shows or sets the log level, which starts from RUST_LOG. A level alone applies to every target; with a target prefix, only to that target. The level default restores the startup rule. It controls what the log file and the drawer receive, while the drawer's own filter (Control and L) only hides records
-logic - lists its commands: events, rule, rules, state_machine, state_machines, stats, trace
+logic - lists its commands: events, quests, rule, rules, state_machine, state_machines, stats, trace
   logic events [text] - lists the events that rules, state machines and script handlers can wait for, at most 50: the fields of each, whether the game or an action emits it, whether anything waits for it, and how many are still to be told
+  logic quests [text] - lists the quests, at most 50: the state each is in and for how long, those running first and those waiting to start last. `logic state_machine <name>` shows one
   logic rule <name> - shows a rule: what wakes it, the parts of its condition that do not hold now, its actions, how often it was triggered and fired, and why the latest event did not fire it
   logic rules [text] - lists the world's rules by name, at most 50: what wakes each, its condition, whether it runs once and has, and its latest firing
   logic state_machine <name> [subject] - shows a state machine: the state it is in, its states and transitions, and what each transition out of that state, marked >, still waits for
-  logic state_machines [text] - lists the world's state machines, such as quests, at most 50: the state each is in and for how long, those running first. One that runs for a subject has a line for each
+  logic state_machines [text] - lists the world's state machines, quests among them, at most 50: the state each is in and for how long, those running first. One that runs for a subject has a line for each
   logic stats [text] - shows how often the world's rules and the transitions of its state machines were triggered, evaluated and fired since the game's start or load: all together, then the 20 evaluated most
   logic trace [text] - shows the latest 20 firings of the world's rules and the states its state machines entered, newest first: what woke each, what its condition read, and whether each action was done
 lose_gpu - drops the GPU on purpose, as a driver reset does, to check the report of a lost GPU. The renderer starts again and streams the level anew
@@ -146,7 +147,7 @@ action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear
   action cancel_event <event> [subject] - cancels an emitted event that is not told yet, such as one with a `delay`. Every one that waits with this name and this subject is cancelled; when none does, nothing happens. One whose time comes in this very tick is told all the same
   action clear_effects <object> - takes every effect off a living creature online, whatever put them on
   action emit_event <event> [delay=<delay>] [<name>=<value>...] - emits an event, which rules, state machines and script handlers hear on the next tick, or after a `delay`. At most 1024 wait at once. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
-  action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts
+  action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts. A quest that has ended stays so
   action explode <explosive> <x> <y> <z> [attacker] - sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets
   action give_item <object> <item> - creates an item at once in the inventory of one whose entity has an `inventory`, as creatures do. It is placed as a taken item is. An ammo box is full
   action give_loadout <object> <loadout> [on|off] - gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do
@@ -161,7 +162,7 @@ action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear
   action set_health <object> <health> - sets the health of a living creature at once. One left with none dies in the next health step, and only `resurrect` brings it back
   action spawn <creature> [<x> <y> <z>] - creates a monster or stalker online at full health at once. A stalker gets a character and its supplies
   action stagger <object> - makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not
-  action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again
+  action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again. A quest is refused: its own `starts` start it
   action stop_attack <object> - ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is
   action stop_patrol <object> - ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is
   action throw <projectile> [speed] - throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does
@@ -186,7 +187,7 @@ action clear_effects <object> - takes every effect off a living creature online,
 action emit_event <event> [delay=<delay>] [<name>=<value>...] - emits an event, which rules, state machines and script handlers hear on the next tick, or after a `delay`. At most 1024 wait at once. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
 
 > help action enter_state
-action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts
+action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts. A quest that has ended stays so
 
 > help action explode
 action explode <explosive> <x> <y> <z> [attacker] - sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets
@@ -234,7 +235,7 @@ action spawn <creature> [<x> <y> <z>] - creates a monster or stalker online at f
 action stagger <object> - makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not
 
 > help action start_state_machine
-action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again
+action start_state_machine <state_machine> [object] - starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again. A quest is refused: its own `starts` start it
 
 > help action stop_attack
 action stop_attack <object> - ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is
@@ -404,17 +405,21 @@ log level [target] [error|warn|info|debug|trace|off|default] - shows or sets the
 level: error, warn, info, debug, trace, off, default
 
 > help logic
-logic - lists its commands: events, rule, rules, state_machine, state_machines, stats, trace
+logic - lists its commands: events, quests, rule, rules, state_machine, state_machines, stats, trace
   logic events [text] - lists the events that rules, state machines and script handlers can wait for, at most 50: the fields of each, whether the game or an action emits it, whether anything waits for it, and how many are still to be told
+  logic quests [text] - lists the quests, at most 50: the state each is in and for how long, those running first and those waiting to start last. `logic state_machine <name>` shows one
   logic rule <name> - shows a rule: what wakes it, the parts of its condition that do not hold now, its actions, how often it was triggered and fired, and why the latest event did not fire it
   logic rules [text] - lists the world's rules by name, at most 50: what wakes each, its condition, whether it runs once and has, and its latest firing
   logic state_machine <name> [subject] - shows a state machine: the state it is in, its states and transitions, and what each transition out of that state, marked >, still waits for
-  logic state_machines [text] - lists the world's state machines, such as quests, at most 50: the state each is in and for how long, those running first. One that runs for a subject has a line for each
+  logic state_machines [text] - lists the world's state machines, quests among them, at most 50: the state each is in and for how long, those running first. One that runs for a subject has a line for each
   logic stats [text] - shows how often the world's rules and the transitions of its state machines were triggered, evaluated and fired since the game's start or load: all together, then the 20 evaluated most
   logic trace [text] - shows the latest 20 firings of the world's rules and the states its state machines entered, newest first: what woke each, what its condition read, and whether each action was done
 
 > help logic events
 logic events [text] - lists the events that rules, state machines and script handlers can wait for, at most 50: the fields of each, whether the game or an action emits it, whether anything waits for it, and how many are still to be told
+
+> help logic quests
+logic quests [text] - lists the quests, at most 50: the state each is in and for how long, those running first and those waiting to start last. `logic state_machine <name>` shows one
 
 > help logic rule
 logic rule <name> - shows a rule: what wakes it, the parts of its condition that do not hold now, its actions, how often it was triggered and fired, and why the latest event did not fire it
@@ -426,7 +431,7 @@ logic rules [text] - lists the world's rules by name, at most 50: what wakes eac
 logic state_machine <name> [subject] - shows a state machine: the state it is in, its states and transitions, and what each transition out of that state, marked >, still waits for
 
 > help logic state_machines
-logic state_machines [text] - lists the world's state machines, such as quests, at most 50: the state each is in and for how long, those running first. One that runs for a subject has a line for each
+logic state_machines [text] - lists the world's state machines, quests among them, at most 50: the state each is in and for how long, those running first. One that runs for a subject has a line for each
 
 > help logic stats
 logic stats [text] - shows how often the world's rules and the transitions of its state machines were triggered, evaluated and fired since the game's start or load: all together, then the 20 evaluated most

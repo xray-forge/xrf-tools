@@ -15,6 +15,7 @@ use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::event::declaration::event_id::EventId;
 use crate::event::emitted_event::EmittedEvent;
 use crate::logic::logic_definitions::LogicDefinitions;
+use crate::logic::quest::written::quest_definition::QuestDefinition;
 use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
@@ -48,6 +49,7 @@ fn read(text: &str) -> Vec<String> {
       .with::<FactDefinition>()
       .with::<EventDefinition>()
       .with::<StateMachineDefinition>()
+      .with::<QuestDefinition>()
       .with::<RuleDefinition>(),
     &layers,
   );

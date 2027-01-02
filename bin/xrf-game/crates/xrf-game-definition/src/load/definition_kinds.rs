@@ -28,6 +28,7 @@ impl DefinitionKinds {
         name,
         schema: <T as DefinitionPart>::describe(),
         built_in: <T::Kind as DefinitionKind>::list_built_in(),
+        wider: <T::Kind as DefinitionKind>::get_wider(),
       },
     );
 

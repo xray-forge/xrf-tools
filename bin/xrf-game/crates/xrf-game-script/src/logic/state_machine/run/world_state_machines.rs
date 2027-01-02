@@ -4,8 +4,11 @@ use xrf_game_facts::FactId;
 use xrf_game_objects::ObjectLifecycle;
 use xrf_game_serialization::{StateKeyChanges, StateSerialize};
 
+use crate::logic::quest::quest_ending::QuestEnding;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
+use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
+use crate::logic::state_machine::declared::state_machine_form::StateMachineForm;
 use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
 use crate::logic::state_machine::run::state_machine_error::StateMachineError;
 use crate::logic::state_machine::run::state_machine_instance::StateMachineInstance;
@@ -52,7 +55,8 @@ impl WorldStateMachines {
   ///
   /// # Errors
   ///
-  /// Returns an error, with nothing changed, when it has no such state.
+  /// Returns an error, with nothing changed, when it has no such state, or is a quest that has ended and `state` is not
+  /// its first.
   pub fn request(
     &mut self,
     definitions: &StateMachineDefinitions,
@@ -66,9 +70,19 @@ impl WorldStateMachines {
 
     if state_machine.find_state(state).is_none() {
       return Err(StateMachineError::UnknownState {
+        form: state_machine.form,
         state_machine: state_machine.name.clone(),
         state: String::from(state),
         states: state_machine.states.iter().map(|state| state.name.clone()).collect(),
+      });
+    }
+
+    if self.is_kept_ended(definitions, id, state)
+      && let Some(row) = self.get(id)
+    {
+      return Err(StateMachineError::QuestEnded {
+        quest: state_machine.name.clone(),
+        ending: row.state.clone(),
       });
     }
 
@@ -79,6 +93,22 @@ impl WorldStateMachines {
     });
 
     Ok(())
+  }
+
+  /// Returns whether `id` is a quest that has ended, which `state` would take out of its ending. Its first state may: a
+  /// developer sets a quest back so.
+  pub(crate) fn is_kept_ended(
+    &self,
+    definitions: &StateMachineDefinitions,
+    id: StateMachineInstanceId,
+    state: &str,
+  ) -> bool {
+    definitions
+      .get(id.state_machine)
+      .is_some_and(|declared| declared.form == StateMachineForm::Quest && declared.initial != state)
+      && self
+        .find_declared(definitions, id)
+        .is_some_and(|(_, state)| state.is_final)
   }
 
   /// Makes `id` start on the next tick, unless it runs, or is to start already.
@@ -177,9 +207,10 @@ impl WorldStateMachines {
     std::mem::take(&mut self.requests)
   }
 
-  /// Fits the state machines of a save to `definitions`: drops each whose state is gone, which then starts again if it
-  /// starts with the game, and each that ran for a subject and no longer does, or the other way round. Returns a line
-  /// for each.
+  /// Fits the state machines of a save to `definitions`: moves each quest whose state is gone to the one its definition
+  /// names for it, or cancels it, and runs no action of either. Drops each other whose state is gone, which then starts
+  /// again if it starts with the game, and each that ran for a subject and no longer does, or the other way round.
+  /// Returns a line for each.
   ///
   /// The transitions of those that `changes` tells of, or that read one of `facts`, whose declaration changed, are
   /// evaluated on the next tick, a time that has passed by the new definition included.
@@ -189,7 +220,7 @@ impl WorldStateMachines {
     facts: &[FactId],
     changes: &StateKeyChanges,
   ) -> Vec<String> {
-    let mut dropped: Vec<String> = Vec::new();
+    let mut dropped: Vec<String> = self.move_lost_quests(definitions);
     let mut has_state = |id: StateMachineInstanceId, state: &str| -> bool {
       // A load names saved state machines by the game's definitions, so each is declared.
       let Some(declared) = definitions.get(id.state_machine) else {
@@ -202,7 +233,12 @@ impl WorldStateMachines {
         _ => return true,
       };
 
-      dropped.push(format!("State machine '{}' is not started: {problem}", declared.name));
+      let kind: &str = match declared.form {
+        StateMachineForm::StateMachine => "State machine",
+        StateMachineForm::Quest => "Quest",
+      };
+
+      dropped.push(format!("{kind} '{}' is not started: {problem}", declared.name));
 
       false
     };
@@ -226,6 +262,64 @@ impl WorldStateMachines {
     self.redefined.extend(redefined);
 
     dropped
+  }
+
+  /// Puts each quest whose state is gone in the one its definition names for it, or else in `cancelled`. A state asked
+  /// for that is gone is replaced so too, or else not entered. Returns a line for each that is not moved as told.
+  fn move_lost_quests(&mut self, definitions: &StateMachineDefinitions) -> Vec<String> {
+    let find_later = |id: StateMachineInstanceId, state: &str| -> Option<(&str, Option<&str>)> {
+      let declared: &DeclaredStateMachine = definitions.get(id.state_machine)?;
+
+      // One that ran for a subject was no quest then, and is dropped as such.
+      if id.subject.is_some() || declared.find_state(state).is_some() {
+        return None;
+      }
+
+      (declared.form == StateMachineForm::Quest)
+        .then(|| (declared.name.as_str(), declared.former.get(state).map(String::as_str)))
+    };
+    let mut told: Vec<String> = Vec::new();
+    let mut moved: Vec<StateMachineInstanceId> = Vec::new();
+
+    for row in &mut self.rows {
+      if let Some((quest, later)) = find_later(row.id, &row.state) {
+        if later.is_none() {
+          told.push(format!(
+            "Quest '{quest}' is cancelled: it has no state '{}' any more",
+            row.state
+          ));
+        }
+
+        row.state = String::from(later.unwrap_or(QuestEnding::Cancelled.get_state()));
+        moved.push(row.id);
+      }
+    }
+
+    self
+      .requests
+      .retain_mut(|request| match find_later(request.id, &request.state) {
+        None => true,
+        Some((_, Some(later))) => {
+          request.state = String::from(later);
+
+          true
+        }
+        Some((quest, None)) => {
+          told.push(format!(
+            "Quest '{quest}' does not enter '{}', a state it no longer has",
+            request.state
+          ));
+
+          false
+        }
+      });
+
+    for id in moved {
+      self.note_change(id);
+      self.redefined.insert(id);
+    }
+
+    told
   }
 
   fn note_change(&mut self, id: StateMachineInstanceId) {

@@ -38,8 +38,21 @@ impl DefinitionLoader {
     let mut issues: DefinitionIssues = DefinitionIssues::default();
     let mut tree: DefinitionTree = DefinitionTree::read(layers, &kinds.collect_parts(), &mut issues);
 
-    for DefinitionKindSchema { name, built_in, .. } in kinds.list() {
+    for DefinitionKindSchema {
+      name, built_in, wider, ..
+    } in kinds.list()
+    {
       tree.declare_built_in(name, built_in);
+
+      if let Some(wider) = wider {
+        let shared: Vec<String> = tree
+          .list_kind(name)
+          .map(|(name, _)| String::from(name))
+          .filter(|name| !tree.contains(&DefinitionKey::new(wider, name)))
+          .collect();
+
+        tree.declare_built_in(wider, shared.iter().map(String::as_str));
+      }
     }
 
     Self {

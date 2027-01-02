@@ -10,7 +10,7 @@ use crate::logic::state_machine::run::state_machine_instance_id::StateMachineIns
 use crate::logic::state_machine::written::state_machine_kind::StateMachineKind;
 
 /// Puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for
-/// one. The actions of entering the state run, and one that has not started starts.
+/// one. The actions of entering the state run, and one that has not started starts. A quest that has ended stays so.
 #[derive(Clone, Debug, Definition)]
 pub struct EnterStateAction {
   /// State machine to move.

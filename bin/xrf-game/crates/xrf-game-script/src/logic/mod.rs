@@ -6,6 +6,7 @@ pub(crate) mod logic_definitions;
 pub(crate) mod logic_event;
 pub(crate) mod logic_step;
 pub(crate) mod logic_tick;
+pub(crate) mod quest;
 pub(crate) mod rule;
 pub(crate) mod state;
 pub(crate) mod state_machine;

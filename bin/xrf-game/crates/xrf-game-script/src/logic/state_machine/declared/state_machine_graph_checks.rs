@@ -1,11 +1,11 @@
 use xrf_collections::BTreeSet;
 use xrf_game_definition::DefinitionLoader;
 
+use crate::function::action::game_action_call::GameActionCall;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 use crate::logic::state_machine::declared::state_machine_entry::StateMachineEntry;
 use crate::logic::state_machine::declared::state_machine_warnings::StateMachineWarnings;
-use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
 
 /// Checks of every state machine's graph against all that starts one or enters a state.
 pub struct StateMachineGraphChecks<'d> {
@@ -27,8 +27,9 @@ impl StateMachineGraphChecks<'_> {
     let entries: Vec<&StateMachineEntry> = self
       .rules
       .list_actions()
-      .chain(self.state_machines.list_actions())
-      .filter_map(|(_, action)| action.get_entry())
+      .map(|(_, action)| action)
+      .chain(self.state_machines.list_actions().map(|(_, action)| action))
+      .filter_map(GameActionCall::get_entry)
       .collect();
 
     for (_, state_machine) in self.state_machines.iter() {
@@ -70,7 +71,8 @@ impl StateMachineGraphChecks<'_> {
 
     for (_, state_machine) in self.state_machines.iter() {
       if !started.contains(state_machine.name.as_str()) {
-        loader.push_warning::<StateMachineDefinition>(
+        state_machine.form.push_warning(
+          loader,
           &state_machine.name,
           if state_machine.has_subject {
             "never starts: start it by the action 'start_state_machine' with an 'entity'"

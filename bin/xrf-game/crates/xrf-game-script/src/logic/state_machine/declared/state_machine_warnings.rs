@@ -1,10 +1,12 @@
 use xrf_collections::BTreeSet;
 use xrf_game_definition::DefinitionLoader;
 
+use crate::logic::quest::quest_ending::QuestEnding;
+use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
+use crate::logic::state_machine::declared::state_machine_form::StateMachineForm;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
-use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
 
 /// Warnings of what one state machine's graph never does, which count the actions that enter its states from outside.
 pub(crate) struct StateMachineWarnings<'m> {
@@ -15,34 +17,72 @@ pub(crate) struct StateMachineWarnings<'m> {
 
 impl<'m> StateMachineWarnings<'m> {
   /// Warns of each state that nothing leads to, each that nothing leaves and that is not final, and each transition
-  /// that another is always taken before.
+  /// that another is always taken before. A quest is warned of too when it never starts or never ends.
   pub(crate) fn report(&self, loader: &mut DefinitionLoader) {
+    let form: StateMachineForm = self.state_machine.form;
     let reached: BTreeSet<&str> = self.list_reached();
+
+    if let Some(warning) = self.find_quest_warning(&reached) {
+      form.push_warning(loader, &self.state_machine.name, warning);
+
+      return;
+    }
 
     for state in &self.state_machine.states {
       let name: &str = &state.name;
-      let warning: String = if !reached.contains(name) {
+      let warning: String = if Self::is_left_out(form, state) {
+        continue;
+      } else if !reached.contains(name) {
         format!("has a state '{name}' that nothing leads to")
       } else if !state.is_final && self.state_machine.list_transitions(state).next().is_none() {
-        format!("never leaves its state '{name}': write 'final = true' in it if it ends there")
+        match form {
+          StateMachineForm::StateMachine => {
+            format!("never leaves its state '{name}': write 'final = true' in it if it ends there")
+          }
+          StateMachineForm::Quest => {
+            format!("never leaves its state '{name}': lead it to 'done', 'failed' or 'cancelled' if it ends there")
+          }
+        }
       } else {
         continue;
       };
 
-      loader.push_warning::<StateMachineDefinition>(&self.state_machine.name, warning);
+      form.push_warning(loader, &self.state_machine.name, warning);
     }
 
     for transition in &self.state_machine.transitions {
       if self.is_never_first(transition) {
-        loader.push_warning::<StateMachineDefinition>(
+        form.push_warning(
+          loader,
           &self.state_machine.name,
           format!(
             "never takes '{}', as another needs no 'if' and is always taken first",
-            transition.get_path()
+            transition.get_path(form)
           ),
         );
       }
     }
+  }
+
+  /// Returns the warning of a quest that nothing starts, or that `reached`, the states it can be in, never ends.
+  fn find_quest_warning(&self, reached: &BTreeSet<&str>) -> Option<&'static str> {
+    if self.state_machine.form != StateMachineForm::Quest {
+      return None;
+    }
+
+    if reached.len() == 1 {
+      return Some("never starts: write what starts it under 'starts'");
+    }
+
+    reached
+      .iter()
+      .all(|state| QuestEnding::find(state).is_none())
+      .then_some("never ends: no transition leads to 'done', 'failed' or 'cancelled'")
+  }
+
+  /// Returns whether `state` is an ending that a quest has without writing it, so nothing need lead to it.
+  fn is_left_out(form: StateMachineForm, state: &DeclaredState) -> bool {
+    form == StateMachineForm::Quest && state.enter.is_empty() && QuestEnding::find(&state.name).is_some()
   }
 
   /// Returns whether another transition out of the state of `transition`, a shared one or its own, is always taken

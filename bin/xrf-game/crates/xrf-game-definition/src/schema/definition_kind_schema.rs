@@ -8,4 +8,6 @@ pub struct DefinitionKindSchema {
   pub schema: &'static DefinitionSchema,
   /// Names that the game has without a definition.
   pub built_in: Vec<&'static str>,
+  /// Wider kind that each of these is one of, if there is one.
+  pub wider: Option<&'static str>,
 }
