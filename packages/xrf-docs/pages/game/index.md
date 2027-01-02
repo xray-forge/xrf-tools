@@ -31,5 +31,5 @@ The files of the original games do not work with it as they are.
 - [Console](/game/console/): the commands of a running game.
 - [Settings](/game/settings/): the picture, the sound, the controls and the window.
 - [Definitions](/game/definitions/): the files that describe items, weapons, creatures and rules.
-- [Scripting](/scripting/): the functions, events and objects that rules and quests use.
+- [Scripting](/game/scripting/): the functions, events and objects that rules and quests use.
 - [Bridge reads](/game/bridge-reads): what another program can read from a running game.

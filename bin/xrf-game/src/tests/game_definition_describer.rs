@@ -176,7 +176,7 @@ fn read_examples(path: &str) -> XrfResult<String> {
 
 #[test]
 fn the_guide_to_scripting_has_examples_that_load() -> XrfResult {
-  let examples: String = read_examples("scripting/index.md")?;
+  let examples: String = read_examples("game/scripting/index.md")?;
 
   assert_eq!(
     load(

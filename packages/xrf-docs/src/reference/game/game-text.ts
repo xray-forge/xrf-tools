@@ -21,7 +21,7 @@ export function getValue(field: TGameField): IGameValue | undefined {
  */
 export function describeScriptValue({ reference, schema, unit }: IGameValue): string {
   const text: string = reference
-    ? `name of [\`${reference}\`](../game/definitions/${reference}.md)`
+    ? `name of [\`${reference}\`](../definitions/${reference}.md)`
     : describeSchema(schema);
 
   return unit ? `${text}, in ${unit}` : text;

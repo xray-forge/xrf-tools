@@ -91,10 +91,10 @@ describe("listReferencePages", () => {
       ["game/settings/", game.settings.settings.map(({ name }) => `## \`${name}\` {#${name.replaceAll(/[<>]/g, "")}}`)],
       ["game/environment-variables", game.environment.map(({ name }) => `## \`${name}\` {#${name}}`)],
       ["game/bridge-reads", game.reads.map(({ name }) => `## \`${name}\` {#${name}}`)],
-      ["scripting/functions", game.script.simulation.functions.map(({ name }) => `## \`${name}\` {#${name}}`)],
-      ["scripting/events", game.script.simulation.events.map(({ name }) => `## \`${name}\` {#${name}}`)],
-      ["scripting/objects", game.script.simulation.object_types.map(({ name }) => `### \`${name}\` {#${name}}`)],
-      ["scripting/objects", game.script.simulation.constants.map(({ name }) => `### \`${name}\` {#${name}}`)],
+      ["game/scripting/functions", game.script.simulation.functions.map(({ name }) => `## \`${name}\` {#${name}}`)],
+      ["game/scripting/events", game.script.simulation.events.map(({ name }) => `## \`${name}\` {#${name}}`)],
+      ["game/scripting/objects", game.script.simulation.object_types.map(({ name }) => `### \`${name}\` {#${name}}`)],
+      ["game/scripting/objects", game.script.simulation.constants.map(({ name }) => `### \`${name}\` {#${name}}`)],
     ];
 
     for (const [path, headings] of names) {

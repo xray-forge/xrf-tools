@@ -40,7 +40,7 @@ first:
 if = is_alive(guide) and item_count(actor, medkit) >= 2
 ```
 
-[Functions](/scripting/functions) lists them all. One marked **Condition** is true or false itself, as
+[Functions](/game/scripting/functions) lists them all. One marked **Condition** is true or false itself, as
 `is_alive` is. One marked **Value** that gives a number, such as `item_count`, is compared as an integer fact is.
 
 `chance(0.3)` is true in 3 of 10 cases. All chances of one check use the same random number, so
@@ -56,7 +56,7 @@ if = robbed and not (guide == none or artefacts_brought >= 3)
 
 ## Ask about an event
 
-A rule that waits for an [event](/scripting/events) can also read what the event tells. Its fields have
+A rule that waits for an [event](/game/scripting/events) can also read what the event tells. Its fields have
 names, such as `subject` and `killer`:
 
 ```ltx

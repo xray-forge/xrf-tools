@@ -29,7 +29,7 @@ once = true
 do = give_item(actor, medkit)
 ```
 
-- `on` names an [event](/scripting/events). Its fields, here `subject` and `killer`, can be used in the rest of the
+- `on` names an [event](/game/scripting/events). Its fields, here `subject` and `killer`, can be used in the rest of the
   rule. A rule without it runs when its condition becomes true.
 - `if` is a [condition](/game/conditions). It can call the functions marked **Condition**, and compare the numbers that
   some of those marked **Value** return.
@@ -65,6 +65,6 @@ do = set_fact(ambushed)
 
 ## Reference
 
-- [Functions](/scripting/functions): what can be asked and changed.
-- [Events](/scripting/events): what the game tells.
-- [Objects](/scripting/objects): the types of objects, and what each can do.
+- [Functions](/game/scripting/functions): what can be asked and changed.
+- [Events](/game/scripting/events): what the game tells.
+- [Objects](/game/scripting/objects): the types of objects, and what each can do.

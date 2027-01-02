@@ -135,7 +135,7 @@ A record can hold lists and other records.
 
 ### Calls
 
-An [action](/scripting/functions) is written as a call, as a function in a [condition](/game/conditions) is. Calls are
+An [action](/game/scripting/functions) is written as a call, as a function in a [condition](/game/conditions) is. Calls are
 separated by commas and run in order:
 
 ```ltx

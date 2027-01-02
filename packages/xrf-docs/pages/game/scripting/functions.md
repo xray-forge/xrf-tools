@@ -8,6 +8,6 @@ what it changes is saved.
 - An **Action** changes the game. If it cannot, the log says why.
 
 The object that a function is called on is its first argument, and an object of a
-[kind of that type](/scripting/objects) fits too: `health(actor)`.
+[kind of that type](/game/scripting/objects) fits too: `health(actor)`.
 
 <!-- @reference -->

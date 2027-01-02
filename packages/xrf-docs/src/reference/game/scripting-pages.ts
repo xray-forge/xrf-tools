@@ -26,19 +26,19 @@ const SEVERAL: Partial<Record<TGameField["shape"], string>> = {
 };
 
 /**
- * Creates the pages of the Scripting area, each completing one written by hand.
+ * Creates the pages on scripting, each completing one written by hand.
  */
 export function createScriptingPages({ api_version: version, simulation }: IGameScript): Array<IReferencePage> {
   const { constants, events, functions, object_types: types } = simulation;
 
   return [
     {
-      path: "functions",
+      path: "scripting/functions",
       content: `Version of the functions and events: \`${version}\`.\n${functions.map(writeFunction).join("")}`,
     },
-    { path: "events", content: events.map(writeEvent).join("") },
+    { path: "scripting/events", content: events.map(writeEvent).join("") },
     {
-      path: "objects",
+      path: "scripting/objects",
       content: [
         writeEntries(
           "Types",
