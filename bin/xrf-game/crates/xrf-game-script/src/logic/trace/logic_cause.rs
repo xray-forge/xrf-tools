@@ -18,4 +18,6 @@ pub enum LogicCause {
   After,
   Interval,
   Event(EventId),
+  /// The last objective of the quest's state was done.
+  Objectives,
 }

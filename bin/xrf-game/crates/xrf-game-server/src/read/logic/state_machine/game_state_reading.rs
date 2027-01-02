@@ -1,7 +1,10 @@
 use serde::Serialize;
 
+use crate::read::logic::state_machine::game_quest_objective_reading::GameQuestObjectiveReading;
+use crate::read::logic::state_machine::game_quest_target_reading::GameQuestTargetReading;
+
 /// State of a state machine as tools show it.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameStateReading {
   pub name: String,
@@ -10,4 +13,8 @@ pub struct GameStateReading {
   pub is_current: bool,
   /// Actions run as it is entered, as written.
   pub enter: Vec<String>,
+  /// Object that a quest leads the player to in it.
+  pub target: Option<GameQuestTargetReading>,
+  /// Objectives of a quest in it.
+  pub objectives: Vec<GameQuestObjectiveReading>,
 }

@@ -2,12 +2,13 @@
 
 use xrf_game_serialization::StateKeyChanges;
 
+use crate::logic::quest::quest_target::QuestTarget;
 use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 use crate::logic::state_machine::run::world_state_machines::WorldStateMachines;
 use crate::logic::wake::logic_moment::LogicMoment;
-use crate::tests::state_machine_definitions::read;
+use crate::tests::state_machine_definitions::{read, read_patched};
 
 const FETCH: &str = "\
 [quest.fetch]
@@ -210,4 +211,119 @@ fn a_load_can_tell_that_a_quest_or_a_state_machine_beside_it_changed() {
 
     assert!(definitions.get_key_space().find_fingerprint(index).is_some(), "{name}");
   }
+}
+
+#[test]
+fn refuses_objectives_that_cannot_be_done_or_lead_nowhere() {
+  for (state, problem) in [
+    (
+      "a.next = done",
+      "states.a.next: waits for objectives, and the state has none",
+    ),
+    (
+      "a.target = zat_guide\na.objectives.b = { done = { if = met } }\na.next = done",
+      "states.a.target: stands beside 'objectives'",
+    ),
+    (
+      "a.target = met\na.transitions.b = { if = met, to = done }",
+      "states.a.target: names the fact 'met', which holds no entity",
+    ),
+    (
+      "a.objectives.b = { done = { if = met } }\na.next = dne",
+      "states.a.next: the quest has no state 'dne'; did you mean 'done'?",
+    ),
+    (
+      "a.objectives.b = { done = { if = health(actor) < 1 } }\na.next = done",
+      "states.a.objectives.b.done: may miss what it waits for",
+    ),
+    (
+      "a.objectives.b = { done = { on = death, after = 5 } }\na.next = done",
+      "states.a.objectives.b.done: waits for more than one thing",
+    ),
+    (
+      "a.transitions.b = { if = met, to = done }\ndone.target = zat_guide",
+      "states.done.target: is of an ending",
+    ),
+    ("a.objectives.b = { done = { if = met } }", "never leaves its state 'a'"),
+    (
+      "a.objectives.b.target = zat_guide\na.next = done",
+      "states.a.objectives.b.done: waits for nothing",
+    ),
+    (
+      "a.transitions.b = { if = met, to = done }\ndone.objectives.c = { done = { if = met } }",
+      "states.done.objectives: is of an ending",
+    ),
+    (
+      "a.transitions.b = { if = met, to = done }\ndone.next = a",
+      "states.done.next: is of an ending",
+    ),
+    (
+      "a.transitions.b = { after = 5, if = health(actor) < 1, to = failed }\na.objectives.c = { done = { after = 5 } }\na.next = done",
+      "states.a.transitions.b: may miss what it waits for",
+    ),
+    (
+      "a.objectives.b = { done = { changed = } }\na.next = done",
+      "states.a.objectives.b.done: waits for nothing",
+    ),
+  ] {
+    let (_, issues) = read(&format!(
+      "[quest.q]\nstarts.met = {{ if = met, to = a }}\nstarts.opened = {{ if = opened, to = done }}\n\n[quest.q.states]\n{state}\n"
+    ));
+
+    assert!(issues.len() == 1 && issues[0].contains(problem), "{state}: {issues:?}");
+  }
+}
+
+#[test]
+fn a_mod_adds_an_objective_to_a_state_and_changes_what_completes_another() {
+  const PLACE: &str = "\
+[quest.place]
+starts.asked = { if = met, to = place }
+
+[quest.place.states]
+place.objectives.first = { target = zat_first, done = { if = opened } }
+place.objectives.second = { done = { on = death } }
+place.next = done
+";
+  const PATCH: &str = "\
+[fact.mod.found]
+
+![quest.place.states]
+place.objectives.first.done = { if = mod.found }
+place.objectives.mod_third = { target = zat_third, done = { if = mod.found } }
+";
+  let (state_machines, issues) = read_patched(PLACE, PATCH);
+
+  assert_eq!(issues, Vec::<String>::new());
+
+  let quest: &DeclaredStateMachine = state_machines.iter().next().expect("the quest").1;
+  let completions: Vec<(&str, Option<String>)> = quest
+    .transitions
+    .iter()
+    .filter_map(|transition| {
+      Some((
+        transition.objective.as_deref()?,
+        transition
+          .condition
+          .as_ref()
+          .map(|condition| String::from(condition.get_text())),
+      ))
+    })
+    .collect();
+  let found: Option<String> = Some(String::from("mod.found"));
+
+  assert_eq!(
+    completions,
+    [("first", found.clone()), ("second", None), ("mod_third", found)]
+  );
+
+  let targets: Vec<Option<&str>> = quest
+    .find_state("place")
+    .expect("a state")
+    .objectives
+    .iter()
+    .map(|objective| objective.target.as_ref().map(QuestTarget::get_name))
+    .collect();
+
+  assert_eq!(targets, [Some("zat_first"), None, Some("zat_third")]);
 }

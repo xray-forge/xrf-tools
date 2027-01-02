@@ -62,7 +62,7 @@ impl<'m> StateMachineChecks<'m> {
       let path: String = transition.get_path(form);
 
       if let Some(problem) = self.find_target_problem(&transition.to) {
-        failures.push((format!("{path}.to"), problem));
+        failures.push((transition.get_target_path(form), problem));
       }
 
       if let Some(problem) = self.find_field_problem(
@@ -162,7 +162,11 @@ impl<'m> StateMachineChecks<'m> {
     self
       .state_machine
       .list_transitions(self.state_machine.find_state(name)?)
-      .find(|transition| transition.trigger == TransitionTrigger::Condition && transition.condition.is_none())
+      .find(|transition| {
+        transition.trigger == TransitionTrigger::Condition
+          && transition.condition.is_none()
+          && transition.objective.is_none()
+      })
       .map(|transition| transition.to.as_str())
   }
 
@@ -177,15 +181,18 @@ impl<'m> StateMachineChecks<'m> {
   /// Returns the reason `transition` would not be evaluated again as what its condition reads changes, if it would not.
   /// One followed by the same transition without a condition is evaluated once by design.
   fn find_wait_problem(&self, transition: &DeclaredTransition) -> Option<String> {
-    const REMEDY: &str =
-      "write 'on', 'changed', 'every' or 'every_game', or add the same transition without an 'if' after it";
-
+    let remedy: &str = match transition.objective {
+      Some(_) => "write 'on', 'changed', 'every' or 'every_game'",
+      None => "write 'on', 'changed', 'every' or 'every_game', or add the same transition without an 'if' after it",
+    };
     let condition: &Condition = transition.condition.as_ref()?;
-    let is_branch: bool = self
-      .state_machine
-      .transitions
-      .iter()
-      .any(|other| other.from == transition.from && other.trigger == transition.trigger && other.condition.is_none());
+    let is_branch: bool = transition.objective.is_none()
+      && self.state_machine.transitions.iter().any(|other| {
+        other.from == transition.from
+          && other.trigger == transition.trigger
+          && other.condition.is_none()
+          && other.objective.is_none()
+      });
 
     if is_branch || !transition.trigger.hears_changes() {
       return None;
@@ -195,14 +202,14 @@ impl<'m> StateMachineChecks<'m> {
 
     if let Some(untracked) = reads.describe_untracked() {
       return Some(format!(
-        "may miss what it waits for, as nothing tells when {untracked} changes: {REMEDY}"
+        "may miss what it waits for, as nothing tells when {untracked} changes: {remedy}"
       ));
     }
 
     reads
       .tracked
       .is_empty()
-      .then(|| format!("is evaluated only once, as its 'if' reads nothing that changes: {REMEDY}"))
+      .then(|| format!("is evaluated only once, as its 'if' reads nothing that changes: {remedy}"))
   }
 
   /// Returns the reason the state machine has no state `name`, if it has none.

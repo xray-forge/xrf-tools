@@ -557,3 +557,68 @@ states.quiet.final = true
     ["fetch   waiting to start", "rescue  waiting to start"]
   );
 }
+
+#[test]
+fn shows_the_objectives_of_a_quest_what_each_waits_for_and_where_it_leads() {
+  let GameDefinitions {
+    facts, state_machines, ..
+  } = read_definitions(
+    "\
+[fact.placed]
+
+[fact.guide]
+type = entity
+
+[quest.place]
+starts.at_once = { to = place }
+
+[quest.place.states]
+place.objectives.first = { target = zat_place, done = { if = placed } }
+place.objectives.second = { target = guide, done = { on = item_added } }
+place.next = report
+report.target = guide
+report.transitions.told = { on = death, to = done }
+",
+  );
+  let mut game: GameState = state();
+  let data = static_data_mut(&mut game);
+
+  data.facts = facts;
+  data.state_machines = state_machines;
+
+  let mut console: ServerConsole = ServerConsole::over(game);
+  let mut answer = |line: &str| -> Vec<String> { wait_line(&mut console.ask(line)).lines };
+
+  answer("action enter_state place place");
+  answer("action set_fact placed");
+  answer("action set_fact guide 1");
+
+  let quests: Vec<String> = answer("logic quests");
+
+  assert!(quests[0].ends_with(", 1 of 2 objectives done"), "{quests:?}");
+
+  let quest: Vec<String> = answer("logic state_machine place");
+
+  for line in [
+    "    [x] first to zat_place, no object now: if placed",
+    "    [ ] second to guide, object 1: at each item_added",
+    "    to guide, object 1",
+    "> next: place -> report, once every objective is done",
+  ] {
+    assert!(quest.iter().any(|told| told == line), "{line} in {quest:?}");
+  }
+
+  let stats: Vec<String> = answer("logic stats place");
+
+  assert!(
+    stats.iter().any(|line| line.contains("place place: first")),
+    "{stats:?}"
+  );
+
+  let trace: Vec<String> = answer("logic trace place");
+
+  assert!(
+    trace.iter().any(|line| line.contains("place place: first is done, ")),
+    "{trace:?}"
+  );
+}

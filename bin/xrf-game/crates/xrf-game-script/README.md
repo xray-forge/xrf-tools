@@ -245,6 +245,24 @@ done.enter = give_item(actor, medkit)
   console sets an ended quest back, for tests.
 - **A state that a save is in and the quest no longer has** goes on in the one that `former.search = find` names.
   Otherwise the quest is cancelled, and the log says so. Neither runs an action, and it does not start again.
+- **Objectives** of a state are done in any order, and `next` is the state they lead to together:
+
+  ```ltx
+  place.objectives.scanner_1 = { target = zat_place_1, done = { if = place.first_used } }
+  place.objectives.scanner_2 = { target = zat_place_2, done = { if = place.second_used } }
+  place.next = report
+  report.target = zat_guide
+  ```
+
+  Each `done` takes what a transition waits for, and becomes one that marks the objective in the quest's saved row
+  (`QuestObjectives`). A mark stays until the state is entered anew, when an `if` that still holds is done at once and
+  an event must happen again. The last objective leads to `next` in the same tick. Of those that one event or change
+  wakes, written transitions go first, so what leaves the state early wins. An objective that a mod adds opens in a
+  save, and one it removes is forgotten. A state renamed by `former` keeps the marks of the names it still has.
+
+- **`target`**, of an objective or of a state without any, is the object to lead the player to (`QuestTarget`): a fact
+  that holds an entity, or a story id. A story id that no object has is no issue, as it may be on another level;
+  `logic state_machine` shows whether the game has it now.
 - **Warnings** tell of a quest that never starts, never ends, or stays in a state.
 
 ## Handlers

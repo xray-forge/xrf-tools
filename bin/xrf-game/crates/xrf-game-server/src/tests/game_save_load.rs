@@ -145,7 +145,7 @@ fn list_fired(game: &GameState) -> Vec<String> {
     .iter()
     .map(|firing| match &firing.source {
       LogicSource::Rule(rule) => game.static_data.world_rules.get(*rule).expect("a rule").name.clone(),
-      LogicSource::StateMachine { to, .. } => to.clone(),
+      LogicSource::StateMachine { to, .. } | LogicSource::Objective { objective: to, .. } => to.clone(),
     })
     .collect();
 

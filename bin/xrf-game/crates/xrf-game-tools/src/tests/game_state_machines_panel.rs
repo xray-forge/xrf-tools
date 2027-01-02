@@ -1,5 +1,8 @@
 use xrf_game_devtools::DevtoolsTable;
-use xrf_game_server::{GameStateMachineListRow, GameStateMachineReading, GameTransitionReading};
+use xrf_game_server::{
+  GameQuestObjectiveReading, GameQuestTargetReading, GameStateMachineListRow, GameStateMachineReading,
+  GameStateReading, GameTransitionReading,
+};
 
 use crate::devtools::game_state_machines_panel::GameStateMachinesPanel;
 
@@ -17,10 +20,38 @@ fn shows_a_long_condition_whole_in_rows_that_never_widen_the_panel() {
       state: Some(String::from("placing")),
       is_finished: false,
       in_state_s: Some(1.0),
+      objectives: Some(1),
+      objectives_done: Some(0),
     },
     initial: String::from("placing"),
     is_autostart: true,
-    states: Vec::new(),
+    states: vec![GameStateReading {
+      name: String::from("placing"),
+      is_final: false,
+      is_current: true,
+      enter: Vec::new(),
+      target: None,
+      objectives: vec![GameQuestObjectiveReading {
+        name: String::from("scanner"),
+        target: Some(GameQuestTargetReading {
+          name: String::from("zat_place"),
+          object: Some(7),
+        }),
+        is_done: false,
+        completion: GameTransitionReading {
+          name: String::from("scanner"),
+          from: Some(String::from("placing")),
+          to: String::from("placing"),
+          waits: None,
+          condition: Some(String::from("placed")),
+          actions: Vec::new(),
+          is_waiting: true,
+          due_in_s: None,
+          failing: vec![String::from("placed reads false")],
+          failed: None,
+        },
+      }],
+    }],
     transitions: vec![GameTransitionReading {
       name: String::from("found"),
       from: Some(String::from("placing")),
@@ -45,6 +76,10 @@ fn shows_a_long_condition_whole_in_rows_that_never_widen_the_panel() {
       .iter()
       .all(|line| line.chars().count() <= GameStateMachinesPanel::LINE_CHARS),
     "{taken:?}"
+  );
+  assert_eq!(
+    GameStateMachinesPanel::create_objectives(&reading).get_rows(),
+    [["scanner", "", "zat_place, object 7", "if placed", "placed reads false"]]
   );
   assert_eq!(
     GameStateMachinesPanel::create_missing(&reading).get_rows(),

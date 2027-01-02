@@ -38,6 +38,7 @@ impl GameLogicText {
       TransitionTrigger::After(time) => Some(format!("after {}", Self::describe_period(time))),
       TransitionTrigger::Interval(time) => Some(format!("every {}", Self::describe_period(time))),
       TransitionTrigger::Event(event) => Some(format!("at each {}", event.get_name())),
+      TransitionTrigger::Objectives => Some(String::from("once every objective is done")),
     }
   }
 
@@ -49,6 +50,7 @@ impl GameLogicText {
       LogicCause::Request => String::from("asked for"),
       LogicCause::Entered => String::from("at once"),
       LogicCause::Changed(change) => Self::describe_change(change, state),
+      LogicCause::Objectives => String::from("every objective is done"),
       LogicCause::After | LogicCause::Interval => String::from("its time came"),
       LogicCause::Event(event) => match state.static_data.events.get(*event) {
         Some(event) => event.name.clone(),

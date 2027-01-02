@@ -20,6 +20,8 @@ pub enum TransitionTrigger {
   Interval(LogicPeriod),
   /// An event, whose fields the transition reads.
   Event(DefinitionReference<EventKind>),
+  /// The last of its state's objectives to be done.
+  Objectives,
 }
 
 impl TransitionTrigger {

@@ -2,6 +2,7 @@ use xrf_collections::BTreeMap;
 use xrf_game_definition::DefinitionLoader;
 
 use crate::logic::quest::quest_ending::QuestEnding;
+use crate::logic::quest::quest_objectives::QuestObjectives;
 use crate::logic::quest::written::quest_definition::QuestDefinition;
 use crate::logic::state_machine::written::state_definition::StateDefinition;
 use crate::logic::state_machine::written::state_machine_definition::StateMachineDefinition;
@@ -13,12 +14,13 @@ impl QuestStates {
   /// State of a quest until one of its starts is taken.
   pub const WAITING: &'static str = "waiting";
 
-  /// Returns the state machine that the quest `name` is, or reports to `loader` that it writes `waiting` itself.
+  /// Returns the state machine that the quest `name` is, with the objectives to add to it, or reports to `loader` that
+  /// it writes `waiting` itself.
   pub(crate) fn create_state_machine(
     loader: &mut DefinitionLoader,
     name: &str,
     definition: QuestDefinition,
-  ) -> Option<StateMachineDefinition> {
+  ) -> Option<(StateMachineDefinition, Vec<QuestObjectives>)> {
     let QuestDefinition {
       starts,
       states: written,
@@ -36,10 +38,18 @@ impl QuestStates {
       return None;
     }
 
+    let mut objectives: Vec<QuestObjectives> = Vec::new();
     let mut states: BTreeMap<String, StateDefinition> = written
       .into_iter()
       .map(|(state, definition)| {
         let is_final: bool = QuestEnding::find(&state).is_some();
+
+        objectives.push(QuestObjectives {
+          state: state.clone(),
+          target: definition.target,
+          objectives: definition.objectives,
+          next: definition.next,
+        });
 
         (
           state,
@@ -71,12 +81,14 @@ impl QuestStates {
         });
     }
 
-    Some(StateMachineDefinition {
+    let definition: StateMachineDefinition = StateMachineDefinition {
       initial: String::from(Self::WAITING),
       autostart: true,
       subject: false,
       states,
       transitions,
-    })
+    };
+
+    Some((definition, objectives))
   }
 }

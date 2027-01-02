@@ -21,12 +21,18 @@ use crate::logic::wake::world_read::WorldRead;
 /// Reads the state machines and rules of `text` beside the facts `met` and `opened`, and returns the state machines
 /// with a line for each issue.
 pub(crate) fn read(text: &str) -> (StateMachineDefinitions, Vec<String>) {
-  let layers: [DefinitionLayer; 1] = [DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("story.ltx"),
-      bytes: format!("[fact.met]\n[fact.opened]\n{text}").into_bytes(),
-    }],
-  }];
+  read_patched(text, "")
+}
+
+/// Reads as [`read`] does, with a mod's file of `patch` over it.
+pub(crate) fn read_patched(text: &str, patch: &str) -> (StateMachineDefinitions, Vec<String>) {
+  let layers: [DefinitionLayer; 2] =
+    [format!("[fact.met]\n[fact.opened]\n{text}"), String::from(patch)].map(|text| DefinitionLayer {
+      files: vec![DefinitionSource {
+        path: String::from("story.ltx"),
+        bytes: text.into_bytes(),
+      }],
+    });
   let mut loader: DefinitionLoader = DefinitionLoader::new(
     DefinitionKinds::default()
       .with::<FactDefinition>()

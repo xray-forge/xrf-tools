@@ -6,6 +6,7 @@ use crate::api::script_context::ScriptContext;
 use crate::event::declaration::declared_event::DeclaredEvent;
 use crate::logic::logic_event::LogicEvent;
 use crate::logic::logic_tick::LogicTick;
+use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 use crate::logic::state_machine::declared::transition_id::TransitionId;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
@@ -73,7 +74,7 @@ impl StateMachineStep<'_> {
     for state_machine in &tick.state_machines {
       add(
         &mut self
-          .list_current(api, *state_machine, |trigger| *trigger == TransitionTrigger::Condition)
+          .list_current(api, *state_machine, DeclaredTransition::is_judged_on_entry)
           .into_iter(),
         &LogicWake::new(LogicCause::Entered),
       );
@@ -83,8 +84,12 @@ impl StateMachineStep<'_> {
       // A time that has not passed yet is in the timers, and the transition is not taken before it.
       add(
         &mut self
-          .list_current(api, *state_machine, |trigger| {
-            matches!(trigger, TransitionTrigger::Condition | TransitionTrigger::After(_))
+          .list_current(api, *state_machine, |transition| {
+            transition.is_judged_on_entry()
+              || matches!(
+                transition.trigger,
+                TransitionTrigger::After(_) | TransitionTrigger::Objectives
+              )
           })
           .into_iter(),
         &LogicWake::new(LogicCause::Redefined),
@@ -106,10 +111,13 @@ impl StateMachineStep<'_> {
       add(&mut [*id].into_iter(), &LogicWake::new(cause));
 
       if let Some(row) = api.context.logic.state_machines.get(id.get_instance(state_machine)) {
-        timers.set(
-          *due,
-          Self::find_deadline(&transition.trigger, row.get_entered(), tick, tick.time.now),
-        );
+        let deadline: Option<LogicDeadline> = if row.has_done(transition) {
+          None
+        } else {
+          Self::find_deadline(&transition.trigger, row.get_entered(), tick, tick.time.now)
+        };
+
+        timers.set(*due, deadline);
       }
     }
 
@@ -195,7 +203,8 @@ impl StateMachineStep<'_> {
   }
 
   /// Takes the transition of `woken` when its state machine is in the state it leaves and its condition holds now.
-  /// Returns whether it does.
+  /// Returns whether that enters a state. One that completes an objective does so only as the last, by what waits for
+  /// them all.
   fn evaluate(
     &self,
     api: &mut GameObjectApi<'_>,
@@ -217,7 +226,11 @@ impl StateMachineStep<'_> {
       return false;
     };
 
-    if state.is_final || !transition.leaves(&state.name) {
+    if state.is_final || !transition.leaves(&state.name) || row.has_done(transition) {
+      return false;
+    }
+
+    if transition.trigger == TransitionTrigger::Objectives && !row.has_done_all(state) {
       return false;
     }
 
@@ -232,6 +245,17 @@ impl StateMachineStep<'_> {
       return false;
     }
 
+    let next: Option<TransitionInstanceId> = transition.objective.as_ref().and_then(|_| {
+      let (transition, _) = self
+        .definitions
+        .list_transitions(instance.state_machine, state)
+        .find(|(_, transition)| transition.trigger == TransitionTrigger::Objectives)?;
+
+      Some(TransitionInstanceId {
+        transition,
+        subject: id.subject,
+      })
+    });
     let mut wake: LogicWake = wake.clone();
 
     if let Some(subject) = id.subject {
@@ -253,6 +277,43 @@ impl StateMachineStep<'_> {
       );
 
       return false;
+    }
+
+    if let Some(objective) = &transition.objective {
+      // Heard of the same event, so that one which entered the state in this tick may complete it too.
+      let event: Option<u64> = wake.event;
+
+      api.context.logic.state_machines.complete(instance, objective);
+      trace.fire(
+        LogicId::Transition(id),
+        LogicFiring {
+          tick: tick.time.now.tick,
+          source: LogicSource::Objective {
+            id: instance,
+            state: transition.to.clone(),
+            objective: objective.clone(),
+          },
+          cause: wake.cause,
+          fields: wake.fields,
+          terms,
+          actions: Vec::new(),
+        },
+      );
+
+      return next.is_some_and(|next| {
+        let woken: WokenTransition = WokenTransition {
+          instance,
+          id: next,
+          wake: LogicWake {
+            event,
+            ..LogicWake::new(LogicCause::Objectives)
+          },
+        };
+
+        trace.wake(LogicId::Transition(next));
+
+        self.evaluate(api, tick, &woken, trace)
+      });
     }
 
     let mut actions: Vec<LogicActionOutcome> = api.run_actions(&transition.actions, &wake.fields);
@@ -303,7 +364,7 @@ impl StateMachineStep<'_> {
     &self,
     api: &GameObjectApi<'_>,
     id: StateMachineInstanceId,
-    is_woken: impl Fn(&TransitionTrigger) -> bool,
+    is_woken: impl Fn(&DeclaredTransition) -> bool,
   ) -> Vec<TransitionInstanceId> {
     let Some((_, state)) = api.context.logic.state_machines.find_declared(self.definitions, id) else {
       return Vec::new();
@@ -312,7 +373,7 @@ impl StateMachineStep<'_> {
     self
       .definitions
       .list_transitions(id.state_machine, state)
-      .filter(|(_, transition)| is_woken(&transition.trigger))
+      .filter(|(_, transition)| is_woken(transition))
       .map(|(transition, _)| TransitionInstanceId {
         transition,
         subject: id.subject,
@@ -430,7 +491,7 @@ impl StateMachineStep<'_> {
 
     for (transition_id, transition) in self.definitions.iter_transitions(id.state_machine) {
       let deadline: Option<LogicDeadline> = current
-        .filter(|(_, state)| !state.is_final && transition.leaves(&state.name))
+        .filter(|(row, state)| !state.is_final && transition.leaves(&state.name) && !row.has_done(transition))
         .and_then(|(row, _)| Self::find_deadline(&transition.trigger, row.get_entered(), tick, tick.time.get_last()));
 
       timers.set(
@@ -454,7 +515,10 @@ impl StateMachineStep<'_> {
     match trigger {
       TransitionTrigger::After(time) => Some(tick.time.find_end(*time, entered)).filter(|end| !after.has_reached(*end)),
       TransitionTrigger::Interval(interval) => Some(tick.time.find_interval_end(*interval, entered, after)),
-      TransitionTrigger::Condition | TransitionTrigger::Changed(_) | TransitionTrigger::Event(_) => None,
+      TransitionTrigger::Condition
+      | TransitionTrigger::Changed(_)
+      | TransitionTrigger::Event(_)
+      | TransitionTrigger::Objectives => None,
     }
   }
 }

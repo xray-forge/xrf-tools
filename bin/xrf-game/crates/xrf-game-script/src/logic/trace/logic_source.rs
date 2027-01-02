@@ -15,6 +15,12 @@ pub enum LogicSource {
     from: Option<String>,
     to: String,
   },
+  /// Quest whose `objective` was done in `state`.
+  Objective {
+    id: StateMachineInstanceId,
+    state: String,
+    objective: String,
+  },
 }
 
 impl LogicSource {
@@ -26,7 +32,7 @@ impl LogicSource {
   ) -> Option<&'d str> {
     match self {
       Self::Rule(rule) => Some(&rules.get(*rule)?.name),
-      Self::StateMachine { id, .. } => Some(&state_machines.get(id.state_machine)?.name),
+      Self::StateMachine { id, .. } | Self::Objective { id, .. } => Some(&state_machines.get(id.state_machine)?.name),
     }
   }
 
@@ -34,7 +40,10 @@ impl LogicSource {
   pub(crate) fn is_of_same_definition(&self, other: &Self) -> bool {
     match (self, other) {
       (Self::Rule(rule), Self::Rule(other)) => rule == other,
-      (Self::StateMachine { id, .. }, Self::StateMachine { id: other, .. }) => id.state_machine == other.state_machine,
+      (
+        Self::StateMachine { id, .. } | Self::Objective { id, .. },
+        Self::StateMachine { id: other, .. } | Self::Objective { id: other, .. },
+      ) => id.state_machine == other.state_machine,
       _ => false,
     }
   }
@@ -43,7 +52,7 @@ impl LogicSource {
   pub(crate) fn describe(&self, rules: &RuleDefinitions, state_machines: &StateMachineDefinitions) -> String {
     let kind: &str = match self {
       Self::Rule(_) => "rule",
-      Self::StateMachine { id, .. } => state_machines
+      Self::StateMachine { id, .. } | Self::Objective { id, .. } => state_machines
         .get(id.state_machine)
         .map_or(StateMachineForm::StateMachine, |declared| declared.form)
         .get_noun(),

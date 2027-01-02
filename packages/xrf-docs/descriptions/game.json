@@ -19779,6 +19779,198 @@
               "part": "starts",
               "default": null,
               "required": false
+            },
+            {
+              "name": "target",
+              "about": "Object that the state leads the player to: a fact that holds an entity, or the story id of an object. A state with `objectives` has a target for each instead.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "objectives",
+              "about": "Objectives of the state, each under a name, done in any order.",
+              "shape": "map",
+              "part": "states.name.objectives",
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "next",
+              "about": "State it leads to once every objective is done.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "states.name.objectives"
+          ],
+          "container": "map",
+          "about": "An objective of a quest's state. Once done it stays done until the state is entered anew.",
+          "fields": [
+            {
+              "name": "target",
+              "about": "Object it leads the player to: a fact that holds an entity, or the story id of an object.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "done",
+              "about": "What completes it. An `if` is evaluated as the state is entered too, so what the player has done before counts. An event must happen in the state, and a time must pass in it.",
+              "shape": "part",
+              "part": "states.name.objectives.name.done",
+              "optional": false,
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "states.name.objectives.name.done"
+          ],
+          "container": "single",
+          "about": "What an objective waits for, written as for a transition. One of `on`, `changed`, `after`, `after_game`, `every` and `every_game`. Without any, its `if` is evaluated as the state is entered, and then each time a fact or the state of a state machine that it reads changes.",
+          "fields": [
+            {
+              "name": "on",
+              "about": "Event it is evaluated at, whose fields its `if` reads by their names.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "event",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "changed",
+              "about": "Facts at whose changes alone it is evaluated once the state is entered.",
+              "shape": "list",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "fact",
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "after",
+              "about": "Time in the state after which it may hold, in real seconds of play.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "after_game",
+              "about": "Time in the state after which it may hold, on the game's clock.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "game seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "every",
+              "about": "Time between evaluations, in real seconds of play from entering the state.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "every_game",
+              "about": "Time between evaluations, on the game's clock.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "game seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "if",
+              "about": "Condition that must hold.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "format": "condition",
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
             }
           ],
           "variants": null

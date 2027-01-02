@@ -34,7 +34,12 @@ impl<'m> StateMachineWarnings<'m> {
         continue;
       } else if !reached.contains(name) {
         format!("has a state '{name}' that nothing leads to")
-      } else if !state.is_final && self.state_machine.list_transitions(state).next().is_none() {
+      } else if !state.is_final
+        && self
+          .state_machine
+          .list_transitions(state)
+          .all(|transition| transition.objective.is_some())
+      {
         match form {
           StateMachineForm::StateMachine => {
             format!("never leaves its state '{name}': write 'final = true' in it if it ends there")
@@ -92,7 +97,8 @@ impl<'m> StateMachineWarnings<'m> {
     let Some(from) = &transition.from else {
       return false;
     };
-    let takes_first = |other: &DeclaredTransition| other.condition.is_none() && other.leaves(from);
+    let takes_first =
+      |other: &DeclaredTransition| other.condition.is_none() && other.objective.is_none() && other.leaves(from);
     let transitions: &[DeclaredTransition] = &self.state_machine.transitions;
 
     transitions

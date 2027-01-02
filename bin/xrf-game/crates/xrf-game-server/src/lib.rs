@@ -102,6 +102,8 @@ pub use crate::read::game_read::GameRead;
 pub use crate::read::game_status_read::GameStatusRead;
 pub use crate::read::inspect::game_inspect_object::GameInspectObject;
 pub use crate::read::inspect::game_inspect_read::GameInspectRead;
+pub use crate::read::logic::state_machine::game_quest_objective_reading::GameQuestObjectiveReading;
+pub use crate::read::logic::state_machine::game_quest_target_reading::GameQuestTargetReading;
 pub use crate::read::logic::state_machine::game_state_machine_list_read::GameStateMachineListRead;
 pub use crate::read::logic::state_machine::game_state_machine_list_report::GameStateMachineListReport;
 pub use crate::read::logic::state_machine::game_state_machine_list_row::GameStateMachineListRow;

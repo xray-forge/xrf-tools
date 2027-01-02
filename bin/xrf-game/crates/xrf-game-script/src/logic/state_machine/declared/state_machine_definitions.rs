@@ -65,7 +65,7 @@ impl StateMachineDefinitions {
     };
     let mut declared: Self = Self::default();
 
-    for (name, state_machine) in Self::read_each(loader, scope) {
+    for (name, state_machine) in Self::read_each(loader, scope, facts) {
       if StateMachineChecks::new(&state_machine, events).check(loader) {
         declared.state_machines.push(name, state_machine);
       }
@@ -99,7 +99,11 @@ impl StateMachineDefinitions {
   }
 
   /// Reads each state machine and quest of `loader` by its name.
-  fn read_each(loader: &mut DefinitionLoader, scope: ExpressionScope<'_>) -> BTreeMap<String, DeclaredStateMachine> {
+  fn read_each(
+    loader: &mut DefinitionLoader,
+    scope: ExpressionScope<'_>,
+    facts: &FactDefinitions,
+  ) -> BTreeMap<String, DeclaredStateMachine> {
     let mut read: BTreeMap<String, DeclaredStateMachine> = BTreeMap::new();
 
     for (name, definition) in loader.read_in::<StateMachineDefinition>(scope) {
@@ -123,10 +127,17 @@ impl StateMachineDefinitions {
 
       let former: BTreeMap<String, String> = definition.former.0.clone();
 
-      if let Some(definition) = QuestStates::create_state_machine(loader, &name, definition)
-        && let Some(quest) = DeclaredStateMachine::new(loader, name.clone(), StateMachineForm::Quest, definition)
+      if let Some((definition, objectives)) = QuestStates::create_state_machine(loader, &name, definition)
+        && let Some(mut quest) = DeclaredStateMachine::new(loader, name.clone(), StateMachineForm::Quest, definition)
       {
-        read.insert(name, DeclaredStateMachine { former, ..quest });
+        quest.former = former;
+
+        for objectives in objectives {
+          objectives.add(loader, &mut quest, facts);
+        }
+
+        quest.sort_transitions();
+        read.insert(name, quest);
       }
     }
 
@@ -388,7 +399,7 @@ impl StateMachineDefinitions {
             }
           }
           // The clock of its state wakes it.
-          TransitionTrigger::Interval(_) => {}
+          TransitionTrigger::Interval(_) | TransitionTrigger::Objectives => {}
         }
       }
 

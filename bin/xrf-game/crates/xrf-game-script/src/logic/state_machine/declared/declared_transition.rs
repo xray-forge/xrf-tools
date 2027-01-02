@@ -15,6 +15,8 @@ pub struct DeclaredTransition {
   pub from: Option<String>,
   /// State that one out of every state does not leave either: that of a quest before it starts.
   pub spared: Option<String>,
+  /// Objective that it completes, which leaves the quest in its state, or `None` for one that enters `to`.
+  pub objective: Option<String>,
   pub to: String,
   pub trigger: TransitionTrigger,
   pub condition: Option<Condition>,
@@ -27,7 +29,31 @@ pub struct DeclaredTransition {
 impl DeclaredTransition {
   /// Returns its path in the definition of its state machine, which has the `form`.
   pub(crate) fn get_path(&self, form: StateMachineForm) -> String {
-    format!("{}.{}", form.get_transitions_path(self.from.as_deref()), self.name)
+    match (&self.objective, &self.trigger, &self.from) {
+      (Some(objective), _, Some(state)) => format!("states.{state}.objectives.{objective}.done"),
+      (_, TransitionTrigger::Objectives, Some(state)) => format!("states.{state}.next"),
+      _ => format!("{}.{}", form.get_transitions_path(self.from.as_deref()), self.name),
+    }
+  }
+
+  /// Returns whether it is evaluated as the state it leaves is entered, and not only by what wakes it later. So is an
+  /// objective whose condition may hold already, whatever it waits for but an event or a time in the state.
+  pub(crate) fn is_judged_on_entry(&self) -> bool {
+    match self.trigger {
+      TransitionTrigger::Condition => true,
+      TransitionTrigger::Changed(_) | TransitionTrigger::Interval(_) => {
+        self.objective.is_some() && self.condition.is_some()
+      }
+      TransitionTrigger::After(_) | TransitionTrigger::Event(_) | TransitionTrigger::Objectives => false,
+    }
+  }
+
+  /// Returns the path of the state it leads to, as [`Self::get_path`] does its own.
+  pub(crate) fn get_target_path(&self, form: StateMachineForm) -> String {
+    match self.trigger {
+      TransitionTrigger::Objectives => self.get_path(form),
+      _ => format!("{}.to", self.get_path(form)),
+    }
   }
 
   /// Returns whether it leaves `state`, which is not final.
@@ -44,11 +70,12 @@ impl DeclaredTransition {
 impl Serialize for DeclaredTransition {
   /// Writes the text of the condition, from which it was read.
   fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-    let mut transition: S::SerializeStruct = serializer.serialize_struct("DeclaredTransition", 8)?;
+    let mut transition: S::SerializeStruct = serializer.serialize_struct("DeclaredTransition", 9)?;
 
     transition.serialize_field("name", &self.name)?;
     transition.serialize_field("from", &self.from)?;
     transition.serialize_field("spared", &self.spared)?;
+    transition.serialize_field("objective", &self.objective)?;
     transition.serialize_field("to", &self.to)?;
     transition.serialize_field("trigger", &self.trigger)?;
     transition.serialize_field("condition", &self.condition.as_ref().map(Condition::get_text))?;

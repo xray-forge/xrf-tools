@@ -75,6 +75,7 @@ impl DeclaredStateMachine {
               name: transition_name,
               from: from.map(String::from),
               spared: (form == StateMachineForm::Quest && from.is_none()).then(|| initial.clone()),
+              objective: None,
               to,
               trigger,
               condition,
@@ -99,26 +100,33 @@ impl DeclaredStateMachine {
         name: state,
         enter: definition.enter,
         is_final: definition.r#final,
+        target: None,
+        objectives: Vec::new(),
       });
     }
 
     declare(None, shared);
 
-    let mut transitions: Vec<DeclaredTransition> = transitions.into_iter().collect::<Option<_>>()?;
-
-    // Stable, so those of one priority stay as written.
-    transitions.sort_by_key(|transition| Reverse(transition.priority));
-
-    Some(Self {
+    let mut state_machine: Self = Self {
       name,
       form,
       initial,
       is_autostart,
       has_subject,
       states,
-      transitions,
+      transitions: transitions.into_iter().collect::<Option<_>>()?,
       former: BTreeMap::new(),
-    })
+    };
+
+    state_machine.sort_transitions();
+
+    Some(state_machine)
+  }
+
+  /// Puts its transitions in the order they are evaluated.
+  pub(crate) fn sort_transitions(&mut self) {
+    // Stable, so those of one priority stay as written.
+    self.transitions.sort_by_key(|transition| Reverse(transition.priority));
   }
 
   /// Returns the state `name`.

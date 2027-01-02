@@ -20,6 +20,10 @@ pub struct GameStateMachineListRow {
   pub is_finished: bool,
   /// Time in that state, of real play.
   pub in_state_s: Option<f64>,
+  /// Objectives of the state it is in; `None` without any.
+  pub objectives: Option<usize>,
+  /// Those of `objectives` that are done; `None` without any.
+  pub objectives_done: Option<usize>,
 }
 
 impl GameStateMachineListRow {
@@ -42,12 +46,17 @@ impl GameStateMachineListRow {
   }
 
   /// Describes where it stands, to follow its name: `in scanning for 12.5 s`, `finished in done`, `not started` or
-  /// `runs for 3 subjects`, and `waiting to start` for a quest.
+  /// `runs for 3 subjects`. For a quest also `waiting to start`, and how many objectives of its state are done.
   pub fn describe(&self) -> String {
     match (&self.state, self.in_state_s) {
       (Some(state), _) if self.is_finished => format!("finished in {state}"),
       _ if self.is_waiting() => String::from("waiting to start"),
-      (Some(state), Some(time)) => format!("in {state} for {time:.1} s"),
+      (Some(state), Some(time)) => match (self.objectives_done, self.objectives) {
+        (Some(done), Some(objectives)) => {
+          format!("in {state} for {time:.1} s, {done} of {objectives} objectives done")
+        }
+        _ => format!("in {state} for {time:.1} s"),
+      },
       (Some(state), None) => format!("in {state}"),
       (None, _) => match self.subjects.filter(|_| self.subject.is_none()) {
         Some(1) => String::from("runs for 1 subject"),

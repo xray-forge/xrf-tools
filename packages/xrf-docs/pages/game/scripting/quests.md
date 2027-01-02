@@ -8,7 +8,7 @@ A quest waits until something starts it, moves from state to state, and ends onc
 
 ::: info In development
 
-Quests have no objectives, rewards or journal yet. A developer can see them in the console and the panel of state
+Quests have no rewards, journal or map markers yet. A developer can see them in the console and the panel of state
 machines.
 
 :::
@@ -56,6 +56,40 @@ done.enter = give_item(actor, medkit)
 Write `done`, `failed` or `cancelled` only to give it actions. Nothing leaves these states, and a quest that has ended
 never starts again.
 
+## Give a state several objectives
+
+Use `objectives` when the player may do several things in any order. `next` is the state to enter once all are done:
+
+```ltx
+[fact.place.accepted]
+
+[fact.place.first_used]
+
+[fact.place.second_used]
+
+[fact.place.reported]
+
+[quest.place]
+starts.accepted = { if = place.accepted, to = place }
+
+[quest.place.states]
+place.objectives.scanner_1 = { target = zat_place_1, done = { if = place.first_used } }
+place.objectives.scanner_2 = { target = zat_place_2, done = { if = place.second_used } }
+place.next = report
+report.target = zat_scientist
+report.transitions.reported = { if = place.reported, to = done }
+```
+
+- `done` takes the same fields as a transition's trigger: `if`, `on`, `changed`, `after`, `after_game`, `every` and
+  `every_game`.
+- An `if` that already holds when the state is entered completes the objective at once. An event must happen in the
+  state, and the time of `after` must pass in it.
+- A completed objective stays done until the quest leaves the state. Entering the state again opens every objective.
+- A transition of the state can still leave it early, for example when the player is robbed.
+
+`target` names the object to lead the player to: the story id of an object, or a fact that holds an entity. A state
+without objectives can have one `target` of its own.
+
 ## Follow one quest with another
 
 Ask how a quest ended with `has_ended`:
@@ -97,6 +131,9 @@ former.look_for = search
 ```
 
 Without this, a quest saved in a state that is gone is cancelled. No actions run in either case.
+
+An objective that you add opens in a save that is in its state. One that you remove is forgotten, and if the others are
+done, the quest goes on. A state renamed with `former` keeps its completed objectives, by their names.
 
 ## Reference
 

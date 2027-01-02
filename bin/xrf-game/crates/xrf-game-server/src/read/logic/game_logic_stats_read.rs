@@ -18,7 +18,8 @@ impl GameLogicStatsRead {
   /// Maximum number of rows.
   pub(crate) const MAX_ROWS: usize = 20;
 
-  /// Returns the name of `id`: the rule's, or the state machine's with its subject and the states of the transition.
+  /// Returns the name of `id`: the rule's, or the state machine's with its subject and the states of the transition
+  /// or the objective it completes.
   fn find_name(state: &GameState, id: LogicId) -> Option<String> {
     match id {
       LogicId::Rule(rule) => Some(state.static_data.world_rules.get(rule)?.name.clone()),
@@ -29,11 +30,15 @@ impl GameLogicStatsRead {
         let (state_machine, transition) = state.static_data.state_machines.find_transition(number)?;
         let subject: String = GameLogicText::describe_subject(subject, state);
 
+        let from: &str = transition.from.as_deref().unwrap_or("any state");
+        let moved: String = match &transition.objective {
+          Some(objective) => format!("{from}: {objective}"),
+          None => format!("{from} -> {}", transition.to),
+        };
+
         Some(format!(
-          "{}{subject} {} -> {}",
-          state.static_data.state_machines.get(state_machine)?.name,
-          transition.from.as_deref().unwrap_or("any state"),
-          transition.to
+          "{}{subject} {moved}",
+          state.static_data.state_machines.get(state_machine)?.name
         ))
       }
     }

@@ -11,6 +11,8 @@ use xrf_game_state::{GameState, GameTime};
 
 use crate::read::logic::game_condition_text::GameConditionText;
 use crate::read::logic::game_logic_text::GameLogicText;
+use crate::read::logic::state_machine::game_quest_objective_reading::GameQuestObjectiveReading;
+use crate::read::logic::state_machine::game_quest_target_reading::GameQuestTargetReading;
 use crate::read::logic::state_machine::game_state_machine_list_row::GameStateMachineListRow;
 use crate::read::logic::state_machine::game_state_machine_subject::GameStateMachineSubject;
 use crate::read::logic::state_machine::game_state_reading::GameStateReading;
@@ -49,42 +51,48 @@ impl GameStateMachineReading {
     let state: &GameState = stepper.get_state();
     let instance: Option<&StateMachineInstance> = state.progress.state_machines.get(id);
     let fields: ExpressionFields = id.to_fields();
-    let transitions: Vec<GameTransitionReading> = state
-      .static_data
-      .state_machines
-      .iter_transitions(id.state_machine)
-      .map(|(number, transition)| {
-        let is_waiting: bool = !row.is_finished && row.state.as_deref().is_some_and(|state| transition.leaves(state));
+    let mut transitions: Vec<GameTransitionReading> = Vec::new();
+    // What completes an objective is shown with it, by its state and name.
+    let mut completions: Vec<GameTransitionReading> = Vec::new();
 
-        GameTransitionReading {
-          name: transition.name.clone(),
-          from: transition.from.clone(),
-          to: transition.to.clone(),
-          waits: GameLogicText::describe_wait(transition),
-          condition: transition.condition.as_ref().map(Condition::get_text).map(String::from),
-          actions: list_texts(&transition.actions),
-          is_waiting,
-          due_in_s: instance
-            .filter(|_| is_waiting)
-            .and_then(|instance| Self::find_due(stepper, &transition.trigger, instance)),
-          failing: match (&transition.condition, &transition.trigger) {
-            (Some(condition), trigger) if is_waiting && !matches!(trigger, TransitionTrigger::Event(_)) => {
-              GameConditionText::list(stepper, condition, &fields)
-            }
-            _ => Vec::new(),
-          },
-          failed: state
-            .logic_trace
-            .get(LogicId::Transition(TransitionInstanceId {
-              transition: number,
-              subject: id.subject,
-            }))
-            .and_then(|entry| entry.failed.as_ref())
-            .filter(|failed| is_waiting && instance.is_some_and(|instance| failed.tick >= instance.entered))
-            .map(|failed| GameConditionText::describe(failed, state)),
-        }
-      })
-      .collect();
+    for (number, transition) in state.static_data.state_machines.iter_transitions(id.state_machine) {
+      let is_waiting: bool = !row.is_finished
+        && row.state.as_deref().is_some_and(|state| transition.leaves(state))
+        && !instance.is_some_and(|instance| instance.has_done(transition));
+      let reading: GameTransitionReading = GameTransitionReading {
+        name: transition.name.clone(),
+        from: transition.from.clone(),
+        to: transition.to.clone(),
+        waits: GameLogicText::describe_wait(transition),
+        condition: transition.condition.as_ref().map(Condition::get_text).map(String::from),
+        actions: list_texts(&transition.actions),
+        is_waiting,
+        due_in_s: instance
+          .filter(|_| is_waiting)
+          .and_then(|instance| Self::find_due(stepper, &transition.trigger, instance)),
+        failing: match (&transition.condition, &transition.trigger) {
+          (Some(condition), trigger) if is_waiting && !matches!(trigger, TransitionTrigger::Event(_)) => {
+            GameConditionText::list(stepper, condition, &fields)
+          }
+          _ => Vec::new(),
+        },
+        failed: state
+          .logic_trace
+          .get(LogicId::Transition(TransitionInstanceId {
+            transition: number,
+            subject: id.subject,
+          }))
+          .and_then(|entry| entry.failed.as_ref())
+          .filter(|failed| is_waiting && instance.is_some_and(|instance| failed.tick >= instance.entered))
+          .map(|failed| GameConditionText::describe(failed, state)),
+      };
+
+      if transition.objective.is_some() {
+        completions.push(reading);
+      } else {
+        transitions.push(reading);
+      }
+    }
 
     Self {
       initial: declared.initial.clone(),
@@ -92,11 +100,36 @@ impl GameStateMachineReading {
       states: declared
         .states
         .iter()
-        .map(|state| GameStateReading {
-          name: state.name.clone(),
-          is_final: state.is_final,
-          is_current: row.state.as_ref() == Some(&state.name),
-          enter: list_texts(&state.enter),
+        .map(|declared| GameStateReading {
+          name: declared.name.clone(),
+          is_final: declared.is_final,
+          is_current: row.state.as_ref() == Some(&declared.name),
+          enter: list_texts(&declared.enter),
+          target: declared
+            .target
+            .as_ref()
+            .map(|target| GameQuestTargetReading::read(target, state)),
+          objectives: declared
+            .objectives
+            .iter()
+            .filter_map(|objective| {
+              let completion: usize = completions
+                .iter()
+                .position(|it| it.name == objective.name && it.from.as_ref() == Some(&declared.name))?;
+
+              Some(GameQuestObjectiveReading {
+                name: objective.name.clone(),
+                target: objective
+                  .target
+                  .as_ref()
+                  .map(|target| GameQuestTargetReading::read(target, state)),
+                is_done: instance.is_some_and(|instance| {
+                  instance.state == declared.name && instance.done_objectives.contains(&objective.name)
+                }),
+                completion: completions.swap_remove(completion),
+              })
+            })
+            .collect(),
         })
         .collect(),
       transitions,
@@ -142,6 +175,10 @@ impl GameStateMachineReading {
   ) -> GameStateMachineListRow {
     let state: &GameState = stepper.get_state();
     let instance: Option<&StateMachineInstance> = state.progress.state_machines.get(id);
+    let objectives: Option<usize> = instance
+      .and_then(|instance| declared.find_state(&instance.state))
+      .map(|state| state.objectives.len())
+      .filter(|count| *count > 0);
 
     GameStateMachineListRow {
       name: declared.name.clone(),
@@ -164,6 +201,8 @@ impl GameStateMachineReading {
         .and_then(|instance| declared.find_state(&instance.state))
         .is_some_and(|state| state.is_final),
       in_state_s: instance.map(|instance| Self::count_seconds_in_state(stepper, instance)),
+      objectives,
+      objectives_done: objectives.and(instance).map(|instance| instance.done_objectives.len()),
     }
   }
 
@@ -186,7 +225,19 @@ impl GameStateMachineReading {
       };
 
       lines.push(format!("state {}{kind}", state.name));
+      lines.extend(
+        state
+          .target
+          .iter()
+          .map(|target| format!("    to {}", target.describe())),
+      );
       lines.extend(state.enter.iter().map(|action| format!("    do {action}")));
+      lines.extend(
+        state
+          .objectives
+          .iter()
+          .map(|objective| format!("    {}", objective.describe())),
+      );
     }
 
     for transition in &self.transitions {

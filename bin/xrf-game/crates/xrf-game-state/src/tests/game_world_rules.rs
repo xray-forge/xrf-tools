@@ -136,7 +136,7 @@ fn get(game: &GameState, name: &str) -> FactValue {
 fn get_rule(firing: &LogicFiring) -> RuleId {
   match firing.source {
     LogicSource::Rule(rule) => rule,
-    LogicSource::StateMachine { .. } => panic!("a state machine in a game without one"),
+    LogicSource::StateMachine { .. } | LogicSource::Objective { .. } => panic!("a state machine in a game without one"),
   }
 }
 

@@ -1,3 +1,5 @@
+pub(crate) mod game_quest_objective_reading;
+pub(crate) mod game_quest_target_reading;
 pub(crate) mod game_state_machine_list_read;
 pub(crate) mod game_state_machine_list_report;
 pub(crate) mod game_state_machine_list_row;

@@ -11,6 +11,8 @@ pub struct DevtoolsStateMachines {
   pub title: Option<String>,
   /// Graph of the state machine's states and transitions.
   pub graph: DevtoolsGraph,
+  /// Target and objectives of the state that a quest is in.
+  pub objectives: DevtoolsTable,
   /// Conditions that each transition out of its state still lacks, by the number on its edge.
   pub missing: DevtoolsTable,
   /// Transitions of the state machine, each with the number on its edge.

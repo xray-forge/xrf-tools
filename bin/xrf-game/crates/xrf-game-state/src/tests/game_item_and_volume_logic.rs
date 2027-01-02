@@ -151,7 +151,9 @@ fn describe(game: &GameState, firing: &LogicFiring) -> String {
 
   match &firing.source {
     LogicSource::Rule(rule) => format!("{} {}", firing.tick, data.world_rules.get(*rule).expect("a rule").name),
-    LogicSource::StateMachine { to, .. } => format!("{} {to}", firing.tick),
+    LogicSource::StateMachine { to, .. } | LogicSource::Objective { objective: to, .. } => {
+      format!("{} {to}", firing.tick)
+    }
   }
 }
 

@@ -5,8 +5,8 @@ use xrf_game_devtools::{
   DevtoolsStateMachinesPanel, DevtoolsTable, DevtoolsTableColumn,
 };
 use xrf_game_server::{
-  GamePanelRead, GameStateMachineListRead, GameStateMachineListReport, GameStateMachineListRow, GameStateMachineRead,
-  GameStateMachineReading,
+  GamePanelRead, GameQuestTargetReading, GameStateMachineListRead, GameStateMachineListReport, GameStateMachineListRow,
+  GameStateMachineRead, GameStateMachineReading,
 };
 
 use crate::devtools::game_panel_context::GamePanelContext;
@@ -118,6 +118,56 @@ impl GameStateMachinesPanel {
     DevtoolsGraph { nodes, edges }
   }
 
+  /// Creates the rows of the objectives of the state that `reading` is in, or of its one target.
+  pub(crate) fn create_objectives(reading: &GameStateMachineReading) -> DevtoolsTable {
+    let mut table: DevtoolsTable = DevtoolsTable::new(vec![
+      DevtoolsTableColumn::text("objective"),
+      DevtoolsTableColumn::text("done"),
+      DevtoolsTableColumn::text("target"),
+      DevtoolsTableColumn::text("completed"),
+      DevtoolsTableColumn::text("still"),
+    ]);
+    let describe = |target: &Option<GameQuestTargetReading>| -> String {
+      target
+        .as_ref()
+        .map_or_else(|| String::from("-"), GameQuestTargetReading::describe)
+    };
+
+    for state in reading.states.iter().filter(|state| state.is_current) {
+      if state.target.is_some() {
+        table.push(vec![
+          state.name.clone(),
+          String::new(),
+          describe(&state.target),
+          String::new(),
+          String::new(),
+        ]);
+      }
+
+      for objective in &state.objectives {
+        let needs: Vec<String> = Self::wrap(&objective.completion.describe_need());
+        let missing: Vec<String> = objective.completion.list_missing();
+
+        for line in 0..needs.len().max(missing.len()) {
+          let mut row: Vec<String> = if line == 0 {
+            vec![
+              objective.name.clone(),
+              String::from(if objective.is_done { "yes" } else { "" }),
+              describe(&objective.target),
+            ]
+          } else {
+            vec![String::new(); 3]
+          };
+
+          row.extend([&needs, &missing].map(|lines| lines.get(line).cloned().unwrap_or_default()));
+          table.push(row);
+        }
+      }
+    }
+
+    table
+  }
+
   /// Creates the rows of what the transitions of `reading` still lack, one a term.
   pub(crate) fn create_missing(reading: &GameStateMachineReading) -> DevtoolsTable {
     let mut table: DevtoolsTable = DevtoolsTable::new(vec![
@@ -195,6 +245,7 @@ impl GamePanelSource for GameStateMachinesPanel {
     {
       shown.title = Some(format!("{}: waiting for the game", row.describe_name()));
       shown.graph = DevtoolsGraph::default();
+      shown.objectives = DevtoolsTable::default();
       shown.missing = DevtoolsTable::default();
       shown.transitions = DevtoolsTable::default();
       self.shown = Some(read.clone());
@@ -218,6 +269,7 @@ impl GamePanelSource for GameStateMachinesPanel {
         Ok(reading) => {
           shown.title = Some(reading.row.describe_title());
           shown.graph = Self::create_graph(reading);
+          shown.objectives = Self::create_objectives(reading);
           shown.missing = Self::create_missing(reading);
           shown.transitions = Self::create_transitions(reading);
         }
@@ -225,6 +277,7 @@ impl GamePanelSource for GameStateMachinesPanel {
         Err(error) => {
           shown.title = Some(error.to_string());
           shown.graph = DevtoolsGraph::default();
+          shown.objectives = DevtoolsTable::default();
           shown.missing = DevtoolsTable::default();
           shown.transitions = DevtoolsTable::default();
         }

@@ -35,6 +35,7 @@ impl GameLogicTraceRead {
           None => format!(" starts in {to}"),
         },
       ),
+      LogicSource::Objective { id, state, objective } => (id.subject, format!(" {state}: {objective} is done")),
     };
     // Its own subject stands with the name, and an event that has one is about the same.
     let fields: ExpressionFields = match subject {

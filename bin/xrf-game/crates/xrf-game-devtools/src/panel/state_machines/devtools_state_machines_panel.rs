@@ -42,6 +42,12 @@ impl DevtoolsPanel for DevtoolsStateMachinesPanel {
         DevtoolsGraphView::show(ui, &state_machines.graph, "Nothing to draw");
       });
 
+      if !state_machines.objectives.is_empty() {
+        DevtoolsSection::show(ui, "Objectives", true, |ui| {
+          DevtoolsTableView::show(ui, &state_machines.objectives, "");
+        });
+      }
+
       if !state_machines.missing.is_empty() {
         DevtoolsSection::show(ui, "Waits for", true, |ui| {
           DevtoolsTableView::show(ui, &state_machines.missing, "");

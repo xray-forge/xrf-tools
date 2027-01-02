@@ -163,6 +163,7 @@ impl WorldStateMachines {
       state: String::from(state),
       entered: now.tick,
       entered_game_time: now.game_time,
+      done_objectives: BTreeSet::new(),
     };
 
     match self.find_row(id) {
@@ -171,6 +172,13 @@ impl WorldStateMachines {
     }
 
     self.note_change(id);
+  }
+
+  /// Marks `objective` of the state that `id` is in as done.
+  pub(crate) fn complete(&mut self, id: StateMachineInstanceId, objective: &str) {
+    if let Ok(index) = self.find_row(id) {
+      self.rows[index].done_objectives.insert(String::from(objective));
+    }
   }
 
   /// Ends the state machines of the subjects that `lifecycle` released. What asks for their state is told, as when they
@@ -210,7 +218,7 @@ impl WorldStateMachines {
   /// Fits the state machines of a save to `definitions`: moves each quest whose state is gone to the one its definition
   /// names for it, or cancels it, and runs no action of either. Drops each other whose state is gone, which then starts
   /// again if it starts with the game, and each that ran for a subject and no longer does, or the other way round.
-  /// Returns a line for each.
+  /// Returns a line for each. An objective that a quest no longer has is forgotten.
   ///
   /// The transitions of those that `changes` tells of, or that read one of `facts`, whose declaration changed, are
   /// evaluated on the next tick, a time that has passed by the new definition included.
@@ -244,6 +252,18 @@ impl WorldStateMachines {
     };
 
     self.rows.retain(|row| has_state(row.id, &row.state));
+
+    for row in &mut self.rows {
+      if let Some(state) = definitions
+        .get(row.id.state_machine)
+        .and_then(|declared| declared.find_state(&row.state))
+      {
+        row
+          .done_objectives
+          .retain(|done| state.objectives.iter().any(|objective| objective.name == *done));
+      }
+    }
+
     self.requests.retain(|request| has_state(request.id, &request.state));
 
     let redefined: Vec<StateMachineInstanceId> = changes

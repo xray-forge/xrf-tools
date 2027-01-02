@@ -186,6 +186,47 @@ on = death
 do = emit_event(fetch.scandal)
 ";
 
+/// A quest with two objectives, one that lasts and one that an event completes, and a way to lose them both.
+macro_rules! place {
+  ($objectives:literal) => {
+    concat!(
+      "\
+[fact.place.asked]
+
+[fact.place.first]
+
+[fact.place.third]
+
+[fact.place.entered]
+type = integer
+
+[quest.place]
+starts.asked = { if = place.asked, to = place }
+
+[quest.place.states]
+place.enter = increment_fact(place.entered)
+place.next = report
+place.transitions.robbed = { on = death, to = robbed }
+robbed.transitions.recovered = { on = item_removed, to = place }
+report.target = zat_guide
+report.transitions.told = { on = item_removed, to = done }
+",
+      $objectives
+    )
+  };
+}
+
+const PLACE: &str = place!(
+  "\
+place.objectives.first = { target = zat_first, done = { if = place.first } }
+place.objectives.second = { done = { on = item_added } }
+
+[rule.place.third]
+if = place.third
+do = set_fact(place.first)
+"
+);
+
 /// Game that plays one quest, whose people are objects of the fixture game.
 struct QuestPlay {
   definitions: &'static str,
@@ -260,7 +301,18 @@ impl QuestPlay {
       .expect("a save");
     let mut loaded: GameState = Self::open(definitions);
     let (mut saved, _): (GameSaved, Vec<StateReadNote>) = loaded.read_saved(&body).expect("read");
-    let told: Vec<String> = saved.reconcile(&loaded, &StateKeyChanges::default());
+    let mut changes: StateKeyChanges = StateKeyChanges::default();
+
+    changes.add(
+      loaded.static_data.state_machines.get_key_space().get_space(),
+      loaded
+        .static_data
+        .state_machines
+        .iter()
+        .map(|(_, changed)| changed.name.clone()),
+    );
+
+    let told: Vec<String> = saved.reconcile(&loaded, &changes);
 
     loaded.load_saved(saved).expect("loaded");
     self.definitions = definitions;
@@ -313,6 +365,20 @@ impl QuestPlay {
       .list_instances(id)
       .iter()
       .map(|row| row.state.as_str())
+      .collect()
+  }
+
+  /// Returns the objectives that the quest `name` has done in its state.
+  fn list_done(&self, name: &str) -> Vec<&str> {
+    let game: &GameState = self.stepper.get_state();
+    let id = game.static_data.state_machines.find(name).expect("a quest");
+
+    game
+      .progress
+      .state_machines
+      .list_instances(id)
+      .iter()
+      .flat_map(|row| row.done_objectives.iter().map(String::as_str))
       .collect()
   }
 
@@ -632,4 +698,240 @@ do = enter_state(fetch, search)
   refused.set("fetch.asked", "true");
   refused.step(2);
   assert_eq!(refused.list_states("fetch"), ["cancelled"], "before it started");
+}
+
+#[test]
+fn objectives_are_done_in_any_order_kept_by_a_save_and_opened_anew_with_their_state() {
+  let mut play: QuestPlay = QuestPlay::start(PLACE, &[]);
+
+  play.set("place.asked", "true");
+  play.step(2);
+  play.emit("item_added", "subject", 7);
+  play.save_and_load();
+  assert_eq!(play.list_states("place"), ["place"]);
+  assert_eq!(play.list_done("place"), ["second"]);
+
+  play.emit("death", "subject", 7);
+  assert_eq!(play.list_states("place"), ["robbed"]);
+  play.set("place.first", "true");
+  play.step(2);
+  assert_eq!(play.list_done("place"), Vec::<&str>::new(), "it is in another state");
+
+  play.emit("item_removed", "subject", 7);
+  assert_eq!(play.list_states("place"), ["place"]);
+  assert_eq!(
+    play.list_done("place"),
+    ["first"],
+    "what holds is done at once, and the event must happen again"
+  );
+
+  play.save_and_load();
+  play.emit("item_added", "subject", 7);
+  assert_eq!(play.list_states("place"), ["report"]);
+  assert_eq!(play.count("place.entered"), 2, "an objective enters no state");
+}
+
+#[test]
+fn an_objective_is_done_by_an_event_of_the_tick_that_entered_its_state() {
+  let mut play: QuestPlay = QuestPlay::start(PLACE, &[]);
+
+  play.set("place.asked", "true");
+  play.step(2);
+  play
+    .stepper
+    .step(["death", "item_removed", "item_added"].map(|event| emit_event(event, [("subject", 7)])))
+    .expect("a step");
+  play.step(3);
+  assert_eq!(play.list_done("place"), ["second"]);
+
+  // The last objective leads on in the tick in which it is done, so the event after it is heard in the next state.
+  let mut last: QuestPlay = QuestPlay::start(PLACE, &[]);
+
+  last.set("place.first", "true");
+  last.set("place.asked", "true");
+  last.step(3);
+  assert_eq!(last.list_done("place"), ["first"]);
+  last
+    .stepper
+    .step(["item_added", "item_removed"].map(|event| emit_event(event, [("subject", 7)])))
+    .expect("a step");
+  last.step(3);
+  assert_eq!(last.list_states("place"), ["done"]);
+}
+
+#[test]
+fn what_leaves_the_state_goes_before_an_objective_done_in_the_same_tick() {
+  const LEFT: &str = "\
+[fact.both]
+
+[quest.left]
+starts.at_once = { to = place }
+
+[quest.left.states]
+place.objectives.only = { done = { if = both } }
+place.next = done
+place.transitions.lost = { if = both, to = failed }
+";
+  let mut play: QuestPlay = QuestPlay::start(LEFT, &[]);
+
+  play.step(3);
+  play.set("both", "true");
+  play.step(3);
+  assert_eq!(play.list_states("left"), ["failed"]);
+}
+
+#[test]
+fn an_objective_that_a_mod_adds_or_removes_opens_or_is_forgotten_in_a_save() {
+  const ADDED: &str = place!(
+    "\
+place.objectives.first = { target = zat_first, done = { if = place.first } }
+place.objectives.second = { done = { on = item_added } }
+place.objectives.third = { done = { if = place.third } }
+"
+  );
+  const ADDED_DONE: &str = place!(
+    "\
+place.objectives.first = { target = zat_first, done = { if = place.first } }
+place.objectives.second = { done = { on = item_added } }
+place.objectives.third = { done = { if = not place.third } }
+"
+  );
+  const REMOVED: &str = place!(
+    "\
+place.objectives.first = { target = zat_first, done = { if = place.first } }
+
+[rule.place.third]
+if = place.third
+do = set_fact(place.first)
+"
+  );
+  let in_place = |fact: &str| -> QuestPlay {
+    let mut play: QuestPlay = QuestPlay::start(PLACE, &[]);
+
+    play.set(fact, "true");
+    play.step(2);
+    play.set("place.asked", "true");
+    play.step(3);
+
+    play
+  };
+  let mut added: QuestPlay = in_place("place.first");
+
+  assert_eq!(added.load_into(ADDED), Vec::<String>::new());
+  added.emit("item_added", "subject", 7);
+  assert_eq!(added.list_states("place"), ["place"], "the added one is open");
+  added.set("place.third", "true");
+  added.step(2);
+  assert_eq!(added.list_states("place"), ["report"]);
+
+  let mut holds: QuestPlay = in_place("place.first");
+
+  holds.load_into(ADDED_DONE);
+  assert_eq!(
+    holds.list_done("place"),
+    ["first", "third"],
+    "what the added one waits for holds"
+  );
+
+  let mut removed: QuestPlay = in_place("place.first");
+
+  removed.load_into(REMOVED);
+  assert_eq!(removed.list_states("place"), ["report"], "every objective left is done");
+
+  let mut forgotten: QuestPlay = QuestPlay::start(PLACE, &[]);
+
+  forgotten.set("place.asked", "true");
+  forgotten.step(2);
+  forgotten.emit("item_added", "subject", 7);
+  forgotten.load_into(REMOVED);
+  assert_eq!(forgotten.list_done("place"), Vec::<&str>::new());
+}
+
+#[test]
+fn an_objective_counts_what_holds_on_entry_but_a_change_or_a_time_alone_must_come_in_the_state() {
+  const WAITS: &str = "\
+[fact.met]
+
+[fact.asked]
+
+[quest.waits]
+starts.asked = { if = asked, to = place }
+
+[quest.waits.states]
+place.objectives.changed = { done = { changed = met } }
+place.objectives.changed_if = { done = { changed = met, if = met } }
+place.objectives.every_if = { done = { every = 1000, if = met } }
+place.objectives.timed = { done = { after = 0.2, if = met } }
+place.next = done
+";
+  let mut play: QuestPlay = QuestPlay::start(WAITS, &[]);
+
+  play.set("met", "true");
+  play.set("asked", "true");
+  play.step(2);
+  assert_eq!(play.list_done("waits"), ["changed_if", "every_if"]);
+
+  play.save_and_load();
+  play.step(60);
+  assert_eq!(play.list_done("waits"), ["changed_if", "every_if", "timed"]);
+
+  play.save_and_load();
+  play.step(60);
+  assert_eq!(play.list_states("waits"), ["place"]);
+  play.set("met", "false");
+  play.step(2);
+  assert_eq!(play.list_states("waits"), ["done"]);
+}
+
+#[test]
+fn one_event_completes_every_objective_it_may_and_leads_on() {
+  const BOTH: &str = "\
+[quest.both]
+starts.at_once = { to = place }
+
+[quest.both.states]
+place.objectives.first = { done = { on = item_added } }
+place.objectives.second = { done = { on = item_added } }
+place.next = done
+";
+  let mut play: QuestPlay = QuestPlay::start(BOTH, &[]);
+
+  play.step(3);
+  play.emit("item_added", "subject", 7);
+  assert_eq!(play.list_states("both"), ["done"]);
+}
+
+#[test]
+fn objectives_follow_a_renamed_state_and_open_anew_when_it_is_entered_by_an_action() {
+  const RENAMED: &str = "\
+[fact.place.asked]
+
+[fact.place.again]
+
+[quest.place]
+starts.asked = { if = place.asked, to = site }
+former.place = site
+
+[quest.place.states]
+site.objectives.first = { done = { on = death } }
+site.objectives.second = { done = { on = item_added } }
+site.next = done
+
+[rule.place.again]
+if = place.again
+do = enter_state(place, site)
+";
+  let mut play: QuestPlay = QuestPlay::start(PLACE, &[]);
+
+  play.set("place.asked", "true");
+  play.step(2);
+  play.emit("item_added", "subject", 7);
+  play.load_into(RENAMED);
+  assert_eq!(play.list_states("place"), ["site"]);
+  assert_eq!(play.list_done("place"), ["second"]);
+
+  play.set("place.again", "true");
+  play.step(3);
+  assert_eq!(play.list_states("place"), ["site"]);
+  assert_eq!(play.list_done("place"), Vec::<&str>::new());
 }

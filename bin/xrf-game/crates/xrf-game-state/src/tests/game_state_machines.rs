@@ -122,7 +122,7 @@ fn list_fired(game: &GameState) -> Vec<String> {
     .iter()
     .map(|firing| match &firing.source {
       LogicSource::Rule(rule) => format!("{} {}", firing.tick, data.world_rules.get(*rule).expect("a rule").name),
-      LogicSource::StateMachine { id, to, .. } => {
+      LogicSource::StateMachine { id, to, .. } | LogicSource::Objective { id, objective: to, .. } => {
         let name: &str = &data.state_machines.get(id.state_machine).expect("a state machine").name;
         let subject: String = id.subject.map(|subject| format!(" {subject}")).unwrap_or_default();
 

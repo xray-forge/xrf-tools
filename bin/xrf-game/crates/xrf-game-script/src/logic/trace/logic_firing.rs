@@ -4,7 +4,7 @@ use crate::logic::trace::logic_action_outcome::LogicActionOutcome;
 use crate::logic::trace::logic_cause::LogicCause;
 use crate::logic::trace::logic_source::LogicSource;
 
-/// One run of a rule's actions, or one state that a state machine entered.
+/// One run of a rule's actions, one state that a state machine entered, or one objective of a quest that was done.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LogicFiring {
   pub tick: u64,
