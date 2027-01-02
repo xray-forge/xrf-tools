@@ -32,6 +32,7 @@ mod game_launch;
 mod game_launchers;
 mod game_look;
 mod game_models;
+mod game_money;
 mod game_patrol;
 mod game_perception;
 mod game_placements;

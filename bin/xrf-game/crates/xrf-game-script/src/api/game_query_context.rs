@@ -1,5 +1,6 @@
 use xrf_game_expression::{ExpressionCall, ExpressionValue, ExpressionValues};
 use xrf_game_facts::FactValues;
+use xrf_game_inventory::MoneyStore;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_volumes::VolumeOccupants;
 
@@ -16,6 +17,8 @@ pub struct GameQueryContext<'a> {
   pub state_machines: StateMachineValues<'a>,
   /// Who is inside which volume.
   pub volumes: &'a VolumeOccupants,
+  /// Money of every owner of an inventory.
+  pub money: &'a MoneyStore,
 }
 
 impl ExpressionValues for GameQueryContext<'_> {

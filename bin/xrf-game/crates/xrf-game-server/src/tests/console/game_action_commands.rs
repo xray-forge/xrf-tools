@@ -44,6 +44,7 @@ fn declares_a_command_by_the_parameters_of_its_action() {
       "action explode <explosive> <x> <y> <z> [attacker]",
       "action give_item <object> <item>",
       "action give_loadout <object> <loadout> [on|off]",
+      "action give_money <object> <amount>",
       "action hit <object> <damage_type> [power] [bone] [armor_piercing] [attacker]",
       "action increment_fact <fact>",
       "action knock_down <object> <x> <y> <z> [space]",
@@ -58,6 +59,7 @@ fn declares_a_command_by_the_parameters_of_its_action() {
       "action start_state_machine <state_machine> [object]",
       "action stop_attack <object>",
       "action stop_patrol <object>",
+      "action take_money <object> <amount>",
       "action throw <projectile> [speed]",
       "action walk_patrol <object> <patrol> [route]",
     ]

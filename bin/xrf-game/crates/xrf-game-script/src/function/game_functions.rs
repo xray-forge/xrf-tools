@@ -18,9 +18,12 @@ use crate::function::declaration::game_function_declaration::GameFunctionDeclara
 use crate::function::object::entity_query::EntityQuery;
 use crate::function::object::give_item_action::GiveItemAction;
 use crate::function::object::give_loadout_action::GiveLoadoutAction;
+use crate::function::object::give_money_action::GiveMoneyAction;
 use crate::function::object::in_volume_condition::InVolumeCondition;
 use crate::function::object::item_count_query::ItemCountQuery;
+use crate::function::object::money_query::MoneyQuery;
 use crate::function::object::position_query::PositionQuery;
+use crate::function::object::take_money_action::TakeMoneyAction;
 use crate::function::world::add_fact_action::AddFactAction;
 use crate::function::world::cancel_event_action::CancelEventAction;
 use crate::function::world::emit_event_action::EmitEventAction;
@@ -50,6 +53,7 @@ impl GameFunctions {
       GameFunctionDeclaration::of_condition::<IsAliveCondition>(),
       GameFunctionDeclaration::of_value::<HealthQuery>(),
       GameFunctionDeclaration::of_value::<ItemCountQuery>(),
+      GameFunctionDeclaration::of_value::<MoneyQuery>(),
       GameFunctionDeclaration::of_value::<PositionQuery>(),
       GameFunctionDeclaration::of_value::<EntityQuery>(),
       GameFunctionDeclaration::of_action::<AddFactAction>(),
@@ -63,6 +67,8 @@ impl GameFunctions {
       GameFunctionDeclaration::of_action::<StopPatrolAction>(),
       GameFunctionDeclaration::of_action::<WalkPatrolAction>(),
       GameFunctionDeclaration::of_action::<GiveItemAction>(),
+      GameFunctionDeclaration::of_action::<GiveMoneyAction>(),
+      GameFunctionDeclaration::of_action::<TakeMoneyAction>(),
       GameFunctionDeclaration::of_action::<EnterStateAction>(),
       GameFunctionDeclaration::of_action::<ExplodeAction>(),
       GameFunctionDeclaration::of_action::<SpawnAction>(),

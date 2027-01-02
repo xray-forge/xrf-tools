@@ -77,6 +77,7 @@ impl<'w> GameObjectApi<'w> {
         self.context.logic.state_machines,
       ),
       volumes: self.context.volumes,
+      money: &self.context.inventory.stores.money,
     }
   }
 

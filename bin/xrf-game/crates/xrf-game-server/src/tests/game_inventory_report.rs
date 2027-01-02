@@ -40,13 +40,14 @@ fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots()
       weight_kg: 3.2,
       max_weight_kg: 35.0,
     },
+    money: 2500,
     max_walk_kg: Some(100.0),
   };
   let lines: Vec<String> = report.describe().expect("an owner");
 
   assert_eq!(
     lines[0],
-    "actor (7) carries 3.2 of 35.0 kg, stops walking past 100.0 kg, primary in hand"
+    "actor (7) carries 3.2 of 35.0 kg, stops walking past 100.0 kg, primary in hand, 2500 money"
   );
   assert_eq!(lines[1], "    12  wpn_ak74  primary    3.20 kg");
   assert_eq!(lines[2], "    13  bread     pack       0.30 kg  2 uses left");
@@ -86,6 +87,7 @@ fn describes_what_is_in_a_bag_and_in_an_item_with_slots_alone() {
         max_weight_kg,
         ..GameInventoryModel::default()
       },
+      money: 0,
       max_walk_kg: None,
     }
     .describe()

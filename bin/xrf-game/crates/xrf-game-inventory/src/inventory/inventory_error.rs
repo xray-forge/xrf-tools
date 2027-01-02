@@ -66,18 +66,21 @@ pub enum InventoryError {
   NoLoadout,
   /// Entity in the loadout makes no inventory item.
   NoLoadoutItem,
+  /// Owner has only `held` money of the `amount` to take.
+  NotEnoughMoney { held: u32, amount: u32 },
 }
 
 impl Display for InventoryError {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> Result {
     formatter.write_str(match self {
+      Self::NotEnoughMoney { held, amount } => return write!(formatter, "it has {held} money, less than {amount}"),
       Self::NoObject => "it is gone",
       Self::NoItem => "it is no inventory item",
       Self::NoBoxSize => "it has no box size",
       Self::NoFreeId => "the game has no free id for it",
       Self::NoLoadout => "no definition declares the loadout",
       Self::NoLoadoutItem => "it lists an entity that makes no item",
-      Self::NoOwner => "its holder keeps no inventory",
+      Self::NoOwner => "the owner keeps no inventory",
       Self::HeldElsewhere => "another holds it",
       Self::NotHeld => "it is not held there",
       Self::CannotTake => "it cannot be taken",

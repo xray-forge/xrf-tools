@@ -44,7 +44,7 @@ Options go after the verb. The window options go with the menu, `start`, `load` 
 | `--mode walk\|fly`        | menu, `start`, `load`     | Walks on the level collision (default) or flies a free camera. Development runs only.                                           |
 | `--game <name>`           | `start`                   | The [new game's](#a-new-game) definition; the one named `default` without it.                                                   |
 | `--actor <entity>`        | `start`                   | The creature to play.                                                                                                           |
-| `--loadout <name>`        | `start`                   | The items the player starts with.                                                                                               |
+| `--loadout <name>`        | `start`                   | The items and the money the player starts with.                                                                                 |
 | `--fact <fact>[:<value>]` | `start`                   | A fact the game starts with; true without a value. Repeatable.                                                                  |
 | `--record <file>`         | `start`, `load`           | Records the started or loaded game. See [Recording and replay](#recording-and-replay).                                          |
 | `--record <file>`         | `replay`, `verify`        | Records the replay again with this build's digests, into a new file.                                                            |
@@ -444,6 +444,7 @@ Common commands; `help` lists all of them:
 | `action resurrect <object> [health]`                | Bring a dead creature back to life, its wounds closed.                            |
 | `action set_attribute <object> <attribute> <value>` | Set a stored attribute of a creature, such as satiety.                            |
 | `action give_item <object> <item>`                  | Create an item in a creature's inventory.                                         |
+| `action give_money <object> <amount>`               | Give a creature money; `action take_money` takes it.                              |
 | `action spawn <creature> [<x> <y> <z>]`             | Create a creature at a place; by default 4 m ahead of the player.                 |
 | `action walk_patrol <object> <patrol> [stop]`       | Walk a creature or squad along a patrol; `stop` ends at a dead end.               |
 | `action attack <object> <target>`                   | Have a creature attack another; `actor` is the player.                            |

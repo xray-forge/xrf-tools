@@ -12,6 +12,7 @@ use crate::inventory::inventory_error::InventoryError;
 use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_part::ItemPart;
+use crate::money::money_store::MoneyStore;
 use crate::place::item_place::ItemPlace;
 use crate::tests::fixtures::{
   AMMO, ARTEFACT, BACKPACK, BACKPACK_SLOT, BELT_SLOT, BOLT, BREAD, CLOSED_OUTFIT, FLASK, HELMET, HELMET_SLOT, OUTFIT,
@@ -251,6 +252,8 @@ fn an_owner_returns_from_offline_with_its_items_and_its_hand_as_they_were() {
       .expect("moved");
   }
 
+  inventory.edit().give_money(&registry, owner, 50).expect("given");
+
   let rows: InventoryStores = inventory.stores.clone();
 
   registry.take_offline(owner);
@@ -270,6 +273,7 @@ fn an_owner_returns_from_offline_with_its_items_and_its_hand_as_they_were() {
   inventory.stores.forget(&registry.take_lifecycle());
   assert!(items.iter().all(|item| inventory.get().get_place(*item).is_none()));
   assert_eq!(inventory.get().get_active_slot(owner), None);
+  assert_eq!(inventory.stores.money, MoneyStore::default());
 }
 
 #[test]

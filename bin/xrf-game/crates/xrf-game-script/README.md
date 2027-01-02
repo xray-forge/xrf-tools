@@ -77,9 +77,10 @@ do = set_fact(medic_died)
   - `every_game`, in seconds of the game's clock, counted from the start of the game. Time that jumps ahead runs it once
     however much it passes.
 - **What tells of its changes** is a `WorldRead`: a fact, the state of a state machine (`in_state`), who carries how
-  many of an item (`item_count`), who is inside a volume (`in_volume`) and which creatures are alive (`is_alive`). Each
-  function says by `get_read` whether its answer is one of them, never changes (`entity`), or changes without telling
-  (`health`). A rule or a transition that waits by an `if` with the last kind is refused, as it could miss its moment.
+  many of an item (`item_count`), who has how much money (`money`), who is inside a volume (`in_volume`) and which
+  creatures are alive (`is_alive`). Each function says by `get_read` whether its answer is one of them, never changes
+  (`entity`), or changes without telling (`health`). A rule or a transition that waits by an `if` with the last kind is
+  refused, as it could miss its moment.
 - **Its events** are the game's own, which script handlers hear too, by the same names, and those that definitions
   declare. The game's own come once each (`src/event/`):
 

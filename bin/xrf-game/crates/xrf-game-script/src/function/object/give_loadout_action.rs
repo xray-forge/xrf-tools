@@ -7,12 +7,13 @@ use crate::api::script_context::ScriptContext;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
 
-/// Gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do.
+/// Gives the items and the money of a loadout at once to one whose entity has an `inventory`, as creatures do.
 #[derive(Clone, Debug, Definition)]
 pub struct GiveLoadoutAction {
   /// Loadout to give.
   pub loadout: DefinitionReference<LoadoutKind>,
-  /// Whether everything it holds goes first, but for quest items. Otherwise the items come beside it.
+  /// Whether every item it holds goes first, but for quest items. Otherwise the items come beside them. The money
+  /// always adds to what it has.
   #[field(default = false)]
   pub is_replacing: bool,
 }

@@ -164,6 +164,7 @@ impl GameInspectRead {
         active_slot: inventory.get_active_slot_name(id).map(String::from),
         weight_kg: inventory.get_weight(objects, id),
         max_weight_kg: state.get_load(id).max_carry,
+        money: inventory.get_money(id),
       }),
     })
   }

@@ -12,7 +12,7 @@ impl InventoryMut<'_> {
   ///
   /// Each loadout section gives one line, drawn from those offered on the level of the roll, and a weapon comes with
   /// boxes of the line's ammo type. Then each `[spawn]` line gives its count, each item by its chance. An entity that
-  /// makes no item is skipped and reported.
+  /// makes no item is skipped and reported. The list's money is given too.
   pub fn supply(
     &mut self,
     registry: &mut ObjectRegistry,
@@ -45,6 +45,11 @@ impl InventoryMut<'_> {
           entities.push(item.entity.clone());
         }
       }
+    }
+
+    if list.money > 0 {
+      // Refused only to an owner without an inventory, of which the load of the definitions has already warned.
+      let _ = self.give_money(registry, owner, list.money);
     }
 
     let mut report: SupplyReport = SupplyReport::default();

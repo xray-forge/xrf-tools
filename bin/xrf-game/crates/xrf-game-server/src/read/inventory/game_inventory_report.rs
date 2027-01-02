@@ -8,11 +8,13 @@ pub(crate) struct GameInventoryReport {
   /// Whether the owner is an item that holds others, which has no hands and weighs what lies loose in it.
   pub(crate) is_item: bool,
   pub(crate) inventory: GameInventoryModel,
+  /// Money of the owner. An item that holds others has none.
+  pub(crate) money: u32,
   pub(crate) max_walk_kg: Option<f32>,
 }
 
 impl GameInventoryReport {
-  /// Describes the owner and its weights, then its items and quick slots, one per line.
+  /// Describes the owner, its weights and its money, then its items and quick slots, one per line.
   pub(crate) fn describe(&self) -> Result<Vec<String>, String> {
     let Some((id, name)) = &self.owner else {
       return Err(String::from(
@@ -33,7 +35,11 @@ impl GameInventoryReport {
     } else if self.is_item {
       format!("{name} ({id}) has {} loose in it", inventory.describe_weight())
     } else {
-      format!("{name} ({id}) carries {}{walking}, {hand}", inventory.describe_weight())
+      format!(
+        "{name} ({id}) carries {}{walking}, {hand}, {} money",
+        inventory.describe_weight(),
+        self.money
+      )
     }];
 
     if inventory.items.is_empty() {

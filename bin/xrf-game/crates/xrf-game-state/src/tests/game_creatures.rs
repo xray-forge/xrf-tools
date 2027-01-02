@@ -194,6 +194,7 @@ fn makes_a_monster_with_its_loadout() {
       EntityName::new("dog_weak"),
       Arc::new(SupplyList {
         items: vec![made("medkit", 1.0), made("device_pda", 0.0)],
+        money: 40,
         ..SupplyList::default()
       }),
     )],
@@ -208,6 +209,7 @@ fn makes_a_monster_with_its_loadout() {
 
   assert_eq!(complete(&mut game, dog, &creature), Vec::<String>::new());
   assert_eq!(held(&game.world.objects, dog), ["medkit"], "a monster gets no PDA");
+  assert_eq!(game.get_inventory().get_money(dog), 40);
 
   // A stalker without an inventory has a character and nothing to carry its supplies in.
   assert_eq!(complete(&mut game, stalker, &creature), Vec::<String>::new());

@@ -2,7 +2,7 @@ use xrf_game_command::CommandAvailability;
 
 use crate::tests::fixtures::console;
 
-const DECLARED: [(&str, CommandAvailability); 123] = [
+const DECLARED: [(&str, CommandAvailability); 125] = [
   ("action add_fact", CommandAvailability::Development),
   ("action apply_effect", CommandAvailability::Development),
   ("action attack", CommandAvailability::Development),
@@ -13,6 +13,7 @@ const DECLARED: [(&str, CommandAvailability); 123] = [
   ("action explode", CommandAvailability::Development),
   ("action give_item", CommandAvailability::Development),
   ("action give_loadout", CommandAvailability::Development),
+  ("action give_money", CommandAvailability::Development),
   ("action hit", CommandAvailability::Development),
   ("action increment_fact", CommandAvailability::Development),
   ("action knock_down", CommandAvailability::Development),
@@ -27,6 +28,7 @@ const DECLARED: [(&str, CommandAvailability); 123] = [
   ("action start_state_machine", CommandAvailability::Development),
   ("action stop_attack", CommandAvailability::Development),
   ("action stop_patrol", CommandAvailability::Development),
+  ("action take_money", CommandAvailability::Development),
   ("action throw", CommandAvailability::Development),
   ("action walk_patrol", CommandAvailability::Development),
   ("alife", CommandAvailability::Development),

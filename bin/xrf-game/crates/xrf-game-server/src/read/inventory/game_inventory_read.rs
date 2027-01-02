@@ -40,6 +40,7 @@ impl GameRead for GameInventoryRead {
       owner: Some((owner.get_raw(), record.name.clone())),
       is_item,
       inventory: GameInventoryModelRead { owner }.build(state),
+      money: state.get_inventory().get_money(owner),
       max_walk_kg: (owner == player).then(|| state.static_data.stamina.max_walk_weight + state.get_load(owner).extra),
     }
   }

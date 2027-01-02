@@ -54,6 +54,14 @@ impl LogicTick {
         .flatten()
         .map(|carrier| WorldChange::of_object(WorldRead::Items(transfer.entity.clone()), carrier))
     });
+    let money = api
+      .context
+      .inventory
+      .stores
+      .money
+      .take_changed()
+      .into_iter()
+      .map(|owner| WorldChange::of_object(WorldRead::Money, owner));
     let lives = life_changes
       .iter()
       .map(|creature| WorldChange::of_object(WorldRead::Life, *creature));
@@ -61,7 +69,13 @@ impl LogicTick {
     let volumes = volume_events
       .iter()
       .map(|told| WorldChange::of_object(WorldRead::of_volume(told.placement.get_name()), told.creature));
-    let mut changes: Vec<WorldChange> = facts.chain(states).chain(items).chain(lives).chain(volumes).collect();
+    let mut changes: Vec<WorldChange> = facts
+      .chain(states)
+      .chain(items)
+      .chain(money)
+      .chain(lives)
+      .chain(volumes)
+      .collect();
 
     changes.sort_unstable();
     changes.dedup();

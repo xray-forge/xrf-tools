@@ -215,10 +215,11 @@ mounts.1 = { slot = scope_mount, shown_nodes = [wpn_scope], hidden_nodes = [iron
 
 ## Loadouts
 
-A `[loadout.<name>]` is a set of items given together:
+A `[loadout.<name>]` is a set of items given together, and the `money` that comes with them:
 
 ```ini
 [loadout.novice]
+money = 2500
 items.pistol.item = wpn_pm
 items.ammo = { item = ammo_9x18_fmj, count = 2 }
 items.bread = { item = bread, chance = 0.5 }
@@ -229,7 +230,14 @@ items.bread = { item = bread, chance = 0.5 }
   a list of items, as a character creation screen puts together. A recording keeps the choice. A loadout that cannot be
   given stops the start.
 - **In play:** the action `give_loadout` gives a defined one to any owner, beside what it holds or in place of it. A
-  rule or the console's `action give_loadout` runs it. Quest items stay, one in a bag without the bag.
+  rule or the console's `action give_loadout` runs it. Quest items stay, one in a bag without the bag, and the
+  money adds to what there is.
+
+## Money
+
+Whoever has an inventory can have money, a whole number kept beside it (`MoneyStore`). `give_money` adds to it, and
+`take_money` takes the whole amount or refuses. Scripts have both as actions and read it as `money(actor)`. Nobody starts
+with any but by a loadout, a box too, and nobody has more than 2147483647.
 
 ## Moving items
 

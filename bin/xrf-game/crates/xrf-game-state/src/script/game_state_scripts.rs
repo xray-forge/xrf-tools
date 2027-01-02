@@ -27,6 +27,7 @@ impl GameState {
       facts: FactValues::new(&self.static_data.facts, &self.progress.facts),
       state_machines: StateMachineValues::new(&self.static_data.state_machines, &self.progress.state_machines),
       volumes: &self.world.stores.volumes,
+      money: &self.world.stores.inventory.money,
     }
   }
 

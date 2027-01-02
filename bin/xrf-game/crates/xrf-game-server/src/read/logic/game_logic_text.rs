@@ -76,6 +76,7 @@ impl GameLogicText {
       WorldRead::StateMachine(name) => format!("{name} entered a state"),
       WorldRead::Items(item) => format!("the {item} items of {object} changed"),
       WorldRead::Volume(name) => format!("{object} entered or exited {name}"),
+      WorldRead::Money => format!("the money of {object} changed"),
       WorldRead::Life => format!("{object} died or came to life"),
     }
   }
@@ -119,6 +120,7 @@ impl GameLogicText {
         WorldRead::StateMachine(name) => Some(name.to_string()),
         WorldRead::Items(item) => Some(format!("who holds {item}")),
         WorldRead::Volume(volume) => Some(format!("who is in {volume}")),
+        WorldRead::Money => Some(String::from("who has how much money")),
         WorldRead::Life => Some(String::from("who is alive")),
       })
       .collect();

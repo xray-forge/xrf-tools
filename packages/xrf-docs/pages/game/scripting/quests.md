@@ -90,6 +90,33 @@ report.transitions.reported = { if = place.reported, to = done }
 `target` names the object to lead the player to: the story id of an object, or a fact that holds an entity. A state
 without objectives can have one `target` of its own.
 
+## Pay and charge the player
+
+Give money with `give_money`, charge it with `take_money`, and compare it with `money`:
+
+```ltx
+[fact.guide.paid]
+
+[quest.guide]
+starts.accepted = { if = guide.paid and money(actor) >= 500, to = walk }
+
+[quest.guide.states]
+walk.enter = take_money(actor, 500)
+walk.transitions.arrived = { after = 60, to = done }
+done.enter = give_money(actor, 3000)
+```
+
+`take_money` takes the whole amount or nothing. If the player has less, nothing is taken and the actions after it still
+run. The log says so the first time, and `logic trace` shows each. Check `money` in the condition first, as above.
+
+Creatures can have money too, if their entity has an inventory. Everyone starts with none. To give the player some at
+the start, write `money` in the [loadout](/game/definitions/loadout) of the player's entity or of the new game:
+
+```ltx
+[loadout.start]
+money = 2500
+```
+
 ## Follow one quest with another
 
 Ask how a quest ended with `has_ended`:

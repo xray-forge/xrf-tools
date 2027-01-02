@@ -57,7 +57,13 @@ impl Loadouts {
         });
       }
 
-      loadouts.insert(name, Arc::new(SupplyList::of_items(items)));
+      loadouts.insert(
+        name,
+        Arc::new(SupplyList {
+          money: definition.money,
+          ..SupplyList::of_items(items)
+        }),
+      );
     }
 
     loadouts

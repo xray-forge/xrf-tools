@@ -1593,14 +1593,14 @@
       },
       {
         "name": "action give_loadout",
-        "about": "gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do",
+        "about": "gives the items and the money of a loadout at once to one whose entity has an `inventory`, as creatures do",
         "availability": "development",
         "usage": "<object> <loadout> [on|off]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "is_replacing": {
-              "description": "Whether everything it holds goes first, but for quest items. Otherwise the items come beside it",
+              "description": "Whether every item it holds goes first, but for quest items. Otherwise the items come beside them. The money always adds to what it has",
               "type": "boolean"
             },
             "loadout": {
@@ -1619,6 +1619,36 @@
           "required": [
             "object",
             "loadout"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action give_money",
+        "about": "gives money to one whose entity has an `inventory`, as creatures do. Nobody has more than 2147483647",
+        "availability": "development",
+        "usage": "<object> <amount>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "description": "Money to give",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "object": {
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "object",
+            "amount"
           ],
           "type": "object"
         },
@@ -2063,6 +2093,36 @@
           },
           "required": [
             "object"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action take_money",
+        "about": "takes money from one whose entity has an `inventory`. Nothing is taken from one that has less, and the actions after this one still run: have the condition ask for `money` first",
+        "availability": "development",
+        "usage": "<object> <amount>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "description": "Money to take",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "object": {
+              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "object",
+            "amount"
           ],
           "type": "object"
         },
@@ -9371,7 +9431,7 @@
             "type": "GameObject",
             "is_optional": false
           },
-          "about": "Gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do.",
+          "about": "Gives the items and the money of a loadout at once to one whose entity has an `inventory`, as creatures do.",
           "parameters": [
             {
               "name": "loadout",
@@ -9390,7 +9450,7 @@
             },
             {
               "name": "is_replacing",
-              "about": "Whether everything it holds goes first, but for quest items. Otherwise the items come beside it.",
+              "about": "Whether every item it holds goes first, but for quest items. Otherwise the items come beside them. The money always adds to what it has.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -9402,6 +9462,35 @@
               },
               "default": "false",
               "required": false
+            }
+          ],
+          "result": null
+        },
+        {
+          "name": "give_money",
+          "kind": "action",
+          "subject": {
+            "type": "GameObject",
+            "is_optional": false
+          },
+          "about": "Gives money to one whose entity has an `inventory`, as creatures do. Nobody has more than 2147483647.",
+          "parameters": [
+            {
+              "name": "amount",
+              "about": "Money to give.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 2147483647.0,
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
             }
           ],
           "result": null
@@ -9841,6 +9930,28 @@
           "result": null
         },
         {
+          "name": "money",
+          "kind": "value",
+          "subject": {
+            "type": "GameObject",
+            "is_optional": false
+          },
+          "about": "Money that an object has, 0 for one without an inventory.",
+          "parameters": [],
+          "result": {
+            "value": {
+              "schema": {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              "unit": null,
+              "reference": null,
+              "words": []
+            },
+            "is_optional": false
+          }
+        },
+        {
           "name": "position",
           "kind": "value",
           "subject": {
@@ -10187,6 +10298,35 @@
           },
           "about": "Ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is.",
           "parameters": [],
+          "result": null
+        },
+        {
+          "name": "take_money",
+          "kind": "action",
+          "subject": {
+            "type": "GameObject",
+            "is_optional": false
+          },
+          "about": "Takes money from one whose entity has an `inventory`. Nothing is taken from one that has less, and the actions after this one still run: have the condition ask for `money` first.",
+          "parameters": [
+            {
+              "name": "amount",
+              "about": "Money to take.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 2147483647.0,
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
           "result": null
         },
         {
@@ -16388,7 +16528,7 @@
             ""
           ],
           "container": "single",
-          "about": "Set of items given together. An entity names the one its objects start with, the player's included; a new game may choose another for the player, and an action or a command gives one in play.",
+          "about": "Set of items and money given together. An entity names the one its objects start with, the player's included; a new game may choose another for the player, and an action or a command gives one in play.",
           "fields": [
             {
               "name": "items",
@@ -16396,6 +16536,23 @@
               "shape": "map",
               "part": "items",
               "default": null,
+              "required": false
+            },
+            {
+              "name": "money",
+              "about": "Money given.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 2147483647.0,
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "0",
               "required": false
             }
           ],
@@ -18431,6 +18588,7 @@
                     "explode",
                     "give_item",
                     "give_loadout",
+                    "give_money",
                     "hit",
                     "increment_fact",
                     "knock_down",
@@ -18445,6 +18603,7 @@
                     "start_state_machine",
                     "stop_attack",
                     "stop_patrol",
+                    "take_money",
                     "throw",
                     "walk_patrol"
                   ],
@@ -18491,7 +18650,11 @@
                   },
                   {
                     "name": "give_loadout",
-                    "about": "Gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do."
+                    "about": "Gives the items and the money of a loadout at once to one whose entity has an `inventory`, as creatures do."
+                  },
+                  {
+                    "name": "give_money",
+                    "about": "Gives money to one whose entity has an `inventory`, as creatures do. Nobody has more than 2147483647."
                   },
                   {
                     "name": "hit",
@@ -18548,6 +18711,10 @@
                   {
                     "name": "stop_patrol",
                     "about": "Ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is."
+                  },
+                  {
+                    "name": "take_money",
+                    "about": "Takes money from one whose entity has an `inventory`. Nothing is taken from one that has less, and the actions after this one still run: have the condition ask for `money` first."
                   },
                   {
                     "name": "throw",
@@ -18971,7 +19138,7 @@
                   },
                   {
                     "name": "is_replacing",
-                    "about": "Whether everything it holds goes first, but for quest items. Otherwise the items come beside it.",
+                    "about": "Whether every item it holds goes first, but for quest items. Otherwise the items come beside them. The money always adds to what it has.",
                     "shape": "value",
                     "value": {
                       "schema": {
@@ -18983,6 +19150,45 @@
                     },
                     "default": "false",
                     "required": false
+                  }
+                ]
+              },
+              {
+                "name": "give_money",
+                "call": "give_money(entity, amount)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "amount",
+                    "about": "Money to give.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "maximum": 2147483647.0,
+                        "minimum": 1.0,
+                        "type": "integer"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
                   }
                 ]
               },
@@ -19641,6 +19847,45 @@
                       "schema": {
                         "format": "entity",
                         "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "take_money",
+                "call": "take_money(entity, amount)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "amount",
+                    "about": "Money to take.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "maximum": 2147483647.0,
+                        "minimum": 1.0,
+                        "type": "integer"
                       },
                       "unit": null,
                       "reference": null,
@@ -20569,6 +20814,7 @@
                     "explode",
                     "give_item",
                     "give_loadout",
+                    "give_money",
                     "hit",
                     "increment_fact",
                     "knock_down",
@@ -20583,6 +20829,7 @@
                     "start_state_machine",
                     "stop_attack",
                     "stop_patrol",
+                    "take_money",
                     "throw",
                     "walk_patrol"
                   ],
@@ -20629,7 +20876,11 @@
                   },
                   {
                     "name": "give_loadout",
-                    "about": "Gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do."
+                    "about": "Gives the items and the money of a loadout at once to one whose entity has an `inventory`, as creatures do."
+                  },
+                  {
+                    "name": "give_money",
+                    "about": "Gives money to one whose entity has an `inventory`, as creatures do. Nobody has more than 2147483647."
                   },
                   {
                     "name": "hit",
@@ -20686,6 +20937,10 @@
                   {
                     "name": "stop_patrol",
                     "about": "Ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is."
+                  },
+                  {
+                    "name": "take_money",
+                    "about": "Takes money from one whose entity has an `inventory`. Nothing is taken from one that has less, and the actions after this one still run: have the condition ask for `money` first."
                   },
                   {
                     "name": "throw",
@@ -21109,7 +21364,7 @@
                   },
                   {
                     "name": "is_replacing",
-                    "about": "Whether everything it holds goes first, but for quest items. Otherwise the items come beside it.",
+                    "about": "Whether every item it holds goes first, but for quest items. Otherwise the items come beside them. The money always adds to what it has.",
                     "shape": "value",
                     "value": {
                       "schema": {
@@ -21121,6 +21376,45 @@
                     },
                     "default": "false",
                     "required": false
+                  }
+                ]
+              },
+              {
+                "name": "give_money",
+                "call": "give_money(entity, amount)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "amount",
+                    "about": "Money to give.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "maximum": 2147483647.0,
+                        "minimum": 1.0,
+                        "type": "integer"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
                   }
                 ]
               },
@@ -21779,6 +22073,45 @@
                       "schema": {
                         "format": "entity",
                         "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "take_money",
+                "call": "take_money(entity, amount)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "amount",
+                    "about": "Money to take.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "maximum": 2147483647.0,
+                        "minimum": 1.0,
+                        "type": "integer"
                       },
                       "unit": null,
                       "reference": null,
@@ -22734,6 +23067,7 @@
                     "explode",
                     "give_item",
                     "give_loadout",
+                    "give_money",
                     "hit",
                     "increment_fact",
                     "knock_down",
@@ -22748,6 +23082,7 @@
                     "start_state_machine",
                     "stop_attack",
                     "stop_patrol",
+                    "take_money",
                     "throw",
                     "walk_patrol"
                   ],
@@ -22794,7 +23129,11 @@
                   },
                   {
                     "name": "give_loadout",
-                    "about": "Gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do."
+                    "about": "Gives the items and the money of a loadout at once to one whose entity has an `inventory`, as creatures do."
+                  },
+                  {
+                    "name": "give_money",
+                    "about": "Gives money to one whose entity has an `inventory`, as creatures do. Nobody has more than 2147483647."
                   },
                   {
                     "name": "hit",
@@ -22851,6 +23190,10 @@
                   {
                     "name": "stop_patrol",
                     "about": "Ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is."
+                  },
+                  {
+                    "name": "take_money",
+                    "about": "Takes money from one whose entity has an `inventory`. Nothing is taken from one that has less, and the actions after this one still run: have the condition ask for `money` first."
                   },
                   {
                     "name": "throw",
@@ -23274,7 +23617,7 @@
                   },
                   {
                     "name": "is_replacing",
-                    "about": "Whether everything it holds goes first, but for quest items. Otherwise the items come beside it.",
+                    "about": "Whether every item it holds goes first, but for quest items. Otherwise the items come beside them. The money always adds to what it has.",
                     "shape": "value",
                     "value": {
                       "schema": {
@@ -23286,6 +23629,45 @@
                     },
                     "default": "false",
                     "required": false
+                  }
+                ]
+              },
+              {
+                "name": "give_money",
+                "call": "give_money(entity, amount)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "amount",
+                    "about": "Money to give.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "maximum": 2147483647.0,
+                        "minimum": 1.0,
+                        "type": "integer"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
                   }
                 ]
               },
@@ -23944,6 +24326,45 @@
                       "schema": {
                         "format": "entity",
                         "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "take_money",
+                "call": "take_money(entity, amount)",
+                "fields": [
+                  {
+                    "name": "entity",
+                    "about": "Entity it is done to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "amount",
+                    "about": "Money to take.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "maximum": 2147483647.0,
+                        "minimum": 1.0,
+                        "type": "integer"
                       },
                       "unit": null,
                       "reference": null,

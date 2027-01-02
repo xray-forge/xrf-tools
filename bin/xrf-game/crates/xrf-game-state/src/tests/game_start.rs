@@ -62,9 +62,11 @@ cost = 1
 max_weight = 50
 
 [loadout.poor]
+money = 20
 items.bread.item = bread
 
 [loadout.rich]
+money = 2500
 items.bread = { item = bread, count = 3 }
 
 [creature.actor]
@@ -243,21 +245,30 @@ fn opens_with_how_far_each_sound_its_configs_name_carries_read() {
 fn starts_the_player_with_its_own_loadout_or_the_one_a_new_game_chooses() {
   let configs: TextConfigSource = TextConfigSource::new(SYSTEM, &[]);
   let definitions: GameDefinitions = read_definitions(LOADOUTS);
-  let count = |loadout: Option<LoadoutChoice>| -> Result<usize, String> {
+  let count = |loadout: Option<LoadoutChoice>| -> Result<(usize, u32), String> {
     read_start(world_start(), &configs, &definitions, loadout)
-      .map(|start| start.objects.get_children(start.player).len())
+      .map(|start| {
+        (
+          start.objects.get_children(start.player).len(),
+          start.inventory_stores.money.get(start.player),
+        )
+      })
       .map_err(|error| error.to_string())
   };
-  let bare: usize = count(Some(LoadoutChoice::Items(Vec::new()))).expect("the start reads");
+  let (bare, none): (usize, u32) = count(Some(LoadoutChoice::Items(Vec::new()))).expect("the start reads");
 
-  assert_eq!(count(None), Ok(bare + 1));
-  assert_eq!(count(Some(LoadoutChoice::Named(String::from("rich")))), Ok(bare + 3));
+  assert_eq!(none, 0, "a list of items brings no money");
+  assert_eq!(count(None), Ok((bare + 1, 20)));
+  assert_eq!(
+    count(Some(LoadoutChoice::Named(String::from("rich")))),
+    Ok((bare + 3, 2500))
+  );
   assert_eq!(
     count(Some(LoadoutChoice::Items(vec![LoadoutItem {
       entity: EntityName::new("bread"),
       count: 5,
     }]))),
-    Ok(bare + 5)
+    Ok((bare + 5, 0))
   );
 
   let refusal: String = count(Some(LoadoutChoice::Named(String::from("lost")))).expect_err("no such loadout");

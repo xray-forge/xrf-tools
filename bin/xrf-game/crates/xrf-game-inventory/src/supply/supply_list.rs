@@ -12,6 +12,8 @@ use crate::supply::supply_loadout::SupplyLoadout;
 pub struct SupplyList {
   pub loadouts: Vec<Vec<SupplyLoadout>>,
   pub items: Vec<SupplyItem>,
+  /// Money given beside the items. X-Ray's texts have none.
+  pub money: u32,
   pub is_character_skipped: bool,
 }
 
@@ -52,13 +54,9 @@ impl SupplyList {
         .read_section(Self::SPAWN_SECTION, issues)
         .map(|section| Self::read_lines(&section, SupplyItem::of_line))
         .unwrap_or_default(),
+      money: 0,
       is_character_skipped: file.has_section(Self::NO_CHARACTER_SECTION),
     }
-  }
-
-  /// Returns whether the text gives no supplies.
-  pub fn is_empty(&self) -> bool {
-    self.loadouts.is_empty() && self.items.is_empty()
   }
 
   /// Reads every line of `section` with `read`.
