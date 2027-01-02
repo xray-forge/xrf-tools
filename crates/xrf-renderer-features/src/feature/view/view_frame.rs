@@ -20,8 +20,8 @@ pub struct ViewFrame {
   pub first_person: Option<FirstPersonLens>,
   /// Direction the sunlight travels.
   pub sun_direction: Vec3,
-  /// Shading switches of the static scene drawn off the viewport (the reflection probe): textured, bumped, and the
-  /// baked hemisphere's strength.
+  /// Shading switches of the static scene drawn off the viewport (the reflection probe): textured, normal mapped, and
+  /// the baked hemisphere's strength.
   pub switches: Vec4,
   pub shadow_settings: RenderShadowSettings,
   /// Share of the sunlight blocked by swaying trees (`RenderFoliageSettings::get_shadow_strength`).

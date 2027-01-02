@@ -199,8 +199,8 @@ impl SceneView {
     self.shared.camera = *view;
     self.shared.first_person = frame.first_person;
     self.shared.sun_direction = lighting.get_sun_direction();
-    // Views outside the viewport draw the static scene textured, with the view's bump setting and hemisphere strength,
-    // and never with parallax.
+    // Views outside the viewport draw the static scene textured, with the view's normal map setting and hemisphere
+    // strength, and never with parallax.
     self.shared.switches = Vec4::new(
       1.0,
       u32::from(options.mode.is_normal_mapped) as f32,

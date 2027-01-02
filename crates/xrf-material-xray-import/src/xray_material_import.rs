@@ -1,6 +1,7 @@
 use xrf_material::{
-  Material, MaterialBlend, MaterialDetail, MaterialFade, MaterialParallax, MaterialReflection, ParticleMaterial,
-  StandardMaterial, TerrainMaterial, TerrainMaterialLayer, WaterLayers, WaterMaterial, WaterShading,
+  Material, MaterialBlend, MaterialDetail, MaterialFade, MaterialNormalMap, MaterialParallax, MaterialReflection,
+  NormalMapPacking, ParticleMaterial, StandardMaterial, TerrainMaterial, TerrainMaterialLayer, WaterLayers,
+  WaterMaterial, WaterShading,
 };
 
 use crate::descriptor::{XrayBumpMode, XrayMaterialBump};
@@ -66,7 +67,7 @@ impl XrayMaterialImport {
     // Every class with a terrain is opaque, and its mask lies beside the base.
     match (&surface.terrain, base) {
       (Some(terrain), Some(base)) if blend == MaterialBlend::Opaque => {
-        Material::Terrain(Self::read_terrain(surface, terrain, base))
+        Material::from(Self::read_terrain(surface, terrain, base))
       }
       _ => Material::Standard(Self::read_standard(surface, blend, base)),
     }
@@ -143,7 +144,11 @@ impl XrayMaterialImport {
       mask_texture: terrain.mask.clone(),
       layers: terrain.layers.each_ref().map(|layer| TerrainMaterialLayer {
         detail_texture: layer.reference.clone(),
-        normal_map_texture: layer.bump.clone(),
+        normal_map: MaterialNormalMap {
+          texture: layer.bump.clone(),
+          packing: NormalMapPacking::GlossZyx,
+          correction_texture: None,
+        },
         height_texture: format!("{}{}", layer.reference, Self::HEIGHT_SUFFIX),
       }),
       // The engines tile the four details as the single one, which they draw only at low quality.

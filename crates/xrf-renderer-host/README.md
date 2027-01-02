@@ -65,7 +65,7 @@ key.
 
 Every host passes the renderer the [xrf-cache](../xrf-cache/README.md) `AppCacheStore` named `RENDERER_CACHE_CLIENT`
 (`renderer`) as its `DerivedDataCache`. It keeps the driver's compiled pipelines, the terrain heights that the renderer
-integrates from bump maps, and the diffuse textures it rebuilds for their alpha.
+integrates from normal maps, and the diffuse textures it rebuilds for their alpha.
 
 ## Checks
 

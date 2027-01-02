@@ -10,6 +10,8 @@ pub(crate) struct StaticSurfacePlan<'a> {
   pub material_type: StaticMaterialType,
   pub alpha_reference: f32,
   pub flags: u32,
+  /// Normal maps packed with their gloss (`StaticSurface::gloss_normal_maps`).
+  pub gloss_normal_maps: u32,
   /// Textures and their roles, by `StaticSurface` slot from the base to the hemisphere; `None` where unnamed.
   pub slots: [Option<(&'a str, TextureRole)>; 7],
   /// Terrain whose layers and mask are bound beside them; `None` for any other material.

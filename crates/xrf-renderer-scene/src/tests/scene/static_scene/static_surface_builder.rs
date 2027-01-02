@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use xrf_collections::BTreeSet;
 use xrf_material::{
-  Material, MaterialBlend, MaterialDetail, MaterialFade, MaterialNormalMap, MaterialParallax, StandardMaterial,
-  TerrainMaterial, TerrainMaterialLayer, WaterLayers, WaterMaterial, WaterShading,
+  Material, MaterialBlend, MaterialDetail, MaterialFade, MaterialNormalMap, MaterialParallax, NormalMapPacking,
+  StandardMaterial, TerrainMaterial, TerrainMaterialLayer, WaterLayers, WaterMaterial, WaterShading,
 };
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::RenderAssetSource;
@@ -46,7 +46,8 @@ fn with_blend(blend: MaterialBlend) -> StandardMaterial {
 fn create_normal_map() -> MaterialNormalMap {
   MaterialNormalMap {
     texture: String::from("crate_normal"),
-    companion: String::from("crate_height"),
+    packing: NormalMapPacking::GlossZyx,
+    correction_texture: Some(String::from("crate_height")),
   }
 }
 
@@ -56,7 +57,8 @@ fn create_detail() -> MaterialDetail {
     scale: 4.0,
     normal_map: Some(MaterialNormalMap {
       texture: String::from("grain_normal"),
-      companion: String::from("grain_height"),
+      packing: NormalMapPacking::GlossZyx,
+      correction_texture: Some(String::from("grain_height")),
     }),
   }
 }
@@ -67,7 +69,10 @@ fn create_terrain() -> TerrainMaterial {
     mask_texture: String::from("ground_mask"),
     layers: ["grass", "asphalt", "earth", "sand"].map(|name| TerrainMaterialLayer {
       detail_texture: name.to_owned(),
-      normal_map_texture: format!("{name}_normal"),
+      normal_map: MaterialNormalMap {
+        texture: format!("{name}_normal"),
+        ..MaterialNormalMap::default()
+      },
       height_texture: format!("{name}_height"),
     }),
     layer_scale: 8.0,
@@ -111,7 +116,7 @@ fn marches_a_surface_by_the_parallax_material_type_only_where_it_is_deferred_and
     let plan: StaticSurfacePlan<'_> = StaticSurfaceBuilder::plan(&ask(&material)).unwrap();
 
     (
-      plan.flags & (StaticSurface::IS_STEEP | StaticSurface::IS_RELIEF_BUMPED),
+      plan.flags & (StaticSurface::IS_STEEP | StaticSurface::HAS_PARALLAX_OCCLUSION),
       plan.material_type,
     )
   };
@@ -123,7 +128,7 @@ fn marches_a_surface_by_the_parallax_material_type_only_where_it_is_deferred_and
   );
   assert_eq!(
     plan(MaterialBlend::Opaque, occlusion, Some(create_normal_map())),
-    (StaticSurface::IS_RELIEF_BUMPED, StaticMaterialType::Parallax)
+    (StaticSurface::HAS_PARALLAX_OCCLUSION, StaticMaterialType::Parallax)
   );
   assert_eq!(
     plan(MaterialBlend::Opaque, None, Some(create_normal_map())),
@@ -132,7 +137,7 @@ fn marches_a_surface_by_the_parallax_material_type_only_where_it_is_deferred_and
   assert_eq!(
     plan(MaterialBlend::Opaque, steep, None),
     (0, StaticMaterialType::Standard),
-    "the height is in the normal map's companion"
+    "the height is in the normal map's correction"
   );
   assert_eq!(
     plan(ALPHA, steep, Some(create_normal_map())).1,
@@ -196,7 +201,7 @@ fn tests_a_translucent_surface_by_its_own_cutoff_and_classes_it_by_how_it_is_lai
 
 #[test]
 fn draws_a_terrain_by_its_own_material_type_and_its_layers() {
-  let terrain: Material = Material::Terrain(create_terrain());
+  let terrain: Material = Material::from(create_terrain());
   let plan: StaticSurfacePlan<'_> = StaticSurfaceBuilder::plan(&StaticSurfaceRequest {
     hemi: Some("sky"),
     ..ask(&terrain)
@@ -277,12 +282,46 @@ fn names_each_texture_at_its_slot_with_the_role_it_is_asked_for_as() {
     [
       Some(("crate", TextureRole::Base)),
       Some(("grain", TextureRole::Detail)),
-      Some(("crate_normal", TextureRole::Bump)),
-      Some(("crate_height", TextureRole::BumpCompanion)),
-      Some(("grain_normal", TextureRole::Bump)),
-      Some(("grain_height", TextureRole::BumpCompanion)),
+      Some(("crate_normal", TextureRole::GlossNormalMap)),
+      Some(("crate_height", TextureRole::NormalCorrection)),
+      Some(("grain_normal", TextureRole::GlossNormalMap)),
+      Some(("grain_height", TextureRole::NormalCorrection)),
       Some(("sky", TextureRole::Hemi)),
     ]
+  );
+}
+
+#[test]
+fn marks_each_normal_map_that_is_packed_with_its_gloss() {
+  let plain = || MaterialNormalMap {
+    texture: String::from("plain_normal"),
+    ..MaterialNormalMap::default()
+  };
+  let standard: Material = Material::Standard(StandardMaterial {
+    detail: Some(create_detail()),
+    normal_map: Some(plain()),
+    parallax: Some(MaterialParallax::Steep),
+    ..with_blend(MaterialBlend::Opaque)
+  });
+  let plan: StaticSurfacePlan<'_> = StaticSurfaceBuilder::plan(&ask(&standard)).unwrap();
+
+  assert_eq!(plan.gloss_normal_maps, 0b10, "the detail's alone");
+  assert_eq!(
+    plan.slots[StaticSurface::NORMAL_MAP],
+    Some(("plain_normal", TextureRole::NormalMap))
+  );
+  assert_eq!(plan.slots[StaticSurface::NORMAL_CORRECTION], None);
+  assert_eq!(plan.flags & StaticSurface::IS_STEEP, 0, "a map alone brings no height");
+
+  let mut terrain: TerrainMaterial = create_terrain();
+
+  terrain.layers[2].normal_map = create_normal_map();
+
+  let terrain: Material = Material::from(terrain);
+
+  assert_eq!(
+    StaticSurfaceBuilder::plan(&ask(&terrain)).unwrap().gloss_normal_maps,
+    0b100
   );
 }
 
@@ -295,7 +334,7 @@ fn adds_a_details_normals_only_to_a_surface_with_its_own() {
       ..with_blend(MaterialBlend::Opaque)
     });
 
-    flags & StaticSurface::HAS_DETAIL_BUMP != 0
+    flags & StaticSurface::HAS_DETAIL_NORMAL_MAP != 0
   };
 
   assert!(has_detail_normals(Some(create_normal_map())));
@@ -430,7 +469,7 @@ fn plans_the_use_of_a_surface_as_the_scene_resolves_it() {
       parallax: Some(MaterialParallax::Steep),
       ..with_blend(MaterialBlend::Opaque)
     }),
-    Material::Terrain(create_terrain()),
+    Material::from(create_terrain()),
     Material::Water(WaterMaterial::default()),
     Material::Invisible,
   ];

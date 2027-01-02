@@ -1,8 +1,8 @@
-//! CPU time of deriving a bump's heights from its normals (`HeightField::integrate_normals`), on one thread and cut as
+//! CPU time of deriving heights from a normal map (`HeightField::integrate_normals`), on one thread and cut as
 //! a load cuts it.
 //!
 //! The relief is a sum of tiling waves, from a few across the texture to a few texels long. The textures are 2048
-//! texels a side, the largest bump a load meets, and a common 512.
+//! texels a side, the largest normal map a load meets, and a common 512.
 
 use std::f32::consts::TAU;
 use std::hint::black_box;
@@ -46,7 +46,10 @@ fn bench(criterion: &mut Criterion) {
 
   for side in SIDES {
     let normals: Vec<[f32; 3]> = normals(side);
-    let cut: (f32, f32) = (HeightField::BUMP_LOW_CUT, side as f32 / HeightField::BUMP_GRAIN_TEXELS);
+    let cut: (f32, f32) = (
+      HeightField::NORMAL_MAP_LOW_CUT,
+      side as f32 / HeightField::NORMAL_MAP_GRAIN_TEXELS,
+    );
     let heights: Vec<f32> = HeightField::integrate_normals(side, side, &normals, cut);
 
     assert!(

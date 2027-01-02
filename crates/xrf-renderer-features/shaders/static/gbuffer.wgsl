@@ -8,6 +8,7 @@ enable wgpu_binding_array;
 #import "common/debug_colours"
 #import "common/luminance"
 #import "common/hex_tiling"
+#import "static/normal_map"
 #import "static/pulling"
 
 // Draws static surfaces into the G-buffer, with vertices pulled by `static/pulling`.
@@ -19,8 +20,8 @@ enable wgpu_binding_array;
 
 // Whether this pipeline draws a shadow map, where surfaces without a shadow collapse to nothing.
 override IS_SHADOW_DRAW: bool = false;
-// Whether the frame may inspect its surfaces: a wireframe, the asset checker, alpha hidden, or the parallax, bump or
-// height debug views. Without it their code is compiled out, which frees registers.
+// Whether the frame may inspect its surfaces: a wireframe, the asset checker, alpha hidden, or the parallax, normal map
+// or height debug views. Without it their code is compiled out, which frees registers.
 override IS_INSPECTED: bool = true;
 // Whether this pipeline draws a terrain's batch (`StaticMaterialType::Terrain`). It compiles only the terrain's
 // shading, and every other pipeline compiles that out, so neither pays for the other's registers.
@@ -67,8 +68,8 @@ struct GBufferVarying {
   // World position, and the offset to the previous frame's, for the motion.
   @location(11) world: vec3<f32>,
   @location(12) moved: vec3<f32>,
-  // Whether a tree's leaves are lit as foliage, the wetness, which strengthens their bump's tilt, and whether these are
-  // leaves at all, whatever wind moves them.
+  // Whether a tree's leaves are lit as foliage, the wetness, which strengthens their normal map's tilt, and whether
+  // these are leaves at all, whatever wind moves them.
   @location(13) @interpolate(flat) flora: vec3<f32>,
   // How many metres one repeat of the base coordinate spans across the triangle: it measures a relief's depth for its
   // motion and holds a parallax surface's to `RELIEF_DEEPEST`. Nought where it is not measured. One value a triangle,
@@ -441,8 +442,8 @@ fn take_footprint(in: GBufferVarying) -> Footprint {
 }
 
 // The engines' steep parallax (`UpdateTC` under `USE_STEEPPARALLAX`). Within `STEEP_FADE.y` metres it marches the base
-// coordinate along the eye's lean in tangent space, over the height in the bump companion's alpha. `STEEP_STEPS` runs
-// from grazing to head on. The result is interpolated between the last two steps and fades out over `STEEP_FADE`.
+// coordinate along the eye's lean in tangent space, over the height in the normal correction's alpha. `STEEP_STEPS`
+// runs from grazing to head on. The result is interpolated between the last two steps and fades out over `STEEP_FADE`.
 const STEEP_FADE: vec2<f32> = vec2<f32>(8.0, 12.0);
 const STEEP_STEPS: vec2<f32> = vec2<f32>(25.0, 5.0);
 // `fParallaxOffset * 1.2`: farthest the march moves the coordinate.
@@ -455,10 +456,10 @@ var<private> is_terrain_marched: bool = false;
 
 // Depth, as a share of the relief, at which an occlusion march places a surface the engines leave flat. At the middle,
 // a height that stays near a half leaves the coordinate in place.
-const BUMPED_PLANE: f32 = 0.5;
+const OCCLUSION_PLANE: f32 = 0.5;
 
-// Smallest mean alpha of a bump companion that holds a height. One made without a height is black, which a march would
-// read as the deepest hollow everywhere.
+// Smallest mean alpha of a normal correction that holds a height. One made without a height is black, which a march
+// would read as the deepest hollow everywhere.
 const RELIEF_LEAST_MEAN: f32 = 2.0 / 255.0;
 
 // Deepest relief of a marched surface in metres, from a white height to a black one. Its depth is a share of its
@@ -466,10 +467,10 @@ const RELIEF_LEAST_MEAN: f32 = 2.0 / 255.0;
 // that range, so a lower cap flattens ordinary walls, whose textures span some nine metres.
 const RELIEF_DEEPEST: f32 = 0.2;
 
-// Returns whether the parallax occlusion marches a surface the engines leave flat (`SURFACE_IS_RELIEF_BUMPED`).
-fn is_relief_bumped(flags: u32) -> bool {
+// Returns whether the parallax occlusion marches a surface the engines leave flat (`SURFACE_HAS_PARALLAX_OCCLUSION`).
+fn has_parallax_occlusion(flags: u32) -> bool {
   return has_surfaces_bit(SURFACES_STEEP) && has_surfaces_bit(SURFACES_PARALLAX_OCCLUSION) &&
-    (flags & SURFACE_IS_RELIEF_BUMPED) != 0u;
+    (flags & SURFACE_HAS_PARALLAX_OCCLUSION) != 0u;
 }
 
 // Returns whether a height channel holds any relief, by its mean, the alpha of the coarsest mip.
@@ -480,7 +481,7 @@ fn has_relief_height(slot: u32) -> bool {
 }
 
 fn steep_footprint(in: GBufferVarying, at: Footprint) -> Footprint {
-  // Only a parallax batch's surfaces march; a terrain binds no bump of its own and is never among them.
+  // Only a parallax batch's surfaces march; a terrain binds no normal map of its own and is never among them.
   if (!HAS_PARALLAX) {
     return at;
   }
@@ -489,8 +490,8 @@ fn steep_footprint(in: GBufferVarying, at: Footprint) -> Footprint {
   let position: vec3<f32> = (camera.view * vec4<f32>(in.world, 1.0)).xyz;
   let distance: f32 = -position.z;
 
-  if (is_relief_bumped(surface.flags) && has_relief_height(surface.textures[SLOT_BUMP_COMPANION])) {
-    return surface_relief(in, at, position, BUMPED_PLANE);
+  if (has_parallax_occlusion(surface.flags) && has_relief_height(surface.textures[SLOT_NORMAL_CORRECTION])) {
+    return surface_relief(in, at, position, OCCLUSION_PLANE);
   }
 
   if (!has_surfaces_bit(SURFACES_STEEP) || (surface.flags & SURFACE_IS_STEEP) == 0u) {
@@ -512,7 +513,7 @@ fn steep_footprint(in: GBufferVarying, at: Footprint) -> Footprint {
   let step_size: f32 = 1.0 / steps;
   let reach: vec2<f32> = eye.xy * STEEP_REACH;
   let per_step: vec2<f32> = reach * step_size;
-  let slot: u32 = surface.textures[SLOT_BUMP_COMPANION];
+  let slot: u32 = surface.textures[SLOT_NORMAL_CORRECTION];
   var offset: vec2<f32> = at.uv;
   var height: f32 = 0.0;
   var bound: f32 = 1.0;
@@ -540,10 +541,10 @@ fn steep_footprint(in: GBufferVarying, at: Footprint) -> Footprint {
   return out;
 }
 
-// Applies the parallax occlusion to a steep surface, instead of the engines' parallax, or to a bumped surface they
-// leave flat.
+// Applies the parallax occlusion to a steep surface, instead of the engines' parallax, or to a surface they leave
+// flat.
 //
-// The bump companion's alpha is marched as a terrain's layer is, within `parallax_surface.y` metres. The relief is
+// The normal correction's alpha is marched as a terrain's layer is, within `parallax_surface.y` metres. The relief is
 // `parallax_surface.x` of the coordinate deep, and `RELIEF_DEEPEST` metres at most. The surface is drawn `plane` below
 // the relief's top, and its hollows are darkened and shadowed from the sun.
 //
@@ -563,7 +564,7 @@ fn surface_relief(in: GBufferVarying, at: Footprint, position: vec3<f32>, plane:
   let deepest: f32 = select(camera.parallax_surface.x,
     min(camera.parallax_surface.x, RELIEF_DEEPEST / max(in.repeat_extent, 1e-6)), in.repeat_extent > 0.0);
   let rays: ReliefRays = relief_rays(in, position, deepest * fade);
-  let slot: u32 = surfaces[in.surface].textures[SLOT_BUMP_COMPANION];
+  let slot: u32 = surfaces[in.surface].textures[SLOT_NORMAL_CORRECTION];
   let seen_lod: f32 = relief_lod(slot, at.dx, at.dy);
   let lod: f32 = max(seen_lod, relief_smooth_lod(slot, deepest * camera.parallax_surface.z));
   let hit: vec3<f32> = relief_march(slot, at.uv, lod, 1.0, rays.reach, rays.steps, 3u, plane);
@@ -589,8 +590,8 @@ fn surface_relief(in: GBufferVarying, at: Footprint, position: vec3<f32>, plane:
 // Replaces a surface's albedo with what a surfaces debug view shows, leaving the rest of the shading:
 // - parallax: the coordinate's offset as a share of the march's reach, across in red and down in green about a half,
 //   over full blue. A surface with parallax that did not march shows a half in both; any other is dim grey;
-// - bumps: the normal in the surface's tangent space, coloured as a normal map, lavender where flat. A surface without
-//   a bump is red;
+// - normal maps: the normal in the surface's tangent space, coloured as a normal map, lavender where flat. A surface
+//   without a normal map is red;
 // - heights: a terrain's detail heights weighed by its mask, or a steep surface's height, from black to white. Any
 //   other surface is dim blue;
 // - mips: the mip the base texture is read at (`mip_colour`). A surface without a base texture is grey.
@@ -626,7 +627,7 @@ fn surfaces_shown(in: GBufferVarying, at: Footprint, shaded: GBufferOutput) -> G
 
   if (is_parallax) {
     let is_steep: bool = (has_surfaces_bit(SURFACES_STEEP) && (flags & SURFACE_IS_STEEP) != 0u) ||
-      is_relief_bumped(flags);
+      has_parallax_occlusion(flags);
     // Farthest a march moves the coordinate: the engines' fixed reach, or the occlusion's depth over the grazing bias.
     let reach: f32 = select(abs(STEEP_REACH), max(camera.parallax_surface.x / RELIEF_GRAZING, 1e-4),
       has_surfaces_bit(SURFACES_PARALLAX_OCCLUSION));
@@ -655,8 +656,8 @@ fn surfaces_shown(in: GBufferVarying, at: Footprint, shaded: GBufferOutput) -> G
       }
 
       out.albedo = vec4<f32>(vec3<f32>(height), shaded.albedo.a);
-    } else if ((flags & (SURFACE_IS_STEEP | SURFACE_IS_RELIEF_BUMPED)) != 0u) {
-      let height: f32 = sample_slot(surfaces[in.surface].textures[SLOT_BUMP_COMPANION], at.uv, at.dx, at.dy).a;
+    } else if ((flags & (SURFACE_IS_STEEP | SURFACE_HAS_PARALLAX_OCCLUSION)) != 0u) {
+      let height: f32 = sample_slot(surfaces[in.surface].textures[SLOT_NORMAL_CORRECTION], at.uv, at.dx, at.dy).a;
 
       out.albedo = vec4<f32>(vec3<f32>(height), shaded.albedo.a);
     }
@@ -664,13 +665,13 @@ fn surfaces_shown(in: GBufferVarying, at: Footprint, shaded: GBufferOutput) -> G
     return out;
   }
 
-  let is_bumped: bool = IS_TERRAIN_DRAW || (flags & SURFACE_HAS_BUMP) != 0u;
+  let has_normal_map: bool = IS_TERRAIN_DRAW || (flags & SURFACE_HAS_NORMAL_MAP) != 0u;
   let normal: vec3<f32> = octahedral_decode(shaded.normal);
   let tangent: vec3<f32> = vec3<f32>(dot(normal, normalize(in.tangent)), dot(normal, normalize(in.binormal)),
     dot(normal, normalize(in.normal)));
   let missing: vec3<f32> = vec3<f32>(0.3 + 0.5 * brightness, 0.04, 0.04);
 
-  out.albedo = vec4<f32>(select(missing, tangent * 0.5 + 0.5, is_bumped), shaded.albedo.a);
+  out.albedo = vec4<f32>(select(missing, tangent * 0.5 + 0.5, has_normal_map), shaded.albedo.a);
 
   return out;
 }
@@ -678,6 +679,15 @@ fn surfaces_shown(in: GBufferVarying, at: Footprint, shaded: GBufferOutput) -> G
 // Samples a slot's texture at `uv`, at the mip the derivatives `dx` and `dy` pick.
 fn sample_slot(slot: u32, uv: vec2<f32>, dx: vec2<f32>, dy: vec2<f32>) -> vec4<f32> {
   return textureSampleGrad(textures[slot], texture_sampler, uv, dx, dy);
+}
+
+// Returns what a normal map's correction adds to its normal: nothing where the surface names none, whose slot is zero.
+fn normal_correction(slot: u32, uv: vec2<f32>, dx: vec2<f32>, dy: vec2<f32>) -> vec3<f32> {
+  if (slot == 0u) {
+    return vec3<f32>(0.0);
+  }
+
+  return sample_slot(slot, uv, dx, dy).xyz - 0.5;
 }
 
 // Returns the uv checker an asset viewer draws instead of a surface's textures: white and dark cells, eight a side in
@@ -703,14 +713,14 @@ fn base_texel(in: GBufferVarying, at: Footprint) -> vec4<f32> {
   return sample_slot(surface.textures[SLOT_BASE], at.uv, at.dx, at.dy);
 }
 
-// Terrain layers over the base (`deffer_impl_flat` with `USE_4_DETAIL` and `USE_4_BUMP`): the four details, their
-// tangent-space bumps at twice the contrast and their gloss, weighed by the normalised mask.
+// Terrain layers over the base: the four details, their tangent-space normals at twice the tilt and their gloss,
+// weighed by the normalised mask.
 //
 // `cavity` is how far the parallax occlusion darkens low ground, and `relief` the share of sun that reaches the point;
 // 0 and 1 without it.
 struct TerrainTexel {
   detail: vec3<f32>,
-  bump: vec3<f32>,
+  normal: vec3<f32>,
   gloss: f32,
   cavity: f32,
   relief: f32,
@@ -739,13 +749,14 @@ const RELIEF_SHADOW_SHARPNESS: f32 = 8.0;
 const TERRAIN_BLEND_BAND: f32 = 0.25;
 
 // Depth of a terrain's drawn surface in its relief, as a share of the relief's depth. A half is the heights' mean, so
-// bumps rise as far as hollows sink and the ground meets a wall's foot where it is drawn.
+// hills rise as far as hollows sink and the ground meets a wall's foot where it is drawn.
 const TERRAIN_PLANE: f32 = 0.5;
 
-// Detail and bump of one terrain layer: its colour, and its bump's tangent normal centred on 0 with the gloss.
+// Detail of one terrain layer, and its normal map's tangent-space normal and gloss.
 struct TerrainSample {
   detail: vec3<f32>,
-  bump: vec4<f32>,
+  normal: vec3<f32>,
+  gloss: f32,
 };
 
 // Terrain layer as the surface shows it: its picture and the share of each hex copy in it. Only the first copy has a
@@ -755,7 +766,7 @@ struct TerrainRead {
   shares: vec3<f32>,
 };
 
-// Reads a layer's detail and bump, either directly at `uv`, as the engines do, or across the three hex copies at
+// Reads a layer's detail and normal map, either directly at `uv`, as the engines do, or across the three hex copies at
 // `base`.
 //
 // Each copy's normal is turned back to the surface's, and the copies in `shown` are blended by nearness and brightness.
@@ -763,7 +774,8 @@ struct TerrainRead {
 // from that copy.
 fn terrain_sample(
   detail_slot: u32,
-  bump_slot: u32,
+  normal_slot: u32,
+  is_packed: bool,
   tiles: HexTiles,
   shown: vec3<bool>,
   is_hex_tiled: bool,
@@ -773,13 +785,7 @@ fn terrain_sample(
   dy: vec2<f32>,
 ) -> TerrainRead {
   if (!is_hex_tiled) {
-    // `.wzyx`: the normal in the first three components, the gloss in the last.
-    let bump: vec4<f32> = sample_slot(bump_slot, uv, dx, dy).wzyx;
-
-    return TerrainRead(
-      TerrainSample(sample_slot(detail_slot, uv, dx, dy).rgb, vec4<f32>(bump.xyz - 0.5, bump.w)),
-      vec3<f32>(1.0, 0.0, 0.0),
-    );
+    return TerrainRead(terrain_layer(detail_slot, normal_slot, is_packed, uv, dx, dy), vec3<f32>(1.0, 0.0, 0.0));
   }
 
   var first: TerrainSample;
@@ -787,15 +793,15 @@ fn terrain_sample(
   var third: TerrainSample;
 
   if (shown.x) {
-    first = terrain_copy(detail_slot, bump_slot, tiles.first, base, dx, dy);
+    first = terrain_copy(detail_slot, normal_slot, is_packed, tiles.first, base, dx, dy);
   }
 
   if (shown.y) {
-    second = terrain_copy(detail_slot, bump_slot, tiles.second, base, dx, dy);
+    second = terrain_copy(detail_slot, normal_slot, is_packed, tiles.second, base, dx, dy);
   }
 
   if (shown.z) {
-    third = terrain_copy(detail_slot, bump_slot, tiles.third, base, dx, dy);
+    third = terrain_copy(detail_slot, normal_slot, is_packed, tiles.third, base, dx, dy);
   }
 
   let weights: vec3<f32> = hex_weights(tiles, shown,
@@ -804,7 +810,8 @@ fn terrain_sample(
   return TerrainRead(
     TerrainSample(
       first.detail * weights.x + second.detail * weights.y + third.detail * weights.z,
-      first.bump * weights.x + second.bump * weights.y + third.bump * weights.z,
+      first.normal * weights.x + second.normal * weights.y + third.normal * weights.z,
+      first.gloss * weights.x + second.gloss * weights.y + third.gloss * weights.z,
     ),
     weights,
   );
@@ -826,24 +833,38 @@ fn terrain_height(slot: u32, tiles: HexTiles, shares: vec3<f32>, base: vec2<f32>
   return height;
 }
 
-// Reads one hex copy of a layer's detail and bump, along the copy's rotation, and turns its normal back.
+// Reads a layer's detail and normal map at `uv`.
+fn terrain_layer(
+  detail_slot: u32,
+  normal_slot: u32,
+  is_packed: bool,
+  uv: vec2<f32>,
+  dx: vec2<f32>,
+  dy: vec2<f32>,
+) -> TerrainSample {
+  let texel: vec4<f32> = sample_slot(normal_slot, uv, dx, dy);
+
+  return TerrainSample(
+    sample_slot(detail_slot, uv, dx, dy).rgb,
+    unpack_normal(texel, is_packed),
+    select(DEFAULT_GLOSS, texel.x, is_packed),
+  );
+}
+
+// Reads one hex copy of a layer's detail and normal map, along the copy's rotation, and turns its normal back.
 fn terrain_copy(
   detail_slot: u32,
-  bump_slot: u32,
+  normal_slot: u32,
+  is_packed: bool,
   copy: HexCopy,
   base: vec2<f32>,
   dx: vec2<f32>,
   dy: vec2<f32>,
 ) -> TerrainSample {
-  let uv: vec2<f32> = hex_at(copy, base);
-  let along_x: vec2<f32> = hex_along(copy, dx);
-  let along_y: vec2<f32> = hex_along(copy, dy);
-  let bump: vec4<f32> = sample_slot(bump_slot, uv, along_x, along_y).wzyx;
+  let read: TerrainSample = terrain_layer(detail_slot, normal_slot, is_packed, hex_at(copy, base), hex_along(copy, dx),
+    hex_along(copy, dy));
 
-  return TerrainSample(
-    sample_slot(detail_slot, uv, along_x, along_y).rgb,
-    vec4<f32>(hex_back(copy, bump.xy - 0.5), bump.z - 0.5, bump.w),
-  );
+  return TerrainSample(read.detail, vec3<f32>(hex_back(copy, read.normal.xy), read.normal.z), read.gloss);
 }
 
 // Rays a relief is marched and shadowed along.
@@ -1129,8 +1150,8 @@ fn terrain_texel(
 
     // The march's offset of the layer, in the surface's own coordinates.
     let moved: vec2<f32> = hex_back(nearest, coords[layer] - start);
-    let read: TerrainRead = terrain_sample(surface.terrain.details[layer], surface.terrain.bumps[layer], tiles,
-      shown, is_hex_tiled, coords[layer], uv + moved, dx, dy);
+    let read: TerrainRead = terrain_sample(surface.terrain.details[layer], surface.terrain.normal_maps[layer],
+      is_gloss_packed(surface.gloss_normal_maps, layer), tiles, shown, is_hex_tiled, coords[layer], uv + moved, dx, dy);
     var height: f32 = heights[layer];
 
     if (is_marched && is_hex_tiled) {
@@ -1138,8 +1159,8 @@ fn terrain_texel(
     }
 
     out.detail += read.picture.detail * weight;
-    out.bump += read.picture.bump.xyz * weight;
-    out.gloss += read.picture.bump.w * weight;
+    out.normal += read.picture.normal * weight;
+    out.gloss += read.picture.gloss * weight;
     out.cavity += (1.0 - height * height) * weight;
     out.sink += (1.0 - height) * weight;
     out.displacement += displacements[layer] * weight;
@@ -1151,7 +1172,7 @@ fn terrain_texel(
     is_terrain_marched = true;
   }
 
-  out.bump.z *= 0.5;
+  out.normal.z *= 0.5;
   out.cavity = select(0.0, out.cavity * RELIEF_CAVITY * camera.parallax_mix.y * fade, is_marched);
   out.sink = select(0.0, out.sink, is_marched);
   // The relief's depth is in the detail's coordinate, which repeats `detail_scale` times in the base's.
@@ -1176,13 +1197,13 @@ fn terrain_texel(
 fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
   let surface: Surface = surfaces[in.surface];
   let scale: f32 = surface.detail_scale;
-  // The detail follows the parallax with its base, as the engines' does (`I.tcdbump = vTexCoord * dt_params`): read
-  // unmoved, it would lie over the surface as a clear sheet the base slides under.
+  // The detail follows the parallax with its base: read unmoved, it would lie over the surface as a clear sheet the
+  // base slides under.
   let detail_uv: vec2<f32> = at.uv * scale;
   let detail_dx: vec2<f32> = at.dx * scale;
   let detail_dy: vec2<f32> = at.dy * scale;
   let is_textured: f32 = camera.switches.x;
-  let is_bumped: f32 = camera.switches.y;
+  let is_normal_mapped: f32 = camera.switches.y;
   var diffuse: vec3<f32> = base.rgb;
   var normal: vec3<f32> = normalize(in.normal);
   var gloss: f32 = DEFAULT_GLOSS;
@@ -1198,51 +1219,55 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
 
   if (is_terrain) {
     let terrain: TerrainTexel = terrain_texel(in, surface, at, detail_uv, detail_dx, detail_dy);
-    let weight: f32 = is_bumped * is_textured;
+    let weight: f32 = is_normal_mapped * is_textured;
 
     diffuse *= terrain.detail * 2.0 * (1.0 - terrain.cavity);
     relief = terrain.relief;
     sink = terrain.sink;
     clearance = terrain.clearance;
     displacement = terrain.displacement;
-    normal = normalize(mix(normal, normalize(in.tangent * terrain.bump.x + in.binormal * terrain.bump.y +
-      in.normal * terrain.bump.z), weight));
+    normal = normalize(mix(normal, normalize(in.tangent * terrain.normal.x + in.binormal * terrain.normal.y +
+      in.normal * terrain.normal.z), weight));
     gloss = mix(DEFAULT_GLOSS, terrain.gloss, weight);
   } else if ((surface.flags & SURFACE_HAS_DETAIL) != 0u) {
     detail = sample_slot(surface.textures[SLOT_DETAIL], detail_uv, detail_dx, detail_dy);
     diffuse *= detail.rgb * 2.0;
   }
 
-  // A leaf lit as foliage uses only its bump's tilt, over an upright normal.
+  // A leaf lit as foliage uses only its normal map's tilt, over an upright normal.
   var leaf_tilt: vec2<f32> = vec2<f32>(0.0);
 
-  if (!is_terrain && (surface.flags & SURFACE_HAS_BUMP) != 0u) {
-    let bump: vec4<f32> = sample_slot(surface.textures[SLOT_BUMP], at.uv, at.dx, at.dy);
-    var tangent_normal: vec3<f32> = bump.wzy + sample_slot(surface.textures[SLOT_BUMP_COMPANION], at.uv, at.dx, at.dy).xyz - 1.0;
+  if (!is_terrain && (surface.flags & SURFACE_HAS_NORMAL_MAP) != 0u) {
+    let is_packed: bool = is_gloss_packed(surface.gloss_normal_maps, NORMAL_MAP_OWN);
+    let texel: vec4<f32> = sample_slot(surface.textures[SLOT_NORMAL_MAP], at.uv, at.dx, at.dy);
+    var tangent_normal: vec3<f32> = unpack_normal(texel, is_packed) +
+      normal_correction(surface.textures[SLOT_NORMAL_CORRECTION], at.uv, at.dx, at.dy);
+    // Gloss of the detail about a half, which scales the gloss of the surface's own map.
+    var detail_gloss: f32 = detail.a;
 
-    leaf_tilt = tangent_normal.xy * is_bumped * is_textured;
-    var bumped_gloss: f32 = bump.x * bump.x;
+    leaf_tilt = tangent_normal.xy * is_normal_mapped * is_textured;
 
-    if ((surface.flags & SURFACE_HAS_DETAIL_BUMP) != 0u) {
-      let detail_bump: vec4<f32> = sample_slot(surface.textures[SLOT_DETAIL_BUMP], detail_uv, detail_dx, detail_dy);
-      let companion: vec4<f32> = sample_slot(surface.textures[SLOT_DETAIL_BUMP_COMPANION], detail_uv, detail_dx, detail_dy);
+    if ((surface.flags & SURFACE_HAS_DETAIL_NORMAL_MAP) != 0u) {
+      let detail_texel: vec4<f32> = sample_slot(surface.textures[SLOT_DETAIL_NORMAL_MAP], detail_uv, detail_dx,
+        detail_dy);
+      let is_detail_packed: bool = is_gloss_packed(surface.gloss_normal_maps, NORMAL_MAP_DETAIL);
 
-      tangent_normal += detail_bump.wzy + companion.xyz - 1.0;
-      bumped_gloss *= detail_bump.x * 2.0;
-    } else if ((surface.flags & SURFACE_HAS_DETAIL) != 0u) {
-      bumped_gloss *= detail.a * 2.0;
+      tangent_normal += unpack_normal(detail_texel, is_detail_packed) +
+        normal_correction(surface.textures[SLOT_DETAIL_NORMAL_CORRECTION], detail_uv, detail_dx, detail_dy);
+      detail_gloss = select(detail_gloss, detail_texel.x, is_detail_packed);
     }
 
-    let bumped: vec3<f32> = normalize(in.tangent * tangent_normal.x + in.binormal * tangent_normal.y
+    let mapped: vec3<f32> = normalize(in.tangent * tangent_normal.x + in.binormal * tangent_normal.y
       + in.normal * tangent_normal.z);
-    let weight: f32 = is_bumped * is_textured;
+    let mapped_gloss: f32 = select(DEFAULT_GLOSS, texel.x * texel.x * (detail_gloss * 2.0), is_packed);
+    let weight: f32 = is_normal_mapped * is_textured;
 
-    normal = normalize(mix(normal, bumped, weight));
-    gloss = mix(DEFAULT_GLOSS, bumped_gloss, weight);
+    normal = normalize(mix(normal, mapped, weight));
+    gloss = mix(DEFAULT_GLOSS, mapped_gloss, weight);
   }
 
-  // A leaf's normal points up, tilted by its bump and more when wet, so the sun lights a crown from above and through
-  // it from behind.
+  // A leaf's normal points up, tilted by its normal map and more when wet, so the sun lights a crown from above and
+  // through it from behind.
   let is_flora: bool = HAS_FOLIAGE && in.flora.x > 0.5;
 
   if (is_flora) {

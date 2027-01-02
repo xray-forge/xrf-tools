@@ -5795,7 +5795,7 @@ export type RenderViewMode = {
   isWireframe: boolean;
   /** Source of the surfaces' albedo colour: textures, clay or a tint of their shader. */
   surfaceColor: RenderSurfaceColor;
-  /** Whether bump textures change the surfaces' normals. */
+  /** Whether normal maps change the surfaces' normals. */
   isNormalMapped: boolean;
   /** Picture the viewport shows: the finished frame, or a debug view. */
   debugView: RenderDebugView;

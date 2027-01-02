@@ -14,7 +14,7 @@ pub struct RenderViewMode {
   pub is_wireframe: bool,
   /// Source of the surfaces' albedo colour: textures, clay or a tint of their shader.
   pub surface_color: RenderSurfaceColor,
-  /// Whether bump textures change the surfaces' normals.
+  /// Whether normal maps change the surfaces' normals.
   pub is_normal_mapped: bool,
   /// Picture the viewport shows: the finished frame, or a debug view.
   pub debug_view: RenderDebugView,

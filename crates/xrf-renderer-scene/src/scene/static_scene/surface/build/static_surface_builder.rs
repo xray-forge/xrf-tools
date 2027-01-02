@@ -1,6 +1,6 @@
 use xrf_material::{
-  Material, MaterialBlend, MaterialDetail, MaterialNormalMap, MaterialParallax, MaterialReflection, StandardMaterial,
-  TerrainMaterial,
+  Material, MaterialBlend, MaterialDetail, MaterialNormalMap, MaterialParallax, MaterialReflection, NormalMapPacking,
+  StandardMaterial, TerrainMaterial,
 };
 use xrf_math::glam::{UVec4, Vec3};
 use xrf_renderer_contract::StaticSectorImpostorSurface;
@@ -77,7 +77,8 @@ impl StaticSurfaceBuilder {
         terrain,
         distortion,
         emission: plan.emission,
-        _pad: [0; 2],
+        gloss_normal_maps: plan.gloss_normal_maps,
+        _pad: 0,
       },
       plan.class,
       plan.material_type,
@@ -104,6 +105,8 @@ impl StaticSurfaceBuilder {
     let detail: Option<&'a MaterialDetail> = material.detail.as_ref();
     let normal_map: Option<&'a MaterialNormalMap> = material.normal_map.as_ref();
     let detail_normal_map: Option<&'a MaterialNormalMap> = detail.and_then(|it| it.normal_map.as_ref());
+    // The height is in the normal map's correction.
+    let has_height: bool = normal_map.is_some_and(|it| it.correction_texture.is_some());
     // Only the translucency pass draws into the distortion target.
     let distortion: Option<&'a str> = material
       .distortion_texture
@@ -129,19 +132,27 @@ impl StaticSurfaceBuilder {
       ),
     }
 
-    for (slot, companion_slot, pair) in [
-      (StaticSurface::BUMP, StaticSurface::BUMP_COMPANION, normal_map),
+    for (slot, correction_slot, normal_map) in [
+      (StaticSurface::NORMAL_MAP, StaticSurface::NORMAL_CORRECTION, normal_map),
       (
-        StaticSurface::DETAIL_BUMP,
-        StaticSurface::DETAIL_BUMP_COMPANION,
+        StaticSurface::DETAIL_NORMAL_MAP,
+        StaticSurface::DETAIL_NORMAL_CORRECTION,
         detail_normal_map,
       ),
     ] {
-      name(slot, pair.map(|it| it.texture.as_str()), TextureRole::Bump);
+      let Some(normal_map) = normal_map else {
+        continue;
+      };
+
       name(
-        companion_slot,
-        pair.map(|it| it.companion.as_str()),
-        TextureRole::BumpCompanion,
+        slot,
+        Some(&normal_map.texture),
+        TextureRole::get_normal_map(normal_map.packing),
+      );
+      name(
+        correction_slot,
+        normal_map.correction_texture.as_deref(),
+        TextureRole::NormalCorrection,
       );
     }
 
@@ -153,10 +164,10 @@ impl StaticSurfaceBuilder {
         (material.base_color_texture.is_some(), StaticSurface::HAS_BASE),
         (detail.is_some() && lightmap.is_none(), StaticSurface::HAS_DETAIL),
         (lightmap.is_some(), StaticSurface::HAS_LIGHTMAP),
-        (normal_map.is_some(), StaticSurface::HAS_BUMP),
+        (normal_map.is_some(), StaticSurface::HAS_NORMAL_MAP),
         (
           normal_map.is_some() && detail_normal_map.is_some(),
-          StaticSurface::HAS_DETAIL_BUMP,
+          StaticSurface::HAS_DETAIL_NORMAL_MAP,
         ),
         (request.hemi.is_some(), StaticSurface::HAS_HEMI),
         (material.reflection.is_some(), StaticSurface::IS_ENVIRONMENT_MAPPED),
@@ -168,17 +179,17 @@ impl StaticSurfaceBuilder {
       .into_iter()
       .filter(|(is_set, _)| *is_set)
       .fold(0, |flags, (_, flag)| flags | flag)
-      // A height is in the normal map's companion.
-      | match material.parallax.filter(|_| normal_map.is_some()) {
+      | match material.parallax.filter(|_| has_height) {
         Some(MaterialParallax::Steep) => StaticSurface::IS_STEEP,
-        Some(MaterialParallax::Occlusion) => StaticSurface::IS_RELIEF_BUMPED,
+        Some(MaterialParallax::Occlusion) => StaticSurface::HAS_PARALLAX_OCCLUSION,
         None => 0,
       };
 
     StaticSurfacePlan {
       class,
       // Only the parallax pipeline can march a height; a translucent surface is never marched.
-      material_type: if class.is_deferred() && flags & (StaticSurface::IS_STEEP | StaticSurface::IS_RELIEF_BUMPED) != 0
+      material_type: if class.is_deferred()
+        && flags & (StaticSurface::IS_STEEP | StaticSurface::HAS_PARALLAX_OCCLUSION) != 0
       {
         StaticMaterialType::Parallax
       } else {
@@ -186,6 +197,7 @@ impl StaticSurfaceBuilder {
       },
       alpha_reference: Self::get_alpha_reference(material.blend),
       flags,
+      gloss_normal_maps: Self::get_gloss_bits([normal_map, detail_normal_map]),
       slots,
       terrain: None,
       environment: match &material.reflection {
@@ -215,6 +227,7 @@ impl StaticSurfaceBuilder {
       material_type: StaticMaterialType::Terrain,
       alpha_reference: OPAQUE_ALPHA_REFERENCE,
       flags,
+      gloss_normal_maps: Self::get_gloss_bits(terrain.layers.each_ref().map(|layer| Some(&layer.normal_map))),
       slots,
       terrain: Some(terrain),
       environment: None,
@@ -223,6 +236,15 @@ impl StaticSurfaceBuilder {
       lighting_model: terrain.lighting_model,
       emission: 0.0,
     }
+  }
+
+  /// Returns the bit of each normal map packed with its gloss, by its place among them.
+  fn get_gloss_bits<const COUNT: usize>(normal_maps: [Option<&MaterialNormalMap>; COUNT]) -> u32 {
+    normal_maps
+      .into_iter()
+      .enumerate()
+      .filter(|(_, normal_map)| normal_map.is_some_and(|it| it.packing == NormalMapPacking::GlossZyx))
+      .fold(0, |bits, (place, _)| bits | (1 << place))
   }
 
   fn get_class(material: &StandardMaterial) -> StaticClass {
@@ -295,12 +317,12 @@ impl StaticSurfaceBuilder {
           .each_ref()
           .map(|layer| textures.request(&layer.detail_texture, TextureRole::Detail)),
       ),
-      bumps: UVec4::from_array(
-        terrain
-          .layers
-          .each_ref()
-          .map(|layer| textures.request(&layer.normal_map_texture, TextureRole::Bump)),
-      ),
+      normal_maps: UVec4::from_array(terrain.layers.each_ref().map(|layer| {
+        textures.request(
+          &layer.normal_map.texture,
+          TextureRole::get_normal_map(layer.normal_map.packing),
+        )
+      })),
       heights: UVec4::from_array(terrain.layers.each_ref().map(|layer| textures.request_height(layer))),
       mask: textures.request(&terrain.mask_texture, TextureRole::TerrainMask),
       _pad: [0; 3],
@@ -321,7 +343,7 @@ impl StaticSurfaceBuilder {
     }
 
     if let Some(normal) = &surface.normal_texture {
-      texture_slots[StaticSurface::HEMI] = textures.request(normal, TextureRole::ImpostorCompanion);
+      texture_slots[StaticSurface::HEMI] = textures.request(normal, TextureRole::ImpostorNormal);
       flags |= StaticSurface::HAS_HEMI;
     }
 
@@ -336,7 +358,8 @@ impl StaticSurfaceBuilder {
       terrain: StaticTerrainSlots::default(),
       distortion: 0,
       emission: 0.0,
-      _pad: [0; 2],
+      gloss_normal_maps: 0,
+      _pad: 0,
     }
   }
 

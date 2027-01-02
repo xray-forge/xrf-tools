@@ -6,7 +6,7 @@ use crate::water::WaterMaterial;
 #[derive(Clone, Debug, PartialEq)]
 pub enum Material {
   Standard(StandardMaterial),
-  Terrain(TerrainMaterial),
+  Terrain(Box<TerrainMaterial>),
   Water(WaterMaterial),
   /// Never drawn. It keeps its place in a list that surfaces index.
   Invisible,
@@ -36,5 +36,11 @@ impl Default for Material {
 impl From<StandardMaterial> for Material {
   fn from(material: StandardMaterial) -> Self {
     Self::Standard(material)
+  }
+}
+
+impl From<TerrainMaterial> for Material {
+  fn from(material: TerrainMaterial) -> Self {
+    Self::Terrain(Box::new(material))
   }
 }

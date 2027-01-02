@@ -27,13 +27,13 @@ const LANES: usize = 8;
 pub struct HeightField;
 
 impl HeightField {
-  /// Shortest wave of relief kept in a bump's heights, in texels. Finer grain in the normal map would show under
-  /// parallax as thin columns.
-  pub const BUMP_GRAIN_TEXELS: f32 = 16.0;
+  /// Shortest wave of relief kept in a normal map's heights, in texels. Finer grain would show under parallax as
+  /// thin columns.
+  pub const NORMAL_MAP_GRAIN_TEXELS: f32 = 16.0;
 
-  /// Fewest waves across the texture kept in a bump's heights. A slight bias of the normal map would otherwise
-  /// integrate to swells across the whole tile.
-  pub const BUMP_LOW_CUT: f32 = 8.0;
+  /// Fewest waves across the texture kept in a normal map's heights. A slight bias of the map would otherwise integrate
+  /// to swells across the whole tile.
+  pub const NORMAL_MAP_LOW_CUT: f32 = 8.0;
 
   /// Integrates a tiling normal map, `width` by `height` texels, both powers of two, into heights in texels with a mean
   /// of zero.
@@ -274,7 +274,7 @@ impl HeightField {
   /// of their length, a power of two.
   ///
   /// Each line has its own vector lane, so no step needs shuffling. Explicit vectors are used because the compiler does
-  /// not vectorize arrays of eight when a program is optimized for size. The heights of a 2048² bump take 0.6 of the
+  /// not vectorize arrays of eight when a program is optimized for size. The heights of a 2048² map take 0.6 of the
   /// scalar time on an M3 Pro, with the same bits.
   #[inline(always)]
   fn transform<S: Simd>(simd: S, values: &mut [([f32; LANES], [f32; LANES])], twiddles: &[(f32, f32)]) {

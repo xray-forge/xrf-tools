@@ -2,14 +2,16 @@ use std::borrow::Cow;
 
 use xrf_cache::{DerivedData, DerivedDataKey};
 use xrf_error::{XrfError, XrfResult};
+use xrf_material::NormalMapPacking;
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 
-/// Heights of a terrain detail, integrated from its bump.
+/// Heights of a terrain detail, integrated from its normal map.
 pub(super) struct DerivedHeights<'a> {
   pub(super) reference: &'a str,
-  /// Content of the bump's file.
-  pub(super) bump: &'a [u8],
+  /// Content of the normal map's file.
+  pub(super) normal_map: &'a [u8],
+  pub(super) packing: NormalMapPacking,
 }
 
 impl DerivedData for DerivedHeights<'_> {
@@ -20,7 +22,7 @@ impl DerivedData for DerivedHeights<'_> {
   }
 
   fn get_key(&self) -> XrfResult<DerivedDataKey> {
-    Ok(DecodedTexture::get_cached_height_key(self.bump))
+    Ok(DecodedTexture::get_cached_height_key(self.normal_map, self.packing))
   }
 
   fn restore(&self, bytes: Vec<u8>) -> XrfResult<DecodedTexture> {
@@ -29,7 +31,7 @@ impl DerivedData for DerivedHeights<'_> {
   }
 
   fn derive(&self) -> XrfResult<DecodedTexture> {
-    DecodedTexture::from_bump_heights(self.bump)
+    DecodedTexture::from_normal_map(self.normal_map, self.packing)
   }
 
   fn save<'a>(&self, value: &'a DecodedTexture) -> XrfResult<Cow<'a, [u8]>> {

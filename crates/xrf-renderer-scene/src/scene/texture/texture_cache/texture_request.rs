@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_material::MaterialNormalMap;
 use xrf_renderer_contract::RenderAssetSource;
 
 use crate::scene::texture::texture_mip_policy::TextureMipPolicy;
@@ -11,7 +12,7 @@ pub(super) struct TextureRequest<'a> {
   pub(super) reference: &'a str,
   pub(super) role: TextureRole,
   /// Normal map that a height is derived from when it has no file of its own; `None` for any other texture.
-  pub(super) normal_map: Option<&'a str>,
+  pub(super) normal_map: Option<&'a MaterialNormalMap>,
   pub(super) policy: TextureMipPolicy,
   pub(super) source: &'a Arc<dyn RenderAssetSource>,
 }

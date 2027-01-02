@@ -1,5 +1,8 @@
+use std::f32::consts::TAU;
+
 use xrf_dds::D3DFormat;
 use xrf_dds::fixtures::DdsFileFixture;
+use xrf_material::NormalMapPacking;
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 
@@ -222,4 +225,34 @@ fn reads_back_only_whole_cached_heights() {
   );
   assert!(DecodedTexture::from_cached_height(&[3, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).is_none());
   assert!(DecodedTexture::from_cached_height(&[]).is_none());
+}
+
+// A texel's bytes are blue, green, red and alpha. Grooves across the texture read alike with Y up or down, so only the
+// packing tells their ridges from their hollows.
+#[test]
+fn integrates_the_same_heights_from_either_packing_of_a_normal_map() {
+  const SIZE: u32 = 128;
+
+  let integrate = |packing: NormalMapPacking, pack: fn([u8; 3]) -> [u8; 4]| -> DecodedTexture {
+    let texels: Vec<u8> = (0..SIZE * SIZE)
+      .flat_map(|index| {
+        let y: f32 = 0.6 * (TAU * 10.0 * (index / SIZE) as f32 / SIZE as f32).cos();
+        let normal: [f32; 3] = [0.0, y, (1.0 - y * y).sqrt()];
+
+        pack(normal.map(|it| ((it * 0.5 + 0.5) * 255.0).round() as u8))
+      })
+      .collect();
+
+    DecodedTexture::from_normal_map(
+      &DdsFileFixture::new(D3DFormat::A8R8G8B8, SIZE, SIZE).to_bytes(texels),
+      packing,
+    )
+    .unwrap()
+  };
+  let ordinary: DecodedTexture = integrate(NormalMapPacking::Xy, |[x, y, _]| [0, 255 - y, x, 255]);
+  let with_gloss: DecodedTexture = integrate(NormalMapPacking::GlossZyx, |[x, y, z]| [y, z, 77, x]);
+  let heights = || ordinary.levels[0].iter().zip(&with_gloss.levels[0]);
+
+  assert!(ordinary.levels[0].iter().any(|it| *it < 50), "the relief is kept");
+  assert!(heights().all(|(one, other)| one.abs_diff(*other) <= 2));
 }

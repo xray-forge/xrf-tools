@@ -214,7 +214,7 @@ fn shown_target(texel: vec2<i32>) -> vec3<f32> {
 
       return select(met, srgb_encoded(met), is_light_summed(lighting));
     }
-    // For these views the G-buffer writes the parallax, bumps, heights or sampled mip into the albedo.
+    // For these views the G-buffer writes the parallax, normal maps, heights or sampled mip into the albedo.
     case VIEW_PARALLAX, VIEW_NORMAL_MAPS, VIEW_HEIGHT_MAPS, VIEW_SAMPLED_MIP: {
       return textureLoad(albedo_target, texel, 0).rgb;
     }

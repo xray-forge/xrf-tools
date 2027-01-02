@@ -8,11 +8,11 @@ use crate::scene::static_scene::draw::static_class::StaticClass;
 /// others.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum StaticMaterialType {
-  /// Any other surface, with textures, bumps and lightmap read by its flags.
+  /// Any other surface, with textures, normal maps and lightmap read by its flags.
   Standard,
   /// Terrain with blended detail layers, always opaque.
   Terrain,
-  /// Bumped surface marched by its height: the engines' steep parallax, or parallax occlusion in its place or on a
+  /// Surface marched by its height: the engines' steep parallax, or parallax occlusion in its place or on a
   /// surface the engines leave flat.
   Parallax,
   /// Cut-out branches and leaves of a swaying tree, lit as foliage.

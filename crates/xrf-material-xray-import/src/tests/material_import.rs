@@ -1,8 +1,8 @@
 //! Tests of the materials that described surfaces are read into.
 
 use xrf_material::{
-  Material, MaterialBlend, MaterialFade, MaterialNormalMap, MaterialParallax, MaterialReflection, ParticleMaterial,
-  StandardMaterial, TerrainMaterial, WaterLayers, WaterMaterial, WaterShading,
+  Material, MaterialBlend, MaterialFade, MaterialNormalMap, MaterialParallax, MaterialReflection, NormalMapPacking,
+  ParticleMaterial, StandardMaterial, TerrainMaterial, WaterLayers, WaterMaterial, WaterShading,
 };
 use xrf_vfs::XrayResolution;
 
@@ -211,7 +211,8 @@ fn binds_a_bump_only_when_both_of_its_textures_are_named() {
     normal_map("crete\\crete_bump#"),
     Some(MaterialNormalMap {
       texture: String::from("crete\\crete_bump"),
-      companion: String::from("crete\\crete_bump#"),
+      packing: NormalMapPacking::GlossZyx,
+      correction_texture: Some(String::from("crete\\crete_bump#")),
     })
   );
   assert_eq!(normal_map(""), None);
@@ -414,12 +415,19 @@ fn reads_a_terrain_with_its_heights_only_where_its_base_is_named() {
     layers: [grass, ..],
     layer_scale,
     ..
-  } = terrain;
+  } = *terrain;
 
   assert_eq!(mask_texture, "terrain\\terrain_zaton_mask");
   assert_eq!(layer_scale, 32.0);
   assert_eq!(grass.detail_texture, "detail\\detail_grnd_grass");
-  assert_eq!(grass.normal_map_texture, "detail\\detail_grnd_grass_bump");
+  assert_eq!(
+    grass.normal_map,
+    MaterialNormalMap {
+      texture: String::from("detail\\detail_grnd_grass_bump"),
+      packing: NormalMapPacking::GlossZyx,
+      correction_texture: None,
+    }
+  );
   assert_eq!(grass.height_texture, "detail\\detail_grnd_grass_height");
   assert!(
     matches!(XrayMaterialImport::read(&surface, None), Material::Standard(_)),

@@ -82,7 +82,7 @@ fn keeps_apart_the_surfaces_of_two_materials_with_one_base() {
         base_color_texture: Some(String::from("box")),
         normal_map: Some(MaterialNormalMap {
           texture: normal_map.to_owned(),
-          companion: String::from("height"),
+          ..MaterialNormalMap::default()
         }),
         ..StandardMaterial::DEFAULT
       });

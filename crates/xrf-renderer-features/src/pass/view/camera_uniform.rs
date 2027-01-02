@@ -26,9 +26,9 @@ pub struct CameraUniform {
   pub viewport: Vec4,
   /// Frustum planes in renderer space, pointing inward.
   pub planes: [Vec4; 6],
-  /// Textured, bumped, the baked hemisphere's strength, and the surface bits:
+  /// Textured, normal mapped, the baked hemisphere's strength, and the surface bits:
   /// - 1: the engines' steep parallax;
-  /// - 2, 4, 8: the parallax, bump and height debug views in place of the albedo;
+  /// - 2, 4, 8: the parallax, normal map and height debug views in place of the albedo;
   /// - 16: parallax occlusion;
   /// - 32: the sampled mip debug view;
   /// - 64: hex tiled terrain details.

@@ -57,7 +57,7 @@ const MAX_SLOTS: u32 = 16_384;
 ///
 /// Loader threads read each texture, create it on the GPU and fill its staging buffer, so the render thread only
 /// records copies and binds it (`StagedTexture`). Terrain heights load first (`LoadPriority::Critical`), since
-/// integrating them from their bumps takes longest. Rechecks of resident textures wait for the other loads.
+/// integrating them from their normal maps takes longest. Rechecks of resident textures wait for the other loads.
 ///
 /// Filtering and texture quality follow the renderer's settings. An object's picture may use its own: its view binds the
 /// array with another sampler, and a source with its own quality gets separate slots.
@@ -352,7 +352,7 @@ impl TextureCache {
       TextureRequest {
         reference: &layer.height_texture,
         role,
-        normal_map: Some(&layer.normal_map_texture),
+        normal_map: Some(&layer.normal_map),
         policy: role.get_mip_policy(is_streamed),
         source,
       },
@@ -460,7 +460,7 @@ impl TextureCache {
   /// Returns the scope that keys a reference's slot, the source's own for most textures.
   ///
   /// A rebuilt diffuse adds its bucket, which keeps it apart from the file as shipped; a sequence is never rebuilt. A
-  /// height adds its normal map and that one's scope, from which it may be derived.
+  /// height adds its normal map, that one's scope and its packing, from which it may be derived.
   fn format_slot_scope<'a>(request: &TextureRequest<'a>) -> Cow<'a, str> {
     let TextureRequest {
       reference,
@@ -479,8 +479,10 @@ impl TextureCache {
 
     normal_map.map_or(Cow::Borrowed(scope), |normal_map| {
       Cow::Owned(format!(
-        "{scope}\n{}\n{normal_map}",
-        source.get_texture_scope(normal_map)
+        "{scope}\n{}\n{}\n{:?}",
+        source.get_texture_scope(&normal_map.texture),
+        normal_map.texture,
+        normal_map.packing
       ))
     })
   }

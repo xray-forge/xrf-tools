@@ -1,5 +1,6 @@
 use crate::material_blend::MaterialBlend;
-use crate::standard::{MaterialDetail, MaterialFade, MaterialNormalMap, MaterialParallax, MaterialReflection};
+use crate::material_normal_map::MaterialNormalMap;
+use crate::standard::{MaterialDetail, MaterialFade, MaterialParallax, MaterialReflection};
 
 /// Material of a common surface: a wall, a prop, foliage, a pane or a decal.
 #[derive(Clone, Debug, PartialEq)]
@@ -9,7 +10,7 @@ pub struct StandardMaterial {
   pub base_color_texture: Option<String>,
   pub detail: Option<MaterialDetail>,
   pub normal_map: Option<MaterialNormalMap>,
-  /// March of the normal map's height; `None` leaves the surface flat.
+  /// March of the height that the normal map's correction holds; `None` leaves the surface flat.
   pub parallax: Option<MaterialParallax>,
   /// Reflection that shows where the alpha of a blended surface is low.
   pub reflection: Option<MaterialReflection>,

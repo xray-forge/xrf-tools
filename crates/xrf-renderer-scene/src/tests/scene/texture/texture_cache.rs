@@ -9,7 +9,7 @@ use xrf_dds::D3DFormat;
 use xrf_dds::fixtures::DdsFileFixture;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::TEST_WORKER_NAME;
-use xrf_material::TerrainMaterialLayer;
+use xrf_material::{MaterialNormalMap, NormalMapPacking, TerrainMaterialLayer};
 use xrf_math::glam::Vec2;
 use xrf_renderer_contract::{
   RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureQuality, RenderTextureState,
@@ -672,7 +672,12 @@ fn lets_go_of_what_a_slot_showed_once_its_changed_file_cannot_be_read() {
   });
   let source: Arc<dyn RenderAssetSource> = Arc::clone(&breaking) as Arc<dyn RenderAssetSource>;
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
-  let slot: u32 = cache.request("ston_bump", TextureRole::Bump, &source, &mut BTreeSet::new());
+  let slot: u32 = cache.request(
+    "ston_normal",
+    TextureRole::GlossNormalMap,
+    &source,
+    &mut BTreeSet::new(),
+  );
 
   assert!(matches!(
     settle(&mut cache, &context, slot),
@@ -682,7 +687,7 @@ fn lets_go_of_what_a_slot_showed_once_its_changed_file_cannot_be_read() {
   let shown: wgpu::BindGroup = cache.get_bind_group(None).clone();
 
   breaking.is_broken.store(true, Ordering::Release);
-  cache.reload(&[String::from("ston_bump")]);
+  cache.reload(&[String::from("ston_normal")]);
 
   let started: Instant = Instant::now();
 
@@ -1074,7 +1079,7 @@ fn shares_a_slot_between_levels_reading_the_same_file() {
   };
   let zaton: Arc<dyn RenderAssetSource> = Arc::new(LevelSource {
     level: "zaton",
-    beside: &["map", "rock_bump"],
+    beside: &["map", "rock_normal"],
   });
   let jupiter: Arc<dyn RenderAssetSource> = Arc::new(LevelSource {
     level: "jupiter",
@@ -1100,26 +1105,30 @@ fn shares_a_slot_between_levels_reading_the_same_file() {
 fn create_layer(name: &str) -> TerrainMaterialLayer {
   TerrainMaterialLayer {
     detail_texture: name.to_owned(),
-    normal_map_texture: format!("{name}_bump"),
+    normal_map: MaterialNormalMap {
+      texture: format!("{name}_normal"),
+      packing: NormalMapPacking::GlossZyx,
+      correction_texture: None,
+    },
     height_texture: format!("{name}_height"),
   }
 }
 
-struct BumpSource;
+struct NormalMapSource;
 
-impl BumpSource {
-  fn create_bump() -> Vec<u8> {
+impl NormalMapSource {
+  fn create_normal_map() -> Vec<u8> {
     DdsFileFixture::new(D3DFormat::A8R8G8B8, 8, 8).to_bytes([128, 255, 128, 128].repeat(64))
   }
 }
 
-impl RenderAssetSource for BumpSource {
+impl RenderAssetSource for NormalMapSource {
   fn get_texture_scope(&self, _reference: &str) -> &str {
     "test"
   }
 
   fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
-    Ok((reference == "rock_bump").then(Self::create_bump))
+    Ok((reference == "rock_normal").then(Self::create_normal_map))
   }
 }
 
@@ -1145,7 +1154,7 @@ impl DerivedDataCache for MemoryCache {
   }
 }
 
-// Heights integrated from a bump are cached under the bump's content; an entry that cannot be read is integrated again
+// Heights integrated from a normal map are cached under its content; an entry that cannot be read is integrated again
 // and replaced.
 #[test]
 fn keeps_a_terrains_integrated_heights_for_the_next_run() {
@@ -1153,8 +1162,9 @@ fn keeps_a_terrains_integrated_heights_for_the_next_run() {
     return;
   };
   let cache: Arc<MemoryCache> = Arc::default();
-  let source: Arc<dyn RenderAssetSource> = Arc::new(BumpSource);
-  let key: DerivedDataKey = DecodedTexture::get_cached_height_key(&BumpSource::create_bump());
+  let source: Arc<dyn RenderAssetSource> = Arc::new(NormalMapSource);
+  let key: DerivedDataKey =
+    DecodedTexture::get_cached_height_key(&NormalMapSource::create_normal_map(), NormalMapPacking::GlossZyx);
   let load = || -> (u32, u32) {
     let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers())
       .with_derived_data_cache(Some(Arc::clone(&cache) as Arc<dyn DerivedDataCache>));

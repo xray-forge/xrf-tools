@@ -12,7 +12,7 @@ enable wgpu_binding_array;
 // facing the camera best by the cull's factor, pulled half the sphere's radius towards the eye.
 //
 // The atlas is sampled at both facets' coordinates and blended the same way, its alpha faded by the cull and cut at 96.
-// The `_nm` companion gives the view normal and the hemisphere term, multiplied by the corners'.
+// The atlas's normal map gives the view normal and the hemisphere term, multiplied by the corners'.
 
 @group(1) @binding(0) var textures: binding_array<texture_2d<f32>>;
 @group(1) @binding(1) var texture_sampler: sampler;
@@ -105,20 +105,20 @@ fn is_cut(color: vec4<f32>, slot: u32, in: ImpostorVarying) -> bool {
 fn fs_impostor(in: ImpostorVarying) -> GBufferOutput {
   let surface: Surface = surfaces[in.surface];
   let color: vec4<f32> = sample_blended(surface.textures[SLOT_BASE], in);
-  let companion: vec4<f32> = sample_blended(surface.textures[SLOT_HEMI], in);
+  let packed: vec4<f32> = sample_blended(surface.textures[SLOT_HEMI], in);
 
   if (is_cut(color, surface.textures[SLOT_BASE], in)) {
     discard;
   }
 
   // Baked in the engine's view space, where `+z` points away from the eye.
-  let baked: vec3<f32> = normalize(companion.xyz * 2.0 - 1.0);
+  let baked: vec3<f32> = normalize(packed.xyz * 2.0 - 1.0);
   var out: GBufferOutput;
 
   out.albedo = vec4<f32>(mix(untextured_color(surface.color), color.rgb, camera.switches.x), DEFAULT_GLOSS);
   out.normal = octahedral_encode(vec3<f32>(baked.xy, -baked.z));
   // No baked sun term, as for a tree; marked as a plant, as the leaves it stands for are.
-  out.material = vec4<f32>(companion.a * in.hemi, 1.0, IMPOSTOR_SLICE, f32(GBUFFER_FLAG_PLANT) / 255.0);
+  out.material = vec4<f32>(packed.a * in.hemi, 1.0, IMPOSTOR_SLICE, f32(GBUFFER_FLAG_PLANT) / 255.0);
   out.motion = camera_motion(in.world, in.world);
 
   return out;

@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use xrf_cache::{DerivedData, DerivedDataCache};
 use xrf_error::XrfResult;
+use xrf_material::MaterialNormalMap;
 use xrf_renderer_contract::RenderAssetSource;
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
@@ -26,7 +27,7 @@ pub(super) struct TextureReader {
   pub(super) reference: String,
   pub(super) role: TextureRole,
   /// Normal map that a height is derived from when it has no file of its own (`TextureRequest::normal_map`).
-  pub(super) normal_map: Option<String>,
+  pub(super) normal_map: Option<MaterialNormalMap>,
   pub(super) max_size: u32,
   /// First read of a streamed texture; `None` when its mips are already chosen.
   pub(super) streamed: Option<StreamedTextureRead>,
@@ -84,16 +85,17 @@ impl TextureReader {
       return Ok(Some(own));
     }
 
-    let Some(normal_map) = self.normal_map.as_deref() else {
+    let Some(normal_map) = &self.normal_map else {
       return Ok(None);
     };
-    let Some(bump) = self.source.read_texture(normal_map)? else {
+    let Some(bytes) = self.source.read_texture(&normal_map.texture)? else {
       return Ok(None);
     };
 
     DerivedHeights {
       reference: &self.reference,
-      bump: &bump,
+      normal_map: &bytes,
+      packing: normal_map.packing,
     }
     .read(self.derived_data.as_deref())
     .map(Some)

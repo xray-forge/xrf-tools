@@ -36,7 +36,7 @@ impl StaticWaterSurfaceBuilder {
         &water.foam_texture,
         StaticSurface::FOAM,
         // Neutral without alpha, so there is no foam while it loads or when it is missing.
-        TextureRole::BumpCompanion,
+        TextureRole::NormalCorrection,
         StaticSurface::HAS_FOAM,
       ),
       (
@@ -63,7 +63,8 @@ impl StaticWaterSurfaceBuilder {
       terrain: StaticTerrainSlots::default(),
       distortion: 0,
       emission: 0.0,
-      _pad: [0; 2],
+      gloss_normal_maps: 0,
+      _pad: 0,
     }
   }
 

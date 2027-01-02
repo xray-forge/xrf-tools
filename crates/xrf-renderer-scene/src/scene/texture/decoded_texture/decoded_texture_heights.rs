@@ -1,12 +1,13 @@
 use xrf_cache::DerivedDataKey;
 use xrf_dds::{DdsFile, DdsMetadata};
 use xrf_error::{XrfError, XrfResult};
+use xrf_material::NormalMapPacking;
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::height_field::HeightField;
 
-/// Largest side of a derived height in texels. The bump is read at its largest level within it, so a load takes a
-/// fraction of a second.
+/// Largest side of a derived height in texels. The normal map is read at its largest level within it, so a
+/// load takes a fraction of a second.
 const DERIVED_HEIGHT_MOST: u32 = 2048;
 
 /// Header size in bytes of a cached height: its width and height, each four little-endian bytes.
@@ -19,11 +20,15 @@ impl DecodedTexture {
   /// Revision of the derivation, part of every cached height's key. Raise it with any change to the result.
   pub(crate) const DERIVED_HEIGHT_REVISION: u32 = 1;
 
-  /// Returns the cache key of a bump file's heights: the revision and the file's content.
-  pub(crate) fn get_cached_height_key(bump: &[u8]) -> DerivedDataKey {
+  /// Returns the cache key of a normal map's heights: the revision, the map's `packing` and its file's content.
+  pub(crate) fn get_cached_height_key(normal_map: &[u8], packing: NormalMapPacking) -> DerivedDataKey {
     DerivedDataKey::of(
       Self::DERIVED_HEIGHT_BUCKET,
-      &[&Self::DERIVED_HEIGHT_REVISION.to_le_bytes(), bump],
+      &[
+        &Self::DERIVED_HEIGHT_REVISION.to_le_bytes(),
+        &[packing as u8],
+        normal_map,
+      ],
     )
   }
 
@@ -63,15 +68,15 @@ impl DecodedTexture {
     rest.is_empty().then(|| Self::from_height_levels(width, height, levels))
   }
 
-  /// Integrates a tiling bump's normals (`.wzy`) into a one-channel height texture in `[0, 1]` around a half, with
-  /// averaged mips down to one texel (`height_field`).
+  /// Integrates a tiling normal map into a one-channel height texture in `[0, 1]` around a half, with averaged mips
+  /// down to one texel (`height_field`).
   ///
-  /// The bump is read at its largest level within `DERIVED_HEIGHT_MOST` texels a side.
+  /// The map is read at its largest level within `DERIVED_HEIGHT_MOST` texels a side.
   ///
   /// # Errors
   ///
   /// Returns an error for a file that does not parse or decode, or one whose sides are not powers of two.
-  pub(crate) fn from_bump_heights(bytes: &[u8]) -> XrfResult<Self> {
+  pub(crate) fn from_normal_map(bytes: &[u8], packing: NormalMapPacking) -> XrfResult<Self> {
     let file: DdsFile = DdsFile::read_from_bytes(bytes)?;
     let metadata: DdsMetadata = file.metadata();
     let levels: u32 = metadata
@@ -85,7 +90,7 @@ impl DecodedTexture {
 
     if !width.is_power_of_two() || !height.is_power_of_two() {
       return Err(XrfError::invalid(format!(
-        "A bump of {width} by {height} texels has no height derived from it"
+        "A normal map of {width} by {height} texels has no height derived from it"
       )));
     }
 
@@ -97,7 +102,15 @@ impl DecodedTexture {
       .map(|texel| {
         let unit = |channel: u8| f32::from(channel) / 255.0 * 2.0 - 1.0;
 
-        [unit(texel[3]), unit(texel[2]), unit(texel[1])]
+        match packing {
+          NormalMapPacking::Xy => {
+            // Its Y runs up the texture, while the heights are integrated down it.
+            let (x, y): (f32, f32) = (unit(texel[0]), -unit(texel[1]));
+
+            [x, y, (1.0 - x * x - y * y).max(0.0).sqrt()]
+          }
+          NormalMapPacking::GlossZyx => [unit(texel[3]), unit(texel[2]), unit(texel[1])],
+        }
       })
       .collect();
     let heights: Vec<f32> = HeightField::normalize_heights(&HeightField::integrate_normals(
@@ -105,8 +118,8 @@ impl DecodedTexture {
       height as usize,
       &normals,
       (
-        HeightField::BUMP_LOW_CUT,
-        width.max(height) as f32 / HeightField::BUMP_GRAIN_TEXELS,
+        HeightField::NORMAL_MAP_LOW_CUT,
+        width.max(height) as f32 / HeightField::NORMAL_MAP_GRAIN_TEXELS,
       ),
     ));
 

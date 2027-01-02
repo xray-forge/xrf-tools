@@ -1,4 +1,4 @@
-use xrf_material::MaterialBlend;
+use xrf_material::{MaterialBlend, NormalMapPacking};
 
 use crate::scene::texture::diffuse_alpha::DiffuseAlpha;
 use crate::scene::texture::texture_mip_policy::TextureMipPolicy;
@@ -16,16 +16,18 @@ pub(crate) enum TextureRole {
   BlendedBase,
   /// Detail texture, neutral at mid grey since it is applied doubled.
   Detail,
-  /// Normal and gloss of a bump, neutral along the surface normal.
-  Bump,
-  /// Error companion of a bump, neutral at mid grey.
-  BumpCompanion,
+  /// Normal map of X and Y (`NormalMapPacking::Xy`), neutral along the surface normal.
+  NormalMap,
+  /// Normal map packed with its gloss (`NormalMapPacking::GlossZyx`), neutral along the surface normal.
+  GlossNormalMap,
+  /// Correction of a normal map with its height in alpha, neutral at mid grey without height.
+  NormalCorrection,
   /// Lightmap, neutral at white: open sky and full sun.
   Hemi,
   /// Atlas of the impostors' pictures.
   Impostor,
-  /// `_nm` companion of an impostor, neutral facing the eye under open sky.
-  ImpostorCompanion,
+  /// Normal map of the impostors' atlas with their sky light in alpha, neutral facing the eye under open sky.
+  ImpostorNormal,
   /// Projector of a spot light, neutral at white, which passes all light.
   Projector,
   /// Terrain mask, neutral at white, which weights the four details equally.
@@ -42,17 +44,18 @@ pub(crate) enum TextureRole {
 
 impl TextureRole {
   /// Every role in declaration order, so `role as usize` can index per-role data.
-  pub(crate) const ALL: [Self; 15] = [
+  pub(crate) const ALL: [Self; 16] = [
     Self::Base,
     Self::TerrainBase,
     Self::CutOutBase,
     Self::BlendedBase,
     Self::Detail,
-    Self::Bump,
-    Self::BumpCompanion,
+    Self::NormalMap,
+    Self::GlossNormalMap,
+    Self::NormalCorrection,
     Self::Hemi,
     Self::Impostor,
-    Self::ImpostorCompanion,
+    Self::ImpostorNormal,
     Self::Projector,
     Self::TerrainMask,
     Self::TerrainHeight,
@@ -67,6 +70,14 @@ impl TextureRole {
       MaterialBlend::Masked { .. } => Self::CutOutBase,
       MaterialBlend::Alpha { .. } | MaterialBlend::Additive { is_weighted: true, .. } => Self::BlendedBase,
       MaterialBlend::Opaque | MaterialBlend::Additive { .. } | MaterialBlend::Multiply { .. } => Self::Base,
+    }
+  }
+
+  /// Returns the role of a normal map with this `packing`.
+  pub(crate) const fn get_normal_map(packing: NormalMapPacking) -> Self {
+    match packing {
+      NormalMapPacking::Xy => Self::NormalMap,
+      NormalMapPacking::GlossZyx => Self::GlossNormalMap,
     }
   }
 
@@ -91,12 +102,9 @@ impl TextureRole {
   /// `is_streamed`.
   pub(crate) const fn get_mip_policy(self, is_streamed: bool) -> TextureMipPolicy {
     match self {
-      Self::TerrainBase
-      | Self::Hemi
-      | Self::Impostor
-      | Self::ImpostorCompanion
-      | Self::Projector
-      | Self::TerrainMask => TextureMipPolicy::Unlimited,
+      Self::TerrainBase | Self::Hemi | Self::Impostor | Self::ImpostorNormal | Self::Projector | Self::TerrainMask => {
+        TextureMipPolicy::Unlimited
+      }
       Self::WaterNormal | Self::Distortion => TextureMipPolicy::Limited,
       _ if is_streamed => TextureMipPolicy::Streamed,
       _ => TextureMipPolicy::Limited,
@@ -115,10 +123,10 @@ impl TextureRole {
       | Self::Projector
       | Self::TerrainMask => [255, 255, 255, 255],
       Self::Detail | Self::TerrainHeight | Self::Distortion => [128, 128, 128, 128],
-      Self::Bump => [23, 255, 128, 128],
-      Self::BumpCompanion => [128, 128, 128, 0],
-      Self::ImpostorCompanion => [128, 128, 0, 255],
-      Self::WaterNormal => [128, 128, 255, 255],
+      Self::GlossNormalMap => [23, 255, 128, 128],
+      Self::NormalCorrection => [128, 128, 128, 0],
+      Self::ImpostorNormal => [128, 128, 0, 255],
+      Self::NormalMap | Self::WaterNormal => [128, 128, 255, 255],
     }
   }
 }

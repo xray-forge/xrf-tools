@@ -304,7 +304,7 @@ struct ShadowCull {
 
 struct TerrainSlots {
   details: vec4<u32>,
-  bumps: vec4<u32>,
+  normal_maps: vec4<u32>,
   heights: vec4<u32>,
   mask: u32,
 }
@@ -320,6 +320,7 @@ struct Surface {
   terrain: TerrainSlots,
   distortion: u32,
   emission: f32,
+  gloss_normal_maps: u32,
 }
 
 struct Wind {

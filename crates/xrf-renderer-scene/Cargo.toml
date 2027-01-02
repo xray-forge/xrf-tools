@@ -55,7 +55,7 @@ xrf-fs = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
 xrf-testing = { workspace = true }
 
-# A bump's heights integrated from its normals, as a load derives them for a texture that brings none.
+# Heights integrated from a normal map, as a load derives them for a texture that brings none.
 [[bench]]
 name = "height_field"
 harness = false

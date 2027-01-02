@@ -27,14 +27,17 @@ pub struct StaticSurface {
   pub distortion: u32,
   /// Light of a self-lit surface, as a multiple of its colour; zero for any other.
   pub emission: f32,
-  pub _pad: [u32; 2],
+  /// Normal maps packed with their gloss (`NormalMapPacking::GlossZyx`), one bit each from the lowest: the surface's
+  /// own, then its detail's, or a terrain's four in their order.
+  pub gloss_normal_maps: u32,
+  pub _pad: u32,
 }
 
 impl StaticSurface {
   pub const HAS_BASE: u32 = 1;
   pub const HAS_DETAIL: u32 = 1 << 1;
-  pub const HAS_BUMP: u32 = 1 << 2;
-  pub const HAS_DETAIL_BUMP: u32 = 1 << 3;
+  pub const HAS_NORMAL_MAP: u32 = 1 << 2;
+  pub const HAS_DETAIL_NORMAL_MAP: u32 = 1 << 3;
   /// Has a lightmap, with the hemisphere in alpha and the sun in green, at the lightmap coordinate.
   pub const HAS_HEMI: u32 = 1 << 4;
   pub const IS_CUT_OUT: u32 = 1 << 5;
@@ -46,7 +49,7 @@ impl StaticSurface {
   pub const IS_SPECULAR: u32 = 1 << 9;
   pub const IS_TRANSPARENT: u32 = 1 << 10;
   pub const IS_FOAMED: u32 = 1 << 11;
-  /// Has a water normal map, foam or distortion, in the slots that hold the detail and bump pair of a bumped surface.
+  /// Has a water normal map, foam or distortion, in the slots that hold the detail, the normal map and its correction.
   pub const HAS_WATER_NORMAL: u32 = 1 << 12;
   pub const HAS_FOAM: u32 = 1 << 13;
   pub const HAS_DISTORTION: u32 = 1 << 14;
@@ -62,13 +65,13 @@ impl StaticSurface {
   pub const IS_ENVIRONMENT_MAPPED: u32 = 1 << 20;
   /// Ignores the wind, though its mesh is laid out as a tree's.
   pub const IS_STILL: u32 = 1 << 21;
-  /// Terrain, which blends four details and their bumps over its base by a mask and is lit by its base's alpha.
+  /// Terrain, which blends four details and their normal maps over its base by a mask and is lit by its base's alpha.
   pub const IS_TERRAIN: u32 = 1 << 22;
   /// Faded surface drawn grey, with `fade · texel.a` in every channel.
   pub const IS_FADED_ALPHA: u32 = 1 << 23;
   /// Casts no shadow.
   pub const IS_SHADOWLESS: u32 = 1 << 24;
-  /// Has steep parallax (`MaterialParallax::Steep`), with the height in the alpha of its bump's companion.
+  /// Has steep parallax (`MaterialParallax::Steep`), with the height in the alpha of its normal map's correction.
   pub const IS_STEEP: u32 = 1 << 25;
   /// Blended level surface with its own lightmap, baked light in colour and the sun's share in alpha, lit forward
   /// and bound in the detail slot. One without it is lit by its vertices.
@@ -77,8 +80,9 @@ impl StaticSurface {
   pub const IS_DISTORTING: u32 = 1 << 27;
   /// Glass: a pane laid by its alpha, drawn by the refractive glass pass.
   pub const IS_GLASS: u32 = 1 << 28;
-  /// Has parallax occlusion (`MaterialParallax::Occlusion`), with the height in the alpha of its bump's companion.
-  pub const IS_RELIEF_BUMPED: u32 = 1 << 29;
+  /// Has parallax occlusion (`MaterialParallax::Occlusion`), with the height in the alpha of its normal map's
+  /// correction.
+  pub const HAS_PARALLAX_OCCLUSION: u32 = 1 << 29;
   /// Translucent surface drawn unlit: its texel times the vertex's fade, in colour and alpha. The fade
   /// is brightest at the rim, `1 - |dot(view, normal)|`.
   pub const IS_FADED: u32 = 1 << 30;
@@ -87,10 +91,10 @@ impl StaticSurface {
 
   pub const BASE: usize = 0;
   pub const DETAIL: usize = 1;
-  pub const BUMP: usize = 2;
-  pub const BUMP_COMPANION: usize = 3;
-  pub const DETAIL_BUMP: usize = 4;
-  pub const DETAIL_BUMP_COMPANION: usize = 5;
+  pub const NORMAL_MAP: usize = 2;
+  pub const NORMAL_CORRECTION: usize = 3;
+  pub const DETAIL_NORMAL_MAP: usize = 4;
+  pub const DETAIL_NORMAL_CORRECTION: usize = 5;
   pub const HEMI: usize = 6;
   /// Cube of an environment-mapped model, an index into the environment slots instead of the texture slots.
   pub const ENVIRONMENT: usize = 7;

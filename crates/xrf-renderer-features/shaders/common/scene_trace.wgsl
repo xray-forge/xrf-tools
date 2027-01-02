@@ -2,6 +2,7 @@ enable wgpu_binding_array;
 
 #import "common/camera"
 #import "common/cut_out"
+#import "common/gloss"
 #import "common/scene_light"
 #import "common/hmodel"
 #import "common/local_lights"
@@ -10,6 +11,7 @@ enable wgpu_binding_array;
 #import "common/sun_shadow"
 #import "common/axis_frame"
 #import "grass/records"
+#import "static/normal_map"
 #import "static/records"
 #import "static/vertex"
 #import "generated/common/scene_trace"
@@ -45,8 +47,8 @@ struct SceneHit {
 }
 
 // Surface of a hit as a reflection shades it, in renderer space: position, normal, albedo, baked hemisphere, baked sun
-// share, slice of the material table and gloss. A terrain's normal is tilted by its details' bumps and its gloss comes
-// from them; elsewhere the gloss is zero.
+// share, slice of the material table and gloss. A terrain's normal is tilted by its details' normal maps and its gloss
+// comes from them; elsewhere the gloss is zero.
 //
 // `is_leaf` marks a swaying tree's leaf, and `crown` is the normal the flow-field foliage lights such a leaf by, from a
 // sphere about the tree's foot.
@@ -63,12 +65,12 @@ struct SceneSurface {
 }
 
 // Contribution of a surface's details, as in the G-buffer: the colour that multiplies its base and, for a terrain, the
-// tangent-space bump and gloss of its layers weighted by its mask.
+// tangent-space normal and gloss of its layers weighted by its mask.
 struct SceneDetail {
   colour: vec3<f32>,
-  bump: vec3<f32>,
+  normal: vec3<f32>,
   gloss: f32,
-  is_bumped: bool,
+  has_normal: bool,
 }
 
 // Width of a ray's cone at its start in metres, and its growth per metre. It selects the level of detail of a hit's
@@ -379,13 +381,14 @@ fn scene_surface(hit: SceneHit, width: f32) -> SceneSurface {
 
   let detail: SceneDetail = scene_detail(surface, triangle, uv, width, area);
   var albedo: vec3<f32> = base.rgb * detail.colour;
-  // Shading normal, tilted by a terrain's bumps as in the G-buffer. The grass's cover uses the ground's own normal.
+  // Shading normal, tilted by a terrain's normal maps as in the G-buffer. The grass's cover uses the ground's own
+  // normal.
   var shaded: vec3<f32> = world_normal;
 
-  if (detail.is_bumped) {
+  if (detail.has_normal) {
     let tangents: mat2x3<f32> = scene_tangents(triangle, hit.to_world, world_normal);
 
-    shaded = normalize(tangents[0] * detail.bump.x + tangents[1] * detail.bump.y + world_normal * detail.bump.z);
+    shaded = normalize(tangents * detail.normal.xy + world_normal * detail.normal.z);
   }
 
   // A terrain is lit by its base's alpha and covered by its planted grass, except within the cards' reach for a ray
@@ -447,9 +450,8 @@ fn scene_tangents(triangle: SceneTriangle, to_world: mat3x3<f32>, normal: vec3<f
 
 // Returns the contribution of a surface's details, as in the G-buffer. `area` is the triangle's in renderer space.
 //
-// - A terrain has four details weighted by its mask, their colours doubled. Their bumps (`.wzyx`: the normal about a
-//   half, then the gloss) are summed and the normal's out-of-plane part halved. The layers are not sharpened by their
-//   heights, as the G-buffer's are.
+// - A terrain has four details weighted by its mask, their colours doubled. Their normals and gloss are summed and the
+//   normal's out-of-plane part halved. The layers are not sharpened by their heights, as the G-buffer's are.
 // - Another surface has at most one detail, its colour doubled.
 fn scene_detail(surface: Surface, triangle: SceneTriangle, uv: vec2<f32>, width: f32, area: f32) -> SceneDetail {
   let scale: f32 = surface.detail_scale;
@@ -460,24 +462,25 @@ fn scene_detail(surface: Surface, triangle: SceneTriangle, uv: vec2<f32>, width:
       texture_lod(surface.tiling, triangle, mask_slot, width, 1.0, area));
     let weights: vec4<f32> = mask / max(dot(mask, vec4<f32>(1.0)), 1e-4);
     var detail: vec3<f32> = vec3<f32>(0.0);
-    var bump: vec3<f32> = vec3<f32>(0.0);
+    var normal: vec3<f32> = vec3<f32>(0.0);
     var gloss: f32 = 0.0;
 
     for (var layer: u32 = 0u; layer < 4u; layer++) {
       if (weights[layer] > TERRAIN_LAYER_LEAST) {
         let slot: u32 = surface.terrain.details[layer];
-        let bump_slot: u32 = surface.terrain.bumps[layer];
+        let normal_slot: u32 = surface.terrain.normal_maps[layer];
         let lod: f32 = texture_lod(surface.tiling, triangle, slot, width, scale, area);
-        let read: vec4<f32> = textureSampleLevel(trace_textures[bump_slot], trace_sampler, uv * scale,
-          texture_lod(surface.tiling, triangle, bump_slot, width, scale, area)).wzyx;
+        let is_packed: bool = is_gloss_packed(surface.gloss_normal_maps, layer);
+        let read: vec4<f32> = textureSampleLevel(trace_textures[normal_slot], trace_sampler, uv * scale,
+          texture_lod(surface.tiling, triangle, normal_slot, width, scale, area));
 
         detail += textureSampleLevel(trace_textures[slot], trace_sampler, uv * scale, lod).rgb * weights[layer];
-        bump += (read.xyz - 0.5) * weights[layer];
-        gloss += read.w * weights[layer];
+        normal += unpack_normal(read, is_packed) * weights[layer];
+        gloss += select(DEFAULT_GLOSS, read.x, is_packed) * weights[layer];
       }
     }
 
-    return SceneDetail(detail * 2.0, vec3<f32>(bump.xy, bump.z * 0.5), gloss, true);
+    return SceneDetail(detail * 2.0, vec3<f32>(normal.xy, normal.z * 0.5), gloss, true);
   }
 
   if ((surface.flags & SURFACE_HAS_DETAIL) != 0u) {

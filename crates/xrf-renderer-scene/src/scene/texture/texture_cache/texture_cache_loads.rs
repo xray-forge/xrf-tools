@@ -35,7 +35,7 @@ impl TextureCache {
   }
 
   /// Loads again every texture with one of these file names (lowercase, without directory or extension) in any scope,
-  /// and the terrain heights derived from such a bump.
+  /// and the terrain heights derived from such a normal map.
   ///
   /// Their sources first forget where the names resolved. Each texture shows its old levels until the new ones arrive.
   pub fn reload(&mut self, names: &[String]) {
@@ -64,7 +64,10 @@ impl TextureCache {
   fn is_named(slot: &TextureSlot, names: &[String]) -> bool {
     // todo: Reload a sequence's slot when one of its frame files changes; only its own name is matched.
     let own: String = get_texture_name(&slot.reference);
-    let normal_map: Option<String> = slot.normal_map.as_deref().map(get_texture_name);
+    let normal_map: Option<String> = slot
+      .normal_map
+      .as_ref()
+      .map(|normal_map| get_texture_name(&normal_map.texture));
 
     names
       .iter()

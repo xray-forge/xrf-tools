@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_material::MaterialNormalMap;
+use xrf_material::{MaterialNormalMap, NormalMapPacking};
 
 use crate::descriptor::{XrayBumpMode, XrayMaterialBumpInput};
 
@@ -26,7 +26,8 @@ impl XrayMaterialBump {
   pub fn to_normal_map(&self) -> Option<MaterialNormalMap> {
     (!self.bump.reference.is_empty() && !self.companion.reference.is_empty()).then(|| MaterialNormalMap {
       texture: self.bump.reference.clone(),
-      companion: self.companion.reference.clone(),
+      packing: NormalMapPacking::GlossZyx,
+      correction_texture: Some(self.companion.reference.clone()),
     })
   }
 }

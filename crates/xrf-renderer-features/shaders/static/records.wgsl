@@ -3,13 +3,13 @@
 // Meaning of the static scene's records, whose layout `generated/structs` declares from Rust.
 
 // Indices of a surface's texture slots in its `textures`, in `StaticSurface`'s order. Water uses the places of the
-// detail, the bump and its companion.
+// detail, the normal map and its correction.
 const SLOT_BASE: u32 = 0u;
 const SLOT_DETAIL: u32 = 1u;
-const SLOT_BUMP: u32 = 2u;
-const SLOT_BUMP_COMPANION: u32 = 3u;
-const SLOT_DETAIL_BUMP: u32 = 4u;
-const SLOT_DETAIL_BUMP_COMPANION: u32 = 5u;
+const SLOT_NORMAL_MAP: u32 = 2u;
+const SLOT_NORMAL_CORRECTION: u32 = 3u;
+const SLOT_DETAIL_NORMAL_MAP: u32 = 4u;
+const SLOT_DETAIL_NORMAL_CORRECTION: u32 = 5u;
 const SLOT_HEMI: u32 = 6u;
 // Lightmap of a blended level surface, in the detail slot, since its forward pass reads no detail.
 const SLOT_LIGHTMAP: u32 = 1u;
@@ -81,8 +81,8 @@ const SLOT_LISTED: u32 = 2u;
 
 const SURFACE_HAS_BASE: u32 = 1u;
 const SURFACE_HAS_DETAIL: u32 = 2u;
-const SURFACE_HAS_BUMP: u32 = 4u;
-const SURFACE_HAS_DETAIL_BUMP: u32 = 8u;
+const SURFACE_HAS_NORMAL_MAP: u32 = 4u;
+const SURFACE_HAS_DETAIL_NORMAL_MAP: u32 = 8u;
 const SURFACE_HAS_HEMI: u32 = 16u;
 const SURFACE_IS_CUT_OUT: u32 = 32u;
 const SURFACE_IS_SOFT_WATER: u32 = 64u;
@@ -102,21 +102,21 @@ const SURFACE_IS_MODEL: u32 = 524288u;
 const SURFACE_IS_ENVIRONMENT_MAPPED: u32 = 1048576u;
 // Object the level stores as a tree, but the wind does not move.
 const SURFACE_NO_WIND: u32 = 2097152u;
-// Terrain: four details and their bumps laid over the base by a mask, lit by the base's alpha.
+// Terrain: four details and their normal maps laid over the base by a mask, lit by the base's alpha.
 const SURFACE_IS_TERRAIN: u32 = 4194304u;
 // Faded surface drawn grey, its faded alpha in every channel.
 const SURFACE_IS_FADED_ALPHA: u32 = 8388608u;
 // Surface that casts no shadow.
 const SURFACE_IS_SHADOWLESS: u32 = 16777216u;
-// Surface with steep parallax, its height in the alpha of its bump companion.
+// Surface with steep parallax, its height in the alpha of its normal map's correction.
 const SURFACE_IS_STEEP: u32 = 33554432u;
 const SURFACE_HAS_LIGHTMAP: u32 = 67108864u;
 // Translucent surface also drawn into the distortion target, by its `distortion` texture.
 const SURFACE_IS_DISTORTING: u32 = 134217728u;
 // Glass, drawn by the refractive glass pass.
 const SURFACE_IS_GLASS: u32 = 268435456u;
-// Surface with parallax occlusion, its height in the alpha of its bump companion.
-const SURFACE_IS_RELIEF_BUMPED: u32 = 536870912u;
+// Surface with parallax occlusion, its height in the alpha of its normal map's correction.
+const SURFACE_HAS_PARALLAX_OCCLUSION: u32 = 536870912u;
 // Translucent surface drawn unlit, its texel times the rim's fade.
 const SURFACE_IS_FADED: u32 = 1073741824u;
 // Faded surface whose fade is strongest facing the eye.
