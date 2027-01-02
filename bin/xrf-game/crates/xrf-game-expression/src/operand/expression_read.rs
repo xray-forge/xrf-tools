@@ -65,6 +65,14 @@ impl ExpressionRead {
     }
   }
 
+  /// Returns the kind of the definition that it names, if it names one.
+  pub fn find_kind<'s>(&self, scope: ExpressionScope<'s>) -> Option<&'s str> {
+    match self {
+      Self::Fact(fact) => scope.facts.find_definition_kind(fact.id),
+      _ => None,
+    }
+  }
+
   /// Returns the object it names, if it names one.
   pub fn get_object(&self) -> Option<&ExpressionObject> {
     match self {

@@ -1,3 +1,4 @@
+use xrf_game_expression::{ExpressionRead, ExpressionScope, ExpressionType};
 use xrf_math::glam::Vec3;
 use xrf_text::EditDistance;
 
@@ -58,6 +59,38 @@ impl DefinitionValueType {
       | Self::Condition
       | Self::Object => left == right,
     }
+  }
+
+  /// Returns the reason that `read`, written as `text`, gives no value of this type in `scope`, if it gives none.
+  pub(crate) fn find_read_problem(
+    &self,
+    read: &ExpressionRead,
+    text: &str,
+    scope: ExpressionScope<'_>,
+  ) -> Option<String> {
+    let given: ExpressionType = read.get_type();
+    let (is_taken, wanted): (bool, String) = match self {
+      Self::Number(number) if number.is_whole() => (given == ExpressionType::Integer, String::from("a whole number")),
+      Self::Number(_) => (
+        matches!(given, ExpressionType::Integer | ExpressionType::Number),
+        String::from("a number"),
+      ),
+      Self::Flag => (given == ExpressionType::Boolean, String::from("a boolean")),
+      Self::Reference(kind) => (
+        read.find_kind(scope) == Some(*kind),
+        format!("the name of a definition of the kind '{kind}'"),
+      ),
+      _ => (false, String::from("what is written out")),
+    };
+
+    (!is_taken).then(|| {
+      let given: String = match read.find_kind(scope) {
+        Some(kind) => format!("definition({kind})"),
+        None => String::from(given.get_name()),
+      };
+
+      format!("'{text}' is of the type '{given}', and {wanted} stands here")
+    })
   }
 
   /// Returns the reason `text` is none of a choice's words, naming the closest word, or all of them when none is close.

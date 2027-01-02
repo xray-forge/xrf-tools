@@ -3,11 +3,15 @@ use xrf_game_expression::{Condition, ExpressionError, ExpressionObject, Expressi
 use xrf_ltx::LtxValue;
 use xrf_math::glam::Vec3;
 
+use crate::schema::definition_bounds::DefinitionBounds;
 use crate::schema::definition_number_type::DefinitionNumberType;
 use crate::schema::definition_value_type::DefinitionValueType;
 
 /// Type read from one text of a definition.
 pub trait DefinitionValue: Sized {
+  /// Whether it keeps what its text reads while the game plays, such as `event.killer`, and finds the value itself.
+  const KEEPS_READS: bool = false;
+
   fn describe() -> DefinitionValueType;
 
   /// Reads `text`, which is already trimmed.
@@ -25,6 +29,12 @@ pub trait DefinitionValue: Sized {
   /// Returns the reason the text is no such value, phrased with the field as its subject.
   fn parse_in(text: &str, _scope: Option<ExpressionScope<'_>>) -> Result<Self, String> {
     Self::parse(text)
+  }
+
+  /// Returns a value within `bounds` to hold the place of the one that `text` reads while the game plays, or `None`
+  /// for a type that takes only what is written out, or that reads values by itself.
+  fn stand_in(_text: &str, _bounds: &DefinitionBounds) -> Option<Self> {
+    None
   }
 
   /// Returns the definition this value refers to, if any.
@@ -46,6 +56,10 @@ impl DefinitionValue for f32 {
       .filter(|number: &Self| number.is_finite())
       .ok_or_else(|| format!("'{text}' is no number"))
   }
+
+  fn stand_in(_text: &str, bounds: &DefinitionBounds) -> Option<Self> {
+    Self::parse(&bounds.find_number()?.to_string()).ok()
+  }
 }
 
 /// Implements [`DefinitionValue`] for unsigned whole number types.
@@ -60,6 +74,10 @@ macro_rules! impl_whole_value {
         text
           .parse()
           .map_err(|_| format!("'{text}' is no whole number from 0 to {}", Self::MAX))
+      }
+
+      fn stand_in(_text: &str, bounds: &DefinitionBounds) -> Option<Self> {
+        Self::parse(&bounds.find_number()?.to_string()).ok()
       }
     })+
   };
@@ -76,6 +94,10 @@ impl DefinitionValue for i32 {
     text
       .parse()
       .map_err(|_| format!("'{text}' is no whole number from {} to {}", Self::MIN, Self::MAX))
+  }
+
+  fn stand_in(_text: &str, bounds: &DefinitionBounds) -> Option<Self> {
+    Self::parse(&bounds.find_number()?.to_string()).ok()
   }
 }
 
@@ -108,6 +130,10 @@ impl DefinitionValue for bool {
       "false" => Ok(false),
       _ => Err(format!("'{text}' is neither 'true' nor 'false'")),
     }
+  }
+
+  fn stand_in(_text: &str, _bounds: &DefinitionBounds) -> Option<Self> {
+    Some(false)
   }
 }
 
@@ -148,6 +174,8 @@ impl DefinitionValue for Condition {
 }
 
 impl DefinitionValue for ExpressionObject {
+  const KEEPS_READS: bool = true;
+
   fn describe() -> DefinitionValueType {
     DefinitionValueType::Object
   }

@@ -1,8 +1,9 @@
-//! Objects that an action's parameters name, taken from their declaration.
+//! Objects that an action's parameters name, as their reading tells.
 
 use xrf_definition::DefinitionNames;
 use xrf_game_definition::{
-  Definition, DefinitionFields, DefinitionNamedValues, DefinitionPart, DefinitionReader, DefinitionSchema,
+  Definition, DefinitionFields, DefinitionNamedValues, DefinitionPart, DefinitionRead, DefinitionReader,
+  DefinitionSchema,
 };
 use xrf_game_expression::{ExpressionField, ExpressionObject, ExpressionScope, ExpressionType};
 use xrf_game_facts::FactDefinitions;
@@ -22,8 +23,8 @@ struct Order {
   text: Option<String>,
 }
 
-/// Objects that an [`Order`] names.
-struct Named(Vec<ExpressionObject>);
+/// What an [`Order`] reads.
+struct Named(Vec<DefinitionRead>);
 
 impl DefinitionPart for Named {
   fn describe() -> &'static DefinitionSchema {
@@ -33,7 +34,7 @@ impl DefinitionPart for Named {
   fn read(reader: &mut DefinitionReader<'_>) -> Option<Self> {
     Order::read(reader)?;
 
-    Some(Self(reader.list_objects::<Order>()))
+    Some(Self(reader.list_reads().to_vec()))
   }
 }
 
@@ -46,7 +47,7 @@ fn lists_objects_of_each_form_that_declares_them() {
     fields: &fields,
     ..ExpressionScope::of_facts(&facts)
   };
-  let list = |fields: &[(&str, &str)]| -> Vec<ExpressionObject> {
+  let list = |fields: &[(&str, &str)]| -> Vec<(String, ExpressionObject)> {
     let mut written: DefinitionFields = DefinitionFields::default();
 
     for (path, text) in fields {
@@ -57,28 +58,32 @@ fn lists_objects_of_each_form_that_declares_them() {
       .read_in(&DefinitionNames::default(), scope)
       .unwrap_or_else(|issues| panic!("{issues:?}"));
 
-    named.0
+    named
+      .0
+      .into_iter()
+      .filter_map(|field| Some((field.path, field.read.get_object()?.clone())))
+      .collect()
   };
   let [killer, subject] = fields.clone().map(|field| ExpressionObject::Event(field.name));
 
   assert_eq!(
     list(&[("giver", "actor"), ("text", "event.subject")]),
-    [ExpressionObject::Actor],
-    "a text names nobody"
+    [],
+    "a text names nobody, and nothing tells of the player to have changed"
   );
   assert_eq!(
     list(&[
       ("giver", "event.subject"),
       ("taker", "event.killer"),
       ("witnesses", "event.killer, event.subject"),
-      ("others.listener", "actor")
+      ("others.listener", "event.killer")
     ]),
     [
-      subject.clone(),
-      killer.clone(),
-      killer,
-      subject,
-      ExpressionObject::Actor
+      (String::from("giver"), subject.clone()),
+      (String::from("taker"), killer.clone()),
+      (String::from("witnesses"), killer.clone()),
+      (String::from("witnesses"), subject),
+      (String::from("others.listener"), killer)
     ]
   );
 }

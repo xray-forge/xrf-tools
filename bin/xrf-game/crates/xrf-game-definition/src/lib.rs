@@ -24,6 +24,7 @@ pub use crate::read::definition_fields::DefinitionFields;
 pub use crate::read::definition_item::DefinitionItem;
 pub use crate::read::definition_named_values::DefinitionNamedValues;
 pub use crate::read::definition_part::DefinitionPart;
+pub use crate::read::definition_read::DefinitionRead;
 pub use crate::read::definition_reader::DefinitionReader;
 pub use crate::read::definition_reference::DefinitionReference;
 pub use crate::read::definition_reference_map::DefinitionReferenceMap;

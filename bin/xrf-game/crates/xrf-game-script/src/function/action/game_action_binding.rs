@@ -1,6 +1,6 @@
 use xrf_definition::DefinitionNames;
-use xrf_game_definition::{DefinitionFieldIssue, DefinitionFields, DefinitionReader};
-use xrf_game_expression::{ExpressionRead, ExpressionScope};
+use xrf_game_definition::{DefinitionFieldIssue, DefinitionFields, DefinitionRead, DefinitionReader};
+use xrf_game_expression::{ExpressionScope, ExpressionSource};
 
 use crate::function::action::bound_action::BoundAction;
 use crate::function::action::game_action_error::GameActionError;
@@ -38,18 +38,42 @@ impl GameActionBinding {
       return None;
     }
 
-    let mut reads: Vec<ExpressionRead> = reader
-      .list_objects::<F>()
-      .into_iter()
-      .map(ExpressionRead::Object)
+    let fields: DefinitionFields = reader.list_fields().into_declared::<F>();
+    // The object that the action is asked of is found by the call.
+    let reads: Vec<DefinitionRead> = reader
+      .list_reads()
+      .iter()
+      .filter(|read| fields.contains(&read.path))
+      .cloned()
       .collect();
 
-    reads.extend(action.list_undeclared_reads());
-
     Some(ReadAction {
-      reads,
-      requirement: action.get_requirement(),
-      run: Self::bind_action(action),
+      // What the entity is that a fact names is known once the action runs, which then refuses it.
+      requirement: action.get_requirement().filter(|requirement| {
+        requirement
+          .get_entity()
+          .is_none_or(|entity| ExpressionSource::split(entity.as_str()).is_none())
+      }),
+      run: if reads.iter().any(|read| read.is_filled_later) {
+        Self::bind_later::<F>(fields, reads)
+      } else {
+        Self::bind_action(action)
+      },
+    })
+  }
+
+  /// Returns the action that reads its parameters, `fields` with the values of `reads` now, each time it runs.
+  fn bind_later<F: GameAction>(fields: DefinitionFields, reads: Vec<DefinitionRead>) -> Box<BoundAction> {
+    Box::new(move |api, object| {
+      let fields: DefinitionFields = api.fill(&fields, &reads)?;
+      let run: Box<BoundAction> = Self::bind::<F>(
+        &fields,
+        api.context.fact_definitions.get_definition_names(),
+        api.get_command_scope(),
+      )
+      .map_err(GameActionError::Parameters)?;
+
+      run(api, object)
     })
   }
 

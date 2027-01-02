@@ -5,16 +5,18 @@ use xrf_definition::{
   DefinitionEntry, DefinitionEntryField, DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionLocation,
   DefinitionReferenceUse, DefinitionSyntax,
 };
-use xrf_game_expression::{ExpressionField, ExpressionObject, ExpressionScope};
+use xrf_game_expression::{ExpressionField, ExpressionRead, ExpressionScope, ExpressionSource};
 use xrf_ltx::LtxValue;
 
 use crate::read::definition_field::DefinitionField;
 use crate::read::definition_fields::DefinitionFields;
 use crate::read::definition_part::DefinitionPart;
+use crate::read::definition_read::DefinitionRead;
 use crate::read::definition_value::DefinitionValue;
 use crate::schema::definition_field_schema::DefinitionFieldSchema;
 use crate::schema::definition_path_error::DefinitionPathError;
 use crate::schema::definition_presence::DefinitionPresence;
+use crate::schema::definition_shape::DefinitionShape;
 
 /// Reads the fields of one definition, or of a part of it, into Rust types.
 ///
@@ -29,6 +31,10 @@ pub struct DefinitionReader<'a> {
   scope: Option<ExpressionScope<'a>>,
   issues: &'a mut DefinitionIssues,
   references: &'a mut Vec<DefinitionReferenceUse>,
+  /// Whether the part's amounts may be read while the game plays.
+  takes_reads: bool,
+  /// What the part's own fields read.
+  reads: Vec<DefinitionRead>,
 }
 
 impl<'a> DefinitionReader<'a> {
@@ -51,6 +57,8 @@ impl<'a> DefinitionReader<'a> {
       scope,
       issues,
       references,
+      takes_reads: false,
+      reads: Vec::new(),
     };
 
     reader.check_fields::<T>();
@@ -182,35 +190,16 @@ impl<'a> DefinitionReader<'a> {
       .collect()
   }
 
-  /// Returns the objects that the part's own fields name, of those `T` declares to hold objects. Those of the parts
-  /// it holds are not among them.
-  pub fn list_objects<T: DefinitionPart>(&self) -> Vec<ExpressionObject> {
-    let Some(scope) = self.scope else {
-      return Vec::new();
-    };
-    let mut objects: Vec<ExpressionObject> = Vec::new();
+  /// Lets the part's own numbers, booleans and names of definitions be read from a fact or from the event waited for, as
+  /// those of an action are. Each is listed by [`list_reads`](Self::list_reads), and the part read with another value in
+  /// its place.
+  pub fn take_reads(&mut self) {
+    self.takes_reads = true;
+  }
 
-    for field in &T::describe().fields {
-      if !field.shape.holds_objects() {
-        continue;
-      }
-
-      let path: String = self.join(field.name);
-      let written = self
-        .entry
-        .get_field(&path)
-        .into_iter()
-        .chain(self.entry.list_under(&path).map(|(_, written)| written));
-
-      objects.extend(
-        written
-          .filter_map(|written| DefinitionSyntax::split_texts(&written.value).ok())
-          .flatten()
-          .filter_map(|text| ExpressionObject::read(&text, scope).ok()),
-      );
-    }
-
-    objects
+  /// Returns what the part's own fields read while the game plays, of those read so far. Conditions are not among them.
+  pub fn list_reads(&self) -> &[DefinitionRead] {
+    &self.reads
   }
 
   /// Reports a failure of the part as a whole that only its type can find, such as two fields that do not go together.
@@ -302,6 +291,8 @@ impl<'a> DefinitionReader<'a> {
       scope: self.scope,
       issues: self.issues,
       references: self.references,
+      takes_reads: false,
+      reads: Vec::new(),
     };
 
     T::read(&mut reader)
@@ -315,6 +306,12 @@ impl<'a> DefinitionReader<'a> {
     path: &str,
     location: &DefinitionLocation,
   ) -> Option<T> {
+    if let Some(stand_in) = self.read_later(text, field, path) {
+      return stand_in
+        .map_err(|message| self.refuse::<T>(location, path, message))
+        .ok();
+    }
+
     let value: Result<T, String> =
       T::parse_in(text, self.scope).and_then(|value| field.check_bounds(text).map(|()| value));
 
@@ -333,6 +330,46 @@ impl<'a> DefinitionReader<'a> {
       }
       Err(message) => self.refuse(location, path, message),
     }
+  }
+
+  /// Keeps what `text`, written at `path`, reads while the game plays, and returns what holds its place until then, or
+  /// the reason that `field` takes no such value. `None` for a text to read as it is written.
+  fn read_later<T: DefinitionValue>(
+    &mut self,
+    text: &str,
+    field: &DefinitionFieldSchema,
+    path: &str,
+  ) -> Option<Result<T, String>> {
+    let scope: ExpressionScope<'_> = self.scope?;
+
+    ExpressionSource::split(text)?;
+
+    let stand_in: Option<T> =
+      T::stand_in(text, &field.bounds).filter(|_| self.takes_reads && !matches!(field.shape, DefinitionShape::List(_)));
+
+    if stand_in.is_none() && !T::KEEPS_READS {
+      return None;
+    }
+
+    let read: ExpressionRead = match ExpressionRead::read(text, scope) {
+      Ok(read) => read,
+      // What takes no such value says so itself.
+      Err(problem) => return stand_in.map(|_| Err(problem)),
+    };
+
+    if stand_in.is_some()
+      && let Some(problem) = T::describe().find_read_problem(&read, text, scope)
+    {
+      return Some(Err(problem));
+    }
+
+    self.reads.push(DefinitionRead {
+      path: String::from(path.strip_prefix(&format!("{}.", self.path)).unwrap_or(path)),
+      read,
+      is_filled_later: stand_in.is_some(),
+    });
+
+    stand_in.map(Ok)
   }
 
   /// Reports why the field at `path` does not read, and returns the nothing it reads as.

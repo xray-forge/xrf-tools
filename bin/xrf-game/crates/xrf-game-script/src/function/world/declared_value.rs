@@ -55,6 +55,8 @@ impl DeclaredValue {
 }
 
 impl DefinitionValue for DeclaredValue {
+  const KEEPS_READS: bool = true;
+
   fn describe() -> DefinitionValueType {
     DefinitionValueType::Text
   }

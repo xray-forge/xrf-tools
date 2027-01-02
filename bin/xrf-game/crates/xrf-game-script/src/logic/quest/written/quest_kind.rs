@@ -9,6 +9,8 @@ pub struct QuestKind;
 impl DefinitionKind for QuestKind {
   const NAME: &'static str = "quest";
 
+  const IS_LOGIC: bool = true;
+
   fn get_wider() -> Option<&'static str> {
     Some(StateMachineKind::NAME)
   }

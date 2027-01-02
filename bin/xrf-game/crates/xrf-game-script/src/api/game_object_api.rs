@@ -1,6 +1,7 @@
-use xrf_game_definition::DefinitionChoice;
+use xrf_game_definition::{DefinitionChoice, DefinitionFields, DefinitionRead};
 use xrf_game_expression::{
-  Condition, ConditionReport, ExpressionContext, ExpressionFields, ExpressionObject, ExpressionRead,
+  Condition, ConditionReport, ExpressionContext, ExpressionFields, ExpressionObject, ExpressionRead, ExpressionScope,
+  ExpressionType,
 };
 use xrf_game_facts::FactValues;
 use xrf_game_objects::ObjectId;
@@ -91,6 +92,41 @@ impl<'w> GameObjectApi<'w> {
   /// Returns the value that an action reads as a definition writes it, if there is one now.
   pub(crate) fn find_text(&self, read: &ExpressionRead) -> Option<String> {
     read.find_text(&self.get_query_context(), &self.fields)
+  }
+
+  /// Returns the scope of what is written for the game as it is now: it may name an object by its raw id.
+  pub(crate) fn get_command_scope(&self) -> ExpressionScope<'_> {
+    ExpressionScope {
+      events: Some(self.context.logic.event_definitions),
+      objects: Some(self.context.objects),
+      ..ExpressionScope::of_facts(self.context.fact_definitions)
+    }
+  }
+
+  /// Returns `fields`, an action's parameters, with the value now of each that is one of `reads`. One of values under
+  /// names of their own that is none is left out.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a parameter that is none now.
+  pub(crate) fn fill(
+    &self,
+    fields: &DefinitionFields,
+    reads: &[DefinitionRead],
+  ) -> Result<DefinitionFields, GameActionError> {
+    let mut filled: DefinitionFields = fields.clone();
+
+    for DefinitionRead { path, read, .. } in reads {
+      match (self.find_text(read), read.get_type()) {
+        (Some(text), ExpressionType::Text) => filled.set(path, format!("\"{text}\"")),
+        (Some(text), _) => filled.set(path, text),
+        (None, _) if path.contains('.') => filled.remove(path),
+        (None, ExpressionType::Object) => return Err(GameActionError::ObjectNotFound),
+        (None, _) => return Err(GameActionError::ValueNotFound),
+      }
+    }
+
+    Ok(filled)
   }
 
   /// Returns the object that a parameter of an action names.

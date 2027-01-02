@@ -9,6 +9,8 @@ pub struct EventKind;
 impl DefinitionKind for EventKind {
   const NAME: &'static str = "event";
 
+  const IS_LOGIC: bool = true;
+
   fn list_built_in() -> Vec<&'static str> {
     ScriptEventKind::LIST.iter().map(ScriptEventKind::get_name).collect()
   }

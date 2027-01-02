@@ -816,6 +816,12 @@ type = definition(entity)
 [fact.buyer]
 type = object
 
+[fact.total]
+type = integer
+
+[fact.delay]
+type = integer
+
 [fact.heard]
 
 [event.offer]
@@ -827,12 +833,13 @@ fields = { price = number, place = text }
 [rule.send]
 if = fact.opened
 do = set_fact(player, actor), set_fact(paid, fact.price), set_fact(found, fact.wanted), set_fact(found, fact.nothing), emit_event(offer, \
-price = fact.price, place = \"the gate\", buyer = actor)
+price = fact.price, place = \"the gate\", buyer = actor), add_fact(total, fact.price), set_health(actor, fact.price)
 
 [rule.pass]
 on = offer
 if = event.price == fact.paid and event.buyer != none
-do = set_fact(buyer, event.buyer), emit_event(echo, price = event.price, place = event.place)
+do = set_fact(buyer, event.buyer), emit_event(echo, price = event.price, place = event.place, delay = fact.delay), \
+give_money(event.buyer, fact.total)
 
 [rule.hear]
 on = echo
@@ -856,6 +863,21 @@ do = set_fact(heard)
   assert_eq!(get(game, "paid"), FactValue::Integer(3));
   assert_eq!(get(game, "buyer"), FactValue::Object(Some(player_id())));
   assert_eq!(get(game, "heard"), FactValue::Boolean(true));
+  assert_eq!(get(game, "total"), FactValue::Integer(3));
+  assert_eq!(game.get_inventory().stores.money.get(player_id()), 3);
+  assert_eq!(
+    game
+      .logic_trace
+      .iter()
+      .flat_map(|firing| &firing.actions)
+      .filter_map(|action| action.error.as_ref())
+      .map(ToString::to_string)
+      .collect::<Vec<String>>(),
+    [
+      "the value it reads is none",
+      "parameter 'health': is 3, and takes a number from 0 to 1"
+    ]
+  );
   assert_eq!(
     get(game, "found"),
     FactValue::Definition(Some(String::from("medkit"))),

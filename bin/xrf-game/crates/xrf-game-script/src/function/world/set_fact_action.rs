@@ -1,5 +1,5 @@
 use xrf_game_definition::{Definition, DefinitionReference};
-use xrf_game_expression::{ExpressionFact, ExpressionRead, ExpressionScope, ExpressionType};
+use xrf_game_expression::{ExpressionFact, ExpressionScope, ExpressionType};
 use xrf_game_facts::{FactDefinitions, FactKind};
 use xrf_game_objects::ObjectId;
 
@@ -30,16 +30,12 @@ impl GameAction for SetFactAction {
     let declared: Option<ExpressionFact> = scope.facts.find_fact(fact);
     let problem: Option<String> = match (&self.value, declared) {
       (Some(value), Some(declared)) if value.read.is_some() => {
-        value
-          .find_problem(declared.r#type, scope)
-          .or_else(|| match &value.read {
-            Some(ExpressionRead::Fact(other))
-              if declared.r#type == ExpressionType::Definition && !scope.facts.has_same_kind(declared.id, other.id) =>
-            {
-              Some(format!("'{}' names definitions of another kind", value.text))
-            }
-            _ => None,
-          })
+        value.find_problem(declared.r#type, scope).or_else(|| {
+          let kind: Option<&str> = scope.facts.find_definition_kind(declared.id);
+
+          (value.read.as_ref()?.find_kind(scope) != kind)
+            .then(|| format!("'{}' names definitions of another kind", value.text))
+        })
       }
       (
         Some(value),
@@ -54,10 +50,6 @@ impl GameAction for SetFactAction {
     };
 
     problem.map(|problem| format!("cannot set the fact '{fact}': {problem}"))
-  }
-
-  fn list_undeclared_reads(&self) -> Vec<ExpressionRead> {
-    self.value.iter().filter_map(|value| value.read.clone()).collect()
   }
 
   fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> Result<(), GameActionError> {

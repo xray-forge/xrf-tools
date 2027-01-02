@@ -29,6 +29,11 @@ impl DefinitionFields {
     self.fields.insert(path.into(), LtxValue::Text(text.into()));
   }
 
+  /// Leaves out the field at `path`.
+  pub fn remove(&mut self, path: &str) {
+    self.fields.remove(path);
+  }
+
   /// Sets every field of `other`, in place of what these hold at its path.
   pub fn merge(&mut self, other: &Self) {
     self

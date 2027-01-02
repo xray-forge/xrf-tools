@@ -31,7 +31,7 @@ pub struct GameActionCall {
   text: Arc<str>,
   /// Object it is asked of.
   object: Option<ExpressionObject>,
-  /// What it reads: the object it is asked of, and what its parameters do.
+  /// What it reads, of the object it is asked of and of its parameters, but for `actor`.
   reads: Vec<ExpressionRead>,
   run: Box<BoundAction>,
   /// What it needs the definition it names to be.
@@ -85,7 +85,7 @@ impl GameActionCall {
     self.reads.iter().filter_map(ExpressionRead::get_field)
   }
 
-  /// Returns the objects it names, the one it is asked of among them.
+  /// Returns the objects it names but for `actor`, the one it is asked of among them.
   pub fn list_objects(&self) -> impl Iterator<Item = &ExpressionObject> {
     self.reads.iter().filter_map(ExpressionRead::get_object)
   }
@@ -180,6 +180,8 @@ impl DefinitionPart for GameActionCall {
   fn read(reader: &mut DefinitionReader<'_>) -> Option<Self> {
     let GameActionName(function): GameActionName = reader.read(&Self::describe_action())?;
     let GameFunctionDeclaration { subject, action, .. } = function;
+    reader.take_reads();
+
     let object: Option<Option<ExpressionObject>> = match subject {
       GameFunctionSubjectKind::None => Some(None),
       GameFunctionSubjectKind::Object => reader.read(&Self::describe_object()).map(Some),
@@ -188,19 +190,13 @@ impl DefinitionPart for GameActionCall {
     // Read before a missing object ends the record, so each issue is reported.
     let read: Option<ReadAction> = action.and_then(|binding| (binding.read)(reader));
 
-    let ReadAction {
-      run,
-      mut reads,
-      requirement,
-    } = read?;
+    let ReadAction { run, requirement } = read?;
     let object: Option<ExpressionObject> = object?;
-
-    reads.extend(object.clone().map(ExpressionRead::Object));
 
     Some(Self {
       text: Arc::from(Self::write_text(&reader.list_fields())),
       object,
-      reads,
+      reads: reader.list_reads().iter().map(|field| field.read.clone()).collect(),
       run,
       requirement,
     })

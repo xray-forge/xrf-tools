@@ -1,5 +1,5 @@
 use xrf_game_definition::DefinitionPart;
-use xrf_game_expression::{ExpressionRead, ExpressionScope};
+use xrf_game_expression::ExpressionScope;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::game_action_error::GameActionError;
@@ -30,12 +30,6 @@ pub trait GameAction: DefinitionPart + Send + Sync + 'static {
   /// declared one does.
   fn get_requirement(&self) -> Option<GameActionRequirement> {
     None
-  }
-
-  /// Returns what parameters read though their declarations do not tell so. What those read that are declared as
-  /// objects is known without it.
-  fn list_undeclared_reads(&self) -> Vec<ExpressionRead> {
-    Vec::new()
   }
 
   /// Changes `subject`.

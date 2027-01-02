@@ -3,8 +3,7 @@ use std::time::Duration;
 
 use xrf_game_definition::{Definition, DefinitionNamedValues, DefinitionReference, DefinitionValue};
 use xrf_game_expression::{
-  ExpressionField, ExpressionFieldEntry, ExpressionFieldValue, ExpressionFields, ExpressionRead, ExpressionScope,
-  ExpressionType,
+  ExpressionField, ExpressionFieldEntry, ExpressionFieldValue, ExpressionFields, ExpressionScope, ExpressionType,
 };
 use xrf_game_objects::ObjectId;
 
@@ -103,10 +102,6 @@ impl GameAction for EmitEventAction {
 
   fn get_requirement(&self) -> Option<GameActionRequirement> {
     Some(GameActionRequirement::Event(self.clone()))
-  }
-
-  fn list_undeclared_reads(&self) -> Vec<ExpressionRead> {
-    self.fields.0.values().filter_map(|value| value.read.clone()).collect()
   }
 
   fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> Result<(), GameActionError> {

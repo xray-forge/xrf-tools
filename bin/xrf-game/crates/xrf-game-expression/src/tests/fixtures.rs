@@ -95,8 +95,8 @@ impl ExpressionNames for Names {
     (definition != "bread").then(|| format!("'{definition}' is no item"))
   }
 
-  fn has_same_kind(&self, fact: u32, other: u32) -> bool {
-    fact == other
+  fn find_definition_kind(&self, _: u32) -> Option<&str> {
+    Some("item")
   }
 
   fn find_value_problem(&self, _: &str, _: Option<&str>) -> Option<String> {

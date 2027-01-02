@@ -19,6 +19,26 @@ impl DefinitionBounds {
     (self.min, self.max).contains(&number)
   }
 
+  /// Returns a number within the bounds, a whole one where they hold any of those near their ends.
+  pub(crate) fn find_number(&self) -> Option<f64> {
+    let ends = [self.min, self.max].into_iter().flat_map(|bound| match bound {
+      Bound::Included(end) | Bound::Excluded(end) => vec![end, end.floor() + 1.0, end.ceil() - 1.0],
+      Bound::Unbounded => Vec::new(),
+    });
+    let middle: Option<f64> = match (self.min, self.max) {
+      (Bound::Included(min) | Bound::Excluded(min), Bound::Included(max) | Bound::Excluded(max)) => {
+        Some(f64::midpoint(min, max))
+      }
+      _ => None,
+    };
+
+    [1.0, 0.0]
+      .into_iter()
+      .chain(ends)
+      .chain(middle)
+      .find(|number| self.contains(*number))
+  }
+
   /// Returns whether the bounds hold `number` as the game stores it. They are rounded as it is, so the `f32` nearest to
   /// 0.1 is within a bound of 0.1.
   pub fn contains_stored(&self, number: f32) -> bool {

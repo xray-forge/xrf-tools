@@ -41,20 +41,6 @@ impl DefinitionShape {
     )
   }
 
-  /// Returns whether the field's own values are objects.
-  pub(crate) fn holds_objects(&self) -> bool {
-    matches!(
-      self,
-      Self::Value(DefinitionValueType::Object)
-        | Self::List(DefinitionValueType::Object)
-        | Self::NamedValues(DefinitionValueType::Object)
-        | Self::ReferenceValues {
-          value: DefinitionValueType::Object,
-          ..
-        }
-    )
-  }
-
   /// Returns the schema of the part, or of each part, that the field holds, `None` for values.
   pub fn get_part(&self) -> Option<&'static DefinitionSchema> {
     match self {

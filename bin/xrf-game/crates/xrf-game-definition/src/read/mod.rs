@@ -8,6 +8,7 @@ pub(crate) mod definition_fields;
 pub(crate) mod definition_item;
 pub(crate) mod definition_named_values;
 pub(crate) mod definition_part;
+pub(crate) mod definition_read;
 pub(crate) mod definition_reader;
 pub(crate) mod definition_reference;
 pub(crate) mod definition_reference_map;

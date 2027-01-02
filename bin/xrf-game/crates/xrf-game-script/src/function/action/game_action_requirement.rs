@@ -22,3 +22,13 @@ pub enum GameActionRequirement {
   /// Entity that has an explosion.
   Explosive(EntityName),
 }
+
+impl GameActionRequirement {
+  /// Returns the entity that it is about, if it is about one.
+  pub(crate) fn get_entity(&self) -> Option<&EntityName> {
+    match self {
+      Self::Item(entity) | Self::Creature(entity) | Self::Projectile(entity) | Self::Explosive(entity) => Some(entity),
+      Self::State(_) | Self::Event(_) | Self::CancelledEvent(_) => None,
+    }
+  }
+}

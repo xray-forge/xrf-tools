@@ -219,10 +219,8 @@ impl ExpressionNames for FactDefinitions {
     self.find_problem(declared, &FactValue::Definition(Some(String::from(definition))))
   }
 
-  fn has_same_kind(&self, fact: u32, other: u32) -> bool {
-    let find_kind = |number: u32| self.find_by_number(number)?.r#type.get_kind();
-
-    find_kind(fact) == find_kind(other)
+  fn find_definition_kind(&self, fact: u32) -> Option<&str> {
+    self.find_by_number(fact)?.r#type.get_kind()
   }
 
   fn find_value_problem(&self, name: &str, text: Option<&str>) -> Option<String> {

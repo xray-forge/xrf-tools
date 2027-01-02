@@ -6,4 +6,6 @@ pub struct RuleKind;
 
 impl DefinitionKind for RuleKind {
   const NAME: &'static str = "rule";
+
+  const IS_LOGIC: bool = true;
 }

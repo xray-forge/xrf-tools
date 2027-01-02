@@ -75,11 +75,7 @@ impl GameActionCommand {
     }
 
     let definitions: &FactDefinitions = api.context.fact_definitions;
-    let scope: ExpressionScope<'_> = ExpressionScope {
-      events: Some(api.context.logic.event_definitions),
-      objects: Some(api.context.objects),
-      ..ExpressionScope::of_facts(definitions)
-    };
+    let scope: ExpressionScope<'_> = api.get_command_scope();
     let object: Option<ExpressionObject> = self
       .object
       .as_deref()

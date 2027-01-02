@@ -6,6 +6,7 @@ use xrf_definition::DefinitionKey;
 use xrf_game_expression::ExpressionSource;
 
 use crate::read::definition_value::DefinitionValue;
+use crate::schema::definition_bounds::DefinitionBounds;
 use crate::schema::definition_kind::DefinitionKind;
 use crate::schema::definition_value_type::DefinitionValueType;
 
@@ -40,6 +41,13 @@ impl<K: DefinitionKind> DefinitionValue for DefinitionReference<K> {
     }
 
     Ok(Self {
+      name: String::from(text),
+      kind: PhantomData,
+    })
+  }
+
+  fn stand_in(text: &str, _bounds: &DefinitionBounds) -> Option<Self> {
+    (!K::IS_LOGIC).then(|| Self {
       name: String::from(text),
       kind: PhantomData,
     })

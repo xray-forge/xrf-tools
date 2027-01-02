@@ -6,4 +6,6 @@ pub struct FactKind;
 
 impl DefinitionKind for FactKind {
   const NAME: &'static str = "fact";
+
+  const IS_LOGIC: bool = true;
 }

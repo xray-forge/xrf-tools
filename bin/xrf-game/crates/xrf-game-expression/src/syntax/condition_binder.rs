@@ -201,12 +201,11 @@ impl ConditionBinder<'_, '_> {
     }
 
     if held == ExpressionType::Definition {
-      let is_of_one_kind: bool = match (operand, &read) {
-        (ConditionOperand::Read(ExpressionRead::Fact(fact)), ExpressionRead::Fact(other)) => {
-          self.scope.facts.has_same_kind(fact.id, other.id)
-        }
-        _ => false,
+      let kind: Option<&str> = match operand {
+        ConditionOperand::Read(held) => held.find_kind(self.scope),
+        ConditionOperand::Call { .. } => None,
       };
+      let is_of_one_kind: bool = kind.is_some() && kind == read.find_kind(self.scope);
 
       if !is_of_one_kind {
         return Err(refuse(format!(

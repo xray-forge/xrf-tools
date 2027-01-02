@@ -6,4 +6,6 @@ pub struct StateMachineKind;
 
 impl DefinitionKind for StateMachineKind {
   const NAME: &'static str = "state_machine";
+
+  const IS_LOGIC: bool = true;
 }

@@ -222,6 +222,15 @@ fn checks_an_action_by_the_fields_and_values_its_name_picks() {
       "add_fact(robbed, 2)",
       ["do.1: cannot add to the fact 'robbed', which is no integer"].as_slice(),
     ),
+    ("add_fact(brought, fact.brought)", [].as_slice()),
+    (
+      "set_health(fact.guide, fact.robbed)",
+      ["do.1.health: 'fact.robbed' is of the type 'boolean', and a number stands here"].as_slice(),
+    ),
+    (
+      "add_fact(brought, fact.brougt)",
+      ["do.1.amount: no definition declares a fact 'brougt'; did you mean 'fact.brought'?"].as_slice(),
+    ),
     ("add_fact(brought)", ["do.1.amount: is missing"].as_slice()),
     (
       "add_fact(brought, two)",
