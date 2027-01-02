@@ -18,6 +18,8 @@ pub enum ExpressionRead {
   Fact(ExpressionFact),
   /// Field of the event that holds no object.
   Field(Arc<str>, ExpressionType),
+  /// Parameter that holds no object, by what reads it: `param.price`.
+  Parameter(Arc<str>, ExpressionType),
   Object(ExpressionObject),
 }
 
@@ -49,9 +51,13 @@ impl ExpressionRead {
       ExpressionSource::Parameter if scope.has_subject && name == ExpressionField::SUBJECT => {
         Ok(Self::Object(ExpressionObject::Subject))
       }
-      ExpressionSource::Parameter => Err(format!(
-        "nothing here is started with '{text}': only a state machine with 'subject = true' has 'param.subject'"
-      )),
+      ExpressionSource::Parameter => match scope.find_parameter(text) {
+        Some(parameter) if parameter.r#type == ExpressionType::Object => {
+          Ok(Self::Object(ExpressionObject::Parameter(Arc::clone(&parameter.text))))
+        }
+        Some(parameter) => Ok(Self::Parameter(Arc::clone(&parameter.text), parameter.r#type)),
+        None => Err(scope.describe_missing_parameter(text)),
+      },
       ExpressionSource::Object if name.is_empty() => Err(format!("'{text}' names no object")),
       ExpressionSource::Object => Ok(Self::Object(ExpressionObject::Named(Arc::from(name)))),
     }
@@ -60,7 +66,7 @@ impl ExpressionRead {
   pub fn get_type(&self) -> ExpressionType {
     match self {
       Self::Fact(fact) => fact.r#type,
-      Self::Field(_, r#type) => *r#type,
+      Self::Field(_, r#type) | Self::Parameter(_, r#type) => *r#type,
       Self::Object(_) => ExpressionType::Object,
     }
   }
@@ -69,6 +75,7 @@ impl ExpressionRead {
   pub fn find_kind<'s>(&self, scope: ExpressionScope<'s>) -> Option<&'s str> {
     match self {
       Self::Fact(fact) => scope.facts.find_definition_kind(fact.id),
+      Self::Parameter(text, _) => scope.find_parameter(text)?.kind.as_deref(),
       _ => None,
     }
   }
@@ -84,17 +91,22 @@ impl ExpressionRead {
   /// Returns the field of the event that it reads, if it reads one.
   pub fn get_field(&self) -> Option<&str> {
     match self {
-      Self::Fact(_) => None,
+      Self::Fact(_) | Self::Parameter(..) => None,
       Self::Field(name, _) => Some(name),
       Self::Object(object) => object.get_field(),
     }
+  }
+
+  /// Returns whether it reads what a quest was started with.
+  pub(crate) fn is_parameter(&self) -> bool {
+    matches!(self, Self::Parameter(..) | Self::Object(ExpressionObject::Parameter(_)))
   }
 
   /// Returns the number of the fact it reads, if it reads one.
   pub(crate) fn get_fact(&self) -> Option<u32> {
     match self {
       Self::Fact(fact) => Some(fact.id),
-      Self::Field(..) => None,
+      Self::Field(..) | Self::Parameter(..) => None,
       Self::Object(object) => object.get_fact(),
     }
   }
@@ -103,12 +115,14 @@ impl ExpressionRead {
   pub(crate) fn find<'v>(
     &self,
     values: &'v dyn ExpressionValues,
-    fields: &ExpressionFields,
+    fields: &'v ExpressionFields,
   ) -> Option<ExpressionValue<'v>> {
     match self {
       Self::Fact(fact) => values.get(fact.id),
-      Self::Field(name, _) => match fields.get(name)? {
+      Self::Field(name, _) | Self::Parameter(name, _) => match fields.get(name)? {
         ExpressionFieldValue::Number(value) => Some(ExpressionValue::Number(*value)),
+        ExpressionFieldValue::Integer(value) => Some(ExpressionValue::Integer(*value)),
+        ExpressionFieldValue::Definition(value) => Some(ExpressionValue::Definition(value)),
         ExpressionFieldValue::Boolean(value) => Some(ExpressionValue::Boolean(*value)),
         ExpressionFieldValue::Object(value) => Some(ExpressionValue::Object(*value)),
         ExpressionFieldValue::Text(_) => None,
@@ -120,7 +134,7 @@ impl ExpressionRead {
   /// Returns the value now as a definition writes it, or `None` when there is none.
   pub fn find_text(&self, values: &dyn ExpressionValues, fields: &ExpressionFields) -> Option<String> {
     match self {
-      Self::Field(name, _) => fields.get(name).map(ToString::to_string),
+      Self::Field(name, _) | Self::Parameter(name, _) => fields.get(name).map(ToString::to_string),
       _ => self.find(values, fields).map(|value| value.to_string()),
     }
   }

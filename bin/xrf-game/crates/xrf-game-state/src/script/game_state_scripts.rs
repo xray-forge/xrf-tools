@@ -9,7 +9,7 @@ use xrf_game_script::{
   AnsweredHits, EmittedEvent, GameActionCommand, GameActionError, GameObjectApi, GameQueryContext, LogicChanges,
   LogicEvent, LogicStep, LogicTime, LogicTimers, LogicTrace, RuleDefinitions, RuleStates, ScriptCombatContext,
   ScriptContext, ScriptEffectContext, ScriptEvent, ScriptEventKind, ScriptLogicContext, ScriptMovementContext,
-  ScriptNavigationContext, StateMachineValues,
+  ScriptNavigationContext, StartedQuests, StateMachineValues,
 };
 use xrf_game_volumes::VolumeEvent;
 use xrf_game_world::GameWorld;
@@ -278,12 +278,14 @@ impl GameState {
     let rules: Arc<RuleDefinitions> = Arc::clone(&self.static_data.world_rules);
     // Taken out while the logic runs, as its actions are lent the rest of the game.
     let mut states: RuleStates = std::mem::take(&mut self.progress.world_rules);
+    let mut started: StartedQuests = std::mem::take(&mut self.started_quests);
     let mut timers: LogicTimers = std::mem::take(&mut self.logic_timers);
     let mut trace: LogicTrace = std::mem::take(&mut self.logic_trace);
 
     LogicStep {
       rules: &rules,
       states: &mut states,
+      started: &mut started,
       timers: &mut timers,
       trace: &mut trace,
       changes,
@@ -292,6 +294,7 @@ impl GameState {
     .run(self.open_scripts(time.now.tick));
 
     self.progress.world_rules = states;
+    self.started_quests = started;
     self.logic_timers = timers;
     self.logic_trace = trace;
   }

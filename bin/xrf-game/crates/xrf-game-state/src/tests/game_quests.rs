@@ -2,8 +2,10 @@
 
 use std::time::Duration;
 
+use xrf_collections::BTreeMap;
 use xrf_game_facts::{FactValue, FactValues};
-use xrf_game_loop::LoopStepper;
+use xrf_game_loop::{LoopSpans, LoopStepper};
+use xrf_game_script::WorldStateMachines;
 use xrf_game_serialization::{StateKeyChanges, StateReadNote};
 
 use crate::fixtures::definition_fixtures::read_definitions;
@@ -295,14 +297,49 @@ impl QuestPlay {
     self.step(2);
   }
 
+  /// Puts the quest `name` in `state`.
+  fn set_state(&mut self, name: &str, state: &str) {
+    self
+      .stepper
+      .step([run_action(
+        "enter_state",
+        None,
+        &[("state_machine", name), ("state", state)],
+      )])
+      .expect("a step");
+    self.step(2);
+  }
+
   /// Saves the game and goes on in one that has `definitions` instead. Returns what the load told.
   fn load_into(&mut self, definitions: &'static str) -> Vec<String> {
+    self.load_changed_into(definitions, |body| body)
+  }
+
+  /// As [`Self::load_into`], from a save that does not tell when its quests started.
+  fn load_older_into(&mut self, definitions: &'static str) -> Vec<String> {
+    self.load_changed_into(definitions, |mut body| {
+      let mut is_found: bool = false;
+
+      // A field of another name is skipped, and the one it was takes its default.
+      while let Some(at) = body.windows(7).position(|name| name == b"started") {
+        body[at..at + 7].copy_from_slice(b"unknown");
+        is_found = true;
+      }
+
+      assert!(is_found, "a save names its fields");
+
+      body
+    })
+  }
+
+  fn load_changed_into(&mut self, definitions: &'static str, change: impl Fn(Vec<u8>) -> Vec<u8>) -> Vec<String> {
     let game: &GameState = self.stepper.get_state();
     let tick: u64 = self.stepper.get_time().tick;
     let body: Vec<u8> = game
       .take_saved()
       .encode(&game.static_data.get_state_keys())
       .expect("a save");
+    let body: Vec<u8> = change(body);
     let mut loaded: GameState = Self::open(definitions);
     let (mut saved, _): (GameSaved, Vec<StateReadNote>) = loaded.read_saved(&body).expect("read");
     let mut changes: StateKeyChanges = StateKeyChanges::default();
@@ -1032,4 +1069,420 @@ fn a_quest_that_an_action_ends_pays_what_it_pays_for_that_end() {
 
     assert_eq!((money, items.len()), had, "{state}");
   }
+}
+
+/// Quest that the player is asked for by several people at once, each for what they want.
+const BRING: &str = "\
+[entity.chest]
+
+[entity.bread]
+item = bread
+
+[item.bread]
+type = consumable
+weight = 0.3
+cost = 1
+
+[fact.started]
+type = integer
+
+[fact.ended]
+type = integer
+
+[fact.crowded]
+
+[quest.bring]
+parameters.giver = object
+parameters.helper = ?object
+parameters.item = definition(entity)
+parameters.count = integer
+parameters.price = integer
+parameters.time = number
+starts.welcome = { if = param.price > 1000, to = bring, do = give_money(actor, 1) }
+starts.now = { if = quest_count(bring) < 2, to = bring, do = increment_fact(started) }
+deadline = { after = param.time, to = failed }
+rewards = { money = param.price, items.thanks = { item = param.item, count = param.count } }
+
+[quest.bring.states]
+bring.target = param.helper
+bring.transitions.refused = { on = death, if = event.subject == param.helper, to = resting }
+bring.transitions.brought = { if = item_count(actor, param.item) >= param.count, to = done }
+resting.transitions.back = { after = 0.03, to = bring }
+done.enter = increment_fact(ended)
+
+[rule.asked]
+on = item_removed
+do = start_quest(bring, giver = event.subject, item = bread, count = 1, price = fact.started, time = 5)
+
+[rule.crowded]
+if = quest_count(bring) >= 2
+do = set_fact(crowded)
+";
+
+/// [`BRING`] without its giver.
+const NO_GIVER: &str = "\
+[entity.chest]
+
+[entity.bread]
+item = bread
+
+[item.bread]
+type = consumable
+weight = 0.3
+cost = 1
+
+[fact.started]
+type = integer
+
+[fact.ended]
+type = integer
+
+[fact.crowded]
+
+[quest.bring]
+parameters.helper = ?object
+parameters.item = definition(entity)
+parameters.count = integer
+parameters.price = integer
+parameters.time = number
+starts.welcome = { if = param.price > 1000, to = bring, do = give_money(actor, 1) }
+starts.now = { if = quest_count(bring) < 2, to = bring, do = increment_fact(started) }
+deadline = { after = param.time, to = failed }
+rewards = { money = param.price, items.thanks = { item = param.item, count = param.count } }
+
+[quest.bring.states]
+bring.target = param.helper
+bring.transitions.refused = { on = death, if = event.subject == param.helper, to = resting }
+bring.transitions.brought = { if = item_count(actor, param.item) >= param.count, to = done }
+resting.transitions.back = { after = 0.03, to = bring }
+done.enter = increment_fact(ended)
+
+[rule.asked]
+on = item_removed
+do = start_quest(bring, item = bread, count = 1, price = fact.started, time = 5)
+
+[rule.crowded]
+if = quest_count(bring) >= 2
+do = set_fact(crowded)
+";
+
+/// [`BRING`] with a parameter that became a text.
+const OTHER_PRICE: &str = "\
+[entity.chest]
+
+[entity.bread]
+item = bread
+
+[item.bread]
+type = consumable
+weight = 0.3
+cost = 1
+
+[fact.started]
+type = integer
+
+[fact.ended]
+type = integer
+
+[fact.crowded]
+
+[quest.bring]
+parameters.giver = object
+parameters.helper = ?object
+parameters.item = definition(entity)
+parameters.count = integer
+parameters.price = text
+parameters.time = number
+starts.welcome = { if = param.count > 1000, to = bring, do = give_money(actor, 1) }
+starts.now = { if = quest_count(bring) < 2, to = bring, do = increment_fact(started) }
+deadline = { after = param.time, to = failed }
+rewards = { money = 1, items.thanks = { item = param.item, count = param.count } }
+
+[quest.bring.states]
+bring.target = param.helper
+bring.transitions.refused = { on = death, if = event.subject == param.helper, to = resting }
+bring.transitions.brought = { if = item_count(actor, param.item) >= param.count, to = done }
+resting.transitions.back = { after = 0.03, to = bring }
+done.enter = increment_fact(ended)
+
+[rule.asked]
+on = item_removed
+do = start_quest(bring, giver = event.subject, item = bread, count = 1, price = \"a lot\", time = 5)
+
+[rule.crowded]
+if = quest_count(bring) >= 2
+do = set_fact(crowded)
+";
+
+impl QuestPlay {
+  /// Starts `bring` with these `values` beside 2 loaves for 50 within a second, and returns what the game answers.
+  fn ask(&mut self, values: &[(&str, &str)]) -> Vec<String> {
+    let mut given: BTreeMap<&str, &str> = BTreeMap::from_iter([
+      ("giver", "7"),
+      ("item", "bread"),
+      ("count", "2"),
+      ("price", "50"),
+      ("time", "1"),
+    ]);
+
+    given.extend(values.iter().copied());
+
+    let given: Vec<(String, &str)> = given
+      .into_iter()
+      .filter(|(_, value)| !value.is_empty())
+      .map(|(name, value)| (format!("values.{name}"), value))
+      .collect();
+    let parameters: Vec<(&str, &str)> = std::iter::once(("quest", "bring"))
+      .chain(given.iter().map(|(name, value)| (name.as_str(), *value)))
+      .collect();
+    let mut refusals: Vec<String> = Vec::new();
+
+    self
+      .stepper
+      .step_answered(
+        [run_action("start_quest", None, &parameters)],
+        LoopSpans::untimed(),
+        |outcome| refusals.extend(outcome.err().map(|error| error.to_string())),
+      )
+      .expect("a step");
+
+    refusals
+  }
+
+  /// Plays ticks for `seconds`.
+  fn wait(&mut self, seconds: f64) {
+    self.step((seconds / TICK.as_secs_f64()).round() as usize);
+  }
+
+  /// Takes the object `entity` out of the game.
+  fn release(&mut self, entity: u64) {
+    let tick: u64 = self.stepper.get_time().tick;
+
+    self
+      .stepper
+      .restore(tick, |game| {
+        let object = game.world.objects.find_by_raw(entity).expect("an object");
+
+        assert!(game.release(object));
+
+        Ok(())
+      })
+      .expect("the game");
+  }
+}
+
+#[test]
+fn a_quest_runs_as_many_times_as_it_is_started_each_with_its_own_values() {
+  let mut play: QuestPlay = QuestPlay::start(BRING, &[]);
+
+  assert_eq!(play.ask(&[]), Vec::<String>::new());
+  assert_eq!(
+    play.ask(&[("price", "70"), ("count", "5"), ("helper", "3")]),
+    Vec::<String>::new()
+  );
+  assert_eq!(
+    play.ask(&[]),
+    ["quest 'bring' is not started: none of its 'starts' holds now"]
+  );
+  play.step(2);
+  play.save_and_load();
+  assert_eq!(play.list_states("bring"), ["bring", "bring"]);
+  assert_eq!(play.count("started"), 2);
+
+  let give = || run_action("give_item", Some(player_id()), &[("item", "bread")]);
+
+  play.stepper.step([give(), give()]).expect("a step");
+  play.step(2);
+  assert_eq!(
+    play.list_states("bring"),
+    ["bring"],
+    "the one that asks for 2 is over, and forgotten"
+  );
+  assert_eq!(
+    play.list_had(),
+    (50, vec!["bread"; 4]),
+    "it pays what it was started with"
+  );
+  play.stepper.step([give()]).expect("a step");
+  play.step(2);
+  play.save_and_load();
+  assert_eq!(play.list_states("bring"), Vec::<&str>::new());
+  assert_eq!(play.list_had(), (120, vec!["bread"; 10]));
+  assert_eq!(play.count("ended"), 2);
+
+  assert_eq!(play.ask(&[("price", "2000"), ("count", "90")]), Vec::<String>::new());
+  play.step(2);
+  assert_eq!(play.count("started"), 2, "the first start that holds is taken");
+  assert_eq!(play.list_had().0, 121);
+}
+
+#[test]
+fn a_started_quest_is_refused_for_what_it_is_given() {
+  let mut play: QuestPlay = QuestPlay::start(BRING, &[]);
+
+  for (given, problem) in [
+    (("giver", ""), "needs 'giver' (object)"),
+    (("giver", "9999"), "cannot give 'giver'"),
+    (("price", "a lot"), "cannot give 'price'"),
+    (("price", "-5"), "rewards.money"),
+    (("item", "brad"), "cannot give 'item': nothing declares [entity.brad]"),
+    (("item", "chest"), "item"),
+    (("helper", "9999"), "cannot give 'helper'"),
+    (("prise", "5"), "takes no 'prise'; did you mean 'price'?"),
+  ] {
+    let refusals: Vec<String> = play.ask(&[given]);
+
+    assert!(
+      refusals.len() == 1 && refusals[0].contains(problem),
+      "{given:?}: {refusals:?}"
+    );
+  }
+
+  play.step(2);
+  assert_eq!(play.list_states("bring"), Vec::<&str>::new());
+}
+
+#[test]
+fn a_started_quest_ends_with_who_it_needs_and_goes_on_without_who_it_does_not() {
+  let mut play: QuestPlay = QuestPlay::start(BRING, &[]);
+
+  play.emit("item_removed", "subject", QuestPlay::BARMAN);
+  play.ask(&[("helper", "3")]);
+  play.step(2);
+  play.release(QuestPlay::SULTAN);
+  play.step(2);
+  assert_eq!(play.list_states("bring"), ["bring", "bring"], "the helper is optional");
+
+  play.save_and_load();
+  play.release(QuestPlay::BARMAN);
+  play.step(2);
+  assert_eq!(play.list_states("bring"), Vec::<&str>::new());
+  assert_eq!((play.count("ended"), play.list_had()), (0, (0, Vec::new())));
+}
+
+#[test]
+fn a_deadline_counts_from_the_start_through_every_state_and_a_save() {
+  let mut play: QuestPlay = QuestPlay::start(BRING, &[]);
+
+  play.ask(&[("helper", "3"), ("time", "0.2")]);
+  play.ask(&[("helper", "3"), ("time", "0.4")]);
+  play.step(2);
+  // Each time the state is left and entered anew.
+  play.wait(0.05);
+  play.emit("death", "subject", QuestPlay::SULTAN);
+  play.wait(0.08);
+  play.save_and_load();
+  assert_eq!(play.list_states("bring"), ["bring", "bring"]);
+  play.wait(0.08);
+  assert_eq!(play.list_states("bring"), ["bring"], "the first ran out of time");
+  play.wait(0.2);
+  assert_eq!(play.list_states("bring"), Vec::<&str>::new());
+  assert_eq!(play.count("ended"), 0);
+}
+
+#[test]
+fn no_more_quests_start_than_may_run() {
+  let mut play: QuestPlay = QuestPlay::start(BRING, &[]);
+
+  for _ in 0..WorldStateMachines::MAX_STARTED {
+    assert_eq!(
+      play.ask(&[("price", "2000"), ("count", "9"), ("time", "1000")]),
+      Vec::<String>::new()
+    );
+  }
+
+  let refusals: Vec<String> = play.ask(&[("price", "2000"), ("count", "9"), ("time", "1000")]);
+
+  assert!(
+    refusals.len() == 1 && refusals[0].contains("1024 quests"),
+    "{refusals:?}"
+  );
+}
+
+#[test]
+fn a_started_quest_goes_on_in_a_changed_definition_that_still_fits_it() {
+  let mut play: QuestPlay = QuestPlay::start(BRING, &[]);
+
+  play.ask(&[]);
+  play.step(2);
+  assert_eq!(play.load_into(NO_GIVER), Vec::<String>::new());
+  play.release(QuestPlay::BARMAN);
+  play.step(2);
+  assert_eq!(play.list_states("bring"), ["bring"], "nothing in it is about the giver");
+
+  play.load_into(OTHER_PRICE);
+  assert_eq!(play.list_states("bring"), Vec::<&str>::new(), "its price is no text");
+}
+
+#[test]
+fn a_started_quest_is_moved_by_its_number() {
+  let mut play: QuestPlay = QuestPlay::start(BRING, &[]);
+
+  play.ask(&[("count", "9")]);
+  play.ask(&[("helper", "3")]);
+  play.step(2);
+  play
+    .stepper
+    .step([run_action(
+      "enter_state",
+      None,
+      &[("state_machine", "bring"), ("state", "done"), ("number", "2")],
+    )])
+    .expect("a step");
+  play.step(2);
+  assert_eq!(play.list_states("bring"), ["bring"]);
+  assert_eq!((play.count("ended"), play.list_had().0), (1, 50));
+}
+
+#[test]
+fn what_ends_a_quest_in_the_tick_of_its_deadline_counts() {
+  const ERRAND: &str = "\
+[quest.errand]
+starts.at_once = { to = walk }
+deadline = { after = 0.2, to = failed }
+states.walk.transitions.told = { on = death, to = done }
+";
+  let start = || QuestPlay::start(ERRAND, &[]);
+  let mut play: QuestPlay = start();
+  let mut due: usize = 0;
+
+  while play.list_states("errand") == ["walk"] {
+    play.step(1);
+    due += 1;
+  }
+
+  assert_eq!(play.list_states("errand"), ["failed"]);
+
+  // An event is heard in the tick of its command.
+  for (before, state) in [(1, "done"), (0, "failed")] {
+    let mut play: QuestPlay = start();
+
+    play.step(due - before);
+    play.emit("death", "subject", QuestPlay::SULTAN);
+    assert_eq!(play.list_states("errand"), [state], "{before} ticks before");
+  }
+}
+
+#[test]
+fn a_deadline_added_to_an_older_save_counts_from_what_is_known() {
+  const ERRAND: &str = "\
+[quest.errand]
+starts.at_once = { to = walk }
+states.walk.transitions.told = { on = death, to = done }
+";
+  const HURRIED: &str = "\
+[quest.errand]
+starts.at_once = { to = walk }
+deadline = { after = 0.2, to = failed }
+states.walk.transitions.told = { on = death, to = done }
+";
+  let mut play: QuestPlay = QuestPlay::start(ERRAND, &[]);
+
+  // A state entered late, in a game older than the time of the deadline.
+  play.wait(0.5);
+  play.set_state("errand", "waiting");
+  play.load_older_into(HURRIED);
+  assert_eq!(play.list_states("errand"), ["walk"]);
+  play.wait(0.3);
+  assert_eq!(play.list_states("errand"), ["failed"]);
 }

@@ -10,7 +10,8 @@ use crate::read::logic::state_machine::game_state_machine_read::GameStateMachine
 /// Arguments of `logic state_machine`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameLogicStateMachineArguments {
-  /// Name of the state machine, as `logic state_machines` lists it
+  /// Name of the state machine, as `logic state_machines` lists it. A quest started with parameters has a number in
+  /// its name, as `bring_item#12`
   pub(crate) name: String,
   /// Id of the object it runs for, which `logic state_machines` lists; its graph alone without it
   pub(crate) subject: Option<u64>,

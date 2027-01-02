@@ -3,6 +3,7 @@ use xrf_game_expression::{Condition, ConditionCall, ExpressionObject};
 
 use crate::function::expression::game_function_call::GameFunctionCall;
 use crate::function::expression::game_function_read::GameFunctionRead;
+use crate::function::world::has_ended_condition::HasEndedCondition;
 use crate::logic::condition::state_read::StateRead;
 use crate::logic::wake::world_read::WorldRead;
 
@@ -63,6 +64,11 @@ impl ConditionReads {
         has_subject: object.is_some(),
       })
     })
+  }
+
+  /// Returns the names of the quests of which `condition` asks whether they ended.
+  pub(crate) fn list_ended(condition: &Condition) -> impl Iterator<Item = &str> {
+    Self::list_calls(condition).filter_map(|(call, _)| Some(call.get_function::<HasEndedCondition>()?.quest.get_name()))
   }
 
   /// Returns the names of the state machines whose state `condition` asks for.

@@ -39,12 +39,10 @@ static FIELDS: LazyLock<[ExpressionField; 5]> = LazyLock::new(|| {
 /// Returns every fact and function, for a condition on the event `death`.
 pub(crate) fn scope() -> ExpressionScope<'static> {
   ExpressionScope {
-    facts: &Names,
     functions: Some(&Names),
     events: Some(&Names),
     fields: &*FIELDS,
-    has_subject: false,
-    objects: None,
+    ..ExpressionScope::of_facts(&Names)
   }
 }
 
@@ -91,7 +89,7 @@ impl ExpressionNames for Names {
     }
   }
 
-  fn find_definition_problem(&self, _: u32, definition: &str) -> Option<String> {
+  fn find_definition_problem(&self, _: &str, definition: &str) -> Option<String> {
     (definition != "bread").then(|| format!("'{definition}' is no item"))
   }
 
@@ -129,7 +127,12 @@ impl ExpressionFunctions for Names {
     Ok(ExpressionFunction { r#type, object })
   }
 
-  fn bind(&self, name: &str, arguments: &[&str]) -> Result<ExpressionCall, Vec<ExpressionArgumentError>> {
+  fn bind(
+    &self,
+    name: &str,
+    arguments: &[&str],
+    _: ExpressionScope<'_>,
+  ) -> Result<ExpressionCall, Vec<ExpressionArgumentError>> {
     match (name, arguments) {
       ("health", []) => Ok(ExpressionCall::new(Call::Health)),
       ("item_count", ["bread"]) => Ok(ExpressionCall::new(Call::ItemCount(String::from("bread")))),

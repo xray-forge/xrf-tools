@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_graph::{LevelId, WorldGraph};
 use xrf_game_movement::Movement;
-use xrf_game_script::{HandlerTrace, LogicTimers, LogicTrace};
+use xrf_game_script::{HandlerTrace, LogicTimers, LogicTrace, StartedQuests};
 use xrf_game_serialization::{StateKeys, StateReadNote, StateSerialize, StateWriter};
 use xrf_game_world::GameWorld;
 
@@ -59,6 +59,7 @@ impl GameState {
       logic_trace: _,
       handler_trace: _,
       // Built again from the states of the state machines after a load.
+      started_quests: _,
       logic_timers: _,
       // The run's threads, which change no result.
       pool: _,
@@ -173,6 +174,7 @@ impl GameState {
     self.level.volumes.forget_objects();
     self.channels = GameChannels::default();
     self.caches.fallen_poses_mut().clear();
+    self.started_quests = StartedQuests::default();
     self.logic_timers = LogicTimers::default();
     self.logic_trace = LogicTrace::default();
     self.handler_trace = HandlerTrace::default();

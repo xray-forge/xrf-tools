@@ -65,6 +65,11 @@ impl Condition {
     self.terms.iter().flat_map(|term| term.test.list_fields()).collect()
   }
 
+  /// Returns whether it reads what a quest was started with.
+  pub fn reads_parameter(&self) -> bool {
+    self.terms.iter().any(|term| term.test.reads_parameter())
+  }
+
   /// Returns the objects it names, in the order written.
   pub fn list_objects(&self) -> impl Iterator<Item = &ExpressionObject> {
     self.terms.iter().flat_map(|term| term.test.list_objects())

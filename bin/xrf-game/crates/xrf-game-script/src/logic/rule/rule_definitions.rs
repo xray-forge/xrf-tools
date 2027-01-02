@@ -42,12 +42,9 @@ impl RuleDefinitions {
   ) -> Self {
     let functions: GameExpressionFunctions<'_> = GameExpressionFunctions::new(facts.get_definition_names());
     let scope: ExpressionScope<'_> = ExpressionScope {
-      facts,
       functions: Some(&functions),
       events: Some(events),
-      fields: &[],
-      has_subject: false,
-      objects: None,
+      ..ExpressionScope::of_facts(facts)
     };
     let mut declared: Self = Self::default();
 
@@ -56,7 +53,7 @@ impl RuleDefinitions {
         loader.push_failure::<RuleDefinition>(&name, "if", problem);
       }
 
-      for problem in state_machines.list_start_problems(&definition.r#do) {
+      for problem in state_machines.list_start_problems(&definition.r#do, scope) {
         loader.push_definition_failure::<RuleDefinition>(&name, problem);
       }
 

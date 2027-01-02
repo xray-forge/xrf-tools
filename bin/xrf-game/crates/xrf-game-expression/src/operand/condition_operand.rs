@@ -43,6 +43,14 @@ impl ConditionOperand {
     }
   }
 
+  /// Returns whether it reads what a quest was started with, or asks a function of an object among that.
+  pub(crate) fn is_parameter(&self) -> bool {
+    match self {
+      Self::Read(read) => read.is_parameter(),
+      Self::Call { object, .. } => matches!(object, Some(ExpressionObject::Parameter(_))),
+    }
+  }
+
   /// Returns the number of the fact that it reads, if it reads one.
   pub(crate) fn get_fact(&self) -> Option<u32> {
     match self {

@@ -1,11 +1,13 @@
 use crate::api::game_object_api::GameObjectApi;
 use crate::logic::logic_changes::LogicChanges;
 use crate::logic::logic_tick::LogicTick;
+use crate::logic::quest::started_quests::StartedQuests;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::rule::rule_step::RuleStep;
 use crate::logic::rule::woken_rule::WokenRule;
 use crate::logic::state::rule_states::RuleStates;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
+use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 use crate::logic::state_machine::run::state_machine_step::StateMachineStep;
 use crate::logic::state_machine::run::state_machine_wakes::StateMachineWakes;
 use crate::logic::trace::logic_trace::LogicTrace;
@@ -21,6 +23,7 @@ use crate::logic::wake::logic_timers::LogicTimers;
 pub struct LogicStep<'s> {
   pub rules: &'s RuleDefinitions,
   pub states: &'s mut RuleStates,
+  pub started: &'s mut StartedQuests,
   pub timers: &'s mut LogicTimers,
   pub trace: &'s mut LogicTrace,
   pub changes: LogicChanges<'s>,
@@ -37,7 +40,19 @@ impl LogicStep<'_> {
       rules: self.rules,
       states: self.states,
     };
-    let state_machines: StateMachineStep<'_> = StateMachineStep { definitions };
+    // After a load every quest is read anew.
+    let quests: Vec<StateMachineInstanceId> = if timers.is_built {
+      tick.state_machines.iter().chain(&tick.redefined).copied().collect()
+    } else {
+      api.context.logic.state_machines.iter().map(|row| row.id).collect()
+    };
+
+    self.started.update(&mut api, quests, self.trace);
+
+    let state_machines: StateMachineStep<'_> = StateMachineStep {
+      definitions,
+      started: self.started,
+    };
 
     if !timers.is_built {
       rules.queue_all(timers, &tick);

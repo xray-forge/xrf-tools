@@ -1,7 +1,9 @@
 use std::sync::LazyLock;
 
 use serde_json::Value;
-use xrf_game_command::{CommandArgument, CommandAvailability, CommandPresence, CommandSignature, CommandValues};
+use xrf_game_command::{
+  CommandArgument, CommandAvailability, CommandKind, CommandPresence, CommandSignature, CommandValues,
+};
 use xrf_game_script::{
   GameActionCommand, GameFunctionDeclaration, GameFunctionKind, GameFunctionSubjectKind, GameFunctions,
 };
@@ -99,6 +101,20 @@ impl GameActionSignature {
         .into_iter()
         .map(|argument| match argument.presence {
           CommandPresence::Optional => argument.into_named(),
+          _ => argument,
+        })
+        .collect();
+    }
+
+    // Nor would a lone number tell itself from the id of an object that may be left out too.
+    if arguments
+      .iter()
+      .any(|argument| argument.name == Self::OBJECT && argument.presence == CommandPresence::Optional)
+    {
+      arguments = arguments
+        .into_iter()
+        .map(|argument| match (&argument.kind, argument.presence) {
+          (CommandKind::Whole { .. }, CommandPresence::Optional) => argument.into_named(),
           _ => argument,
         })
         .collect();

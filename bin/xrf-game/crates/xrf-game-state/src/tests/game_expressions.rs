@@ -46,12 +46,9 @@ fn read(game: &GameState, text: &str) -> Result<Condition, Vec<ExpressionError>>
   Condition::read(
     text,
     ExpressionScope {
-      facts,
       functions: Some(&GameExpressionFunctions::new(facts.get_definition_names())),
-      events: None,
-      fields: &[],
       has_subject: true,
-      objects: None,
+      ..ExpressionScope::of_facts(facts)
     },
   )
 }

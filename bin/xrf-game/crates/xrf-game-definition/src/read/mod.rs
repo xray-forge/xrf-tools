@@ -12,5 +12,6 @@ pub(crate) mod definition_read;
 pub(crate) mod definition_reader;
 pub(crate) mod definition_reference;
 pub(crate) mod definition_reference_map;
+pub(crate) mod definition_template;
 pub(crate) mod definition_type;
 pub(crate) mod definition_value;

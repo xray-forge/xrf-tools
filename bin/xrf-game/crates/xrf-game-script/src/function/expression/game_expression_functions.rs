@@ -2,6 +2,7 @@ use xrf_definition::DefinitionNames;
 use xrf_game_definition::DefinitionArguments;
 use xrf_game_expression::{
   ExpressionArgumentError, ExpressionCall, ExpressionFunction, ExpressionFunctions, ExpressionObjectArgument,
+  ExpressionScope,
 };
 use xrf_text::EditDistance;
 
@@ -72,12 +73,17 @@ impl ExpressionFunctions for GameExpressionFunctions<'_> {
     })
   }
 
-  fn bind(&self, name: &str, arguments: &[&str]) -> Result<ExpressionCall, Vec<ExpressionArgumentError>> {
+  fn bind(
+    &self,
+    name: &str,
+    arguments: &[&str],
+    scope: ExpressionScope<'_>,
+  ) -> Result<ExpressionCall, Vec<ExpressionArgumentError>> {
     let (_, binding) = self
       .find_binding(name)
       .map_err(|message| vec![ExpressionArgumentError { argument: 0, message }])?;
 
-    (binding.bind)(DefinitionArguments { texts: arguments }, self.names)
+    (binding.bind)(DefinitionArguments { texts: arguments }, self.names, scope)
       .map(ExpressionCall::new)
       .map_err(|issues| {
         issues

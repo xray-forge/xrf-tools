@@ -20,7 +20,7 @@ impl GameLogicTraceRead {
   pub(crate) const MAX_FIRINGS: usize = 20;
 
   /// Returns the name of the rule or state machine `source`.
-  fn find_name<'s>(state: &'s GameState, source: &LogicSource) -> Option<&'s str> {
+  fn find_name(state: &GameState, source: &LogicSource) -> Option<String> {
     source.find_name(&state.static_data.world_rules, &state.static_data.state_machines)
   }
 
@@ -79,7 +79,7 @@ impl GameRead for GameLogicTraceRead {
       .filter_map(|firing| Some((Self::find_name(state, &firing.source)?, firing)))
       .filter(|(name, _)| name.contains(text))
       .take(Self::MAX_FIRINGS)
-      .flat_map(|(name, firing)| Self::describe_firing(state, name, firing))
+      .flat_map(|(name, firing)| Self::describe_firing(state, &name, firing))
       .collect()
   }
 

@@ -155,6 +155,77 @@ the start, write `money` in the [loadout](/game/definitions/loadout) of the play
 money = 2500
 ```
 
+## Give a quest a deadline
+
+`deadline` is the time the quest must end in, counted from its start whatever state it is in:
+
+```ltx
+[fact.cure.brought]
+
+[fact.cure.sick]
+
+[quest.cure]
+starts.sick = { if = fact.cure.sick, to = bring }
+deadline = { after_game = 86400, to = failed }
+
+[quest.cure.states]
+bring.transitions.brought = { if = fact.cure.brought, to = done }
+```
+
+- `after_game` counts seconds of the game's clock, here a day. `after` counts real seconds of play.
+- `to` is an ending: `failed`, `cancelled` or `done`.
+- If the quest ends by another transition in the same tick, that one counts.
+
+For a time in one state, write a transition with `after` or `after_game` instead.
+
+## Start one quest many times
+
+A quest with `parameters` is written once and started as often as needed, each time with other values. Anyone can ask
+the player for anything:
+
+```ltx
+[fact.medic]
+type = object
+
+[fact.medic.asks]
+
+[fact.medic.thanked]
+
+[quest.bring_item]
+parameters = { giver = object, item = definition(entity), count = integer, price = integer }
+starts.asked = { if = is_alive(param.giver) and quest_count(bring_item) < 5, to = collect }
+deadline = { after_game = 86400, to = failed }
+transitions.died = { on = death, if = event.subject == param.giver, to = failed }
+rewards.money = param.price
+
+[quest.bring_item.states]
+collect.transitions.collected = { if = item_count(actor, param.item) >= param.count, to = return }
+return.target = param.giver
+return.transitions.returned = { if = fact.medic.thanked, to = done }
+
+[rule.medic_asks]
+if = fact.medic.asks
+do = start_quest(bring_item, giver = fact.medic, item = medkit, count = 3, price = 900)
+```
+
+- `parameters` are names with the [types](/game/scripting/#names-and-values) of their values. A `?` before a type means
+  that the value may be left out.
+- `param.giver` reads a value. It can stand in conditions and actions, and wherever the quest has a number, a `true` or
+  `false`, or the name of a definition: a reward, a time, an item. States and the names of events and facts are written
+  out. So is a `priority`.
+- A `chance` takes a written number only.
+- `start_quest` starts the quest with the values it is given. A value can be read from a fact or an event, as
+  `giver = event.subject`.
+- `starts` are asked once, in their order, when the quest is started, and the first whose `if` holds is taken. If none
+  holds, the quest is not started. They cannot wait for anything.
+- `quest_count(bring_item)` is how many of the quest run now. A developer sees each in the console by its number:
+  `bring_item#12`.
+- If an object that the quest was started with leaves the game, the quest is cancelled. With a type such as `?object` it
+  goes on without it, and `param.giver == none` holds.
+- A quest started this way is forgotten when it ends, so `has_ended` and `in_state` cannot ask about it. To remember how
+  it ended, set a fact in `done.enter`.
+- At most 1,024 such quests can run at once.
+
 ## Follow one quest with another
 
 Ask how a quest ended with `has_ended`:
@@ -184,7 +255,8 @@ if = fact.fetch.refused and not has_ended(fetch)
 do = enter_state(fetch, cancelled)
 ```
 
-To add a way to start a quest, add to its `starts`. No action starts a quest or takes one out of its ending.
+To add a way to start a quest, add to its `starts`. No action takes a quest out of its ending, and only one with
+`parameters` is started by an action.
 
 ## Change a quest that players have saved
 

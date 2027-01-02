@@ -8,5 +8,6 @@ pub(crate) mod expression_function;
 pub(crate) mod expression_functions;
 pub(crate) mod expression_names;
 pub(crate) mod expression_object_argument;
+pub(crate) mod expression_parameter;
 pub(crate) mod expression_scope;
 pub(crate) mod expression_type;

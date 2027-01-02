@@ -110,7 +110,8 @@ impl<'m> StateMachineWarnings<'m> {
 
   /// Returns whether another transition out of the state of `transition`, a shared one or its own, is always taken
   /// before it: one listed first that needs no more, or one that takes less time. One out of every state is not asked
-  /// about, as each leaves other states.
+  /// about, as each leaves other states, nor are the times of a quest with parameters, which may be different each
+  /// time.
   fn is_never_first(&self, transition: &DeclaredTransition) -> bool {
     let Some(from) = &transition.from else {
       return false;
@@ -118,15 +119,22 @@ impl<'m> StateMachineWarnings<'m> {
     let takes_first =
       |other: &DeclaredTransition| other.condition.is_none() && other.objective.is_none() && other.leaves(from);
     let transitions: &[DeclaredTransition] = &self.state_machine.transitions;
+    let is_time =
+      |trigger: &TransitionTrigger| matches!(trigger, TransitionTrigger::After(_) | TransitionTrigger::Interval(_));
+    let knows_trigger: bool = self.state_machine.template.is_none() || !is_time(&transition.trigger);
 
     transitions
       .iter()
       .take_while(|other| !std::ptr::eq(*other, transition))
       .filter(|other| takes_first(other))
-      .any(|other| other.trigger == TransitionTrigger::Condition || other.trigger == transition.trigger)
+      .any(|other| {
+        other.trigger == TransitionTrigger::Condition || (knows_trigger && other.trigger == transition.trigger)
+      })
       || transitions.iter().filter(|other| takes_first(other)).any(|other| {
         match (&other.trigger, &transition.trigger) {
-          (TransitionTrigger::After(other), TransitionTrigger::After(time)) => other.is_shorter_than(time),
+          (TransitionTrigger::After(other), TransitionTrigger::After(time)) if knows_trigger => {
+            other.is_shorter_than(time)
+          }
           _ => false,
         }
       })

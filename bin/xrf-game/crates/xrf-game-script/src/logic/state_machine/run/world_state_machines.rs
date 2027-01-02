@@ -1,12 +1,15 @@
 use xrf_collections::BTreeSet;
 use xrf_game_definition::DefinitionId;
+use xrf_game_expression::{ExpressionFieldValue, ExpressionFields, ExpressionParameter};
 use xrf_game_facts::FactId;
 use xrf_game_objects::ObjectLifecycle;
 use xrf_game_serialization::{StateKeyChanges, StateSerialize};
 
 use crate::logic::quest::quest_ending::QuestEnding;
+use crate::logic::quest::quest_states::QuestStates;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
+use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 use crate::logic::state_machine::declared::state_machine_form::StateMachineForm;
 use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
@@ -18,7 +21,7 @@ use crate::logic::wake::logic_moment::LogicMoment;
 use crate::logic::wake::world_read::WorldRead;
 
 /// States of the state machines a game has started, finished ones too. Saves and digests keep them.
-#[derive(Clone, Debug, Default, Eq, PartialEq, StateSerialize)]
+#[derive(Clone, Debug, Default, PartialEq, StateSerialize)]
 pub struct WorldStateMachines {
   /// One row a state machine and subject, sorted by both.
   rows: Vec<StateMachineInstance>,
@@ -29,9 +32,14 @@ pub struct WorldStateMachines {
   requests: Vec<StateMachineRequest>,
   /// State machines that a load found changed, whose transitions are evaluated on the next tick.
   redefined: BTreeSet<StateMachineInstanceId>,
+  /// Number of the quest started last of those with parameters, 0 before the first. None is given twice.
+  last_number: u32,
 }
 
 impl WorldStateMachines {
+  /// Number of quests with parameters that may run at once.
+  pub const MAX_STARTED: usize = 1024;
+
   /// Returns the state of `id`, or `None` before it starts.
   pub fn get(&self, id: StateMachineInstanceId) -> Option<&StateMachineInstance> {
     self.find_row(id).ok().map(|index| &self.rows[index])
@@ -56,7 +64,7 @@ impl WorldStateMachines {
   /// # Errors
   ///
   /// Returns an error, with nothing changed, when it has no such state, or is a quest that has ended and `state` is not
-  /// its first.
+  /// its first, or one started with parameters that does not run or would start again.
   pub fn request(
     &mut self,
     definitions: &StateMachineDefinitions,
@@ -67,6 +75,18 @@ impl WorldStateMachines {
       return Ok(());
     };
     let state: &str = state.unwrap_or(&state_machine.initial);
+
+    if id.number.is_some() && self.get(id).is_none() {
+      return Err(StateMachineError::QuestNotRunning {
+        quest: id.write_name(&state_machine.name),
+      });
+    }
+
+    if id.number.is_some() && state == state_machine.initial {
+      return Err(StateMachineError::QuestParameters {
+        quest: state_machine.name.clone(),
+      });
+    }
 
     if state_machine.find_state(state).is_none() {
       return Err(StateMachineError::UnknownState {
@@ -86,11 +106,7 @@ impl WorldStateMachines {
       });
     }
 
-    self.requests.retain(|request| request.id != id);
-    self.requests.push(StateMachineRequest {
-      id,
-      state: String::from(state),
-    });
+    self.push_request(id, state, None);
 
     Ok(())
   }
@@ -124,6 +140,7 @@ impl WorldStateMachines {
       self.requests.push(StateMachineRequest {
         id,
         state: state_machine.initial.clone(),
+        start: None,
       });
     }
   }
@@ -137,6 +154,7 @@ impl WorldStateMachines {
       let id: StateMachineInstanceId = StateMachineInstanceId {
         state_machine,
         subject: None,
+        number: None,
       };
 
       if self.get(id).is_none() {
@@ -156,22 +174,85 @@ impl WorldStateMachines {
     Some((row, definitions.get(id.state_machine)?.find_state(&row.state)?))
   }
 
+  /// Returns the number of the next quest that starts with parameters, or `None` while as many run as may.
+  pub(crate) fn find_next_number(&self) -> Option<u32> {
+    let running: usize = self
+      .rows
+      .iter()
+      .filter(|row| row.id.number.is_some() && QuestEnding::find(&row.state).is_none())
+      .count();
+
+    (running < Self::MAX_STARTED)
+      .then(|| self.last_number.checked_add(1))
+      .flatten()
+  }
+
+  /// Starts `id`, a quest of the next number, with `values` at `tick`: it takes `start` on the next tick.
+  pub(crate) fn start_quest(
+    &mut self,
+    id: StateMachineInstanceId,
+    values: ExpressionFields,
+    start: &DeclaredTransition,
+    tick: u64,
+  ) {
+    self.last_number = id.number.unwrap_or(self.last_number);
+    self.insert(StateMachineInstance {
+      id,
+      state: String::from(QuestStates::WAITING),
+      entered: tick,
+      // Nothing waits by the clock in this state, which it leaves on the next tick.
+      entered_game_time: 0,
+      started: tick,
+      started_game_time: 0,
+      done_objectives: BTreeSet::new(),
+      values,
+    });
+    self.push_request(id, &start.to, Some(start.name.clone()));
+  }
+
+  /// Returns how many of `quest` run now. One started with parameters does from its start, and another from when it
+  /// leaves the state it waits in.
+  pub(crate) fn count_running(&self, quest: StateMachineId) -> u32 {
+    let running: usize = self
+      .list_instances(quest)
+      .iter()
+      .filter(|row| {
+        QuestEnding::find(&row.state).is_none() && (row.id.number.is_some() || row.state != QuestStates::WAITING)
+      })
+      .count();
+
+    u32::try_from(running).unwrap_or(u32::MAX)
+  }
+
+  /// Ends `id` and keeps nothing of it.
+  pub(crate) fn remove(&mut self, id: StateMachineInstanceId) {
+    if let Ok(index) = self.find_row(id) {
+      self.rows.remove(index);
+      self.note_change(id);
+    }
+
+    self.requests.retain(|request| request.id != id);
+    self.redefined.remove(&id);
+  }
+
   /// Puts `id` in `state` at `now`.
   pub(crate) fn enter(&mut self, id: StateMachineInstanceId, state: &str, now: LogicMoment) {
-    let row: StateMachineInstance = StateMachineInstance {
+    let former: Option<&StateMachineInstance> = self.get(id);
+    let values: ExpressionFields = former.map(|row| row.values.clone()).unwrap_or_default();
+    let (started, started_game_time): (u64, u64) = former
+      .filter(|row| row.state != QuestStates::WAITING)
+      .map_or((now.tick, now.game_time), |row| (row.started, row.started_game_time));
+
+    self.insert(StateMachineInstance {
       id,
       state: String::from(state),
       entered: now.tick,
       entered_game_time: now.game_time,
+      started,
+      started_game_time,
       done_objectives: BTreeSet::new(),
-    };
-
-    match self.find_row(id) {
-      Ok(index) => self.rows[index] = row,
-      Err(index) => self.rows.insert(index, row),
-    }
-
-    self.note_change(id);
+      values,
+    });
   }
 
   /// Marks `objective` of the state that `id` is in as done.
@@ -182,11 +263,14 @@ impl WorldStateMachines {
   }
 
   /// Ends the state machines of the subjects that `lifecycle` released. What asks for their state is told, as when they
-  /// enter one.
-  pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
+  /// enter one. A quest of `definitions` that was started with a released object goes on without it if it may, and is
+  /// else cancelled on the next tick.
+  pub fn forget(&mut self, definitions: &StateMachineDefinitions, lifecycle: &ObjectLifecycle) {
     if lifecycle.get_released().is_empty() {
       return;
     }
+
+    self.forget_values(definitions, lifecycle);
 
     let is_gone = |id: StateMachineInstanceId| id.subject.is_some_and(|subject| lifecycle.is_released(subject));
     let gone: Vec<StateMachineInstanceId> = self.rows.iter().map(|row| row.id).filter(|id| is_gone(*id)).collect();
@@ -197,6 +281,49 @@ impl WorldStateMachines {
 
     for id in gone {
       self.note_change(id);
+    }
+  }
+
+  /// Takes the objects that `lifecycle` released from the values of the quests started with them.
+  fn forget_values(&mut self, definitions: &StateMachineDefinitions, lifecycle: &ObjectLifecycle) {
+    let is_gone = |value: &ExpressionFieldValue| matches!(value, ExpressionFieldValue::Object(object) if lifecycle.is_released(*object));
+    let mut cancelled: Vec<StateMachineInstanceId> = Vec::new();
+
+    for row in &mut self.rows {
+      if !row.values.iter().any(|entry| is_gone(&entry.value)) {
+        continue;
+      }
+
+      let parameters: &[ExpressionParameter] = definitions
+        .get(row.id.state_machine)
+        .and_then(|quest| quest.template.as_ref())
+        .map_or(&[], |template| &template.parameters);
+      // A parameter that the definition no longer has is not needed either.
+      let is_needed = |text: &str| {
+        parameters
+          .iter()
+          .any(|parameter| &*parameter.text == text && !parameter.is_optional)
+      };
+
+      if row
+        .values
+        .iter()
+        .any(|entry| is_gone(&entry.value) && is_needed(&entry.field))
+      {
+        cancelled.push(row.id);
+      } else {
+        row.values = row
+          .values
+          .iter()
+          .filter(|entry| !is_gone(&entry.value))
+          .cloned()
+          .collect();
+        self.redefined.insert(row.id);
+      }
+    }
+
+    for id in cancelled {
+      self.push_request(id, QuestEnding::Cancelled.get_state(), None);
     }
   }
 
@@ -235,6 +362,8 @@ impl WorldStateMachines {
         return false;
       };
       let problem: String = match (declared.has_subject, id.subject) {
+        _ if declared.template.is_some() && id.number.is_none() => String::from("it has parameters now"),
+        _ if declared.template.is_none() && id.number.is_some() => String::from("it has no parameters any more"),
         (true, None) => String::from("it runs for a subject now"),
         (false, Some(subject)) => format!("it runs for no subject any more, and ran for {subject}"),
         _ if declared.find_state(state).is_none() => format!("it has no state '{state}' any more"),
@@ -246,14 +375,37 @@ impl WorldStateMachines {
         StateMachineForm::Quest => "Quest",
       };
 
-      dropped.push(format!("{kind} '{}' is not started: {problem}", declared.name));
+      dropped.push(format!(
+        "{kind} '{}' is not started: {problem}",
+        id.write_name(&declared.name)
+      ));
 
       false
     };
 
     self.rows.retain(|row| has_state(row.id, &row.state));
+    self.requests.retain(|request| has_state(request.id, &request.state));
+
+    // One with parameters is over once it is in an ending, and is nothing when what should start it is gone.
+    let is_starting = |id: StateMachineInstanceId| self.requests.iter().any(|request| request.id == id);
+
+    self.rows.retain(|row| {
+      row.id.number.is_none()
+        || if row.state == QuestStates::WAITING {
+          is_starting(row.id)
+        } else {
+          QuestEnding::find(&row.state).is_none()
+        }
+    });
 
     for row in &mut self.rows {
+      // An older save does not tell when a quest started. Its state was entered no earlier, so a deadline that its
+      // definition has now gives it all of its time from there.
+      if (row.started, row.started_game_time) == (0, 0) {
+        row.started = row.entered;
+        row.started_game_time = row.entered_game_time;
+      }
+
       if let Some(state) = definitions
         .get(row.id.state_machine)
         .and_then(|declared| declared.find_state(&row.state))
@@ -263,8 +415,6 @@ impl WorldStateMachines {
           .retain(|done| state.objectives.iter().any(|objective| objective.name == *done));
       }
     }
-
-    self.requests.retain(|request| has_state(request.id, &request.state));
 
     let redefined: Vec<StateMachineInstanceId> = changes
       .iter(StateMachineId::SPACE)
@@ -287,7 +437,7 @@ impl WorldStateMachines {
   /// Puts each quest whose state is gone in the one its definition names for it, or else in `cancelled`. A state asked
   /// for that is gone is replaced so too, or else not entered. Returns a line for each that is not moved as told.
   fn move_lost_quests(&mut self, definitions: &StateMachineDefinitions) -> Vec<String> {
-    let find_later = |id: StateMachineInstanceId, state: &str| -> Option<(&str, Option<&str>)> {
+    let find_later = |id: StateMachineInstanceId, state: &str| -> Option<(String, Option<&str>)> {
       let declared: &DeclaredStateMachine = definitions.get(id.state_machine)?;
 
       // One that ran for a subject was no quest then, and is dropped as such.
@@ -295,8 +445,12 @@ impl WorldStateMachines {
         return None;
       }
 
-      (declared.form == StateMachineForm::Quest)
-        .then(|| (declared.name.as_str(), declared.former.get(state).map(String::as_str)))
+      (declared.form == StateMachineForm::Quest).then(|| {
+        (
+          id.write_name(&declared.name),
+          declared.former.get(state).map(String::as_str),
+        )
+      })
     };
     let mut told: Vec<String> = Vec::new();
     let mut moved: Vec<StateMachineInstanceId> = Vec::new();
@@ -340,6 +494,28 @@ impl WorldStateMachines {
     }
 
     told
+  }
+
+  /// Puts `row` in its place, in place of the one it may have.
+  fn insert(&mut self, row: StateMachineInstance) {
+    let id: StateMachineInstanceId = row.id;
+
+    match self.find_row(id) {
+      Ok(index) => self.rows[index] = row,
+      Err(index) => self.rows.insert(index, row),
+    }
+
+    self.note_change(id);
+  }
+
+  /// Has `id` enter `state` on the next tick, in place of what was asked before.
+  fn push_request(&mut self, id: StateMachineInstanceId, state: &str, start: Option<String>) {
+    self.requests.retain(|request| request.id != id);
+    self.requests.push(StateMachineRequest {
+      id,
+      state: String::from(state),
+      start,
+    });
   }
 
   fn note_change(&mut self, id: StateMachineInstanceId) {

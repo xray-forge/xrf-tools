@@ -1,4 +1,4 @@
-use xrf_game_expression::ConditionReport;
+use xrf_game_expression::{ConditionReport, ExpressionFields};
 use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
@@ -7,10 +7,14 @@ use crate::event::declaration::declared_event::DeclaredEvent;
 use crate::logic::logic_event::LogicEvent;
 use crate::logic::logic_tick::LogicTick;
 use crate::logic::quest::quest_reward::QuestReward;
+use crate::logic::quest::started_quests::StartedQuests;
+use crate::logic::state_machine::declared::declared_state::DeclaredState;
+use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 use crate::logic::state_machine::declared::transition_id::TransitionId;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
+use crate::logic::state_machine::run::state_machine_instance::StateMachineInstance;
 use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 use crate::logic::state_machine::run::state_machine_request::StateMachineRequest;
 use crate::logic::state_machine::run::state_machine_wakes::StateMachineWakes;
@@ -34,14 +38,16 @@ use crate::logic::wake::world_read::WorldRead;
 /// at.
 ///
 /// A state machine first takes a transition that a condition or time woke, then hears the tick's events one at a time,
-/// each in the state that the one before left it in. For each it takes the first transition whose condition holds, so
-/// events of one tick lead where they would on ticks of their own, and state machines that move each other never loop
-/// within one.
+/// each in the state that the one before left it in, and last runs out of its quest's deadline. For each it takes the
+/// first transition whose condition holds, so events of one tick lead where they would on ticks of their own, and state
+/// machines that move each other never loop within one.
 pub(crate) struct StateMachineStep<'s> {
   pub(crate) definitions: &'s StateMachineDefinitions,
+  /// Quests started with parameters, each of which is read from here and not from the definitions.
+  pub(crate) started: &'s StartedQuests,
 }
 
-impl StateMachineStep<'_> {
+impl<'s> StateMachineStep<'s> {
   /// Starts the state machines that start with the game, and queues in `timers` the times of those that run. Once after
   /// a start or a load.
   pub(crate) fn start_all(&self, api: &mut GameObjectApi<'_>, timers: &mut LogicTimers, tick: &LogicTick) {
@@ -101,21 +107,21 @@ impl StateMachineStep<'_> {
       let LogicId::Transition(id) = due else {
         continue;
       };
-      let Some((state_machine, transition)) = self.definitions.find_transition(id.transition) else {
+      let Some((instance, transition)) = self.find_transition(*id) else {
         continue;
       };
       let cause: LogicCause = match transition.trigger {
-        TransitionTrigger::After(_) => LogicCause::After,
+        TransitionTrigger::After(_) | TransitionTrigger::Deadline(_) => LogicCause::After,
         _ => LogicCause::Interval,
       };
 
       add(&mut [*id].into_iter(), &LogicWake::new(cause));
 
-      if let Some(row) = api.context.logic.state_machines.get(id.get_instance(state_machine)) {
+      if let Some(row) = api.context.logic.state_machines.get(instance) {
         let deadline: Option<LogicDeadline> = if row.has_done(transition) {
           None
         } else {
-          Self::find_deadline(&transition.trigger, row.get_entered(), tick, tick.time.now)
+          Self::find_deadline(&transition.trigger, row, tick, tick.time.now)
         };
 
         timers.set(*due, deadline);
@@ -146,7 +152,7 @@ impl StateMachineStep<'_> {
     wakes: StateMachineWakes,
     trace: &mut LogicTrace,
   ) {
-    for StateMachineRequest { id, state } in wakes.requests {
+    for StateMachineRequest { id, state, start } in wakes.requests {
       // A quest may have ended after the state was asked for.
       if api
         .context
@@ -162,13 +168,32 @@ impl StateMachineStep<'_> {
         continue;
       }
 
-      let from: Option<String> = api.context.logic.state_machines.get(id).map(|row| row.state.clone());
-      let rewards: &[QuestReward] = self
-        .definitions
-        .get(id.state_machine)
-        .and_then(|state_machine| state_machine.find_state(&state))
-        .map_or(&[], |state| &state.rewards);
+      let row: Option<&StateMachineInstance> = api.context.logic.state_machines.get(id);
+
+      // One started with parameters is gone once it ends.
+      if id.number.is_some() && row.is_none() {
+        continue;
+      }
+
+      let from: Option<String> = row.map(|row| row.state.clone());
+      let fields: ExpressionFields = row.map_or_else(|| id.to_fields(), StateMachineInstance::to_fields);
+      let declared: Option<&DeclaredStateMachine> = self.get_declared(id);
+      let start: Option<&DeclaredTransition> = declared.zip(start).and_then(|(quest, start)| {
+        quest
+          .transitions
+          .iter()
+          .find(|transition| transition.from.as_ref() == Some(&quest.initial) && transition.name == start)
+      });
+      let rewards: &[QuestReward] = match (declared, start) {
+        (Some(quest), Some(start)) => quest.get_rewards(start),
+        (Some(declared), None) => declared.find_state(&state).map_or(&[], |state| &state.rewards),
+        (None, _) => &[],
+      };
       let mut actions: Vec<LogicActionOutcome> = QuestReward::pay_all(rewards, api);
+
+      if let Some(start) = start {
+        actions.extend(api.run_actions(&start.actions, &fields));
+      }
 
       actions.extend(self.enter(api, tick, id, &state));
 
@@ -176,7 +201,7 @@ impl StateMachineStep<'_> {
         tick: tick.time.now.tick,
         source: LogicSource::StateMachine { id, from, to: state },
         cause: LogicCause::Request,
-        fields: id.to_fields(),
+        fields,
         terms: Vec::new(),
         actions,
       });
@@ -194,9 +219,9 @@ impl StateMachineStep<'_> {
       }
     }
 
-    // One state machine after another, each with what no event woke before its events, and the transitions of one
-    // choice in the order they are evaluated.
-    transitions.sort_by_key(|woken| (woken.instance, woken.wake.event, woken.id));
+    // One state machine after another, each with what no event woke before its events and a deadline last, and the
+    // transitions of one choice in the order they are evaluated.
+    transitions.sort_by_key(|woken| (woken.instance, woken.is_deadline, woken.wake.event, woken.id));
     // Several things that one condition reads may change in a tick, which wake it once.
     transitions.dedup_by(|next, kept| next.id == kept.id && next.wake.event.is_none());
 
@@ -220,17 +245,12 @@ impl StateMachineStep<'_> {
     woken: &WokenTransition,
     trace: &mut LogicTrace,
   ) -> bool {
-    let WokenTransition { instance, id, wake } = woken;
+    let WokenTransition { instance, id, wake, .. } = woken;
     let (instance, id): (StateMachineInstanceId, TransitionInstanceId) = (*instance, *id);
-    let Some((state_machine, transition)) = self.definitions.find_transition(id.transition) else {
+    let Some((_, transition)) = self.find_transition(id) else {
       return false;
     };
-    let Some((row, state)) = api
-      .context
-      .logic
-      .state_machines
-      .find_declared(self.definitions, instance)
-    else {
+    let Some((row, state)) = self.find_state(api, instance) else {
       return false;
     };
 
@@ -247,28 +267,28 @@ impl StateMachineStep<'_> {
       return false;
     }
 
-    if let TransitionTrigger::After(time) = &transition.trigger
-      && !tick.time.now.has_reached(tick.time.find_end(*time, row.get_entered()))
+    if let TransitionTrigger::After(time) | TransitionTrigger::Deadline(time) = &transition.trigger
+      && !tick
+        .time
+        .now
+        .has_reached(tick.time.find_end(*time, row.get_origin(&transition.trigger)))
     {
       return false;
     }
 
     let next: Option<TransitionInstanceId> = transition.objective.as_ref().and_then(|_| {
-      let (transition, _) = self
-        .definitions
-        .list_transitions(instance.state_machine, state)
-        .find(|(_, transition)| transition.trigger == TransitionTrigger::Objectives)?;
-
-      Some(TransitionInstanceId {
-        transition,
-        subject: id.subject,
-      })
+      self
+        .list_transitions(instance)
+        .find(|(_, transition)| transition.trigger == TransitionTrigger::Objectives && transition.leaves(&state.name))
+        .map(|(next, _)| next)
     });
     let mut wake: LogicWake = wake.clone();
 
     if let Some(subject) = id.subject {
       wake.fields = wake.fields.with_subject(subject);
     }
+
+    wake.fields = wake.fields.with(&row.values);
 
     let from: Option<String> = Some(state.name.clone());
     let ConditionReport { holds, terms } = api.evaluate(transition.condition.as_ref(), &wake, LogicId::Transition(id));
@@ -312,6 +332,7 @@ impl StateMachineStep<'_> {
         let woken: WokenTransition = WokenTransition {
           instance,
           id: next,
+          is_deadline: false,
           wake: LogicWake {
             event,
             ..LogicWake::new(LogicCause::Objectives)
@@ -325,8 +346,7 @@ impl StateMachineStep<'_> {
     }
 
     let rewards: &[QuestReward] = self
-      .definitions
-      .get(state_machine)
+      .get_declared(instance)
       .map_or(&[], |state_machine| state_machine.get_rewards(transition));
     let mut actions: Vec<LogicActionOutcome> = QuestReward::pay_all(rewards, api);
 
@@ -352,7 +372,8 @@ impl StateMachineStep<'_> {
     true
   }
 
-  /// Puts `id` in `state` and runs the actions of entering it.
+  /// Puts `id` in `state` and runs the actions of entering it. A quest started with parameters is forgotten once it
+  /// ends.
   fn enter(
     &self,
     api: &mut GameObjectApi<'_>,
@@ -362,14 +383,65 @@ impl StateMachineStep<'_> {
   ) -> Vec<LogicActionOutcome> {
     api.context.logic.state_machines.enter(id, state, tick.time.now);
 
-    match self
-      .definitions
-      .get(id.state_machine)
-      .and_then(|state_machine| state_machine.find_state(state))
-    {
-      Some(state) => api.run_actions(&state.enter, &id.to_fields()),
-      None => Vec::new(),
+    let Some((row, state)) = self.find_state(api, id) else {
+      return Vec::new();
+    };
+    let fields: ExpressionFields = row.to_fields();
+    let actions: Vec<LogicActionOutcome> = api.run_actions(&state.enter, &fields);
+
+    if state.is_final && id.number.is_some() {
+      api.context.logic.state_machines.remove(id);
     }
+
+    actions
+  }
+
+  /// Returns `id` as it is declared, with its own values in a quest started with parameters.
+  fn get_declared(&self, id: StateMachineInstanceId) -> Option<&'s DeclaredStateMachine> {
+    self.started.get(id).or_else(|| self.definitions.get(id.state_machine))
+  }
+
+  /// Returns the row of `id` with its state as it is declared.
+  fn find_state<'a>(
+    &self,
+    api: &'a GameObjectApi<'_>,
+    id: StateMachineInstanceId,
+  ) -> Option<(&'a StateMachineInstance, &'s DeclaredState)> {
+    let row: &StateMachineInstance = api.context.logic.state_machines.get(id)?;
+
+    Some((row, self.get_declared(id)?.find_state(&row.state)?))
+  }
+
+  /// Returns the state machine of `id`, and the transition as it is declared for it.
+  fn find_transition(&self, id: TransitionInstanceId) -> Option<(StateMachineInstanceId, &'s DeclaredTransition)> {
+    let (state_machine, transition) = self.definitions.find_transition(id.transition)?;
+    let instance: StateMachineInstanceId = id.get_instance(state_machine);
+
+    if id.number.is_none() {
+      return Some((instance, transition));
+    }
+
+    let (_, transition) = self.list_transitions(instance).find(|(other, _)| *other == id)?;
+
+    Some((instance, transition))
+  }
+
+  /// Returns every transition of `id`, in the order they are evaluated. Those of a quest started with parameters stand
+  /// in the same order as its definition's.
+  fn list_transitions(
+    &self,
+    id: StateMachineInstanceId,
+  ) -> impl Iterator<Item = (TransitionInstanceId, &'s DeclaredTransition)> {
+    self
+      .definitions
+      .iter_transitions(id.state_machine)
+      .map(move |(number, _)| TransitionInstanceId::new(number, id))
+      .zip(
+        self
+          .get_declared(id)
+          .into_iter()
+          .flat_map(|declared| &declared.transitions),
+      )
   }
 
   /// Returns the transitions out of the state of `id` whose trigger `is_woken` accepts.
@@ -379,18 +451,14 @@ impl StateMachineStep<'_> {
     id: StateMachineInstanceId,
     is_woken: impl Fn(&DeclaredTransition) -> bool,
   ) -> Vec<TransitionInstanceId> {
-    let Some((_, state)) = api.context.logic.state_machines.find_declared(self.definitions, id) else {
+    let Some((_, state)) = self.find_state(api, id) else {
       return Vec::new();
     };
 
     self
-      .definitions
-      .list_transitions(id.state_machine, state)
-      .filter(|(_, transition)| is_woken(transition))
-      .map(|(transition, _)| TransitionInstanceId {
-        transition,
-        subject: id.subject,
-      })
+      .list_transitions(id)
+      .filter(|(_, transition)| !state.is_final && transition.leaves(&state.name) && is_woken(transition))
+      .map(|(transition, _)| transition)
       .collect()
   }
 
@@ -409,7 +477,8 @@ impl StateMachineStep<'_> {
       .definitions
       .list_by_read(&first.read)
       .iter()
-      .flat_map(|transition| self.list_instances(api, *transition));
+      .flat_map(|transition| self.list_instances(api, *transition))
+      .chain(self.started.list_by_read(&first.read));
     // Who carries an item is told, and not the bag it is in, which may be a subject too. No creature is in a bag.
     let in_bags = of_subject
       .iter()
@@ -440,6 +509,7 @@ impl StateMachineStep<'_> {
     let id: TransitionInstanceId = TransitionInstanceId {
       transition,
       subject: Some(subject),
+      number: None,
     };
 
     api
@@ -461,10 +531,7 @@ impl StateMachineStep<'_> {
       .find_transition(transition)
       .into_iter()
       .flat_map(|(state_machine, _)| api.context.logic.state_machines.list_instances(state_machine))
-      .map(move |row| TransitionInstanceId {
-        transition,
-        subject: row.id.subject,
-      })
+      .map(move |row| TransitionInstanceId::new(transition, row.id))
   }
 
   /// Returns `transition` for each instance of its state machine that `event` concerns. One about somebody concerns, of
@@ -500,34 +567,32 @@ impl StateMachineStep<'_> {
 
   /// Queues in `timers` the times that `id` waits for in its state, and none of its others.
   fn queue(&self, api: &GameObjectApi<'_>, timers: &mut LogicTimers, id: StateMachineInstanceId, tick: &LogicTick) {
-    let current = api.context.logic.state_machines.find_declared(self.definitions, id);
+    let current = self.find_state(api, id);
 
-    for (transition_id, transition) in self.definitions.iter_transitions(id.state_machine) {
+    for (transition_id, transition) in self.list_transitions(id) {
       let deadline: Option<LogicDeadline> = current
         .filter(|(row, state)| !state.is_final && transition.leaves(&state.name) && !row.has_done(transition))
-        .and_then(|(row, _)| Self::find_deadline(&transition.trigger, row.get_entered(), tick, tick.time.get_last()));
+        .and_then(|(row, _)| Self::find_deadline(&transition.trigger, row, tick, tick.time.get_last()));
 
-      timers.set(
-        LogicId::Transition(TransitionInstanceId {
-          transition: transition_id,
-          subject: id.subject,
-        }),
-        deadline,
-      );
+      timers.set(LogicId::Transition(transition_id), deadline);
     }
   }
 
-  /// Returns the first end later than `after` of a time that `trigger` waits for in a state entered at `entered`. An
+  /// Returns the first end later than `after` of a time that `trigger` waits for in the state of `row`. An
   /// earlier one was looked at in its tick.
   fn find_deadline(
     trigger: &TransitionTrigger,
-    entered: LogicMoment,
+    row: &StateMachineInstance,
     tick: &LogicTick,
     after: LogicMoment,
   ) -> Option<LogicDeadline> {
+    let origin: LogicMoment = row.get_origin(trigger);
+
     match trigger {
-      TransitionTrigger::After(time) => Some(tick.time.find_end(*time, entered)).filter(|end| !after.has_reached(*end)),
-      TransitionTrigger::Interval(interval) => Some(tick.time.find_interval_end(*interval, entered, after)),
+      TransitionTrigger::After(time) | TransitionTrigger::Deadline(time) => {
+        Some(tick.time.find_end(*time, origin)).filter(|end| !after.has_reached(*end))
+      }
+      TransitionTrigger::Interval(interval) => Some(tick.time.find_interval_end(*interval, origin, after)),
       TransitionTrigger::Condition
       | TransitionTrigger::Changed(_)
       | TransitionTrigger::Event(_)

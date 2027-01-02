@@ -25,14 +25,12 @@ pub enum LogicSource {
 
 impl LogicSource {
   /// Returns the name of the rule or the state machine, or `None` for one of other definitions.
-  pub fn find_name<'d>(
-    &self,
-    rules: &'d RuleDefinitions,
-    state_machines: &'d StateMachineDefinitions,
-  ) -> Option<&'d str> {
+  pub fn find_name(&self, rules: &RuleDefinitions, state_machines: &StateMachineDefinitions) -> Option<String> {
     match self {
-      Self::Rule(rule) => Some(&rules.get(*rule)?.name),
-      Self::StateMachine { id, .. } | Self::Objective { id, .. } => Some(&state_machines.get(id.state_machine)?.name),
+      Self::Rule(rule) => Some(rules.get(*rule)?.name.clone()),
+      Self::StateMachine { id, .. } | Self::Objective { id, .. } => {
+        Some(id.write_name(&state_machines.get(id.state_machine)?.name))
+      }
     }
   }
 
@@ -50,14 +48,17 @@ impl LogicSource {
 
   /// Returns what ran with its name, as `rule 'alarm'`.
   pub(crate) fn describe(&self, rules: &RuleDefinitions, state_machines: &StateMachineDefinitions) -> String {
-    let kind: &str = match self {
-      Self::Rule(_) => "rule",
-      Self::StateMachine { id, .. } | Self::Objective { id, .. } => state_machines
-        .get(id.state_machine)
-        .map_or(StateMachineForm::StateMachine, |declared| declared.form)
-        .get_noun(),
-    };
+    let name: String = self.find_name(rules, state_machines).unwrap_or_default();
 
-    format!("{kind} '{}'", self.find_name(rules, state_machines).unwrap_or_default())
+    match self {
+      Self::Rule(_) => format!("rule '{name}'"),
+      Self::StateMachine { id, .. } | Self::Objective { id, .. } => {
+        let form: StateMachineForm = state_machines
+          .get(id.state_machine)
+          .map_or(StateMachineForm::StateMachine, |declared| declared.form);
+
+        format!("{} '{}'", form.get_noun(), name)
+      }
+    }
   }
 }

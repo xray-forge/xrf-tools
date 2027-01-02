@@ -44,7 +44,8 @@ use xrf_game_objects::{
   TeleportCause,
 };
 use xrf_game_script::{
-  EventDefinitions, GameActionCommand, HandlerTrace, LogicTimers, LogicTrace, RuleStates, WorldStateMachines,
+  EventDefinitions, GameActionCommand, HandlerTrace, LogicTimers, LogicTrace, RuleStates, StartedQuests,
+  WorldStateMachines,
 };
 use xrf_game_serialization::StateReadNote;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
@@ -572,6 +573,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
     },
     channels: GameChannels::default(),
     hooks: ResolvedHooks::default(),
+    started_quests: StartedQuests::default(),
     logic_timers: LogicTimers::default(),
     logic_trace: LogicTrace::default(),
     handler_trace: HandlerTrace::default(),

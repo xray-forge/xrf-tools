@@ -82,10 +82,11 @@ impl ConditionBinder<'_, '_> {
       }
     }
 
-    // A call tells by its arguments what to watch, so a value that changes cannot stand among them.
+    // A call tells by its arguments what to watch, so a value that changes cannot stand among them. A parameter keeps
+    // its value.
     let read: Vec<ExpressionError> = parameters
       .iter()
-      .filter(|argument| ExpressionRead::is_read(argument.text))
+      .filter(|argument| ExpressionRead::is_read(argument.text) && self.scope.find_parameter(argument.text).is_none())
       .map(|argument| {
         self.refuse(
           argument.start,
@@ -105,7 +106,7 @@ impl ConditionBinder<'_, '_> {
 
     let texts: Vec<&str> = parameters.iter().map(|argument| argument.text).collect();
 
-    match functions.bind(name.text, &texts) {
+    match functions.bind(name.text, &texts, self.scope) {
       Ok(call) if problems.is_empty() => Ok(ConditionOperand::Call { call, object, r#type }),
       Ok(_) => Err(problems),
       Err(errors) => {
@@ -252,11 +253,13 @@ impl ConditionBinder<'_, '_> {
         Err(problem) => Err(refuse(problem)),
       },
       _ => {
-        let problem: Option<String> = match operand {
-          ConditionOperand::Read(ExpressionRead::Fact(fact)) => {
-            self.scope.facts.find_definition_problem(fact.id, value.text)
-          }
-          _ => Some(format!(
+        let kind: Option<&str> = match operand {
+          ConditionOperand::Read(read) => read.find_kind(self.scope),
+          ConditionOperand::Call { .. } => None,
+        };
+        let problem: Option<String> = match kind {
+          Some(kind) => self.scope.facts.find_definition_problem(kind, value.text),
+          None => Some(format!(
             "'{}' names a definition no fact declares: compare it with '{}'",
             name.text,
             Self::NONE

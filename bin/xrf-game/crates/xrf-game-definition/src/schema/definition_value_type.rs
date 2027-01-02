@@ -80,6 +80,7 @@ impl DefinitionValueType {
         read.find_kind(scope) == Some(*kind),
         format!("the name of a definition of the kind '{kind}'"),
       ),
+      Self::Text => (given == ExpressionType::Text, String::from("a text")),
       _ => (false, String::from("what is written out")),
     };
 

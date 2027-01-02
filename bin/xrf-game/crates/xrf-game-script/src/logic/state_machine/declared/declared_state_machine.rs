@@ -2,11 +2,11 @@ use std::cmp::Reverse;
 
 use serde::Serialize;
 use xrf_collections::{BTreeMap, BTreeSet, OrderedMap};
-use xrf_game_definition::DefinitionLoader;
 
 use crate::function::action::game_action_call::GameActionCall;
 use crate::logic::condition::condition_reads::ConditionReads;
 use crate::logic::quest::quest_reward::QuestReward;
+use crate::logic::quest::quest_template::QuestTemplate;
 use crate::logic::quest::written::rewards_definition::RewardsDefinition;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
@@ -34,13 +34,22 @@ pub struct DeclaredStateMachine {
   pub transitions: Vec<DeclaredTransition>,
   /// States that a quest had before, each with the one that a save in it goes on in. Empty for what is no quest.
   pub former: BTreeMap<String, String>,
+  /// What a quest with parameters is read from for each that is started; `None` for one without, and for one started.
+  #[serde(skip)]
+  pub template: Option<QuestTemplate>,
 }
 
 impl DeclaredStateMachine {
-  /// Creates the state machine `name` from its `definition`, which is written in the `form`, or reports to `loader` why
-  /// a transition waits for nothing sound.
+  /// Returns whether `transition` starts a quest with parameters: the action that starts one asks it, and nothing wakes
+  /// it later.
+  pub(crate) fn is_asked_once(&self, transition: &DeclaredTransition) -> bool {
+    self.template.is_some() && transition.from.as_ref() == Some(&self.initial)
+  }
+
+  /// Creates the state machine `name` from its `definition`, which is written in the `form`, or adds to `failures`
+  /// why a transition waits for nothing sound, with its path.
   pub(crate) fn new(
-    loader: &mut DefinitionLoader,
+    failures: &mut Vec<(String, String)>,
     name: String,
     form: StateMachineForm,
     definition: StateMachineDefinition,
@@ -87,7 +96,7 @@ impl DeclaredStateMachine {
             Err(problem) => {
               let path: String = form.get_transitions_path(from);
 
-              form.push_failure(loader, &name, &format!("{path}.{transition_name}"), problem);
+              failures.push((format!("{path}.{transition_name}"), problem));
 
               None
             }
@@ -119,6 +128,7 @@ impl DeclaredStateMachine {
       states,
       transitions: transitions.into_iter().collect::<Option<_>>()?,
       former: BTreeMap::new(),
+      template: None,
     };
 
     state_machine.sort_transitions();

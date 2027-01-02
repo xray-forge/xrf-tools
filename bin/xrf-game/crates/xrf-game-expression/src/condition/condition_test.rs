@@ -56,6 +56,12 @@ impl ConditionTest {
     asked.into_iter().chain(compared)
   }
 
+  /// Returns whether it reads what a quest was started with.
+  pub(crate) fn reads_parameter(&self) -> bool {
+    self.get_operand().is_some_and(ConditionOperand::is_parameter)
+      || self.get_compared().is_some_and(ExpressionRead::is_parameter)
+  }
+
   /// Returns the numbers of the facts it reads.
   pub(crate) fn list_facts(&self) -> impl Iterator<Item = u32> {
     let asked: Option<u32> = self.get_operand().and_then(ConditionOperand::get_fact);

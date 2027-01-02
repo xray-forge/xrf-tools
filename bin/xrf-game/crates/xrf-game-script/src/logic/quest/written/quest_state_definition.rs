@@ -14,8 +14,9 @@ pub struct QuestStateDefinition {
   /// Transitions out of the state, each under a name. Of several that could be taken at once, the first written is, but
   /// for one of a higher `priority`. Nothing leaves `done`, `failed` and `cancelled`.
   pub transitions: OrderedMap<String, TransitionDefinition>,
-  /// Object that the state leads the player to: one placed in the world, as `object.zat_guide`, or one that a fact
-  /// holds, as `fact.guide`. A state with `objectives` has a target for each instead.
+  /// Object that the state leads the player to: one placed in the world, as `object.zat_guide`, one that a fact holds,
+  /// as `fact.guide`, or one that the quest was started with, as `param.giver`. A state with `objectives` has a target
+  /// for each instead.
   pub target: Option<String>,
   /// Objectives of the state, each under a name, done in any order.
   pub objectives: OrderedMap<String, ObjectiveDefinition>,

@@ -1,12 +1,13 @@
 use std::time::Duration;
 
 use serde::Serialize;
+use xrf_collections::BTreeMap;
 use xrf_game_expression::{Condition, ExpressionFields};
 use xrf_game_inventory::Loadouts;
 use xrf_game_loop::{LoopStepper, LoopTime};
 use xrf_game_script::{
-  DeclaredStateMachine, GameActionCall, LogicClock, LogicId, LogicTime, StateMachineForm, StateMachineId,
-  StateMachineInstance, StateMachineInstanceId, TransitionInstanceId, TransitionTrigger,
+  DeclaredStateMachine, GameActionCall, LogicClock, LogicId, LogicMoment, LogicTime, QuestTemplate, StateMachineForm,
+  StateMachineId, StateMachineInstance, StateMachineInstanceId, TransitionInstanceId, TransitionTrigger,
 };
 use xrf_game_state::{GameState, GameTime};
 
@@ -40,24 +41,32 @@ pub struct GameStateMachineReading {
 }
 
 impl GameStateMachineReading {
-  /// Reads the state machine `id`, which `declared` declares.
+  /// Reads the state machine `id`, which `declared` declares. A quest started with parameters is read with its values.
   pub(crate) fn read(
     stepper: &LoopStepper<GameState>,
     id: StateMachineInstanceId,
     declared: &DeclaredStateMachine,
   ) -> Self {
+    let state: &GameState = stepper.get_state();
+    let declared: &DeclaredStateMachine = state.started_quests.get(id).unwrap_or(declared);
     let row: GameStateMachineListRow = Self::read_row(stepper, id, declared);
     let list_texts =
       |actions: &[GameActionCall]| actions.iter().map(|action| String::from(action.get_text())).collect();
-    let state: &GameState = stepper.get_state();
     let instance: Option<&StateMachineInstance> = state.progress.state_machines.get(id);
-    let fields: ExpressionFields = id.to_fields();
+    let fields: ExpressionFields = instance.map_or_else(|| id.to_fields(), StateMachineInstance::to_fields);
     let loadouts: &Loadouts = &state.get_inventory().config.loadouts;
+    // Until the quest is read with values, what reads a parameter is shown as it is written.
+    let template: Option<&QuestTemplate> = declared.template.as_ref();
     let mut transitions: Vec<GameTransitionReading> = Vec::new();
     // What completes an objective is shown with it, by its state and name.
     let mut completions: Vec<GameTransitionReading> = Vec::new();
 
-    for (number, transition) in state.static_data.state_machines.iter_transitions(id.state_machine) {
+    for ((number, _), transition) in state
+      .static_data
+      .state_machines
+      .iter_transitions(id.state_machine)
+      .zip(&declared.transitions)
+    {
       let is_waiting: bool = !row.is_finished
         && row.state.as_deref().is_some_and(|state| transition.leaves(state))
         && !instance.is_some_and(|instance| instance.has_done(transition));
@@ -65,9 +74,20 @@ impl GameStateMachineReading {
         name: transition.name.clone(),
         from: transition.from.clone(),
         to: transition.to.clone(),
-        waits: GameLogicText::describe_wait(transition),
+        waits: GameLogicText::describe_wait(
+          transition,
+          template.and_then(|template| {
+            template.find_read(
+              &transition.get_path(declared.form),
+              &["after", "after_game", "every", "every_game"],
+            )
+          }),
+        ),
         condition: transition.condition.as_ref().map(Condition::get_text).map(String::from),
-        rewards: GameLogicText::list_rewards(declared.get_rewards(transition), loadouts),
+        rewards: match template {
+          Some(template) => template.list_rewards(declared, transition),
+          None => GameLogicText::list_rewards(declared.get_rewards(transition), loadouts),
+        },
         actions: list_texts(&transition.actions),
         is_waiting,
         due_in_s: instance
@@ -81,10 +101,7 @@ impl GameStateMachineReading {
         },
         failed: state
           .logic_trace
-          .get(LogicId::Transition(TransitionInstanceId {
-            transition: number,
-            subject: id.subject,
-          }))
+          .get(LogicId::Transition(TransitionInstanceId::new(number, id)))
           .and_then(|entry| entry.failed.as_ref())
           .filter(|failed| is_waiting && instance.is_some_and(|instance| failed.tick >= instance.entered))
           .map(|failed| GameConditionText::describe(failed, state)),
@@ -107,7 +124,11 @@ impl GameStateMachineReading {
           name: declared.name.clone(),
           is_final: declared.is_final,
           is_current: row.state.as_ref() == Some(&declared.name),
-          rewards: GameLogicText::list_rewards(&declared.rewards, loadouts),
+          // Shown with what leads to the state.
+          rewards: match template {
+            Some(_) => Vec::new(),
+            None => GameLogicText::list_rewards(&declared.rewards, loadouts),
+          },
           enter: list_texts(&declared.enter),
           target: declared
             .target
@@ -160,6 +181,7 @@ impl GameStateMachineReading {
       let id: StateMachineInstanceId = StateMachineInstanceId {
         state_machine,
         subject: None,
+        number: None,
       };
 
       return vec![Self::read_row(stepper, id, declared)];
@@ -185,7 +207,7 @@ impl GameStateMachineReading {
       .filter(|count| *count > 0);
 
     GameStateMachineListRow {
-      name: declared.name.clone(),
+      name: id.write_name(&declared.name),
       is_quest: declared.form == StateMachineForm::Quest,
       subject: id.subject.map(|subject| GameStateMachineSubject {
         id: subject.get_raw(),
@@ -207,6 +229,15 @@ impl GameStateMachineReading {
       in_state_s: instance.map(|instance| Self::count_seconds_in_state(stepper, instance)),
       objectives,
       objectives_done: objectives.and(instance).map(|instance| instance.done_objectives.len()),
+      values: match (instance, &declared.template) {
+        (Some(instance), _) => GameLogicText::list_values(&instance.values, state),
+        (None, Some(template)) => template
+          .parameters
+          .iter()
+          .map(|parameter| (String::from(parameter.get_name()), parameter.describe_type()))
+          .collect(),
+        (None, None) => BTreeMap::new(),
+      },
     }
   }
 
@@ -263,18 +294,24 @@ impl GameStateMachineReading {
     trigger: &TransitionTrigger,
     instance: &StateMachineInstance,
   ) -> Option<f64> {
-    let (TransitionTrigger::After(period) | TransitionTrigger::Interval(period)) = trigger else {
+    let (TransitionTrigger::After(period) | TransitionTrigger::Deadline(period) | TransitionTrigger::Interval(period)) =
+      trigger
+    else {
       return None;
     };
     let LoopTime { tick, step } = *stepper.get_time();
+    let LogicMoment {
+      tick: since,
+      game_time: since_game,
+    } = instance.get_origin(trigger);
     // Counted as the clock does, in ticks or game milliseconds, up to the last tick run.
     let (passed, unit, in_tick): (u64, Duration, u64) = match period.clock {
-      LogicClock::Play => (tick.saturating_sub(instance.entered + 1), step, 1),
+      LogicClock::Play => (tick.saturating_sub(since + 1), step, 1),
       LogicClock::Game => {
         let time: &GameTime = &stepper.get_state().progress.time;
 
         (
-          time.get_elapsed().saturating_sub(instance.entered_game_time),
+          time.get_elapsed().saturating_sub(since_game),
           Duration::from_millis(1),
           time.get_elapsed_per_tick(),
         )

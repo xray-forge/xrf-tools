@@ -11,8 +11,8 @@ pub trait ExpressionNames {
   /// Returns the declared name closest to the misspelt `name`, if any is close.
   fn find_closest_fact(&self, name: &str) -> Option<&str>;
 
-  /// Returns the reason `fact`, which names definitions, does not take `definition`, if any.
-  fn find_definition_problem(&self, fact: u32, definition: &str) -> Option<String>;
+  /// Returns the reason `definition` names none of `kind`, if it does not.
+  fn find_definition_problem(&self, kind: &str, definition: &str) -> Option<String>;
 
   /// Returns the kind of the definitions that `fact` names, or `None` for a fact that names none.
   fn find_definition_kind(&self, fact: u32) -> Option<&str>;

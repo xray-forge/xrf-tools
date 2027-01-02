@@ -23,6 +23,15 @@ impl<'a> StateMachineValues<'a> {
     self.states.get(StateMachineInstanceId {
       state_machine: self.definitions.find(name)?,
       subject,
+      number: None,
     })
+  }
+
+  /// Returns how many of the quest `name` run now.
+  pub(crate) fn count_running(&self, name: &str) -> u32 {
+    self
+      .definitions
+      .find(name)
+      .map_or(0, |quest| self.states.count_running(quest))
   }
 }

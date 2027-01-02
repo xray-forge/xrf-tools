@@ -7,7 +7,7 @@ use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
 use xrf_game_script::StateMachineInstanceId;
 use xrf_game_state::fixtures::combat_fixtures::set_inventory;
-use xrf_game_state::fixtures::definition_fixtures::read_definitions;
+use xrf_game_state::fixtures::definition_fixtures::{read_definitions, read_script_definitions};
 use xrf_game_state::fixtures::fixture_states::{state, static_data_mut};
 use xrf_game_state::{GameDefinitions, GameState};
 
@@ -481,6 +481,7 @@ states.done.final = true
     let id: StateMachineInstanceId = StateMachineInstanceId {
       state_machine,
       subject: None,
+      number: None,
     };
     let read: Vec<Option<u64>> = GameStateMachineReading::read(&stepper, id, declared)
       .transitions
@@ -688,4 +689,78 @@ starts.at_once = { to = done, rewards.loadout = none }
 
   // Of the state `done`, then of each start.
   assert_eq!(rewards, [thanks, thanks, "loadout none (nothing)"]);
+}
+
+#[test]
+fn names_a_quest_started_with_parameters_by_its_number_and_shows_it_with_its_values() {
+  let GameDefinitions {
+    facts, state_machines, ..
+  } = read_script_definitions(
+    "\
+[fact.found]
+
+[quest.bring]
+parameters = { giver = object, price = integer, time = number }
+starts.now = { to = bring }
+deadline = { after = param.time, to = failed }
+rewards.money = param.price
+states.bring.target = param.giver
+states.bring.transitions.found = { if = fact.found and param.price > 1, to = done }
+",
+  );
+  let mut game: GameState = state();
+  let data = static_data_mut(&mut game);
+
+  data.facts = facts;
+  data.state_machines = state_machines;
+
+  let mut console: ServerConsole = ServerConsole::over(game);
+  let mut answer = |line: &str| -> ConsoleAnswer { wait_line(&mut console.ask(line)) };
+
+  assert_eq!(
+    answer("logic quests").lines,
+    ["bring  not started, giver object, price integer, time number"]
+  );
+
+  let graph: Vec<String> = answer("logic state_machine bring").lines;
+
+  for line in [
+    "    reward money = param.price",
+    "  deadline: any state -> failed, param.time s after its start",
+  ] {
+    assert!(graph.iter().any(|it| it == line), "{graph:#?}");
+  }
+
+  assert_eq!(
+    answer("action start_quest bring giver=7").lines,
+    ["Not taken: quest 'bring' is not started: the quest 'bring' needs 'price' (integer)"]
+  );
+  answer("action start_quest bring giver=7 price=5 time=3600");
+  answer("action start_quest bring giver=7 price=90 time=60");
+  assert_eq!(
+    answer("logic quests").lines,
+    [
+      "bring#1  in bring for 0.0 s, giver 7 stalker_7, price 5, time 3600",
+      "bring#2  in bring for 0.0 s, giver 7 stalker_7, price 90, time 60",
+    ]
+  );
+
+  let started: Vec<String> = answer("logic state_machine bring#2").lines;
+
+  for line in [
+    "    to param.giver, object 7",
+    "    reward 90 money",
+    "> deadline: any state -> failed, 60 s after its start; due in 60.0 s",
+  ] {
+    assert!(started.iter().any(|it| it == line), "{started:#?}");
+  }
+
+  assert_eq!(answer("logic state_machine bring#3").lines, ["no quest 'bring#3' runs"]);
+  let trace: Vec<String> = answer("logic trace bring#1").lines;
+
+  assert!(
+    trace[0]
+      .ends_with(": bring#1 waiting -> bring, asked for, param.giver 7 stalker_7, param.price 5, param.time 3600"),
+    "{trace:?}"
+  );
 }

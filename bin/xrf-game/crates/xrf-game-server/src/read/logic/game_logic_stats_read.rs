@@ -1,6 +1,6 @@
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
-use xrf_game_script::{LogicId, LogicStats, TransitionInstanceId};
+use xrf_game_script::{LogicId, LogicStats};
 use xrf_game_state::GameState;
 
 use crate::read::game_read::GameRead;
@@ -23,12 +23,12 @@ impl GameLogicStatsRead {
   fn find_name(state: &GameState, id: LogicId) -> Option<String> {
     match id {
       LogicId::Rule(rule) => Some(state.static_data.world_rules.get(rule)?.name.clone()),
-      LogicId::Transition(TransitionInstanceId {
-        transition: number,
-        subject,
-      }) => {
-        let (state_machine, transition) = state.static_data.state_machines.find_transition(number)?;
-        let subject: String = GameLogicText::describe_subject(subject, state);
+      LogicId::Transition(id) => {
+        let (state_machine, transition) = state.static_data.state_machines.find_transition(id.transition)?;
+        let name: String = id
+          .get_instance(state_machine)
+          .write_name(&state.static_data.state_machines.get(state_machine)?.name);
+        let subject: String = GameLogicText::describe_subject(id.subject, state);
 
         let from: &str = transition.from.as_deref().unwrap_or("any state");
         let moved: String = match &transition.objective {
@@ -36,10 +36,7 @@ impl GameLogicStatsRead {
           None => format!("{from} -> {}", transition.to),
         };
 
-        Some(format!(
-          "{}{subject} {moved}",
-          state.static_data.state_machines.get(state_machine)?.name
-        ))
+        Some(format!("{name}{subject} {moved}"))
       }
     }
   }

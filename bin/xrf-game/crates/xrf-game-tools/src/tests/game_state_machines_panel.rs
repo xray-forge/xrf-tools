@@ -1,3 +1,4 @@
+use xrf_collections::BTreeMap;
 use xrf_game_devtools::DevtoolsTable;
 use xrf_game_server::{
   GameQuestObjectiveReading, GameQuestTargetReading, GameStateMachineListRow, GameStateMachineReading,
@@ -23,6 +24,7 @@ fn shows_a_long_condition_whole_in_rows_that_never_widen_the_panel() {
       in_state_s: Some(1.0),
       objectives: Some(1),
       objectives_done: Some(0),
+      values: BTreeMap::new(),
     },
     initial: String::from("placing"),
     is_autostart: true,

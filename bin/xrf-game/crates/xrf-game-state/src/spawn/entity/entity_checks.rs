@@ -1,13 +1,11 @@
 use xrf_game_ballistics::{ExplosionDefinitions, ProjectileDefinitions};
 use xrf_game_contract::{CreatureTypes, ItemType};
 use xrf_game_definition::DefinitionLoader;
-use xrf_game_expression::Condition;
 use xrf_game_health::ArmorDefinitions;
 use xrf_game_inventory::{ItemDefinitions, SlotDefinitions};
 use xrf_game_objects::EntityName;
 use xrf_game_script::{
-  ConditionReads, GameActionCall, GameActionRequirement, QuestReward, RuleDefinition, RuleDefinitions,
-  StateMachineDefinitions, WorldRead,
+  EntityRoles, GameActionCall, QuestReward, RuleDefinition, RuleDefinitions, StateMachineDefinitions,
 };
 use xrf_game_weapons::WeaponDefinitions;
 
@@ -39,43 +37,69 @@ impl EntityChecks<'_> {
 
     self.check_items(loader);
 
-    for (rule, condition) in self.rules.list_conditions() {
-      self.check_counts(condition, |warning| {
-        loader.push_warning::<RuleDefinition>(rule, warning);
-      });
-    }
+    let roles: EntityRoles<'_> = EntityRoles {
+      items: self.items,
+      creatures: self.creatures,
+      projectiles: self.projectiles,
+      explosions: self.explosions,
+    };
 
-    for (state_machine, condition) in self.state_machines.list_conditions() {
-      self.check_counts(condition, |warning| {
-        state_machine.form.push_warning(loader, &state_machine.name, warning);
-      });
+    for (rule, condition) in self.rules.list_conditions() {
+      for problem in roles.list_count_problems(condition) {
+        loader.push_warning::<RuleDefinition>(rule, format!("{problem}, so the count stays 0"));
+      }
     }
 
     for (rule, action) in self.rules.list_actions() {
-      if let Some(warning) = self.find_action_warning(action) {
+      for warning in self.list_action_warnings(roles, action) {
         loader.push_warning::<RuleDefinition>(rule, warning);
       }
     }
 
-    for (state_machine, action) in self.state_machines.list_actions() {
-      if let Some(warning) = self.find_action_warning(action) {
+    for (_, state_machine) in self.state_machines.iter() {
+      let counts = state_machine
+        .transitions
+        .iter()
+        .filter_map(|transition| transition.condition.as_ref())
+        .flat_map(|condition| roles.list_count_problems(condition))
+        .map(|problem| format!("{problem}, so the count stays 0"));
+      let actions = state_machine
+        .list_actions()
+        .flat_map(|action| self.list_action_warnings(roles, action));
+      let rewards = state_machine.list_rewards().filter_map(|reward| match reward {
+        QuestReward::Item { entity, .. } => roles
+          .find_reward_problem(entity)
+          .map(|problem| format!("{problem}, so nothing is given")),
+        QuestReward::Money(_) | QuestReward::Loadout(_) => None,
+      });
+
+      for warning in counts.chain(actions).chain(rewards) {
         state_machine.form.push_warning(loader, &state_machine.name, warning);
       }
     }
+  }
 
-    for (_, quest) in self.state_machines.iter() {
-      for reward in quest.list_rewards() {
-        if let QuestReward::Item { entity, .. } = reward
-          && self.items.get(entity).is_none()
-        {
-          quest.form.push_warning(
-            loader,
-            &quest.name,
-            format!("rewards with '{entity}', an entity that is no item, so nothing is given"),
-          );
-        }
-      }
-    }
+  /// Returns a warning for each entity that `action` names, or gives a quest it starts, and that is of another kind
+  /// than it is used as.
+  fn list_action_warnings(&self, roles: EntityRoles<'_>, action: &GameActionCall) -> Vec<String> {
+    let problem: Option<String> = action
+      .get_requirement()
+      .and_then(|requirement| roles.find_action_problem(requirement))
+      .map(|problem| format!("{problem}, so nothing is done"));
+    let started = action.get_started_quest().into_iter().flat_map(|start| {
+      let quest: &str = start.quest.get_name();
+
+      self
+        .state_machines
+        .find(quest)
+        .and_then(|id| self.state_machines.get(id))
+        .map(|declared| roles.list_quest_problems(declared, |parameter| start.find_written(parameter)))
+        .unwrap_or_default()
+        .into_iter()
+        .map(move |problem| format!("starts '{quest}', which {problem}, so it does not start"))
+    });
+
+    problem.into_iter().chain(started).collect()
   }
 
   /// Warns of a firearm without a weapon, of ammo without rounds and of worn armour without protection, and of an
@@ -126,45 +150,6 @@ impl EntityChecks<'_> {
       if !self.items.get(entity).is_some_and(|item| self.slots.is_wearable(item)) {
         warn(entity, "names an armor and is worn in no slot, so it protects nobody");
       }
-    }
-  }
-
-  /// Gives `warn` a warning for each entity that `condition` counts and that is no item.
-  fn check_counts(&self, condition: &Condition, mut warn: impl FnMut(String)) {
-    for read in ConditionReads::of(condition).tracked {
-      if let WorldRead::Items(entity) = read
-        && self.items.get(&entity).is_none()
-      {
-        warn(format!(
-          "counts '{entity}', an entity that is no item, so the count stays 0"
-        ));
-      }
-    }
-  }
-
-  /// Returns a warning when the entity that `action` names is of another kind than it takes.
-  fn find_action_warning(&self, action: &GameActionCall) -> Option<String> {
-    let problem: String = self.find_problem(action.get_requirement()?)?;
-
-    Some(format!("{problem}, so nothing is done"))
-  }
-
-  /// Returns why the entity of `requirement` is not of the kind it asks for, or `None` where it is.
-  fn find_problem(&self, requirement: &GameActionRequirement) -> Option<String> {
-    match requirement {
-      GameActionRequirement::Item(entity) if self.items.get(entity).is_none() => {
-        Some(format!("gives '{entity}', an entity that is no item"))
-      }
-      GameActionRequirement::Creature(entity) if !self.creatures.is_spawned(entity) => {
-        Some(format!("spawns '{entity}', an entity that is no monster or stalker"))
-      }
-      GameActionRequirement::Projectile(entity) if self.projectiles.get(entity).is_none() => {
-        Some(format!("throws '{entity}', an entity that is no projectile"))
-      }
-      GameActionRequirement::Explosive(entity) if self.explosions.get(entity).is_none() => {
-        Some(format!("explodes '{entity}', an entity that has no explosion"))
-      }
-      _ => None,
     }
   }
 }

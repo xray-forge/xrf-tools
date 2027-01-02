@@ -29,12 +29,9 @@ impl GameRead for GameFactTestRead {
     let definitions: &FactDefinitions = &state.static_data.facts;
 
     let scope: ExpressionScope<'_> = ExpressionScope {
-      facts: definitions,
       functions: Some(&GameExpressionFunctions::new(definitions.get_definition_names())),
       events: Some(&*state.static_data.events),
-      fields: &[],
-      has_subject: false,
-      objects: None,
+      ..ExpressionScope::of_facts(definitions)
     };
 
     Ok(Condition::read(&self.condition, scope)?.report(&ExpressionContext {

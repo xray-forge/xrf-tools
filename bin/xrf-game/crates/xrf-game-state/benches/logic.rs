@@ -3,16 +3,22 @@
 //! Every creature has a guard, which waits for what its own door does. `all` has a door for each of them, and every one
 //! moves each tick; `one` has the first door alone. The time of `all` should grow with the number of creatures and no
 //! faster, and that of `one` hardly.
+//!
+//! Quests started with values of their own run beside each other: `idle` is a tick in which nothing wakes them, `start`
+//! one that starts another, which ends on the next.
 
 use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
-use xrf_game_state::fixtures::definition_fixtures::read_definitions;
+use xrf_game_state::fixtures::definition_fixtures::{read_definitions, read_script_definitions};
 use xrf_game_state::fixtures::fixture_states::{LEVEL, STEP, record, run_action, state, static_data_mut};
 use xrf_game_state::{GameCommand, GameDefinitions, GameState};
 use xrf_math::glam::Vec3;
 
 const SUBJECTS: [u32; 3] = [100, 1_000, 3_000];
+
+/// Numbers of started quests, the last near the most that may run.
+const QUESTS: [u32; 3] = [10, 100, 1_000];
 
 /// A door that moves each tick, and a guard that is on alert while it is open.
 const GUARDED_DOORS: &str = "\
@@ -32,6 +38,52 @@ states.alert.transitions.calmed = { if = in_state(param.subject, door, shut), to
 on = death
 do = start_state_machine(door, object = event.subject), start_state_machine(guard, object = event.subject)
 ";
+
+/// A quest that waits for its own amount of a fact, or for its own time to pass.
+const PAID_QUESTS: &str = "\
+[fact.paid]
+type = integer
+
+[quest.collect]
+parameters = { price = integer, time = number }
+starts.now = { to = wait }
+deadline = { after = param.time, to = failed }
+rewards.money = param.price
+states.wait.transitions.paid = { if = fact.paid >= param.price, to = done }
+";
+
+/// Creates a game with `quests` started quests.
+fn create_game_of_quests(quests: u32) -> LoopStepper<GameState> {
+  let GameDefinitions {
+    facts, state_machines, ..
+  } = read_script_definitions(PAID_QUESTS);
+  let mut game: GameState = state();
+  let data = static_data_mut(&mut game);
+
+  data.facts = facts;
+  data.state_machines = state_machines;
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+
+  stepper
+    .step((0..quests).map(|_| start_quest("1000000")))
+    .expect("the quests");
+
+  for _ in 0..10 {
+    stepper.step([]).expect("a step");
+  }
+
+  stepper
+}
+
+/// Returns the command that starts a quest which fails after `time` seconds.
+fn start_quest(time: &str) -> GameCommand {
+  run_action(
+    "start_quest",
+    None,
+    &[("quest", "collect"), ("values.price", "500"), ("values.time", time)],
+  )
+}
 
 /// Creates a game with `guards` creatures on guard, the first `doors` of them at doors that move.
 fn create_game(guards: u32, doors: u32) -> LoopStepper<GameState> {
@@ -101,6 +153,18 @@ fn bench_logic(criterion: &mut Criterion) {
         bencher.iter(|| stepper.step([]).expect("a step"));
       });
     }
+  }
+
+  for quests in QUESTS {
+    let mut stepper: LoopStepper<GameState> = create_game_of_quests(quests);
+
+    group.throughput(Throughput::Elements(1));
+    group.bench_function(format!("idle/{quests}"), |bencher| {
+      bencher.iter(|| stepper.step([]).expect("a step"));
+    });
+    group.bench_function(format!("start/{quests}"), |bencher| {
+      bencher.iter(|| stepper.step([start_quest("0.001")]).expect("a step"));
+    });
   }
 
   group.finish();

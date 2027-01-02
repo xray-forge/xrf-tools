@@ -1,6 +1,6 @@
 use xrf_definition::DefinitionNames;
 use xrf_game_definition::{DefinitionArgumentIssue, DefinitionArguments};
-use xrf_game_expression::ExpressionType;
+use xrf_game_expression::{ExpressionScope, ExpressionType};
 
 use crate::function::expression::game_function_call::GameFunctionCall;
 
@@ -10,6 +10,9 @@ pub(crate) struct GameFunctionBinding {
   /// Type of the answer.
   pub(crate) r#type: ExpressionType,
   /// Reads the arguments of a call into the function's struct.
-  pub(crate) bind:
-    fn(DefinitionArguments<'_>, &DefinitionNames) -> Result<GameFunctionCall, Vec<DefinitionArgumentIssue>>,
+  pub(crate) bind: fn(
+    DefinitionArguments<'_>,
+    &DefinitionNames,
+    ExpressionScope<'_>,
+  ) -> Result<GameFunctionCall, Vec<DefinitionArgumentIssue>>,
 }

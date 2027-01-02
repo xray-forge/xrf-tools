@@ -2,8 +2,8 @@ use std::ops::Range;
 
 use serde::{Serialize, Serializer};
 use xrf_collections::BTreeMap;
-use xrf_game_definition::{DefinitionLoader, DefinitionTable};
-use xrf_game_expression::{Condition, ExpressionScope};
+use xrf_game_definition::{DefinitionFieldIssue, DefinitionLoader, DefinitionTable};
+use xrf_game_expression::{Condition, ExpressionParameter, ExpressionScope};
 use xrf_game_facts::FactDefinitions;
 use xrf_game_objects::ObjectId;
 use xrf_game_serialization::StateKeySpace;
@@ -14,13 +14,12 @@ use crate::event::declaration::event_id::EventId;
 use crate::function::action::game_action_call::GameActionCall;
 use crate::function::expression::game_expression_functions::GameExpressionFunctions;
 use crate::function::world::in_state_condition::InStateCondition;
+use crate::function::world::start_quest_action::StartQuestAction;
 use crate::logic::condition::condition_reads::ConditionReads;
 use crate::logic::condition::state_read::StateRead;
-use crate::logic::quest::quest_ending::QuestEnding;
 use crate::logic::quest::quest_states::QuestStates;
+use crate::logic::quest::quest_template::QuestTemplate;
 use crate::logic::quest::written::quest_definition::QuestDefinition;
-use crate::logic::quest::written::rewards_definition::RewardsDefinition;
-use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
 use crate::logic::state_machine::declared::state_machine_checks::StateMachineChecks;
@@ -57,13 +56,11 @@ impl StateMachineDefinitions {
   pub fn read(loader: &mut DefinitionLoader, facts: &FactDefinitions, events: &EventDefinitions) -> Self {
     let functions: GameExpressionFunctions<'_> = GameExpressionFunctions::new(facts.get_definition_names());
     let scope: ExpressionScope<'_> = ExpressionScope {
-      facts,
       functions: Some(&functions),
       events: Some(events),
-      fields: &[],
       // Whether it runs for one is known once it is read, and checked then.
       has_subject: true,
-      objects: None,
+      ..ExpressionScope::of_facts(facts)
     };
     let mut declared: Self = Self::default();
 
@@ -85,7 +82,7 @@ impl StateMachineDefinitions {
       for problem in declared
         .list_read_problems(conditions)
         .into_iter()
-        .chain(declared.list_start_problems(state_machine.list_actions()))
+        .chain(declared.list_start_problems(state_machine.list_actions(), scope))
       {
         state_machine
           .form
@@ -105,10 +102,16 @@ impl StateMachineDefinitions {
     let mut read: BTreeMap<String, DeclaredStateMachine> = BTreeMap::new();
 
     for (name, definition) in loader.read_in::<StateMachineDefinition>(scope) {
+      let mut failures: Vec<(String, String)> = Vec::new();
+
       if let Some(state_machine) =
-        DeclaredStateMachine::new(loader, name.clone(), StateMachineForm::StateMachine, definition)
+        DeclaredStateMachine::new(&mut failures, name.clone(), StateMachineForm::StateMachine, definition)
       {
-        read.insert(name, state_machine);
+        read.insert(name.clone(), state_machine);
+      }
+
+      for (path, problem) in failures {
+        StateMachineForm::StateMachine.push_failure(loader, &name, &path, problem);
       }
     }
 
@@ -117,7 +120,17 @@ impl StateMachineDefinitions {
       ..scope
     };
 
-    for (name, mut definition) in loader.read_in::<QuestDefinition>(scope) {
+    let names: Vec<String> = loader.list_names::<QuestDefinition>().map(String::from).collect();
+    let mut templates: BTreeMap<String, QuestTemplate> = names
+      .into_iter()
+      .filter_map(|name| Some((name.clone(), QuestTemplate::find(loader, &name)?)))
+      .collect();
+    let quests: BTreeMap<String, QuestDefinition> = loader.read_each_in(|name| ExpressionScope {
+      parameters: templates.get(name).map_or(&[], |template| &template.parameters),
+      ..scope
+    });
+
+    for (name, definition) in quests {
       if loader.list_names::<StateMachineDefinition>().any(|other| other == name) {
         StateMachineForm::Quest.push_definition_failure(
           loader,
@@ -128,29 +141,33 @@ impl StateMachineDefinitions {
         continue;
       }
 
-      let former: BTreeMap<String, String> = definition.former.0.clone();
-      let rewards: Option<RewardsDefinition> = definition.rewards.take();
+      let template: Option<QuestTemplate> = templates.remove(&name);
+      let parameters: Vec<ExpressionParameter> = template
+        .as_ref()
+        .map(|template| template.parameters.clone())
+        .unwrap_or_default();
+      let scope: ExpressionScope<'_> = ExpressionScope {
+        parameters: &parameters,
+        ..scope
+      };
+      let failures: Vec<(String, String)> = match QuestStates::create_quest(&name, definition, scope, facts, template) {
+        Ok(quest) => {
+          let problems: Vec<(String, String)> = quest.template.as_ref().map_or_else(Vec::new, |template| {
+            template.list_problems(&quest, |kind| loader.get_kinds().contains(kind))
+          });
 
-      if let Some((definition, objectives)) = QuestStates::create_state_machine(loader, &name, definition)
-        && let Some(mut quest) = DeclaredStateMachine::new(loader, name.clone(), StateMachineForm::Quest, definition)
-      {
-        quest.former = former;
+          read.insert(name.clone(), quest);
 
-        if let Some(rewards) = rewards
-          && let Some(done) = quest
-            .states
-            .iter_mut()
-            .find(|state| state.name == QuestEnding::Done.get_state())
-        {
-          done.rewards = rewards.into_rewards();
+          problems
         }
+        Err(issues) => issues
+          .into_iter()
+          .map(|DefinitionFieldIssue { path, message }| (path, message))
+          .collect(),
+      };
 
-        for objectives in objectives {
-          objectives.add(loader, &mut quest, facts);
-        }
-
-        quest.sort_transitions();
-        read.insert(name, quest);
+      for (path, problem) in failures {
+        StateMachineForm::Quest.push_failure(loader, &name, &path, problem);
       }
     }
 
@@ -167,25 +184,43 @@ impl StateMachineDefinitions {
     self.state_machines.find(name)
   }
 
-  /// Returns the id of the state machine `name` as it runs for `subject`, if it runs for one.
+  /// Returns the state machine `name` with its id.
   ///
   /// # Errors
   ///
-  /// Returns an error when no definition declares it, or it runs for a subject and has none, or the other way round.
-  pub fn find_instance(
-    &self,
-    name: &str,
-    subject: Option<ObjectId>,
-  ) -> Result<StateMachineInstanceId, StateMachineError> {
-    let (state_machine, declared): (StateMachineId, &DeclaredStateMachine) = self
+  /// Returns an error when no definition declares it.
+  pub fn find_declared(&self, name: &str) -> Result<(StateMachineId, &DeclaredStateMachine), StateMachineError> {
+    self
       .find(name)
       .and_then(|id| Some((id, self.get(id)?)))
       .ok_or_else(|| StateMachineError::Undeclared {
         state_machine: String::from(name),
         closest: self.find_closest(name).map(String::from),
-      })?;
+      })
+  }
+
+  /// Returns the id of the state machine `text` as it runs for `subject`, if it runs for one. A quest started with
+  /// parameters is named with its number, as in `bring_item#12`, whether it runs or not.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when no definition declares it, or it runs for a subject and has none, or the other way round,
+  /// and for a quest with parameters that is named without its number.
+  pub fn find_instance(
+    &self,
+    text: &str,
+    subject: Option<ObjectId>,
+  ) -> Result<StateMachineInstanceId, StateMachineError> {
+    let (name, number): (&str, Option<u32>) = StateMachineInstanceId::split_name(text);
+    let (state_machine, declared): (StateMachineId, &DeclaredStateMachine) = self.find_declared(name)?;
 
     match (declared.has_subject, subject) {
+      _ if declared.template.is_some() && number.is_none() => Err(StateMachineError::QuestParameters {
+        quest: String::from(name),
+      }),
+      _ if declared.template.is_none() && number.is_some() => Err(StateMachineError::QuestNotRunning {
+        quest: String::from(text),
+      }),
       (true, None) => Err(StateMachineError::MissingSubject {
         state_machine: String::from(name),
       }),
@@ -193,7 +228,11 @@ impl StateMachineDefinitions {
         form: declared.form,
         state_machine: String::from(name),
       }),
-      _ => Ok(StateMachineInstanceId { state_machine, subject }),
+      _ => Ok(StateMachineInstanceId {
+        state_machine,
+        subject,
+        number,
+      }),
     }
   }
 
@@ -242,15 +281,26 @@ impl StateMachineDefinitions {
     self.waiting.has_events()
   }
 
-  /// Returns the reasons that `conditions` ask for states which the state machines they name do not have, or leave out
-  /// the subject of one that runs for it.
+  /// Returns the reasons that `conditions` ask for states which the state machines they name do not have, leave out the
+  /// subject of one that runs for it, or ask for the one state of a quest that may run many times.
   pub(crate) fn list_read_problems<'c>(&self, conditions: impl Iterator<Item = &'c Condition>) -> Vec<String> {
+    let conditions: Vec<&Condition> = conditions.collect();
+    let ended = conditions
+      .iter()
+      .flat_map(|condition| ConditionReads::list_ended(condition))
+      .filter_map(|quest| self.find_many_problem(quest));
+
     conditions
-      .flat_map(ConditionReads::list_states)
+      .iter()
+      .flat_map(|condition| ConditionReads::list_states(condition))
       .filter_map(|StateRead { condition, has_subject }| {
         let InStateCondition { state_machine, state } = condition;
         // A state machine that is not declared, or not read, is reported by itself.
         let state_machine: &DeclaredStateMachine = self.get(self.find(state_machine.get_name())?)?;
+
+        if let Some(problem) = self.find_many_problem(&state_machine.name) {
+          return Some(problem);
+        }
 
         if state_machine.has_subject != has_subject {
           let name: &str = &state_machine.name;
@@ -269,7 +319,19 @@ impl StateMachineDefinitions {
 
         Self::describe_missing_state(state_machine, state).map(|problem| format!("asks for {problem}"))
       })
+      .chain(ended)
       .collect()
+  }
+
+  /// Returns the reason that the quest `name` has no one state to ask for or to enter: it has parameters, and may run
+  /// many times at once.
+  fn find_many_problem(&self, name: &str) -> Option<String> {
+    self.get(self.find(name)?)?.template.as_ref().map(|_| {
+      format!(
+        "names '{name}', which has parameters and may run many times at once: 'start_quest' starts one, and \
+         'quest_count' counts those that run"
+      )
+    })
   }
 
   /// Returns the words for a `state` that `state_machine` does not have, with the closest one, or `None` if it has it.
@@ -288,15 +350,35 @@ impl StateMachineDefinitions {
   }
 
   /// Returns the reasons that `actions` cannot start the state machines they name: one that runs for a subject takes an
-  /// object, and no other does, and none enters a state it does not have. None starts a quest, which its own `starts`
-  /// do.
-  pub(crate) fn list_start_problems<'a>(&self, actions: impl IntoIterator<Item = &'a GameActionCall>) -> Vec<String> {
+  /// object, and no other does, and none enters a state it does not have. None starts a quest without parameters, which
+  /// its own `starts` do, and one that starts another gives the values it asks for, read in `scope`.
+  pub(crate) fn list_start_problems<'a>(
+    &self,
+    actions: impl IntoIterator<Item = &'a GameActionCall>,
+    scope: ExpressionScope<'_>,
+  ) -> Vec<String> {
     actions
       .into_iter()
       .filter_map(|action| {
+        if let Some(StartQuestAction { quest, values }) = action.get_started_quest() {
+          let quest: &DeclaredStateMachine = self.get(self.find(quest.get_name())?)?;
+
+          return match &quest.template {
+            Some(template) => template.find_call_problem(&quest.name, &values.0, scope),
+            None => Some(format!(
+              "starts the quest '{}', which has no parameters: its own 'starts' do",
+              quest.name
+            )),
+          };
+        }
+
         let entry: &StateMachineEntry = action.get_entry()?;
         let state_machine: &DeclaredStateMachine = self.get(self.find(&entry.state_machine)?)?;
         let name: &str = &state_machine.name;
+
+        if let Some(problem) = self.find_many_problem(name) {
+          return Some(problem);
+        }
 
         if state_machine.form == StateMachineForm::Quest
           && entry.state.as_deref().unwrap_or(QuestStates::WAITING) == QuestStates::WAITING
@@ -359,17 +441,6 @@ impl StateMachineDefinitions {
     Some((state_machine, self.get(state_machine)?.transitions.get(place)?))
   }
 
-  /// Returns the transitions of `state_machine` out of `state` with their numbers, in the order they are evaluated.
-  pub(crate) fn list_transitions<'d>(
-    &'d self,
-    state_machine: StateMachineId,
-    state: &'d DeclaredState,
-  ) -> impl Iterator<Item = (TransitionId, &'d DeclaredTransition)> {
-    self
-      .iter_transitions(state_machine)
-      .filter(|(_, transition)| !state.is_final && transition.leaves(&state.name))
-  }
-
   /// Numbers the transitions, and lists them by what wakes them, changes of `facts` and `events` among it.
   fn index(&mut self, facts: &FactDefinitions, events: &EventDefinitions) {
     let mut numbers: Vec<Range<u32>> = Vec::with_capacity(self.state_machines.len());
@@ -384,6 +455,10 @@ impl StateMachineDefinitions {
         let number: TransitionId = TransitionId(next);
 
         next += 1;
+
+        if state_machine.is_asked_once(transition) {
+          continue;
+        }
 
         match &transition.trigger {
           TransitionTrigger::Condition | TransitionTrigger::After(_) => {
@@ -411,8 +486,8 @@ impl StateMachineDefinitions {
               waiting.add_event(event, number);
             }
           }
-          // The clock of its state wakes it.
-          TransitionTrigger::Interval(_) | TransitionTrigger::Objectives => {}
+          // The clock of its state or its quest wakes it.
+          TransitionTrigger::Interval(_) | TransitionTrigger::Deadline(_) | TransitionTrigger::Objectives => {}
         }
       }
 

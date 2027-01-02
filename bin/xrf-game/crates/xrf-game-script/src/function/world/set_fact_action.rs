@@ -33,8 +33,7 @@ impl GameAction for SetFactAction {
         value.find_problem(declared.r#type, scope).or_else(|| {
           let kind: Option<&str> = scope.facts.find_definition_kind(declared.id);
 
-          (value.read.as_ref()?.find_kind(scope) != kind)
-            .then(|| format!("'{}' names definitions of another kind", value.text))
+          (value.kind.as_deref() != kind).then(|| format!("'{}' names definitions of another kind", value.text))
         })
       }
       (

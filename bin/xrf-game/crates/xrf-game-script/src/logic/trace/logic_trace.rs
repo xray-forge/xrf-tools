@@ -59,6 +59,13 @@ impl LogicTrace {
     });
   }
 
+  /// Forgets the transitions of the quest of this `number`, which ended. Its firings stay.
+  pub(crate) fn forget_quest(&mut self, number: u32) {
+    self
+      .entries
+      .retain(|id, _| !matches!(id, LogicId::Transition(transition) if transition.number == Some(number)));
+  }
+
   /// Counts that `id` was woken.
   pub(crate) fn wake(&mut self, id: LogicId) {
     self.entries.entry(id).or_default().stats.triggered += 1;

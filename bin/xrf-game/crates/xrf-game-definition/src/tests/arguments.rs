@@ -28,7 +28,7 @@ fn read(texts: &[&str]) -> Result<Parameters, Vec<String>> {
   )
   .collect_names();
 
-  DefinitionArguments { texts }.read(&names).map_err(|issues| {
+  DefinitionArguments { texts }.read(&names, None).map_err(|issues| {
     issues
       .iter()
       .map(|issue| format!("{}: {}", issue.argument, issue.message))

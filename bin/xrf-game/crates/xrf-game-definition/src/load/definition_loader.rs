@@ -12,6 +12,7 @@ use xrf_text::EditDistance;
 use crate::load::definition_kinds::DefinitionKinds;
 use crate::read::definition_reader::DefinitionReader;
 use crate::read::definition_reference::DefinitionReference;
+use crate::read::definition_template::DefinitionTemplate;
 use crate::read::definition_type::DefinitionType;
 use crate::schema::definition_kind::DefinitionKind;
 use crate::schema::definition_kind_schema::DefinitionKindSchema;
@@ -74,16 +75,37 @@ impl DefinitionLoader {
 
   /// Reads every definition of `T`'s kind, by name. One that does not read is left out and reported as an issue.
   pub fn read<T: DefinitionType>(&mut self) -> BTreeMap<String, T> {
-    self.read_with::<T>(None)
+    self.read_with::<T>(|_| None)
   }
 
   /// Reads every definition of `T`'s kind as [`read`](Self::read) does, with conditions that may name what is in
   /// `scope`.
   pub fn read_in<T: DefinitionType>(&mut self, scope: ExpressionScope<'_>) -> BTreeMap<String, T> {
-    self.read_with::<T>(Some(scope))
+    self.read_with::<T>(|_| Some(scope))
   }
 
-  fn read_with<T: DefinitionType>(&mut self, scope: Option<ExpressionScope<'_>>) -> BTreeMap<String, T> {
+  /// Reads every definition of `T`'s kind as [`read_in`](Self::read_in) does, each in the scope that `get_scope` gives
+  /// for its name.
+  pub fn read_each_in<'s, T: DefinitionType>(
+    &mut self,
+    get_scope: impl Fn(&str) -> ExpressionScope<'s>,
+  ) -> BTreeMap<String, T> {
+    self.read_with::<T>(|name| Some(get_scope(name)))
+  }
+
+  /// Returns the definition `name` of `T`'s kind as it is written, or `None` for an undeclared one.
+  pub fn find_template<T: DefinitionType>(&self, name: &str) -> Option<DefinitionTemplate> {
+    self
+      .tree
+      .get(&Self::create_key::<T>(name))
+      .cloned()
+      .map(DefinitionTemplate::new)
+  }
+
+  fn read_with<'s, T: DefinitionType>(
+    &mut self,
+    get_scope: impl Fn(&str) -> Option<ExpressionScope<'s>>,
+  ) -> BTreeMap<String, T> {
     let kind: &'static str = <T::Kind as DefinitionKind>::NAME;
     let mut definitions: BTreeMap<String, T> = BTreeMap::new();
 
@@ -105,8 +127,14 @@ impl DefinitionLoader {
         continue;
       }
 
-      let definition: Option<T> =
-        DefinitionReader::read_definition(&key, entry, scope, &mut self.issues, &mut self.references);
+      let definition: Option<T> = DefinitionReader::read_definition(
+        &key,
+        entry,
+        get_scope(name),
+        false,
+        &mut self.issues,
+        &mut self.references,
+      );
 
       if let Some(definition) = definition {
         definitions.insert(key.name, definition);

@@ -1,4 +1,5 @@
 use xrf_definition::DefinitionNames;
+use xrf_game_expression::ExpressionScope;
 use xrf_ltx::LtxValue;
 
 use crate::read::definition_argument_issue::DefinitionArgumentIssue;
@@ -14,12 +15,16 @@ pub struct DefinitionArguments<'a> {
 }
 
 impl DefinitionArguments<'_> {
-  /// Reads the arguments into `T` as [`DefinitionFields::read`] does.
+  /// Reads the arguments into `T` as [`DefinitionFields::read_in`] does. Each may read a parameter of `scope`.
   ///
   /// # Errors
   ///
   /// Returns every problem found, in the order of the arguments.
-  pub fn read<T: DefinitionPart>(self, names: &DefinitionNames) -> Result<T, Vec<DefinitionArgumentIssue>> {
+  pub fn read<T: DefinitionPart>(
+    self,
+    names: &DefinitionNames,
+    scope: Option<ExpressionScope<'_>>,
+  ) -> Result<T, Vec<DefinitionArgumentIssue>> {
     let fields: &[DefinitionFieldSchema] = &T::describe().fields;
 
     if self.texts.len() > fields.len() {
@@ -35,7 +40,7 @@ impl DefinitionArguments<'_> {
       .map(|(field, text)| (String::from(field.name), LtxValue::Text(String::from(*text))))
       .collect();
 
-    written.read(names).map_err(|issues| {
+    written.read_scoped(names, scope, true).map_err(|issues| {
       let mut problems: Vec<DefinitionArgumentIssue> = issues
         .into_iter()
         .map(|DefinitionFieldIssue { path, message }| DefinitionArgumentIssue {

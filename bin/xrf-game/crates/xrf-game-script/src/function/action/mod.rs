@@ -1,6 +1,7 @@
 //! Actions as definitions and commands call them.
 
 pub(crate) mod bound_action;
+pub(crate) mod entity_roles;
 pub(crate) mod game_action_binding;
 pub(crate) mod game_action_call;
 pub(crate) mod game_action_command;

@@ -1,11 +1,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_definition::{Definition, DefinitionNamedValues, DefinitionReference, DefinitionValue};
+use xrf_game_definition::{Definition, DefinitionNamedValues, DefinitionReference};
 use xrf_game_expression::{
   ExpressionField, ExpressionFieldEntry, ExpressionFieldValue, ExpressionFields, ExpressionScope, ExpressionType,
 };
-use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::event::declaration::declared_event::DeclaredEvent;
@@ -45,38 +44,6 @@ impl EmitEventAction {
       .iter()
       .filter_map(|field| Some((field, self.fields.0.get(&*field.name)?)))
   }
-
-  /// Returns what `value` gives a field of the type `kind`: nothing for a value that is read and is none now.
-  ///
-  /// # Errors
-  ///
-  /// Returns the reason the text is no value of the type.
-  fn read_value(
-    kind: ExpressionType,
-    value: &DeclaredValue,
-    api: &GameObjectApi<'_>,
-  ) -> Result<Option<ExpressionFieldValue>, String> {
-    if kind == ExpressionType::Object {
-      let object: Option<ObjectId> = value.object.as_ref().and_then(|object| api.find_object(object));
-
-      return Ok(object.map(ExpressionFieldValue::Object));
-    }
-
-    let text: Option<String> = match &value.read {
-      Some(read) => api.find_text(read),
-      None => Some(value.text.clone()),
-    };
-
-    text
-      .map(|text| {
-        Ok(match kind {
-          ExpressionType::Number => ExpressionFieldValue::Number(f32::parse(&text)?),
-          ExpressionType::Boolean => ExpressionFieldValue::Boolean(bool::parse(&text)?),
-          _ => ExpressionFieldValue::Text(text.into()),
-        })
-      })
-      .transpose()
-  }
 }
 
 impl GameAction for EmitEventAction {
@@ -86,7 +53,7 @@ impl GameAction for EmitEventAction {
 
   fn find_problem(&self, scope: ExpressionScope<'_>) -> Option<String> {
     self.list_given(scope).find_map(|(field, value)| {
-      let problem: String = if field.r#type == ExpressionType::Object && value.text == DeclaredValue::NONE {
+      let problem: String = if field.r#type == ExpressionType::Object && value.is_none() {
         String::from("'none' is no object: leave the field out")
       } else {
         value.find_problem(field.r#type, scope)?
@@ -117,11 +84,13 @@ impl GameAction for EmitEventAction {
         continue;
       };
       let value: Option<ExpressionFieldValue> =
-        Self::read_value(field.r#type, value, api).map_err(|problem| EventError::FieldValue {
-          event: String::from(event),
-          field: field.name.to_string(),
-          problem,
-        })?;
+        api
+          .find_value(field.r#type, value)
+          .map_err(|problem| EventError::FieldValue {
+            event: String::from(event),
+            field: field.name.to_string(),
+            problem,
+          })?;
 
       fields.extend(value.map(|value| ExpressionFieldEntry {
         field: Arc::clone(&field.name),

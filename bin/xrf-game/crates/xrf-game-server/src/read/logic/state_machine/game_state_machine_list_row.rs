@@ -1,4 +1,5 @@
 use serde::Serialize;
+use xrf_collections::BTreeMap;
 use xrf_game_script::QuestStates;
 
 use crate::read::logic::state_machine::game_state_machine_subject::GameStateMachineSubject;
@@ -7,6 +8,7 @@ use crate::read::logic::state_machine::game_state_machine_subject::GameStateMach
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameStateMachineListRow {
+  /// Name, with its number for a quest started with parameters: `bring_item#12`.
   pub name: String,
   /// Whether it is a quest.
   pub is_quest: bool,
@@ -24,6 +26,8 @@ pub struct GameStateMachineListRow {
   pub objectives: Option<usize>,
   /// Those of `objectives` that are done; `None` without any.
   pub objectives_done: Option<usize>,
+  /// What a quest was started with, by the names of its parameters, or their types while none is started.
+  pub values: BTreeMap<String, String>,
 }
 
 impl GameStateMachineListRow {
@@ -46,8 +50,15 @@ impl GameStateMachineListRow {
   }
 
   /// Describes where it stands, to follow its name: `in scanning for 12.5 s`, `finished in done`, `not started` or
-  /// `runs for 3 subjects`. For a quest also `waiting to start`, and how many objectives of its state are done.
+  /// `runs for 3 subjects`. For a quest also `waiting to start`, how many objectives of its state are done, and what it
+  /// was started with.
   pub fn describe(&self) -> String {
+    let values = self.values.iter().map(|(name, value)| format!(", {name} {value}"));
+
+    [self.describe_state()].into_iter().chain(values).collect()
+  }
+
+  fn describe_state(&self) -> String {
     match (&self.state, self.in_state_s) {
       (Some(state), _) if self.is_finished => format!("finished in {state}"),
       _ if self.is_waiting() => String::from("waiting to start"),

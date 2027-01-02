@@ -48,11 +48,15 @@ impl GameActionBinding {
       .collect();
 
     Some(ReadAction {
-      // What the entity is that a fact names is known once the action runs, which then refuses it.
+      // What the entity is that a fact names is known once the action runs, which then refuses it. That of a parameter
+      // is known once the quest starts.
       requirement: action.get_requirement().filter(|requirement| {
         requirement
           .get_entity()
-          .is_none_or(|entity| ExpressionSource::split(entity.as_str()).is_none())
+          .is_none_or(|entity| match ExpressionSource::split(entity.as_str()) {
+            Some((source, _)) => source == ExpressionSource::Parameter,
+            None => true,
+          })
       }),
       run: if reads.iter().any(|read| read.is_filled_later) {
         Self::bind_later::<F>(fields, reads)

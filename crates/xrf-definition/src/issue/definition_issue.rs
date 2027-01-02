@@ -47,6 +47,11 @@ impl DefinitionIssue {
     }
   }
 
+  /// Returns whether it keeps the definitions from being used.
+  pub fn is_failure(&self) -> bool {
+    self.severity == Severity::Failure
+  }
+
   /// Turns the issue into a warning.
   pub fn into_warning(self) -> Self {
     Self {

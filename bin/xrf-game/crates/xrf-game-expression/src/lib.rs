@@ -23,6 +23,7 @@ pub use crate::names::expression_function::ExpressionFunction;
 pub use crate::names::expression_functions::ExpressionFunctions;
 pub use crate::names::expression_names::ExpressionNames;
 pub use crate::names::expression_object_argument::ExpressionObjectArgument;
+pub use crate::names::expression_parameter::ExpressionParameter;
 pub use crate::names::expression_scope::ExpressionScope;
 pub use crate::names::expression_type::ExpressionType;
 pub use crate::operand::expression_object::ExpressionObject;

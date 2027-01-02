@@ -9,4 +9,7 @@ pub(crate) struct StateMachineRequest {
   pub(crate) id: StateMachineInstanceId,
   #[state(required)]
   pub(crate) state: String,
+  /// Name of the one of a quest's `starts` that leads to the state, whose actions and rewards are its own. `None` for a
+  /// state entered from outside.
+  pub(crate) start: Option<String>,
 }

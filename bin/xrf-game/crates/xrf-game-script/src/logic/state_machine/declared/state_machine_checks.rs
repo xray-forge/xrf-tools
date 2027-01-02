@@ -180,7 +180,7 @@ impl<'m> StateMachineChecks<'m> {
           && other.objective.is_none()
       });
 
-    if is_branch || !transition.trigger.hears_changes() {
+    if is_branch || self.state_machine.is_asked_once(transition) || !transition.trigger.hears_changes() {
       return None;
     }
 
@@ -192,9 +192,8 @@ impl<'m> StateMachineChecks<'m> {
       ));
     }
 
-    reads
-      .tracked
-      .is_empty()
+    // A parameter keeps its value, so what it decides is decided once.
+    (reads.tracked.is_empty() && !condition.reads_parameter())
       .then(|| format!("is evaluated only once, as its 'if' reads nothing that changes: {remedy}"))
   }
 

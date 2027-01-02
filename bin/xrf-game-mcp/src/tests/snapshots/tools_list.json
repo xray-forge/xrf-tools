@@ -501,7 +501,7 @@
             "type": "integer"
           },
           "name": {
-            "description": "state_machine: Name of the state machine, as `state_machines` lists it",
+            "description": "state_machine: Name of the state machine, as `state_machines` lists it. A quest started with parameters has a number in its name, as `bring_item#12`",
             "maxLength": 200,
             "minLength": 1,
             "type": "string"

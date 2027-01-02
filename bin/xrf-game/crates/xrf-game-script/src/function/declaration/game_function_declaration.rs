@@ -35,7 +35,7 @@ impl GameFunctionDeclaration {
     Self {
       binding: Some(GameFunctionBinding {
         r#type: ExpressionType::Boolean,
-        bind: |arguments, names| Ok(GameFunctionCall::of_condition(arguments.read::<F>(names)?)),
+        bind: |arguments, names, scope| Ok(GameFunctionCall::of_condition(arguments.read::<F>(names, Some(scope))?)),
       }),
       ..Self::new::<F, F::Subject>(F::NAME, GameFunctionKind::Condition, F::SUBJECT_TYPE)
     }
@@ -45,7 +45,7 @@ impl GameFunctionDeclaration {
     Self {
       binding: F::Value::EXPRESSION_TYPE.map(|r#type| GameFunctionBinding {
         r#type,
-        bind: |arguments, names| Ok(GameFunctionCall::of_value(arguments.read::<F>(names)?)),
+        bind: |arguments, names, scope| Ok(GameFunctionCall::of_value(arguments.read::<F>(names, Some(scope))?)),
       }),
       ..Self::new::<F, F::Subject>(
         F::NAME,

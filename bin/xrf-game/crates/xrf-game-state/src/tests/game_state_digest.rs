@@ -42,7 +42,7 @@ use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerSettings;
 
 use crate::difficulty::difficulty_choice::DifficultyChoice;
-use crate::fixtures::definition_fixtures::read_definitions;
+use crate::fixtures::definition_fixtures::{read_definitions, read_script_definitions};
 use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_falls::fallen_stepper;
 use crate::fixtures::fixture_states::{
@@ -96,7 +96,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Changes with the digested data and with how a step moves the state. Older recordings then differ at their first
 /// digest.
-const PINNED: &str = "b304c939ab707e47";
+const PINNED: &str = "12247b0246130d08";
 
 /// Shows which fields moved when [`PINNED`] changes.
 const PINNED_FIELDS: &str = "
@@ -165,6 +165,7 @@ const PINNED_FIELDS: &str = "
   progress.state_machines.changed e754364a
   progress.state_machines.requests e754364a
   progress.state_machines.redefined e754364a
+  progress.state_machines.last_number ec8a6283
   progress.transfers e754364a
   progress.life_changes e754364a
   progress.emitted_events e754364a
@@ -368,6 +369,7 @@ fn moves_with_each_part_of_the_state() {
       },
     channels: _,
     hooks: _,
+    started_quests: _,
     logic_timers: _,
     logic_trace: _,
     handler_trace: _,
@@ -431,6 +433,30 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       .apply(run_action("enter_state", None, &[("state_machine", "test")]))
       .expect("taken");
   });
+  moves(
+    &[
+      "progress.state_machines.changed",
+      "progress.state_machines.last_number",
+      "progress.state_machines.requests",
+      "progress.state_machines.rows",
+    ],
+    |game| {
+      let definitions: GameDefinitions = read_script_definitions(
+        "[quest.test]\nparameters.price = integer\nstarts.now = { if = param.price > 1, to = done }\n",
+      );
+      let data = static_data_mut(game);
+
+      data.facts = definitions.facts;
+      data.state_machines = definitions.state_machines;
+      game
+        .apply(run_action(
+          "start_quest",
+          None,
+          &[("quest", "test"), ("values.price", "2")],
+        ))
+        .expect("taken");
+    },
+  );
   moves(
     &["progress.state_machines.changed", "progress.state_machines.rows"],
     |game| {

@@ -15,9 +15,10 @@ facts, and [xrf-game-script](../xrf-game-script/README.md) the functions.
 ## Language
 
 - A bare word is a name. A value that is read says from where (`ExpressionSource`): `fact.robbed` from a fact,
-  `event.killer` from what the condition is evaluated for, `param.subject` from what a state machine was started with,
-  and `object.zat_guide` from the objects placed in the world. `actor` is the player. A bare name where a value stands is
-  refused with the way to write it, and so is a value where a name stands.
+  `event.killer` from what the condition is evaluated for, `param.price` from what a quest was started with,
+  `param.subject` from what a state machine runs for, and `object.zat_guide` from the objects placed in the world.
+  `actor` is the player. A bare name where a value stands is refused with the way to write it, and so is a value where a
+  name stands.
 - A boolean value holds while it is true, and two that are read compare by `==` and `!=`.
 - Any other value is compared, with a value of its type that is read, or with one that is written:
   - an integer by `==`, `!=`, `<`, `<=`, `>` or `>=` with a whole number;
@@ -29,8 +30,8 @@ facts, and [xrf-game-script](../xrf-game-script/README.md) the functions.
   refused: a misspelt one would never hold, and nothing could tell.
 - Two objects, or two names of definitions, are compared by `==` or `!=`, and are not equal when both are missing. Where
   the scope has the game's objects (`ExpressionScope::objects`), as for a command, an object may also be a raw id.
-- No fact can be named by a number, `and`, `or`, `not`, `true`, `false` or `actor`, nor start with one of
-  the four first words: `Condition::is_fact_name` tells, and `xrf-game-facts` refuses such a definition.
+- No fact can be named by a number, `and`, `or`, `not`, `true`, `false` or `actor`, nor start with one of the four first
+  words: `Condition::is_fact_name` tells, and `xrf-game-facts` refuses such a definition.
 - A function is called with its arguments in brackets, split by commas, and its answer is tested as a fact of the same
   type is. A number with a fraction is compared as an integer is: `health(actor) < 0.5`.
 - A function about an object takes it first, as in `is_alive(fact.guide)`. Where a function takes one optionally, the

@@ -308,7 +308,7 @@ fn refuses_a_bare_name_where_a_value_stands_and_a_value_where_a_name_does() {
     ),
     (
       "param.robbed",
-      "nothing here is started with 'param.robbed': only a state machine with 'subject = true' has 'param.subject' (character 1)",
+      "nothing here is started with 'param.robbed': a quest declares what it is under 'parameters', and only a state machine with 'subject = true' has 'param.subject' (character 1)",
     ),
     (
       "fact.wanted == fact.brought",

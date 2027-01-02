@@ -5,7 +5,10 @@ use xrf_definition::{
   DefinitionEntry, DefinitionEntryField, DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionLocation,
   DefinitionReferenceUse, DefinitionSyntax,
 };
-use xrf_game_expression::{ExpressionField, ExpressionRead, ExpressionScope, ExpressionSource};
+use xrf_game_expression::{
+  ExpressionField, ExpressionFieldValue, ExpressionFields, ExpressionParameter, ExpressionRead, ExpressionScope,
+  ExpressionSource,
+};
 use xrf_ltx::LtxValue;
 
 use crate::read::definition_field::DefinitionField;
@@ -17,6 +20,7 @@ use crate::schema::definition_field_schema::DefinitionFieldSchema;
 use crate::schema::definition_path_error::DefinitionPathError;
 use crate::schema::definition_presence::DefinitionPresence;
 use crate::schema::definition_shape::DefinitionShape;
+use crate::schema::definition_value_type::DefinitionValueType;
 
 /// Reads the fields of one definition, or of a part of it, into Rust types.
 ///
@@ -39,7 +43,7 @@ pub struct DefinitionReader<'a> {
 
 impl<'a> DefinitionReader<'a> {
   /// Reads `entry`, the definition `key`, into `T`, or returns `None` when it does not read. Its conditions may name
-  /// what is in `scope`.
+  /// what is in `scope`, and `takes_reads` is as for [`take_reads`](Self::take_reads).
   ///
   /// References to other definitions are added to `references`. A field `T` does not declare is a warning, and one
   /// written in another shape a failure.
@@ -47,6 +51,7 @@ impl<'a> DefinitionReader<'a> {
     key: &'a DefinitionKey,
     entry: &'a DefinitionEntry,
     scope: Option<ExpressionScope<'a>>,
+    takes_reads: bool,
     issues: &'a mut DefinitionIssues,
     references: &'a mut Vec<DefinitionReferenceUse>,
   ) -> Option<T> {
@@ -57,7 +62,7 @@ impl<'a> DefinitionReader<'a> {
       scope,
       issues,
       references,
-      takes_reads: false,
+      takes_reads,
       reads: Vec::new(),
     };
 
@@ -190,9 +195,9 @@ impl<'a> DefinitionReader<'a> {
       .collect()
   }
 
-  /// Lets the part's own numbers, booleans and names of definitions be read from a fact or from the event waited for, as
-  /// those of an action are. Each is listed by [`list_reads`](Self::list_reads), and the part read with another value in
-  /// its place.
+  /// Lets the part's own numbers, booleans, texts and names of definitions be read from a fact or from the event waited
+  /// for, as those of an action are. Each is listed by [`list_reads`](Self::list_reads), and the part read with another
+  /// value in its place.
   pub fn take_reads(&mut self) {
     self.takes_reads = true;
   }
@@ -306,11 +311,21 @@ impl<'a> DefinitionReader<'a> {
     path: &str,
     location: &DefinitionLocation,
   ) -> Option<T> {
-    if let Some(stand_in) = self.read_later(text, field, path) {
+    let given: Option<String> = match self.find_given::<T>(text, field) {
+      Some(Ok(given)) => Some(given),
+      Some(Err(message)) => return self.refuse(location, path, message),
+      None => None,
+    };
+
+    if given.is_none()
+      && let Some(stand_in) = self.read_later(text, field, path)
+    {
       return stand_in
         .map_err(|message| self.refuse::<T>(location, path, message))
         .ok();
     }
+
+    let text: &str = given.as_deref().unwrap_or(text);
 
     let value: Result<T, String> =
       T::parse_in(text, self.scope).and_then(|value| field.check_bounds(text).map(|()| value));
@@ -332,6 +347,41 @@ impl<'a> DefinitionReader<'a> {
     }
   }
 
+  /// Returns whether `field`, one of `T`, takes the value of `text`, which reads `parameter` or what changes as the
+  /// game plays. The structure of a definition is written out: its lists, and its texts outside a call.
+  fn takes_read<T: DefinitionValue>(
+    &self,
+    field: &DefinitionFieldSchema,
+    parameter: Option<&ExpressionParameter>,
+  ) -> bool {
+    !matches!(field.shape, DefinitionShape::List(_))
+      && (self.takes_reads || (parameter.is_some() && !matches!(T::describe(), DefinitionValueType::Text)))
+  }
+
+  /// Returns the value of the parameter that `text` reads, as written out, once the parameters have values. `None` for
+  /// a text that reads none, and for a `T` that finds the value itself or takes none.
+  fn find_given<T: DefinitionValue>(
+    &self,
+    text: &str,
+    field: &DefinitionFieldSchema,
+  ) -> Option<Result<String, String>> {
+    let scope: ExpressionScope<'_> = self.scope?;
+    let values: &ExpressionFields = scope.values?;
+    let parameter: &ExpressionParameter = scope.find_parameter(text)?;
+
+    if !self.takes_read::<T>(field, Some(parameter)) {
+      return None;
+    }
+
+    T::stand_in(text, &field.bounds)?;
+
+    Some(match values.get(text) {
+      Some(ExpressionFieldValue::Text(value)) => Ok(format!("\"{value}\"")),
+      Some(value) => Ok(value.to_string()),
+      None => Err(format!("'{text}' is none, and a value stands here")),
+    })
+  }
+
   /// Keeps what `text`, written at `path`, reads while the game plays, and returns what holds its place until then, or
   /// the reason that `field` takes no such value. `None` for a text to read as it is written.
   fn read_later<T: DefinitionValue>(
@@ -344,8 +394,8 @@ impl<'a> DefinitionReader<'a> {
 
     ExpressionSource::split(text)?;
 
-    let stand_in: Option<T> =
-      T::stand_in(text, &field.bounds).filter(|_| self.takes_reads && !matches!(field.shape, DefinitionShape::List(_)));
+    let parameter: Option<&ExpressionParameter> = scope.find_parameter(text);
+    let stand_in: Option<T> = T::stand_in(text, &field.bounds).filter(|_| self.takes_read::<T>(field, parameter));
 
     if stand_in.is_none() && !T::KEEPS_READS {
       return None;
@@ -361,6 +411,12 @@ impl<'a> DefinitionReader<'a> {
       && let Some(problem) = T::describe().find_read_problem(&read, text, scope)
     {
       return Some(Err(problem));
+    }
+
+    if stand_in.is_some() && parameter.is_some_and(|parameter| parameter.is_optional) {
+      return Some(Err(format!(
+        "'{text}' may be none, and a value stands here: declare its type without '?'"
+      )));
     }
 
     self.reads.push(DefinitionRead {

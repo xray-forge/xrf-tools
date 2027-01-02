@@ -17,6 +17,11 @@ pub enum ExpressionFieldValue {
   Text(Arc<str>),
   #[state(tag = 3)]
   Boolean(bool),
+  #[state(tag = 4)]
+  Integer(i32),
+  /// Name of a definition.
+  #[state(tag = 5)]
+  Definition(Arc<str>),
 }
 
 impl ExpressionFieldValue {
@@ -27,6 +32,8 @@ impl ExpressionFieldValue {
       Self::Number(_) => ExpressionType::Number,
       Self::Text(_) => ExpressionType::Text,
       Self::Boolean(_) => ExpressionType::Boolean,
+      Self::Integer(_) => ExpressionType::Integer,
+      Self::Definition(_) => ExpressionType::Definition,
     }
   }
 }
@@ -36,8 +43,9 @@ impl Display for ExpressionFieldValue {
     match self {
       Self::Object(value) => value.fmt(formatter),
       Self::Number(value) => value.fmt(formatter),
-      Self::Text(value) => value.fmt(formatter),
+      Self::Text(value) | Self::Definition(value) => value.fmt(formatter),
       Self::Boolean(value) => value.fmt(formatter),
+      Self::Integer(value) => value.fmt(formatter),
     }
   }
 }

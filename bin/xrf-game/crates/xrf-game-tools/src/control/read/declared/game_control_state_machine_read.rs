@@ -9,7 +9,8 @@ use crate::control::read::game_read_reply::GameReadReply;
 /// Arguments of `state_machine`.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameControlStateMachineArguments {
-  /// Name of the state machine, as `state_machines` lists it
+  /// Name of the state machine, as `state_machines` lists it. A quest started with parameters has a number in its name,
+  /// as `bring_item#12`
   #[argument(most = GameFindRead::MOST_TEXT_CHARS)]
   pub(crate) name: String,
   /// Id of the object it runs for, as `state_machines` lists it; its graph alone without it

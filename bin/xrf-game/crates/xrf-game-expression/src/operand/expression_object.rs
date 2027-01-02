@@ -19,6 +19,8 @@ pub enum ExpressionObject {
   Event(Arc<str>),
   /// Object that the state machine runs for: `param.subject`.
   Subject,
+  /// Object that it was started with, by what reads it: `param.giver`.
+  Parameter(Arc<str>),
   /// Object that the fact of this number holds: `fact.guide`.
   Fact(u32),
   /// Object that has this name in the world, its story id: `object.zat_guide`.
@@ -93,7 +95,7 @@ impl ExpressionObject {
   pub fn find(&self, values: &dyn ExpressionValues, fields: &ExpressionFields) -> Option<ObjectId> {
     match self {
       Self::Actor => values.get_actor(),
-      Self::Event(field) => fields.get_object(field),
+      Self::Event(field) | Self::Parameter(field) => fields.get_object(field),
       // An event that wakes a state machine for its subject is about that subject.
       Self::Subject => fields.get_subject(),
       Self::Fact(fact) => match values.get(*fact) {

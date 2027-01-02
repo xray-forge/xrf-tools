@@ -19,6 +19,7 @@ A word alone is a name. A value says where it is read from:
 | `medkit`, `robbed`      | The name of a definition or a state. What stands there tells which kind.  |
 | `fact.robbed`           | What the [fact](/game/definitions/fact) `robbed` holds now.               |
 | `event.killer`          | What the [event](/game/scripting/events) tells as `killer`.               |
+| `param.price`           | What a [quest](/game/scripting/quests) was started with as `price`.       |
 | `param.subject`         | The object that a state machine with `subject = true` runs for.           |
 | `object.zat_guide`      | The object with this story id, placed in the world.                       |
 | `actor`                 | The player.                                                               |
@@ -30,22 +31,22 @@ A word alone is a name. A value says where it is read from:
 So `set_fact(robbed)` names the fact to change, and `if = fact.robbed` reads it. `set_fact(victim, event.subject)` does
 both. The names of definitions cannot start with `fact.`, `event.`, `param.` or `object.`.
 
-The actions `set_fact` and `emit_event` take a value that is read wherever one is written. Other actions take it only
-for objects, as in `give_item(event.killer, medkit)`. An action whose value is `none` when it runs does nothing, and the
+An action can be given a value that is read, as in `give_money(event.killer, fact.price)` or
+`give_item(actor, fact.wanted)`. An action whose value is `none` when it runs, or does not fit, does nothing, and the
 log tells of it once.
 
 The types of values have the same names everywhere:
 
-| Type               | Holds                                                | Used by       |
-| ------------------ | ---------------------------------------------------- | ------------- |
-| `boolean`          | `true` or `false`                                    | Facts, events |
-| `integer`          | A whole number                                       | Facts         |
-| `number`           | Any number                                           | Events        |
-| `text`             | A text                                               | Events        |
-| `object`           | An object of the game                                | Facts, events |
-| `definition(item)` | The name of a definition of the kind in the brackets | Facts         |
+| Type               | Holds                                                | Used by               |
+| ------------------ | ---------------------------------------------------- | --------------------- |
+| `boolean`          | `true` or `false`                                    | Facts, events, quests |
+| `integer`          | A whole number                                       | Facts, quests         |
+| `number`           | Any number                                           | Events, quests        |
+| `text`             | A text                                               | Events, quests        |
+| `object`           | An object of the game                                | Facts, events, quests |
+| `definition(item)` | The name of a definition of the kind in the brackets | Facts, quests         |
 
-A `?` before the type of an event's field, as in `?object`, means that the field may be left out.
+A `?` before the type of an event's field or a quest's parameter, as in `?object`, means that it may be left out.
 
 ## Write a rule
 

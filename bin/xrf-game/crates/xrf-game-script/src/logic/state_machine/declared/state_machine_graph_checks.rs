@@ -74,7 +74,9 @@ impl StateMachineGraphChecks<'_> {
         state_machine.form.push_warning(
           loader,
           &state_machine.name,
-          if state_machine.has_subject {
+          if state_machine.template.is_some() {
+            "never starts: start it by the action 'start_quest'"
+          } else if state_machine.has_subject {
             "never starts: start it by the action 'start_state_machine' with an 'object'"
           } else {
             "never starts: write 'autostart = true', or start it by the action 'start_state_machine'"

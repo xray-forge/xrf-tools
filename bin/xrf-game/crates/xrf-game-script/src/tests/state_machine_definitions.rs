@@ -385,19 +385,24 @@ states.open.final = true
 
 #[test]
 fn draws_apart_for_each_subject_and_each_event_of_a_tick() {
-  let of = |subject: Option<u32>, event: Option<u64>| {
+  let of_number = |subject: Option<u32>, number: Option<u32>, event: Option<u64>| {
     LogicId::Transition(TransitionInstanceId {
       transition: TransitionId(3),
       subject: subject.map(ObjectId::of_index),
+      number,
     })
     .get_draw_address(9, event)
   };
+  let of = |subject: Option<u32>, event: Option<u64>| of_number(subject, None, event);
   let addresses = [
     of(None, None),
     of(Some(0), None),
     of(Some(1), None),
     of(Some(1), Some(0)),
     of(Some(1), Some(1)),
+    of_number(None, Some(1), None),
+    of_number(None, Some(2), None),
+    of_number(None, Some(2), Some(0)),
   ];
 
   for (index, address) in addresses.iter().enumerate() {

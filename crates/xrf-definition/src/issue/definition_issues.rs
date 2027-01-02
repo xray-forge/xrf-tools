@@ -1,7 +1,5 @@
 use std::slice::Iter;
 
-use xrf_report::Severity;
-
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::names::definition_key::DefinitionKey;
 
@@ -40,13 +38,13 @@ impl DefinitionIssues {
   }
 
   pub fn list_failures(&self) -> impl Iterator<Item = &DefinitionIssue> {
-    self.iter().filter(|issue| issue.severity == Severity::Failure)
+    self.iter().filter(|issue| issue.is_failure())
   }
 
   /// Returns whether the field at `path` of the definition `key`, or a field under it, has a failure.
   pub fn has_failure(&self, key: &DefinitionKey, path: &str) -> bool {
     self.iter().any(|issue| {
-      issue.severity == Severity::Failure
+      issue.is_failure()
         && issue.key.as_ref() == Some(key)
         && issue
           .field

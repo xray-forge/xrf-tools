@@ -32,8 +32,10 @@ use crate::function::world::explode_action::ExplodeAction;
 use crate::function::world::has_ended_condition::HasEndedCondition;
 use crate::function::world::in_state_condition::InStateCondition;
 use crate::function::world::increment_fact_action::IncrementFactAction;
+use crate::function::world::quest_count_query::QuestCountQuery;
 use crate::function::world::set_fact_action::SetFactAction;
 use crate::function::world::spawn_action::SpawnAction;
+use crate::function::world::start_quest_action::StartQuestAction;
 use crate::function::world::start_state_machine_action::StartStateMachineAction;
 use crate::function::world::throw_action::ThrowAction;
 
@@ -55,6 +57,7 @@ impl GameFunctions {
       GameFunctionDeclaration::of_value::<ItemCountQuery>(),
       GameFunctionDeclaration::of_value::<MoneyQuery>(),
       GameFunctionDeclaration::of_value::<PositionQuery>(),
+      GameFunctionDeclaration::of_value::<QuestCountQuery>(),
       GameFunctionDeclaration::of_value::<EntityQuery>(),
       GameFunctionDeclaration::of_action::<AddFactAction>(),
       GameFunctionDeclaration::of_action::<ApplyEffectAction>(),
@@ -83,6 +86,7 @@ impl GameFunctions {
       GameFunctionDeclaration::of_action::<ResurrectAction>(),
       GameFunctionDeclaration::of_action::<SetHealthAction>(),
       GameFunctionDeclaration::of_action::<StaggerAction>(),
+      GameFunctionDeclaration::of_action::<StartQuestAction>(),
       GameFunctionDeclaration::of_action::<StartStateMachineAction>(),
     ];
 

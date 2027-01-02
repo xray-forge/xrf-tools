@@ -417,3 +417,176 @@ fn a_transition_pays_nothing_by_0_money_and_what_the_quest_pays_once_a_mod_remov
     assert_eq!(rewards.join(", "), paid, "{patch}");
   }
 }
+
+/// Quest with a parameter of each kind of use, which a rule starts.
+const BRING: &str = "\
+[fact.wanted]
+type = definition(quest)
+
+[fact.price]
+type = integer
+
+[quest.bring]
+parameters.giver = object
+parameters.helper = ?object
+parameters.item = definition(quest)
+parameters.price = integer
+parameters.time = number
+parameters.is_hard = boolean
+parameters.place = text
+starts.now = { if = fact.met and quest_count(bring) < 3, to = search }
+deadline = { after_game = param.time, to = failed }
+rewards.money = param.price
+
+[quest.bring.states]
+search.target = param.helper
+search.transitions.found = { if = in_volume(param.giver, param.place) and param.item == fact.wanted, to = done }
+search.transitions.late = { after = param.time, if = param.is_hard, to = failed, do = give_money(param.giver, param.price) }
+";
+
+/// Returns the issues of the quest `bring` with `fields` beside it, and a rule that does `action`.
+fn read_started(fields: &str, action: &str) -> Vec<String> {
+  read(&format!("{BRING}{fields}\n\n[rule.asked]\non = death\ndo = {action}\n")).1
+}
+
+const START: &str =
+  "start_quest(bring, giver = event.subject, item = bring, price = 5, time = 60, is_hard = false, place = \"camp\")";
+
+#[test]
+fn a_quest_takes_parameters_where_a_value_stands() {
+  assert_eq!(read_started("", START), Vec::<String>::new());
+  assert_eq!(
+    read_started(
+      "",
+      &START
+        .replace("item = bring", "item = fact.wanted")
+        .replace("price = 5", "price = fact.price")
+    ),
+    Vec::<String>::new(),
+    "a fact gives a value too"
+  );
+}
+
+#[test]
+fn refuses_parameters_that_cannot_be_given_or_read() {
+  for (fields, problem) in [
+    (
+      "[quest.bring.parameters]\nsubject = object",
+      "parameters.subject: 'subject' is a name that logic uses itself",
+    ),
+    (
+      "[quest.bring.parameters]\nbroken = item",
+      "parameters.broken: 'item' is no type of a parameter",
+    ),
+    (
+      "[quest.bring.parameters]\nbroken = definition(itm)",
+      "parameters.broken: 'itm' is no kind of definition",
+    ),
+    (
+      "search.transitions.a = { if = param.prise > 2, to = done }",
+      "the quest declares no parameter 'param.prise', only 'param.giver'",
+    ),
+    (
+      "search.transitions.a = { if = chance(0.5), to = done }",
+      "is evaluated only once",
+    ),
+    (
+      "search.enter = enter_state(other, done, number = 2)",
+      "only the console may name it",
+    ),
+    (
+      "search.transitions.a = { if = param.item == brng, to = done }",
+      "nothing declares [quest.brng]; did you mean 'bring'?",
+    ),
+    (
+      "search.transitions.a = { if = fact.met, to = done, priority = param.price }",
+      "states.search.transitions.a.priority: says which transition is taken first",
+    ),
+    (
+      "search.transitions.a = { if = fact.met, to = param.place }",
+      "has no state 'param.place'",
+    ),
+    (
+      "[quest.bring.starts]\nlater = { on = death, to = search }",
+      "starts.later: waits, and a quest with parameters",
+    ),
+    (
+      "[quest.bring.parameters]\nextra = ?integer\n[quest.bring.transitions]\na = { after = param.extra, to = failed }",
+      "transitions.a.after: 'param.extra' may be none",
+    ),
+    (
+      "[quest.other]\nstarts.a = { if = has_ended(bring), to = done }",
+      "has parameters and may run many times",
+    ),
+  ] {
+    let issues: Vec<String> = read_started(fields, START);
+
+    assert!(
+      issues.iter().any(|issue| issue.contains(problem)),
+      "{fields}: {issues:?}"
+    );
+  }
+}
+
+#[test]
+fn refuses_to_start_a_quest_with_what_it_does_not_take() {
+  for (written, other, problem) in [
+    ("price = 5, ", "", "the quest 'bring' needs 'price' (integer)"),
+    (
+      "price = 5",
+      "prise = 5",
+      "the quest 'bring' takes no 'prise'; did you mean 'price'?",
+    ),
+    ("price = 5", "price = 1.5", "cannot give 'price' of the quest 'bring'"),
+    (
+      "price = 5",
+      "price = fact.met",
+      "'fact.met' is of the type 'boolean', not 'integer'",
+    ),
+    ("price = 5", "price = none", "'none' is no value of the type 'integer'"),
+    (
+      "item = bring",
+      "item = brng",
+      "nothing declares [quest.brng]; did you mean 'bring'?",
+    ),
+    ("place = \"camp\"", "place = camp", "write '\"camp\"'"),
+    (
+      "start_quest(bring, ",
+      "start_quest(fetch, ",
+      "starts the quest 'fetch', which has no parameters",
+    ),
+  ] {
+    let fetch: &str = "[quest.fetch]\nstarts.a = { if = fact.met, to = done }";
+    let issues: Vec<String> = read_started(fetch, &START.replace(written, other));
+
+    assert!(
+      issues.iter().any(|issue| issue.contains(problem)),
+      "{other}: {issues:?}"
+    );
+  }
+}
+
+#[test]
+fn a_deadline_has_one_time_and_ends_the_quest() {
+  for (fields, problem) in [
+    ("deadline = { to = failed }", "deadline: needs one time"),
+    (
+      "deadline = { after = 5, after_game = 5, to = failed }",
+      "deadline: needs one time",
+    ),
+    (
+      "deadline = { after = 5, to = search }",
+      "deadline.to: leads to 'search'",
+    ),
+  ] {
+    let (_, issues) = read(&FETCH.replace(
+      "\n\n[quest.fetch.states]",
+      &format!("\n{fields}\n\n[quest.fetch.states]"),
+    ));
+
+    assert!(
+      issues.iter().any(|issue| issue.contains(problem)),
+      "{fields}: {issues:?}"
+    );
+  }
+}

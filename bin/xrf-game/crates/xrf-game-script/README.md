@@ -51,7 +51,11 @@ order or by name. [xrf-definition](../../../../crates/xrf-definition/README.md) 
 (`GameAction::find_problem`), as `set_fact` refuses a value its fact does not take, and it says what it needs the
 definition it names to be (`GameAction::get_requirement`), by which a load warns of `give_item` of no item. An action
 that names an object that is not there, or reads a value that is none, does nothing, and the log tells of it once.
-`set_fact` and `emit_event` read values as they run (`DeclaredValue`); in other actions only objects are read.
+
+A number, a boolean or a definition among the parameters may be read too, as in `give_money(event.killer, fact.price)`.
+Such a call keeps what it reads, and its parameters are read again with the values as it runs (`ReadAction`), by the
+same bounds as written ones. `set_fact`, `emit_event` and `start_quest` keep their values themselves (`DeclaredValue`),
+as what they set tells the type.
 
 ## Rules
 
@@ -243,8 +247,8 @@ done.enter = give_item(actor, medkit)
 - **`done`, `failed` and `cancelled`** are its endings (`QuestEnding`), there without being written. `has_ended(fetch)`
   and `has_ended(fetch, done)` ask for them. Nothing leaves an ending.
 - **From outside**, `enter_state(fetch, cancelled)` moves a quest that has not ended, as a mod may. Starting one is
-  refused at load, as is entering `waiting`: a mod adds to `starts` instead. `action enter_state fetch waiting` in the
-  console sets an ended quest back, for tests.
+  refused at load but for one with parameters, as is entering `waiting`: a mod adds to `starts` instead.
+  `action enter_state fetch waiting` in the console sets an ended quest back, for tests.
 - **A state that a save is in and the quest no longer has** goes on in the one that `former.search = find` names.
   Otherwise the quest is cancelled, and the log says so. Neither runs an action, and it does not start again.
 - **Objectives** of a state are done in any order, and `next` is the state they lead to together:
@@ -269,6 +273,38 @@ done.enter = give_item(actor, medkit)
 - **`rewards`** of the quest (`QuestReward`) go to the player as it enters `done`, before the `do` of the transition and
   the `enter` of the state. A transition to an ending may have its own, which replace them whole. Anywhere else they are
   refused. A `loadout` among them is a set that several quests share. `logic trace` shows each payment.
+- **`deadline`** (`DeadlineDefinition`) is a shared transition to an ending, counted from when the quest left `waiting`,
+  which its row keeps. It comes after every other, so what else the same tick takes wins.
+- **Parameters** make a quest one that runs many times at once:
+
+  ```ltx
+  [quest.bring_item]
+  parameters = { giver = object, item = definition(entity), price = integer, helper = ?object }
+  starts.asked = { if = quest_count(bring_item) < 5, to = bring }
+  rewards.money = param.price
+
+  [rule.medic_asks]
+  on = medic.asked
+  do = start_quest(bring_item, giver = event.subject, item = medkit, price = 900)
+  ```
+
+  - The load reads the definition once without values (`QuestTemplate`), and each start reads it again with its own, so
+    a value is checked by the bounds and references of the field it stands in. What fits nowhere refuses the start.
+    `StartedQuests` keeps what was read, by the quest's number, and reads it again after a load. It is neither saved nor
+    digested. A row keeps the number and the values.
+  - All of one definition have the same transitions in the same order, so they share its `TransitionId`s and its entries
+    in the index of what wakes them. What a value alone makes one wait for, such as the count of the item it names, is
+    in an index of `StartedQuests`.
+  - `start_quest` evaluates `starts` at once. The first that holds is taken on the next tick, without being evaluated
+    again, so a `chance` in it is drawn once. Starts of one quest that are refused in one tick draw the same number.
+    None may wait.
+  - A start is refused, with nothing changed, for values that do not fit, an entity that is not what the quest uses it
+    as (`EntityRoles`), no start that holds, and 1,024 that run.
+  - One that ends leaves the save. So does one whose object leaves the game, which is cancelled first, unless the
+    parameter may be none.
+  - `in_state`, `has_ended`, `enter_state` and `start_state_machine` are refused for such a quest at load, as it has no
+    one state. `quest_count` counts those that run.
+
 - **Warnings** tell of a quest that never starts, never ends, or stays in a state.
 
 ## Handlers

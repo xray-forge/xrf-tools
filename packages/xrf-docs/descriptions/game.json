@@ -1491,10 +1491,16 @@
         "name": "action enter_state",
         "about": "puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts. A quest that has ended stays so",
         "availability": "development",
-        "usage": "<state_machine> [state] [object]",
+        "usage": "<state_machine> [state] [number=<number>] [object]",
         "input": {
           "additionalProperties": false,
           "properties": {
+            "number": {
+              "description": "Which quest, of those started with parameters: 12 for the one that `logic quests` lists as `bring_item#12`. In the console alone, as definitions do not know it",
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
             "object": {
               "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
@@ -2018,6 +2024,38 @@
           },
           "required": [
             "object"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action start_quest",
+        "about": "starts a quest that has parameters, by the first of its `starts` whose condition holds now. Its actions run on the next tick. Many of one quest may run at once, each with its own values. It is refused when no start holds, when a value does not fit, and when 1024 run already",
+        "availability": "development",
+        "usage": "<quest> [<name>=<value>...]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "quest": {
+              "description": "Quest to start",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "values": {
+              "description": "Values of its parameters, by name: `giver = event.subject, item = medkit, price = 500`. One declared with a `?` may be left out. A value may be read from a fact, from the event that the action waited for or from a parameter",
+              "items": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "quest"
           ],
           "type": "object"
         },
@@ -3271,7 +3309,7 @@
           "additionalProperties": false,
           "properties": {
             "name": {
-              "description": "Name of the state machine, as `logic state_machines` lists it",
+              "description": "Name of the state machine, as `logic state_machines` lists it. A quest started with parameters has a number in its name, as `bring_item#12`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -8953,7 +8991,7 @@
         "additionalProperties": false,
         "properties": {
           "name": {
-            "description": "Name of the state machine, as `state_machines` lists it",
+            "description": "Name of the state machine, as `state_machines` lists it. A quest started with parameters has a number in its name, as `bring_item#12`",
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
@@ -9305,6 +9343,22 @@
               "value": {
                 "schema": {
                   "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "number",
+              "about": "Which quest, of those started with parameters: 12 for the one that `logic quests` lists as `bring_item#12`. In the console alone, as definitions do not know it.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "integer"
                 },
                 "unit": null,
                 "reference": null,
@@ -9978,6 +10032,41 @@
           }
         },
         {
+          "name": "quest_count",
+          "kind": "value",
+          "subject": null,
+          "about": "Number of a quest that run now, started and not ended: of a quest with parameters any number, of another 0 or 1.",
+          "parameters": [
+            {
+              "name": "quest",
+              "about": "Quest it counts.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "quest",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "result": {
+            "value": {
+              "schema": {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              "unit": null,
+              "reference": null,
+              "words": []
+            },
+            "is_optional": false
+          }
+        },
+        {
           "name": "remove_effect",
           "kind": "action",
           "subject": {
@@ -10249,6 +10338,45 @@
           },
           "about": "Makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not.",
           "parameters": [],
+          "result": null
+        },
+        {
+          "name": "start_quest",
+          "kind": "action",
+          "subject": null,
+          "about": "Starts a quest that has parameters, by the first of its `starts` whose condition holds now. Its actions run on the next tick. Many of one quest may run at once, each with its own values. It is refused when no start holds, when a value does not fit, and when 1024 run already.",
+          "parameters": [
+            {
+              "name": "quest",
+              "about": "Quest to start.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "quest",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "values",
+              "about": "Values of its parameters, by name: `giver = event.subject, item = medkit, price = 500`. One declared with a `?` may be left out. A value may be read from a fact, from the event that the action waited for or from a parameter.",
+              "shape": "named_values",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
           "result": null
         },
         {
@@ -18340,8 +18468,52 @@
           "about": "A quest: a state machine that waits until one of its `starts` is taken, and ends once, in `done`, `failed` or `cancelled`. Those states and `waiting` are there without being written. Saves keep the state.",
           "fields": [
             {
+              "name": "parameters",
+              "about": "What the quest is started with by `start_quest`, each a name and its type: `giver = ?object, price = integer`. It is read as `param.giver` wherever a value stands. A quest with parameters may run many times at once, each time with its own values, and is forgotten as it ends.",
+              "shape": "named_values",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": [
+                  {
+                    "name": "object",
+                    "about": "An object of the game, such as a creature or an item. The quest is cancelled if it leaves the game."
+                  },
+                  {
+                    "name": "definition(entity)",
+                    "about": "The name of a definition of the kind in brackets, any kind."
+                  },
+                  {
+                    "name": "integer",
+                    "about": "A whole number, which may be below 0."
+                  },
+                  {
+                    "name": "number",
+                    "about": "A number, whole or with a fraction."
+                  },
+                  {
+                    "name": "text",
+                    "about": "A text, such as the name of a volume."
+                  },
+                  {
+                    "name": "boolean",
+                    "about": "`true` or `false`."
+                  },
+                  {
+                    "name": "?object",
+                    "about": "An object, or `none`. Each of the types may have the `?`."
+                  }
+                ]
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "starts",
-              "about": "Transitions out of `waiting`, the state a quest is in until one of them is taken.",
+              "about": "Transitions out of `waiting`, the state a quest is in until one of them is taken. Those of a quest with parameters are asked once, as it is started, and wait for nothing.",
               "shape": "map",
               "part": "starts",
               "default": null,
@@ -18360,6 +18532,15 @@
               "about": "Transitions out of every state between the start and the end, but for the state each leads to. Of one priority, those of the state itself go first.",
               "shape": "map",
               "part": "starts",
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "deadline",
+              "about": "Time the quest must end in, counted from its start: `deadline = { after_game = 86400, to = failed }`.",
+              "shape": "part",
+              "part": "deadline",
+              "optional": true,
               "default": null,
               "required": false
             },
@@ -18689,6 +18870,7 @@
                     "set_health",
                     "spawn",
                     "stagger",
+                    "start_quest",
                     "start_state_machine",
                     "stop_attack",
                     "stop_patrol",
@@ -18788,6 +18970,10 @@
                   {
                     "name": "stagger",
                     "about": "Makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not."
+                  },
+                  {
+                    "name": "start_quest",
+                    "about": "Starts a quest that has parameters, by the first of its `starts` whose condition holds now. Its actions run on the next tick. Many of one quest may run at once, each with its own values. It is refused when no start holds, when a value does not fit, and when 1024 run already."
                   },
                   {
                     "name": "start_state_machine",
@@ -19046,7 +19232,7 @@
               },
               {
                 "name": "enter_state",
-                "call": "enter_state(state_machine, state, object = …)",
+                "call": "enter_state(state_machine, state, number, object = …)",
                 "fields": [
                   {
                     "name": "object",
@@ -19086,6 +19272,22 @@
                     "value": {
                       "schema": {
                         "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  },
+                  {
+                    "name": "number",
+                    "about": "Which quest, of those started with parameters: 12 for the one that `logic quests` lists as `bring_item#12`. In the console alone, as definitions do not know it.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "minimum": 0.0,
+                        "type": "integer"
                       },
                       "unit": null,
                       "reference": null,
@@ -19866,6 +20068,42 @@
                 ]
               },
               {
+                "name": "start_quest",
+                "call": "start_quest(quest, name = …)",
+                "fields": [
+                  {
+                    "name": "quest",
+                    "about": "Quest to start.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "quest",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "values",
+                    "about": "Values of its parameters, by name: `giver = event.subject, item = medkit, price = 500`. One declared with a `?` may be left out. A value may be read from a fact, from the event that the action waited for or from a parameter.",
+                    "shape": "named_values",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
                 "name": "start_state_machine",
                 "call": "start_state_machine(state_machine, object = …)",
                 "fields": [
@@ -20116,7 +20354,7 @@
             },
             {
               "name": "target",
-              "about": "Object that the state leads the player to: one placed in the world, as `object.zat_guide`, or one that a fact holds, as `fact.guide`. A state with `objectives` has a target for each instead.",
+              "about": "Object that the state leads the player to: one placed in the world, as `object.zat_guide`, one that a fact holds, as `fact.guide`, or one that the quest was started with, as `param.giver`. A state with `objectives` has a target for each instead.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -20164,7 +20402,7 @@
           "fields": [
             {
               "name": "target",
-              "about": "Object it leads the player to: one placed in the world, as `object.zat_guide`, or one that a fact holds, as `fact.guide`.",
+              "about": "Object it leads the player to: one placed in the world, as `object.zat_guide`, one that a fact holds, as `fact.guide`, or one that the quest was started with, as `param.giver`.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -20305,6 +20543,63 @@
               },
               "default": null,
               "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "deadline"
+          ],
+          "container": "single",
+          "about": "Time a quest must end in, whatever state it is in. One of `after` and `after_game` is that time. Both count from the quest's start and go on as it moves between states.",
+          "fields": [
+            {
+              "name": "after",
+              "about": "Real seconds of play from the start of the quest.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "after_game",
+              "about": "Time from the start of the quest on the game's clock: `after_game = 86400` is a day of the game.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "game seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "to",
+              "about": "Ending it leads to: `failed`, `cancelled` or `done`. What else the same tick takes goes first.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
             }
           ],
           "variants": null
@@ -20915,6 +21210,7 @@
                     "set_health",
                     "spawn",
                     "stagger",
+                    "start_quest",
                     "start_state_machine",
                     "stop_attack",
                     "stop_patrol",
@@ -21014,6 +21310,10 @@
                   {
                     "name": "stagger",
                     "about": "Makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not."
+                  },
+                  {
+                    "name": "start_quest",
+                    "about": "Starts a quest that has parameters, by the first of its `starts` whose condition holds now. Its actions run on the next tick. Many of one quest may run at once, each with its own values. It is refused when no start holds, when a value does not fit, and when 1024 run already."
                   },
                   {
                     "name": "start_state_machine",
@@ -21272,7 +21572,7 @@
               },
               {
                 "name": "enter_state",
-                "call": "enter_state(state_machine, state, object = …)",
+                "call": "enter_state(state_machine, state, number, object = …)",
                 "fields": [
                   {
                     "name": "object",
@@ -21312,6 +21612,22 @@
                     "value": {
                       "schema": {
                         "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  },
+                  {
+                    "name": "number",
+                    "about": "Which quest, of those started with parameters: 12 for the one that `logic quests` lists as `bring_item#12`. In the console alone, as definitions do not know it.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "minimum": 0.0,
+                        "type": "integer"
                       },
                       "unit": null,
                       "reference": null,
@@ -22088,6 +22404,42 @@
                     },
                     "default": null,
                     "required": true
+                  }
+                ]
+              },
+              {
+                "name": "start_quest",
+                "call": "start_quest(quest, name = …)",
+                "fields": [
+                  {
+                    "name": "quest",
+                    "about": "Quest to start.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "quest",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "values",
+                    "about": "Values of its parameters, by name: `giver = event.subject, item = medkit, price = 500`. One declared with a `?` may be left out. A value may be read from a fact, from the event that the action waited for or from a parameter.",
+                    "shape": "named_values",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
                   }
                 ]
               },
@@ -23168,6 +23520,7 @@
                     "set_health",
                     "spawn",
                     "stagger",
+                    "start_quest",
                     "start_state_machine",
                     "stop_attack",
                     "stop_patrol",
@@ -23267,6 +23620,10 @@
                   {
                     "name": "stagger",
                     "about": "Makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not."
+                  },
+                  {
+                    "name": "start_quest",
+                    "about": "Starts a quest that has parameters, by the first of its `starts` whose condition holds now. Its actions run on the next tick. Many of one quest may run at once, each with its own values. It is refused when no start holds, when a value does not fit, and when 1024 run already."
                   },
                   {
                     "name": "start_state_machine",
@@ -23525,7 +23882,7 @@
               },
               {
                 "name": "enter_state",
-                "call": "enter_state(state_machine, state, object = …)",
+                "call": "enter_state(state_machine, state, number, object = …)",
                 "fields": [
                   {
                     "name": "object",
@@ -23565,6 +23922,22 @@
                     "value": {
                       "schema": {
                         "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  },
+                  {
+                    "name": "number",
+                    "about": "Which quest, of those started with parameters: 12 for the one that `logic quests` lists as `bring_item#12`. In the console alone, as definitions do not know it.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "minimum": 0.0,
+                        "type": "integer"
                       },
                       "unit": null,
                       "reference": null,
@@ -24341,6 +24714,42 @@
                     },
                     "default": null,
                     "required": true
+                  }
+                ]
+              },
+              {
+                "name": "start_quest",
+                "call": "start_quest(quest, name = …)",
+                "fields": [
+                  {
+                    "name": "quest",
+                    "about": "Quest to start.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "quest",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "values",
+                    "about": "Values of its parameters, by name: `giver = event.subject, item = medkit, price = 500`. One declared with a `?` may be left out. A value may be read from a fact, from the event that the action waited for or from a parameter.",
+                    "shape": "named_values",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
                   }
                 ]
               },

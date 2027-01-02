@@ -4,7 +4,9 @@ use crate::names::expression_events::ExpressionEvents;
 use crate::names::expression_field::ExpressionField;
 use crate::names::expression_functions::ExpressionFunctions;
 use crate::names::expression_names::ExpressionNames;
+use crate::names::expression_parameter::ExpressionParameter;
 use crate::names::expression_type::ExpressionType;
+use crate::values::expression_fields::ExpressionFields;
 
 /// Names that a condition or an object may use where it is written.
 #[derive(Clone, Copy)]
@@ -18,6 +20,10 @@ pub struct ExpressionScope<'a> {
   pub fields: &'a [ExpressionField],
   /// Whether it runs for a subject of its own, which it names by `param.subject` whatever it waits for.
   pub has_subject: bool,
+  /// What it is started with, beside a subject.
+  pub parameters: &'a [ExpressionParameter],
+  /// Values of `parameters`, or `None` while nothing is started and only their types are known.
+  pub values: Option<&'a ExpressionFields>,
   /// Objects that a text may name by raw id; `None` for a definition's, which outlives the game an id belongs to.
   pub objects: Option<&'a ObjectRegistry>,
 }
@@ -31,6 +37,8 @@ impl<'a> ExpressionScope<'a> {
       events: None,
       fields: &[],
       has_subject: false,
+      parameters: &[],
+      values: None,
       objects: None,
     }
   }
@@ -42,6 +50,29 @@ impl<'a> ExpressionScope<'a> {
       .iter()
       .find(|field| &*field.name == name)
       .map(|field| field.r#type)
+  }
+
+  /// Returns the parameter that `text` reads, as `param.price`, if there is one.
+  pub fn find_parameter(&self, text: &str) -> Option<&'a ExpressionParameter> {
+    self.parameters.iter().find(|parameter| &*parameter.text == text)
+  }
+
+  /// Returns the reason `text` reads no parameter here.
+  pub(crate) fn describe_missing_parameter(&self, text: &str) -> String {
+    if self.parameters.is_empty() {
+      return format!(
+        "nothing here is started with '{text}': a quest declares what it is under 'parameters', and only a state \
+         machine with 'subject = true' has 'param.subject'"
+      );
+    }
+
+    let declared: Vec<String> = self
+      .parameters
+      .iter()
+      .map(|parameter| format!("'{}'", parameter.text))
+      .collect();
+
+    format!("the quest declares no parameter '{text}', only {}", declared.join(", "))
   }
 
   /// Returns the reason `event.<name>` reads nothing here, where no event with the field `name` is waited for.

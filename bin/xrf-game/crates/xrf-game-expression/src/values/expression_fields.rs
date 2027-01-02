@@ -49,6 +49,15 @@ impl ExpressionFields {
     [subject].into_iter().chain(self.iter_others().cloned()).collect()
   }
 
+  /// Returns the fields with those of `other` beside them, which have other names.
+  pub fn with(&self, other: &Self) -> Self {
+    if other.0.is_empty() {
+      return self.clone();
+    }
+
+    self.iter().chain(other.iter()).cloned().collect()
+  }
+
   /// Returns the fields but the subject.
   pub fn without_subject(&self) -> Self {
     self.iter_others().cloned().collect()

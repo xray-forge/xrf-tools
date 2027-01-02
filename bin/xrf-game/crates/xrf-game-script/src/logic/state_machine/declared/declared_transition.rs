@@ -31,9 +31,10 @@ pub struct DeclaredTransition {
 
 impl DeclaredTransition {
   /// Returns its path in the definition of its state machine, which has the `form`.
-  pub(crate) fn get_path(&self, form: StateMachineForm) -> String {
+  pub fn get_path(&self, form: StateMachineForm) -> String {
     match (&self.objective, &self.trigger, &self.from) {
       (Some(objective), _, Some(state)) => format!("states.{state}.objectives.{objective}.done"),
+      (_, TransitionTrigger::Deadline(_), _) => String::from(TransitionTrigger::DEADLINE),
       (_, TransitionTrigger::Objectives, Some(state)) => format!("states.{state}.next"),
       _ => format!("{}.{}", form.get_transitions_path(self.from.as_deref()), self.name),
     }
@@ -43,7 +44,8 @@ impl DeclaredTransition {
   /// objective whose condition may hold already, whatever it waits for but an event or a time in the state.
   pub(crate) fn is_judged_on_entry(&self) -> bool {
     match self.trigger {
-      TransitionTrigger::Condition => true,
+      // It may have passed in the tick that entered the state.
+      TransitionTrigger::Condition | TransitionTrigger::Deadline(_) => true,
       TransitionTrigger::Changed(_) | TransitionTrigger::Interval(_) => {
         self.objective.is_some() && self.condition.is_some()
       }

@@ -28,6 +28,7 @@ pub use crate::read::definition_read::DefinitionRead;
 pub use crate::read::definition_reader::DefinitionReader;
 pub use crate::read::definition_reference::DefinitionReference;
 pub use crate::read::definition_reference_map::DefinitionReferenceMap;
+pub use crate::read::definition_template::DefinitionTemplate;
 pub use crate::read::definition_type::DefinitionType;
 pub use crate::read::definition_value::DefinitionValue;
 pub use crate::schema::definition_bounds::DefinitionBounds;

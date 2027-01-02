@@ -19,6 +19,7 @@ use crate::function::action::read_action::ReadAction;
 use crate::function::declaration::game_function_declaration::GameFunctionDeclaration;
 use crate::function::declaration::game_function_subject_kind::GameFunctionSubjectKind;
 use crate::function::world::emit_event_action::EmitEventAction;
+use crate::function::world::start_quest_action::StartQuestAction;
 use crate::logic::state_machine::declared::state_machine_entry::StateMachineEntry;
 
 /// Action as a definition calls it: `set_health(guide, 0.5)`.
@@ -67,9 +68,21 @@ impl GameActionCall {
     }
   }
 
-  /// Returns the name of the state machine it has enter a state, if it moves one.
+  /// Returns the quest that it starts with values, if it starts one.
+  pub fn get_started_quest(&self) -> Option<&StartQuestAction> {
+    match self.get_requirement()? {
+      GameActionRequirement::Quest(start) => Some(start),
+      _ => None,
+    }
+  }
+
+  /// Returns the name of the state machine or the quest that it starts or moves, if it does.
   pub(crate) fn get_started(&self) -> Option<&str> {
-    self.get_entry().map(|entry| entry.state_machine.as_str())
+    match self.get_requirement()? {
+      GameActionRequirement::State(entry) => Some(&entry.state_machine),
+      GameActionRequirement::Quest(start) => Some(start.quest.get_name()),
+      _ => None,
+    }
   }
 
   /// Returns the event it emits, if it emits one.

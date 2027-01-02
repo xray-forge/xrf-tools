@@ -1,8 +1,8 @@
 use xrf_game_definition::{DefinitionValue, DefinitionValueType};
 use xrf_game_expression::{ExpressionObject, ExpressionRead, ExpressionScope, ExpressionSource, ExpressionType};
 
-/// Value given to a fact or to a field of an event, as a definition writes it. The declaration of what it is given to
-/// tells its type.
+/// Value given to a fact, to a field of an event or to a parameter of a quest, as a definition writes it. The
+/// declaration of what it is given to tells its type.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DeclaredValue {
   /// Text without quotes.
@@ -11,6 +11,8 @@ pub struct DeclaredValue {
   /// Value that the text reads as the action runs, if it says where from. `actor` is not among them: it may also be the
   /// name of a definition.
   pub(crate) read: Option<ExpressionRead>,
+  /// Kind of the definition that `read` names, if it names one.
+  pub(crate) kind: Option<String>,
   /// Object that the text names where an object stands.
   pub(crate) object: Option<ExpressionObject>,
 }
@@ -18,6 +20,11 @@ pub struct DeclaredValue {
 impl DeclaredValue {
   /// Text that stands for no object.
   pub(crate) const NONE: &'static str = "none";
+
+  /// Returns whether it is written as none.
+  pub(crate) fn is_none(&self) -> bool {
+    !self.is_quoted && self.text == Self::NONE
+  }
 
   /// Returns the reason it is no value of the type `kind` in `scope`, if it is none. What a definition is named is not
   /// checked.
@@ -72,6 +79,11 @@ impl DefinitionValue for DeclaredValue {
       .filter(|_| !is_quoted && ExpressionSource::split(&text).is_some())
       .map(|scope| ExpressionRead::read(&text, scope))
       .transpose()?;
+    let kind: Option<String> = read
+      .as_ref()
+      .zip(scope)
+      .and_then(|(read, scope)| read.find_kind(scope))
+      .map(String::from);
     let object: Option<ExpressionObject> = match &read {
       Some(read) => read.get_object().cloned(),
       None => scope
@@ -83,6 +95,7 @@ impl DefinitionValue for DeclaredValue {
       text,
       is_quoted,
       read,
+      kind,
       object,
     })
   }

@@ -21,7 +21,7 @@ impl ExpressionType {
   }
 
   /// Returns the word for it with its article, for a sentence.
-  pub(crate) fn describe(self) -> String {
+  pub fn describe(self) -> String {
     let article: &str = if matches!(self, Self::Integer | Self::Object) {
       "an"
     } else {

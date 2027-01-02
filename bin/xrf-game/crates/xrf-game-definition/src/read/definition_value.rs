@@ -148,6 +148,10 @@ impl DefinitionValue for String {
       text => Ok(Self::from(text)),
     }
   }
+
+  fn stand_in(text: &str, _bounds: &DefinitionBounds) -> Option<Self> {
+    Some(Self::from(text))
+  }
 }
 
 impl DefinitionValue for Condition {

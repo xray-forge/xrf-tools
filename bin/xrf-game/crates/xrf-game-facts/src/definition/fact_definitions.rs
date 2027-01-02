@@ -213,10 +213,8 @@ impl ExpressionNames for FactDefinitions {
     self.facts.find_closest(name)
   }
 
-  fn find_definition_problem(&self, fact: u32, definition: &str) -> Option<String> {
-    let declared: &DeclaredFact = self.find_by_number(fact)?;
-
-    self.find_problem(declared, &FactValue::Definition(Some(String::from(definition))))
+  fn find_definition_problem(&self, kind: &str, definition: &str) -> Option<String> {
+    self.names.ensure_declared(&DefinitionKey::new(kind, definition)).err()
   }
 
   fn find_definition_kind(&self, fact: u32) -> Option<&str> {

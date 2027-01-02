@@ -1,12 +1,11 @@
 use xrf_collections::OrderedMap;
-use xrf_game_definition::DefinitionLoader;
+use xrf_game_expression::ExpressionScope;
 use xrf_game_facts::FactDefinitions;
 
 use crate::logic::quest::declared_objective::DeclaredObjective;
 use crate::logic::quest::quest_ending::QuestEnding;
 use crate::logic::quest::quest_target::QuestTarget;
 use crate::logic::quest::written::objective_definition::ObjectiveDefinition;
-use crate::logic::quest::written::quest_definition::QuestDefinition;
 use crate::logic::quest::written::trigger_definition::TriggerDefinition;
 use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
@@ -21,19 +20,25 @@ pub(crate) struct QuestObjectives {
 }
 
 impl QuestObjectives {
-  /// Gives its state of `quest` the target and the objectives, or reports to `loader` why it cannot have them.
+  /// Gives its state of `quest` the target and the objectives, or adds to `failures` why it cannot have them, each with
+  /// the path of the field.
   ///
   /// Each objective becomes a transition that leaves the quest in the state, and `next` one that waits for them all.
   /// Both come after the written transitions of their priority, so of those that one event or change wakes, one that
   /// leaves the state early is taken first.
-  pub(crate) fn add(self, loader: &mut DefinitionLoader, quest: &mut DeclaredStateMachine, facts: &FactDefinitions) {
+  pub(crate) fn add(
+    self,
+    failures: &mut Vec<(String, String)>,
+    quest: &mut DeclaredStateMachine,
+    scope: ExpressionScope<'_>,
+    facts: &FactDefinitions,
+  ) {
     let Self {
       state,
       target,
       objectives,
       next,
     } = self;
-    let mut failures: Vec<(String, String)> = Vec::new();
     let mut declared: Vec<DeclaredObjective> = Vec::with_capacity(objectives.len());
 
     if QuestEnding::find(&state).is_some() {
@@ -43,11 +48,10 @@ impl QuestObjectives {
         ("next", next.is_some()),
       ] {
         if is_written {
-          loader.push_failure::<QuestDefinition>(
-            &quest.name,
-            &format!("states.{state}.{path}"),
+          failures.push((
+            format!("states.{state}.{path}"),
             String::from("is of an ending, which asks nothing more of the player"),
-          );
+          ));
         }
       }
 
@@ -56,23 +60,23 @@ impl QuestObjectives {
 
     if target.is_some() && !objectives.is_empty() {
       failures.push((
-        String::from("target"),
+        format!("states.{state}.target"),
         String::from("stands beside 'objectives', each of which has a target of its own: leave it out"),
       ));
     }
 
     if next.is_some() && objectives.is_empty() {
       failures.push((
-        String::from("next"),
+        format!("states.{state}.next"),
         String::from("waits for objectives, and the state has none: write a transition"),
       ));
     }
 
     let mut read_target = |path: String, target: Option<String>| -> Option<QuestTarget> {
-      match QuestTarget::read(&target?, facts) {
+      match QuestTarget::read(&target?, scope, facts) {
         Ok(target) => Some(target),
         Err(problem) => {
-          failures.push((path, problem));
+          failures.push((format!("states.{state}.{path}"), problem));
 
           None
         }
@@ -99,7 +103,7 @@ impl QuestObjectives {
         every_game,
         r#if: condition,
       } = done;
-      let path: String = format!("objectives.{name}.done");
+      let path: String = format!("states.{state}.objectives.{name}.done");
 
       match TransitionTrigger::read(on, changed, after, after_game, every, every_game) {
         Ok(TransitionTrigger::Condition) if condition.is_none() => {
@@ -140,10 +144,6 @@ impl QuestObjectives {
     if let Some(state) = quest.states.iter_mut().find(|declared| declared.name == state) {
       state.target = target;
       state.objectives = declared;
-    }
-
-    for (path, problem) in failures {
-      loader.push_failure::<QuestDefinition>(&quest.name, &format!("states.{state}.{path}"), problem);
     }
   }
 }

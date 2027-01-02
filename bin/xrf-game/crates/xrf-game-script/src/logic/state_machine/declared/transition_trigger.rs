@@ -18,6 +18,8 @@ pub enum TransitionTrigger {
   After(LogicPeriod),
   /// Each end of this much time in the state.
   Interval(LogicPeriod),
+  /// This much time since the start of a quest.
+  Deadline(LogicPeriod),
   /// An event, whose fields the transition reads.
   Event(DefinitionReference<EventKind>),
   /// The last of its state's objectives to be done.
@@ -25,6 +27,9 @@ pub enum TransitionTrigger {
 }
 
 impl TransitionTrigger {
+  /// Name of the field of a quest that writes its deadline.
+  pub(crate) const DEADLINE: &'static str = "deadline";
+
   /// Returns the one trigger given, or [`Self::Condition`] without any.
   ///
   /// # Errors

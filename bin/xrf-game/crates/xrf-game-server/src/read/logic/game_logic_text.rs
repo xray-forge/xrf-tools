@@ -1,8 +1,10 @@
 use std::time::Duration;
 
-use xrf_collections::BTreeSet;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_definition::DefinitionReference;
-use xrf_game_expression::{ExpressionField, ExpressionFieldEntry, ExpressionFieldValue, ExpressionFields};
+use xrf_game_expression::{
+  ExpressionField, ExpressionFieldEntry, ExpressionFieldValue, ExpressionFields, ExpressionParameter,
+};
 use xrf_game_facts::{FactDefinitions, FactKind};
 use xrf_game_inventory::{LoadoutChoice, Loadouts, SupplyItem, SupplyList};
 use xrf_game_objects::ObjectId;
@@ -21,14 +23,16 @@ impl GameLogicText {
     match trigger {
       RuleTrigger::Reads(reads) => Self::describe_reads(reads, facts),
       RuleTrigger::Changed(named) => Self::describe_changed(named),
-      RuleTrigger::Interval(interval) => format!("every {}", Self::describe_period(interval)),
+      RuleTrigger::Interval(interval) => format!("every {}", Self::describe_period(interval, None)),
       RuleTrigger::Event(event) => format!("at each {}", event.get_name()),
     }
   }
 
   /// Describes what `transition` waits for: `at once`, `after 5 s`, `at each death`. `None` for a change of what its
-  /// condition reads, which the condition itself names.
-  pub(crate) fn describe_wait(transition: &DeclaredTransition) -> Option<String> {
+  /// condition reads, which the condition itself names. A `time` stands in place of the seconds that are not known yet.
+  pub(crate) fn describe_wait(transition: &DeclaredTransition, time: Option<&str>) -> Option<String> {
+    let describe = |period: &LogicPeriod| Self::describe_period(period, time);
+
     match &transition.trigger {
       TransitionTrigger::Condition => transition
         .condition
@@ -36,8 +40,9 @@ impl GameLogicText {
         .is_none_or(|condition| ConditionReads::of(condition).tracked.is_empty())
         .then(|| String::from("at once")),
       TransitionTrigger::Changed(named) => Some(Self::describe_changed(named)),
-      TransitionTrigger::After(time) => Some(format!("after {}", Self::describe_period(time))),
-      TransitionTrigger::Interval(time) => Some(format!("every {}", Self::describe_period(time))),
+      TransitionTrigger::After(period) => Some(format!("after {}", describe(period))),
+      TransitionTrigger::Deadline(period) => Some(format!("{} after its start", describe(period))),
+      TransitionTrigger::Interval(period) => Some(format!("every {}", describe(period))),
       TransitionTrigger::Event(event) => Some(format!("at each {}", event.get_name())),
       TransitionTrigger::Objectives => Some(String::from("once every objective is done")),
     }
@@ -124,7 +129,7 @@ impl GameLogicText {
   }
 
   /// Describes an object as `find` lists it: `7327 zat_guide`. Its id alone once it is gone from the game.
-  fn describe_object(id: ObjectId, state: &GameState) -> String {
+  pub(crate) fn describe_object(id: ObjectId, state: &GameState) -> String {
     match state.world.objects.get_records().get(id) {
       Some(record) => format!("{id} {}", record.name),
       None => id.to_string(),
@@ -136,6 +141,24 @@ impl GameLogicText {
     subject
       .map(|subject| format!(" of {}", Self::describe_object(subject, state)))
       .unwrap_or_default()
+  }
+
+  /// Returns what a quest was started with by the names of its parameters: `giver`, `7327 zat_guide`.
+  pub(crate) fn list_values(values: &ExpressionFields, state: &GameState) -> BTreeMap<String, String> {
+    values
+      .iter()
+      .map(|ExpressionFieldEntry { field, value }| {
+        let value: String = match value {
+          ExpressionFieldValue::Object(object) => Self::describe_object(*object, state),
+          value => value.to_string(),
+        };
+
+        (
+          String::from(ExpressionParameter::find_name(field).unwrap_or(field)),
+          value,
+        )
+      })
+      .collect()
   }
 
   /// Describes what an event tells, to follow its cause: ` of 7327 zat_guide, killer 7311 zat_bandit, amount 0.5`.
@@ -177,14 +200,17 @@ impl GameLogicText {
     format!("at each change of {}", names.join(" or "))
   }
 
-  /// Describes `period`: `5 s`, `7200 s of game time`.
-  fn describe_period(period: &LogicPeriod) -> String {
+  /// Describes `period`: `5 s`, `7200 s of game time`, with `time` in place of its seconds if given.
+  fn describe_period(period: &LogicPeriod, time: Option<&str>) -> String {
     let clock: &str = match period.clock {
       LogicClock::Play => "",
       LogicClock::Game => " of game time",
     };
 
-    format!("{} s{clock}", Self::round_seconds(period.length))
+    match time {
+      Some(time) => format!("{time} s{clock}"),
+      None => format!("{} s{clock}", Self::round_seconds(period.length)),
+    }
   }
 
   /// Returns `interval` in seconds to the millisecond, without the rest an `f32` adds.

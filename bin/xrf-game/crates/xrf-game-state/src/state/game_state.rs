@@ -6,7 +6,7 @@ use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::{LoopSpan, LoopState, LoopTime};
 use xrf_game_movement::Movement;
 use xrf_game_objects::ObjectLifecycle;
-use xrf_game_script::{HandlerTrace, LogicTimers, LogicTrace};
+use xrf_game_script::{HandlerTrace, LogicTimers, LogicTrace, StartedQuests};
 use xrf_game_weapons::Weapons;
 use xrf_game_world::GameWorld;
 use xrf_job::parallel::ThreadPool;
@@ -60,6 +60,8 @@ pub struct GameState {
   /// Results the tick's phases pass to later phases.
   pub(crate) channels: GameChannels,
   pub hooks: ResolvedHooks,
+  /// Quests started with parameters as they read with their values, which follow from the definitions and the states.
+  pub started_quests: StartedQuests,
   /// Times at which the clocks next wake rules and state machines, which follow from the definitions and the states.
   pub(crate) logic_timers: LogicTimers,
   /// Record of what the world's rules and state machines did lately, for tools; nothing in play reads it.
@@ -230,7 +232,8 @@ impl LoopState for GameState {
       channels,
       // Functions resolved at the start, not keyed by objects.
       hooks: _,
-      // The next step clears the times of the state machines that end here.
+      // The next step clears the quests and the times of the state machines that end here.
+      started_quests: _,
       logic_timers: _,
       logic_trace,
       // The run's threads.
@@ -273,7 +276,7 @@ impl LoopState for GameState {
     // Places of released items are removed with the stores' rows first; then those who held them are settled, and
     // owners brought online place what they were given while offline.
     stores.forget(&lifecycle, time.get_tick());
-    state_machines.forget(&lifecycle);
+    state_machines.forget(&static_data.state_machines, &lifecycle);
     logic_trace.forget(&lifecycle);
     stores.place_movers(objects, navigation_mesh.as_deref(), &lifecycle, time.get_tick());
 

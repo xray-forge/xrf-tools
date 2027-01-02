@@ -2,6 +2,7 @@ pub(crate) mod creature_spawner;
 pub(crate) mod game_object_api;
 pub(crate) mod game_object_api_alife;
 pub(crate) mod game_object_api_definitions;
+pub(crate) mod game_object_api_quests;
 pub(crate) mod game_object_api_requests;
 pub(crate) mod game_object_api_run;
 pub(crate) mod game_object_api_script;

@@ -1,7 +1,8 @@
 use std::fmt::{self, Display, Formatter};
+use std::sync::Arc;
 
 use serde::{Serialize, Serializer};
-use xrf_game_expression::{ExpressionNames, ExpressionSource};
+use xrf_game_expression::{ExpressionNames, ExpressionObject, ExpressionRead, ExpressionScope, ExpressionSource};
 use xrf_game_facts::{FactDefinitions, FactId, FactValue, WorldFacts};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
@@ -12,15 +13,17 @@ pub enum QuestTarget {
   Fact { name: String, fact: FactId },
   /// Object that has this name in the world, its story id.
   Object(String),
+  /// Object that the quest was started with, by what reads it: `param.giver`. `None` before, and when there is none.
+  Parameter { text: Arc<str>, object: Option<ObjectId> },
 }
 
 impl QuestTarget {
-  /// Reads the target `text`: `fact.guide` or `object.zat_guide`.
+  /// Reads the target `text` in `scope`: `fact.guide`, `object.zat_guide` or `param.giver`.
   ///
   /// # Errors
   ///
   /// Returns the reason it is no target.
-  pub(crate) fn read(text: &str, facts: &FactDefinitions) -> Result<Self, String> {
+  pub(crate) fn read(text: &str, scope: ExpressionScope<'_>, facts: &FactDefinitions) -> Result<Self, String> {
     match ExpressionSource::split(text) {
       Some((ExpressionSource::Fact, name)) => match facts.find(name) {
         Some(fact) if facts.holds_object(name) => Ok(Self::Fact {
@@ -33,6 +36,16 @@ impl QuestTarget {
           None => format!("no definition declares a fact '{name}'"),
         }),
       },
+      Some((ExpressionSource::Parameter, _)) => match ExpressionRead::read(text, scope)? {
+        ExpressionRead::Object(ExpressionObject::Parameter(text)) => Ok(Self::Parameter {
+          object: scope.values.and_then(|values| values.get_object(&text)),
+          text,
+        }),
+        other => Err(format!(
+          "'{text}' is {}, which leads nowhere",
+          other.get_type().describe()
+        )),
+      },
       Some((ExpressionSource::Object, name)) if !name.is_empty() => Ok(Self::Object(String::from(name))),
       _ => Err(format!(
         "'{text}' is no target: write a fact that holds an object as 'fact.<name>', or a placed object as \
@@ -44,7 +57,7 @@ impl QuestTarget {
   /// Returns the name of the placed object it is, if it is one.
   pub fn get_object_name(&self) -> Option<&str> {
     match self {
-      Self::Fact { .. } => None,
+      Self::Fact { .. } | Self::Parameter { .. } => None,
       Self::Object(name) => Some(name),
     }
   }
@@ -57,6 +70,7 @@ impl QuestTarget {
         _ => None,
       },
       Self::Object(name) => objects.find_by_story_id(name),
+      Self::Parameter { object, .. } => *object,
     }
   }
 }
@@ -67,6 +81,7 @@ impl Display for QuestTarget {
     match self {
       Self::Fact { name, .. } => write!(formatter, "fact.{name}"),
       Self::Object(name) => write!(formatter, "object.{name}"),
+      Self::Parameter { text, .. } => formatter.write_str(text),
     }
   }
 }

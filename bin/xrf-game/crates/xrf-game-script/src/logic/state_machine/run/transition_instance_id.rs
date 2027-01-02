@@ -10,14 +10,26 @@ pub struct TransitionInstanceId {
   /// First, as transitions are evaluated in its order.
   pub transition: TransitionId,
   pub subject: Option<ObjectId>,
+  /// Number of the quest, for one started with parameters.
+  pub number: Option<u32>,
 }
 
 impl TransitionInstanceId {
+  /// Creates the id of `transition`, one of the state machine of `instance`, as it runs there.
+  pub fn new(transition: TransitionId, instance: StateMachineInstanceId) -> Self {
+    Self {
+      transition,
+      subject: instance.subject,
+      number: instance.number,
+    }
+  }
+
   /// Returns the instance it belongs to, of `state_machine`, whose transition it is.
-  pub(crate) fn get_instance(self, state_machine: StateMachineId) -> StateMachineInstanceId {
+  pub fn get_instance(self, state_machine: StateMachineId) -> StateMachineInstanceId {
     StateMachineInstanceId {
       state_machine,
       subject: self.subject,
+      number: self.number,
     }
   }
 }
