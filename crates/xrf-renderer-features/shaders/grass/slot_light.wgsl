@@ -11,7 +11,7 @@
 
 // `GrassSlotValue`.
 const SLOT_VALUE_SUN: u32 = 0u;
-const SLOT_VALUE_HEMI: u32 = 1u;
+const SLOT_VALUE_SKY_VISIBILITY: u32 = 1u;
 const SLOT_VALUE_LIGHT: u32 = 2u;
 
 // Share of a slot's value kept on its edge, a band one pixel wide, and the largest share of a slot a pixel may span for
@@ -62,8 +62,8 @@ fn fs_slot_light(in: FullscreenVarying) -> @location(0) vec4<f32> {
     case SLOT_VALUE_SUN: {
       shown = vec3<f32>(grass_slot_light(slot, GRASS_LIGHT_SUN));
     }
-    case SLOT_VALUE_HEMI: {
-      shown = vec3<f32>(grass_slot_light(slot, GRASS_LIGHT_HEMI));
+    case SLOT_VALUE_SKY_VISIBILITY: {
+      shown = vec3<f32>(grass_slot_light(slot, GRASS_LIGHT_SKY_VISIBILITY));
     }
     case SLOT_VALUE_LIGHT, default: {
       shown = vec3<f32>(grass_slot_light(slot, GRASS_LIGHT_RED), grass_slot_light(slot, GRASS_LIGHT_GREEN),

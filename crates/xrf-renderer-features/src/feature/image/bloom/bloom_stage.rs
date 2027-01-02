@@ -1,4 +1,4 @@
-/// Stages of the engine's bloom, in drawing order.
+/// Stages of the separable bloom, in drawing order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum BloomStage {
   /// Builds the bloom from the high target.

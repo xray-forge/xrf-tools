@@ -1,4 +1,4 @@
-//! Stages of the mip-chain bloom, and its place beside the engine's.
+//! Stages of the mip-chain bloom, and its place beside the separable one.
 
 use xrf_math::glam::Vec4;
 use xrf_renderer_contract::{RenderBloomMode, RenderImageCorrections, RenderMipChainBloomSettings, RenderViewOptions};
@@ -24,7 +24,7 @@ fn options_with(bloom: RenderMipChainBloomSettings) -> RenderViewOptions {
   options
 }
 
-// No pass runs under the engine's bloom, unlit or in wireframe.
+// No pass runs under the separable bloom, unlit or in wireframe.
 #[test]
 fn blooms_only_a_mip_chain_lit_and_solid() {
   assert_eq!(
@@ -72,7 +72,7 @@ fn writes_each_stages_sizes_way_and_strengths() {
   assert_eq!(stage.down().spread, Vec4::new(0.0, 1.0 / 250.0, 3.0, 0.0));
 }
 
-// The present screens the mip-chain bloom in place of the engine's.
+// The present screens the mip-chain bloom in place of the separable one.
 #[test]
 fn tells_the_present_which_bloom_it_lays_over_the_frame() {
   let present = |is_bloomed: bool| {

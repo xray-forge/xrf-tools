@@ -1,5 +1,5 @@
 //! CPU versions of the display transforms as published: Khronos PBR Neutral's reference (its shoulder only), three.js's
-//! AgX, and the engine's curve in the engine's own domain, all from linear light to linear display colour.
+//! AgX, and the extended Reinhard curve on display-encoded light, all from linear light to linear display colour.
 //!
 //! `common/display_transform.wgsl` runs them on the GPU, and a GPU test compares the two.
 //! `DisplayMode::get_anchor_stops` solves its anchors from them.
@@ -8,21 +8,21 @@ use xrf_math::glam::{Mat3, Vec3};
 use xrf_renderer_contract::luminance;
 use xrf_renderer_scene::{srgb_decoded, srgb_encoded};
 
-/// White point of the engine's curve, squared in `tonemap`.
+/// White point of the extended Reinhard curve.
 const WHITE: f32 = 1.7;
 /// Luminance that the grading's contrast pivots on, as in `graded`.
 const MIDDLE_GREY: f32 = 0.18;
 
-/// Applies the engine's curve per channel, `x (1 + x / W²) / (1 + x)`.
-fn engine_curve(light: Vec3) -> Vec3 {
+/// Applies the extended Reinhard curve per channel, `x (1 + x / W²) / (1 + x)`.
+fn extended_reinhard_curve(light: Vec3) -> Vec3 {
   light * (Vec3::ONE + light / (WHITE * WHITE)) / (Vec3::ONE + light)
 }
 
-/// Applies the engine's curve in its own domain, to display-encoded light, and returns the display's linear colour.
-pub(crate) fn engine_display(light: Vec3) -> Vec3 {
+/// Applies the extended Reinhard curve to display-encoded light, and returns the display's linear colour.
+pub(crate) fn extended_reinhard(light: Vec3) -> Vec3 {
   let encoded: Vec3 = light.to_array().map(srgb_encoded).into();
 
-  engine_curve(encoded).to_array().map(srgb_decoded).into()
+  extended_reinhard_curve(encoded).to_array().map(srgb_decoded).into()
 }
 
 /// Applies the shoulder of Khronos PBR Neutral, from the reference GLSL of its specification, without the toe.
@@ -114,13 +114,13 @@ pub(crate) fn get_least_shown(transform: fn(Vec3) -> Vec3, hue: Vec3) -> f32 {
   f32::midpoint(low, high).exp2()
 }
 
-/// Returns the stops that make `transform` show a colour of `hue` at luminance `key` as bright as the engine's curve
-/// does, within the given bounds.
+/// Returns the stops that make `transform` show a colour of `hue` at luminance `key` as bright as the extended Reinhard
+/// curve does, within the given bounds.
 ///
 /// It is found by bisection, since the transform rises with the light.
 pub(crate) fn get_key_match(transform: fn(Vec3) -> Vec3, (key, hue): (f32, Vec3), (least, most): (f32, f32)) -> f32 {
   let colour: Vec3 = hue * (key / luminance(hue).max(1e-6));
-  let wanted: f32 = luminance(engine_display(colour));
+  let wanted: f32 = luminance(extended_reinhard(colour));
   let (mut low, mut high): (f32, f32) = (least, most);
 
   for _ in 0..40 {

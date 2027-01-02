@@ -284,8 +284,8 @@ fn a_declaring_cameras_flick_or_fast_move_keeps_its_histories() {
   }
 }
 
-// A history is rescaled to this frame's pre-exposure; it stays unchanged where the scale is unknown and under the
-// engine's light.
+// A history is rescaled to this frame's pre-exposure; it stays unchanged where the scale is unknown and in gamma
+// lighting.
 #[test]
 fn the_resolves_carry_their_history_to_this_frames_pre_exposure() {
   let adapting: PreExposure = PreExposure {

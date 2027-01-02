@@ -70,7 +70,7 @@ fn trace_occlusion(clip: vec2<f32>) -> vec4<f32> {
 
   for (var ray: u32 = 0u; ray < occlusion.rays; ray++) {
     let sample: vec2<f32> = fract(start + f32(ray) * R2_STEPS);
-    // Cosine-weighted, so the open share is the share of the hemisphere's light that reaches the point.
+    // Cosine-weighted, so the open share is the share of the sky's light that reaches the point.
     let radius: f32 = sqrt(sample.x);
     let angle: f32 = sample.y * TAU;
     let direction: vec3<f32> = normalize(across * (radius * cos(angle)) + along * (radius * sin(angle)) +

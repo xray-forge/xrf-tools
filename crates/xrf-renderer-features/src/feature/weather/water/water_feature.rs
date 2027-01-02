@@ -115,7 +115,7 @@ impl WaterFeature {
     self.tiles = frame.tiles;
     // The waves' motion is measured from the last frame, and is zero on a first frame.
     self.uniform = WaterUniform::new(&settings, frame.intensity, frame.time.now).following(frame.time.get_previous());
-    // Also advanced for the engine's water, so switching back does not make the maps jump.
+    // Also advanced in the other modes, so switching back does not make the maps jump.
     self.flow.advance(
       frame.time,
       &settings.refractive,

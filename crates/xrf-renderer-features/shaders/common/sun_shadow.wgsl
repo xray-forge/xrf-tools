@@ -6,7 +6,7 @@
 // Share of a map's side kept clear at its edges, so the filter never reads past the map.
 const EDGE: f32 = 0.02;
 
-// Distance from its centre, as a share of the map, at which the last cascade starts to fade out: the engine's `border`.
+// Distance from its centre, as a share of the map, at which the last cascade starts to fade out.
 const BORDER: f32 = 0.4;
 
 // Largest offset of a plant's point along its normal, in metres. The offset of a coarse cascade's texels would move the
@@ -56,7 +56,7 @@ fn filter_weight(index: i32, last: i32, fraction: f32) -> f32 {
 //
 // It averages comparisons over the square of texels the filter reaches, weighted by `filter_weight` and gathered four
 // at a time. `compare` counts a texel as lit when the reference is no farther from the sun than it. The last cascade
-// fades out towards its far edge ahead of the camera, as in `accum_sun_far`.
+// fades out towards its far edge ahead of the camera.
 //
 // Each four are compared with the depth of the surface's own plane at their corner (`slope`, per texel across and down,
 // from `cascade_slope`), so the filter does not read a slope as its own shadow. The plane's rise over the half texel
@@ -145,8 +145,8 @@ fn faded_out(shadows: Shadows, view: u32, uv: vec2<f32>, lit: f32) -> f32 {
   return lit + (1.0 - lit) * (1.0 - kept);
 }
 
-// Returns the sun's share at a point by one tap of the first cascade that holds it, as in `accum_volumetric_sun`'s low
-// filter, and one of its foliage. It ignores the translucent casters, and is one past every cascade.
+// Returns the sun's share at a point by one tap of the first cascade that holds it, and one of its foliage. It ignores
+// the translucent casters, and is one past every cascade.
 fn sun_shadow_tap(maps: texture_depth_2d_array, shadows: Shadows, position: vec3<f32>) -> f32 {
   for (var view: u32 = 0u; view < min(shadows.count, 4u); view++) {
     let clip: vec4<f32> = shadows.matrices[view] * vec4<f32>(position, 1.0);

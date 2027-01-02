@@ -1,11 +1,11 @@
 #import "common/camera"
 #import "common/display_transform"
-#import "common/hmodel"
+#import "common/image_based_lighting"
 #import "common/lighting"
 #import "common/scene_light"
 
-// Lays layers of display values over a linear scene, in place. The engine blends its surfaces and effects in the frame
-// it shows, so what draws in a layer blends by its painted opacity over any ground, one surface over another.
+// Lays layers of display values over a linear scene, in place. Surfaces and effects are authored to blend in the shown
+// frame, so what draws in a layer blends by its painted opacity over any ground, one surface over another.
 //
 // A layer starts clear and holds its colour times its cover, with the cover in alpha. An added surface leaves the cover
 // as it is, so a texel drawn in may hold colour without cover.
@@ -45,7 +45,7 @@ fn brightest_surface() -> f32 {
 }
 
 // Writes the scene under the layer where anything was drawn in it. Surfaces added one over another stop at the
-// brightest a surface or the scene behind them may show, as they stop at white in the engine's eight-bit frame.
+// brightest a surface or the scene behind them may show, as they stop at white in an eight-bit frame.
 @compute @workgroup_size(WORKGROUP, WORKGROUP)
 fn cs_lay_over_scene(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocation_index) index: u32) {
   if (index == 0u) {

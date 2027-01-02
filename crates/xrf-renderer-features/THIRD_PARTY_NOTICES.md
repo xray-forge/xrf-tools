@@ -231,6 +231,6 @@ SOFTWARE.
 
 ## Screen Space Shaders
 
-By Ascii1457. The refractive water, the flow-field foliage's motion and lighting, the rain's wet surfaces and
-puddles, its refractive drops and splashes, the height fog and its scattering with the sky's debanding, and the mip-chain
-bloom. The drops fall as the extended engine shapes them for it (`CEffect_Rain`, `dxRainRender`).
+By Ascii1457. The refractive water, the flow-field foliage's motion and lighting, the grass's bending, the rain's wet
+surfaces and puddles, its refractive drops and splashes, the height fog and its scattering with the sky's debanding, and
+the mip-chain bloom. The drops fall as the extended engine shapes them for it (`CEffect_Rain`, `dxRainRender`).

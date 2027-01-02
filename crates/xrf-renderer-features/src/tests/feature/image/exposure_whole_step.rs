@@ -30,7 +30,7 @@ const SIZE: u32 = 64;
 const SPREAD: [f32; 4] = [0.4, 0.8, 1.0, 1.8];
 /// Frames an exposure takes to settle within a thousandth of a stop, at sixty a second.
 const SETTLING: u32 = 30;
-/// Stops a whole step may miss the settled scale by, since the engine's meter clips and rounds at the old one.
+/// Stops a whole step may miss the settled scale by, since the average meter clips and rounds at the old one.
 const LANDING_STOPS: f32 = 0.3;
 
 struct MeteredPlace<'a> {
@@ -60,7 +60,7 @@ impl<'a> MeteredPlace<'a> {
       exposure: ExposureFeature::new(device, &context.queue),
       bins: device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("test exposure bins"),
-        size: u64::from(ExposureHistogramUniform::BINS + ExposureHistogramUniform::ENGINE_SLOTS) * 4,
+        size: u64::from(ExposureHistogramUniform::BINS + ExposureHistogramUniform::AVERAGE_SLOTS) * 4,
         usage: wgpu::BufferUsages::STORAGE,
         mapped_at_creation: false,
       }),
@@ -74,7 +74,7 @@ impl<'a> MeteredPlace<'a> {
     self.options.is_light_linear()
   }
 
-  /// `light` is a display value under the engine's light and the authored levels, and cd/m² under the physical ones.
+  /// `light` is a display value in gamma lighting and at the authored levels, and cd/m² at the physical ones.
   fn meter(&mut self, light: f32) {
     let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&self.context.device, &self.context.queue);
 
@@ -248,7 +248,7 @@ fn options(color_space: RenderColorSpace, light_level: RenderLightLevel) -> Rend
 }
 
 // A cut's first frame is metered at the old scale, far too bright or dark, yet its whole step lands within a fraction
-// of a stop of the settled scale. The engine's own step from far off overshoots by stops.
+// of a stop of the settled scale. The average meter's step from far off overshoots by stops.
 #[test]
 fn a_whole_step_lands_where_the_exposure_settles() {
   let Some(context) = create_test_context("to adapt with") else {

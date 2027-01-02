@@ -35,15 +35,15 @@ export function formatShaftStrength(strength: number): string {
  * Options of the lamp falloff.
  */
 export const RENDER_LIGHT_FALLOFF_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderLightFalloff>> = [
-  { label: "Engine", value: ERenderLightFalloff.ENGINE },
-  { label: "Physical", value: ERenderLightFalloff.PHYSICAL },
+  { label: "Parabolic", value: ERenderLightFalloff.PARABOLIC },
+  { label: "Inverse square", value: ERenderLightFalloff.INVERSE_SQUARE },
 ];
 
 /**
  * Options of the lights that draw shafts.
  */
 export const RENDER_LIGHT_SHAFTS_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderLightShafts>> = [
-  { label: "Engine", value: ERenderLightShafts.ENGINE },
+  { label: "Per light", value: ERenderLightShafts.PER_LIGHT },
   { label: "Every light", value: ERenderLightShafts.SHADOWED },
 ];
 

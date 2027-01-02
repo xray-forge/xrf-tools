@@ -8,10 +8,9 @@ use crate::feature::scene::render_parallax_mode::RenderParallaxMode;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderParallaxSettings {
-  /// Parallax method of the level's surfaces, either X-Ray's steep parallax or parallax occlusion, which also covers
-  /// terrain.
+  /// Parallax method of the level's surfaces, either steep parallax or parallax occlusion, which also covers terrain.
   pub mode: RenderParallaxMode,
-  /// Whether level surfaces whose texture asks for it draw steep parallax (`r2_steep_parallax`).
+  /// Whether level surfaces whose texture asks for it draw steep parallax.
   pub is_steep: bool,
   /// Most steps of an occlusion march, taken at grazing angles; looking straight down takes three.
   #[setting(min = 1, max = 64, recommended = [8, 32])]
@@ -30,8 +29,8 @@ pub struct RenderParallaxSettings {
   /// Strength of blending terrain layers by height, so the highest shows through; 0 blends by the terrain mask alone.
   #[setting(min = 0, max = 1)]
   pub blending: f32,
-  /// Darkness of the hollows in the relief and of the pores its smoothing fills; 1 is the designed strength, 0 for none,
-  /// 2 the most.
+  /// Darkness of the hollows in the relief and of the pores its smoothing fills; 1 is the designed strength, 0 for
+  /// none, 2 the most.
   #[setting(min = 0, max = 2)]
   pub cavity: f32,
   /// Depth of parallax occlusion on level surfaces whose texture asks for parallax, in its own texture coordinates.
@@ -51,7 +50,7 @@ pub struct RenderParallaxSettings {
 }
 
 impl Default for RenderParallaxSettings {
-  /// Returns the engines' steep parallax, on as in the extended engine's high and extreme presets.
+  /// Returns steep parallax, switched on.
   ///
   /// Parallax occlusion has settings for when it is drawn. A surface's heights are smoothed over a tenth of its depth:
   /// at none a low look smears ragged edges into lobes, and at a quarter a slab's grooves flatten into ridges.

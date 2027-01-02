@@ -23,8 +23,7 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
 
-/// Most slots planted in a frame, `dm_max_decompress`. The engine plants seven on the CPU; a camera step stales one row
-/// of the ring, well within this.
+/// Most slots planted in a frame. A camera step stales one row of the ring, well within this.
 const PLANT_BUDGET: u32 = 2048;
 
 /// Most slots planted in a frame under an orthographic lens, where a level map's tile plants tens of thousands within
@@ -185,7 +184,7 @@ impl GrassView {
 
     self.fit_cards(device, settings, frame);
 
-    // `dm_current_size`, `dm_current_fade` and `d_size`, from `r__detail_radius` and `r__detail_density`.
+    // The slots each way and the steps across one follow from the settings' radius and density.
     let reach: i32 = (settings.get_radius() / 4.0).floor() as i32 * 2;
     let density: f32 = Self::get_density(
       settings.density,
@@ -385,8 +384,8 @@ impl ViewFeature for GrassView {
     self.is_cut |= std::mem::take(&mut self.is_planting_cut);
   }
 
-  /// Restarts the grass's history. A motion restart resets the engine's sway, as at a view's first frame. A cut keeps
-  /// the sway, which follows time and not the camera, and plants the whole ring next frame.
+  /// Restarts the grass's history. A motion restart resets the sway, as at a view's first frame. A cut keeps the sway,
+  /// which follows time and not the camera, and plants the whole ring next frame.
   ///
   /// Both forget last frame's benders, so a bent tuft has no motion from before the jump.
   fn restart(&mut self, restart: ViewRestart) {

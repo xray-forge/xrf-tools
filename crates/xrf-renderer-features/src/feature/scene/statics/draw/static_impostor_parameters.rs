@@ -9,7 +9,7 @@ use xrf_renderer_scene::{StaticImpostor, StaticSurface};
 pub(crate) struct StaticImpostorParameters {
   #[storage]
   pub impostors: StorageArray<StaticImpostor>,
-  /// Two vectors a corner: its position and hemisphere term, then its atlas coordinate and sun term.
+  /// Two vectors a corner: its position and sky visibility, then its atlas coordinate and sun term.
   #[storage]
   pub corners: StorageArray<Vec4>,
   #[storage]

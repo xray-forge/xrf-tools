@@ -8,8 +8,8 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Adds the light the froxels scatter after the forward surfaces, as `phase_combine_volumetric` adds the engine's
-/// shafts: writes the frame with it into another target, and blends it into the high part.
+/// Adds the light the froxels scatter after the forward surfaces: writes the frame with it into another target, and
+/// blends it into the high part.
 pub struct VolumetricCompositePass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,

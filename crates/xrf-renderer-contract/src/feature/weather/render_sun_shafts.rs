@@ -6,7 +6,7 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderSunShafts {
-  /// Lowest density of the shafts, whatever the weather sets; 0 keeps the weather's (`r2_sunshafts_min`).
+  /// Lowest density of the shafts, whatever the weather sets; 0 keeps the weather's.
   #[setting(min = 0, max = 0.5)]
   pub minimum: f32,
 }

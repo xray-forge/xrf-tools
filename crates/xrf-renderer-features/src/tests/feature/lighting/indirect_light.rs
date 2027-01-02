@@ -52,13 +52,16 @@ fn lighting_with(options: &RenderViewOptions) -> LightingUniform {
 // when neither is on, unlit or in wireframe.
 #[test]
 fn searches_once_for_whatever_the_bitmask_yields() {
-  let engine: RenderIndirectLightSettings = RenderIndirectLightSettings::default();
+  let settings: RenderIndirectLightSettings = RenderIndirectLightSettings::default();
   let search = |options: &RenderViewOptions| BitmaskSearch::new(options, GpuTracing::Available);
   let shared: RenderViewOptions = options_with(RenderAmbientOcclusionMethod::Vbao, screen_space());
 
-  assert_eq!(search(&options_with(RenderAmbientOcclusionMethod::Gtao, engine)), None);
   assert_eq!(
-    search(&options_with(RenderAmbientOcclusionMethod::Vbao, engine)),
+    search(&options_with(RenderAmbientOcclusionMethod::Gtao, settings)),
+    None
+  );
+  assert_eq!(
+    search(&options_with(RenderAmbientOcclusionMethod::Vbao, settings)),
     Some(BitmaskSearch {
       is_occluding: true,
       is_lit: false,

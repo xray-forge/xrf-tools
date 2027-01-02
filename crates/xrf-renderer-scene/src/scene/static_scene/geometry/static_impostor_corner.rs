@@ -4,7 +4,7 @@ use xrf_math::glam::Vec4;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct StaticImpostorCorner {
-  /// Position, then the hemisphere term.
+  /// Position, then the sky visibility.
   pub position: Vec4,
   /// Atlas coordinate, the sun term, then zero.
   pub shading: Vec4,

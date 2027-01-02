@@ -43,7 +43,7 @@ pub(crate) struct CombineParameters<'a> {
   pub reflections: GraphTexture,
   #[texture(d2, unfilterable)]
   pub wet_surface: GraphTexture,
-  /// Gloss the reflections' wet reach added beyond the engine's own wetting, which the lights' specular leaves out.
+  /// Gloss the reflections' wet reach added beyond the base wetting, which the lights' specular leaves out.
   #[texture(d2, unfilterable)]
   pub wet_reach: GraphTexture,
   /// Share of the sun reaching each pixel, which shadows the sun's glint on a wet surface's water film.

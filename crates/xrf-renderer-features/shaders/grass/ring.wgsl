@@ -8,7 +8,7 @@ struct RingSlot {
   band: i32,
 };
 
-// Returns the number of cells in the ring: `dm_cache_line` squared.
+// Returns the number of cells in the ring: its side squared.
 fn ring_cells() -> u32 {
   let line: u32 = u32(params.reach) * 2u + 1u;
 
@@ -22,8 +22,7 @@ fn ring_axis(center: i32, line: i32, cell: i32) -> i32 {
   return first + (((cell - first) % line) + line) % line;
 }
 
-// Returns the slot a cell holds, as `cache_Update` places it. Slots wrap round the ring, so a camera step changes only
-// the row or column it enters.
+// Returns the slot a cell holds. Slots wrap round the ring, so a camera step changes only the row or column it enters.
 fn ring_slot(cell: u32) -> RingSlot {
   let line: i32 = params.reach * 2 + 1;
   let x: i32 = ring_axis(params.center.x, line, i32(cell) % line);
@@ -41,7 +40,7 @@ fn is_current(cell: u32, slot: RingSlot) -> bool {
 }
 
 // Current cell as the cull reads it: its slot's middle, its squared distance from the eye, its shape, and its tufts'
-// size share, from 1 at the eye to 0 at `dm_fade` by squared distance.
+// size share, from 1 at the eye to 0 at the fade distance by squared distance.
 struct RingCell {
   center: vec3<f32>,
   distance: f32,
@@ -63,11 +62,11 @@ fn ring_cell(cell: u32, slot: RingSlot) -> RingCell {
   return RingCell(center, distance, shrink, ground);
 }
 
-// Returns a cached tuft's look in `cell`: its shrunk size, its slot's hemisphere and sun, and its wave (0 to 2) with
-// its packed ground normal in one float, which holds both exactly.
+// Returns a cached tuft's look in `cell`: its shrunk size, its slot's sky visibility and sun, and its wave (0 to 2)
+// with its packed ground normal in one float, which holds both exactly.
 //
-// The size is 0 where the screen area is under `r_ssaDISCARD`. The wave is 0 under 16 times that area, where the engine
-// stops waving a tuft.
+// The size is 0 where the screen area is under the discard threshold. The wave is 0 under 16 times that area, where a
+// wave is too small to see.
 fn ring_tuft_look(cell: RingCell, kept: vec4<f32>) -> vec4<f32> {
   let model: GrassModel = models[u32(kept.y)];
   let shrunk: f32 = kept.x * params.height * cell.shrink;

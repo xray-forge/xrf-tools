@@ -12,9 +12,9 @@ use crate::feature::effects::render_rain_mode::RenderRainMode;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderRainSettings {
-  /// Wetness that rain leaves, either X-Ray's wet surfaces alone or puddles as well.
+  /// Wetness that rain leaves, either wet surfaces alone or puddles as well.
   pub mode: RenderRainMode,
-  /// Rendering method of falling rain, either X-Ray's streaks or drops that refract the scene; independent of the
+  /// Rendering method of falling rain, either textured streaks or drops that refract the scene; independent of the
   /// wetness it leaves.
   pub drops: RenderRainDropsMode,
   /// Side of the square around the camera in which refractive drops fall, in metres; they thin out past 15 metres.
@@ -38,7 +38,7 @@ pub struct RenderRainSettings {
   /// Strength of rain ripples on puddles; 1 is the designed strength.
   #[setting(min = 0, max = 2)]
   pub ripples: f32,
-  /// Speed at which the level wets and dries and its puddles fill and drain, as a multiple of the game's.
+  /// Speed at which the level wets and dries and its puddles fill and drain, as a multiple of the designed one.
   #[setting(min = 1, max = 100, integer)]
   pub pace: f32,
   /// Distance to which puddles are drawn, in metres, fading over the last sixth.
@@ -49,7 +49,7 @@ pub struct RenderRainSettings {
 }
 
 impl Default for RenderRainSettings {
-  /// Returns the engine's streaks and wetting, without puddles or refractive drops.
+  /// Returns textured streaks and wet surfaces, without puddles or refractive drops.
   fn default() -> Self {
     Self {
       mode: RenderRainMode::WetSurfaces,

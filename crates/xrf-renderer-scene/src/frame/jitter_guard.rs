@@ -50,7 +50,7 @@ impl JitterGuard {
   /// Drawn targets the present pass reads on purpose, for a window or a capture.
   ///
   /// They are the raw targets of the debug views, the scene for the luminance view, the depth or marks copied for a
-  /// tool, and the engine's bloom, whose small fixed size averages the jitter away.
+  /// tool, and the separable bloom, whose small fixed size averages the jitter away.
   pub const PRESENT_READS: [&'static str; 14] = [
     Self::READS_ALBEDO,
     Self::READS_AMBIENT_OCCLUSION,

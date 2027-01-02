@@ -2,8 +2,8 @@
 
 // The half box `RenderSky` draws a sky cube through, the lookup of every other cube, and the sky read through both.
 
-// Height at which the box's sides fold, just under the horizon (`hbox_verts`), and the height its lower half samples,
-// below the bottom face, so that all of it reads the cube's bottom rim.
+// Height at which the box's sides fold, just under the horizon, and the height its lower half samples, below the bottom
+// face, so that all of it reads the cube's bottom rim.
 const BOX_HORIZON: f32 = -0.01;
 const BOX_BOTTOM: f32 = -1.01;
 
@@ -25,8 +25,8 @@ fn sky_box_direction(direction: vec3<f32>, rotation: f32) -> vec3<f32> {
   return vec3<f32>(x * c - z * s, direction.y, x * s + z * c);
 }
 
-// Returns the cube coordinate `hbox_verts` gives a direction. The top face is unchanged, each side's whole height is
-// folded into the sky above the horizon, and everything below reads the bottom rim, where a cube's haze is painted.
+// Returns the cube coordinate of a direction. The top face is unchanged, each side's whole height is folded into the
+// sky above the horizon, and everything below reads the bottom rim, where a cube's haze is painted.
 fn sky_box_lookup(box: vec3<f32>) -> vec3<f32> {
   let side: f32 = max(abs(box.x), abs(box.z));
   let height: f32 = box.y / side;
@@ -102,8 +102,8 @@ fn sky_box_above_fold(box: vec3<f32>) -> f32 {
   return smoothstep(BOX_HORIZON, HAZE_TOP, box.y / max(abs(box.x), abs(box.z)));
 }
 
-// Returns the sky's light along a box direction, before the engine's scale and curve: the cubes through the half box
-// and, under the fold, the rim averaged about the direction `rim`, times the sky's colour.
+// Returns the sky's light along a box direction, before the exposure and the curve: the cubes through the half box and,
+// under the fold, the rim averaged about the direction `rim`, times the sky's colour.
 fn sky_box_lit_about(box: vec3<f32>, rim: vec3<f32>, state: Lighting, cube_0: texture_cube<f32>,
   cube_1: texture_cube<f32>, cube_sampler: sampler) -> vec3<f32> {
   let above: f32 = sky_box_above_fold(box);
@@ -118,7 +118,7 @@ fn sky_box_lit_about(box: vec3<f32>, rim: vec3<f32>, state: Lighting, cube_0: te
   return color * state.sky.rgb;
 }
 
-// Returns the sky's light along a renderer-space direction, before the engine's scale and curve, with the rim averaged
+// Returns the sky's light along a renderer-space direction, before the exposure and the curve, with the rim averaged
 // under the fold.
 fn sky_box_lit(direction: vec3<f32>, state: Lighting, cube_0: texture_cube<f32>, cube_1: texture_cube<f32>,
   cube_sampler: sampler) -> vec3<f32> {

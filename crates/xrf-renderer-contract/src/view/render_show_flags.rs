@@ -13,9 +13,9 @@ pub struct RenderShowFlags {
   pub is_sky_hazed: bool,
   /// Whether the weather's fog is drawn.
   pub is_fogged: bool,
-  /// Whether the sun's lens flares are drawn (`disable_lens_flare 0`); its sprite and gradient are always drawn.
+  /// Whether the sun's lens flares are drawn; its sprite and gradient are always drawn.
   pub is_lens_flared: bool,
-  /// Whether the sun scatters light shafts in the froxel volume (`r2_sun_shafts`).
+  /// Whether the sun scatters light shafts in the froxel volume.
   pub is_sun_shafted: bool,
   /// Whether the level's wall marks are drawn.
   pub is_wallmarked: bool,

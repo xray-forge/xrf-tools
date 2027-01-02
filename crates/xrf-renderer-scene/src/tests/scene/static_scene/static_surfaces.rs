@@ -23,7 +23,7 @@ fn ask(material: &Material) -> StaticSurfaceRequest<'_> {
   StaticSurfaceRequest {
     id: 1,
     material,
-    hemi: None,
+    sky_visibility: None,
     lightmap: None,
   }
 }

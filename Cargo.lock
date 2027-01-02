@@ -12159,6 +12159,7 @@ dependencies = [
  "xrf-material-xray-import",
  "xrf-model-gltf-import",
  "xrf-renderer-contract",
+ "xrf-renderer-xray-import",
  "xrf-testing",
  "xrf-vfs",
 ]

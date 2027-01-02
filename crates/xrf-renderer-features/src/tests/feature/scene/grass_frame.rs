@@ -68,7 +68,7 @@ fn create_level_grass(models: usize) -> RenderLevelGrass {
   };
   let light: RenderGrassLight = RenderGrassLight {
     sun: FULL,
-    hemi: FULL,
+    sky_visibility: FULL,
     red: FULL,
     green: FULL,
     blue: FULL,

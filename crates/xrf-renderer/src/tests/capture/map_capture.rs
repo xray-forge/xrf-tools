@@ -11,7 +11,7 @@ use crate::capture::map::map_tile::MapTile;
 use crate::capture::map::map_tile_plan::MapTilePlan;
 use crate::view::view_lens::ViewLens;
 
-fn zaton(width: u32, height: u32, supersampling: u32) -> RenderMapCapture {
+fn capture_of(width: u32, height: u32, supersampling: u32) -> RenderMapCapture {
   RenderMapCapture {
     min_x: -600.0,
     min_z: -585.0,
@@ -40,7 +40,7 @@ fn get_tile_pixel(tile: &MapTile, point: Vec3) -> (f32, f32) {
 
 #[test]
 fn cuts_a_map_into_tiles_row_by_row_from_its_top_left() -> XrfResult {
-  let plan: MapTilePlan = MapTilePlan::new(zaton(4096, 2732, 1), 8192)?;
+  let plan: MapTilePlan = MapTilePlan::new(capture_of(4096, 2732, 1), 8192)?;
   let placed: Vec<RenderRect> = plan.tiles.iter().map(|tile| tile.placed).collect();
 
   assert_eq!(
@@ -78,7 +78,7 @@ fn cuts_a_map_into_tiles_row_by_row_from_its_top_left() -> XrfResult {
 
 #[test]
 fn draws_a_tile_past_its_pixels_by_the_margin_times_the_supersampling() -> XrfResult {
-  let plan: MapTilePlan = MapTilePlan::new(zaton(1024, 1024, 2), 8192)?;
+  let plan: MapTilePlan = MapTilePlan::new(capture_of(1024, 1024, 2), 8192)?;
 
   assert_eq!(plan.tiles.len(), 1);
   assert_eq!(
@@ -94,7 +94,7 @@ fn draws_a_tile_past_its_pixels_by_the_margin_times_the_supersampling() -> XrfRe
 
 #[test]
 fn draws_the_map_north_up_with_its_corners_on_the_area_corners() -> XrfResult {
-  let plan: MapTilePlan = MapTilePlan::new(zaton(1200, 1200, 1), 8192)?;
+  let plan: MapTilePlan = MapTilePlan::new(capture_of(1200, 1200, 1), 8192)?;
   let tile: &MapTile = &plan.tiles[0];
   let margin: f32 = RENDER_MAP_TILE_MARGIN as f32;
   // One map pixel a metre, so the area's corners are the placed pixels' corners, inside the margin.
@@ -115,7 +115,7 @@ fn draws_the_map_north_up_with_its_corners_on_the_area_corners() -> XrfResult {
 
 #[test]
 fn meets_neighbouring_tiles_on_the_same_ground() -> XrfResult {
-  let plan: MapTilePlan = MapTilePlan::new(zaton(4096, 4096, 1), 8192)?;
+  let plan: MapTilePlan = MapTilePlan::new(capture_of(4096, 4096, 1), 8192)?;
   let (first, second): (&MapTile, &MapTile) = (&plan.tiles[0], &plan.tiles[1]);
   let margin: f32 = RENDER_MAP_TILE_MARGIN as f32;
   // The ground under the first tile's last column and the second's first must be one map pixel apart.
@@ -129,7 +129,7 @@ fn meets_neighbouring_tiles_on_the_same_ground() -> XrfResult {
 
 #[test]
 fn cuts_the_level_between_the_heights_asked() -> XrfResult {
-  let plan: MapTilePlan = MapTilePlan::new(zaton(1024, 1024, 1), 8192)?;
+  let plan: MapTilePlan = MapTilePlan::new(capture_of(1024, 1024, 1), 8192)?;
   let view: CameraView = plan.tiles[0].get_view();
   let depth = |height: f32| -> f32 {
     let clip: Vec4 = view.get_view_projection() * Vec4::new(0.0, height, 0.0, 1.0);
@@ -149,7 +149,7 @@ fn refuses_maps_it_cannot_draw() {
     MapTilePlan::new(
       RenderMapCapture {
         max_x: -600.0,
-        ..zaton(1024, 1024, 1)
+        ..capture_of(1024, 1024, 1)
       },
       8192
     )
@@ -159,21 +159,21 @@ fn refuses_maps_it_cannot_draw() {
     MapTilePlan::new(
       RenderMapCapture {
         top: -30.0,
-        ..zaton(1024, 1024, 1)
+        ..capture_of(1024, 1024, 1)
       },
       8192
     )
     .is_err()
   );
-  assert!(MapTilePlan::new(zaton(0, 1024, 1), 8192).is_err());
-  assert!(MapTilePlan::new(zaton(1024, 1024, 0), 8192).is_err());
+  assert!(MapTilePlan::new(capture_of(0, 1024, 1), 8192).is_err());
+  assert!(MapTilePlan::new(capture_of(1024, 1024, 0), 8192).is_err());
   // A full tile supersampled four times exceeds what an 8192 device draws.
-  assert!(MapTilePlan::new(zaton(4096, 4096, 4), 8192).is_err());
+  assert!(MapTilePlan::new(capture_of(4096, 4096, 4), 8192).is_err());
 }
 
 #[test]
 fn meters_the_whole_area_at_most_its_metering_size() -> XrfResult {
-  let plan: MapTilePlan = MapTilePlan::new(zaton(4096, 2048, 2), 8192)?;
+  let plan: MapTilePlan = MapTilePlan::new(capture_of(4096, 2048, 2), 8192)?;
   let meter: MapTile = plan.get_meter();
 
   assert_eq!(meter.get_drawn_size(), (MapTilePlan::METER, MapTilePlan::METER / 2));
@@ -187,7 +187,7 @@ fn meters_the_whole_area_at_most_its_metering_size() -> XrfResult {
 
 #[test]
 fn assembles_tiles_reduced_and_cut_to_their_places() -> XrfResult {
-  let plan: MapTilePlan = MapTilePlan::new(zaton(2100, 30, 2), 16384)?;
+  let plan: MapTilePlan = MapTilePlan::new(capture_of(2100, 30, 2), 16384)?;
   let mut assembly: MapAssembly = MapAssembly::new(2100, 30);
 
   // Each tile is one flat colour, so its place in the map identifies it.
@@ -217,7 +217,7 @@ fn assembles_tiles_reduced_and_cut_to_their_places() -> XrfResult {
 
 #[test]
 fn refuses_a_tile_drawn_at_another_size() -> XrfResult {
-  let plan: MapTilePlan = MapTilePlan::new(zaton(64, 64, 1), 8192)?;
+  let plan: MapTilePlan = MapTilePlan::new(capture_of(64, 64, 1), 8192)?;
 
   assert!(
     MapAssembly::new(64, 64)
@@ -237,8 +237,8 @@ fn refuses_a_tile_drawn_at_another_size() -> XrfResult {
 }
 
 #[test]
-fn draws_a_tile_as_the_engine_draws_its_map_through_the_lens_of_its_view() -> XrfResult {
-  let plan: MapTilePlan = MapTilePlan::new(zaton(1024, 1024, 1), 8192)?;
+fn draws_a_tile_straight_down_through_the_lens_of_its_view() -> XrfResult {
+  let plan: MapTilePlan = MapTilePlan::new(capture_of(1024, 1024, 1), 8192)?;
   let tile: &MapTile = &plan.tiles[0];
   let mut options: RenderViewOptions = RenderViewOptions::default();
 
@@ -276,7 +276,7 @@ fn plants_grass_over_a_tile_to_its_corners_only_when_asked() -> XrfResult {
   let plan: MapTilePlan = MapTilePlan::new(
     RenderMapCapture {
       is_grassed: true,
-      ..zaton(4096, 4096, 1)
+      ..capture_of(4096, 4096, 1)
     },
     8192,
   )?;
@@ -295,7 +295,7 @@ fn plants_grass_over_a_tile_to_its_corners_only_when_asked() -> XrfResult {
   assert!(
     !MapCaptureLook::apply(
       &RenderViewOptions::default(),
-      &MapTilePlan::new(zaton(4096, 4096, 1), 8192)?.tiles[0]
+      &MapTilePlan::new(capture_of(4096, 4096, 1), 8192)?.tiles[0]
     )
     .features
     .grass

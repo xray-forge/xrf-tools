@@ -56,7 +56,7 @@ fn fs_scattering(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let image: vec3<f32> = scene_shown(held);
   let depth: f32 = textureLoad(depth_target, texel, 0);
 
-  // The engine measures no fog where nothing is drawn.
+  // No fog is measured where nothing is drawn.
   if (depth <= 0.0) {
     return vec4<f32>(held, 1.0);
   }

@@ -16,8 +16,8 @@ pub(crate) struct StaticDrawPermutation {
   pub has_parallax: bool,
   /// Whether its surfaces may be lit as foliage.
   pub has_foliage: bool,
-  /// Whether its surfaces may read a hemisphere lightmap.
-  pub has_hemi: bool,
+  /// Whether its surfaces may read a lightmap of the sky's visibility.
+  pub has_sky_visibility: bool,
   /// Whether its surfaces may emit light.
   pub has_emission: bool,
 }
@@ -34,7 +34,7 @@ impl StaticDrawPermutation {
     is_terrain_draw: false,
     has_parallax: true,
     has_foliage: true,
-    has_hemi: true,
+    has_sky_visibility: true,
     has_emission: true,
   };
 
@@ -46,7 +46,7 @@ impl StaticDrawPermutation {
       has_parallax: batch.material_type == StaticMaterialType::Parallax,
       has_foliage: batch.material_type == StaticMaterialType::Foliage,
       // A spawned model's parts bind no lightmap.
-      has_hemi: batch.layout != VertexLayout::Model,
+      has_sky_visibility: batch.layout != VertexLayout::Model,
       // Terrain and parallax surfaces come from described blenders, which give a surface no emission.
       has_emission: matches!(
         batch.material_type,

@@ -10,10 +10,10 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
 /// Draws a level's particle sprites in display values over its finished scene (`DisplayBlendFeature`) after the
-/// translucent surfaces, as `render_forward` does after combine. Each run of quads blends as its effect does, and reads
-/// the scene's depth to test and fade against it without writing it.
+/// translucent surfaces. Each run of quads blends as its effect does, and reads the scene's depth to test and fade
+/// against it without writing it.
 ///
-/// The distorting effects' quads then draw into the distortion target, as `mapDistort` draws their `l_special` passes.
+/// The distorting effects' quads then draw into the distortion target.
 pub struct ParticlePass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
@@ -26,7 +26,7 @@ pub struct ParticlePass {
 struct ParticlePipelines {
   /// Colour pipeline of each blend, in [`ParticleBlend::ALL`]'s order.
   colour: Vec<wgpu::RenderPipeline>,
-  /// Pipeline of `particle_distort`, blended over the distortion target by its alpha.
+  /// Pipeline of the distorting sprites, blended over the distortion target by its alpha.
   distortion: wgpu::RenderPipeline,
 }
 

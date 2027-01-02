@@ -2,62 +2,14 @@ use xrf_dds::D3DFormat;
 use xrf_dds::fixtures::DdsFileFixture;
 
 use crate::scene::texture::sequence::decoded_sequence::DecodedSequence;
-use crate::scene::texture::sequence::texture_sequence::TextureSequence;
 use crate::scene::texture::sequence::texture_sequence_frame::TextureSequenceFrame;
 use crate::scene::texture::sequence::texture_sequence_timing::TextureSequenceTiming;
-
-#[test]
-fn reads_a_vanilla_frame_list() {
-  // `textures\artifact\artifact_anim_dist.seq`, cut to three frames, with the archive's CRLF endings.
-  let sequence: TextureSequence = TextureSequence::parse(
-    "21\r\nartifact\\artifact_anim_dist_01\r\nartifact\\artifact_anim_dist_02\r\nartifact\\artifact_anim_dist_03",
-  )
-  .unwrap();
-
-  assert_eq!(
-    sequence.timing,
-    TextureSequenceTiming {
-      frame_ms: 47,
-      is_cycled: false
-    }
-  );
-  assert_eq!(
-    sequence.frames,
-    [
-      r"artifact\artifact_anim_dist_01",
-      r"artifact\artifact_anim_dist_02",
-      r"artifact\artifact_anim_dist_03"
-    ]
-  );
-}
-
-#[test]
-fn reads_a_cycled_list_and_skips_blank_lines_and_trims_names() {
-  let sequence: TextureSequence =
-    TextureSequence::parse("Cycled\n 25 fps\n\n  ui\\ui_noise_00 \n\t\nui\\ui_noise_01\n").unwrap();
-
-  assert_eq!(
-    sequence.timing,
-    TextureSequenceTiming {
-      frame_ms: 40,
-      is_cycled: true
-    }
-  );
-  assert_eq!(sequence.frames, [r"ui\ui_noise_00", r"ui\ui_noise_01"]);
-}
-
-#[test]
-fn refuses_a_rate_the_engine_divides_by_zero_with() {
-  for text in ["", "0\nframe", "fast\nframe", "-5\nframe", "1001\nframe", "cycled\n"] {
-    assert!(TextureSequence::parse(text).is_err(), "'{text}' is read");
-  }
-}
 
 #[test]
 fn loops_its_frames_by_whole_frame_times() {
   let timing: TextureSequenceTiming = TextureSequenceTiming {
     frame_ms: 47,
-    is_cycled: false,
+    is_ping_pong: false,
   };
 
   assert_eq!(timing.get_frame(0, 15), 0);
@@ -69,20 +21,19 @@ fn loops_its_frames_by_whole_frame_times() {
 }
 
 #[test]
-fn plays_a_cycled_sequence_back_and_forth_its_ends_shown_twice() {
+fn plays_a_ping_pong_sequence_back_and_forth_its_ends_shown_twice() {
   let timing: TextureSequenceTiming = TextureSequenceTiming {
     frame_ms: 10,
-    is_cycled: true,
+    is_ping_pong: true,
   };
   let shown: Vec<u32> = (0..8).map(|step| timing.get_frame(step * 10, 3)).collect();
 
-  // `apply_seq`: id = frame % 2n, and past n, n - 1 - id % n.
   assert_eq!(shown, [0, 1, 2, 2, 1, 0, 0, 1]);
 }
 
 const TIMING: TextureSequenceTiming = TextureSequenceTiming {
   frame_ms: 50,
-  is_cycled: false,
+  is_ping_pong: false,
 };
 
 fn dds(format: D3DFormat, width: u32, levels: u32, fill: u8) -> Vec<u8> {
@@ -128,8 +79,7 @@ fn stacks_alike_frames_as_layers_as_stored() {
 }
 
 #[test]
-fn plays_frames_unlike_each_other_expanded_to_the_largest_as_the_engine_binds_each_its_own() {
-  // As in the extended engine's `pfx_flame_01`: a smaller DXT1 frame among larger DXT5 ones.
+fn plays_frames_unlike_each_other_expanded_to_the_largest() {
   let sequence: DecodedSequence = DecodedSequence::read(
     "anim",
     [

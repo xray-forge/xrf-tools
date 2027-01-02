@@ -28,7 +28,7 @@ impl ClusterSheets {
   const FLAT_AHEAD: f32 = 250.0;
   /// Directions along the axes, whose fourth bytes carry no fraction of the coordinate.
   const STANDING: SheetFacing = [0x0080_ff80, 0x00ff_8080, 0x0080_80ff];
-  /// Directions of a sheet facing up, with a full hemisphere.
+  /// Directions of a sheet facing up, with the whole sky over it.
   const FLAT: SheetFacing = [0x0080_80ff, 0xff80_ff80, 0x00ff_8080];
 
   /// Creates `count` sheets of `surfaces` standing ahead of the eye, turned every way.

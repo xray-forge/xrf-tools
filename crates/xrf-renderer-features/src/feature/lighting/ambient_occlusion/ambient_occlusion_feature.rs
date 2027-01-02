@@ -10,7 +10,7 @@ use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Ambient occlusion at half the frame's size, which combine multiplies the hemisphere and ambient light by.
+/// Ambient occlusion at half the frame's size, which combine multiplies the sky's and the ambient light by.
 ///
 /// It runs GTAO's own search and denoise; VBAO and RTAO run in the bitmask search instead.
 #[derive(Default)]

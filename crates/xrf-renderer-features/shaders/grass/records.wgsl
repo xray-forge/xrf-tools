@@ -32,7 +32,7 @@ const GRASS_SLOT_METERS: f32 = 2.0;
 
 // Places of the values in a slot's light.
 const GRASS_LIGHT_SUN: u32 = 0u;
-const GRASS_LIGHT_HEMI: u32 = 1u;
+const GRASS_LIGHT_SKY_VISIBILITY: u32 = 1u;
 const GRASS_LIGHT_RED: u32 = 2u;
 const GRASS_LIGHT_GREEN: u32 = 3u;
 const GRASS_LIGHT_BLUE: u32 = 4u;
@@ -52,11 +52,11 @@ fn grass_slot_light(slot: GrassSlot, place: u32) -> f32 {
   return f32((slot.light >> (place * 4u)) & 0xfu) / 15.0;
 }
 
-// Least hemisphere a tuft is lit by, about what the ground in a wood's shade takes. A slot stores its light in sixteen
+// Least sky visibility of a tuft, about what the ground in a wood's shade takes. A slot stores its light in sixteen
 // steps, so a dim one reads none at all, which alone would leave its tufts black on lit ground.
-const GRASS_LEAST_HEMI: f32 = 0.15;
+const GRASS_LEAST_SKY_VISIBILITY: f32 = 0.15;
 
-// Returns the hemisphere a slot's tufts are lit by.
-fn grass_slot_hemi(slot: GrassSlot) -> f32 {
-  return max(grass_slot_light(slot, GRASS_LIGHT_HEMI), GRASS_LEAST_HEMI);
+// Returns the sky visibility of a slot's tufts.
+fn grass_slot_sky_visibility(slot: GrassSlot) -> f32 {
+  return max(grass_slot_light(slot, GRASS_LIGHT_SKY_VISIBILITY), GRASS_LEAST_SKY_VISIBILITY);
 }

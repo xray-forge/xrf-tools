@@ -1,8 +1,8 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::CameraView;
 
-/// Lens of first-person places. Like X-Ray's own hud projection and `rmNear`, it magnifies them over the camera's lens
-/// and draws them in the nearest share of the depth range.
+/// Lens of first-person places. It magnifies them over the camera's lens and draws them in the nearest share of the
+/// depth range.
 #[derive(Clone, Copy, Debug)]
 pub struct FirstPersonLens {
   /// Magnification over the camera's own lens.
@@ -10,10 +10,10 @@ pub struct FirstPersonLens {
 }
 
 impl FirstPersonLens {
-  /// Share of the depth range nearest the eye for first-person places, as `rmNear`'s viewport gives hud models.
+  /// Share of the depth range nearest the eye for first-person places.
   const DEPTH_SHARE: f32 = 0.02;
 
-  /// Near plane in metres, X-Ray's `R_VIEWPORT_NEAR` for its hud projection.
+  /// Near plane in metres, for first-person places.
   const NEAR: f32 = 0.005;
 
   /// Creates the lens for a vertical `field_of_view` in degrees, or `None` without one or for an orthographic `view`,

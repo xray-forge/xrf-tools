@@ -2,7 +2,7 @@ use xrf_image::imageops::FilterType;
 use xrf_image::{ImageBuffer, Rgba, RgbaImage, imageops};
 use xrf_job::parallel::prelude::*;
 
-/// Downsamples a supersampled drawing with a Lanczos filter, as `CDemoRecord` does.
+/// Downsamples a supersampled drawing with a Lanczos filter.
 ///
 /// Bands of rows are reduced in parallel on the caller's pool, each reading only the rows its filter reaches. The
 /// result equals a whole-picture reduction, and each thread holds only one band as floats.

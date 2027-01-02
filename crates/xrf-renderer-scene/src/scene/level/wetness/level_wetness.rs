@@ -18,9 +18,9 @@ impl LevelWetness {
   pub(crate) fn advance(&mut self, lighting: &RenderLighting, settings: &RenderRainSettings, time: LevelTime) {
     let density: f32 = lighting.rain.map_or(0.0, |rain| rain.density);
     let build_up: f32 = if settings.is_puddled() {
-      RainWetness::ENHANCED_BUILD_UP
+      RainWetness::PUDDLED_BUILD_UP
     } else {
-      RainWetness::ENGINE_BUILD_UP
+      RainWetness::SURFACE_BUILD_UP
     };
 
     self.wetness.advance(time, density, settings.pace, build_up);

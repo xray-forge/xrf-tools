@@ -6,7 +6,8 @@ use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
 use xrf_renderer_contract::{
-  RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, StaticObjectHemisphere, StaticSectorSize,
+  RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, StaticObjectSkyVisibility,
+  StaticSectorSize,
 };
 use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightDescription};
@@ -198,9 +199,9 @@ pub trait WorldLevelSource: RenderLevelSource {
 
   /// Returns the lighting of every object when [`WorldLevelSource::read_hemi`] gives no estimator.
   ///
-  /// A viewer without a level uses an open sky ([`StaticObjectHemisphere::OPEN`]). `None`, the default, keeps each
+  /// A viewer without a level uses an open sky ([`StaticObjectSkyVisibility::OPEN`]). `None`, the default, keeps each
   /// model's own vertex lighting.
-  fn get_fallback_hemisphere(&self) -> Option<StaticObjectHemisphere> {
+  fn get_fallback_hemisphere(&self) -> Option<StaticObjectSkyVisibility> {
     None
   }
 

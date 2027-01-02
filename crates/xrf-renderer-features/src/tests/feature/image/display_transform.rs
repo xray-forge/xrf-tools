@@ -1,12 +1,12 @@
 //! Display transforms and grading of linear lighting on the GPU against their published definitions (`display_curves`):
-//! Khronos PBR Neutral's reference, three.js's AgX, and the engine's curve; also the anchors solved from them.
+//! Khronos PBR Neutral's reference, three.js's AgX, and the extended Reinhard curve; also the anchors solved from them.
 
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::luminance;
 use xrf_renderer_scene::srgb_encoded;
 
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
-use crate::feature::image::present::display::display_curves::{agx, engine_display, get_least_shown, pbr_neutral};
+use crate::feature::image::present::display::display_curves::{agx, extended_reinhard, get_least_shown, pbr_neutral};
 use crate::feature::image::present::display::display_mode::DisplayMode;
 use crate::tests::shader::wgsl_probe::run_wgsl_probe;
 
@@ -67,7 +67,7 @@ fn assert_close(actual: Vec3, expected: Vec3, what: &str) {
 }
 
 #[test]
-fn the_anchors_show_the_key_as_the_engines_curve_does() {
+fn the_anchors_show_the_key_as_the_extended_reinhard_curve_does() {
   let daylit: f32 = ExposureHistogramUniform::get_daylit_key(ExposureHistogramUniform::get_daylight_scale(0.0));
   let shown = |colour: Vec3| srgb_encoded(luminance(colour));
 
@@ -75,7 +75,7 @@ fn the_anchors_show_the_key_as_the_engines_curve_does() {
     for key in [0.0005, 0.005, daylit, 0.3] {
       let hue: Vec3 = DisplayMode::ANCHOR_HUE;
       let land: Vec3 = graded(hue * (key / luminance(hue)), contrast, 1.0);
-      let engine: f32 = shown(engine_display(land));
+      let reinhard: f32 = shown(extended_reinhard(land));
 
       for (mode, defined) in [
         (DisplayMode::Agx, agx as Reference),
@@ -89,8 +89,8 @@ fn the_anchors_show_the_key_as_the_engines_curve_does() {
         let anchored: f32 = shown(defined(land * mode.get_anchor_stops(key, contrast).exp2()));
 
         assert!(
-          (anchored - engine).abs() < 0.002,
-          "{mode:?} at {key} by {contrast}: {anchored} against {engine}"
+          (anchored - reinhard).abs() < 0.002,
+          "{mode:?} at {key} by {contrast}: {anchored} against {reinhard}"
         );
       }
     }
@@ -136,7 +136,7 @@ fn the_transforms_show_light_as_their_definitions_do() {
   let modes: [(DisplayMode, Reference); 3] = [
     (DisplayMode::PbrNeutral, pbr_neutral),
     (DisplayMode::Agx, agx),
-    (DisplayMode::EngineEncoded, engine_display),
+    (DisplayMode::ExtendedReinhard, extended_reinhard),
   ];
   let cases: Vec<(Vec3, Vec4)> = modes
     .iter()
@@ -150,7 +150,7 @@ fn the_transforms_show_light_as_their_definitions_do() {
     let (mode, defined) = modes[index / colours().len()];
     let expected: Vec3 = encoded(defined(*colour).clamp(Vec3::ZERO, Vec3::splat(f32::MAX)));
 
-    // The engine's curve is not clamped: a value past one stays past one, as the present writes it.
+    // The extended Reinhard curve is not clamped: a value past one stays past one, as the present writes it.
     assert_close(shown[index], expected, &format!("{mode:?} {colour}"));
   }
 }
@@ -177,10 +177,10 @@ fn pbr_neutral_keeps_colour_and_agx_bleaches_bright_light() {
     chroma(shown[1])
   );
   assert!(
-    chroma(shown[3]) < chroma(encoded(engine_display(land))) * 1.15,
-    "PBR Neutral keeps the dark land's chroma: {} against the engine's {}",
+    chroma(shown[3]) < chroma(encoded(extended_reinhard(land))) * 1.15,
+    "PBR Neutral keeps the dark land's chroma: {} against the extended Reinhard curve's {}",
     chroma(shown[3]),
-    chroma(encoded(engine_display(land)))
+    chroma(encoded(extended_reinhard(land)))
   );
 }
 
@@ -216,11 +216,11 @@ fn the_grading_pivots_on_middle_grey_and_keeps_luminance() {
   );
 }
 
-/// With a night's key held at AgX's black, the lift would show the moonlit bright end stops over the engine's curve, so
-/// the bright end is matched instead. With no bright end metered, or a key the transform shows, the lift is the key's
-/// anchor.
+/// With a night's key held at AgX's black, the lift would show the moonlit bright end stops over the extended Reinhard
+/// curve, so the bright end is matched instead. With no bright end metered, or a key the transform shows, the lift is
+/// the key's anchor.
 #[test]
-fn the_lift_never_shows_the_bright_end_brighter_than_the_engines_curve() {
+fn the_lift_never_shows_the_bright_end_brighter_than_the_extended_reinhard_curve() {
   let (night, moonlit): (f32, f32) = (2e-5, 2e-3);
   let held: f32 = DisplayMode::Agx.get_anchor_stops(night, 1.0);
   let lift: f32 = DisplayMode::Agx.get_lift(night, Some(moonlit), 1.0);
@@ -229,9 +229,9 @@ fn the_lift_never_shows_the_bright_end_brighter_than_the_engines_curve() {
   let shown = |colour: Vec3| srgb_encoded(luminance(colour));
 
   assert!(lift < held, "{lift} against the held {held}");
-  assert!((shown(agx(bright * lift.exp2())) - shown(engine_display(bright))).abs() < 0.002);
+  assert!((shown(agx(bright * lift.exp2())) - shown(extended_reinhard(bright))).abs() < 0.002);
   assert_eq!(DisplayMode::Agx.get_lift(night, None, 1.0), held);
-  assert_eq!(DisplayMode::EngineEncoded.get_lift(night, Some(moonlit), 1.0), 0.0);
+  assert_eq!(DisplayMode::ExtendedReinhard.get_lift(night, Some(moonlit), 1.0), 0.0);
 
   // Within the transform's range the key decides, whatever its bright end.
   let dusk: f32 = 5e-3;
@@ -259,7 +259,7 @@ fn shown_colours() -> Vec<Vec3> {
 fn the_display_inverse_shows_what_it_was_given() {
   let mut cases: Vec<(Vec3, Vec4)> = Vec::new();
 
-  for mode in [DisplayMode::EngineEncoded, DisplayMode::Agx, DisplayMode::PbrNeutral] {
+  for mode in [DisplayMode::ExtendedReinhard, DisplayMode::Agx, DisplayMode::PbrNeutral] {
     for (contrast, saturation, lift) in [(1.0, 1.0, 0.0), (0.8, 1.2, 2.0), (1.3, 0.8, -1.0)] {
       for colour in shown_colours() {
         cases.push((colour, Vec4::new(mode.get_index() as f32, contrast, saturation, lift)));
@@ -286,7 +286,7 @@ fn the_display_inverse_shows_what_it_was_given() {
 fn the_display_inverse_shows_a_grey_under_any_grading() {
   let mut cases: Vec<(Vec3, Vec4)> = Vec::new();
 
-  for mode in [DisplayMode::EngineEncoded, DisplayMode::Agx, DisplayMode::PbrNeutral] {
+  for mode in [DisplayMode::ExtendedReinhard, DisplayMode::Agx, DisplayMode::PbrNeutral] {
     for (contrast, saturation) in [(0.5, 0.0), (2.0, 0.0), (0.5, 2.0), (2.0, 2.0)] {
       for grey in [0.2, 0.5, 0.85] {
         cases.push((
@@ -365,13 +365,13 @@ fn pbr_neutrals_inverse_is_bounded_at_white() {
   }
 }
 
-/// A display-referred picture enters the scene so that any display shows it as the engine's curve shows its light;
-/// under the engine's curve it enters unchanged.
+/// A display-referred picture enters the scene so that any display shows it as the extended Reinhard curve shows its
+/// light; under the extended Reinhard curve it enters unchanged.
 #[test]
-fn a_picture_shows_under_every_display_as_the_engines_curve_shows_it() {
+fn a_picture_shows_under_every_display_as_the_extended_reinhard_curve_shows_it() {
   let mut cases: Vec<(Vec3, Vec4)> = Vec::new();
 
-  for mode in [DisplayMode::EngineEncoded, DisplayMode::Agx, DisplayMode::PbrNeutral] {
+  for mode in [DisplayMode::ExtendedReinhard, DisplayMode::Agx, DisplayMode::PbrNeutral] {
     for (contrast, saturation, lift) in [(1.0, 1.0, 0.0), (1.2, 1.1, 2.5)] {
       for colour in shown_colours() {
         cases.push((colour, Vec4::new(mode.get_index() as f32, contrast, saturation, lift)));
@@ -383,35 +383,35 @@ fn a_picture_shows_under_every_display_as_the_engines_curve_shows_it() {
                              probe.second)), 1.0), probe.second)";
   let shown_light: &str = "shown_for_display(picture_light_for_display(untonemapped(srgb_decoded(probe.first.rgb), \
                            1.0), probe.second), probe.second)";
-  let engine_showing: &str = "tonemap(srgb_encoded(untonemapped(srgb_decoded(probe.first.rgb), 1.0)), 1.0)";
+  let curve_showing: &str = "tonemap(srgb_encoded(untonemapped(srgb_decoded(probe.first.rgb), 1.0)), 1.0)";
   let unchanged: &str = "picture_for_display(probe.first.rgb, probe.second)";
-  let (Some(shown), Some(lit), Some(engine), Some(entered)) = (
+  let (Some(shown), Some(lit), Some(reinhard), Some(entered)) = (
     run_probe(shown_entered, &cases),
     run_probe(shown_light, &cases),
-    run_probe(engine_showing, &cases),
+    run_probe(curve_showing, &cases),
     run_probe(unchanged, &cases),
   ) else {
     return;
   };
 
   for (index, (colour, display)) in cases.iter().enumerate() {
-    if display.x as u32 == DisplayMode::EngineEncoded.get_index() {
+    if display.x as u32 == DisplayMode::ExtendedReinhard.get_index() {
       assert!(
         (entered[index] - *colour).abs().max_element() < 1e-6,
         "{display}: entered changed"
       );
     } else {
       assert!(
-        (shown[index] - engine[index]).abs().max_element() < 2e-3,
-        "{display}: {} against the engine's {}",
+        (shown[index] - reinhard[index]).abs().max_element() < 2e-3,
+        "{display}: {} against the extended Reinhard curve's {}",
         shown[index],
-        engine[index]
+        reinhard[index]
       );
       assert!(
-        (lit[index] - engine[index]).abs().max_element() < 2e-3,
-        "{display}: light {} against the engine's {}",
+        (lit[index] - reinhard[index]).abs().max_element() < 2e-3,
+        "{display}: light {} against the extended Reinhard curve's {}",
         lit[index],
-        engine[index]
+        reinhard[index]
       );
     }
   }
@@ -421,7 +421,7 @@ fn a_picture_shows_under_every_display_as_the_engines_curve_shows_it() {
 fn a_picture_comes_back_out_of_the_display_it_entered_by() {
   let mut cases: Vec<(Vec3, Vec4)> = Vec::new();
 
-  for mode in [DisplayMode::EngineEncoded, DisplayMode::Agx, DisplayMode::PbrNeutral] {
+  for mode in [DisplayMode::ExtendedReinhard, DisplayMode::Agx, DisplayMode::PbrNeutral] {
     for (contrast, saturation, lift) in [(1.0, 1.0, 0.0), (1.2, 1.1, 2.5), (0.8, 0.9, -1.5)] {
       for colour in shown_colours() {
         cases.push((colour, Vec4::new(mode.get_index() as f32, contrast, saturation, lift)));

@@ -66,7 +66,7 @@ impl SectorImpostors {
     StaticSectorImpostorCorner {
       position: Self::convert(&corner.position),
       uv: Vec2::new(corner.texture_coordinate.x, corner.texture_coordinate.y),
-      hemi: f32::from((corner.rgb_hemi >> Self::ALPHA_SHIFT) as u8) / Self::BYTE_SCALE,
+      sky_visibility: f32::from((corner.rgb_hemi >> Self::ALPHA_SHIFT) as u8) / Self::BYTE_SCALE,
       sun: f32::from(corner.sun) / Self::BYTE_SCALE,
     }
   }

@@ -78,7 +78,10 @@ fn takes_the_light_and_exposure_of_the_look_and_else_of_the_games_console() {
     }
   );
   assert_eq!(
-    (options.features.light_scales.sun, options.features.light_scales.hemi),
+    (
+      options.features.light_scales.sun,
+      options.features.light_scales.sky_light
+    ),
     (2.0, 1.0)
   );
   assert_eq!(options.features.corrections.gamma, 1.2);

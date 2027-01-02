@@ -3,13 +3,13 @@
 
 // Shows a viewport's scene on the display (`DisplayMode`).
 //
-// A frame the engine's passes tonemapped is shown as it is. Under the physical light, either the engine's curve is
+// A frame whose passes tonemapped it is shown as it is. Under the physical light, either the extended Reinhard curve is
 // applied to the light encoded for the display, its output being the display value, or a display transform gives the
 // display's linear colours, which are then encoded. The transforms take scene-referred light with middle grey at 0.18.
 
 const DISPLAY_AS_IS: u32 = 0u;
 const DISPLAY_TONEMAPPED: u32 = 1u;
-const DISPLAY_ENGINE_ENCODED: u32 = 2u;
+const DISPLAY_EXTENDED_REINHARD: u32 = 2u;
 const DISPLAY_AGX: u32 = 3u;
 const DISPLAY_PBR_NEUTRAL: u32 = 4u;
 
@@ -191,13 +191,13 @@ fn graded(light: vec3<f32>, contrast: f32, saturation: f32, stops: f32) -> vec3<
 fn shown_for_display(colour: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
   let mode: u32 = u32(display.x);
   let light: vec3<f32> =
-    select(colour, graded(colour, display.y, display.z, display.w), mode >= DISPLAY_ENGINE_ENCODED);
+    select(colour, graded(colour, display.y, display.z, display.w), mode >= DISPLAY_EXTENDED_REINHARD);
 
   switch (mode) {
     case DISPLAY_TONEMAPPED: {
       return tonemap(colour, 1.0);
     }
-    case DISPLAY_ENGINE_ENCODED: {
+    case DISPLAY_EXTENDED_REINHARD: {
       return tonemap(srgb_encoded(light), 1.0);
     }
     case DISPLAY_AGX: {
@@ -221,7 +221,7 @@ fn scene_for_display(shown: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
     case DISPLAY_TONEMAPPED: {
       return untonemapped(shown, 1.0);
     }
-    case DISPLAY_ENGINE_ENCODED: {
+    case DISPLAY_EXTENDED_REINHARD: {
       light = srgb_decoded(untonemapped(shown, 1.0));
     }
     case DISPLAY_AGX: {
@@ -238,12 +238,12 @@ fn scene_for_display(shown: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
   return ungraded(light, display.y, display.z, display.w);
 }
 
-// Returns a picture of the game (the sky, its clouds and sun, as linear lighting writes them for `scene_from_shown`) so
-// that `display` shows it as the engine's curve would.
+// Returns a painted picture (the sky, its clouds and sun, as linear lighting writes them for `scene_from_shown`) so
+// that `display` shows it as the extended Reinhard curve would.
 //
-// The game paints its pictures for the engine's display, while AgX and PBR Neutral take scene-referred light and would
-// add their own contrast and colour. Under them the picture is passed through the inverse of the transform. Other modes
-// return it unchanged.
+// The pictures are painted for the extended Reinhard display, while AgX and PBR Neutral take scene-referred light and
+// would add their own contrast and colour. Under them the picture is passed through the inverse of the transform. Other
+// modes return it unchanged.
 fn picture_for_display(shown: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
   if (!is_display_scene_referred(display)) {
     return shown;
@@ -252,8 +252,8 @@ fn picture_for_display(shown: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
   return srgb_encoded(tonemap(picture_light(shown, display), 1.0));
 }
 
-// Returns light of a picture (the fog's), at an exposure of one, so that `display` shows it as the engine's curve would,
-// as `picture_for_display` does for a shown colour.
+// Returns light of a picture (the fog's), at an exposure of one, so that `display` shows it as the extended Reinhard
+// curve would, as `picture_for_display` does for a shown colour.
 fn picture_light_for_display(light: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
   if (!is_display_scene_referred(display)) {
     return light;
@@ -262,7 +262,7 @@ fn picture_light_for_display(light: vec3<f32>, display: vec4<f32>) -> vec3<f32> 
   return picture_light(srgb_encoded(tonemap(light, 1.0)), display);
 }
 
-// Returns whether a `display` takes scene-referred light and so needs the game's pictures converted for it.
+// Returns whether a `display` takes scene-referred light and so needs the painted pictures converted for it.
 fn is_display_scene_referred(display: vec4<f32>) -> bool {
   let mode: u32 = u32(display.x);
 
@@ -272,7 +272,7 @@ fn is_display_scene_referred(display: vec4<f32>) -> bool {
 // Returns the light, at an exposure of one, that a scene-referred `display` shows as the picture `shown`.
 fn picture_light(shown: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
   // A mix brighter than white, such as the water's sun glint over its reflection, is inverted only up to white. It is
-  // scaled by its peak to keep its hue, and the light past white is added as the engine's curve gives it. The
+  // scaled by its peak to keep its hue, and the light past white is added as the extended Reinhard curve gives it. The
   // transforms' shoulders show no bright saturated colour, so inverting one directly gives wrong hues and far too much
   // light.
   let bounded: vec3<f32> = shown / max(max(shown.r, max(shown.g, shown.b)), 1.0);

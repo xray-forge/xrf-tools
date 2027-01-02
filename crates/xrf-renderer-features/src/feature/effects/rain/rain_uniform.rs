@@ -5,12 +5,12 @@ use xrf_renderer_core::ShaderStruct;
 use crate::feature::effects::rain::rain_fall::RainFall;
 use crate::feature::effects::rain::rain_frame::RainFrame;
 
-/// `drop_length` and `drop_width`; the width is half a streak's.
+/// Length and half width of a textured streak, in metres.
 const STREAK_LENGTH: f32 = 5.0;
 const STREAK_WIDTH: f32 = 0.3;
 
 /// Narrowest and widest square the refractive drops fall over, in metres.
-const ENHANCED_SQUARE: (f32, f32) = (5.0, 150.0);
+const REFRACTIVE_SQUARE: (f32, f32) = (5.0, 150.0);
 
 /// Most rings of far cells around the near square, `FAR_RINGS_MOST` in `frame/rain.wgsl`.
 const FAR_RINGS_MOST: u32 = 8;
@@ -18,51 +18,48 @@ const FAR_RINGS_MOST: u32 = 8;
 /// Least scale of the refractive drops' rings, at which their waves still span a few of the rings' texels.
 const RING_SIZE_LEAST: f32 = 0.5;
 
-/// `drop_speed_min` and `drop_speed_max`, in metres per second.
+/// Slowest and fastest fall of a drop, in metres per second.
 const SPEED_MIN: f32 = 40.0;
 const SPEED_MAX: f32 = 80.0;
 
-/// `ssfx_rain_drops_setup`: drops at the heaviest rain. Its 2500 streaks carry two drops each, where each of ours
-/// carries one. The extended engine's drops are also born again as they land, where a stateless fall waits out its
-/// turn, about a quarter of it, so 6000 stand for its 5000.
-const ENHANCED_DROPS: f32 = 6000.0;
+/// Refractive drops at the heaviest rain. A stateless fall waits out its turn, about a quarter of it, so about 4500
+/// fall at once.
+const REFRACTIVE_DROPS: f32 = 6000.0;
 
-/// Share of landing drops that splash: half of the extended engine's 2500, as in `CEffect_Rain::Hit`, among the 6000.
-const ENHANCED_SPLASHING: f32 = 0.21;
+/// Share of landing drops that splash.
+const REFRACTIVE_SPLASHING: f32 = 0.21;
 
-/// `ssfx_rain_1`'s half width and speed scale, and the length of a one-drop streak, that of each of the two drops on
-/// its 2 m streaks: a drop's fall over a frame's exposure, a few tenths of a metre at these speeds.
-const ENHANCED_LENGTH: f32 = 0.55;
-const ENHANCED_WIDTH: f32 = 0.1;
-const ENHANCED_SPEED: f32 = 0.6;
+/// Length, half width and speed scale of a refractive streak: a drop's fall over a frame's exposure, a few tenths of a
+/// metre at these speeds.
+const REFRACTIVE_LENGTH: f32 = 0.55;
+const REFRACTIVE_WIDTH: f32 = 0.1;
+const REFRACTIVE_SPEED: f32 = 0.6;
 
-/// Cover, brightness, refraction and reflection of `ssfx_rain_2`.
+/// Cover, brightness, refraction and reflection of a refractive streak.
 ///
-/// Refraction and reflection are a modpack's MCM values. The cover is well below its 0.65, as a motion-blurred drop's
-/// is. The brightness is the share of the light a drop scatters (0.205 of the hemisphere added), low enough that rain
-/// does not draw the eye.
-const ENHANCED_LOOK: Vec4 = Vec4::new(0.35, 0.2, 1.2, 0.5);
+/// The cover is low, as a motion-blurred drop's is. The brightness is the share of the light a drop scatters, low
+/// enough that rain does not draw the eye.
+const REFRACTIVE_LOOK: Vec4 = Vec4::new(0.35, 0.2, 1.2, 0.5);
 
 /// Look of the refractive splash: the cover of the light it scatters, how far its map bends the ground through the
-/// distortion target (scaled by `def_distort` in the window pass), unused, and the share of landings that splash.
-const ENHANCED_SPLASH_LOOK: Vec4 = Vec4::new(0.08, 0.5, 0.0, ENHANCED_SPLASHING);
+/// distortion target (scaled by the distortion's strength), unused, and the share of landings that splash.
+const REFRACTIVE_SPLASH_LOOK: Vec4 = Vec4::new(0.08, 0.5, 0.0, REFRACTIVE_SPLASHING);
 
-/// `Rain` uniform of `shaders/frame/rain.wgsl`, set up as in `dxRainRender::Render`.
+/// `Rain` uniform of `shaders/frame/rain.wgsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Rain")]
 pub struct RainUniform {
-  /// `rain_color`, then `factor / 2 + .5`, which scales the streaks' length and the engine streaks' cover.
+  /// Colour of the rain, then `density / 2 + 0.5`, which scales the streaks' length and the textured streaks' cover.
   pub color: Vec4,
-  /// Direction of the fall in renderer space, then the widest angle in radians a drop strays from it, scattered as by
-  /// the extended engine's `random_dir` call.
+  /// Direction of the fall in renderer space, then the widest angle in radians a drop strays from it.
   pub axis: Vec4,
   /// Cover's centre in `x` and `z`, its half width and the height it is seen from, then its texels across and the
   /// metres it reaches down, the rest unused.
   pub window: Vec4,
   pub cover_shape: Vec4,
   /// Window of the level water's map, laid out as the cover's, and the shape it shares with the level surface's. The
-  /// refractive drops land on it; 0 without it and for the engine's streaks.
+  /// refractive drops land on it; 0 without it and for textured streaks.
   pub water: Vec4,
   pub water_shape: Vec4,
   /// Window of the level surface's map, whose lowest heights tell a refractive drop landing on foliage; 0 without it.
@@ -79,8 +76,9 @@ pub struct RainUniform {
   /// Offset of the drops' square from the eye in `x` and `z`, then the size in texels of the image the refractive
   /// streaks draw over.
   pub aim: Vec4,
-  /// Display parameters of the frame (`DisplayMode::get_display`). The streaks and the engine's splashes, painted for
-  /// the engine's display, enter the scene through them, and the engine's pipelines bind no lighting to read them from.
+  /// Display parameters of the frame (`DisplayMode::get_display`). The streaks and the textured ones' splashes, painted
+  /// for the display, enter the scene through them, and the textured ones' pipelines bind no lighting to read them
+  /// from.
   pub display: Vec4,
   /// Number of drops drawn.
   pub count: u32,
@@ -101,7 +99,7 @@ pub struct RainUniform {
 }
 
 impl RainUniform {
-  /// `max_desired_items`: streaks at the heaviest rain. `RainFall::share` scales them for lighter rain.
+  /// Textured streaks at the heaviest rain. `RainFall::share` scales them for lighter rain.
   pub(crate) const STREAKS: u32 = 2500;
   /// Period of the rain's clock in seconds, a whole number of repeats of the wet surfaces' splashes, flows and ripples
   /// (`WetUniform::time`). Each drop starts a new fall at the wrap, as it does every second or two anyway.
@@ -144,17 +142,17 @@ impl RainUniform {
         }
       }
       RenderRainDropsMode::RefractiveDrops => {
-        let count: u32 = fall.get_count(ENHANCED_DROPS);
+        let count: u32 = fall.get_count(REFRACTIVE_DROPS);
 
         Self {
           streak: Vec4::new(
-            ENHANCED_LENGTH,
-            ENHANCED_WIDTH,
-            SPEED_MIN * ENHANCED_SPEED,
-            SPEED_MAX * ENHANCED_SPEED,
+            REFRACTIVE_LENGTH,
+            REFRACTIVE_WIDTH,
+            SPEED_MIN * REFRACTIVE_SPEED,
+            SPEED_MAX * REFRACTIVE_SPEED,
           ),
-          look: ENHANCED_LOOK,
-          splash_look: ENHANCED_SPLASH_LOOK,
+          look: REFRACTIVE_LOOK,
+          splash_look: REFRACTIVE_SPLASH_LOOK,
           count,
           near_count: count,
           is_refractive: 1,
@@ -164,8 +162,8 @@ impl RainUniform {
     }
   }
 
-  /// Returns the side in metres of the tile the refractive drops' rings wrap over, or 0 for the engine's streaks or
-  /// without the level water's map to land on.
+  /// Returns the side in metres of the tile the refractive drops' rings wrap over, or 0 for textured streaks or without
+  /// the level water's map to land on.
   pub(crate) fn get_rings(&self) -> f32 {
     match self.is_refractive != 0 && self.water.z > 0.0 {
       false => 0.0,
@@ -174,13 +172,13 @@ impl RainUniform {
   }
 
   /// Returns this rain with its refractive drops falling over a square `side` metres across, as `far_drop` in
-  /// `frame/rain.wgsl` places them. The engine's streaks stay unchanged.
+  /// `frame/rain.wgsl` places them. Textured streaks stay unchanged.
   pub(crate) fn squared(self, side: f32) -> Self {
     if self.is_refractive == 0 {
       return self;
     }
 
-    let side: f32 = side.clamp(ENHANCED_SQUARE.0, ENHANCED_SQUARE.1);
+    let side: f32 = side.clamp(REFRACTIVE_SQUARE.0, REFRACTIVE_SQUARE.1);
     let near: f32 = side.min(RainFall::SIDE);
     let near_count: u32 = (self.count as f32 * (near / RainFall::SIDE).powi(2)).round() as u32;
     let rings: u32 = ((side - near) / (2.0 * near)).ceil() as u32;

@@ -8,7 +8,7 @@ use crate::feature::image::bloom::render_bloom_mode::RenderBloomMode;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderMipChainBloomSettings {
-  /// Bloom method, either X-Ray's or a mip chain that blurs the bright parts over six halving sizes.
+  /// Bloom method, either a separable blur or a mip chain that blurs the bright parts over six halving sizes.
   pub mode: RenderBloomMode,
   /// Power the finished frame is raised to before it blooms; a higher value leaves only brighter parts glowing.
   #[setting(min = 1, max = 10)]
@@ -28,7 +28,7 @@ pub struct RenderMipChainBloomSettings {
 }
 
 impl Default for RenderMipChainBloomSettings {
-  /// Returns the engine's bloom, with the mip-chain bloom at its shipped strengths but a threshold of 5.
+  /// Returns the separable bloom, with the mip-chain bloom at its shipped strengths but a threshold of 5.
   fn default() -> Self {
     Self {
       mode: RenderBloomMode::Separable,

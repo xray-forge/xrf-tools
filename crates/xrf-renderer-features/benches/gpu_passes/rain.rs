@@ -2,8 +2,7 @@
 //! the splashes in the scene. Most of the work is each vertex computing its drop's fall.
 //!
 //! The rain has 6,000 drops over the 15 m about the eye and 18,000 more out to the default area's edge, over flat
-//! ground in a strong wind. A splash has the 36 indices of the engine's model. The light the drops scatter is zero,
-//! which costs the same.
+//! ground in a strong wind. A splash has 36 indices. The light the drops scatter is zero, which costs the same.
 
 use std::time::Duration;
 

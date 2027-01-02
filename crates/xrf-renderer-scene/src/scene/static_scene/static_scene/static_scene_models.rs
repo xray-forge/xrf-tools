@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Mat4, UVec4};
-use xrf_renderer_contract::{RenderModel, StaticModel, StaticObjectHemisphere, VertexLayout};
+use xrf_renderer_contract::{RenderModel, StaticModel, StaticObjectSkyVisibility, VertexLayout};
 use xrf_renderer_core::ProxyHandle;
 
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
@@ -239,7 +239,7 @@ impl StaticScene {
 
   /// Packs a spawned object's lighting for its place: cube faces as bytes, `+x +y +z -x` in `x` and `-y -z` in `y`, the
   /// sky share's bits in `z`, and one in `w`.
-  pub(super) fn pack_cube(StaticObjectHemisphere { cube, sky }: StaticObjectHemisphere) -> UVec4 {
+  pub(super) fn pack_cube(StaticObjectSkyVisibility { cube, sky }: StaticObjectSkyVisibility) -> UVec4 {
     let bytes: [u32; 6] = cube.map(|face| (face.clamp(0.0, 1.0) * 255.0).round() as u32);
 
     UVec4::new(

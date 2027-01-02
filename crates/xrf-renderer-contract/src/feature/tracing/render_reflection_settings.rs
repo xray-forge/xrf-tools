@@ -10,7 +10,7 @@ use crate::feature::tracing::render_trace_size::RenderTraceSize;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderReflectionSettings {
-  /// Reflections of the ground, puddles and other glossy surfaces, either X-Ray's sky cube or a trace over the screen.
+  /// Reflections of the ground, puddles and other glossy surfaces, either the sky's cube or a trace over the screen.
   pub mode: RenderReflectionMode,
   /// Multiplier of the surfaces' reflections; 1 follows the material.
   #[setting(min = 0, max = 4)]
@@ -18,8 +18,7 @@ pub struct RenderReflectionSettings {
   /// Longest reflection ray in metres, for the surfaces and the water; past 200 a ray leaves the frame before its end.
   #[setting(min = 5, max = 200)]
   pub distance: f32,
-  /// Distance to which rain makes the ground glossy enough to reflect, in metres, fading over the last fifth; X-Ray
-  /// wets 25 metres.
+  /// Distance to which rain makes the ground glossy enough to reflect, in metres, fading over the last fifth.
   #[setting(min = 25, max = 1000, integer)]
   pub reach: f32,
   /// Resolution the surfaces' rays are traced at.
@@ -34,7 +33,7 @@ pub struct RenderReflectionSettings {
   pub steps: u32,
   /// Resolution of the reflection probe, read by rays that hit nothing on screen.
   pub probe: RenderReflectionProbeResolution,
-  /// Brightness of the sky's highlights in traced reflections; 1 matches the sky as X-Ray shows it.
+  /// Brightness of the sky's highlights in traced reflections; 1 matches the sky as it is drawn.
   #[setting(min = 0.5, max = 3)]
   pub sky_gain: f32,
   /// Highest roughness that is traced, fading over the last third into the prefiltered sky that rougher surfaces
@@ -78,7 +77,7 @@ pub struct RenderReflectionSettings {
 }
 
 impl Default for RenderReflectionSettings {
-  /// Returns the engine's reflections: surfaces reflect the cube only, and refractive water reflects the screen.
+  /// Returns the sky's reflections: surfaces reflect the cube only, and refractive water reflects the screen.
   ///
   /// The surfaces' trace has settings for when it is drawn.
   fn default() -> Self {

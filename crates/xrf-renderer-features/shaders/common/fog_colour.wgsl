@@ -4,8 +4,8 @@
 
 // Fog colour along a view, shared by every pass that fogs, so land, water, glass and reflections fog alike.
 //
-// It is the weather's `fog_color`, or at the anchored levels the drawn sky along the view, as in HDRP's fog in Sky
-// Color mode and Godot's `fog_aerial_perspective`. The view's fog settings hold the sky's share
+// It is the weather's fog colour, or at the anchored levels the drawn sky along the view, as in HDRP's fog in Sky Color
+// mode and Godot's `fog_aerial_perspective`. The view's fog settings hold the sky's share
 // (`RenderFogSettings::sky_color`).
 
 // Returns the fog's colour along a world direction as a display value, like the weather's `fog_color`.
@@ -54,8 +54,8 @@ fn fog_for_display(state: Lighting, light: vec3<f32>) -> vec3<f32> {
 // Returns the fog's colour towards a view space point at a world height, seen along a world `direction`. It turns to
 // the sun's colour where the height fog lies and the view faces the sun.
 //
-// The mix is in display values, as in the engine and in `fog_mixed`. Mixed as linear light, a full-strength sun would
-// outweigh the fog's colour several times.
+// The mix is in display values, as in `fog_mixed`. Mixed as linear light, a full-strength sun would outweigh the fog's
+// colour several times.
 fn fog_color_at(state: Lighting, position: vec3<f32>, direction: vec3<f32>, height: f32) -> vec3<f32> {
   let facing: f32 = saturate(dot(state.to_sun.xyz, normalize(position)));
   let share: f32 = facing * height_fog_share(state, height) * state.height_fog.z;

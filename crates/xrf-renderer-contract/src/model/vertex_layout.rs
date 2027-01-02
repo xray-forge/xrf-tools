@@ -8,7 +8,7 @@ pub enum VertexLayout {
   Baked,
   /// Tree geometry, with the base coordinate as four shorts, of which the last two hold the sway, and no lightmap.
   Tree,
-  /// Spawned model, with the base coordinate as two floats and no lightmap; its hemisphere comes from its place.
+  /// Spawned model, with the base coordinate as two floats and no lightmap; its sky visibility comes from its place.
   Model,
 }
 

@@ -1,7 +1,7 @@
 #import "static/gbuffer"
 #import "common/scene_light"
 #import "common/display_transform"
-#import "common/hmodel"
+#import "common/image_based_lighting"
 #import "common/fog_colour"
 #import "common/sky_box"
 #import "common/sun_shadow"
@@ -57,8 +57,8 @@ fn behind(uv: vec2<f32>, fallback: vec2<f32>, pane: f32) -> vec3<f32> {
   return scene_shown(textureSampleLevel(glass_scene, scene_sampler, select(uv, fallback, is_nearer), 0.0).rgb);
 }
 
-// Returns the light on a pane's dirt, as the forward passes light a surface: the ambient, the hemisphere by `open`, and
-// the sun where it reaches.
+// Returns the light on a pane's dirt, as the forward passes light a surface: the ambient, the sky's light by `open`,
+// and the sun where it reaches.
 fn dirt_light(normal_world: vec3<f32>, open: f32, sun: f32, to_sun: vec3<f32>) -> vec3<f32> {
   return lighting.forward_ambient.rgb + lighting.forward_sky_light.rgb * (0.5 + 0.5 * normal_world.y) * open +
     lighting.forward_sun.rgb * saturate(dot(normal_world, to_sun)) * sun;
@@ -115,8 +115,9 @@ fn fs_glass(in: GBufferVarying) -> @location(0) vec4<f32> {
   let rotation: mat3x3<f32> = transpose(mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz));
   let normal_world: vec3<f32> = normalize(rotation * facing);
   let to_sun_world: vec3<f32> = normalize(rotation * lighting.to_sun.xyz);
-  // Openness to the sky: a model's sky share, or a level surface's baked hemisphere.
-  let open: f32 = select(saturate(in.hemi), saturate(in.sky * GLASS_OPEN), (surface.flags & SURFACE_IS_MODEL) != 0u);
+  // Openness to the sky: a model's sky share, or a level surface's baked sky visibility.
+  let open: f32 = select(saturate(in.sky_visibility), saturate(in.sky * GLASS_OPEN),
+    (surface.flags & SURFACE_IS_MODEL) != 0u);
   // Flat normal of the pane towards the eye, without the waviness.
   let pane_world: vec3<f32> = normalize(rotation * select(flat_normal, -flat_normal, dot(flat_normal, eye) > 0.0));
   let sun: f32 = sun_shadow(sun_maps_cascades, shadow_compare, shadows, in.world,
@@ -134,9 +135,9 @@ fn fs_glass(in: GBufferVarying) -> @location(0) vec4<f32> {
     saturate(dot(facing, lighting.to_sun.xyz));
   let highlight: vec3<f32> = shown_from_light(lighting.sun.rgb * lobe * fresnel * sun, frame_scale(lighting, exposure));
 
-  // The pane is mixed as the engine's display shows it. The dirt, the reflected sky and the fog are pictures painted
-  // for that display already; the scene behind and the sun's highlight are light, converted by `picture_from_display`.
-  // The result enters the scene through the frame's display.
+  // The pane is mixed as the display shows it. The dirt, the reflected sky and the fog are pictures painted for that
+  // display already; the scene behind and the sun's highlight are light, converted by `picture_from_display`. The
+  // result enters the scene through the frame's display.
   let display: vec4<f32> = lighting.display;
   let through: f32 = (1.0 - fresnel) * (1.0 - dirt);
   let laid: vec3<f32> = reflection * fresnel * (1.0 - dirt) + dirt_lit * dirt +

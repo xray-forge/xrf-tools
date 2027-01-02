@@ -37,7 +37,7 @@ fn find(name: &str) -> Option<(f32, f32)> {
   }
 }
 
-// `blend_rise_time` and `blend_down_time` are in game seconds: a factor of ten runs them ten times faster.
+// The rise and fall times are in game seconds: a factor of ten runs them ten times faster.
 #[test]
 fn fades_a_lens_flare_in_over_its_rise_time_at_the_clock_rate() {
   let start: Instant = Instant::now();
@@ -56,7 +56,7 @@ fn fades_a_lens_flare_in_over_its_rise_time_at_the_clock_rate() {
   assert_eq!(fade.get_blend(), 1.0);
 }
 
-// The engine hides the shown lens flare before the next one rises, each over its own time.
+// The shown lens flare is hidden before the next one rises, each over its own time.
 #[test]
 fn hides_the_lens_flare_shown_before_the_next_one_rises() {
   let start: Instant = Instant::now();

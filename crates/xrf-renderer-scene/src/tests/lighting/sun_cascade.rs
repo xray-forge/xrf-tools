@@ -151,8 +151,8 @@ fn sun_cascade_starts_where_the_views_edges_leave_the_one_before() {
   assert!(!is_inside(&chain[2], Vec3::new(0.0, 0.0, 160.0)));
 }
 
-// Looking down with the sun ahead, an edge leaves through the back of the squares that the engine's placement moves up,
-// which excludes the ground nearest the camera.
+// Looking down with the sun ahead, an edge leaves through the back of the squares that the placement moves up, which
+// excludes the ground nearest the camera.
 #[test]
 fn sun_cascade_holds_the_ground_nearest_the_camera_in_every_cascade() {
   let position: Vec3 = Vec3::new(0.0, 3.8, 0.0);

@@ -123,7 +123,7 @@ describe("LevelSurfaceDetailAction", () => {
 
     await userEvent.click(getByRole("checkbox", { name: "Hex tiling" }));
 
-    expect(view.features.terrain).toEqual({ tiling: ERenderTerrainTiling.ENGINE });
+    expect(view.features.terrain).toEqual({ tiling: ERenderTerrainTiling.REPEAT });
     expect(queryByRole("button", { name: "Hex tiling: Back to the settings" })).toBeNull();
   });
 });

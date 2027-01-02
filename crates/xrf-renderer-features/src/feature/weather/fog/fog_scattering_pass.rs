@@ -15,13 +15,13 @@ use crate::pass::view::view_binding::ViewBinding;
 pub struct FogScatteringPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
-  /// `smp_rtlinear`: linear filtering, clamped to the edge.
+  /// Linear filtering, clamped to the edge.
   sampler: wgpu::Sampler,
   pipelines: PipelineSet<FogScatteringPipelines>,
 }
 
 impl FogScatteringPass {
-  /// Format of the blurs: eight bits a channel, as in the engine.
+  /// Format of the blurs: eight bits a channel.
   pub(crate) const BLURRED: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
   /// # Errors

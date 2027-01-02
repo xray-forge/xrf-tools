@@ -155,7 +155,7 @@ impl LightAsks {
           LightFades::WHOLE
         };
 
-        // As in `light::get_LOD`, a shadowed light is drawn only past `EPS_L`.
+        // A shadowed light is drawn only past a least fade.
         (fades.shown > EPS_L).then_some(LightInView {
           distance,
           is_seen: is_visible,

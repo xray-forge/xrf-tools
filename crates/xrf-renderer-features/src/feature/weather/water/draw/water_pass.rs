@@ -27,10 +27,10 @@ mod water_pass_refractive;
 
 /// Draws the visible water of a view over its lit scene, with its distortion and motion.
 ///
-/// A depth pass first finds the water nearest at each pixel, and only that surface is drawn: the engine's water, drawn
-/// in index order, lets a fold of its surface cover a nearer one. The G-buffer's depth is tested and not written. The
-/// refractive water refracts a copy of the scene from before the water, and draws its reflection first, accumulated
-/// over time and blurred.
+/// A depth pass first finds the water nearest at each pixel, and only that surface is drawn: water that reflects the
+/// sky, drawn in index order, would let a fold of its surface cover a nearer one. The G-buffer's depth is tested and
+/// not written. The refractive water refracts a copy of the scene from before the water, and draws its reflection
+/// first, accumulated over time and blurred.
 pub struct WaterPass {
   layouts: WaterLayouts,
   /// Pipelines of the water batches.
@@ -106,8 +106,8 @@ impl WaterPass {
   /// Adds the frame's water and returns the G-buffer's depth with the nearest water over it, by which the resolve
   /// reprojects the water.
   ///
-  /// The passes are the depth of the nearest surface, then the engine's or the flat colour surface, or the refractive
-  /// water's scene copy, reflection, blur and surface.
+  /// The passes are the depth of the nearest surface, then the sky-reflecting or the flat colour surface, or the
+  /// refractive water's scene copy, reflection, blur and surface.
   pub(crate) fn add_passes<'a>(
     &'a self,
     graph: &mut FrameGraph<'a>,
@@ -180,7 +180,11 @@ impl WaterPass {
       let is_flat_colored: bool = draw.water.is_flat_colored();
 
       self.add_batch_pass(Self::begin_surface_pass(graph, &draw), parameters, &frame, move |it| {
-        if is_flat_colored { &it.flat_color } else { &it.engine }
+        if is_flat_colored {
+          &it.flat_color
+        } else {
+          &it.sky_reflection
+        }
       });
     }
 

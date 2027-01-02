@@ -8,7 +8,7 @@ use crate::camera::camera_jump::CameraJump;
 pub struct CameraJumps {
   pub count: u64,
   pub cuts: u64,
-  /// Host's own number of the latest cut it declared (`WorldHostView::cut`), or 0 when the host numbers none.
+  /// Host's own number of the latest cut it declared, or 0 when the host numbers none.
   ///
   /// The view reports it in `RenderSettleReport` once it has drawn that cut completely. Cuts the renderer detects
   /// itself carry no number.

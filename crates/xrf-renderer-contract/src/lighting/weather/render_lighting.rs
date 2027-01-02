@@ -75,7 +75,7 @@ impl RenderLighting {
 
   /// Returns the sun's specular strength from its scaled colour (`get_light_specular`).
   ///
-  /// The engine's lighting and the authored light level use it; the physical level has its own daylight.
+  /// Display-encoded lighting and the authored light level use it; the physical level has its own daylight.
   pub fn get_sun_specular(&self, scales: &RenderLightScales) -> f32 {
     get_light_specular(self.get_sun_color(scales), false)
   }
@@ -92,7 +92,7 @@ impl RenderLighting {
 
   /// Returns the colour of the sky's light at the look's `scales`.
   pub fn get_sky_light(&self, scales: &RenderLightScales) -> Vec3 {
-    self.sky_light_color * scales.hemi
+    self.sky_light_color * scales.sky_light
   }
 
   /// Returns the lighting of an asset viewer: the default noon in grey, tinted and scaled by `rig`, under `sky`.

@@ -49,6 +49,6 @@ pub struct RenderAppliedReport {
   pub is_water: bool,
   /// Current light of the weather, or `None` for an asset viewer's own light.
   pub lighting: Option<RenderAppliedLighting>,
-  /// `suns.ltx` section of the sun or moon sprite in the sky, or `None` when the sky shows neither.
+  /// Name of the sun or moon sprite in the sky, or `None` when the sky shows neither.
   pub sun: Option<String>,
 }

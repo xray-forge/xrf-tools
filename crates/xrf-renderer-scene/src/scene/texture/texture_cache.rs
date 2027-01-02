@@ -59,12 +59,12 @@ const MAX_SLOTS: u32 = 16_384;
 /// records copies and binds it (`StagedTexture`). Terrain heights load first (`LoadPriority::Critical`), since
 /// integrating them from their normal maps takes longest. Rechecks of resident textures wait for the other loads.
 ///
-/// Filtering and texture quality follow the renderer's settings. An object's picture may use its own: its view binds the
-/// array with another sampler, and a source with its own quality gets separate slots.
+/// Filtering and texture quality follow the renderer's settings. An object's picture may use its own: its view binds
+/// the array with another sampler, and a source with its own quality gets separate slots.
 ///
-/// The textures of the levels' own surfaces are streamed: `TextureStreamer` sets the size each needs, and the texture is
-/// loaded again with other mips when it changes (`TextureMipPolicy`). Its first read looks up the size by itself, once
-/// the views are measured.
+/// The textures of the levels' own surfaces are streamed: `TextureStreamer` sets the size each needs, and the texture
+/// is loaded again with other mips when it changes (`TextureMipPolicy`). Its first read looks up the size by itself,
+/// once the views are measured.
 pub struct TextureCache {
   layout: wgpu::BindGroupLayout,
   /// Bindings of the array, one a filtering, the renderer's first.
@@ -93,7 +93,7 @@ pub struct TextureCache {
   arrivals: VecDeque<TextureLoad>,
   /// Sequences by slot, each playing into its slot's texture.
   sequences: HashMap<u32, PlayedSequence>,
-  /// Start of the sequences' clock, like the engine's continual clock.
+  /// Start of the sequences' clock.
   started: Instant,
   capacity: u32,
   /// Whether a slot changed since the array was bound.

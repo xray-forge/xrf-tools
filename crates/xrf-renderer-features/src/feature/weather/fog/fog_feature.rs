@@ -9,11 +9,11 @@ use crate::feature::weather::fog::fog_scattering_pass::FogScatteringPass;
 use crate::feature::weather::fog::fog_scattering_stage::FogScatteringStage;
 use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
 
-/// Camera hemi at which the height fog is gone, then the hemi at which it is whole: the whole sky open, `OPEN_SKY` of
-/// `static/gbuffer.wgsl`.
-const INDOOR_HEMI_FADE: (f32, f32) = (0.03, 0.08);
+/// Camera sky visibility at which the height fog is gone, then the sky visibility at which it is whole: the whole sky
+/// open, `OPEN_SKY` of `static/gbuffer.wgsl`.
+const INDOOR_SKY_VISIBILITY_FADE: (f32, f32) = (0.03, 0.08);
 
-/// Weather fog beyond the engine's own: the height fog applied this frame, and the three stages of its scattering over
+/// Weather fog beyond the distance fog: the height fog applied this frame, and the three stages of its scattering over
 /// the scene.
 #[derive(Default)]
 pub struct FogFeature {
@@ -22,26 +22,29 @@ pub struct FogFeature {
 }
 
 impl FogFeature {
-  /// Returns the share of the height fog seen by a camera at `camera_hemi`.
+  /// Returns the share of the height fog seen by a camera at `camera_sky_visibility`.
   ///
-  /// It rises smoothly from none indoors to one outdoors, by how open the sky is. Without a hemi the fog is whole.
-  pub fn get_indoor_share(camera_hemi: Option<f32>) -> f32 {
-    camera_hemi.map_or(1.0, |hemi| {
-      let share: f32 = ((hemi - INDOOR_HEMI_FADE.0) / (INDOOR_HEMI_FADE.1 - INDOOR_HEMI_FADE.0)).clamp(0.0, 1.0);
+  /// It rises smoothly from none indoors to one outdoors, by how open the sky is. Without a sky visibility the fog is
+  /// whole.
+  pub fn get_indoor_share(camera_sky_visibility: Option<f32>) -> f32 {
+    camera_sky_visibility.map_or(1.0, |sky_visibility| {
+      let share: f32 = ((sky_visibility - INDOOR_SKY_VISIBILITY_FADE.0)
+        / (INDOOR_SKY_VISIBILITY_FADE.1 - INDOOR_SKY_VISIBILITY_FADE.0))
+        .clamp(0.0, 1.0);
 
       share * share * (3.0 - 2.0 * share)
     })
   }
 
-  /// Prepares this frame's fog: the height fog, faded indoors by `camera_hemi`, and the scattering stages for a frame
-  /// `size` texels across.
+  /// Prepares this frame's fog: the height fog, faded indoors by `camera_sky_visibility`, and the scattering stages for
+  /// a frame `size` texels across.
   pub(crate) fn prepare(
     &mut self,
     options: &RenderViewOptions,
     lighting: &RenderLighting,
     size: Option<(u32, u32)>,
     time: LevelTime,
-    camera_hemi: Option<f32>,
+    camera_sky_visibility: Option<f32>,
   ) {
     let fog: &RenderFogSettings = &options.features.fog;
     let is_fogged: bool = options.mode.is_lit && options.show.is_fogged && lighting.fog.is_some();
@@ -54,7 +57,7 @@ impl FogFeature {
       density: fog.density,
       sun_color: fog.sun_color,
       scattering: self.stages.map_or(0.0, |stages| stages[0].intensity),
-      indoor_share: Self::get_indoor_share(camera_hemi),
+      indoor_share: Self::get_indoor_share(camera_sky_visibility),
     });
   }
 

@@ -43,8 +43,8 @@ impl WindFeature {
     self.last = Some(wind);
     self.values = foliage;
     self.uniform = wind;
-    // The flow-field motion moves a tree further than the engine's lean at the same reach, so while it blows its own
-    // amplitude decides the shadows' redraws.
+    // The flow-field motion moves a tree further than the sway at the same reach, so while it blows its own amplitude
+    // decides the shadows' redraws.
     self.sway_amplitude = if settings.is_flow_field() && foliage.wind.z > 0.0 {
       FOLIAGE_SHADOW_AMPLITUDE
     } else {

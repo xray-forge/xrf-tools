@@ -27,12 +27,12 @@ impl RainPipelines {
   };
 
   pub(super) fn create(source: PipelineSource<'_>, layouts: RainLayouts<'_>) -> XrfResult<Self> {
-    let engine: [Option<&wgpu::BindGroupLayout>; 2] = [Some(layouts.view), Some(layouts.rain)];
+    let textured: [Option<&wgpu::BindGroupLayout>; 2] = [Some(layouts.view), Some(layouts.rain)];
     let refractive: [Option<&wgpu::BindGroupLayout>; 3] = [Some(layouts.view), Some(layouts.rain), Some(layouts.look)];
     let describe = |vertex: &'static str, fragment: &'static str| {
       RenderPipelineDescription::new("rain", "frame/rain", vertex).with_fragment(fragment)
     };
-    // Both sides are drawn, as with the engine's `CULL_NONE`, and tested against the scene's depth.
+    // Both sides are drawn, and tested against the scene's depth.
     let tested: wgpu::DepthStencilState = wgpu::DepthStencilState {
       format: ViewTargets::DEPTH,
       depth_write_enabled: Some(false),
@@ -44,13 +44,13 @@ impl RainPipelines {
     Ok(Self {
       streaks: source.get_render_pipeline(
         &describe("vs_streak", "fs_streak")
-          .with_bind_group_layouts(&engine)
+          .with_bind_group_layouts(&textured)
           .with_target(Self::get_blended(ViewTargets::SCENE))
           .with_depth_stencil(tested.clone()),
       )?,
       splashes: source.get_render_pipeline(
         &describe("vs_splash", "fs_splash")
-          .with_bind_group_layouts(&engine)
+          .with_bind_group_layouts(&textured)
           .with_target(Self::get_blended(ViewTargets::SCENE))
           .with_depth_stencil(tested.clone()),
       )?,
@@ -68,7 +68,7 @@ impl RainPipelines {
       )?,
       rings: source.get_render_pipeline(
         &describe("vs_ring", "fs_ring")
-          .with_bind_group_layouts(&engine)
+          .with_bind_group_layouts(&textured)
           .with_target(Self::get_added()),
       )?,
     })

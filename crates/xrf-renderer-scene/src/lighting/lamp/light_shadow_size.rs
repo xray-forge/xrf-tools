@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec3;
 
-/// `SMAP_adapt_min`, `SMAP_adapt_optimal` and `SMAP_adapt_max` (`r2_types.h`), in texels.
+/// Least, usual and largest side of a light's shadow map, in texels.
 pub const LIGHT_SHADOW_MIN_SIZE: u32 = 32;
 const OPTIMAL_SIZE: f32 = 768.0;
 const MAX_SIZE: f32 = 1536.0;
@@ -8,15 +8,13 @@ const MAX_SIZE: f32 = 1536.0;
 /// Largest side of a face's tile in texels, which leaves room in the atlas for other lights.
 pub(crate) const LIGHT_SHADOW_MAX_TILE: u32 = 1024;
 
-/// Angle by which every face's projection is wider than its cone, in radians: `tan_shift`
-/// (`Light_Render_Direct_ComputeXFS.cpp`).
+/// Angle by which every face's projection is wider than its cone, in radians.
 pub const LIGHT_SHADOW_WIDENING: f32 = 3.5 * std::f32::consts::PI / 180.0;
 
-/// Cone of an omni part, a quarter turn.
+/// Cone of a point light's face, a quarter turn.
 pub const LIGHT_SHADOW_POINT_CONE: f32 = std::f32::consts::FRAC_PI_2;
 
-/// Six faces of a point light along the world's axes, the omni parts of `light::Export`, each as its direction and its
-/// up.
+/// Six faces of a point light along the world's axes, each as its direction and its up.
 pub const LIGHT_SHADOW_POINT_FACES: [(Vec3, Vec3); 6] = [
   (Vec3::X, Vec3::Y),
   (Vec3::NEG_X, Vec3::Y),
@@ -26,7 +24,7 @@ pub const LIGHT_SHADOW_POINT_FACES: [(Vec3, Vec3); 6] = [
   (Vec3::NEG_Z, Vec3::Y),
 ];
 
-/// Returns the map size of `compute_xf_spot` in texels, larger for a light that is nearer, brighter, longer, wider or
+/// Returns the side of a light's shadow map in texels, larger for a light that is nearer, brighter, longer, wider or
 /// facing the camera.
 ///
 /// `distance` runs from the eye to the light's spatial sphere. `duel` tells how far a spot faces the camera, and is one

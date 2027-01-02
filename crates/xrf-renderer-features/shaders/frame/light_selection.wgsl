@@ -83,7 +83,7 @@ fn threshold_texel(texel: vec2<i32>, size: vec2<u32>) -> vec2<i32> {
 fn reaching_light(pixel: LitPixel, record: LightRecord) -> ReachingLight {
   let is_spot: bool = record.axis.w > -1.0;
   let is_shadowed: bool = record.shadow.z > 0.0;
-  // `accum_base` offsets the point for a spot and a shadowed omni part; the unshadowed omni shader does not.
+  // The point is offset for a spot and a shadowed face of a point light; an unshadowed point light takes it as it is.
   let to_point: vec3<f32> = select(pixel.position, pixel.offset, is_spot || is_shadowed) - record.position.xyz;
   let weight: f32 = select(0.0, contact_weight(record, pixel.position, pixel.normal), pixel.contact_count > 0u);
 

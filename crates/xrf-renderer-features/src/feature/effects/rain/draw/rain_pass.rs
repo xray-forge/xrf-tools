@@ -19,7 +19,7 @@ use crate::feature::effects::rain::rings::rain_rings_reduce_parameters::RainRing
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Draws the rain over a viewport's finished scene, as `RenderLast` does after the forward surfaces: the streaks, then
+/// Draws the rain over a viewport's finished scene, after the forward surfaces: the streaks, then
 /// the splashes, blended by alpha and tested against the G-buffer's depth without writing it.
 ///
 /// The refractive streaks draw after the temporal resolve instead, over a copy of the shown image, which they bend
@@ -42,7 +42,7 @@ pub struct RainPass {
 }
 
 impl RainPass {
-  /// Divisor of the image's size for the refractive drops' blurred copy, as for `rt_ssfx_rain`.
+  /// Divisor of the image's size for the refractive drops' blurred copy.
   pub(crate) const BLUR_SCALE: u32 = 8;
 
   /// Vertices of a near drop's rings, as `vs_ring` lays them out: the ring of this fall and of the last, each copied
@@ -90,9 +90,8 @@ impl RainPass {
         mipmap_filter: wgpu::MipmapFilterMode::Linear,
         ..Default::default()
       }),
-      // `smp_rtlinear` has no mips, so SSS's drops stay short dashes at any distance, where trilinear mips smear them
-      // along the whole streak. Picking the mip along the streak and averaging across it keeps the dashes without their
-      // flicker.
+      // Trilinear mips would smear the drops along the whole streak. Picking the mip along the streak and averaging
+      // across it keeps the dashes without the flicker of no mips at all.
       map_sampler: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("rain maps"),
         mag_filter: wgpu::FilterMode::Linear,
@@ -248,7 +247,7 @@ impl RainPass {
     target
   }
 
-  /// Draws the engine's streaks and splashes into the scene, or with `look` only the refractive splashes, since the
+  /// Draws the textured streaks and splashes into the scene, or with `look` only the refractive splashes, since the
   /// refractive streaks draw over the shown image. Splashes need a model with indices.
   pub(crate) fn record(
     &self,

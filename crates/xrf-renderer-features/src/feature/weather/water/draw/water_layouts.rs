@@ -13,7 +13,7 @@ pub(crate) struct WaterLayouts {
   shared: [wgpu::BindGroupLayout; 3],
   /// Layout of the list of rays that the reflection leaves to the scene trace.
   requests: wgpu::BindGroupLayout,
-  pub engine: wgpu::BindGroupLayout,
+  pub sky_reflection: wgpu::BindGroupLayout,
   pub refractive: wgpu::BindGroupLayout,
   pub depth: wgpu::BindGroupLayout,
   pub depth_drawn: wgpu::BindGroupLayout,
@@ -25,7 +25,7 @@ impl WaterLayouts {
     Self {
       shared: [view.clone(), textures.clone(), scene.clone()],
       requests: TraceRequestParameters::create_layout(device),
-      engine: WaterSurfaceParameters::create_layout(device),
+      sky_reflection: WaterSurfaceParameters::create_layout(device),
       refractive: RefractiveWaterParameters::create_layout(device),
       depth: WaterDepthParameters::create_layout(device),
       depth_drawn: WaterDepthDrawnParameters::create_layout(device),

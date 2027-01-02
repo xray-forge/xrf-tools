@@ -2,7 +2,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 
 use crate::feature::image::bloom::bloom_uniform::BloomUniform;
 
-/// Parameters of an engine bloom stage: the high target for the build or the bloom target to blur, and the uniform.
+/// Parameters of a separable bloom stage: the high target for the build or the bloom target to blur, and the uniform.
 #[derive(PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct BloomParameters<'a> {

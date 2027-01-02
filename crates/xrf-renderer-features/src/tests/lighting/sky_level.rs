@@ -16,7 +16,7 @@ use crate::tests::shader::gpu_probe::run_gpu_probe;
 const ZENITH: Vec3 = Vec3::new(0.3, 0.35, 0.45);
 const EVEN: Vec3 = Vec3::new(0.6, 0.5, 0.7);
 const AMBIENT: Vec3 = Vec3::new(0.07, 0.06, 0.08);
-const HEMI: f32 = 2.0;
+const SKY_LIGHT: f32 = 2.0;
 const SUN: Vec3 = Vec3::new(1.0, 0.93, 0.85);
 const SCALE: f32 = 16.0;
 const FOG_SHARE: f32 = 0.5;
@@ -39,7 +39,7 @@ fn run_levels(setup: &str, answer: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<V
        state.sky_reflected = vec4<f32>(1.0, 1.0, 1.0, 0.0); \
        state.pictures.x = 1.0; \
        state.sun = vec4<f32>(3.0); \
-       level.ambient = vec4<f32>({}, {HEMI:?}); \
+       level.ambient = vec4<f32>({}, {SKY_LIGHT:?}); \
        level.fog_share = {FOG_SHARE:?}; \
        level.held_exposure = {HELD_EXPOSURE:?}; \
        level.sky_adaptation = 0.5; \
@@ -82,7 +82,7 @@ const SKIES: [(Vec4, Vec4); 3] = [
 ];
 
 #[test]
-fn the_authored_levels_light_the_shade_in_the_authored_hemispheres_colour() {
+fn the_authored_levels_light_the_shade_in_the_authored_sky_lights_colour() {
   let run = |answer: &str| run_levels("state.summed_light.x = 0.5;", answer, &SKIES);
   let (Some(zenith), Some(even), Some(second), Some(sun), Some(reflected)) = (
     run(LIT_ZENITH),
@@ -104,7 +104,7 @@ fn the_authored_levels_light_the_shade_in_the_authored_hemispheres_colour() {
 }
 
 #[test]
-fn the_anchored_levels_stand_the_sun_over_the_hemisphere_of_the_frames_sky() {
+fn the_anchored_levels_stand_the_sun_over_the_light_of_the_frames_sky() {
   let run = |answer: &str| run_levels(&anchored(), answer, &SKIES);
   let (Some(zenith), Some(even), Some(sun), Some(specular), Some(reflected), Some(fog)) = (
     run(LIT_ZENITH),
@@ -223,7 +223,7 @@ fn the_physical_levels_bring_the_sky_to_the_worlds() {
     return;
   };
 
-  assert_eq!(first[0], SKIES[0].0.truncate() * HEMI);
+  assert_eq!(first[0], SKIES[0].0.truncate() * SKY_LIGHT);
   assert!((PI * luminance(zenith[0]) * units[0].x / illuminance - 1.0).abs() < 1e-3);
   assert_eq!(units[2].x, 8.0, "a sky giving no light");
 
@@ -285,12 +285,12 @@ fn the_levels_take_the_views_look() {
     sun_sprite: Vec4::ZERO,
   };
 
-  options.features.light_scales.hemi = HEMI;
+  options.features.light_scales.sky_light = SKY_LIGHT;
   options.features.fog.sky_color = 0.3;
 
   let level: SkyLevelUniform = SkyLevelUniform::new(&options, &lighting, &frame);
 
-  assert_eq!(level.ambient.w, HEMI);
+  assert_eq!(level.ambient.w, SKY_LIGHT);
   assert_eq!(level.fog_share, 0.3);
   assert_eq!(level.sky_illuminance, daylight.sky);
 

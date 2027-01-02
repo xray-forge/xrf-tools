@@ -13,14 +13,14 @@ pub struct RenderAppliedLighting {
   pub sun_color: [f32; 3],
   /// Ambient light as combine binds it: doubled, held above a minimum, times its light scale.
   pub ambient: [f32; 3],
-  /// Hemisphere light as combine binds it.
-  pub hemisphere: [f32; 3],
+  /// Light of the sky, times its light scale.
+  pub sky_light: [f32; 3],
   /// Distance fog, or `None`.
   pub fog: Option<RenderAppliedFog>,
-  /// `rain_density`, 0 in dry weather.
+  /// Density of the rain, 0 in dry weather.
   pub rain_density: f32,
-  /// `trees_amplitude`, 0 when trees stand still.
+  /// Amplitude of the trees' sway, 0 when they stand still.
   pub tree_sway: f32,
-  /// `water_intensity`.
+  /// Brightness of the water.
   pub water_intensity: f32,
 }

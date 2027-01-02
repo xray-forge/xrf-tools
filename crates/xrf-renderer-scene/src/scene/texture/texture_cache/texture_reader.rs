@@ -3,14 +3,14 @@ use std::sync::Arc;
 use xrf_cache::{DerivedData, DerivedDataCache};
 use xrf_error::XrfResult;
 use xrf_material::MaterialNormalMap;
-use xrf_renderer_contract::RenderAssetSource;
+use xrf_renderer_contract::{RenderAssetSource, RenderTextureSequence};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::diffuse_alpha::DiffuseAlpha;
 use crate::scene::texture::loaded_texture::LoadedTexture;
 use crate::scene::texture::sequence::decoded_sequence::DecodedSequence;
-use crate::scene::texture::sequence::texture_sequence::TextureSequence;
 use crate::scene::texture::sequence::texture_sequence_frame::TextureSequenceFrame;
+use crate::scene::texture::sequence::texture_sequence_timing::TextureSequenceTiming;
 use crate::scene::texture::texture_cache::derived_diffuse::DerivedDiffuse;
 use crate::scene::texture::texture_cache::derived_heights::DerivedHeights;
 use crate::scene::texture::texture_cache::rebuilt_diffuse::RebuiltDiffuse;
@@ -44,9 +44,9 @@ impl TextureReader {
   pub(super) fn read(&self) -> Result<Option<LoadedTexture>, String> {
     let texture: XrfResult<Option<LoadedTexture>> = match self.role {
       TextureRole::TerrainHeight => self.read_heights().map(|it| it.map(|texture| self.limit(texture))),
-      // A sequence's frame list wins over a texture of the same name, as in `CTexture::Load`.
+      // A sequence wins over a texture of the same name.
       role => match self.source.read_texture_sequence(&self.reference) {
-        Ok(Some(bytes)) => self.read_sequence(&bytes),
+        Ok(Some(sequence)) => Ok(self.read_sequence(&sequence)),
         Ok(None) => role
           .get_rebuilt_alpha()
           .map_or_else(|| self.read_still(), |alpha| self.read_rebuilt(alpha))
@@ -120,11 +120,9 @@ impl TextureReader {
     }
   }
 
-  /// Reads a sequence's frames as `CTexture::Load` does, each by its own name. A frame that fails is left out; `None`
-  /// when none remains.
-  fn read_sequence(&self, bytes: &[u8]) -> XrfResult<Option<LoadedTexture>> {
+  /// Reads the frames of a sequence, each by its own name. A frame that fails is left out; `None` when none remains.
+  fn read_sequence(&self, sequence: &RenderTextureSequence) -> Option<LoadedTexture> {
     let reference: &str = &self.reference;
-    let sequence: TextureSequence = TextureSequence::parse(&String::from_utf8_lossy(bytes))?;
     let frames = sequence
       .frames
       .iter()
@@ -145,6 +143,7 @@ impl TextureReader {
         }
       });
 
-    Ok(DecodedSequence::read(reference, frames, self.max_size, sequence.timing).map(LoadedTexture::Sequence))
+    DecodedSequence::read(reference, frames, self.max_size, TextureSequenceTiming::from(sequence))
+      .map(LoadedTexture::Sequence)
   }
 }

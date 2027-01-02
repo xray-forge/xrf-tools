@@ -3,23 +3,23 @@ use xrf_renderer_core::ShaderStruct;
 use xrf_renderer_scene::LevelTime;
 
 /// Settings that every water shader reads as `Water`: the clock, the settings that the kinds of water share, and the
-/// weather's `water_intensity`.
+/// brightness the weather gives it.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Water")]
 pub struct WaterUniform {
   /// Clock of the water in seconds, within `PERIOD`.
   pub time: f32,
-  /// Height and speed of the engine's wave, `W_POSITION_SHIFT_HEIGHT` and `W_POSITION_SHIFT_SPEED`. The height is zero
-  /// for every other water (`get_wave_height`).
+  /// Height and speed of the wave of water that reflects the sky. The height is zero for every other water
+  /// (`get_wave_height`).
   pub wave_height: f32,
   pub wave_speed: f32,
   /// Factors on the scroll of the normal layers and on the sky's reflection.
   pub ripple: f32,
   pub reflection: f32,
-  /// The weather's `water_intensity`.
+  /// Brightness of the water by the weather.
   pub intensity: f32,
-  /// One when soft water reads the depth behind it, `r2_soft_water`.
+  /// One when soft water reads the depth behind it.
   pub soft: f32,
   /// One when the water writes its distortion.
   pub distorted: f32,
@@ -49,7 +49,7 @@ impl WaterUniform {
     }
   }
 
-  /// Returns the height of the wave: the setting for the engine's water, zero for every other water.
+  /// Returns the height of the wave: the setting for water that reflects the sky, zero for every other water.
   ///
   /// The refractive water has its waves in its maps and parallax. Lifting its geometry moves the hit of a grazing view
   /// by tens of times the height, and made a still view's reflection shimmer 3 to 18 times as much with every

@@ -43,7 +43,7 @@ impl TextureBinding {
     self.bind_group = Self::create_bind_group(device, layout, &self.sampler, source);
   }
 
-  /// Creates the engine's sampler for level surfaces: trilinear, repeating, and anisotropic up to `filtering`.
+  /// Creates the sampler of level surfaces: trilinear, repeating, and anisotropic up to `filtering`.
   fn create_sampler(device: &wgpu::Device, filtering: RenderTextureFiltering) -> wgpu::Sampler {
     device.create_sampler(&wgpu::SamplerDescriptor {
       label: Some("textures"),

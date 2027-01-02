@@ -12,7 +12,8 @@ use xrf_job::testing::TEST_WORKER_NAME;
 use xrf_material::{MaterialNormalMap, NormalMapPacking, TerrainMaterialLayer};
 use xrf_math::glam::Vec2;
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureQuality, RenderTextureState,
+  RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureQuality, RenderTextureSequence,
+  RenderTextureState,
 };
 use xrf_streaming::{LoadHandle, LoadPriority, LoadWorkers, StreamingPriority};
 
@@ -132,8 +133,16 @@ impl RenderAssetSource for SequenceSource {
     ))
   }
 
-  fn read_texture_sequence(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
-    Ok((reference == "anim").then(|| b"10\r\nfx\\anim_01\r\nfx\\anim_02\r\nfx\\anim_03.tga\r\n".to_vec()))
+  fn read_texture_sequence(&self, reference: &str) -> XrfResult<Option<RenderTextureSequence>> {
+    Ok((reference == "anim").then(|| {
+      RenderTextureSequence {
+        frame_ms: 100,
+        is_ping_pong: false,
+        frames: [r"fx\anim_01", r"fx\anim_02", r"fx\anim_03.tga"]
+          .map(String::from)
+          .into(),
+      }
+    }))
   }
 }
 
@@ -1077,12 +1086,12 @@ fn shares_a_slot_between_levels_reading_the_same_file() {
   let Some(context) = create_test_context("to upload to") else {
     return;
   };
-  let zaton: Arc<dyn RenderAssetSource> = Arc::new(LevelSource {
-    level: "zaton",
+  let forest: Arc<dyn RenderAssetSource> = Arc::new(LevelSource {
+    level: "forest",
     beside: &["map", "rock_normal"],
   });
-  let jupiter: Arc<dyn RenderAssetSource> = Arc::new(LevelSource {
-    level: "jupiter",
+  let city: Arc<dyn RenderAssetSource> = Arc::new(LevelSource {
+    level: "city",
     beside: &["map"],
   });
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
@@ -1090,16 +1099,16 @@ fn shares_a_slot_between_levels_reading_the_same_file() {
     cache.request(reference, TextureRole::Base, source, &mut BTreeSet::new())
   };
 
-  assert_eq!(request(&zaton, "wood"), request(&jupiter, "wood"));
-  assert_ne!(request(&zaton, "map"), request(&jupiter, "map"));
+  assert_eq!(request(&forest, "wood"), request(&city, "wood"));
+  assert_ne!(request(&forest, "map"), request(&city, "map"));
 
   let mut request_height = |source: &Arc<dyn RenderAssetSource>, name: &str| -> u32 {
     cache.request_height(&create_layer(name), false, source, &mut BTreeSet::new())
   };
 
   // Heights integrated from a level's own normal map belong to that level alone.
-  assert_ne!(request_height(&zaton, "rock"), request_height(&jupiter, "rock"));
-  assert_eq!(request_height(&zaton, "sand"), request_height(&jupiter, "sand"));
+  assert_ne!(request_height(&forest, "rock"), request_height(&city, "rock"));
+  assert_eq!(request_height(&forest, "sand"), request_height(&city, "sand"));
 }
 
 fn create_layer(name: &str) -> TerrainMaterialLayer {

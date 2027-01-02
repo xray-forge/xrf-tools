@@ -2,13 +2,13 @@ use xrf_math::EPS;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{RenderLight, RenderLightSpot};
 
-/// Cosine to the world's up from which `compute_xf_spot` builds a spot's axes on the world's forward instead.
+/// Cosine to the world's up from which a spot's axes are built on the world's forward instead.
 const PARALLEL: f32 = 0.99;
 
-/// `ps_r2_slight_fade`: factor on the screen area of a shadowed light before it fades (`xrRender_console.cpp`).
+/// Factor on the screen area of a shadowed light before it fades.
 const SHADOWED_FADE: f32 = 0.5;
 
-/// Position and axes of a light: the `compute_xf_spot` basis for a spot, and `-z` forward for a point.
+/// Position and axes of a light: its direction and the world's up for a spot, and `-z` forward for a point.
 #[derive(Clone, Copy, Debug)]
 pub struct LightBasis {
   pub position: Vec3,
@@ -79,7 +79,7 @@ impl LightBasis {
     (self.position + self.direction * along).extend(radius)
   }
 
-  /// Returns the sphere of `light::spatial_move`, by which the engine fades a shadowed light and sizes its maps.
+  /// Returns the sphere by which a shadowed light is faded and its maps are sized.
   ///
   /// For a point it is the range. For a spot it extends past the cone and is larger than the light's reach.
   pub fn get_spatial_sphere(&self, light: &RenderLight) -> Vec4 {
@@ -98,16 +98,16 @@ impl LightBasis {
     (self.position + self.direction * along).extend(radius)
   }
 
-  /// Returns the sphere of `light::spatial_move` for an `OMNIPART`, one face of a shadowed point: its radius, and its
-  /// distance along the face, are the range over the square root of two.
+  /// Returns the sphere of one face of a shadowed point: its radius, and its distance along the face, are the range
+  /// over the square root of two.
   pub fn get_face_sphere(&self, light: &RenderLight, direction: Vec3) -> Vec4 {
     let radius: f32 = light.range * std::f32::consts::FRAC_1_SQRT_2;
 
     (self.position + direction * radius).extend(radius)
   }
 
-  /// `light::get_LOD`: returns the fade of a shadowed light by the screen share of its sphere, from zero (gone) to one,
-  /// between the `start` and `end` thresholds of the progressive meshes.
+  /// Returns the fade of a shadowed light by the screen share of its sphere, from zero (gone) to one, between the
+  /// `start` and `end` thresholds of the progressive meshes.
   pub fn get_light_lod(sphere: Vec4, eye: Vec3, start: f32, end: f32) -> f32 {
     // `EPS` avoids a division by zero when the camera is at the centre of the sphere.
     let area: f32 = SHADOWED_FADE * sphere.w / (eye.distance_squared(sphere.truncate()) + EPS);
@@ -119,7 +119,7 @@ impl LightBasis {
     }
   }
 
-  /// Returns `(mean + luminance) / 2`, by which `compute_xf_spot` enlarges the maps of brighter lights.
+  /// Returns `(mean + luminance) / 2`, by which the maps of brighter lights are enlarged.
   pub fn get_light_intensity(color: Vec3) -> f32 {
     f32::midpoint(color.element_sum() / 3.0, color.dot(Vec3::new(0.2125, 0.7154, 0.0721)))
   }

@@ -46,11 +46,11 @@ fn test_scales_each_places_hemisphere_terms_as_the_engine_binds_them() {
   let correction: f32 = 0.5 * 1.5 * 1.3333;
 
   assert_eq!(
-    (places[0].hemi_scale, places[0].hemi_offset),
+    (places[0].sky_visibility_scale, places[0].sky_visibility_offset),
     (0.8 * correction, 0.2 * correction)
   );
   assert_eq!(
-    (places[1].hemi_scale, places[1].hemi_offset),
+    (places[1].sky_visibility_scale, places[1].sky_visibility_offset),
     (0.4 * correction, 0.6 * correction)
   );
 }

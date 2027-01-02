@@ -6,21 +6,21 @@ use crate::feature::image::bloom::mip_chain::mip_chain_bloom_stage::MipChainBloo
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Mip-chain bloom, an alternative to the engine's, with one cached pipeline per stage.
+/// Mip-chain bloom, an alternative to the separable one, with one cached pipeline per stage.
 ///
 /// The finished scene is blurred at half size, its bright parts and self-lit surfaces are extracted, halved six times
 /// and doubled back with each halving added, then tonemapped for the present pass to screen over the frame.
 pub struct MipChainBloomPass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
-  /// Sampler `smp_rtlinear`: filtered, clamped to the edge.
+  /// Sampler of the chain: filtered, clamped to the edge.
   sampler: wgpu::Sampler,
 }
 
 impl MipChainBloomPass {
-  /// Format of the half-size blur's targets, 8 bits a channel as in the engine's blur.
+  /// Format of the half-size blur's targets, 8 bits a channel as in the separable bloom's blur.
   pub(crate) const BLURRED: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-  /// Format of all other targets, half floats as in the engine's bloom.
+  /// Format of all other targets, half floats.
   pub(crate) const BLOOM: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
   const MODULE: &'static str = "frame/mip_chain_bloom";

@@ -95,8 +95,8 @@ fn is_tree_unreceived(slot: Slot, sphere: vec4<f32>, far: vec4<f32>) -> bool {
   return is_swaying && !casts_into_view(sphere, far);
 }
 
-// Returns a sphere's share of the screen as the engine weighs it, `r / d²`. An orthographic view gets a value above
-// every threshold, so it draws everything at its finest.
+// Returns a sphere's share of the screen weighed as `r / d²`. An orthographic view gets a value above every threshold,
+// so it draws everything at its finest.
 fn screen_area(sphere: vec4<f32>) -> f32 {
   if (params.lod_origin.w == 0.0) {
     return 3.0e38;
@@ -222,11 +222,11 @@ fn cs_cull_singles(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_wo
   }
 }
 
-// Picks trees, impostor or both for each clump, one thread an impostor, as `add_leafs_static`'s `MT_LOD` case does.
+// Picks trees, impostor or both for each clump, one thread an impostor.
 //
-// A clump's screen area, times its `lod_factor`, is compared with the engine's thresholds: above `r_ssaLOD_B` the trees
-// draw, below `r_ssaLOD_A` the impostor does, between them both do, and below `r_ssaDISCARD` neither. For an impostor
-// it writes the two facets facing the camera best, their blend and the fade, as `render_lods` does.
+// A clump's screen area, times its own factor, is compared with the settings' thresholds: above `ssa_b` the trees draw,
+// below `ssa_a` the impostor does, between them both do, and below `ssa_discard` neither. For an impostor it writes the
+// two facets facing the camera best, their blend and the fade.
 @compute @workgroup_size(64)
 fn cs_cull_impostors(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let index: u32 = compute_index(id, groups, 64u);
@@ -302,7 +302,7 @@ fn is_band_drawn(band_word: u32, area: f32) -> bool {
   return window * bands / max(windows, 1u) == band;
 }
 
-// Returns whether a row's band is drawn at screen share `area`; one at or below `r_ssaDISCARD` is dropped.
+// Returns whether a row's band is drawn at screen share `area`; one at or below the discard threshold is dropped.
 fn is_row_shown(band_word: u32, area: f32) -> bool {
   return area > params.discard_below && is_band_drawn(band_word, area);
 }
@@ -318,7 +318,7 @@ fn cs_cull_rows(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workg
   let row: Row = rows[index];
 
   // A first-person place is in the eye's space and in front of everything, so it draws whole, neither frustum culled
-  // nor occluded, as X-Ray draws hud models.
+  // nor occluded.
   if (is_row_first_person(row.band)) {
     let slot: Slot = slots[row.slot];
 

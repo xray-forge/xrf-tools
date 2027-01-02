@@ -1,4 +1,4 @@
-/// Glow of a lens flare drawn over the frame (`CLensFlareDescriptor::SFlare`).
+/// Glow of a lens flare drawn over the frame.
 ///
 /// It is either a flare on the line from the sun through the screen's centre, or the gradient around the sun.
 #[derive(Clone, Debug, PartialEq)]

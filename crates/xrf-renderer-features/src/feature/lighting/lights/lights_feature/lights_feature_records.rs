@@ -11,7 +11,7 @@ use crate::feature::lighting::lights::records::light_shafts::LightShafts;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
 use crate::feature::lighting::shadows::atlas::light_shadow_set::LightShadowSet;
 
-/// Share of a light's range at which its falloff reaches zero, `L_R` in `r3_rendertarget_accum_point.cpp`.
+/// Share of a light's range at which its falloff reaches zero.
 const FALLOFF_RANGE: f32 = 0.95;
 
 impl LightsFeature {
@@ -54,7 +54,7 @@ impl LightsFeature {
           continue;
         };
         let set: Option<&LightShadowSet> = if is_shadowing && light.is_shadowed {
-          // As in the engine, a shadowed light is not lit until its faces are drawn.
+          // A shadowed light is not lit until its faces are drawn.
           match shadows.get_set(it.key) {
             Some(set) => Some(set),
             None => continue,
@@ -64,7 +64,7 @@ impl LightsFeature {
         };
         // The fades scale the light linearly in either model. At the anchored levels the colour is anchored over the
         // ambient. At the anchored and physical levels the specular weight follows the light; at the authored levels it
-        // follows the authored colour, as `hmodel_terms` adds it in display values.
+        // follows the authored colour, as `image_based_terms` adds it in display values.
         let authored: Vec3 = it.state.color * it.fades.whole * it.state.share;
         let color: Vec3 = match anchor {
           Some(under) => anchored_light(authored, under),

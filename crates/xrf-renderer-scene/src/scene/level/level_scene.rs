@@ -56,7 +56,7 @@ pub struct LevelScene {
   pub ai_map: Option<AiMapLevel>,
   staged_ai_map: LevelPartStaging<Option<AiMapLevel>>,
   pub statics: StaticScene,
-  /// Acceleration structures of the static geometry, kept only while a view traces rays; about 150 MB on Zaton.
+  /// Acceleration structures of the static geometry, kept only while a view traces rays; about 150 MB on a large level.
   pub trace: Option<StaticTrace>,
   /// Cubes the environment-mapped models mix toward, by environment slot from the second, with the cache generation
   /// they were read at.
@@ -87,8 +87,8 @@ pub struct LevelScene {
   pub rain_gust: f32,
   /// Places that stay dry in the rain, in `x` and `z`.
   pub dry_spots: Vec<Vec2>,
-  /// Smoothed hemi of the driving camera, or `None` where it is not estimated.
-  pub camera_hemi: Option<f32>,
+  /// Smoothed sky visibility of the driving camera, or `None` where it is not estimated.
+  pub camera_sky_visibility: Option<f32>,
   /// Everything that bends the grass besides each view's camera.
   pub grass_benders: Vec<RenderGrassBender>,
   /// Wetness of the level and fill of its puddles, shared by every view.
@@ -148,7 +148,7 @@ impl LevelScene {
       grass_sway: Default::default(),
       rain_gust: 0.0,
       dry_spots: Vec::new(),
-      camera_hemi: None,
+      camera_sky_visibility: None,
       grass_benders: Vec::new(),
       wetness: LevelWetness::default(),
       particle_time: Duration::ZERO,
@@ -197,7 +197,7 @@ impl LevelScene {
       rain_gust,
       light_states,
       motion_positions,
-      camera_hemi,
+      camera_sky_visibility,
       sounding,
       grass_benders,
       is_covered,
@@ -293,7 +293,7 @@ impl LevelScene {
     self.skeleton_segments = skeleton_segments;
     self.grass_sway = grass_sway;
     self.rain_gust = rain_gust;
-    self.camera_hemi = camera_hemi;
+    self.camera_sky_visibility = camera_sky_visibility;
     self.sounding = sounding;
     self.grass_benders = grass_benders;
     self.lights.set_states(light_states);
@@ -314,13 +314,13 @@ impl LevelScene {
     self.sector_time
   }
 
-  /// Starts the frame's step from the actor's view, once, before any view prepares.
+  /// Starts the frame's step from the driving view, once, before any view prepares.
   ///
   /// Starts the particle step on `pool`, which `LevelParticles::settle` joins, for the views that draw particles, whose
-  /// frustums are `particle_frustums`. Also advances the wetness by the rain at the actor.
+  /// frustums are `particle_frustums`. Also advances the wetness by the rain at the driving view.
   pub fn begin_frame(
     &mut self,
-    actor: &CameraView,
+    driver: &CameraView,
     particle_frustums: Vec<CameraFrustum>,
     options: &RenderViewOptions,
     lighting: &RenderLighting,
@@ -330,7 +330,7 @@ impl LevelScene {
 
     self
       .particles
-      .start_simulation(actor.position, particle_frustums, self.particle_time, pool);
+      .start_simulation(driver.position, particle_frustums, self.particle_time, pool);
     self.wetness.advance(lighting, &options.features.rain, time);
   }
 

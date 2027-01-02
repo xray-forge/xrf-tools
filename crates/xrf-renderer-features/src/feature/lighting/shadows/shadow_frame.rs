@@ -18,7 +18,7 @@ pub struct ShadowFrame<'a> {
   pub foliage_strength: f32,
   /// Whether the sun lights anything; one without colour, as between the sun and the moon, casts no shadow.
   pub is_sunlit: bool,
-  /// Static scene switches of a camera off the viewport: textured, normal mapped, and the hemisphere's strength.
+  /// Static scene switches of a camera off the viewport: textured, normal mapped, and the sky visibility's strength.
   pub switches: Vec4,
   /// Sway of the trees, which redraws a map where it shows.
   pub sway: ShadowSway<'a>,

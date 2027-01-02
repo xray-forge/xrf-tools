@@ -8,25 +8,25 @@ fn builds_up_towards_the_rain_and_dries_after() {
   let mut wetness: RainWetness = RainWetness::default();
 
   assert_eq!(wetness.get(), 0.0);
-  assert_eq!(wetness.advance(at(10.0), 0.5, 1.0, RainWetness::ENGINE_BUILD_UP), 0.0);
+  assert_eq!(wetness.advance(at(10.0), 0.5, 1.0, RainWetness::SURFACE_BUILD_UP), 0.0);
 
-  let wetter: f32 = wetness.advance(at(20.0), 0.5, 1.0, RainWetness::ENGINE_BUILD_UP);
+  let wetter: f32 = wetness.advance(at(20.0), 0.5, 1.0, RainWetness::SURFACE_BUILD_UP);
 
   assert!(wetter > 0.0 && wetter < 0.5);
   assert_eq!(
-    wetness.advance(at(10_000.0), 0.5, 1.0, RainWetness::ENGINE_BUILD_UP),
+    wetness.advance(at(10_000.0), 0.5, 1.0, RainWetness::SURFACE_BUILD_UP),
     0.5
   );
 
-  let lighter: f32 = wetness.advance(at(10_010.0), 0.2, 1.0, RainWetness::ENGINE_BUILD_UP);
+  let lighter: f32 = wetness.advance(at(10_010.0), 0.2, 1.0, RainWetness::SURFACE_BUILD_UP);
 
   assert!(lighter < 0.5 && lighter > 0.2);
   assert_eq!(
-    wetness.advance(at(100_000.0), 0.2, 1.0, RainWetness::ENGINE_BUILD_UP),
+    wetness.advance(at(100_000.0), 0.2, 1.0, RainWetness::SURFACE_BUILD_UP),
     0.2
   );
   assert_eq!(
-    wetness.advance(at(200_000.0), 0.0, 1.0, RainWetness::ENGINE_BUILD_UP),
+    wetness.advance(at(200_000.0), 0.0, 1.0, RainWetness::SURFACE_BUILD_UP),
     0.0
   );
 }
@@ -37,24 +37,24 @@ fn dries_at_the_weather_clocks_pace() {
   let soaked = || {
     let mut wetness: RainWetness = RainWetness::default();
 
-    wetness.advance(at(0.0), 1.0, 1.0, RainWetness::ENGINE_BUILD_UP);
-    wetness.advance(at(1_000.0), 1.0, 1.0, RainWetness::ENGINE_BUILD_UP);
+    wetness.advance(at(0.0), 1.0, 1.0, RainWetness::SURFACE_BUILD_UP);
+    wetness.advance(at(1_000.0), 1.0, 1.0, RainWetness::SURFACE_BUILD_UP);
 
     wetness
   };
 
   assert_eq!(
-    soaked().advance(at(1_100.0), 0.0, 0.0, RainWetness::ENGINE_BUILD_UP),
+    soaked().advance(at(1_100.0), 0.0, 0.0, RainWetness::SURFACE_BUILD_UP),
     1.0
   );
 
-  let dried_slowly: f32 = 1.0 - soaked().advance(at(1_010.0), 0.0, 1.0, RainWetness::ENGINE_BUILD_UP);
-  let dried_fast: f32 = 1.0 - soaked().advance(at(1_010.0), 0.0, 10.0, RainWetness::ENGINE_BUILD_UP);
+  let dried_slowly: f32 = 1.0 - soaked().advance(at(1_010.0), 0.0, 1.0, RainWetness::SURFACE_BUILD_UP);
+  let dried_fast: f32 = 1.0 - soaked().advance(at(1_010.0), 0.0, 10.0, RainWetness::SURFACE_BUILD_UP);
 
   assert!((dried_fast - dried_slowly * 10.0).abs() < 1e-5);
 }
 
-// The puddled rain wets twice as fast as the engine's, and dries at the same rate.
+// The puddled rain wets twice as fast as rain without puddles, and dries at the same rate.
 #[test]
 fn wets_twice_as_fast_with_puddles() {
   let wetted = |build_up: f32| {
@@ -64,7 +64,7 @@ fn wets_twice_as_fast_with_puddles() {
     wetness.advance(at(10.0), 1.0, 1.0, build_up)
   };
 
-  assert!((wetted(RainWetness::ENHANCED_BUILD_UP) - wetted(RainWetness::ENGINE_BUILD_UP) * 2.0).abs() < 1e-6);
+  assert!((wetted(RainWetness::PUDDLED_BUILD_UP) - wetted(RainWetness::SURFACE_BUILD_UP) * 2.0).abs() < 1e-6);
 }
 
 // A rain wets every surface alike up to the spell's peak. Once it stops, the peak holds while the share left falls to
@@ -72,7 +72,7 @@ fn wets_twice_as_fast_with_puddles() {
 #[test]
 fn keeps_the_wet_spells_peak_to_dry_from() {
   let mut wetness: RainWetness = RainWetness::default();
-  let build_up: f32 = RainWetness::ENGINE_BUILD_UP;
+  let build_up: f32 = RainWetness::SURFACE_BUILD_UP;
 
   wetness.advance(at(0.0), 0.8, 1.0, build_up);
   wetness.advance(at(1_000.0), 0.8, 1.0, build_up);

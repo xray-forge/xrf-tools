@@ -1,18 +1,17 @@
 #import "common/camera"
 #import "common/scene_light"
 #import "common/display_transform"
-#import "common/hmodel"
+#import "common/image_based_lighting"
 #import "common/rain_shadow_map"
 
-// Rain of `dxRainRender`, drawn over the finished scene and tested against its depth. Each streak is a quad and each
-// splash a copy of its model, placed by a stateless form of `Born` and `RenewItem`: a streak falls repeatedly, at its
-// own speed, in a column of a square that wraps around the camera, and splashes where the cover under the column
-// stands. It is hidden from where its slanted path meets a cover before that (`is_from_sky`).
+// Rain, drawn over the finished scene and tested against its depth. Each streak is a quad and each splash a copy of its
+// model, placed without any state: a streak falls repeatedly, at its own speed, in a column of a square that wraps
+// around the camera, and splashes where the cover under the column stands. It is hidden from where its slanted path
+// meets a cover before that (`is_from_sky`).
 //
-// The uniform gives the fall's shape: the extended engine's for both kinds of drop, with the refractive ones shaped as
-// in Screen Space Shaders (`ssfx_rain_1`, `drops_setup`). Refractive streaks draw after the temporal resolve, over a
-// copy of its image, so no history carries them. Where one lands it leaves a ring in the rain's rings, a top-down tile
-// of the level that repeats.
+// The uniform gives the fall's shape, one for both kinds of drop, and the refractive ones' own length, width and look.
+// Refractive streaks draw after the temporal resolve, over a copy of its image, so no history carries them. Where one
+// lands it leaves a ring in the rain's rings, a top-down tile of the level that repeats.
 
 // The rain, its cover, the streak and splash textures, and the splash's model in renderer space (position, then
 // coordinate per vertex). For the refractive drops: the displayed image blurred at a small size, their maps and
@@ -22,10 +21,10 @@
 #import "common/luminance"
 #import "common/puddle_site"
 
-// `particles_time`: duration of a splash in seconds.
+// Duration of a splash in seconds.
 const SPLASH_TIME: f32 = 0.3;
 
-// `effects_rain.ps`: how far a drop bends the scene behind it, in screen widths, before its refraction setting.
+// How far a drop bends the scene behind it, in screen widths, before its refraction setting.
 const DROP_BEND: f32 = 0.0125;
 
 // Metres from the eye over which a refractive drop fades in; a nearer one would cover much of the screen as a soft
@@ -70,12 +69,11 @@ const FAR_RINGS_MOST: u32 = 8u;
 // copied four times around the tile as a quad of two triangles.
 const RING_VERTICES: u32 = 48u;
 
-// Share of its period at which a refractive drop lands. The rest is a wait before it falls again; the extended engine
-// respawns a drop as it lands.
+// Share of its period at which a refractive drop lands. The rest is a wait before it falls again.
 const REFRACTIVE_LANDING: f32 = 0.85;
 
 // Metres above the treeless surface at which a landing counts as on foliage, where a refractive drop leaves no splash
-// or ring. The rain shadow map holds the trees, which the extended engine's collision pick passes through.
+// or ring. The rain shadow map includes the trees, so a landing on one stands above that surface.
 const FOLIAGE_GAP: f32 = 1.0;
 
 // Value of the distortion target where nothing distorts, `ViewTargets::NEUTRAL_DISTORTION`.
@@ -147,9 +145,8 @@ fn random(streak: u32, cycle: u32, draw: u32) -> f32 {
   return f32(hash(streak * 0x9e3779b1u + cycle * 0x85ebca6bu + draw)) / 4294967295.0;
 }
 
-// Returns a fall's direction around the rain's axis. The extended engine's
-// `random_dir(axis, randF(-drop_angle, drop_angle) * (1.5 - velocity))` adds a random direction scaled by up to that
-// angle's tangent, so most drops stray far less than the widest.
+// Returns a fall's direction around the rain's axis. It adds a random direction scaled by up to that angle's tangent,
+// so most drops stray far less than the widest.
 fn direction_of(streak: u32, cycle: u32) -> vec3<f32> {
   let axis: vec3<f32> = rain.axis.xyz;
   let turn: f32 = random(streak, cycle, 5u) * TAU;
@@ -220,7 +217,7 @@ fn surface_lowest_at(place: vec2<f32>) -> f32 {
 // Returns a streak's fall, `back` falls before the current one, aged from its own start.
 fn fall_back(streak: u32, back: u32) -> Fall {
   let eye: vec3<f32> = camera.position.xyz;
-  // The extended engine's `Born` centres the square ahead of the camera's look (`aim`).
+  // The square is centred ahead of the camera's look (`aim`).
   let centre: vec2<f32> = eye.xz + rain.aim.xy;
   let is_refractive: bool = rain.is_refractive != 0u;
   // Side of the near square, and the cell of a far drop, which seeds its draws so it stays the same drop as the camera
@@ -247,8 +244,7 @@ fn fall_back(streak: u32, back: u32) -> Fall {
   let direction: vec3<f32> = direction_of(key, cycle);
   // The fall starts `source_offset` above the camera, set back along its direction so it passes through its column.
   let start: f32 = rain.fall.x / -direction.y;
-  // Refractive drops land on the level's water where it is above the cover (`rain.water`, unset for the engine's
-  // drops).
+  // Refractive drops land on the level's water where it is above the cover (`rain.water`, unset for the streaks).
   let water: f32 = select(-1e9, top_down_height(surface_water, rain.water, rain.water_shape.x, rain.water_shape.y,
     column), rain.water.z > 0.0);
   let covered: f32 = top_down_height(cover, rain.window, rain.cover_shape.x, rain.cover_shape.y, column);
@@ -309,8 +305,8 @@ fn is_landing_from_sky(fall: Fall) -> bool {
 }
 
 // Emits a corner of a streak's quad, which faces the camera from tail to head and collapses onto the head when it has
-// landed, is under a cover or is not drawn. Each fall picks one of the engine's two mirrored coordinate sets, and each
-// refractive fall its own length and width, so the streaks do not look alike.
+// landed, is under a cover or is not drawn. Each fall picks one of two mirrored coordinate sets, and each refractive
+// fall its own length and width, so the streaks do not look alike.
 fn streak_vertex(vertex_index: u32, view_projection: mat4x4<f32>) -> RainVarying {
   let streak: u32 = vertex_index / 6u;
   var corners: array<vec2<f32>, 6> = CORNERS;
@@ -354,8 +350,8 @@ fn splashing_back(age: f32, landing: f32, pace: f32) -> u32 {
   return select(0u, 1u, age < landing && age < SPLASH_TIME * pace);
 }
 
-// `CEffect_Rain::Hit`: half the landing drops, or `splash_look.w` of the refractive ones, leave a randomly turned
-// splash that shrinks to nothing. A refractive splash opens from `SPLASH_OPENING` to full size instead, as it fades.
+// Half the landing drops, or `splash_look.w` of the refractive ones, leave a randomly turned splash that shrinks to
+// nothing. A refractive splash opens from `SPLASH_OPENING` to full size instead, as it fades.
 @vertex
 fn vs_splash(@builtin(vertex_index) vertex_index: u32) -> RainVarying {
   let streak: u32 = vertex_index / rain.splash_indices;
@@ -465,8 +461,8 @@ fn fs_ring(in: RingVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(tilt, dot(tilt, tilt), dot(tilt, tilt) * in.in_water);
 }
 
-// `effects\rain` over `stub_default`: the texture times the rain's colour, blended by alpha and unlit. It is painted
-// for the engine's display, and blends in display values (`frame/display_blend`).
+// The texture times the rain's colour, blended by alpha and unlit. It is painted for the display, and blends in display
+// values (`frame/display_blend`).
 fn shade(texel: vec4<f32>) -> vec4<f32> {
   return vec4<f32>(picture_for_display(texel.rgb * rain.color.rgb, rain.display), texel.a * rain.color.a);
 }
@@ -534,7 +530,7 @@ fn drop_cover(texel: vec4<f32>, view_at: vec3<f32>) -> f32 {
 
 // Returns the light a drop at `view_at` scatters towards the eye: the sky's, as matter in the air takes it
 // (`unfacing_light`), and the sun's through a Henyey-Greenstein phase that is 1 where it scatters evenly, greyed
-// (`air_greyed`). Under the engine's light the sky's part is the weather's hemisphere, as in its forward passes.
+// (`air_greyed`). In gamma lighting the sky's part is the weather's sky light, as in the forward passes.
 fn scattered_light(state: Lighting, view_at: vec3<f32>) -> vec3<f32> {
   let facing: f32 = dot(normalize(view_at), state.to_sun.xyz);
   let square: f32 = SUN_ASYMMETRY * SUN_ASYMMETRY;
@@ -553,16 +549,15 @@ fn scattered(view_at: vec3<f32>) -> vec3<f32> {
   return shown_from_light(scattered_light(lighting, view_at), frame_scale(lighting, exposure));
 }
 
-// `effects_rain.ps` at its high quality, drawn over the displayed image, `rain.aim.zw` texels in size:
+// A refractive drop, drawn over the displayed image, `rain.aim.zw` texels in size:
 // 1. The blurred image behind the drop is read, bent by its map where the bend lands on something behind the drop.
 // 2. The light around it, read with a wider bend, is screened over as a fake reflection.
-// 3. The result is mixed by `look.y` towards the light the drop scatters (`scattered`), where SSS adds the hemisphere.
+// 3. The result is mixed by `look.y` towards the light the drop scatters (`scattered`).
 // 4. It is blended by the map's alpha times the drops' cover, where nothing nearer hides it, as display values blend
 //    over the image behind.
 //
 // The depth is tested here, since no depth attachment has the displayed image's size. The arithmetic is on displayed
-// colours, as in the engine's forward passes, converted by `picture_from_display` and back. The light is read
-// unconverted, as `s_accumulator` is.
+// colours, converted by `picture_from_display` and back. The light is read unconverted.
 @fragment
 fn fs_streak_refractive(in: RainVarying) -> @location(0) vec4<f32> {
   let texel: vec4<f32> = textureSample(drop_map, map_sampler, in.uv);
@@ -581,8 +576,8 @@ fn fs_streak_refractive(in: RainVarying) -> @location(0) vec4<f32> {
   }
 
   let bend: vec2<f32> = texel.xy * 2.0 - 1.0;
-  let hemisphere: vec3<f32> = lighting.forward_sky_light.rgb;
-  let bright: f32 = saturate(dot(hemisphere, vec3<f32>(1.0)));
+  let sky_light: vec3<f32> = lighting.forward_sky_light.rgb;
+  let bright: f32 = saturate(dot(sky_light, vec3<f32>(1.0)));
   let refraction: vec2<f32> = normalize(vec3<f32>(bend * DROP_BEND * rain.look.z, 1.0)).xy;
   let reflection: vec2<f32> = normalize(vec3<f32>(bend * (0.2 + bright * 0.5), 1.0)).xy;
   // Depth is reversed, so a surface behind the drop has a smaller value and the sky zero.
@@ -605,10 +600,9 @@ fn fs_streak_refractive(in: RainVarying) -> @location(0) vec4<f32> {
   );
 }
 
-// `effects_rain_splash.ps`: the light the splash scatters, covered by its map's alpha times `splash_look.x` and fading
-// as the square of its remaining life. Its map also bends the ground under it by `splash_look.y` through the distortion
-// target, as a distorting particle's `l_special` pass does, where SSS bends a blurred copy. It blends in display
-// values.
+// The light the splash scatters, covered by its map's alpha times `splash_look.x` and fading as the square of its
+// remaining life. Its map also bends the ground under it by `splash_look.y` through the distortion target, as a
+// distorting particle does. It blends in display values.
 @fragment
 fn fs_splash_refractive(in: RainVarying) -> RainLook {
   let texel: vec4<f32> = textureSample(splash_map, map_sampler, in.uv);

@@ -5,7 +5,8 @@ use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::wetness::level_wetness::LevelWetness;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 
-/// Per-frame level state every unit preparing a view reads: clock, ambient wind, wetness, sight and camera hemi.
+/// Per-frame level state every unit preparing a view reads: clock, ambient wind, wetness, sight and camera sky
+/// visibility.
 ///
 /// The scene's stores (statics, grass, lights, particles, trace) stay on the scene, read by the units that draw them.
 #[derive(Clone, Copy)]
@@ -17,8 +18,8 @@ pub struct LevelPrepare {
   pub wetness: LevelWetness,
   /// Parts of the scene with their own passes that the view may see; the passes of the rest are skipped.
   pub sight: StaticSight,
-  /// Smoothed hemi of the driving camera, or `None` where it is not estimated.
-  pub camera_hemi: Option<f32>,
+  /// Smoothed sky visibility of the driving camera, or `None` where it is not estimated.
+  pub camera_sky_visibility: Option<f32>,
 }
 
 impl LevelPrepare {
@@ -30,7 +31,7 @@ impl LevelPrepare {
       rain_gust: scene.rain_gust,
       wetness: scene.wetness,
       sight: scene.statics.get_sight(&view.get_frustum()),
-      camera_hemi: scene.camera_hemi,
+      camera_sky_visibility: scene.camera_sky_visibility,
     }
   }
 }

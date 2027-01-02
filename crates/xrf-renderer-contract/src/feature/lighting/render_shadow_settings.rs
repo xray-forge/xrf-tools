@@ -18,9 +18,6 @@ pub(crate) const RENDER_MIN_SHADOW_CASCADE_WIDTH: f32 = 1.0;
 pub(crate) const RENDER_MAX_SHADOW_CASCADE_WIDTH: f32 = 10_000.0;
 
 /// Settings of the sun's shadow: cascades of maps, each a square of the level seen from the sun.
-///
-/// The engine draws three cascades, 20, 40 and 160 metres wide, at 2048 texels (`render_phase_sun.cpp`,
-/// `r2_smap_size`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
@@ -69,7 +66,7 @@ pub struct RenderShadowSettings {
 }
 
 impl Default for RenderShadowSettings {
-  /// Returns the engine's three cascades and a fourth three times as wide, with a filter of two texels.
+  /// Returns three cascades and a fourth three times as wide, with a filter of two texels.
   ///
   /// With a filter of one texel, swaying grass shimmered in the nearest cascades.
   fn default() -> Self {

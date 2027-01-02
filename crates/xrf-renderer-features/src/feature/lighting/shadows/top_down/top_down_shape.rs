@@ -29,9 +29,9 @@ pub(crate) struct TopDownShape {
 impl TopDownShape {
   /// Cover over the rain, trees included, since their leaves shelter.
   ///
-  /// It is 64 m wide at 3 cm a texel for the rain streaks and the engine's wetting. `TopDownMap::fit_width` widens it
-  /// to the wet reach for the traced reflections, 28 cm a texel at the default 250 m. Its step is always 64 texels, so
-  /// a thin edge never shifts in it.
+  /// It is 64 m wide at 3 cm a texel for the rain streaks and the base wetting. `TopDownMap::fit_width` widens it to
+  /// the wet reach for the traced reflections, 28 cm a texel at the default 250 m. Its step is always 64 texels, so a
+  /// thin edge never shifts in it.
   pub(crate) const RAIN_SHADOW_MAP: Self = Self {
     label: "rain shadow map",
     draw_pass: "rain shadow map",

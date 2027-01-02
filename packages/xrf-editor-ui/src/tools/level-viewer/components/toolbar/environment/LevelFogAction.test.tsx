@@ -61,7 +61,7 @@ describe("LevelFogAction", () => {
 
     act(() => view.setOption("isSkyHazed", false));
 
-    expect(getByRole("button", { name: "Sky (engine)" })).toHaveAttribute("aria-pressed", "true");
+    expect(getByRole("button", { name: "Sky" })).toHaveAttribute("aria-pressed", "true");
 
     await userEvent.click(getByRole("button", { name: "Sky haze" }));
 

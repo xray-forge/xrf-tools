@@ -3,13 +3,14 @@ import { EWorldCamera, WorldCamera } from "@xrf/ipc/types/xrf-world";
 
 import { ILevelCameraOptions } from "@/core/level/lib/camera/level-camera-options";
 import { ILevelViewpoint } from "@/core/level/lib/camera/level-viewpoint";
+import { ILevelConsoleProfile, ILevelLightScales } from "@/core/level/lib/console-profile/level-console-profile";
 import { ILevelFeatureOptions, toLevelRendererFeatures } from "@/core/level/lib/features/level-feature-options";
 import { ILevelLodOptions, toLevelRendererLod } from "@/core/level/lib/lod/level-lod-options";
 import { ILevelRenderConfig } from "@/core/level/lib/render/level-render-config";
 import { ELevelShading, getLevelShading, ILevelShadingChoice } from "@/core/level/lib/view/level-shading";
 import { ILevelViewOptions } from "@/core/level/lib/view/level-view-options";
 import { ILevelSunShaftsOptions } from "@/core/level/lib/weather/level-sun-shafts-options";
-import { TNativeConsoleProfile, toNativeViewOptions } from "@/core/render/lib/native/contract/native-view-options";
+import { toNativeViewOptions } from "@/core/render/lib/native/contract/native-view-options";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { TRenderOutput } from "@/core/render/lib/settings/device/render-resolution";
 
@@ -58,7 +59,7 @@ export interface ILevelViewOptionsInputs {
   /** Features of the settings, which the toolbar can only narrow. */
   features: IRenderFeatureSettings;
   /** Exposure, light scales and image corrections. */
-  consoleProfile: TNativeConsoleProfile;
+  consoleProfile: ILevelConsoleProfile;
   /** Shading or debug view of the frame. */
   shading: ELevelShading;
   /** Output resolution of the frame. */
@@ -70,16 +71,17 @@ export interface ILevelViewOptionsInputs {
  */
 export function toLevelViewOptions(inputs: ILevelViewOptionsInputs): RenderViewOptions {
   const { options, hemiStrength, sunShafts, lod, view, features, consoleProfile, shading, output } = inputs;
+  const { ambient, hemi, sun }: ILevelLightScales = consoleProfile.lightScales;
   const { debugView, surfaceColor }: ILevelShadingChoice = getLevelShading(shading);
 
   return toNativeViewOptions(
     {
       debugView,
-      hemiStrength: options.isBaked ? hemiStrength : 0,
       isNormalMapped: options.isNormalMapped,
       isLit: true,
       isMetered: options.isMetered,
       isWireframe: options.isWireframe,
+      skyVisibilityStrength: options.isBaked ? hemiStrength : 0,
       surfaceColor,
     },
     {
@@ -87,7 +89,7 @@ export function toLevelViewOptions(inputs: ILevelViewOptionsInputs): RenderViewO
       lod: toLevelRendererLod(features.lod, lod, options.isImpostors),
     },
     { ...options, sunShafts },
-    consoleProfile,
+    { ...consoleProfile, lightScales: { ambient, skyLight: hemi, sun } },
     output
   );
 }

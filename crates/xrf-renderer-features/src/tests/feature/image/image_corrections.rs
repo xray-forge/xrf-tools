@@ -4,7 +4,7 @@ use xrf_renderer_contract::RenderImageCorrections;
 use crate::feature::image::present::present_frame::PresentFrame;
 use crate::feature::image::present::present_uniform::PresentUniform;
 
-// The contract already clamps the view's options to the engine's ranges, so they are packed unchanged.
+// The contract already clamps the view's options to their ranges, so they are packed unchanged.
 #[test]
 fn packs_the_corrections_as_the_view_holds_them() {
   let corrections: RenderImageCorrections = RenderImageCorrections {

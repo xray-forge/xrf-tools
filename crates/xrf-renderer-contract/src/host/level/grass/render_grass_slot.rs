@@ -20,7 +20,7 @@ pub struct RenderGrassSlot {
   pub height: f32,
   /// Model of each layer, a byte each from the lowest, or [`Self::NO_MODEL`].
   pub models: u32,
-  /// Four bits each from the lowest: sun, hemisphere, red, green and blue.
+  /// Four bits each from the lowest: sun, sky visibility, red, green and blue.
   pub light: u32,
   /// Densities of the four layers, two layers a word and sixteen bits a layer, with four bits a corner.
   pub densities: UVec2,
@@ -56,7 +56,7 @@ impl RenderGrassSlot {
       base,
       height,
       models: u32::from_le_bytes(layers.map(|layer| layer.map_or(Self::NO_MODEL, |layer| layer.model))),
-      light: Self::pack_values(&[light.sun, light.hemi, light.red, light.green, light.blue]),
+      light: Self::pack_values(&[light.sun, light.sky_visibility, light.red, light.green, light.blue]),
       densities: UVec2::new(densities[0] | (densities[1] << 16), densities[2] | (densities[3] << 16)),
       first_triangle: triangles.start,
       triangle_count: triangles.end.saturating_sub(triangles.start),

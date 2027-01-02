@@ -7,7 +7,7 @@ use crate::feature::image::exposure::histogram::exposure_histogram_uniform::Expo
 use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 
 /// Parameters of linear lighting's exposure: the drawn scene and its depth, the exposure's state, the histogram's bins
-/// and settings, and the lighting, whose light unit and display the engine's meter needs at the authored levels.
+/// and settings, and the lighting, whose light unit and display the average meter needs at the authored levels.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct ExposureHistogramParameters {

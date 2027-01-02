@@ -17,7 +17,7 @@ struct SceneSurface {
   position: vec3<f32>,
   normal: vec3<f32>,
   albedo: vec3<f32>,
-  hemi: f32,
+  sky_visibility: f32,
   sun: f32,
   slice: f32,
   is_leaf: bool,
@@ -93,7 +93,7 @@ fn scene_surface(hit: SceneHit, spread: f32) -> SceneSurface {
 struct SceneGrassPassed {
   opacity: f32,
   albedo: vec3<f32>,
-  hemi: f32,
+  sky_visibility: f32,
   entry: f32,
   lean: vec3<f32>,
   open: f32,

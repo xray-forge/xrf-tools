@@ -13,19 +13,19 @@ pub struct GrassUniform {
   pub planes: [Vec4; 6],
   /// Slot nearest to the camera on each axis.
   pub center: IVec2,
-  /// `dm_size`: slots planted each way from the camera's.
+  /// Slots planted each way from the camera's.
   pub reach: i32,
-  /// `d_size`: steps across a slot; candidates are one more than that each way.
+  /// Steps across a slot; candidates are one more than that each way.
   pub steps: i32,
   /// Grid's size in slots, then the negated world slot of its first cell.
   pub grid: IVec4,
-  /// `dm_fade`: distance from the eye in metres at which a slot has shrunk to nothing.
+  /// Distance from the eye in metres at which a slot has shrunk to nothing.
   pub fade: f32,
   /// Farthest a candidate is moved off its step, `density / 1.7`.
   pub jitter: f32,
-  /// Scale of every tuft, `ps_current_detail_height`.
+  /// Scale of every tuft.
   pub height: f32,
-  /// `r_ssaDISCARD`, as the static cull compares it.
+  /// Discard threshold, as the static cull compares it.
   pub discard_below: f32,
   /// Generation of the planting, raised when its inputs change so every slot is planted again.
   pub generation: u32,

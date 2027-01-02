@@ -3,8 +3,8 @@ use xrf_renderer_contract::VertexLayout;
 
 use crate::scene::static_scene::geometry::static_cluster_run::StaticClusterRun;
 
-/// Something a view draws back to front after the particles, as the engine's `mapSorted` does: a spawned object with
-/// translucent surfaces, or a run of strictly sorted clusters.
+/// Something a view draws back to front after the particles: a spawned object with translucent surfaces, or a run of
+/// strictly sorted clusters.
 pub struct StaticSortedPlace<'a> {
   /// World bounding sphere.
   pub sphere: Vec4,

@@ -29,10 +29,10 @@ pub struct RenderTerrainSettings {
 }
 
 impl Default for RenderTerrainSettings {
-  /// Returns the engines' plain repeat, with settings for hex tiling: small, unturned hexagons blended as in its demo.
+  /// Returns a plain repeat, with settings for hex tiling: small, unturned hexagons blended as in its demo.
   fn default() -> Self {
     Self {
-      tiling: RenderTerrainTiling::Engine,
+      tiling: RenderTerrainTiling::Repeat,
       scale: 2.0,
       rotation: 0.0,
       sharpness: 7.0,

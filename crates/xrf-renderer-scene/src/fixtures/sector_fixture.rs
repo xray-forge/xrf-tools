@@ -51,8 +51,8 @@ pub fn create_sector_with_trees(sector: u32, places: &[Vec3]) -> StaticSector {
       .iter()
       .map(|place| StaticSectorPlace {
         transform: Mat4::from_translation(*place),
-        hemi_scale: 1.0,
-        hemi_offset: 0.0,
+        sky_visibility_scale: 1.0,
+        sky_visibility_offset: 0.0,
         impostor: None,
       })
       .collect(),

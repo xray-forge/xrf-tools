@@ -19,7 +19,7 @@ const FEATURES: IRenderFeatureSettings = RENDER_PRESETS[ERenderPreset.BASE];
 const LIGHTS: TRenderLightsSettings = {
   ...FEATURES.lights,
   isVolumetric: false,
-  shafts: ERenderLightShafts.ENGINE,
+  shafts: ERenderLightShafts.PER_LIGHT,
   shaftStrength: 1,
 };
 
@@ -52,7 +52,7 @@ describe("RenderSettingEntries", () => {
     }
 
     expect(
-      getByText(explainRenderChoice(RENDER_FEATURE_SCHEMA.lights.shafts, ERenderLightShafts.ENGINE))
+      getByText(explainRenderChoice(RENDER_FEATURE_SCHEMA.lights.shafts, ERenderLightShafts.PER_LIGHT))
     ).toBeInTheDocument();
     expect(getAllByText(explainRenderSetting(RENDER_FEATURE_SCHEMA.lights.isVolumetric)).some(isShown)).toBe(false);
     expect(getAllByText(explainRenderSetting(RENDER_FEATURE_SCHEMA.lights.isShadowed)).some(isShown)).toBe(false);
@@ -82,7 +82,7 @@ describe("RenderSettingRows", () => {
 
     expect(getByText(explainRenderSetting(RENDER_FEATURE_SCHEMA.lights.isShadowed))).toBeInTheDocument();
     expect(
-      getByText(explainRenderChoice(RENDER_FEATURE_SCHEMA.lights.shafts, ERenderLightShafts.ENGINE))
+      getByText(explainRenderChoice(RENDER_FEATURE_SCHEMA.lights.shafts, ERenderLightShafts.PER_LIGHT))
     ).toBeInTheDocument();
   });
 });

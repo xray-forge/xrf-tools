@@ -129,9 +129,9 @@ fn allows_the_present_the_raw_traced_targets_of_ray_reconstruction() {
   assert_eq!(JitterGuard::list_jittered_reads(&report), [read("window", "frame")]);
 }
 
-/// The engine's bloom is built from the jittered high part before the resolve; only the present may read it.
+/// The separable bloom is built from the jittered high part before the resolve; only the present may read it.
 #[test]
-fn allows_the_present_the_engines_bloom_built_before_the_resolve() {
+fn allows_the_present_the_separable_bloom_built_before_the_resolve() {
   let view: GraphOwner = GraphOwner::View(1);
   let report: GraphReport = report(
     vec![

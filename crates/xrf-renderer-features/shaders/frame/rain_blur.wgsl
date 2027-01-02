@@ -1,10 +1,9 @@
 #import "common/fullscreen"
 #import "generated/frame/rain_blur"
 
-// `ssfx_rain.ps` in two passes, on the temporal resolve's image at an eighth of its size, for the refractive drops to
-// bend. Each texel first averages its whole 8x8 block, so the copy holds still as the camera moves. The blocks are then
-// blurred as in Screen Space Shaders: the middle at weight 4 plus four diagonal taps two texels away, over 8. The image
-// already holds the volumetric light, which its `volumetric_buffer` adds.
+// Blur in two passes, on the temporal resolve's image at an eighth of its size, for the refractive drops to bend. Each
+// texel first averages its whole 8x8 block, so the copy holds still as the camera moves. The blocks are then blurred:
+// the middle at weight 4 plus four diagonal taps two texels away, over 8. The image already holds the volumetric light.
 
 // Scene texels per texel of the copy, on each axis.
 const SCALE: f32 = 8.0;

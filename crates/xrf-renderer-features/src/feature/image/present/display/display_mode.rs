@@ -8,14 +8,14 @@ use crate::feature::image::present::display::display_curves::{
 
 /// Display of a viewport's scene by the present pass, numbered as in `common/display_transform.wgsl`.
 ///
-/// The scene is shown as it is when the engine's passes tonemapped it, by the engine's curve for linear light at the
-/// engine's display values, or by a display transform for physical light.
+/// The scene is shown as it is when its passes tonemapped it, by the extended Reinhard curve for linear light at
+/// display-encoded values, or by a display transform for physical light.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u32)]
 pub enum DisplayMode {
   AsIs = 0,
   Tonemapped = 1,
-  EngineEncoded = 2,
+  ExtendedReinhard = 2,
   Agx = 3,
   PbrNeutral = 4,
 }
@@ -25,8 +25,8 @@ impl DisplayMode {
   pub(crate) const ANCHOR_HUE: Vec3 = Vec3::new(1.0, 0.75, 0.45);
   /// Range of keys an anchor is solved in.
   ///
-  /// The lower end is the least the engine's curve shows above the display's first level, `(1/255)^2.2`, or the least
-  /// the transform shows (`get_least_shown`) if higher; lifting darker keys would push moonlit areas into the
+  /// The lower end is the least the extended Reinhard curve shows above the display's first level, `(1/255)^2.2`, or
+  /// the least the transform shows (`get_least_shown`) if higher; lifting darker keys would push moonlit areas into the
   /// transform's shoulder. The upper end is display white, which AgX and PBR Neutral reach only at their bounds.
   const ANCHOR_KEYS: (f32, f32) = (5.07e-6, 1.0);
   /// Largest lowering and lift of a transform's anchor, in stops.
@@ -46,7 +46,7 @@ impl DisplayMode {
     }
 
     match options.features.display_transform {
-      RenderDisplayTransform::Engine => Self::EngineEncoded,
+      RenderDisplayTransform::ExtendedReinhard => Self::ExtendedReinhard,
       RenderDisplayTransform::Agx => Self::Agx,
       RenderDisplayTransform::PbrNeutral => Self::PbrNeutral,
     }
@@ -75,14 +75,14 @@ impl DisplayMode {
   /// transform.
   ///
   /// The anchor shows the land's colour (`ANCHOR_HUE`) at the exposed `key` (`ExposureState::key`), graded by
-  /// `contrast`, as bright as the engine's curve does; the transform keeps its own contrast around it.
+  /// `contrast`, as bright as the extended Reinhard curve does; the transform keeps its own contrast around it.
   #[cfg(test)]
   pub(crate) fn get_anchor_stops(self, key: f32, contrast: f32) -> f32 {
     self.get_bounded(key, None, contrast)
   }
 
   /// Returns the stops by which the frame is lifted: the anchor at its exposed `key`, limited in dark frames so that
-  /// its exposed `bright` end is not shown brighter than by the engine's curve.
+  /// its exposed `bright` end is not shown brighter than by the extended Reinhard curve.
   ///
   /// The limit applies only when the key is below the least the transform shows, such as at night under AgX, where the
   /// lift would push moonlit areas into the shoulder. Above that the key alone decides, since a dusk's bright end is
@@ -91,12 +91,13 @@ impl DisplayMode {
     self.get_bounded(key, bright, contrast)
   }
 
-  /// Returns the transform that linear lighting is shown through, or `None` for the engine's modes.
+  /// Returns the transform that linear lighting is shown through, or `None` for the extended Reinhard curve and a
+  /// tonemapped scene.
   fn get_transform(self) -> Option<fn(Vec3) -> Vec3> {
     match self {
       Self::Agx => Some(agx),
       Self::PbrNeutral => Some(pbr_neutral),
-      Self::AsIs | Self::Tonemapped | Self::EngineEncoded => None,
+      Self::AsIs | Self::Tonemapped | Self::ExtendedReinhard => None,
     }
   }
 
@@ -118,7 +119,7 @@ impl DisplayMode {
   }
 
   /// Returns the stops that make `transform` show the land's colour (`ANCHOR_HUE`) at the exposed `key`, graded by
-  /// `contrast`, as the engine's curve does, with the key held within `ANCHOR_KEYS` and above `least`.
+  /// `contrast`, as the extended Reinhard curve does, with the key held within `ANCHOR_KEYS` and above `least`.
   fn get_match(transform: fn(Vec3) -> Vec3, least: f32, key: f32, contrast: f32) -> f32 {
     let (lowest, most): (f32, f32) = Self::ANCHOR_KEYS;
     let shown: f32 = get_graded(key, contrast).clamp(lowest.max(least), most);

@@ -199,12 +199,12 @@ impl SceneView {
     self.shared.camera = *view;
     self.shared.first_person = frame.first_person;
     self.shared.sun_direction = lighting.get_sun_direction();
-    // Views outside the viewport draw the static scene textured, with the view's normal map setting and hemisphere
+    // Views outside the viewport draw the static scene textured, with the view's normal map setting and sky visibility
     // strength, and never with parallax.
     self.shared.switches = Vec4::new(
       1.0,
       u32::from(options.mode.is_normal_mapped) as f32,
-      options.features.hemi_strength,
+      options.features.sky_visibility_strength,
       0.0,
     );
     self.shared.shadow_settings = options.features.shadows.clone();
@@ -272,7 +272,7 @@ impl SceneView {
     level: &LevelPrepare,
   ) {
     self.shared.lighting = LightingUniform::new(frame.lighting, frame.view.view, frame.options, lighting_frame);
-    self.shared.lighting.height_fog.w *= FogFeature::get_indoor_share(level.camera_hemi);
+    self.shared.lighting.height_fog.w *= FogFeature::get_indoor_share(level.camera_sky_visibility);
     self.features.sky.prepare_irradiance(frame, lighting_frame);
   }
 
@@ -362,7 +362,7 @@ impl SceneView {
     tiles
   }
 
-  /// Returns whether distortion may blur toward the engine's bloom, which must then be built.
+  /// Returns whether distortion may blur toward the separable bloom, which must then be built.
   ///
   /// It may for water, or for a particle or surface whose map has blue or is not loaded yet; splashes of refractive
   /// drops write no blue.
@@ -384,8 +384,8 @@ impl SceneView {
         && scene.statics.surfaces.is_distortion_blurring(textures))
   }
 
-  /// Returns whether water draws distortion this frame. Only the engine's does: refractive water refracts by itself, and
-  /// flat colour water hides what lies under it.
+  /// Returns whether water draws distortion this frame. Only water that reflects the sky does: refractive water
+  /// refracts by itself, and flat colour water hides what lies under it.
   fn is_water_distorting(&self, options: &RenderViewOptions) -> bool {
     let water: &RenderWaterSettings = &options.features.water;
 
@@ -418,9 +418,9 @@ impl SceneView {
       distortion,
       selection_color: features.overlays.get_selection_color(),
       marks: features.helpers.get_present_marks(),
-      is_engine_bloomed: features.bloom.is_engine_drawn(),
+      is_separable_bloomed: features.bloom.is_separable_drawn(),
       is_mip_chain_bloomed: features.bloom.is_mip_chain_drawn(),
-      is_engine_built: features.bloom.is_engine_built(),
+      is_separable_built: features.bloom.is_separable_built(),
       grass_reach: features.grass.get_cascade_reach(),
       display: self.shared.display,
       grain_frame: noise_frame,

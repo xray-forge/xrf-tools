@@ -7,11 +7,12 @@
 
 #import "common/noise"
 
-// Weight of each copy's brightness in the blend, so the brighter copy shows through where two meet: the demo's
-// `g_fallOffContrast`. The caller sets the sharpness (`hex_weights`).
+// Weight of each copy's brightness in the blend, so the brighter copy shows through where two meet (`g_fallOffContrast`
+// of Mikkelsen's demo). The caller sets the sharpness (`hex_weights`).
 const HEX_BRIGHTNESS_SHARE: f32 = 0.6;
 
-// Grid scale, `2√3`, and the skew onto equilateral triangles and back, the demo's `gridToSkewedGrid` and `invSkewMat`.
+// Grid scale, `2√3`, and the skew onto equilateral triangles and back (`gridToSkewedGrid` and `invSkewMat` of the
+// demo).
 const HEX_GRID_SCALE: f32 = 3.4641016;
 const HEX_SKEW: vec2<f32> = vec2<f32>(0.57735027, 1.15470054);
 const HEX_UNSKEW: vec2<f32> = vec2<f32>(0.5, 0.8660254);

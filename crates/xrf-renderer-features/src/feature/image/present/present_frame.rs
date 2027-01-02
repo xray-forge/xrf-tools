@@ -16,7 +16,7 @@ pub(crate) struct PresentFrame {
   pub reflection_ratio: Option<u32>,
   /// Colour of the selection's outline; `None` for no outline.
   pub selection: Option<[f32; 3]>,
-  /// Whether the engine's bloom is added.
+  /// Whether the separable bloom is added.
   pub is_bloomed: bool,
   /// Fade to black, from 0 for none to 1 for full.
   pub fade: f32,

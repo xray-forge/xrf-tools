@@ -33,7 +33,7 @@ fn a_look_scales_the_sun_the_sky_and_the_ambient() {
   };
   let scales: RenderLightScales = RenderLightScales {
     sun: 2.0,
-    hemi: 0.5,
+    sky_light: 0.5,
     ambient: 3.0,
   };
 

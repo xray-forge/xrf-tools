@@ -4,19 +4,19 @@
 #import "common/fullscreen"
 #import "common/froxel"
 
-// Adds the light the froxels scatter up to each pixel's depth to the frame, as `combine_volumetric` adds the engine's
-// shafts, and writes the frame (`scene_before`) with it into another target. At the authored levels it is added to the
-// frame's display values, as in the engine (`fs_volumetric_composite_display`).
+// Adds the light the froxels scatter up to each pixel's depth to the frame, and writes the frame (`scene_before`) with
+// it into another target. At the authored levels it is added to the frame's display values
+// (`fs_volumetric_composite_display`).
 
 #import "generated/frame/volumetric_composite"
 
-// Scene with the light added, tonemapped, and the light to add to its high part, as in `combine_volumetric.ps`.
+// Scene with the light added, tonemapped, and the light to add to its high part.
 struct CompositeOutput {
   @location(0) low: vec4<f32>,
   @location(1) high: vec4<f32>,
 };
 
-// Returns what the froxels scatter up to a pixel's depth: light, or at the authored levels the engine's display values,
+// Returns what the froxels scatter up to a pixel's depth: light, or at the authored levels display-encoded values,
 // which `froxel_inject` gathers there.
 fn scattered(pixel: vec2<f32>) -> vec3<f32> {
   let depth: f32 = textureLoad(depth_target, vec2<i32>(pixel), 0);
@@ -44,11 +44,10 @@ fn fs_volumetric_composite_light(in: FullscreenVarying) -> CompositeOutput {
   return composite(before, scattered(in.clip.xy), frame_scale(lighting, exposure));
 }
 
-// Composite at the authored levels. The engine adds its shafts to the combined image's display values
-// (`combine_volumetric`) and the display decodes the sum, so each channel rises by `(d + s)^2.2 - d^2.2`. `d` is the
-// frame's display value in the engine's units, clamped to the tonemap's white like the engine's 8-bit image, and `s` is
-// the froxels' in the lights' authored colours. Decoded alone and added as light, they would lift a low sun's shade a
-// thirtieth as far.
+// Composite at the authored levels. Shafts were authored to add to the image's display values and the display decodes
+// the sum, so each channel rises by `(d + s)^2.2 - d^2.2`. `d` is the frame's display value in display-encoded units,
+// clamped to the tonemap's white like an 8-bit image, and `s` is the froxels' in the lights' authored colours. Decoded
+// alone and added as light, they would lift a low sun's shade a thirtieth as far.
 @fragment
 fn fs_volumetric_composite_display(in: FullscreenVarying) -> CompositeOutput {
   let before: vec4<f32> = textureLoad(scene_before, vec2<i32>(in.clip.xy), 0);

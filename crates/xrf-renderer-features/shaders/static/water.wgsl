@@ -5,13 +5,12 @@
 #import "common/water_surface"
 #import "generated/static/water"
 
-// Draws water as the vanilla engine's `water.vs`, `water.ps` and `waterd.ps` do, with the extended engine's programs
-// over them.
+// Draws water that reflects the sky over its base texture.
 //
 // A wave lifts the surface, and two scrolling normal layers bend the sky's reflection, which the fresnel mixes with the
-// base by the base's alpha. Light is per vertex: the hemisphere, the sun and the ambient. Soft water fades by the depth
+// base by the base's alpha. Light is per vertex: the sky's, the sun and the ambient. Soft water fades by the depth
 // behind it, darkens with it towards `water_intensity`, has foam in the shallows and is fogged. The colour is drawn
-// over the lit frame as it shows, since `water.ps` writes without the tonemap; the distortion goes to its own target.
+// over the lit frame as it shows, without the tonemap; the distortion goes to its own target.
 
 @vertex
 fn vs_water(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) instance_index: u32) -> WaterVarying {
@@ -19,7 +18,7 @@ fn vs_water(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) i
 }
 
 // Rate per metre at which the flat colour hides a deepening bottom, and the share of the colour that is left over the
-// dark of the deep: those of the engine's soft water seen from straight above.
+// dark of the deep: those of soft water seen from straight above.
 const FLAT_COLOR_DENSITY: f32 = 4.0;
 const FLAT_COLOR_SHARE: f32 = 0.75;
 
@@ -61,7 +60,7 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
     var color: vec3<f32> = select(albedo, mix(sky, albedo, base.a), (flags & SURFACE_IS_REFLECTING) != 0u);
 
     if ((flags & SURFACE_IS_SPECULAR) != 0u) {
-      // `specular_phong(v2point, Nw, L_sun_dir_w) * 4`.
+      // Specular of the sun, four times a Phong lobe.
       let rotation: mat3x3<f32> = transpose(mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz));
       let sun: vec3<f32> = -(rotation * lighting.to_sun.xyz);
 
@@ -71,8 +70,8 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
     lit = color * light * 2.0;
     plain_alpha = 0.55 + power * 0.25;
   } else {
-    // The vanilla engine's `water.ps`: the sky squared and doubled, weighed by the fresnel and mixed with the base by
-    // its alpha.
+    // Returns the water's colour: the sky squared and doubled, weighed by the fresnel and mixed with the base by its
+    // alpha.
     let power: f32 = pow(saturate(dot(fragment.remapped, to_point)), 9.0);
     let sky: vec3<f32> = sky_picture(lighting, sky_cube_0, sky_cube_1, sky_clamp, fragment.remapped);
     let amount: f32 = (0.15 + power * 0.25) * water.reflection;
@@ -81,7 +80,7 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
     plain_alpha = 0.75 + power * 0.25;
   }
 
-  // `NEED_SOFT_WATER` and `USE_SOFT_WATER`: the depth behind the surface fades, darkens and foams it.
+  // Soft water: the depth behind the surface fades, darkens and foams it.
   let depth: f32 = fragment.depth;
   let deepened: vec3<f32> = mix(vec3<f32>(water.intensity * 0.1), lit, plain_alpha);
   let faded: f32 = max(1.0 - exp(depth * -4.0), min(plain_alpha, saturate(depth)));
@@ -100,7 +99,7 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
     mix(color, fog_shown_toward(lighting, normalize(in.world - camera.position.xyz)), fragment.fog);
   var out: WaterOutput;
 
-  // A picture painted for the engine's display, which enters the scene through the frame's display.
+  // A picture painted for the display, which enters the scene through the frame's display.
   out.color = vec4<f32>(
     scene_from_shown(picture_for_display(select(base.rgb, finished, lighting.params.y > 0.5), lighting.display)),
     alpha,
@@ -112,8 +111,8 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
 }
 
 // Draws water as a map shows it: the average colour of its base texture, whose repeats would tile a lake seen from
-// above, in the light of the engine's water, over a bottom that shows only at the shore. The average is the texture's
-// coarsest mip, so a texture without mips gives the colour of its middle instead.
+// above, in the light of water that reflects the sky, over a bottom that shows only at the shore. The average is the
+// texture's coarsest mip, so a texture without mips gives the colour of its middle instead.
 @fragment
 fn fs_water_flat_color(in: WaterVarying) -> WaterOutput {
   let fragment: WaterFragment = read_water(in, water, lighting, depth_target, nearest_water);

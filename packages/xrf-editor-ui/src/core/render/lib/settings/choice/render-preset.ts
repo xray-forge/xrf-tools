@@ -86,7 +86,7 @@ const BASE_PRESET: IRenderFeatureSettings = {
   // Smooths the sky's bands in its own textures and leaves the rest of the frame.
   debanding: { ...DEFAULT_RENDER_DEBANDING_SETTINGS, mode: ERenderDebandingMode.SMOOTHED },
   // Applies only where a view lights in linear light.
-  displayTransform: ERenderDisplayTransform.ENGINE,
+  displayTransform: ERenderDisplayTransform.EXTENDED_REINHARD,
   mipChainBloom: { ...DEFAULT_RENDER_ENHANCED_BLOOM_SETTINGS, mode: ERenderBloomMode.MIP_CHAIN },
   exposure: DEFAULT_RENDER_EXPOSURE_SETTINGS,
   // Thickens the fog low down and scatters the frame's bright parts into it, in four small passes.
@@ -204,7 +204,7 @@ const EDITING_PRESET: IRenderFeatureSettings = {
   camera: DEFAULT_RENDER_CAMERA_SETTINGS,
   colorSpace: ERenderColorSpace.GAMMA,
   debanding: DEFAULT_RENDER_DEBANDING_SETTINGS,
-  displayTransform: ERenderDisplayTransform.ENGINE,
+  displayTransform: ERenderDisplayTransform.EXTENDED_REINHARD,
   mipChainBloom: DEFAULT_RENDER_ENHANCED_BLOOM_SETTINGS,
   exposure: DEFAULT_RENDER_EXPOSURE_SETTINGS,
   fog: DEFAULT_RENDER_FOG_SETTINGS,

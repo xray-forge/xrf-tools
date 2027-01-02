@@ -59,7 +59,7 @@ fn a_puddle_reflects_as_light_at_the_authored_levels() {
 }
 
 #[test]
-fn a_surface_without_a_puddle_keeps_the_engines_sum_to_the_bit() {
+fn a_surface_without_a_puddle_keeps_the_display_encoded_sum_to_the_bit() {
   // Dry, then soaked to a full film of the wet reach.
   let cases: Vec<(Vec4, Vec4)> = [
     (0.0_f32, 0.0_f32),
@@ -102,7 +102,7 @@ fn a_surface_without_a_puddle_keeps_the_engines_sum_to_the_bit() {
 }
 
 #[test]
-fn a_surface_without_a_puddle_keeps_the_occlusion_of_the_engines_sum_to_the_bit() {
+fn a_surface_without_a_puddle_keeps_the_occlusion_of_the_display_encoded_sum_to_the_bit() {
   let cases: Vec<(Vec4, Vec4)> = [0.0_f32, 0.13, 0.5, 0.97, 1.0]
     .map(|visible| (Vec4::new(visible, 0.0, 0.0, 0.0), Vec4::ZERO))
     .to_vec();

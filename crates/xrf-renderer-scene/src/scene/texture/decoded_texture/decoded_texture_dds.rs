@@ -6,7 +6,7 @@ use xrf_image::imageops::{self, FilterType};
 use crate::scene::texture::decoded_texture::DecodedTexture;
 
 impl DecodedTexture {
-  /// Decodes a DDS file for upload as the engine samples it, never decoding sRGB.
+  /// Decodes a DDS file for upload, never decoding sRGB.
   ///
   /// Block compressed layouts keep their data and mip chain; any other flat layout is expanded to eight bits a channel.
   /// A cube keeps its faces and chain: block, four-byte and half-float texels as stored, three-byte texels widened to

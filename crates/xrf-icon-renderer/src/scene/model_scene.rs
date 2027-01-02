@@ -5,7 +5,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_material::Material;
 use xrf_material_xray_import::XrayTextureScope;
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderTextureQuality, StaticObjectHemisphere,
+  RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderTextureQuality, RenderTextureSequence,
+  StaticObjectSkyVisibility,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_vfs::XrayVfsHost;
@@ -76,7 +77,7 @@ impl RenderAssetSource for ModelScene {
     self.textures.read(&self.vfs, reference)
   }
 
-  fn read_texture_sequence(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
+  fn read_texture_sequence(&self, reference: &str) -> XrfResult<Option<RenderTextureSequence>> {
     self.textures.read_sequence(&self.vfs, reference)
   }
 
@@ -158,8 +159,8 @@ impl WorldLevelSource for ModelScene {
   }
 
   /// Returns open sky on every side, because no level shades the model.
-  fn get_fallback_hemisphere(&self) -> Option<StaticObjectHemisphere> {
-    Some(StaticObjectHemisphere::OPEN)
+  fn get_fallback_hemisphere(&self) -> Option<StaticObjectSkyVisibility> {
+    Some(StaticObjectSkyVisibility::OPEN)
   }
 
   fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {

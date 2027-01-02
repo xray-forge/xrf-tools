@@ -3,21 +3,20 @@ enable dual_source_blending;
 #import "static/gbuffer"
 #import "common/scene_light"
 #import "common/display_transform"
-#import "common/hmodel"
+#import "common/image_based_lighting"
 #import "common/luminance"
 #import "common/fog_colour"
 #import "common/sky_box"
 #import "common/sun_shadow"
 
-// Composites static translucent surfaces over the lit frame, as the engine's forward passes do after the deferred ones.
+// Composites static translucent surfaces over the lit frame.
 //
-// Blended level surfaces are lit as `lmapE` or `vert` does, spawned models per vertex as `model_def_lq` or
-// `model_env_lq` does, both into the frame already tonemapped. Added and multiplied surfaces are drawn as their texture
-// reads and fade in the fog by leaving what is behind them. Wall marks are laid into the G-buffer's albedo before any
-// light.
+// Blended level surfaces are lit by their lightmap or their vertices, spawned models per vertex, both into the frame
+// already tonemapped. Added and multiplied surfaces are drawn as their texture reads and fade in the fog by leaving
+// what is behind them. Wall marks are laid into the G-buffer's albedo before any light.
 //
 // Every blend is one equation, the surface's colour plus what is behind it times a second colour, so one pipeline a
-// target draws them all. The game's blends are painted for display values, so over a linear scene these surfaces draw
+// target draws them all. The blends are painted for display values, so over a linear scene these surfaces draw
 // in a layer of them, whose alpha gathers how much of the scene they cover (`frame/display_blend`).
 
 #import "generated/static/translucency"
@@ -27,7 +26,7 @@ enable dual_source_blending;
 @group(4) @binding(2) var sky_environment_0: texture_cube<f32>;
 @group(4) @binding(3) var sky_environment_1: texture_cube<f32>;
 @group(4) @binding(6) var sky_clamp: sampler;
-// Cubes that environment-mapped models mix towards, `s_env`, by the slot a surface names; slot 0 means none.
+// Cubes that environment-mapped models mix towards, by the slot a surface names; slot 0 means none.
 @group(4) @binding(8) var environments: binding_array<texture_cube<f32>, 16>;
 
 struct TranslucencyOutput {
@@ -38,7 +37,7 @@ struct TranslucencyOutput {
 };
 
 // Lights a blended surface as the deferred frame does, with the sun weighed by the lightmap's own term, then fogs and
-// tonemaps it as `combine_2` does.
+// tonemaps it.
 fn lit_color(shaded: GBufferOutput, position: vec3<f32>, fog: f32) -> vec3<f32> {
   let normal: vec3<f32> = octahedral_decode(shaded.normal);
   let slice: f32 = shaded.material.z;
@@ -46,18 +45,17 @@ fn lit_color(shaded: GBufferOutput, position: vec3<f32>, fog: f32) -> vec3<f32> 
   let rotation: mat3x3<f32> = transpose(mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz));
   let occlusion: f32 = mix(1.0, shaded.material.x, camera.switches.z);
   let albedo: vec4<f32> = vec4<f32>(authored_colour(shaded.albedo.rgb), shaded.albedo.a);
-  let color: vec3<f32> = hmodel(lighting, material_lut, lut_sampler, sky_environment_0, sky_environment_1, sky_clamp,
-    albedo, light, normalize(rotation * normal), normalize(rotation * camera_view_ray(position)), slice, occlusion,
-    vec3<f32>(1.0));
+  let color: vec3<f32> = image_based_lighting(lighting, material_lut, lut_sampler, sky_environment_0,
+    sky_environment_1, sky_clamp, albedo, light, normalize(rotation * normal), normalize(rotation *
+    camera_view_ray(position)), slice, occlusion, vec3<f32>(1.0));
 
   let fog_seen: vec3<f32> = fog_for_display(lighting, fog_light(lighting, normalize(rotation * position)));
 
   return shown_from_light(fog_mixed(lighting, color, fog_seen, fog), frame_scale(lighting, exposure));
 }
 
-// Lights a spawned model per vertex, as the engine's forward model passes do: its object's sky share over the up-facing
-// hemisphere, the ambient, and the sun where it reaches. The engine casts one ray an object towards the sun; this reads
-// the cascades at the vertex.
+// Lights a spawned model per vertex: its object's sky share over the light from the sky above, the ambient, and the sun
+// where it reaches. The cascades are read at the vertex.
 @vertex
 fn vs_model_lit(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) instance_index: u32)
   -> GBufferVarying {
@@ -76,8 +74,8 @@ fn vs_model_lit(@builtin(vertex_index) vertex_index: u32, @builtin(instance_inde
   return out;
 }
 
-// Lights a level surface's vertex as `vert.vs` does: its baked colour, the hemisphere by its occlusion, the sun by its
-// share, and the ambient. A lightmapped surface is lit in the fragment instead.
+// Lights a level surface's vertex by its baked colour, the sky's light by its visibility, the sun by its share, and the
+// ambient. A lightmapped surface is lit in the fragment instead.
 @vertex
 fn vs_baked_lit(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) instance_index: u32)
   -> GBufferVarying {
@@ -89,34 +87,34 @@ fn vs_baked_lit(@builtin(vertex_index) vertex_index: u32, @builtin(instance_inde
     let normal_world: vec3<f32> = normalize(rotation * out.normal);
     // `D3DCOLOR`: blue, green, red, then the sun's share.
     let color: vec4<f32> = unpack4x8unorm(words[pulled.word + VERTEX_EXTRA]);
-    let hemi: f32 = unpack4x8unorm(words[pulled.word + VERTEX_NORMAL]).w;
+    let sky_visibility: f32 = unpack4x8unorm(words[pulled.word + VERTEX_NORMAL]).w;
 
-    out.light = color.zyx + forward_hemi(normal_world) * hemi + forward_sun(normal_world) * color.w +
+    out.light = color.zyx + forward_sky_light(normal_world) * sky_visibility + forward_sun(normal_world) * color.w +
       lighting.forward_ambient.rgb;
   }
 
   return out;
 }
 
-// `v_hemi`: returns the hemisphere's colour by how far a world normal faces up.
-fn forward_hemi(normal_world: vec3<f32>) -> vec3<f32> {
+// Returns the sky light's colour by how far a world normal faces up.
+fn forward_sky_light(normal_world: vec3<f32>) -> vec3<f32> {
   return lighting.forward_sky_light.rgb * (0.5 + 0.5 * normal_world.y);
 }
 
-// `v_sun`: returns the sun's colour by how far a world normal faces it, clamped at 0 as the forward models' is. The
-// engine does not clamp it, which cancels the hemisphere and the ambient on a pane facing away from the sun.
+// Returns the sun's colour by how far a world normal faces it. It is clamped at 0, since a negative share would cancel
+// the sky's light and the ambient on a pane facing away from the sun.
 fn forward_sun(normal_world: vec3<f32>) -> vec3<f32> {
   let rotation: mat3x3<f32> = transpose(mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz));
 
   return lighting.forward_sun.rgb * saturate(dot(normal_world, normalize(rotation * lighting.to_sun.xyz)));
 }
 
-// Draws a blended level surface as the engine's forward pass does, into the frame already tonemapped.
+// Draws a blended level surface into the frame already tonemapped.
 //
-// `lmapE` uses its lightmap's colour, the sun by the lightmap's share and the hemisphere by its hemisphere lightmap,
-// with the base mixed towards the reflected sky where its alpha is thin. `vert` uses the light of its vertices. Both
-// are doubled and fogged, their alpha fades by the fog's square, and texels at or below the alpha reference, 0 for
-// most, are discarded.
+// A lightmapped one uses its lightmap's colour, the sun by the lightmap's share and the sky's light by the lightmap of
+// its visibility, with the base mixed towards the reflected sky where its alpha is thin. One without a lightmap uses
+// the light of its vertices. Both are doubled and fogged, their alpha fades by the fog's square, and texels at or below
+// the alpha reference, 0 for most, are discarded.
 fn level_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> TranslucencyOutput {
   if (base.a <= surface.alpha_reference) {
     discard;
@@ -137,14 +135,15 @@ fn level_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> T
     let normal_world: vec3<f32> = normalize(rotation * normalize(in.normal));
     let lightmap: vec4<f32> =
       textureSampleLevel(textures[surface.textures[SLOT_LIGHTMAP]], texture_sampler, in.lightmap_uv, 0.0);
-    var hemi: f32 = 1.0;
+    var sky_visibility: f32 = 1.0;
 
-    if ((surface.flags & SURFACE_HAS_HEMI) != 0u) {
-      hemi = textureSampleLevel(textures[surface.textures[SLOT_HEMI]], texture_sampler, in.lightmap_uv, 0.0).a;
+    if ((surface.flags & SURFACE_HAS_SKY_VISIBILITY) != 0u) {
+      sky_visibility = textureSampleLevel(textures[surface.textures[SLOT_SKY_VISIBILITY]], texture_sampler,
+        in.lightmap_uv, 0.0).a;
     }
 
     let light: vec3<f32> = lighting.forward_ambient.rgb + lightmap.rgb + forward_sun(normal_world) * lightmap.a +
-      forward_hemi(normal_world) * hemi;
+      forward_sky_light(normal_world) * sky_visibility;
     let reflected: vec3<f32> = reflect(normalize(rotation * position), normal_world);
     let environment: vec3<f32> = sky_picture(lighting, sky_cube_0, sky_cube_1, sky_clamp, reflected);
 
@@ -155,13 +154,11 @@ fn level_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> T
     picture_for_display(saturate(mix(color, fog_shown_from_eye(in.world), fog)), lighting.display), 0.0);
 }
 
-// Draws a faded surface as `model_distort` and a particle program do, unlit and unfogged, into the frame already
-// tonemapped.
+// Draws a faded surface unlit and unfogged, into the frame already tonemapped.
 //
-// Its colour and alpha are multiplied by the rim's fade, `1 - |dot(view, normal)|` in view space, or by
-// `|dot(view, normal)|` for `model_distort_inv`. Only empty texels are discarded, as `clip` does. `particle_alphaonly`
-// draws the faded alpha in every channel, whatever the texel's colour. The extended engine's `model_distort` also fogs
-// the surface; the vanilla engine's does not.
+// Its colour and alpha are multiplied by the rim's fade, `1 - |dot(view, normal)|` in view space, or by `|dot(view,
+// normal)|` for one that fades where it faces the eye. Only empty texels are discarded. A surface that draws its alpha
+// alone has the faded alpha in every channel, whatever the texel's colour.
 fn faded_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> TranslucencyOutput {
   let position: vec3<f32> = camera_view_position(in.clip.xy, in.clip.z);
   let facing: f32 = abs(dot(normalize(position), normalize(in.normal)));
@@ -183,11 +180,11 @@ fn fog_shown_from_eye(world: vec3<f32>) -> vec3<f32> {
   return fog_shown_toward(lighting, normalize(world - camera.position.xyz));
 }
 
-// Draws a blended model as the engine's forward pass does, into the frame already tonemapped: its light times its base,
-// doubled.
+// Draws a blended model into the frame already tonemapped: its light times its base, doubled.
 //
-// `model_def_lq` uses the base as it is, unfogged. `model_env_lq` mixes it towards its class's reflected cube, or the
-// sky's where it names none, where its alpha is thin, fogs it, and fades its alpha by the fog's square.
+// A plain surface uses the base as it is, unfogged. One that reflects its environment mixes it towards its class's
+// reflected cube, or the sky's where it names none, where its alpha is thin, fogs it, and fades its alpha by the fog's
+// square.
 fn model_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> TranslucencyOutput {
   // Both passes test alpha against the reference or 0, so an empty texel is never blended.
   if (base.a <= surface.alpha_reference) {
@@ -202,7 +199,8 @@ fn model_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> T
   if ((surface.flags & SURFACE_IS_ENVIRONMENT_MAPPED) == 0u) {
     let lit: vec3<f32> = saturate(in.light * texel * 2.0);
 
-    // Height fog applies to `model_def_lq` too, with the alpha faded by the fog's square as in `model_env_lq`.
+    // Height fog applies to a plain surface too, with the alpha faded by the fog's square as one that reflects its
+    // environment does.
     if (lighting.height_fog.w > 0.5) {
       return composite(surface.flags, texel, base.a * (1.0 - fog) * (1.0 - fog),
         picture_for_display(saturate(mix(lit, fog_shown_from_eye(in.world), fog)), lighting.display), 0.0);
@@ -302,7 +300,7 @@ fn fs_translucent(in: GBufferVarying) -> TranslucencyOutput {
   let fog: f32 = select(0.0, fog_amount_at(lighting, position, in.world.y), is_lit);
   let is_past_fog: bool = is_lit && fog_amount(lighting, position) >= 1.0;
 
-  // Discards below the surface's own alpha reference, and past total fog, where the engine's far plane ends.
+  // Discards below the surface's own alpha reference, and past total fog, where the far plane ends.
   if (((surface.flags & SURFACE_IS_CUT_OUT) != 0u && base.a <= surface.alpha_reference) || is_past_fog) {
     discard;
   }
@@ -314,13 +312,12 @@ fn fs_translucent(in: GBufferVarying) -> TranslucencyOutput {
   return composite(surface.flags, texel, base.a, laid, fog);
 }
 
-// Draws a distorting surface's special pass into the distortion target, as `particle_distort` does: its distortion
-// texture's offset, by the texture's alpha times the vertex program's fade.
+// Draws a distorting surface's special pass into the distortion target: its distortion texture's offset, by the
+// texture's alpha times the vertex program's fade.
 //
-// The fade is `0.9 |dot(view, normal)|` for `model_distort4glass`, so a pane seen edge on bends nothing. For a faded
-// model it is the rim, `1 - |dot(view, normal)|`, or the facing fade, as in `model_distort` and `model_distort_inv`, so
-// an artefact's shell bends only at its edge. Where the fog fades particles it also fades the distortion, by the
-// square of the light it lets through.
+// The fade is `0.9 |dot(view, normal)|` for a pane, so a pane seen edge on bends nothing. For a faded model it is the
+// rim, `1 - |dot(view, normal)|`, or the facing fade, so a shell bends only at its edge. Where the fog fades particles
+// it also fades the distortion, by the square of the light it lets through.
 @fragment
 fn fs_translucent_distort(in: GBufferVarying) -> @location(0) vec4<f32> {
   let surface: Surface = surfaces[in.surface];
@@ -362,9 +359,9 @@ fn fs_translucent_selected(in: GBufferVarying) -> @location(0) vec4<f32> {
   return vec4<f32>(0.0, 0.0, 0.0, f32(GBUFFER_FLAG_SELECTED) / 255.0);
 }
 
-// Lays a wall mark into the G-buffer's albedo as `wmark` does: its base alone, at the top mip and clamped, unlit and
-// unfogged, leaving the gloss. The albedo holds display values in every light, so nothing is converted. Nothing is cut
-// either, since `simple.ps` reads no reference.
+// Lays a wall mark into the G-buffer's albedo: its base alone, at the top mip and clamped, unlit and unfogged, leaving
+// the gloss. The albedo holds display values in every light, so nothing is converted. Nothing is cut either, since a
+// wall mark has no alpha reference.
 @fragment
 fn fs_wallmark(in: GBufferVarying) -> TranslucencyOutput {
   let surface: Surface = surfaces[in.surface];

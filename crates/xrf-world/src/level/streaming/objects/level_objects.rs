@@ -4,8 +4,8 @@ use std::vec::Drain;
 
 use xrf_collections::HashSet;
 use xrf_renderer_contract::{
-  RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject, RenderSceneUpdate, StaticObjectHemisphere,
-  StaticObjectLighting, StaticObjectTransform,
+  RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject, RenderSceneUpdate, StaticObjectLighting,
+  StaticObjectSkyVisibility, StaticObjectTransform,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
@@ -707,7 +707,7 @@ impl LevelObjects {
     *is_awaiting_models = false;
 
     for index in 0..wanted.count() {
-      let parent: Option<(ProxyHandle<RenderObject>, Option<StaticObjectHemisphere>)> = wanted
+      let parent: Option<(ProxyHandle<RenderObject>, Option<StaticObjectSkyVisibility>)> = wanted
         .find_parent(index)
         .and_then(|parent| Some((parent.standing?, parent.place.lighting)));
       let Some(object) = wanted.get_mut(index) else {

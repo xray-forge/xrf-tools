@@ -30,6 +30,6 @@ pub struct RenderMapCapture {
   pub supersampling: u32,
   /// Frames drawn at each tile before the one that is kept, so effects that accumulate over frames settle.
   pub settle_frames: u32,
-  /// Whether grass is planted over each tile; experimental, as the engine's own map (`CDemoRecord`) draws none.
+  /// Whether grass is planted over each tile; experimental.
   pub is_grassed: bool,
 }

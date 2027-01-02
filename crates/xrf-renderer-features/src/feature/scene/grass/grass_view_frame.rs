@@ -9,7 +9,7 @@ use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUn
 #[derive(Clone, Copy)]
 pub struct GrassViewFrame<'a> {
   pub camera: &'a CameraView,
-  /// `r_ssaDISCARD` as the static cull compares it.
+  /// Discard threshold, as the static cull compares it.
   pub discard_below: f32,
   /// Level's clock as the view reads it, which drives the wind.
   pub time: ViewTime,

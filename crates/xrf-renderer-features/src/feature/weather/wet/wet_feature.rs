@@ -172,7 +172,7 @@ impl WetFeature {
     self.has_puddles().then_some(self.uniform.puddle_state.x)
   }
 
-  /// Returns the reach of the rain shadow map for the reflections' wet gloss, or none when only the engine's reach is
+  /// Returns the reach of the rain shadow map for the reflections' wet gloss, or none when only the base reach is
   /// needed.
   pub fn get_reach(&self) -> Option<f32> {
     (self.is_wet() && self.uniform.reach.x > 0.5).then_some(self.uniform.reach.y)

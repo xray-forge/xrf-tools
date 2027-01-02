@@ -16,8 +16,8 @@ fn tree_foliage_kind(is_still: bool, is_branch: bool) -> f32 {
   return select(select(FOLIAGE_TRUNK, FOLIAGE_BRANCH, is_branch), FOLIAGE_NONE, is_still);
 }
 
-// Returns a tree's world vertex moved across the ground by the wind, as `deffer_tree_*.vs` does: by its height over the
-// foot, the wave at its place and its rigidity.
+// Returns a tree's world vertex moved across the ground by the wind, by its height over the foot, the wave at its place
+// and its rigidity.
 //
 // The flow-field motion swings a trunk and tosses a branch instead. `foliage` holds the kind and the texture's `v`.
 fn tree_swayed(wind: Wind, world: vec3<f32>, foot: f32, rigidity: f32, foliage: vec2<f32>) -> vec3<f32> {

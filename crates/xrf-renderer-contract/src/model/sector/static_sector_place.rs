@@ -5,8 +5,8 @@ use xrf_math::glam::Mat4;
 pub struct StaticSectorPlace {
   pub transform: Mat4,
   /// Scale and offset of the share of the sky that its vertices hold.
-  pub hemi_scale: f32,
-  pub hemi_offset: f32,
+  pub sky_visibility_scale: f32,
+  pub sky_visibility_offset: f32,
   /// Index in the sector's impostors of the one that stands in for it from afar.
   pub impostor: Option<u32>,
 }

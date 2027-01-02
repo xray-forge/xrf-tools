@@ -4,7 +4,7 @@ use xrf_renderer_contract::CameraView;
 use crate::lighting::sun::sun_view_ray::SunViewRay;
 
 /// Four edges of the view, along which the sun's cascades are placed in turn: each cascade starts where the edges leave
-/// the one before it (the `rays` of `render_phase_sun.cpp`).
+/// the one before it.
 #[derive(Clone, Copy, Debug)]
 pub struct SunViewRays {
   pub rays: [SunViewRay; 4],

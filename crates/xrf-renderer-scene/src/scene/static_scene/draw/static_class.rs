@@ -11,7 +11,7 @@ pub enum StaticClass {
   Translucent,
   /// Wall mark, composited into the G-buffer's albedo before lighting, casting no shadow.
   Wallmark,
-  /// Strictly sorted translucency (`mapSorted`), drawn back to front from the view's own list after the particles.
+  /// Strictly sorted translucency, drawn back to front from the view's own list after the particles.
   Sorted,
 }
 

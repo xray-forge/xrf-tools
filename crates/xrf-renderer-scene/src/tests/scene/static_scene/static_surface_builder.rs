@@ -30,7 +30,7 @@ fn ask(material: &Material) -> StaticSurfaceRequest<'_> {
   StaticSurfaceRequest {
     id: 1,
     material,
-    hemi: None,
+    sky_visibility: None,
     lightmap: None,
   }
 }
@@ -203,16 +203,19 @@ fn tests_a_translucent_surface_by_its_own_cutoff_and_classes_it_by_how_it_is_lai
 fn draws_a_terrain_by_its_own_material_type_and_its_layers() {
   let terrain: Material = Material::from(create_terrain());
   let plan: StaticSurfacePlan<'_> = StaticSurfaceBuilder::plan(&StaticSurfaceRequest {
-    hemi: Some("sky"),
+    sky_visibility: Some("sky"),
     ..ask(&terrain)
   })
   .unwrap();
 
   assert_eq!(
     plan.flags,
-    StaticSurface::HAS_BASE | StaticSurface::HAS_HEMI | StaticSurface::IS_TERRAIN
+    StaticSurface::HAS_BASE | StaticSurface::HAS_SKY_VISIBILITY | StaticSurface::IS_TERRAIN
   );
-  assert_eq!(plan.slots[StaticSurface::HEMI], Some(("sky", TextureRole::Hemi)));
+  assert_eq!(
+    plan.slots[StaticSurface::SKY_VISIBILITY],
+    Some(("sky", TextureRole::SkyVisibility))
+  );
   assert_eq!(
     (plan.class, plan.material_type),
     (StaticClass::Opaque, StaticMaterialType::Terrain)
@@ -247,7 +250,7 @@ fn lights_a_surface_laid_by_its_alpha_by_its_lightmap_in_the_details_slot() {
   assert_eq!(
     plan(ALPHA),
     (
-      Some((String::from("light"), TextureRole::Hemi)),
+      Some((String::from("light"), TextureRole::SkyVisibility)),
       StaticSurface::HAS_LIGHTMAP
     )
   );
@@ -272,7 +275,7 @@ fn names_each_texture_at_its_slot_with_the_role_it_is_asked_for_as() {
     ..with_blend(MaterialBlend::Opaque)
   });
   let plan: StaticSurfacePlan<'_> = StaticSurfaceBuilder::plan(&StaticSurfaceRequest {
-    hemi: Some("sky"),
+    sky_visibility: Some("sky"),
     ..ask(&material)
   })
   .unwrap();
@@ -286,7 +289,7 @@ fn names_each_texture_at_its_slot_with_the_role_it_is_asked_for_as() {
       Some(("crate_height", TextureRole::NormalCorrection)),
       Some(("grain_normal", TextureRole::GlossNormalMap)),
       Some(("grain_height", TextureRole::NormalCorrection)),
-      Some(("sky", TextureRole::Hemi)),
+      Some(("sky", TextureRole::SkyVisibility)),
     ]
   );
 }

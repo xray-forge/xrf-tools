@@ -85,8 +85,8 @@ impl TranslucencyFeature {
   /// Lists the sorted translucent clusters in view, the models' and the level's strictly sorted ones, and binds the
   /// list for the sorted pass.
   ///
-  /// Places go back to front by distance, each place's clusters in their parts' order, as the engine draws its sorted
-  /// blended objects. Neighbours with one layout form a run, drawn with that layout's program.
+  /// Places go back to front by distance, each place's clusters in their parts' order. Neighbours with one layout form
+  /// a run, drawn with that layout's program.
   fn prepare_sorted(
     &mut self,
     scene: &LevelScene,
@@ -206,8 +206,7 @@ impl TranslucencyFeature {
       });
   }
 
-  /// Adds the sorted surfaces back to front after the particles, as the engine draws `mapSorted` after its unsorted
-  /// forward passes. Adds nothing where none is in view.
+  /// Adds the sorted surfaces back to front after the particles. Adds nothing where none is in view.
   pub fn add_sorted<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -245,8 +244,7 @@ impl TranslucencyFeature {
   }
 
   /// Adds the distorting surfaces' special pass, such as window glass that bends its background, into the distortion
-  /// target after the water and the particles, as the engine draws `mapDistort` after every forward pass. Adds nothing
-  /// where none touches the frame.
+  /// target after the water and the particles. Adds nothing where none touches the frame.
   pub fn add_distortion<'a>(
     &self,
     graph: &mut FrameGraph<'a>,

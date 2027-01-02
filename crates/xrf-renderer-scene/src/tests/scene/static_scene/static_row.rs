@@ -4,7 +4,7 @@ fn unpack(word: u32) -> [u32; 3] {
   [word & 15, (word >> 4) & 15, (word >> 8) & 0xFFFF]
 }
 
-// Zaton's helicopter wreck is a progressive mesh of 1421 slide windows, more than eight bits count.
+// A progressive mesh may have 1421 slide windows, more than eight bits count.
 #[test]
 fn static_row_counts_a_mesh_of_many_windows() {
   assert_eq!(unpack(StaticRow::pack_band(3, 4, 1421)), [3, 4, 1421]);

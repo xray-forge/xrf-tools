@@ -51,7 +51,7 @@ pub struct RenderSettings {
   pub time_slice_budget: f32,
   /// Texture filtering of the level's surfaces in every viewport; object pictures have their own.
   pub texture_filtering: RenderTextureFiltering,
-  /// Largest size the textures are loaded at, in place of X-Ray's `texture_lod`; object pictures have their own.
+  /// Largest size the textures are loaded at; object pictures have their own.
   ///
   /// A texture covering a whole level, such as a lightmap, or packing many pictures, such as sprites, is kept whole.
   pub texture_quality: RenderTextureQuality,

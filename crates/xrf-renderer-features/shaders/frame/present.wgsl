@@ -17,15 +17,15 @@
 // scene was built from.
 
 // The scene, the targets a debug view shows, the present uniform, and the upscaled frame or the scene again. Then the
-// bloom, finished in the engine's 256-square target or at half the frame's size for the mip chain; the indirect light,
-// gathered at half size or traced at its own; and the reflections with how their rays ended, at the size they are
-// traced at.
+// bloom, finished in the separable bloom's 256-square target or at half the frame's size for the mip chain; the
+// indirect light, gathered at half size or traced at its own; and the reflections with how their rays ended, at the
+// size they are traced at.
 #import "generated/frame/present"
 
 const VIEW_ALBEDO: u32 = 1u;
 const VIEW_GLOSS: u32 = 2u;
 const VIEW_NORMAL: u32 = 3u;
-const VIEW_HEMI: u32 = 4u;
+const VIEW_SKY_VISIBILITY: u32 = 4u;
 const VIEW_SUN: u32 = 5u;
 const VIEW_MATERIAL: u32 = 6u;
 const VIEW_DEPTH: u32 = 7u;
@@ -46,7 +46,7 @@ const VIEW_LIGHTS_PER_CLUSTER: u32 = 22u;
 const VIEW_SAMPLED_MIP: u32 = 23u;
 const VIEW_SPECULAR: u32 = 24u;
 const VIEW_GRASS_SUN: u32 = 25u;
-const VIEW_GRASS_HEMI: u32 = 26u;
+const VIEW_GRASS_SKY_VISIBILITY: u32 = 26u;
 const VIEW_GRASS_LIGHT: u32 = 27u;
 const VIEW_AI_HIGH_COVER: u32 = 28u;
 const VIEW_AI_LOW_COVER: u32 = 29u;
@@ -59,8 +59,8 @@ const REFLECTION_MISS: vec3<f32> = vec3<f32>(0.05, 0.1, 0.45);
 // Drawn pixels of motion that span black to full colour in the motion view, per axis.
 const MOTION_VIEW_RANGE: f32 = 16.0;
 
-// Values of `is_bloomed` for the engine's bloom and for the mip chain.
-const BLOOM_ENGINE: u32 = 1u;
+// Values of `is_bloomed` for the separable bloom and for the mip chain.
+const BLOOM_SEPARABLE: u32 = 1u;
 const BLOOM_MIP_CHAIN: u32 = 2u;
 
 // Metres the depth view spans, logarithmically, so both a metre and a kilometre can be read.
@@ -165,7 +165,7 @@ fn shown_target(texel: vec2<i32>) -> vec3<f32> {
     case VIEW_NORMAL: {
       return octahedral_decode(textureLoad(normal_target, texel, 0).xy) * 0.5 + 0.5;
     }
-    case VIEW_HEMI: {
+    case VIEW_SKY_VISIBILITY: {
       return vec3<f32>(textureLoad(material_target, texel, 0).x);
     }
     case VIEW_SUN: {
@@ -208,7 +208,7 @@ fn shown_target(texel: vec2<i32>) -> vec3<f32> {
         return REFLECTION_MISS;
       }
 
-      // The traced light as the display value combine adds to a dry surface, in the engine's units: divided by the
+      // The traced light as the display value combine adds to a dry surface, in display-encoded units: divided by the
       // light's scale, and encoded where the light is summed. Alpha is the distance of the hit.
       let met: vec3<f32> = max(traced.rgb, vec3<f32>(0.0)) / max(light_scale(lighting), 1e-12);
 
@@ -264,7 +264,8 @@ fn shown_target(texel: vec2<i32>) -> vec3<f32> {
     }
     // The grass writes the slot's value, or the AI map the node's, over the light target, with alpha 1 where there is
     // one.
-    case VIEW_GRASS_SUN, VIEW_GRASS_HEMI, VIEW_GRASS_LIGHT, VIEW_AI_HIGH_COVER, VIEW_AI_LOW_COVER, VIEW_AI_LINKS: {
+    case VIEW_GRASS_SUN, VIEW_GRASS_SKY_VISIBILITY, VIEW_GRASS_LIGHT, VIEW_AI_HIGH_COVER, VIEW_AI_LOW_COVER,
+      VIEW_AI_LINKS: {
       let slot: vec4<f32> = textureLoad(light_target, texel, 0);
 
       if (slot.a > 0.5) {
@@ -298,8 +299,7 @@ fn shown_target(texel: vec2<i32>) -> vec3<f32> {
   }
 }
 
-// `img_corrections` of the extended engine's `combine_2`: exposes the finished frame, grades its mid tones towards a
-// colour, saturates it and applies its gamma.
+// Exposes the finished frame, grades its mid tones towards a colour, saturates it and applies its gamma.
 fn corrected(color: vec3<f32>) -> vec3<f32> {
   let luminance_vector: vec3<f32> = vec3<f32>(0.2125, 0.7154, 0.0721);
   var image: vec3<f32> = color * present.corrections.x;
@@ -432,9 +432,9 @@ fn shown_image(pixel: vec2<f32>) -> vec3<f32> {
   return rcas_sharpen_stored(b, d, e, f, h, present.sharpening.x, u32(present.display.x) != DISPLAY_AS_IS);
 }
 
-// Adds `combine_2`'s bloom to a colour at a pixel, as `combine_bloom` does. Its blur by the distortion's `z` is applied
-// before the resolve (`frame/distort.wgsl`).
-fn engine_bloomed(color: vec3<f32>, pixel: vec2<f32>) -> vec3<f32> {
+// Adds the separable bloom to a colour at a pixel. Its blur by the distortion's `z` is applied before the resolve
+// (`frame/distort.wgsl`).
+fn separable_bloomed(color: vec3<f32>, pixel: vec2<f32>) -> vec3<f32> {
   let bloom: vec4<f32> = textureSampleLevel(bloom_target, bloom_sampler, (pixel + 0.5) / present.size, 0.0);
 
   return color + bloom.rgb * bloom.a;
@@ -463,20 +463,20 @@ fn presented(in: FullscreenVarying) -> vec4<f32> {
     return vec4<f32>(saturate(shown_target(texel)), 1.0);
   }
 
-  // `combine_2`'s `USE_DISTORT`, both move and blur, is applied before the resolve (`frame/distort.wgsl`).
+  // The distortion, both move and blur, is applied before the resolve (`frame/distort.wgsl`).
   let drawn: vec3<f32> = shown_image(pixel);
   let display: vec4<f32> = present.display;
-  // Under linear lighting the engine's bloom is linear light and joins the scene before the display transform;
-  // otherwise it joins the displayed frame after, as in `combine_2`.
-  let is_bloom_light: bool = present.is_bloomed == BLOOM_ENGINE && u32(display.x) >= DISPLAY_ENGINE_ENCODED;
+  // Under linear lighting the separable bloom is linear light and joins the scene before the display transform;
+  // otherwise it joins the displayed frame after.
+  let is_bloom_light: bool = present.is_bloomed == BLOOM_SEPARABLE && u32(display.x) >= DISPLAY_EXTENDED_REINHARD;
   var light: vec3<f32> = drawn;
 
   if (is_bloom_light) {
-    light = engine_bloomed(drawn, pixel);
+    light = separable_bloomed(drawn, pixel);
   }
 
-  // Linear light is converted here by the engine's curve or linear lighting's display transform, before everything the
-  // engine lays over its displayed frame.
+  // Linear light is converted here by the extended Reinhard curve or linear lighting's display transform, before
+  // everything laid over the displayed frame.
   var color: vec3<f32> = shown_for_display(light, display);
 
   // Screen the mip-chain bloom over the frame, `1 - (1 - img)(1 - bloom)`, before the corrections.
@@ -486,9 +486,9 @@ fn presented(in: FullscreenVarying) -> vec4<f32> {
     return vec4<f32>(laid_over(finished, texel) + output_dither(in.clip.xy), 1.0);
   }
 
-  // Add the engine's bloom to the displayed frame, as `combine_2` does.
-  if (present.is_bloomed == BLOOM_ENGINE && !is_bloom_light) {
-    color = engine_bloomed(color, pixel);
+  // Add the separable bloom to the displayed frame.
+  if (present.is_bloomed == BLOOM_SEPARABLE && !is_bloom_light) {
+    color = separable_bloomed(color, pixel);
   }
 
   return vec4<f32>(laid_over(on_film(corrected(color), pixel), texel) + output_dither(in.clip.xy), 1.0);

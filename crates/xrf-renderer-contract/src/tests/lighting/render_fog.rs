@@ -3,7 +3,7 @@ use xrf_math::glam::Vec3;
 use crate::lighting::weather::render_fog::RenderFog;
 
 #[test]
-fn fogs_by_the_engine_ramp_and_ends_the_view_where_it_is_total() {
+fn fogs_by_a_linear_ramp_and_ends_the_view_where_it_is_total() {
   let fog: RenderFog = RenderFog {
     color: Vec3::ONE,
     density: 0.5,

@@ -3,8 +3,7 @@ use xrf_renderer_contract::VertexLayout;
 
 use crate::scene::static_scene::geometry::static_cluster_run::StaticClusterRun;
 
-/// Run of a level's strictly sorted translucent clusters, drawn back to front after the particles like the engine's
-/// `mapSorted` surfaces.
+/// Run of a level's strictly sorted translucent clusters, drawn back to front after the particles.
 ///
 /// It belongs to a sector section, standing at the origin, or to one place of an instanced mesh.
 #[derive(Clone, Copy, Debug)]

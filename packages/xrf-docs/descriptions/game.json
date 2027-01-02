@@ -4864,7 +4864,7 @@
       },
       {
         "name": "render.texture_quality",
-        "about": "Largest size the textures are loaded at, in place of X-Ray's `texture_lod`; object pictures have their own. A texture covering a whole level, such as a lightmap, or packing many pictures, such as sprites, is kept whole.",
+        "about": "Largest size the textures are loaded at; object pictures have their own. A texture covering a whole level, such as a lightmap, or packing many pictures, such as sprites, is kept whole.",
         "schema": {
           "enum": [
             "low",
@@ -5375,7 +5375,7 @@
       },
       {
         "name": "view.bloom.is_enabled",
-        "about": "Whether X-Ray's bloom is drawn; the mip-chain bloom replaces it when that method is chosen.",
+        "about": "Whether the separable bloom is drawn; the mip-chain bloom replaces it when that method is chosen.",
         "schema": {
           "type": "boolean"
         },
@@ -5388,7 +5388,7 @@
       },
       {
         "name": "view.bloom.radius",
-        "about": "Blur radius, in texels of the 256 by 256 bloom target (`r2_ls_bloom_kernel_g`).",
+        "about": "Blur radius, in texels of the 256 by 256 bloom target.",
         "schema": {
           "maximum": 7.0,
           "minimum": 1.0,
@@ -5403,7 +5403,7 @@
       },
       {
         "name": "view.bloom.strength",
-        "about": "Blur strength (`r2_ls_bloom_kernel_scale`).",
+        "about": "Blur strength.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.05,
@@ -5418,7 +5418,7 @@
       },
       {
         "name": "view.bloom.threshold",
-        "about": "Value subtracted from the brightness that scales the blur; a higher one leaves only brighter parts glowing (`r2_ls_bloom_threshold`).",
+        "about": "Value subtracted from the brightness that scales the blur; a higher one leaves only brighter parts glowing.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -5633,7 +5633,7 @@
       },
       {
         "name": "view.color_space",
-        "about": "Space the light is computed in, either display-encoded values as in X-Ray or linear light.",
+        "about": "Space the light is computed in, either display-encoded values or linear light.",
         "schema": {
           "enum": [
             "gamma",
@@ -5644,7 +5644,7 @@
         "words": [
           {
             "name": "gamma",
-            "about": "Display-encoded values, as X-Ray lights: textures, weather colours and lamps are used as stored."
+            "about": "Display-encoded values: textures, weather colours and lamps are used as stored."
           },
           {
             "name": "linear",
@@ -5735,7 +5735,7 @@
         "words": [
           {
             "name": "off",
-            "about": "The sky unchanged, as X-Ray draws it."
+            "about": "The sky unchanged, as its texture holds it."
           },
           {
             "name": "smoothed",
@@ -5753,7 +5753,7 @@
         "about": "Transform that brings linear lighting's frame to the display.",
         "schema": {
           "enum": [
-            "engine",
+            "extended_reinhard",
             "agx",
             "pbr_neutral"
           ],
@@ -5761,8 +5761,8 @@
         },
         "words": [
           {
-            "name": "engine",
-            "about": "X-Ray's curve, which shows the authored levels as X-Ray does. Each channel clips separately, so bright colours shift to yellow and white."
+            "name": "extended_reinhard",
+            "about": "Extended Reinhard, which shows the authored levels as they were authored. Each channel clips separately, so bright colours shift to yellow and white."
           },
           {
             "name": "agx",
@@ -5781,7 +5781,7 @@
       },
       {
         "name": "view.exposure.adaptation",
-        "about": "Speed at which exposure follows the frame (`r2_tonemap_adaptation`).",
+        "about": "Speed at which exposure follows the frame.",
         "schema": {
           "maximum": 10.0,
           "minimum": 0.01,
@@ -5796,7 +5796,7 @@
       },
       {
         "name": "view.exposure.amount",
-        "about": "Strength of the adaptation, from 0 for none to 1 for full (`r2_tonemap_amount`).",
+        "about": "Strength of the adaptation, from 0 for none to 1 for full.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -5826,7 +5826,7 @@
       },
       {
         "name": "view.exposure.is_enabled",
-        "about": "Whether exposure adapts to the brightness of the frame (`r2_tonemap`). When off it stays at a daylight value, which the compensation shifts in linear light.",
+        "about": "Whether exposure adapts to the brightness of the frame. When off it stays at a daylight value, which the compensation shifts in linear light.",
         "schema": {
           "type": "boolean"
         },
@@ -5839,7 +5839,7 @@
       },
       {
         "name": "view.exposure.low_luminance",
-        "about": "Lowest luminance used, so a black frame is not brightened without limit (`r2_tonemap_lowlum`).",
+        "about": "Lowest luminance used, so a black frame is not brightened without limit.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0001,
@@ -5854,7 +5854,7 @@
       },
       {
         "name": "view.exposure.middle_gray",
-        "about": "Luminance the frame is brought towards (`r2_tonemap_middlegray`).",
+        "about": "Luminance the frame is brought towards.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.0,
@@ -5869,7 +5869,7 @@
       },
       {
         "name": "view.exposure.sky_adaptation",
-        "about": "Share of the adaptation's brightening that the sky and the fog take, at the anchored light level only. At 1 they brighten as much as the land, as in X-Ray; at 0 a night's sky stays as dark as it is painted.",
+        "about": "Share of the adaptation's brightening that the sky and the fog take, at the anchored light level only. At 1 they brighten as much as the land; at 0 a night's sky stays as dark as it is painted.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -5925,7 +5925,7 @@
         "words": [
           {
             "name": "distance",
-            "about": "The weather's distance fog, as in X-Ray."
+            "about": "The weather's distance fog."
           },
           {
             "name": "height",
@@ -5955,7 +5955,7 @@
       },
       {
         "name": "view.fog.sky_color",
-        "about": "Share of the fog's colour taken from the sky along the view, at the anchored light level only. At 0 the fog keeps the weather's colour, as in X-Ray; at 1 it takes the sky's alone.",
+        "about": "Share of the fog's colour taken from the sky along the view, at the anchored light level only. At 0 the fog keeps the weather's colour; at 1 it takes the sky's alone.",
         "schema": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -5970,7 +5970,7 @@
       },
       {
         "name": "view.fog.sky_fade",
-        "about": "Fog share at which fogged surfaces start to fade into the sky, reaching it at full fog; height fog only. At 0 they fade by the square of the fog, as in X-Ray, which shows the sky through the middle distance.",
+        "about": "Fog share at which fogged surfaces start to fade into the sky, reaching it at full fog; height fog only. At 0 they fade by the square of the fog, which shows the sky through the middle distance.",
         "schema": {
           "maximum": 0.95,
           "minimum": 0.0,
@@ -6000,7 +6000,7 @@
       },
       {
         "name": "view.glass.mode",
-        "about": "Rendering method of glass, either X-Ray's blended texture or physically based glass that refracts and reflects.",
+        "about": "Rendering method of glass, either a blended texture or physically based glass that refracts and reflects.",
         "schema": {
           "enum": [
             "blended",
@@ -6011,7 +6011,7 @@
         "words": [
           {
             "name": "blended",
-            "about": "X-Ray's glass: its texture blended over the scene behind, mixed towards the sky where the glass is thin."
+            "about": "Texture blended over the scene behind, mixed towards the sky where the glass is thin."
           },
           {
             "name": "refractive",
@@ -6071,7 +6071,7 @@
       },
       {
         "name": "view.grass.bending.horizontal",
-        "about": "Strength at which grass is pushed aside (`ssfx_int_grass_params_1.y`).",
+        "about": "Strength at which grass is pushed aside.",
         "schema": {
           "maximum": 5.0,
           "minimum": 0.0,
@@ -6086,7 +6086,7 @@
       },
       {
         "name": "view.grass.bending.is_camera_bending",
-        "about": "Whether the camera bends the grass around it, as the player does (`ssfx_grass_interactive.x`).",
+        "about": "Whether the camera bends the grass around it, as the player does.",
         "schema": {
           "type": "boolean"
         },
@@ -6112,7 +6112,7 @@
       },
       {
         "name": "view.grass.bending.radius",
-        "about": "Bending radius in metres, around the camera and any bender without its own reach (`ssfx_int_grass_params_1.x`).",
+        "about": "Bending radius in metres, around the camera and any bender without its own reach.",
         "schema": {
           "maximum": 5.0,
           "minimum": 0.0,
@@ -6127,7 +6127,7 @@
       },
       {
         "name": "view.grass.bending.vertical",
-        "about": "Strength at which grass is pushed down (`ssfx_int_grass_params_1.z`).",
+        "about": "Strength at which grass is pushed down.",
         "schema": {
           "maximum": 5.0,
           "minimum": 0.0,
@@ -6142,7 +6142,7 @@
       },
       {
         "name": "view.grass.density",
-        "about": "Spacing of the grass (`r__detail_density`); 0.2 is the densest, 0.99 the sparsest. X-Ray's console allows 0.1. Below 0.2 the widest radius needs more memory than the GPU process can hold, and the renderer crashes.",
+        "about": "Spacing of the grass; 0.2 is the densest, 0.99 the sparsest. Below 0.2 the widest radius needs more memory than the GPU process can hold, and the renderer crashes.",
         "schema": {
           "maximum": 0.99,
           "minimum": 0.2,
@@ -6262,7 +6262,7 @@
       },
       {
         "name": "view.grass.foliage.mode",
-        "about": "Motion of trees and grass in the wind, either X-Ray's sway or a flow field that drifts with the wind.",
+        "about": "Motion of trees and grass in the wind, either a sway in place or a flow field that drifts with the wind.",
         "schema": {
           "enum": [
             "sway",
@@ -6273,7 +6273,7 @@
         "words": [
           {
             "name": "sway",
-            "about": "X-Ray's motion: trees lean with a wind that turns as the weather's `trees_*` keys say, and grass waves in place."
+            "about": "Sway: trees lean with a wind that turns as the weather sets it, and grass waves in place."
           },
           {
             "name": "flow_field",
@@ -6378,7 +6378,7 @@
       },
       {
         "name": "view.grass.height",
-        "about": "Scale of every planted tuft (`r__detail_height`).",
+        "about": "Scale of every planted tuft.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.5,
@@ -6419,7 +6419,7 @@
       },
       {
         "name": "view.grass.is_shadowed",
-        "about": "Whether the grass casts shadows, which it never does in X-Ray. Contact shadows work within the shadow radius. Under ray reconstruction or traced occlusion the grass's shadows from the sun and the lamps are traced. Otherwise only the sun's are drawn, into its nearest cascades (`ssfx_grass_shadows`).",
+        "about": "Whether the grass casts shadows. Contact shadows work within the shadow radius. Under ray reconstruction or traced occlusion the grass's shadows from the sun and the lamps are traced. Otherwise only the sun's are drawn, into its nearest cascades.",
         "schema": {
           "type": "boolean"
         },
@@ -6432,7 +6432,7 @@
       },
       {
         "name": "view.grass.radius",
-        "about": "Radius around the camera grass is planted in, in whole metres (`r__detail_radius`).",
+        "about": "Radius around the camera grass is planted in, in whole metres.",
         "schema": {
           "maximum": 450.0,
           "minimum": 49.0,
@@ -6492,7 +6492,7 @@
       },
       {
         "name": "view.grass.slope_limit",
-        "about": "Steepest slope grass is planted on, in degrees, thinning out over the last fifth; 90 plants on any ground, as X-Ray does.",
+        "about": "Steepest slope grass is planted on, in degrees, thinning out over the last fifth; 90 plants on any ground.",
         "schema": {
           "maximum": 90.0,
           "minimum": 10.0,
@@ -6503,21 +6503,6 @@
         "defaults": {
           "high": "90",
           "ultra": "90"
-        }
-      },
-      {
-        "name": "view.hemi_strength",
-        "about": "Strength at which the baked hemisphere darkens the ambient, 0 for none; a tuning value of the view itself.",
-        "schema": {
-          "maximum": 1.0,
-          "minimum": 0.0,
-          "type": "number"
-        },
-        "words": [],
-        "unset": null,
-        "defaults": {
-          "high": "1",
-          "ultra": "1"
         }
       },
       {
@@ -6548,7 +6533,7 @@
         "words": [
           {
             "name": "ambient",
-            "about": "No bounced light, only the hemisphere and ambient light, as in X-Ray."
+            "about": "No bounced light, only the sky's and the ambient light."
           },
           {
             "name": "screen_space",
@@ -6631,11 +6616,11 @@
         "words": [
           {
             "name": "authored",
-            "about": "Weathers and lamps as authored: a night as bright as in X-Ray, and lamps about a thousand times as bright as real ones."
+            "about": "Weathers and lamps as authored: a night as bright as its weather sets it, and lamps about a thousand times as bright as real ones."
           },
           {
             "name": "anchored",
-            "about": "Authored brightness converted to light that adds linearly, so open shade and full sun each match X-Ray's."
+            "about": "Authored brightness converted to light that adds linearly, so open shade and full sun each look as authored."
           },
           {
             "name": "physical",
@@ -6650,7 +6635,7 @@
       },
       {
         "name": "view.light_scales.ambient",
-        "about": "Multiplier of the ambient light (`r2_sun_lumscale_amb`).",
+        "about": "Multiplier of the ambient light.",
         "schema": {
           "maximum": 3.0,
           "minimum": 0.0,
@@ -6664,8 +6649,8 @@
         }
       },
       {
-        "name": "view.light_scales.hemi",
-        "about": "Multiplier of the light from the sky's hemisphere (`r2_sun_lumscale_hemi`).",
+        "name": "view.light_scales.sky_light",
+        "about": "Multiplier of the sky's light.",
         "schema": {
           "maximum": 3.0,
           "minimum": 0.0,
@@ -6680,7 +6665,7 @@
       },
       {
         "name": "view.light_scales.sun",
-        "about": "Multiplier of the sun's colour (`r2_sun_lumscale`).",
+        "about": "Multiplier of the sun's colour.",
         "schema": {
           "maximum": 3.0,
           "minimum": -1.0,
@@ -6698,25 +6683,25 @@
         "about": "Falloff of lamps, at the anchored light level only.",
         "schema": {
           "enum": [
-            "physical",
-            "engine"
+            "inverse_square",
+            "parabolic"
           ],
           "type": "string"
         },
         "words": [
           {
-            "name": "physical",
-            "about": "Inverse square of the distance to the bulb, brighter near it and dimmer towards the lamp's range. It gives as much light within the range as X-Ray's falloff does."
+            "name": "inverse_square",
+            "about": "Inverse square of the distance to the bulb, brighter near it and dimmer towards the lamp's range. It gives as much light within the range as `Parabolic` does."
           },
           {
-            "name": "engine",
-            "about": "X-Ray's `1 - d²/r²`, which lights rooms evenly."
+            "name": "parabolic",
+            "about": "`1 - d²/r²` of the distance and the range, which lights rooms evenly."
           }
         ],
         "unset": null,
         "defaults": {
-          "high": "physical",
-          "ultra": "physical"
+          "high": "inverse_square",
+          "ultra": "inverse_square"
         }
       },
       {
@@ -6734,7 +6719,7 @@
       },
       {
         "name": "view.lights.is_level_lights",
-        "about": "Whether the lights of the level file are drawn too, on top of the lightmaps that already hold them. X-Ray draws them only with `r2_allow_r1_lights`.",
+        "about": "Whether the lights of the level file are drawn too, on top of the lightmaps that already hold them.",
         "schema": {
           "type": "boolean"
         },
@@ -6747,7 +6732,7 @@
       },
       {
         "name": "view.lights.is_shadowed",
-        "about": "Whether the lights that cast shadows in X-Ray cast them.",
+        "about": "Whether the lights that are set to cast shadows cast them.",
         "schema": {
           "type": "boolean"
         },
@@ -6760,7 +6745,7 @@
       },
       {
         "name": "view.lights.is_volumetric",
-        "about": "Whether shadowed lights scatter light shafts in the froxel volume (`r2_volumetric_lights`).",
+        "about": "Whether shadowed lights scatter light shafts in the froxel volume.",
         "schema": {
           "type": "boolean"
         },
@@ -6773,7 +6758,7 @@
       },
       {
         "name": "view.lights.shaft_strength",
-        "about": "Strength of every lamp's shafts; 1 is the game's.",
+        "about": "Strength of every lamp's shafts; 1 is as authored.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -6788,33 +6773,33 @@
       },
       {
         "name": "view.lights.shafts",
-        "about": "Choice of the shadowed lamps that scatter light shafts, either X-Ray's or every one.",
+        "about": "Choice of the shadowed lamps that scatter light shafts, either those with shafts of their own or every one.",
         "schema": {
           "enum": [
-            "engine",
+            "per_light",
             "shadowed"
           ],
           "type": "string"
         },
         "words": [
           {
-            "name": "engine",
-            "about": "The lamps that the level gives shafts, as in X-Ray."
+            "name": "per_light",
+            "about": "The lamps that the level gives shafts of their own."
           },
           {
             "name": "shadowed",
-            "about": "Every shadowed lamp, with X-Ray's default shafts unless it has its own."
+            "about": "Every shadowed lamp, with default shafts unless it has its own."
           }
         ],
         "unset": null,
         "defaults": {
-          "high": "engine",
-          "ultra": "engine"
+          "high": "per_light",
+          "ultra": "per_light"
         }
       },
       {
         "name": "view.lod.geometry_lod",
-        "about": "Distance to which full detail is kept; a higher value keeps it farther by lowering every screen size threshold (`r__geometry_lod`).",
+        "about": "Distance to which full detail is kept; a higher value keeps it farther by lowering every screen size threshold.",
         "schema": {
           "maximum": 2.0,
           "minimum": 0.1,
@@ -6842,7 +6827,7 @@
       },
       {
         "name": "view.lod.ssa_a",
-        "about": "Screen size below which a clump of trees draws its impostor (`r2_ssa_lod_a`).",
+        "about": "Screen size below which a clump of trees draws its impostor.",
         "schema": {
           "maximum": 96.0,
           "minimum": 16.0,
@@ -6857,7 +6842,7 @@
       },
       {
         "name": "view.lod.ssa_b",
-        "about": "Screen size above which a clump of trees draws its trees (`r2_ssa_lod_b`).",
+        "about": "Screen size above which a clump of trees draws its trees.",
         "schema": {
           "maximum": 64.0,
           "minimum": 16.0,
@@ -6872,7 +6857,7 @@
       },
       {
         "name": "view.lod.ssa_discard",
-        "about": "Screen size below which an instanced object is not drawn (`r__ssa_discard`).",
+        "about": "Screen size below which an instanced object is not drawn.",
         "schema": {
           "maximum": 10.0,
           "minimum": 1.0,
@@ -6887,7 +6872,7 @@
       },
       {
         "name": "view.lod.ssa_glod_end",
-        "about": "Screen size below which a progressive mesh is drawn at its coarsest (`r__ssa_glod_end`).",
+        "about": "Screen size below which a progressive mesh is drawn at its coarsest.",
         "schema": {
           "maximum": 96.0,
           "minimum": 16.0,
@@ -6902,7 +6887,7 @@
       },
       {
         "name": "view.lod.ssa_glod_start",
-        "about": "Screen size above which a progressive mesh is drawn at full detail (`r__ssa_glod_start`).",
+        "about": "Screen size above which a progressive mesh is drawn at full detail.",
         "schema": {
           "maximum": 512.0,
           "minimum": 128.0,
@@ -6947,7 +6932,7 @@
       },
       {
         "name": "view.mip_chain_bloom.mode",
-        "about": "Bloom method, either X-Ray's or a mip chain that blurs the bright parts over six halving sizes.",
+        "about": "Bloom method, either a separable blur or a mip chain that blurs the bright parts over six halving sizes.",
         "schema": {
           "enum": [
             "separable",
@@ -6958,7 +6943,7 @@
         "words": [
           {
             "name": "separable",
-            "about": "X-Ray's bloom, set by the level's look (`phase_bloom`)."
+            "about": "Blur of the bright parts at one fixed size, across and then down, with the settings of the level's look."
           },
           {
             "name": "mip_chain",
@@ -7076,7 +7061,7 @@
       },
       {
         "name": "view.parallax.is_steep",
-        "about": "Whether level surfaces whose texture asks for it draw steep parallax (`r2_steep_parallax`).",
+        "about": "Whether level surfaces whose texture asks for it draw steep parallax.",
         "schema": {
           "type": "boolean"
         },
@@ -7089,7 +7074,7 @@
       },
       {
         "name": "view.parallax.mode",
-        "about": "Parallax method of the level's surfaces, either X-Ray's steep parallax or parallax occlusion, which also covers terrain.",
+        "about": "Parallax method of the level's surfaces, either steep parallax or parallax occlusion, which also covers terrain.",
         "schema": {
           "enum": [
             "steep",
@@ -7100,7 +7085,7 @@
         "words": [
           {
             "name": "steep",
-            "about": "X-Ray's steep parallax, on level surfaces whose texture asks for it and never on terrain."
+            "about": "Steep parallax, on level surfaces whose texture asks for it and never on terrain."
           },
           {
             "name": "occlusion",
@@ -7235,7 +7220,7 @@
       },
       {
         "name": "view.rain.drops",
-        "about": "Rendering method of falling rain, either X-Ray's streaks or drops that refract the scene; independent of the wetness it leaves.",
+        "about": "Rendering method of falling rain, either textured streaks or drops that refract the scene; independent of the wetness it leaves.",
         "schema": {
           "enum": [
             "streaks",
@@ -7246,7 +7231,7 @@
         "words": [
           {
             "name": "streaks",
-            "about": "X-Ray's streaks: the rain texture tinted by the weather's rain colour."
+            "about": "Streaks of the rain texture, tinted by the weather's rain colour."
           },
           {
             "name": "refractive_drops",
@@ -7274,7 +7259,7 @@
       },
       {
         "name": "view.rain.mode",
-        "about": "Wetness that rain leaves, either X-Ray's wet surfaces alone or puddles as well.",
+        "about": "Wetness that rain leaves, either wet surfaces alone or puddles as well.",
         "schema": {
           "enum": [
             "wet_surfaces",
@@ -7285,7 +7270,7 @@
         "words": [
           {
             "name": "wet_surfaces",
-            "about": "X-Ray's wet surfaces only: splashes and running water near the camera, only while it rains."
+            "about": "Wet surfaces only: splashes and running water near the camera, only while it rains."
           },
           {
             "name": "puddles",
@@ -7300,7 +7285,7 @@
       },
       {
         "name": "view.rain.pace",
-        "about": "Speed at which the level wets and dries and its puddles fill and drain, as a multiple of the game's.",
+        "about": "Speed at which the level wets and dries and its puddles fill and drain, as a multiple of the designed one.",
         "schema": {
           "maximum": 100.0,
           "minimum": 1.0,
@@ -7500,7 +7485,7 @@
       },
       {
         "name": "view.reflections.mode",
-        "about": "Reflections of the ground, puddles and other glossy surfaces, either X-Ray's sky cube or a trace over the screen.",
+        "about": "Reflections of the ground, puddles and other glossy surfaces, either the sky's cube or a trace over the screen.",
         "schema": {
           "enum": [
             "cube_map",
@@ -7511,7 +7496,7 @@
         "words": [
           {
             "name": "cube_map",
-            "about": "X-Ray's reflections, read from the sky's cube along the reflected direction and weighted by the surface's gloss."
+            "about": "Reflections read from the sky's cube along the reflected direction and weighted by the surface's gloss."
           },
           {
             "name": "screen_space",
@@ -7557,7 +7542,7 @@
       },
       {
         "name": "view.reflections.reach",
-        "about": "Distance to which rain makes the ground glossy enough to reflect, in metres, fading over the last fifth; X-Ray wets 25 metres.",
+        "about": "Distance to which rain makes the ground glossy enough to reflect, in metres, fading over the last fifth.",
         "schema": {
           "maximum": 1000.0,
           "minimum": 25.0,
@@ -7572,7 +7557,7 @@
       },
       {
         "name": "view.reflections.sky_gain",
-        "about": "Brightness of the sky's highlights in traced reflections; 1 matches the sky as X-Ray shows it.",
+        "about": "Brightness of the sky's highlights in traced reflections; 1 matches the sky as it is drawn.",
         "schema": {
           "maximum": 3.0,
           "minimum": 0.5,
@@ -7792,7 +7777,7 @@
         "words": [
           {
             "name": "cascades_only",
-            "about": "Shadow maps only, as in X-Ray."
+            "about": "Shadow maps only."
           },
           {
             "name": "screen_space",
@@ -7942,8 +7927,23 @@
         }
       },
       {
+        "name": "view.sky_visibility_strength",
+        "about": "Strength at which the baked sky visibility darkens the ambient, 0 for none; a tuning value of the view itself.",
+        "schema": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "words": [],
+        "unset": null,
+        "defaults": {
+          "high": "1",
+          "ultra": "1"
+        }
+      },
+      {
         "name": "view.sun_shafts.minimum",
-        "about": "Lowest density of the shafts, whatever the weather sets; 0 keeps the weather's (`r2_sunshafts_min`).",
+        "about": "Lowest density of the shafts, whatever the weather sets; 0 keeps the weather's.",
         "schema": {
           "maximum": 0.5,
           "minimum": 0.0,
@@ -8021,15 +8021,15 @@
         "about": "Tiling method of the detail textures; the other fields shape hex tiling only.",
         "schema": {
           "enum": [
-            "engine",
+            "repeat",
             "hex_tiling"
           ],
           "type": "string"
         },
         "words": [
           {
-            "name": "engine",
-            "about": "Plain repeat every few metres, as in X-Ray."
+            "name": "repeat",
+            "about": "Plain repeat every few metres."
           },
           {
             "name": "hex_tiling",
@@ -8055,7 +8055,7 @@
         "words": [
           {
             "name": "combine",
-            "about": "X-Ray's order: the lit scene is tonemapped once it is combined, and later passes draw colours that are already tonemapped."
+            "about": "The lit scene is tonemapped once it is combined, and later passes draw colours that are already tonemapped."
           },
           {
             "name": "output",
@@ -8141,7 +8141,7 @@
       },
       {
         "name": "view.water.distortion",
-        "about": "Largest shift of what is seen through distorting water and particles, as a share of the screen (`def_distort`).",
+        "about": "Largest shift of what is seen through distorting water and particles, as a share of the screen.",
         "schema": {
           "maximum": 0.2,
           "minimum": 0.0,
@@ -8156,7 +8156,7 @@
       },
       {
         "name": "view.water.is_distorted",
-        "about": "Whether X-Ray's water distorts what is seen through it; no other water does.",
+        "about": "Whether Sky reflection water distorts what is seen through it; the other modes ignore this.",
         "schema": {
           "type": "boolean"
         },
@@ -8182,7 +8182,7 @@
       },
       {
         "name": "view.water.is_soft",
-        "about": "Whether the water fades and darkens with the depth behind it and lays foam in the shallows (`r2_soft_water`). Flat colour water always fades at the shore, and has no foam.",
+        "about": "Whether the water fades and darkens with the depth behind it and lays foam in the shallows. Flat colour water always fades at the shore, and has no foam.",
         "schema": {
           "type": "boolean"
         },
@@ -8195,7 +8195,7 @@
       },
       {
         "name": "view.water.mode",
-        "about": "Rendering method of water: X-Ray's, which reflects the sky, refractive water, which has settings of its own, or a flat colour.",
+        "about": "Rendering method of water: one that reflects the sky over its texture, refractive water, which has settings of its own, or a flat colour.",
         "schema": {
           "enum": [
             "sky_reflection",
@@ -8207,7 +8207,7 @@
         "words": [
           {
             "name": "sky_reflection",
-            "about": "X-Ray's water, which reflects the sky over its base texture (`water.ps`, `waterd.ps`)."
+            "about": "Water that reflects the sky over its base texture."
           },
           {
             "name": "refractive",
@@ -8226,7 +8226,7 @@
       },
       {
         "name": "view.water.reflection",
-        "about": "Strength of the sky's reflection; 1 is X-Ray's.",
+        "about": "Strength of the sky's reflection; 1 is the designed strength.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -8451,7 +8451,7 @@
       },
       {
         "name": "view.water.ripple",
-        "about": "Scroll speed of the two normal layers; 1 is X-Ray's.",
+        "about": "Scroll speed of the two normal layers; 1 is the designed speed.",
         "schema": {
           "maximum": 4.0,
           "minimum": 0.0,
@@ -8466,7 +8466,7 @@
       },
       {
         "name": "view.water.wave_height",
-        "about": "Wave height of X-Ray's water, in metres (`W_POSITION_SHIFT_HEIGHT`). Refractive water has a flat surface and waves in its textures only, and flat colour water has no waves.",
+        "about": "Wave height of Sky reflection water, in metres. Refractive water has a flat surface and waves in its textures only, and flat colour water has no waves.",
         "schema": {
           "maximum": 0.2,
           "minimum": 0.0,
@@ -8481,7 +8481,7 @@
       },
       {
         "name": "view.water.wave_speed",
-        "about": "Speed of the waves of X-Ray's water (`W_POSITION_SHIFT_SPEED`).",
+        "about": "Wave speed of Sky reflection water.",
         "schema": {
           "maximum": 100.0,
           "minimum": 0.0,

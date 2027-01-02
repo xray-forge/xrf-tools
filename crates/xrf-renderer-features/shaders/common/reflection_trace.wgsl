@@ -262,10 +262,10 @@ fn ray_walk(pyramid: texture_2d<f32>, marks: texture_2d<f32>, are_plants_met: bo
 
 // Ranges of gloss and of the material's metal share over which a surface turns from a dielectric to a metal.
 //
-// X-Ray's data holds no metalness, only the material its `hmodel` blends between: `material.z` read back as a material
-// is 2 to 3 for Phong to Metal and 3 to 4 for Metal to Oren-Nayar. That was authored for its look, so both ranges must
-// agree. Glass and polished paint under Blinn-Phong never turn metal, and a rough wall tagged a fifth metal stays a
-// dielectric.
+// A material table holds no metalness, only the lighting model a surface blends between: `material.z` read back as a
+// material is 2 to 3 for Phong to Metal and 3 to 4 for Metal to Oren-Nayar. That was authored for its look, so both
+// ranges must agree. Glass and polished paint under Blinn-Phong never turn metal, and a rough wall tagged a fifth metal
+// stays a dielectric.
 const METAL_GLOSS: vec2<f32> = vec2<f32>(0.6, 0.9);
 const METAL_TAGGED: vec2<f32> = vec2<f32>(0.45, 0.55);
 
@@ -350,21 +350,21 @@ fn reflectance_head_on(albedo: vec3<f32>, metal: f32, wetted: f32, coat: f32) ->
   return mix(mix(dielectric, albedo, metal), vec3<f32>(COAT_F0), saturate(coat));
 }
 
-// GGX roughness of the engine's lighting models, in the order of their slices (Oren-Nayar, Blinn, Phong, metal). Their
-// Blinn-Phong powers, 16, 24, 128 and 24, ignore the gloss. The roughness is the root of the alpha of a lobe of equal
-// width, `α = √(2 / (n + 2))` (Walter et al. 2007; Lagarde and de Rousiers 2014).
-const ENGINE_LOBE_ROUGHNESS: vec4<f32> = vec4<f32>(0.5774, 0.5266, 0.3522, 0.5266);
-// Reflectance head on of a dielectric with a gloss of one. The engine's gloss is the specular's intensity, not its
-// width, so it is read like Unreal's Specular input, `0.08 × specular`: the common 0.04 at a gloss of a half.
+// GGX roughness of the material table's lighting models, in the order of their slices (Oren-Nayar, Blinn, Phong,
+// metal). Their Blinn-Phong powers, 16, 24, 128 and 24, ignore the gloss. The roughness is the root of the alpha of a
+// lobe of equal width, `α = √(2 / (n + 2))` (Walter et al. 2007; Lagarde and de Rousiers 2014).
+const MATERIAL_LOBE_ROUGHNESS: vec4<f32> = vec4<f32>(0.5774, 0.5266, 0.3522, 0.5266);
+// Reflectance head on of a dielectric with a gloss of one. The gloss is the specular's intensity, not its width, so it
+// is read like Unreal's Specular input, `0.08 × specular`: the common 0.04 at a gloss of a half.
 const GLOSS_REFLECTANCE: f32 = 0.08;
 
 // Returns the roughness of a material's lobe from its slice of the material table, interpolated between two slices. The
 // last wraps to the first, as in the table's sampler.
-fn engine_lobe_roughness(slice: f32) -> f32 {
+fn material_lobe_roughness(slice: f32) -> f32 {
   let material: f32 = slice * 4.0 - 0.5;
   let below: i32 = i32(floor(material));
-  let lower: f32 = ENGINE_LOBE_ROUGHNESS[((below % 4) + 4) % 4];
-  let upper: f32 = ENGINE_LOBE_ROUGHNESS[((below + 1) % 4 + 4) % 4];
+  let lower: f32 = MATERIAL_LOBE_ROUGHNESS[((below % 4) + 4) % 4];
+  let upper: f32 = MATERIAL_LOBE_ROUGHNESS[((below + 1) % 4 + 4) % 4];
 
   return mix(lower, upper, material - floor(material));
 }
@@ -391,8 +391,8 @@ fn water_film(wet: vec4<f32>, reach: vec4<f32>, puddle_strength: f32) -> WaterFi
 // lamps.
 //
 // `specular_weight` weighs the direct and the reflected specular. It is the strength of the water's reflections
-// (`WaterFilm`), one on a dry surface, and under the shared BRDF falls where the reflectance is under 2%, the least of a
-// real material. There it stands for the specular's shadowing (Unreal's `saturate(50 · F0)`; Karis, "Physically Based
+// (`WaterFilm`), one on a dry surface, and under the shared BRDF falls where the reflectance is under 2%, the least of
+// a real material. There it stands for the specular's shadowing (Unreal's `saturate(50 · F0)`; Karis, "Physically Based
 // Shading on Mobile", 2014), so a surface with no gloss reflects nothing at any angle.
 struct SurfaceMaterial {
   roughness: f32,
@@ -413,11 +413,11 @@ const PLANT_ROUGHNESS: f32 = 1.0;
 // (`material`), the water over it and the variance that widens its lobe.
 //
 // The authored levels read the gloss as the lobe's width, and a wetted surface reflects as a broken film of water
-// (`BROKEN_FILM`). The shared BRDF takes the width of the engine's own lobe (`engine_lobe_roughness`) and reads the dry
-// gloss, without the wetting's, as the specular's intensity (`GLOSS_REFLECTANCE`); water's smoothness and reflectance
-// replace them where its film covers the surface. Read as a width there, a dry terrain gloss would look polished, and
-// the wetting's gloss read as an intensity would reflect up to four times what water does. A plant's lobe is as wide as
-// they get (`PLANT_ROUGHNESS`).
+// (`BROKEN_FILM`). The shared BRDF takes the width of the material table's own lobe (`material_lobe_roughness`) and
+// reads the dry gloss, without the wetting's, as the specular's intensity (`GLOSS_REFLECTANCE`); water's smoothness and
+// reflectance replace them where its film covers the surface. Read as a width there, a dry terrain gloss would look
+// polished, and the wetting's gloss read as an intensity would reflect up to four times what water does. A plant's lobe
+// is as wide as they get (`PLANT_ROUGHNESS`).
 fn surface_material(albedo: vec4<f32>, material: vec4<f32>, water: WaterFilm, variance: f32,
   is_shared: bool) -> SurfaceMaterial {
   let slice: f32 = material.z;
@@ -435,7 +435,7 @@ fn surface_material(albedo: vec4<f32>, material: vec4<f32>, water: WaterFilm, va
   let dry: f32 = saturate(gloss - water.gained);
   let dielectric: vec3<f32> = vec3<f32>(GLOSS_REFLECTANCE * dry);
   let head_on: vec3<f32> = mix(mix(dielectric, albedo.rgb, metal_share(dry, slice)), vec3<f32>(COAT_F0), water.film);
-  let roughness: f32 = select(mix(engine_lobe_roughness(slice), wet_roughness, water.film), PLANT_ROUGHNESS,
+  let roughness: f32 = select(mix(material_lobe_roughness(slice), wet_roughness, water.film), PLANT_ROUGHNESS,
     has_gbuffer_flag(material.a, GBUFFER_FLAG_PLANT));
 
   return SurfaceMaterial(roughness, head_on,
@@ -508,9 +508,9 @@ fn sun_glint(normal: vec3<f32>, to_eye: vec3<f32>, to_sun: vec3<f32>, roughness:
   return min(vec3<f32>(lobe * visibility * lit), vec3<f32>(SUN_GLINT_MOST)) * fresnel;
 }
 
-// Returns the share of the sky a surface's reflection sees, from the hemisphere's visibility (baked and screen
-// occlusion together), roughness and facing, by Lagarde and de Rousiers. A rough surface's lobe is occluded like its
-// hemisphere, and a mirror's only at grazing views.
+// Returns the share of the sky a surface's reflection sees, from the sky's visibility (baked and screen occlusion
+// together), roughness and facing, by Lagarde and de Rousiers. A rough surface's lobe is occluded like its hemisphere,
+// and a mirror's only at grazing views.
 fn specular_occlusion(facing: f32, occlusion: f32, roughness: f32) -> f32 {
   return saturate(pow(saturate(facing) + occlusion, exp2(-16.0 * roughness - 1.0)) - 1.0 + occlusion);
 }
@@ -557,8 +557,8 @@ fn prefiltered_sky(cube: texture_cube<f32>, cube_sampler: sampler, direction: ve
   return textureSampleLevel(cube, cube_sampler, direction, saturate(roughness) * last).rgb;
 }
 
-// Returns the roughness of a surface's reflection lobe from the engine's gloss. X-Ray's terrain runs from no gloss on
-// bare ground to about 0.37 on asphalt (roughness 0.15); the wet film's 0.43 gives 0.12 and a puddle's 0.74 gives 0.02.
+// Returns the roughness of a surface's reflection lobe from its gloss. A terrain typically runs from no gloss on bare
+// ground to about 0.37 on asphalt (roughness 0.15); the wet film's 0.43 gives 0.12 and a puddle's 0.74 gives 0.02.
 fn reflection_roughness(gloss: f32) -> f32 {
   let rough: f32 = 1.0 - sqrt(saturate(gloss));
 

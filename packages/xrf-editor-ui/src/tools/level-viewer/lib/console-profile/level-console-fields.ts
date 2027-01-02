@@ -90,12 +90,10 @@ export const LEVEL_CONSOLE_LIGHT_SCALE_FIELDS: ReadonlyArray<ILevelConsoleField>
 
 /**
  * Sliders of the engine's bloom, which the mip-chain bloom replaces with its own.
- *
- * The threshold is labelled apart from the one of the mip chain.
  */
 export const LEVEL_CONSOLE_BLOOM_FIELDS: ReadonlyArray<ILevelConsoleField> = [
   {
-    label: "Engine threshold",
+    label: "Threshold",
     max: 1,
     min: 0,
     read: (consoleProfile) => consoleProfile.bloom.threshold,

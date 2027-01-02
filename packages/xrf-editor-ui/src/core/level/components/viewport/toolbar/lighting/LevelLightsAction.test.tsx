@@ -62,11 +62,11 @@ describe("LevelLightsAction", () => {
 
     const falloff: HTMLElement = getByRole("group", { name: "Falloff" });
 
-    expect(within(falloff).getByRole("button", { name: "Physical" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(falloff).getByRole("button", { name: "Inverse square" })).toHaveAttribute("aria-pressed", "true");
 
-    await userEvent.click(within(falloff).getByRole("button", { name: "Engine" }));
+    await userEvent.click(within(falloff).getByRole("button", { name: "Parabolic" }));
 
-    expect(view.features.lights).toEqual({ falloff: ERenderLightFalloff.ENGINE });
+    expect(view.features.lights).toEqual({ falloff: ERenderLightFalloff.PARABOLIC });
   });
 
   it("gives every shadowed light shafts on asking, the engine's own by default", async () => {
@@ -77,7 +77,7 @@ describe("LevelLightsAction", () => {
 
     const shafts: HTMLElement = within(getByRole("group", { name: "Shafts" })).getByRole("group", { name: "From" });
 
-    expect(within(shafts).getByRole("button", { name: "Engine" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(shafts).getByRole("button", { name: "Per light" })).toHaveAttribute("aria-pressed", "true");
 
     await userEvent.click(within(shafts).getByRole("button", { name: "Every light" }));
 

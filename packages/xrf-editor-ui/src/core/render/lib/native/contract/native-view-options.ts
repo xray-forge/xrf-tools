@@ -20,7 +20,7 @@ import { TSettled } from "@/core/render/lib/settings/schema/render-settled";
  */
 export type TNativeViewShading = TSettled<
   Pick<RenderViewMode, "debugView" | "isNormalMapped" | "isLit" | "isMetered" | "isWireframe" | "surfaceColor"> &
-    Pick<RenderViewFeatures, "hemiStrength">
+    Pick<RenderViewFeatures, "skyVisibilityStrength">
 >;
 
 /**
@@ -98,7 +98,7 @@ export const NO_NATIVE_HELPERS: RenderHelperOptions = {
 const NEUTRAL_NATIVE_CONSOLE_PROFILE: Omit<TNativeConsoleProfile, "exposure"> = {
   bloom: { isEnabled: false, radius: 3, strength: 0.7, threshold: 0.00001 },
   corrections: { exposure: 1, gamma: 1, grading: [0, 0, 0], saturation: 1 },
-  lightScales: { ambient: 1, hemi: 1, sun: 1 },
+  lightScales: { ambient: 1, skyLight: 1, sun: 1 },
 };
 
 /**
@@ -142,7 +142,7 @@ export function toNativeViewOptions(
       fog: features.fog,
       glass: features.glass,
       grass: { ...grass, isEnabled: grass.isEnabled && switches.isGrassy },
-      hemiStrength: shading.hemiStrength,
+      skyVisibilityStrength: shading.skyVisibilityStrength,
       indirectLight: features.indirectLight,
       isDepthPrepassed: features.isDepthPrepassed,
       isOcclusionCulled: features.isOcclusionCulled,
@@ -245,7 +245,7 @@ export function toNativeAssetViewOptions(
     {
       ...shading,
       debugView: ERenderDebugView.FINAL,
-      hemiStrength: 1,
+      skyVisibilityStrength: 1,
       isMetered: false,
       surfaceColor: ERenderSurfaceColor.TEXTURED,
     },

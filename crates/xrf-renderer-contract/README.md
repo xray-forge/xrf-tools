@@ -20,15 +20,15 @@ The renderer reads no file of a game. The application fills these types, in code
 level's sectors differ: the renderer asks `RenderLevelSource::get_materials` for them. A skeleton stays with the world,
 which sends the renderer its poses. The weather comes with each view, in `RenderViewFrame`.
 
-| Content                  | Type                   | Filled from X-Ray's data by                                                               |
-| ------------------------ | ---------------------- | ----------------------------------------------------------------------------------------- |
-| How a surface is drawn   | `Material`             | [xrf-material-xray-import](../xrf-material-xray-import/README.md)                         |
-| A part of a level        | `StaticSector`         | [xrf-renderer-xray-import](../xrf-renderer-xray-import/README.md)                         |
-| The grass of a level     | `RenderLevelGrass`     | `xrf-renderer-xray-import`                                                                |
-| The AI map of a level    | `RenderLevelAiMap`     | `xrf-renderer-xray-import`                                                                |
-| A model                  | `StaticModel`          | `WorldSpawnModel` of `xrf-world`, from a package of [xrf-visual](../xrf-visual/README.md) |
-| A light                  | `RenderLight`          | `xrf-renderer-xray-import`, from the lights that `xrf-visual` packs                       |
-| The particles of a level | `RenderLevelParticles` | `xrf-world`, which simulates them, with sprites from `xrf-renderer-xray-import`           |
+| Content                  | Type                   |
+| ------------------------ | ---------------------- |
+| How a surface is drawn   | `Material`             |
+| A part of a level        | `StaticSector`         |
+| The grass of a level     | `RenderLevelGrass`     |
+| The AI map of a level    | `RenderLevelAiMap`     |
+| A model                  | `StaticModel`          |
+| A light                  | `RenderLight`          |
+| The particles of a level | `RenderLevelParticles` |
 
 - `Material` belongs to [xrf-material](../xrf-material/README.md); the other types are this crate's. A sector's surface
   names its material by an index into the level's list. A model carries its own materials, and so do particles.
@@ -49,7 +49,7 @@ generated TypeScript types. The types in `src/host/`, `src/model/`, `src/lightin
 - Mark a constant that the page uses for bounds or defaults with
   `#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]` ([xrf-ipc](../xrf-ipc/README.md)).
 - Derive `SettingSchema` ([xrf-setting-schema](../xrf-setting-schema/README.md)) for a setting type. The page and the
-  game's panel take the bounds of its fields from it.
+  settings panels take the bounds of its fields from it.
 - After changing a mirrored type, constant or setting, run `cargo make generate-typescript`.
 
 The `typescript-bindings` feature derives the Specta types and registers the constants for these mirrors.

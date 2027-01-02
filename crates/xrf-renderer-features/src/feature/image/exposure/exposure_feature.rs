@@ -28,8 +28,8 @@ const STRIKE_TAIL: Duration = Duration::from_millis(250);
 /// Exposure of one viewport: the tonemap scale, adapted on the GPU from luminance cells, with a rate the CPU advances.
 ///
 /// Under linear lighting a histogram of the scene's light replaces the cells; at the authored levels it also reads the
-/// frame as the engine's cells do. The scale is fixed when it does not adapt, and is read back for the next frames to
-/// write their light at.
+/// frame as the average meter's cells do. The scale is fixed when it does not adapt, and is read back for the next
+/// frames to write their light at.
 pub struct ExposureFeature {
   /// Adapted scale, then each cell's luminance.
   pub state: wgpu::Buffer,
@@ -39,7 +39,7 @@ pub struct ExposureFeature {
   pub params: ExposureUniform,
   /// Metering of linear lighting this frame.
   histogram: ExposureHistogramUniform,
-  /// Share by which this frame moves the scale, `f_luminance_adapt`.
+  /// Share by which this frame moves the scale.
   rate: f32,
   last: Option<Instant>,
   /// Whether the passes read the state's scale rather than one.
@@ -69,7 +69,7 @@ pub struct ExposureFeature {
 }
 
 impl ExposureFeature {
-  /// Cells per side over which luminance is measured, as in `rt_LUM_64`.
+  /// Cells per side over which luminance is measured.
   pub(crate) const CELLS: u32 = 64;
   /// Initial adaptation rate, also set by a restart or a change of colour space.
   const START_RATE: f32 = 0.5;
@@ -83,7 +83,7 @@ impl ExposureFeature {
     });
     let bins: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
       label: Some("exposure histogram"),
-      size: u64::from(ExposureHistogramUniform::BINS + ExposureHistogramUniform::ENGINE_SLOTS)
+      size: u64::from(ExposureHistogramUniform::BINS + ExposureHistogramUniform::AVERAGE_SLOTS)
         * size_of::<u32>() as u64,
       usage: wgpu::BufferUsages::STORAGE,
       mapped_at_creation: false,
@@ -157,8 +157,8 @@ impl ExposureFeature {
     }
 
     if is_switched {
-      // Linear lighting starts at its held scale: the engine's at the authored levels, a daylit exterior's at the
-      // physical ones. A pending readback holds the other model's scale and is dropped.
+      // Linear lighting starts at its held scale: the average meter's at the authored levels, a daylit exterior's at
+      // the physical ones. A pending readback holds the other model's scale and is dropped.
       let start: f32 = if is_linear {
         ExposureHistogramUniform::get_held_scale(options.features.light_level, settings.compensation)
       } else {
@@ -240,8 +240,8 @@ impl ExposureFeature {
     };
   }
 
-  /// Advances the rate by `delta`, `f_luminance_adapt = .9 * f + .1 * dt * adaptation`, and returns the share by which
-  /// this frame moves the scale.
+  /// Advances the rate to nine tenths of itself and a tenth of `delta` times the adaptation speed, and returns the
+  /// share by which this frame moves the scale.
   ///
   /// The share is limited to one, since a larger one would overshoot and make the scale oscillate on slow frames.
   fn advance_rate(&mut self, delta: Duration, settings: &RenderExposureSettings) -> f32 {
@@ -250,8 +250,8 @@ impl ExposureFeature {
     self.rate.min(1.0)
   }
 
-  /// Prepares the metering of linear lighting: the histogram and the engine's rate, which the authored levels use, or
-  /// the held scale (`ExposureHistogramUniform::get_held_scale`) when exposure is off.
+  /// Prepares the metering of linear lighting: the histogram and the average meter's rate, which the authored levels
+  /// use, or the held scale (`ExposureHistogramUniform::get_held_scale`) when exposure is off.
   ///
   /// The first frame goes straight to its target.
   fn prepare_physical(
@@ -278,7 +278,7 @@ impl ExposureFeature {
     }
 
     let delta: Duration = self.get_delta(now);
-    let engine_blend: f32 = self.advance_rate(delta, settings);
+    let average_blend: f32 = self.advance_rate(delta, settings);
     let is_restarted: bool = std::mem::take(&mut self.is_restarted);
 
     self.histogram = ExposureHistogramUniform::new(
@@ -286,7 +286,7 @@ impl ExposureFeature {
       level,
       ExposureStep {
         delta: delta.as_secs_f32(),
-        engine_blend,
+        average_blend,
         is_snapped: self.last.is_none() || is_restarted,
         is_held: self
           .struck_at
@@ -332,8 +332,8 @@ impl ExposureFeature {
 
   /// Adds the passes that measure the frame and move the shared scale, or nothing while it does not measure.
   ///
-  /// The engine's exposure measures the high target. Linear lighting counts the scene into the histogram, and at the
-  /// authored levels reads it as the engine's meter does, through the frame's lighting.
+  /// Gamma lighting's exposure measures the high target. Linear lighting counts the scene into the histogram, and at
+  /// the authored levels reads it as the average meter does, through the frame's lighting.
   pub fn add_passes<'a>(
     &'a self,
     GraphDeclaration {

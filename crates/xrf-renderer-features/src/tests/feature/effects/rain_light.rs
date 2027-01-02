@@ -20,8 +20,8 @@ fn run_light(answer: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<Vec3>> {
   )
 }
 
-// A drop is as bright as the land's sky lights matter beside it, whatever hemisphere the weather gives. The engine's
-// light keeps that hemisphere.
+// A drop is as bright as the land's sky lights matter beside it, whatever sky light the weather gives. Gamma lighting
+// keeps that sky light.
 #[test]
 fn a_drop_follows_the_light_on_the_land_under_linear_lighting_alone() {
   let (day, night): (Vec3, Vec3) = (Vec3::new(1.0, 0.9, 0.8), Vec3::new(0.01, 0.009, 0.008));
@@ -31,7 +31,7 @@ fn a_drop_follows_the_light_on_the_land_under_linear_lighting_alone() {
     (day.extend(0.0), Vec4::ZERO),
     (night.extend(0.0), Vec4::ZERO),
   ];
-  let (Some(drop), Some(matter), Some(hemisphere)) = (
+  let (Some(drop), Some(matter), Some(sky_light)) = (
     run_light("scattered_light(state, vec3<f32>(0.0, 0.0, -1.0))", &cases),
     run_light("unfacing_light(state, 0.0)", &cases),
     run_light(
@@ -49,11 +49,7 @@ fn a_drop_follows_the_light_on_the_land_under_linear_lighting_alone() {
     drop[1],
     drop[0]
   );
-  assert_eq!(
-    drop[2..],
-    hemisphere[2..],
-    "the weather's hemisphere under the engine's"
-  );
+  assert_eq!(drop[2..], sky_light[2..], "the weather's sky light in gamma lighting");
 }
 
 // Rain between the eye and the sun glows, since a drop scatters most sunlight forward.

@@ -38,21 +38,20 @@ pub struct GrassWindUniform {
   pub foliage_previous_gusts: Vec4,
   /// `x` is 1 where a tuft stands along its ground's normal instead of straight up.
   pub alignment: Vec4,
-  /// Benders in renderer space, as Screen Space Shaders' `benders_pos` holds them, two rows a slot with the camera's
-  /// first: the place with its reach in `w`, at most 0 for the settings' radius, then the direction with its strength
-  /// in `w`. A `y` under -1 pushes every way.
+  /// Benders in renderer space, two rows a slot with the camera's first: the place with its reach in `w`, at most 0 for
+  /// the settings' radius, then the direction with its strength in `w`. A `y` under -1 pushes every way.
   pub benders: [Vec4; BENDER_ROWS],
-  /// Benders of the previous frame, for a bent tuft's motion (`benders_prevpos`).
+  /// Benders of the previous frame, for a bent tuft's motion.
   pub previous_benders: [Vec4; BENDER_ROWS],
-  /// `benders_setup`: the radius, sideways and downward strengths of a bender without its own reach, then the number of
-  /// slots in use, the camera's included, 0 where the grass is not bent.
+  /// Radius, sideways and downward strengths of a bender without its own reach, then the number of slots in use, the
+  /// camera's included, 0 where the grass is not bent.
   pub bending: Vec4,
   /// Setup of the previous frame, so its bend covers its own slots.
   pub previous_bending: Vec4,
 }
 
 impl GrassWindUniform {
-  /// Direction that pushes every way with no strength, as `GrassBendersReset` leaves a slot (`0, -99, 0`).
+  /// Direction that pushes every way with no strength.
   const EVERY_WAY: Vec4 = Vec4::new(0.0, -99.0, 0.0, 0.0);
 
   /// Returns this sway with `before` as its previous frame, or itself for a first frame.
@@ -95,8 +94,7 @@ impl GrassWindUniform {
     (settings, eye, benders): (&RenderGrassBendingSettings, Vec3, &[RenderGrassBender]),
     before: Option<&Self>,
   ) -> Self {
-    // Only slots in use are looped over, unlike in Screen Space Shaders, which loops over every slot the settings
-    // allow.
+    // Only slots in use are looped over.
     let count: usize = if settings.is_enabled {
       benders.len().min(RenderGrassBender::LIMIT)
     } else {

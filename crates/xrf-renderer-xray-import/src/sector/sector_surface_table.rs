@@ -33,7 +33,7 @@ impl<'a> SectorSurfaceTable<'a> {
 
     StaticSectorSurface {
       material: shader_id,
-      hemi: Self::find_texture(textures, Self::HEMI_TEXTURE_SLOT, Self::HEMI_TEXTURE_PREFIX),
+      sky_visibility: Self::find_texture(textures, Self::HEMI_TEXTURE_SLOT, Self::HEMI_TEXTURE_PREFIX),
       lightmap: Self::find_texture(textures, Self::LIGHTMAP_TEXTURE_SLOT, Self::LIGHTMAP_TEXTURE_PREFIX),
     }
   }

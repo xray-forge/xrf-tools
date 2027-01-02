@@ -204,7 +204,7 @@ export const LEVEL_SHADINGS: ReadonlyArray<ILevelShadingChoice> = (
       label: "Baked hemisphere",
       description: "How much of the sky each surface sees, as the level compiler baked it.",
       value: ELevelShading.HEMI,
-      debugView: ERenderDebugView.HEMI,
+      debugView: ERenderDebugView.SKY_VISIBILITY,
     },
     {
       section: "Light",
@@ -225,7 +225,7 @@ export const LEVEL_SHADINGS: ReadonlyArray<ILevelShadingChoice> = (
       label: "Detail slot hemisphere",
       description: "How much sky each 2 m grass slot stores, its 16 steps as greys; dim elsewhere.",
       value: ELevelShading.DETAIL_HEMI,
-      debugView: ERenderDebugView.GRASS_HEMI,
+      debugView: ERenderDebugView.GRASS_SKY_VISIBILITY,
     },
     {
       section: "Light",

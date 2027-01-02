@@ -5,8 +5,8 @@
 
 // Places, sways and bends a tuft the cull kept (`grass/planting`), for the grass draw and for the traced cards alike.
 //
-// A tuft is its place and yaw, then its size, hemisphere, sun, and its wave with its packed ground normal in one float.
-// `GrassWind` is declared in `feature/scene/grass/wind/grass_wind_uniform.rs`: its sways and its benders are in
+// A tuft is its place and yaw, then its size, sky visibility, sun, and its wave with its packed ground normal in one
+// float. `GrassWind` is declared in `feature/scene/grass/wind/grass_wind_uniform.rs`: its sways and its benders are in
 // renderer space.
 
 // Returns a waving tuft's vertex, leant across the ground by its height over the foot, the wave at its place and
@@ -36,9 +36,8 @@ fn tuft_swayed(wind: GrassWind, standing: vec3<f32>, foot: f32, wave: f32, share
   return standing + vec3<f32>(lean_wind.x * lean, 0.0, lean_wind.z * lean);
 }
 
-// Returns a tuft's vertex pushed aside and down by one bender, as Screen Space Shaders' interactive grass does
-// (`deffer_grass.vs`), which takes them in turn. `height` is metres over the foot before bending, `bending` the wind's
-// of that name, and `place` and `way` the bender's two vectors.
+// Returns a tuft's vertex pushed aside and down by one bender. `height` is metres over the foot before bending,
+// `bending` the wind's of that name, and `place` and `way` the bender's two vectors.
 //
 // A bender with no reach of its own takes the settings' radius and strengths and fades over two metres of height. One
 // with a direction bends only the tufts on that side of it.
@@ -97,8 +96,8 @@ fn tuft_stance(wind: GrassWind, look: vec4<f32>) -> TuftStance {
   return TuftStance(look.w - packed * 4.0, ground);
 }
 
-// Returns the unswayed world position of a model vertex: scaled by `size`, turned by the tuft's yaw (`Fmatrix::rotateY`
-// in renderer space) and stood along its ground.
+// Returns the unswayed world position of a model vertex: scaled by `size`, turned by the tuft's yaw and stood along its
+// ground.
 fn tuft_standing(place: vec4<f32>, size: f32, stance: TuftStance, position: vec3<f32>) -> vec3<f32> {
   let local: vec3<f32> = position * size;
   let c: f32 = cos(place.w);

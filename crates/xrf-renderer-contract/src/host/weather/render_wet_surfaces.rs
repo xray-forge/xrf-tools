@@ -1,9 +1,9 @@
 /// How rain wets the surfaces near the camera: the patterns of its water, and what the water does to their look.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RenderWetSurfaces {
-  /// `s_water`: a volume of rippling normals, one slice for each moment.
+  /// Volume of rippling normals, one slice for each moment.
   pub splash: String,
-  /// `s_waterFall`: normals of water running down.
+  /// Normals of water running down.
   pub flow: String,
   /// Times a second that the splashes run through their volume.
   pub splash_rate: f32,

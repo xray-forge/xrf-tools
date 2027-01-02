@@ -6,7 +6,7 @@ use crate::feature::image::exposure::exposure_parameters::ExposureParameters;
 use crate::feature::image::exposure::histogram::exposure_histogram_parameters::ExposureHistogramParameters;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// Exposure pass, `phase_luminance`: measures the finished scene and adapts the scale the next frame's tonemap reads.
+/// Exposure pass: measures the finished scene and adapts the scale the next frame's tonemap reads.
 ///
 /// Under linear lighting it counts a histogram of the scene's light instead and moves the scale toward middle grey.
 pub struct ExposurePass {
@@ -23,7 +23,7 @@ struct ExposurePipelines {
 }
 
 impl ExposurePipelines {
-  /// Creates the engine's pipelines, which measure cells of the high part.
+  /// Creates the average meter's pipelines, which measure cells of the high part.
   fn new(source: PipelineSource<'_>, layout: &wgpu::BindGroupLayout) -> XrfResult<Self> {
     Ok(Self {
       measure: Self::create(source, layout, "frame/exposure", "cs_measure")?,

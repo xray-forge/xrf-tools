@@ -10,14 +10,14 @@ use crate::pass::build::pipeline_source::PipelineSource;
 /// Pipelines of the water batches.
 ///
 /// The nearest depth, alone or also marking visible refractive water, the refractive water's reflection and its
-/// resolve, and the surface as the engine draws it, in a flat colour or refractive. The guided refractive surface also
+/// resolve, and the surface reflecting the sky, in a flat colour or refractive. The guided refractive surface also
 /// writes ray reconstruction's guides, on a device whose targets hold them all (`GUIDED_BYTES`).
 pub(crate) struct WaterPipelines {
   pub depth: wgpu::RenderPipeline,
   pub depth_drawn: wgpu::RenderPipeline,
   pub reflection: wgpu::RenderPipeline,
   pub reflection_resolve: wgpu::RenderPipeline,
-  pub engine: wgpu::RenderPipeline,
+  pub sky_reflection: wgpu::RenderPipeline,
   pub flat_color: wgpu::RenderPipeline,
   pub refractive: wgpu::RenderPipeline,
   pub refractive_guided: Option<wgpu::RenderPipeline>,
@@ -35,7 +35,7 @@ impl WaterPipelines {
   /// Vulkan devices allow 64 and more.
   pub(crate) const GUIDED_BYTES: u32 = 38;
 
-  /// Creates the pipelines from `static/water` (the depths, the engine's surface and the flat colour one),
+  /// Creates the pipelines from `static/water` (the depths, the sky-reflecting surface and the flat colour one),
   /// `static/water_refractive` (the refractive surface) and `static/water_reflection` (its reflection and resolve).
   ///
   /// # Errors
@@ -81,15 +81,19 @@ impl WaterPipelines {
         .with_fragment("fs_water_resolve")
         .with_targets(vec![Some(WaterReflection::FORMAT.into())]),
       )?,
-      engine: source.get_render_pipeline(
-        &Self::describe("water", "static/water", &layouts.list_with(&layouts.engine))
+      sky_reflection: source.get_render_pipeline(
+        &Self::describe("water", "static/water", &layouts.list_with(&layouts.sky_reflection))
           .with_fragment("fs_water")
           .with_targets(targets.clone()),
       )?,
       flat_color: source.get_render_pipeline(
-        &Self::describe("water flat color", "static/water", &layouts.list_with(&layouts.engine))
-          .with_fragment("fs_water_flat_color")
-          .with_targets(targets.clone()),
+        &Self::describe(
+          "water flat color",
+          "static/water",
+          &layouts.list_with(&layouts.sky_reflection),
+        )
+        .with_fragment("fs_water_flat_color")
+        .with_targets(targets.clone()),
       )?,
       refractive: source.get_render_pipeline(
         &Self::describe("water refractive", "static/water_refractive", &refractive)

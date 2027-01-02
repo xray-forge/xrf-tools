@@ -8,9 +8,9 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderTerrainTiling {
-  /// Plain repeat every few metres, as in X-Ray.
+  /// Plain repeat every few metres.
   #[default]
-  Engine,
+  Repeat,
   /// Hex tiling, which hides the repeat: each texture is read in three randomly offset and turned copies, blended over
   /// a grid of hexagons.
   HexTiling,

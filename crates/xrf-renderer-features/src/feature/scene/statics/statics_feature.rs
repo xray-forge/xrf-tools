@@ -97,8 +97,8 @@ impl StaticsFeature {
 
     StaticViewCull::fit(&mut self.camera, device, statics.cull.get_list_bytes());
 
-    // Screen size in the engine's terms: the viewport's pixels, widened for a lens narrower than its 90 degrees. An
-    // orthographic view is drawn at its finest in any case.
+    // Screen size as the thresholds measure it: the viewport's pixels, widened for a lens narrower than its 90 degrees.
+    // An orthographic view is drawn at its finest in any case.
     let field_of_view: f32 = view.get_field_of_view().unwrap_or(90.0);
     let screen: f32 =
       (width * height) as f32 * (90.0 / field_of_view.max(1.0)).powi(2) * (EPS_S + options.features.lod.geometry_lod);

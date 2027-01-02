@@ -3,6 +3,8 @@ use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use xrf_error::{XrfError, XrfResult};
 use xrf_material_xray_import::XrayTextureScope;
 use xrf_model_gltf_import::ModelImageReference;
+use xrf_renderer_contract::RenderTextureSequence;
+use xrf_renderer_xray_import::XrayTextureSequenceImport;
 use xrf_vfs::{XrayAssetContainer, XrayAssetType, XrayFileStamp, XrayLogicalPath, XrayRoots, XraySearch, XrayVfsHost};
 
 use crate::texture::located_textures::LocatedTextures;
@@ -118,19 +120,21 @@ impl TextureResolver {
     .map(Some)
   }
 
-  /// Reads a texture's frame list, `textures\<reference>.seq`, or returns `None` when it is missing or its name is
-  /// invalid.
+  /// Reads the sequence that a texture's frame list, `textures\<reference>.seq`, describes, or returns `None` when
+  /// it is missing or its name is invalid.
   ///
   /// Like `CTexture::Load`, it looks in the shared tree only (`$game_textures$`).
   ///
   /// # Errors
   ///
-  /// Returns an error when the roots cannot be mounted or the file cannot be read.
-  pub fn read_sequence(&self, host: &XrayVfsHost, reference: &str) -> XrfResult<Option<Vec<u8>>> {
-    match self.locate_sequence(host, reference)? {
-      Some(logical_path) => self.search(host)?.read(&logical_path).map(Some),
-      None => Ok(None),
-    }
+  /// Returns an error when the roots cannot be mounted, the file cannot be read, or its frame rate is invalid.
+  pub fn read_sequence(&self, host: &XrayVfsHost, reference: &str) -> XrfResult<Option<RenderTextureSequence>> {
+    let Some(logical_path) = self.locate_sequence(host, reference)? else {
+      return Ok(None);
+    };
+    let bytes: Vec<u8> = self.search(host)?.read(&logical_path)?;
+
+    XrayTextureSequenceImport::import(&String::from_utf8_lossy(&bytes)).map(Some)
   }
 
   /// Returns whether a texture has a frame list, looking it up through `host` only on the first request. When the roots

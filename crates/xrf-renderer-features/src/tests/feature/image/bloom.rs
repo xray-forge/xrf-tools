@@ -1,4 +1,4 @@
-//! Weights and offsets of the engine's bloom, as set by `phase_bloom`.
+//! Weights and offsets of the separable bloom.
 
 use xrf_math::glam::Vec4;
 
@@ -11,7 +11,7 @@ fn get_total(weights: &[Vec4; 2]) -> f32 {
   far.w + 2.0 * (near.element_sum() + far.truncate().element_sum())
 }
 
-/// The engine's blur across, `kernel_g 3` and `kernel_scale 0.7`, over a frame half as tall as wide.
+/// The default blur across, a radius of 3 and a strength of 0.7, over a frame half as tall as wide.
 fn blur_across() -> BloomFilter {
   BloomFilter {
     is_across: true,
@@ -24,8 +24,7 @@ fn blur_across() -> BloomFilter {
 
 #[test]
 fn a_blur_weighs_twice_its_strength_over_both_kernels() {
-  // The engine's defaults: `kernel_g 3`, `kernel_scale 0.7`; each of `CalcGauss_wave`'s two kernels sums to the
-  // strength.
+  // The default radius of 3 and strength of 0.7; the weights of both sides and the centre sum to twice the strength.
   let weights: [Vec4; 2] = BloomUniform::get_wave(3.0, 0.7);
 
   assert!((get_total(&weights) - 1.4).abs() < 1e-5);

@@ -1,5 +1,5 @@
-// Window UI overlay: a host's own interface, such as a developer tool's console, drawn over the whole window as
-// clipped, textured, coloured triangles in device pixels.
+// Window UI overlay: a host's own interface, such as a developer tool's panel, drawn over the whole window as clipped,
+// textured, coloured triangles in device pixels.
 
 // Size of the window in device pixels. It is a struct because the HLSL backend accepts immediates only as one.
 struct UiOverlayWindow {

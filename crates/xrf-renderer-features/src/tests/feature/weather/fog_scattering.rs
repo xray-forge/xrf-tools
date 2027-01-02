@@ -10,7 +10,7 @@ use crate::feature::view::frame_lighting::lighting_uniform::LightingUniform;
 use crate::feature::weather::fog::fog_feature::FogFeature;
 use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
 
-/// Camera hemi under the whole sky.
+/// Camera sky visibility under the whole sky.
 const OPEN_SKY: f32 = 0.08;
 
 // Height fog with the scattering the pack ships.
@@ -64,7 +64,7 @@ fn height_fog(options: &RenderViewOptions, lighting: &RenderLighting) -> Vec4 {
   .height_fog
 }
 
-// The height fog reaches the shaders only while drawn, lit and fogged; otherwise the engine's fog is unchanged.
+// The height fog reaches the shaders only while drawn, lit and fogged; otherwise the distance fog is unchanged.
 #[test]
 fn writes_the_height_fog_only_where_it_is_drawn() {
   assert_eq!(
@@ -93,7 +93,7 @@ fn writes_the_height_fog_only_where_it_is_drawn() {
   assert_eq!(height_fog(&unlit, &fogged()), Vec4::ZERO);
 }
 
-// No pass runs under the engine's fog, without scattering or fog, unlit or in wireframe.
+// No pass runs under the distance fog alone, without scattering or fog, unlit or in wireframe.
 #[test]
 fn scatters_only_a_height_fog_drawn_lit_and_solid() {
   let size: (u32, u32) = (1001, 503);
@@ -131,11 +131,11 @@ fn scatters_only_a_height_fog_drawn_lit_and_solid() {
   assert!(FogScatteringUniform::for_view(&unfogged, fog.as_ref(), size, 0.0).is_none());
 }
 
-// The applied height fog holds the share visible from the camera: whole under an open sky or without the level's hemi,
-// none indoors.
+// The applied height fog holds the share visible from the camera: whole under an open sky or without the level's sky
+// visibility, none indoors.
 #[test]
 fn reports_the_height_fog_faded_indoors() {
-  let share = |camera_hemi: Option<f32>| {
+  let share = |camera_sky_visibility: Option<f32>| {
     let mut fog: FogFeature = FogFeature::default();
 
     fog.prepare(
@@ -143,7 +143,7 @@ fn reports_the_height_fog_faded_indoors() {
       &fogged(),
       None,
       LevelTime::default(),
-      camera_hemi,
+      camera_sky_visibility,
     );
     fog.get_applied().map(|applied| applied.indoor_share)
   };

@@ -146,7 +146,7 @@ impl SceneView {
     } else {
       let RenderSkyKind::Cubes(cubes) = &lighting.sky.kind;
 
-      // The irradiance cubes light the hemisphere even when the sky is not drawn.
+      // The irradiance cubes light the scene even when the sky is not drawn.
       for reference in cubes.irradiance.iter().flatten() {
         weather_textures.request(reference, WeatherTextureKind::Cube, &assets);
       }
@@ -238,7 +238,7 @@ impl SceneView {
   }
 
   /// Prepares the layers the surfaces, the particles and the rain blend in, and the present pass, after
-  /// [`Self::finish_prepare`], into `output` at its layout's `scale`, keeping the engine's bloom where distortion may
+  /// [`Self::finish_prepare`], into `output` at its layout's `scale`, keeping the separable bloom where distortion may
   /// blur it.
   pub(crate) fn finish_present(
     &mut self,
@@ -363,7 +363,7 @@ impl SceneView {
     let uses: ViewTargetUses = ViewTargetUses {
       is_occluded: self.stages.lighting.is_occluded(),
       is_hazed: self.features.sky.is_hazing(),
-      is_engine_bloomed: self.features.bloom.is_engine_built(),
+      is_separable_bloomed: self.features.bloom.is_separable_built(),
       is_specular_split: self.shared.lighting.is_brdf_shared(),
     };
     let handles: ViewTargetHandles = ViewTargetHandles::import(

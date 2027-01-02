@@ -21,7 +21,7 @@ use crate::feature::weather::water::refractive::water_weather::WaterWeather;
 use crate::feature::weather::wet::wet_uniform::WetUniform;
 
 #[test]
-fn draws_the_engine_s_streaks_and_the_refractive_drops_each_by_its_look() {
+fn draws_the_textured_streaks_and_the_refractive_drops_each_by_its_look() {
   let rain = |drops: RenderRainDropsMode, density: f32| {
     falling_rain(Falling {
       drops,
@@ -50,7 +50,7 @@ fn draws_the_engine_s_streaks_and_the_refractive_drops_each_by_its_look() {
 }
 
 #[test]
-fn falls_the_rain_as_the_extended_engine_leans_scatters_and_slows_it() {
+fn falls_the_rain_leaning_scattered_and_slowed_by_the_wind() {
   let rain = |strength: f32, gust: f32| {
     falling_rain(Falling {
       strength,
@@ -100,7 +100,7 @@ fn aims_the_drops_ahead_and_follows_a_turn_over_about_a_second() {
 }
 
 #[test]
-fn rings_the_refractive_drops_tile_on_the_water_and_nothing_for_the_engine_streaks() {
+fn rings_the_refractive_drops_tile_on_the_water_and_nothing_for_the_textured_streaks() {
   let water: Vec4 = Vec4::new(0.0, 0.0, 128.0, 50.0);
   let falling = |drops: RenderRainDropsMode| {
     falling_rain(Falling {
@@ -114,13 +114,13 @@ fn rings_the_refractive_drops_tile_on_the_water_and_nothing_for_the_engine_strea
   };
 
   assert_eq!(on_water(RenderRainDropsMode::RefractiveDrops).get_rings(), 15.0);
-  // Neither without the level's water map nor for the engine's streaks.
+  // Neither without the level's water map nor for textured streaks.
   assert_eq!(falling(RenderRainDropsMode::RefractiveDrops).get_rings(), 0.0);
   assert_eq!(on_water(RenderRainDropsMode::Streaks).get_rings(), 0.0);
 }
 
 #[test]
-fn falls_the_refractive_drops_over_a_wider_square_thinning_out_past_the_engines() {
+fn falls_the_refractive_drops_over_a_wider_square_thinning_out_past_the_base_one() {
   let rain: RainUniform = falling_rain(Falling {
     drops: RenderRainDropsMode::RefractiveDrops,
     ..Falling::default()

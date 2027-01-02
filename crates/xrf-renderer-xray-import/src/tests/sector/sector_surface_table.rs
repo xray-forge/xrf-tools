@@ -17,7 +17,7 @@ fn test_names_the_lightmaps_of_a_surface_by_their_slots_and_prefixes() {
       SectorSurfaceTable::of(Some(&table)).get(1),
       StaticSectorSurface {
         material: 1,
-        hemi: hemi.map(str::to_owned),
+        sky_visibility: hemi.map(str::to_owned),
         lightmap: lightmap.map(str::to_owned),
       },
       "{entry}"

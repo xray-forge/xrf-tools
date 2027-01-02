@@ -21,7 +21,7 @@ use crate::feature::weather::volumetric::volumetric_feature::VolumetricFeature;
 /// Units laid over a view's lit frame before the resolve: the volumetric light, the lightning, the lens flares,
 /// the scattering fog, and the spot meter that reads the result.
 ///
-/// The translucent surfaces, the particles, the rain and the engine's bloom are recorded between them.
+/// The translucent surfaces, the particles, the rain and the separable bloom are recorded between them.
 pub struct EffectStage {
   volumetric: VolumetricFeature,
   lightning: LightningFeature,
@@ -71,9 +71,13 @@ impl EffectStage {
     let sun_sprite: Option<SunSprite> = self.flares.prepare(frame, now);
 
     self.lightning.prepare(frame);
-    self
-      .fog
-      .prepare(options, lighting, Some(frame.drawn), level.time.now, level.camera_hemi);
+    self.fog.prepare(
+      options,
+      lighting,
+      Some(frame.drawn),
+      level.time.now,
+      level.camera_sky_visibility,
+    );
     self.volumetric.prepare(device, options);
     self.meter.prepare(device, options);
 

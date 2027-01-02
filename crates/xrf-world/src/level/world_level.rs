@@ -388,7 +388,7 @@ impl WorldLevel {
         .into_iter()
         .map(|(name, pose)| (name, EngineSpace::mirror(pose.transform.w_axis.truncate())))
         .collect(),
-      camera_hemi: effects.camera_hemi,
+      camera_sky_visibility: effects.camera_hemi,
       // Helper ids of the level objects whose sounds play this frame, ascending.
       sounding: self.sound.list_sounding(),
       grass_benders,
@@ -454,7 +454,7 @@ impl WorldLevel {
       rain_gust: 0.0,
       light_states: HashMap::new(),
       motion_positions: HashMap::new(),
-      camera_hemi: None,
+      camera_sky_visibility: None,
       sounding: Vec::new(),
       grass_benders: Vec::new(),
       is_covered: false,

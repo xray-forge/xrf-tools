@@ -195,8 +195,8 @@ impl<'a, D: ChunkDataSource> XraySectorImport<'a, D> {
 
     StaticSectorPlace {
       transform: Mat4::from_cols_slice(&convert_placement(&tree.transform).values),
-      hemi_scale: tree.scale.hemi * correction,
-      hemi_offset: tree.bias.hemi * correction,
+      sky_visibility_scale: tree.scale.hemi * correction,
+      sky_visibility_offset: tree.bias.hemi * correction,
       impostor,
     }
   }

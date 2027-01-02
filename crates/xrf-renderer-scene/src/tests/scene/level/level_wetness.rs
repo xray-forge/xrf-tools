@@ -37,7 +37,7 @@ fn keeps_the_rain_it_was_moved_on_by() {
   assert_eq!(level.get_puddles(), puddles);
 }
 
-// Wetting at a faster pace equals the game's own pace over as many times as long.
+// Wetting at a faster pace equals the designed pace over as many times as long.
 #[test]
 fn a_faster_pace_wets_and_fills_as_a_longer_rain() {
   let settings: RenderRainSettings = RenderRainSettings::default();

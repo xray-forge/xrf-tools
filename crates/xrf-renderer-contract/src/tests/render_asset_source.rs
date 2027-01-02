@@ -9,7 +9,7 @@ fn strips_an_image_extension_alone() {
     ("wall\\wall.v2", "wall\\wall.v2"),
     ("wall\\wall.v2.tga", "wall\\wall.v2"),
     ("wall\\wall_bump#", "wall\\wall_bump#"),
-    ("wall\\wall.thm", "wall\\wall.thm"),
+    ("wall\\wall.txt", "wall\\wall.txt"),
     ("wall.dds\\wall", "wall.dds\\wall"),
   ] {
     assert_eq!(strip_texture_extension(reference), stem);

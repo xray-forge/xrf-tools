@@ -4,19 +4,19 @@
 // The parts of the frame's `Lighting` that depend on the sky projected this frame (`frame/sky_irradiance`), which the
 // CPU leaves open.
 
-// The drawn sky, projected, and the hemisphere the game authors with it, in the engine's units.
+// The drawn sky, projected, and the sky light authored with it, in display-encoded units.
 struct ProjectedSky {
   // Irradiance over π as order-2 spherical harmonics, already convolved with the cosine.
   harmonics: array<vec3<f32>, 9>,
-  // First coefficient of the authored hemisphere, and its light on a level surface facing up (`authored_hemisphere`:
-  // the engine's square of the hemisphere's colour and the cubes, with the look's hemisphere scale).
+  // First coefficient of the authored sky light, and its light on a level surface facing up (`authored_sky_light`: the
+  // square of its colour and the cubes, with the look's sky light scale).
   authored: vec3<f32>,
   authored_zenith: vec3<f32>,
 };
 
-// Share of the authored hemisphere's level below which the sky's picture counts as black and has no shape to light by.
+// Share of the authored sky light's level below which the sky's picture counts as black and has no shape to light by.
 const DARK_SKY_SHARE: f32 = 1e-4;
-// Least share of the sky's luminance counted for a channel when it is scaled to the authored hemisphere's colour, so a
+// Least share of the sky's luminance counted for a channel when it is scaled to the authored sky light's colour, so a
 // channel the picture all but lacks is not blown up.
 const LEAST_CHANNEL_SHARE: f32 = 0.05;
 // Least divisor.
@@ -28,15 +28,15 @@ fn sky_zenith(harmonics: array<vec3<f32>, 9>) -> vec3<f32> {
   return harmonics[0] * 0.282095 + harmonics[1] * 0.488603 - harmonics[6] * 0.315392 - harmonics[8] * 0.546274;
 }
 
-// Returns the lighting `state` with the parts the projected sky sets: the hemisphere's harmonics, the scale of the
-// sky's reflections, the fog's share of the sky's colour and, at the anchored levels, the sun and the pictures' share of
-// the frame's exposure, which has adapted to `adapted`.
+// Returns the lighting `state` with the parts the projected sky sets: the sky light's harmonics, the scale of the sky's
+// reflections, the fog's share of the sky's colour and, at the anchored levels, the sun and the pictures' share of the
+// frame's exposure, which has adapted to `adapted`.
 //
 // - Authored levels: the harmonics keep the sky's shape and each channel is scaled so a level surface facing up takes
-//   what the authored hemisphere gives it. The match is at the zenith and not on the sphere's mean, at which a cloudy,
+//   what the authored sky light gives it. The match is at the zenith and not on the sphere's mean, at which a cloudy,
 //   top-heavy sky lights level ground a quarter too brightly. A sky too dark to have a shape lights evenly at the
 //   authored level.
-// - Anchored levels: the same, with the hemisphere anchored over the weather's ambient (`anchored_light`).
+// - Anchored levels: the same, with the sky light anchored over the weather's ambient (`anchored_light`).
 // - Physical levels: the sky's own light, in the unit it gives the weather's (`physical_sky`).
 fn levelled_lighting(state: Lighting, level: SkyLevel, sky: ProjectedSky, adapted: f32) -> Lighting {
   if (are_pictures_pre_exposed(state)) {
@@ -69,7 +69,7 @@ fn levelled_lighting(state: Lighting, level: SkyLevel, sky: ProjectedSky, adapte
     return lit;
   }
 
-  // The sun stands over the ambient and the hemisphere of a level surface facing up, and its specular follows it.
+  // The sun stands over the ambient and the sky light of a level surface facing up, and its specular follows it.
   let sun: vec3<f32> = anchored_light(state.summed_light.yzw, sky.authored_zenith + ambient);
 
   lit.sun = vec4<f32>(sun, light_specular(sun)) * light_scale(state);
@@ -88,7 +88,7 @@ fn adapted_picture_share(level: SkyLevel, adapted: f32) -> f32 {
   return pow(brightened, level.sky_adaptation - 1.0);
 }
 
-// Returns the lighting at the physical levels: the sky's own harmonics times the look's hemisphere scale, in the unit
+// Returns the lighting at the physical levels: the sky's own harmonics times the look's sky light scale, in the unit
 // that lights a level surface as the world's sky does (`SkyLevel::sky_illuminance`). A black sky keeps the CPU's unit.
 fn physical_sky(state: Lighting, level: SkyLevel, harmonics: array<vec3<f32>, 9>) -> Lighting {
   let zenith: f32 = luminance(sky_zenith(harmonics)) * level.ambient.w;
@@ -118,8 +118,8 @@ fn lighting_in_unit(state: Lighting, level: SkyLevel, unit: f32) -> Lighting {
   return lit;
 }
 
-// Returns a linear light's specular strength: the engine's `u_diffuse2s` without its softening below one, so it is
-// proportional to the light (`get_light_specular`).
+// Returns a linear light's specular strength: its mean colour without the softening below one, so it is proportional to
+// the light (`get_light_specular`).
 fn light_specular(light: vec3<f32>) -> f32 {
   return 4.0 * dot(light, vec3<f32>(1.0 / 3.0));
 }

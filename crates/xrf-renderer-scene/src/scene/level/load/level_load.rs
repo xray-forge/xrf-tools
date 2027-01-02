@@ -22,8 +22,8 @@ pub(crate) struct LevelLoad {
 impl LevelLoad {
   /// Time after its scene was made in which a level that was never ready counts as opening.
   ///
-  /// After it, viewports waiting for the level draw it as it is, and its sectors are added at the pace of play. The
-  /// game's loading view gives way later than this.
+  /// After it, viewports waiting for the level draw it as it is, and its sectors are added at the pace of play. An
+  /// application's loading view gives way later than this.
   const OPENING_TIMEOUT: Duration = Duration::from_secs(30);
 
   pub(crate) fn new(started: Instant) -> Self {

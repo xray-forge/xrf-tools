@@ -16,7 +16,7 @@ fn packs_each_layer_and_light_value_at_its_own_place() {
     ],
     RenderGrassLight {
       sun: 1,
-      hemi: 2,
+      sky_visibility: 2,
       red: 3,
       green: 4,
       blue: 5,

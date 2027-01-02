@@ -61,22 +61,22 @@ const LIGHT_TILE_LIST_SIDE: u32 = 5;
 /// Both falloffs are integrated over the ball of the reach, with `x` its share: `(1 - x²)` against
 /// `share · (1 - x⁴)² / x²`, each weighted by the shell's `x²`.
 #[test]
-fn the_inverse_square_lamps_give_the_engines_light_within_their_reach() {
+fn the_inverse_square_lamps_give_the_parabolic_lamps_light_within_their_reach() {
   let library: ShaderLibrary = ShaderLibrary::default();
   let share: f32 = get_float_constant(&library, "common/local_lights", "LIGHT_ENERGY_SHARE");
   let steps: u32 = 4096;
-  let (mut engine, mut inverse_square): (f32, f32) = (0.0, 0.0);
+  let (mut parabolic, mut inverse_square): (f32, f32) = (0.0, 0.0);
 
   for step in 0..steps {
     let x: f32 = (step as f32 + 0.5) / steps as f32;
 
-    engine += (1.0 - x * x) * x * x;
+    parabolic += (1.0 - x * x) * x * x;
     inverse_square += share * (1.0 - x.powi(4)).powi(2);
   }
 
   assert!(
-    (inverse_square / engine - 1.0).abs() < 1e-3,
-    "{inverse_square} against {engine}"
+    (inverse_square / parabolic - 1.0).abs() < 1e-3,
+    "{inverse_square} against {parabolic}"
   );
 }
 
@@ -181,12 +181,12 @@ fn the_exposure_histogram_is_sized_as_rust_sizes_it() {
     ExposureHistogramUniform::BRIGHT_SHARE
   );
   assert_eq!(
-    get_constant(&library, "frame/exposure_histogram", "ENGINE_SUM"),
+    get_constant(&library, "frame/exposure_histogram", "AVERAGE_SUM"),
     ExposureHistogramUniform::BINS
   );
   assert_eq!(
-    get_constant(&library, "frame/exposure_histogram", "ENGINE_COUNT") + 1,
-    ExposureHistogramUniform::BINS + ExposureHistogramUniform::ENGINE_SLOTS
+    get_constant(&library, "frame/exposure_histogram", "AVERAGE_COUNT") + 1,
+    ExposureHistogramUniform::BINS + ExposureHistogramUniform::AVERAGE_SLOTS
   );
   assert_eq!(
     get_constant(&library, "frame/exposure_histogram", "HISTOGRAM_WORKGROUP"),
@@ -205,7 +205,7 @@ fn the_display_modes_are_numbered_as_rust_numbers_them() {
   for (name, mode) in [
     ("DISPLAY_AS_IS", DisplayMode::AsIs),
     ("DISPLAY_TONEMAPPED", DisplayMode::Tonemapped),
-    ("DISPLAY_ENGINE_ENCODED", DisplayMode::EngineEncoded),
+    ("DISPLAY_EXTENDED_REINHARD", DisplayMode::ExtendedReinhard),
     ("DISPLAY_AGX", DisplayMode::Agx),
     ("DISPLAY_PBR_NEUTRAL", DisplayMode::PbrNeutral),
   ] {
@@ -257,7 +257,7 @@ fn the_present_numbers_debug_views_as_rust_does() {
     ("VIEW_SAMPLED_MIP", RenderDebugView::SampledMip),
     ("VIEW_SPECULAR", RenderDebugView::Specular),
     ("VIEW_GRASS_SUN", RenderDebugView::GrassSun),
-    ("VIEW_GRASS_HEMI", RenderDebugView::GrassHemi),
+    ("VIEW_GRASS_SKY_VISIBILITY", RenderDebugView::GrassSkyVisibility),
     ("VIEW_GRASS_LIGHT", RenderDebugView::GrassLight),
     ("VIEW_AI_HIGH_COVER", RenderDebugView::AiHighCover),
     ("VIEW_AI_LOW_COVER", RenderDebugView::AiLowCover),
@@ -291,7 +291,7 @@ fn the_slot_light_numbers_its_values_as_rust_does() {
 
   for (name, value) in [
     ("SLOT_VALUE_SUN", GrassSlotValue::Sun),
-    ("SLOT_VALUE_HEMI", GrassSlotValue::Hemi),
+    ("SLOT_VALUE_SKY_VISIBILITY", GrassSlotValue::SkyVisibility),
     ("SLOT_VALUE_LIGHT", GrassSlotValue::Light),
   ] {
     assert_eq!(get_constant(&library, "grass/slot_light", name), value as u32, "{name}");
@@ -339,8 +339,8 @@ fn the_present_tells_the_blooms_apart_as_rust_does() {
   let library: ShaderLibrary = ShaderLibrary::default();
 
   assert_eq!(
-    get_constant(&library, "frame/present", "BLOOM_ENGINE"),
-    PresentUniform::BLOOM_ENGINE
+    get_constant(&library, "frame/present", "BLOOM_SEPARABLE"),
+    PresentUniform::BLOOM_SEPARABLE
   );
   assert_eq!(
     get_constant(&library, "frame/present", "BLOOM_MIP_CHAIN"),
@@ -506,7 +506,7 @@ fn the_static_draws_read_a_surface_s_flags_as_rust_sets_them() {
     ("SURFACE_HAS_DETAIL", StaticSurface::HAS_DETAIL),
     ("SURFACE_HAS_NORMAL_MAP", StaticSurface::HAS_NORMAL_MAP),
     ("SURFACE_HAS_DETAIL_NORMAL_MAP", StaticSurface::HAS_DETAIL_NORMAL_MAP),
-    ("SURFACE_HAS_HEMI", StaticSurface::HAS_HEMI),
+    ("SURFACE_HAS_SKY_VISIBILITY", StaticSurface::HAS_SKY_VISIBILITY),
     ("SURFACE_IS_CUT_OUT", StaticSurface::IS_CUT_OUT),
     ("SURFACE_IS_SOFT_WATER", StaticSurface::IS_SOFT_WATER),
     ("SURFACE_IS_LAYERED_WATER", StaticSurface::IS_LAYERED_WATER),
@@ -550,7 +550,7 @@ fn the_static_draws_read_a_surface_s_slots_where_rust_puts_them() {
     ("SLOT_NORMAL_CORRECTION", StaticSurface::NORMAL_CORRECTION),
     ("SLOT_DETAIL_NORMAL_MAP", StaticSurface::DETAIL_NORMAL_MAP),
     ("SLOT_DETAIL_NORMAL_CORRECTION", StaticSurface::DETAIL_NORMAL_CORRECTION),
-    ("SLOT_HEMI", StaticSurface::HEMI),
+    ("SLOT_SKY_VISIBILITY", StaticSurface::SKY_VISIBILITY),
     ("SLOT_LIGHTMAP", StaticSurface::LIGHTMAP),
     ("SLOT_ENVIRONMENT", StaticSurface::ENVIRONMENT),
     ("SLOT_WATER_NORMAL", StaticSurface::WATER_NORMAL),

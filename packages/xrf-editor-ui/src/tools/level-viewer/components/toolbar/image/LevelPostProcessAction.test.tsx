@@ -97,7 +97,7 @@ describe("LevelPostProcessAction", () => {
     descriptor.renderSettings.setRendererOverrides({ mipChainBloom: { mode: ERenderBloomMode.SEPARABLE } });
 
     const rendered = renderWithProviders(<LevelPostProcessAction />, { container: descriptor.container });
-    const { getByRole } = rendered;
+    const { getAllByRole, getByRole } = rendered;
 
     await openPostProcessing(rendered);
 
@@ -109,7 +109,12 @@ describe("LevelPostProcessAction", () => {
     expect(descriptor.view.features.mipChainBloom).toEqual({ mode: ERenderBloomMode.MIP_CHAIN });
     expect(getByRole("checkbox", { name: "Engine bloom" })).toBeDisabled();
     expect(getByRole("slider", { name: "Radius" })).toBeDisabled();
-    expect(getByRole("slider", { name: "Threshold" })).toHaveAttribute("aria-valuetext", "5.0");
+
+    // Each bloom has a threshold of its own, the mip chain's below.
+    const [engineThreshold, mipChainThreshold]: Array<HTMLElement> = getAllByRole("slider", { name: "Threshold" });
+
+    expect(engineThreshold).toBeDisabled();
+    expect(mipChainThreshold).toHaveAttribute("aria-valuetext", "5.0");
     expect(getByRole("slider", { name: "Vibrance" })).toHaveAttribute("aria-valuetext", "1.0");
   });
 
@@ -158,7 +163,7 @@ describe("LevelPostProcessAction", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "AgX" }));
 
     expect(descriptor.view.features.displayTransform).toBe(ERenderDisplayTransform.AGX);
-    expect(descriptor.renderSettings.rendererFeatures.displayTransform).toBe(ERenderDisplayTransform.ENGINE);
+    expect(descriptor.renderSettings.rendererFeatures.displayTransform).toBe(ERenderDisplayTransform.EXTENDED_REINHARD);
     expect(within(exposure).getByRole("slider", { name: "Compensation" })).toBeEnabled();
     // Linear lighting meters by histogram and ignores the engine meter's values.
     expect(within(exposure).getByRole("slider", { name: "Middle gray" })).toBeDisabled();

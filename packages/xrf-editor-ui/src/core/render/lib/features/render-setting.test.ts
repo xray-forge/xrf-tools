@@ -1,10 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
 import {
+  ERenderLightFalloff,
   ERenderReflectionMode,
   ERenderReflectionProbeResolution,
   ERenderWaterMode,
 } from "@xrf/ipc/types/xrf-renderer-contract";
 
+import { RENDER_LIGHTS_SETTINGS } from "@/core/render/lib/features/lighting/render-lights-choices";
 import { describeRenderSetting, describeRenderSettingChoice } from "@/core/render/lib/features/render-setting";
 import { RENDER_AMBIENT_OCCLUSION_SETTINGS } from "@/core/render/lib/features/tracing/render-ambient-occlusion-choices";
 import { RENDER_REFLECTION_SETTINGS } from "@/core/render/lib/features/tracing/render-reflection-choices";
@@ -21,12 +23,9 @@ function withWater(mode: ERenderWaterMode): IRenderFeatureSettings {
 }
 
 describe("describeRenderSetting", () => {
-  it("explains a setting as the contract does, without the marks around a console command", () => {
-    const about: string = RENDER_FEATURE_SCHEMA.water.isSoft.about;
-
-    expect(about).toContain("`r2_soft_water`");
+  it("explains a setting as the contract does", () => {
     expect(describeRenderSetting(RENDER_WATER_SETTINGS.isSoft, FEATURES.water, FEATURES)).toBe(
-      about.replaceAll("`", "")
+      RENDER_FEATURE_SCHEMA.water.isSoft.about
     );
   });
 
@@ -52,6 +51,17 @@ describe("describeRenderSetting", () => {
 });
 
 describe("describeRenderSettingChoice", () => {
+  it("leaves out the marks around a formula", () => {
+    expect(
+      describeRenderSettingChoice(
+        RENDER_LIGHTS_SETTINGS.falloff,
+        ERenderLightFalloff.PARABOLIC,
+        FEATURES.lights,
+        FEATURES
+      )
+    ).toMatch(/^1 - d²\/r² of the distance/);
+  });
+
   it("explains the chosen value rather than the setting", () => {
     expect(
       describeRenderSettingChoice(

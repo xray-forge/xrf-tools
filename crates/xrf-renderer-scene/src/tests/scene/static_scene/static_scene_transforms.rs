@@ -1,8 +1,8 @@
-//! Movable object transform and lighting updates in the static scene: position, rows, last frame's transform and
-//! hemisphere cube, without counting a content change.
+//! Movable object transform and lighting updates in the static scene: position, rows, last frame's transform and sky
+//! visibility, without counting a content change.
 
 use xrf_math::glam::{Mat4, UVec4, Vec4};
-use xrf_renderer_contract::{StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform};
+use xrf_renderer_contract::{StaticObjectLighting, StaticObjectSkyVisibility, StaticObjectTransform};
 use xrf_renderer_core::{FrameEncoder, ProxyHandle};
 
 use crate::fixtures::movable_scene::{MovableScene, at, create_movable_scene};
@@ -308,14 +308,14 @@ fn updates_a_movable_object_s_lighting_which_a_later_transform_update_keeps() {
   scene.update_lighting(&[
     StaticObjectLighting {
       handle: movable,
-      lighting: Some(StaticObjectHemisphere {
+      lighting: Some(StaticObjectSkyVisibility {
         cube: [1.0; 6],
         sky: 0.25,
       }),
     },
     StaticObjectLighting {
       handle: static_object,
-      lighting: Some(StaticObjectHemisphere {
+      lighting: Some(StaticObjectSkyVisibility {
         cube: [1.0; 6],
         sky: 0.25,
       }),

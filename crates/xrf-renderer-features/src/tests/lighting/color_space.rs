@@ -51,7 +51,7 @@ fn lighting_at(options: &RenderViewOptions, lighting: &RenderLighting, pre_expos
   )
 }
 
-// Zero is the engine's light, one linear light with the engine's falloff, and two with the windowed inverse square.
+// Zero is gamma lighting, one linear light with the parabolic falloff, and two with the windowed inverse square.
 #[test]
 fn the_camera_tells_the_shaders_the_lights_level() {
   let view: CameraView = CameraView::new(Vec3::ZERO, Mat4::IDENTITY, 60.0, 1.0, 0.5, 100.0);
@@ -71,10 +71,10 @@ fn the_camera_tells_the_shaders_the_lights_level() {
   };
 
   assert_eq!(output(&lit(RenderViewOptions::default())), 0.0);
-  assert_eq!(at(RenderLightLevel::Authored, RenderLightFalloff::Physical), 1.0);
-  assert_eq!(at(RenderLightLevel::Anchored, RenderLightFalloff::Physical), 2.0);
-  assert_eq!(at(RenderLightLevel::Anchored, RenderLightFalloff::Engine), 1.0);
-  assert_eq!(at(RenderLightLevel::Physical, RenderLightFalloff::Engine), 2.0);
+  assert_eq!(at(RenderLightLevel::Authored, RenderLightFalloff::InverseSquare), 1.0);
+  assert_eq!(at(RenderLightLevel::Anchored, RenderLightFalloff::InverseSquare), 2.0);
+  assert_eq!(at(RenderLightLevel::Anchored, RenderLightFalloff::Parabolic), 1.0);
+  assert_eq!(at(RenderLightLevel::Physical, RenderLightFalloff::Parabolic), 2.0);
 }
 
 fn lit(mut options: RenderViewOptions) -> RenderViewOptions {
@@ -150,40 +150,44 @@ fn only_the_physical_levels_weigh_the_specular_by_the_light() {
     sun_color: Vec3::splat(0.1),
     ..RenderLighting::default()
   };
-  let engine: RenderViewOptions = RenderViewOptions::default();
+  let gamma: RenderViewOptions = RenderViewOptions::default();
   let authored: RenderViewOptions = linear();
   let mut levels: RenderViewOptions = linear();
 
   levels.features.light_level = RenderLightLevel::Physical;
 
-  assert!(!engine.is_specular_linear());
+  assert!(!gamma.is_specular_linear());
   assert!(!authored.is_specular_linear());
   assert!(levels.is_specular_linear());
 
-  let weight: f32 = lighting_with(&engine, &lighting).sun.w;
+  let weight: f32 = lighting_with(&gamma, &lighting).sun.w;
   let units: LightUnits = LightUnits::of(&authored, &lighting);
   let summed: f32 = lighting_with(&authored, &lighting).sun.w / (units.weather * units.light_gain);
 
   assert!(
     (summed / weight - 1.0).abs() < 1e-5,
-    "{summed} against the engine's {weight}"
+    "{summed} against gamma lighting's {weight}"
   );
   assert!(
     weight
       > get_light_specular(
-        authored_light(lighting.get_sun_color(&engine.features.light_scales), true),
+        authored_light(lighting.get_sun_color(&gamma.features.light_scales), true),
         true
       )
   );
 }
 
-// The engine's curve is near linear in the dark, where AgX's toe darkens, and bends a bright key down more than PBR
-// Neutral, which is linear below its shoulder.
+// The extended Reinhard curve is near linear in the dark, where AgX's toe darkens, and bends a bright key down more
+// than PBR Neutral, which is linear below its shoulder.
 #[test]
 fn only_agx_and_pbr_neutral_are_anchored() {
   let daylit: f32 = ExposureHistogramUniform::get_daylit_key(ExposureHistogramUniform::get_daylight_scale(0.0));
 
-  for mode in [DisplayMode::AsIs, DisplayMode::Tonemapped, DisplayMode::EngineEncoded] {
+  for mode in [
+    DisplayMode::AsIs,
+    DisplayMode::Tonemapped,
+    DisplayMode::ExtendedReinhard,
+  ] {
     assert_eq!(mode.get_anchor_stops(daylit, 1.0), 0.0, "{mode:?}");
   }
 
@@ -264,22 +268,22 @@ fn the_lighting_decodes_what_it_lights_with_and_flags_the_shaders() {
     sky_light_color: Vec3::splat(2.0),
     ..RenderLighting::default()
   };
-  let engine: LightingUniform = lighting_with(&RenderViewOptions::default(), &lighting);
+  let gamma: LightingUniform = lighting_with(&RenderViewOptions::default(), &lighting);
   let physical: LightingUniform = lighting_with(&linear(), &lighting);
 
-  assert_eq!(engine.shading.w, 0.0);
+  assert_eq!(gamma.shading.w, 0.0);
   assert_eq!(physical.shading.w, 1.0);
-  let gain: f32 = LightUnits::get_key_gain(engine.sun.truncate());
+  let gain: f32 = LightUnits::get_key_gain(gamma.sun.truncate());
   let sun: Vec3 = physical.sun.truncate() / PHYSICAL_LIGHT_UNIT;
 
-  assert!((sun - authored_light(engine.sun.truncate(), true) * gain).length() < 1e-5);
-  assert!((luminance(sun) - luminance(authored_colour(engine.sun.truncate(), true))).abs() < 1e-5);
-  assert_eq!(engine.pre_exposure.z, 1.0);
+  assert!((sun - authored_light(gamma.sun.truncate(), true) * gain).length() < 1e-5);
+  assert!((luminance(sun) - luminance(authored_colour(gamma.sun.truncate(), true))).abs() < 1e-5);
+  assert_eq!(gamma.pre_exposure.z, 1.0);
   assert_eq!(physical.pre_exposure.z, PHYSICAL_LIGHT_UNIT);
-  assert_eq!(physical.fog_color, engine.fog_color);
-  assert_eq!(physical.sky, engine.sky);
-  assert_eq!(physical.forward_sun, engine.forward_sun);
-  assert_eq!(physical.forward_sky_light, engine.forward_sky_light);
+  assert_eq!(physical.fog_color, gamma.fog_color);
+  assert_eq!(physical.sky, gamma.sky);
+  assert_eq!(physical.forward_sun, gamma.forward_sun);
+  assert_eq!(physical.forward_sky_light, gamma.forward_sky_light);
 }
 
 #[test]
@@ -313,10 +317,10 @@ fn each_view_is_shown_by_its_color_spaces_display_mode() {
   tonemapped.features.tonemap = RenderTonemapMode::Output;
   assert_eq!(DisplayMode::of(&RenderViewOptions::default()), DisplayMode::AsIs);
   assert_eq!(DisplayMode::of(&tonemapped), DisplayMode::Tonemapped);
-  assert_eq!(DisplayMode::of(&linear()), DisplayMode::EngineEncoded);
+  assert_eq!(DisplayMode::of(&linear()), DisplayMode::ExtendedReinhard);
 
   for (transform, mode) in [
-    (RenderDisplayTransform::Engine, DisplayMode::EngineEncoded),
+    (RenderDisplayTransform::ExtendedReinhard, DisplayMode::ExtendedReinhard),
     (RenderDisplayTransform::Agx, DisplayMode::Agx),
     (RenderDisplayTransform::PbrNeutral, DisplayMode::PbrNeutral),
   ] {
@@ -376,7 +380,7 @@ fn the_physical_light_is_in_cd_per_square_metre() {
 }
 
 #[test]
-fn the_authored_levels_expose_as_the_engines_meter_does() {
+fn the_authored_levels_expose_as_the_average_meter_does() {
   let settings: RenderExposureSettings = RenderExposureSettings {
     middle_gray: 1.5,
     low_luminance: 0.5,
@@ -386,24 +390,29 @@ fn the_authored_levels_expose_as_the_engines_meter_does() {
   };
   let step: ExposureStep = ExposureStep {
     delta: 0.016,
-    engine_blend: 0.3,
+    average_blend: 0.3,
     is_snapped: false,
     is_held: false,
   };
   let authored = ExposureHistogramUniform::new(&settings, RenderLightLevel::Authored, step);
   let physical = ExposureHistogramUniform::new(&settings, RenderLightLevel::Physical, step);
-  let engine: ExposureUniform = ExposureUniform::new(&settings, 0.3);
+  let average: ExposureUniform = ExposureUniform::new(&settings, 0.3);
 
-  assert_eq!(authored.is_engine_metered, 1.0);
-  assert_eq!(physical.is_engine_metered, 0.0);
+  assert_eq!(authored.is_average_metered, 1.0);
+  assert_eq!(physical.is_average_metered, 0.0);
   assert_eq!(
     (
-      authored.engine_target,
-      authored.engine_weight,
-      authored.engine_floor,
-      authored.engine_blend
+      authored.average_target,
+      authored.average_weight,
+      authored.average_floor,
+      authored.average_blend
     ),
-    (engine.target_gray, engine.weight, engine.floor_luminance, engine.blend)
+    (
+      average.target_gray,
+      average.weight,
+      average.floor_luminance,
+      average.blend
+    )
   );
   assert!((authored.compensation_scale - 0.5_f32.exp2()).abs() < 1e-6);
 
@@ -415,27 +424,26 @@ fn the_authored_levels_expose_as_the_engines_meter_does() {
     ExposureHistogramUniform::get_daylight_scale(0.5)
   );
 
-  // The inverse is `engine_scale` in `frame/exposure_histogram`.
+  // The inverse is `average_scale` in `frame/exposure_histogram`.
   for scale in [1.0 / 128.0, 0.6, 1.5, 20.0] {
-    let authored: f32 = ExposureHistogramUniform::get_engine_scale(scale, 0.5);
-    let engine: f32 = (PHYSICAL_LIGHT_UNIT * authored / 0.5_f32.exp2()).powf(1.0 / 2.2);
+    let authored: f32 = ExposureHistogramUniform::get_authored_scale(scale, 0.5);
+    let average: f32 = (PHYSICAL_LIGHT_UNIT * authored / 0.5_f32.exp2()).powf(1.0 / 2.2);
 
-    assert!((engine / scale - 1.0).abs() < 1e-4, "{engine} against {scale}");
+    assert!((average / scale - 1.0).abs() < 1e-4, "{average} against {scale}");
   }
 }
 
 #[test]
-fn the_anchored_levels_add_the_lights_the_engines_display_shows_at_their_anchors() {
-  let (sun, hemisphere, ambient): (Vec3, Vec3, Vec3) =
-    (Vec3::new(1.0, 0.93, 0.85), Vec3::splat(0.4), Vec3::splat(0.07));
+fn the_anchored_levels_add_the_lights_the_display_shows_at_their_anchors() {
+  let (sun, sky_light, ambient): (Vec3, Vec3, Vec3) = (Vec3::new(1.0, 0.93, 0.85), Vec3::splat(0.4), Vec3::splat(0.07));
   let decoded = |light: Vec3| light.powf(2.2);
   let fill: Vec3 = anchored_light(ambient, Vec3::ZERO);
-  let sky: Vec3 = anchored_light(hemisphere, ambient);
-  let sunlit: Vec3 = anchored_light(sun, hemisphere + ambient);
+  let sky: Vec3 = anchored_light(sky_light, ambient);
+  let sunlit: Vec3 = anchored_light(sun, sky_light + ambient);
 
-  assert!((fill + sky - decoded(hemisphere + ambient)).length() < 1e-5);
-  assert!((fill + sky + sunlit - decoded(sun + hemisphere + ambient)).length() < 1e-5);
-  assert!(fill.x + sky.x * 0.5 > decoded(hemisphere * 0.5 + ambient).x * 1.5);
+  assert!((fill + sky - decoded(sky_light + ambient)).length() < 1e-5);
+  assert!((fill + sky + sunlit - decoded(sun + sky_light + ambient)).length() < 1e-5);
+  assert!(fill.x + sky.x * 0.5 > decoded(sky_light * 0.5 + ambient).x * 1.5);
   assert_eq!(anchored_light(Vec3::ZERO, ambient), Vec3::ZERO);
 }
 

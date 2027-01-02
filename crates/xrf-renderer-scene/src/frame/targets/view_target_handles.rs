@@ -32,9 +32,9 @@ pub struct ViewTargetHandles {
   pub haze: GraphTexture,
   /// Previous frame, when a pass reads it; `None` from the volumetric light on, which draws into its scene.
   pub previous: Option<PreviousFrameHandles>,
-  /// `rt_Generic_1`: scene light above the tonemap's range, written by combine, the sky and the volumetric light.
+  /// Scene light above the tonemap's range, written by combine, the sky and the volumetric light.
   pub high: GraphTexture,
-  /// `rt_Bloom_1` and `rt_Bloom_2`, between which the engine's bloom is built and blurred.
+  /// Two targets between which the separable bloom is built and blurred.
   pub bloom: [GraphTexture; 2],
 }
 
@@ -99,7 +99,7 @@ impl ViewTargetHandles {
       },
       previous,
       high: create("high", (width, height), ViewTargets::HIGH),
-      bloom: if uses.is_engine_bloomed {
+      bloom: if uses.is_separable_bloomed {
         [
           create("bloom", ViewTargets::BLOOM_SIZE, ViewTargets::BLOOM),
           create("bloom blurred", ViewTargets::BLOOM_SIZE, ViewTargets::BLOOM),

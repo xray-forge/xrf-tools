@@ -37,7 +37,7 @@ pub struct RenderObjectLook {
   /// Strength of that darkening; 0 for none.
   #[setting(min = 0, max = 2)]
   pub occlusion_strength: f32,
-  /// Space the light is computed in: linear light, or the engine's display values.
+  /// Space the light is computed in: linear light, or display-encoded values.
   pub color_space: RenderColorSpace,
   /// Transform that brings linear light to the display.
   pub display_transform: RenderDisplayTransform,

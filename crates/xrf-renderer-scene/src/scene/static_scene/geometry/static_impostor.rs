@@ -11,7 +11,7 @@ pub struct StaticImpostor {
   pub sphere: Vec4,
   /// Normal of each facet, facing back along its viewing direction.
   pub normals: [Vec4; 8],
-  /// `FLOD::lod_factor`, the scale of its sphere's screen area.
+  /// Scale of its sphere's screen area.
   pub factor: f32,
   /// Surface row.
   pub surface: u32,

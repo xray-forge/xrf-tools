@@ -37,8 +37,8 @@ impl StaticInstancedMesh {
     swaying: &mut Vec<StaticSwayingPlace>,
     StaticSectorPlace {
       transform,
-      hemi_scale,
-      hemi_offset,
+      sky_visibility_scale,
+      sky_visibility_offset,
       ..
     }: &StaticSectorPlace,
     lod: u32,
@@ -75,8 +75,8 @@ impl StaticInstancedMesh {
     writer.places.push(StaticPlace {
       transform: *transform,
       info: Vec4::new(
-        *hemi_scale,
-        *hemi_offset,
+        *sky_visibility_scale,
+        *sky_visibility_offset,
         if lod == StaticRow::NO_LOD { -1.0 } else { lod as f32 },
         scale,
       ),

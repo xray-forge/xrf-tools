@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_renderer_contract::{RenderSceneUpdate, StaticObjectHemisphere, StaticObjectLighting};
+use xrf_renderer_contract::{RenderSceneUpdate, StaticObjectLighting, StaticObjectSkyVisibility};
 
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::level::streaming::objects::lighting::object_estimate::ObjectEstimate;
@@ -81,7 +81,7 @@ impl LightingBlend {
       let Some(object) = wanted.find_mut(*key) else {
         return false;
       };
-      let blended: Option<StaticObjectHemisphere> = match (object.place.lighting, object.estimate) {
+      let blended: Option<StaticObjectSkyVisibility> = match (object.place.lighting, object.estimate) {
         (Some(drawn), Some(estimate)) => Some(Self::blend(drawn, estimate, share)),
         (_, estimate) => estimate,
       };
@@ -106,8 +106,12 @@ impl LightingBlend {
   }
 
   /// Moves `drawn` lighting `share` of the way to `estimate`, and snaps to it once every term is within `EPSILON`.
-  fn blend(drawn: StaticObjectHemisphere, estimate: StaticObjectHemisphere, share: f32) -> StaticObjectHemisphere {
-    let blended: StaticObjectHemisphere = StaticObjectHemisphere {
+  fn blend(
+    drawn: StaticObjectSkyVisibility,
+    estimate: StaticObjectSkyVisibility,
+    share: f32,
+  ) -> StaticObjectSkyVisibility {
+    let blended: StaticObjectSkyVisibility = StaticObjectSkyVisibility {
       cube: std::array::from_fn(|face| drawn.cube[face] + (estimate.cube[face] - drawn.cube[face]) * share),
       sky: drawn.sky + (estimate.sky - drawn.sky) * share,
     };

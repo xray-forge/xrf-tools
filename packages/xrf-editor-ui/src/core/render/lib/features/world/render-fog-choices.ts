@@ -31,10 +31,10 @@ export function formatFogDensity(density: number): string {
 }
 
 /**
- * Formats the fog share past which surfaces fade into the sky, or "Engine" for the engine's fade.
+ * Formats the fog share past which surfaces fade into the sky, or "Squared fog" for the fade by its square.
  */
 export function formatFogSkyFade(share: number): string {
-  return share > 0 ? `${Math.round(share * 100)}% fog` : "Engine";
+  return share > 0 ? `${Math.round(share * 100)}% fog` : "Squared fog";
 }
 
 /**

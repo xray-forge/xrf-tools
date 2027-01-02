@@ -15,11 +15,10 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 
-/// Cover over the rain around the camera, drawn straight down as both engines draw their rain shadow map. It stops the
-/// streaks and keeps what is under it dry.
+/// Cover over the rain around the camera, drawn straight down. It stops the streaks and keeps what is under it dry.
 ///
-/// It is one top-down map, widened to the wet reach where the wetting reaches past the engine's, with a pyramid of the
-/// lowest and highest depth under each texel, reduced whenever the map is drawn.
+/// It is one top-down map, widened to the wet reach where the wetting reaches past the base reach, with a pyramid of
+/// the lowest and highest depth under each texel, reduced whenever the map is drawn.
 pub struct RainShadowMap {
   map: TopDownMap,
   pyramid: CoverPyramid,

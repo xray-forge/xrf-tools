@@ -3,7 +3,7 @@ use xrf_renderer_core::{GraphTexture, PassParameters, UniformBinding};
 use crate::feature::weather::wet::wet_uniform::WetUniform;
 
 /// Inputs of the wet look over the normals and the albedo: the depth, the material marks, the patches, the puddled
-/// wetting's wet surface (an empty texture for the engine's), and the settings.
+/// wetting's wet surface (an empty texture for the base wetting), and the settings.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 1)]
 pub(crate) struct WetApplyParameters {

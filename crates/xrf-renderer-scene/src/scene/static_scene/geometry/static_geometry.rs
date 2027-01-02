@@ -40,7 +40,7 @@ pub struct StaticGeometry {
   /// Impostors, with lanes for their corners, their draw terms from this frame's cull, and the list of those drawn this
   /// frame.
   ///
-  /// A corner is two vectors: position and hemisphere term, then atlas coordinate and sun term.
+  /// A corner is two vectors: position and sky visibility, then atlas coordinate and sun term.
   pub impostors: SpanBuffer,
   /// Links of skinned models, two words a vertex, and bone matrices of objects, three rows a bone.
   pub skins: SpanBuffer,

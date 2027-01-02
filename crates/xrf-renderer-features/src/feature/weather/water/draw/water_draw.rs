@@ -17,7 +17,7 @@ use crate::pass::view::view_binding::ViewBinding;
 /// holds the scene trace pass, and the sky and geometry to trace on a device with ray tracing.
 pub(crate) struct WaterDraw<'a> {
   pub targets: ViewTargetHandles,
-  /// Copy of the frame before the water, which the refractive water refracts and reflects. None for the engine's water,
+  /// Copy of the frame before the water, which the refractive water refracts and reflects. None in the other modes,
   /// and when the refractive water has to copy the frame itself.
   pub before_water: Option<GraphTexture>,
   pub view: &'a ViewBinding,

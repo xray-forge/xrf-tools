@@ -29,7 +29,7 @@ pub struct SunPass {
 }
 
 /// The sun's pipelines at one filter reach: shadowed by the cascades, blended or dithered into each other, or by the
-/// traced shadow, each by the engine's light or split into the shared BRDF's diffuse and coloured specular.
+/// traced shadow, each by the material table or split into the shared BRDF's diffuse and coloured specular.
 struct SunPipelines {
   blended: wgpu::RenderPipeline,
   dithered: wgpu::RenderPipeline,

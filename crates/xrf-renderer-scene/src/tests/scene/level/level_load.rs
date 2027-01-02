@@ -180,7 +180,7 @@ fn stands_ready_with_a_texture_given_up_on() {
   assert!(load.has_been_ready());
 }
 
-// A load that never settles gives its level back to its views before the game's loading view gives up.
+// A load that never settles gives its level back to its views before a host's loading view gives up.
 #[test]
 fn stops_opening_after_its_bound_though_never_ready() {
   let Some(made) = Instant::now().checked_sub(Duration::from_secs(31)) else {

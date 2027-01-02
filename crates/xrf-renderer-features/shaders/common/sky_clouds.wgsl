@@ -1,18 +1,18 @@
 #import "common/lighting"
 #import "common/sky_box"
 
-// The sky as the engine shows it, with the clouds of `RenderClouds` over it (`clouds.vs`, `clouds.ps`), and the same as
-// light for reflections. The textures are arguments, so each pass that draws or reflects the sky binds its own.
+// The sky as it is shown, with the clouds of `RenderClouds` over it, and the same as light for reflections. The
+// textures are arguments, so each pass that draws or reflects the sky binds its own.
 
-// Scale of the dome `RenderClouds` draws around the camera, `mScale.scale(10, 0.4f, 10)`.
+// Scale of the unit dome `RenderClouds` draws around the camera: a radius of 10 metres, and 0.4 up.
 const DOME_WIDTH: f32 = 10.0;
 const DOME_HEIGHT: f32 = 0.4;
 
-// `CLOUD_TILE0` and `CLOUD_TILE1` (`shared/cloudconfig.h`). The layers' drift is `LightingUniform::cloud_drift`.
+// Tiling of the two layers of clouds. The layers' drift is `LightingUniform::cloud_drift`.
 const CLOUD_TILE_0: f32 = 0.7;
 const CLOUD_TILE_1: f32 = 2.8;
 
-// Power of the clouds' fade to the horizon, `pow(v.p.y, 25)` in `clouds.vs`.
+// Power of the clouds' fade to the horizon.
 const CLOUD_FADE: f32 = 25.0;
 
 // Returns the sky without clouds along a world direction as its shown colour: the cubes through the half box, times
@@ -52,7 +52,7 @@ fn sky_picture_shown(picture: vec3<f32>, scale: f32) -> vec3<f32> {
 fn sky_clouds_layer(state: Lighting, direction: vec3<f32>, clouds_0: texture_2d<f32>, clouds_1: texture_2d<f32>,
   repeat: sampler) -> vec4<f32> {
   let box: vec3<f32> = sky_box_direction(direction, state.sky_params.y);
-  // Unit hemisphere point (`v.p`) that the dome's scale puts along the direction.
+  // Point of the unit dome that the dome's scale puts along the direction.
   let dome: vec3<f32> = normalize(vec3<f32>(box.x / DOME_WIDTH, box.y / DOME_HEIGHT, box.z / DOME_WIDTH));
   let first: vec2<f32> = dome.xz * CLOUD_TILE_0 + state.cloud_drift.xy;
   let second: vec2<f32> = dome.xz * CLOUD_TILE_1 + state.cloud_drift.zw;
@@ -76,12 +76,12 @@ fn sky_clouds_over(state: Lighting, direction: vec3<f32>, below: vec3<f32>, clou
   return mix(below, shown, clouds.a);
 }
 
-// Returns the sky's light along a renderer-space direction in the engine's units, clouds included, so its reflection
+// Returns the sky's light along a renderer-space direction in display-encoded units, clouds included, so its reflection
 // adds what the frame's own sky would. The reader of the cube it is kept in applies the light's scale.
 //
-// The shown sky is taken back through the engine's tonemap under every display. The inverse of AgX's or PBR Neutral's
-// view (`picture_for_display`) would depend on the frame's exposure, which a kept cube outlives, and PBR Neutral's
-// shoulder inverts a near-white glow without bound.
+// The shown sky is taken back through the extended Reinhard curve under every display. The inverse of AgX's or PBR
+// Neutral's view (`picture_for_display`) would depend on the frame's exposure, which a kept cube outlives, and PBR
+// Neutral's shoulder inverts a near-white glow without bound.
 fn sky_radiance(direction: vec3<f32>, state: Lighting, cube_0: texture_cube<f32>, cube_1: texture_cube<f32>,
   cube_sampler: sampler, clouds_0: texture_2d<f32>, clouds_1: texture_2d<f32>, repeat: sampler,
   scale: f32) -> vec3<f32> {

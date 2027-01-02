@@ -52,9 +52,10 @@ describe("toLevelViewOptions", () => {
   });
 
   it("darkens the ambient by the baked hemisphere only while the toolbar bakes it", () => {
-    expect(toLevelViewOptions(toInputs()).features.hemiStrength).toBe(0.8);
+    expect(toLevelViewOptions(toInputs()).features.skyVisibilityStrength).toBe(0.8);
     expect(
-      toLevelViewOptions(toInputs({ options: { ...DEFAULT_LEVEL_VIEW_OPTIONS, isBaked: false } })).features.hemiStrength
+      toLevelViewOptions(toInputs({ options: { ...DEFAULT_LEVEL_VIEW_OPTIONS, isBaked: false } })).features
+        .skyVisibilityStrength
     ).toBe(0);
   });
 

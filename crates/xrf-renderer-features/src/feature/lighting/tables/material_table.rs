@@ -1,7 +1,7 @@
 use wgpu::util::DeviceExt;
 use xrf_math::EPS_S;
 
-/// The engine's material table (`r2_material`), uploaded once and sampled by every pass that lights a surface.
+/// The material table, uploaded once and sampled by every pass that lights a surface.
 pub struct MaterialTable {
   pub view: wgpu::TextureView,
   pub sampler: wgpu::Sampler,
@@ -42,7 +42,7 @@ impl MaterialTable {
       .create_view(&Default::default());
     let sampler: wgpu::Sampler = device.create_sampler(&wgpu::SamplerDescriptor {
       label: Some("material table"),
-      // As `smp_material` does: a texture's material can pass the last slice, which wraps to the first.
+      // A texture's material can pass the last slice, which wraps to the first.
       address_mode_w: wgpu::AddressMode::Repeat,
       mag_filter: wgpu::FilterMode::Linear,
       min_filter: wgpu::FilterMode::Linear,
@@ -52,7 +52,7 @@ impl MaterialTable {
     Self { view, sampler }
   }
 
-  /// Creates the engine's `$user$material` lookup as `r4_rendertarget_build_textures.cpp` builds it.
+  /// Creates the table of four lighting models by the cosines of the light and of the half vector.
   ///
   /// Its texels are `Rg8Unorm`, slice by slice and row by row, diffuse in red and specular in green.
   pub(crate) fn create_lut() -> Vec<u8> {
@@ -76,7 +76,7 @@ impl MaterialTable {
     data
   }
 
-  /// Returns one texel of a lighting model, quantised as the engine's `r4_rendertarget_build_textures.cpp` does.
+  /// Returns one texel of a lighting model, quantised to eight bits.
   fn sample_material(slice: u32, x: u32, y: u32) -> [u8; 2] {
     let ld: f64 = f64::from(x) / f64::from(Self::LUT_WIDTH - 1);
     let ls: f64 = (f64::from(y) / f64::from(Self::LUT_HEIGHT - 1) + f64::from(EPS_S)) * ld.powf(1.0 / 32.0);
@@ -101,7 +101,7 @@ impl MaterialTable {
     [Self::quantise(diffuse), Self::quantise(specular)]
   }
 
-  /// Quantises as `clampr(iFloor(value * 255.5f), 0, 255)`.
+  /// Quantises to a byte, as `floor(value * 255.5)`.
   fn quantise(value: f64) -> u8 {
     (value * 255.5).floor().clamp(0.0, 255.0) as u8
   }

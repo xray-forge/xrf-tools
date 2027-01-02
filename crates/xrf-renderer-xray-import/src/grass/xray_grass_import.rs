@@ -119,7 +119,7 @@ impl<'a> XrayGrassImport<'a> {
       }),
       RenderGrassLight {
         sun: light.sun,
-        hemi: light.hemi,
+        sky_visibility: light.hemi,
         red: light.red,
         green: light.green,
         blue: light.blue,

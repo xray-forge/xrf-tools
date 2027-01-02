@@ -36,7 +36,7 @@ fn test_imports_an_impostor_and_names_it_from_every_tree_of_its_clump() {
     StaticSectorImpostorCorner {
       position: Vec3::new(1.0, 1.0, -1.0),
       uv: Vec2::ONE,
-      hemi: 77.0 / 255.0,
+      sky_visibility: 77.0 / 255.0,
       sun: 16.0 / 255.0,
     }
   );

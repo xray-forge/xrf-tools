@@ -1,10 +1,9 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// Corrections the extended engine applies to the finished frame (`img_corrections` in `combine_2`).
+/// Corrections of the finished frame: its exposure, gamma, saturation and colour grading.
 ///
-/// The fields are `r__exposure`, `r__gamma`, `r__saturation` and `r__color_grading`, within the ranges
-/// `xrRender_console.cpp` registers, so gamma is never zero.
+/// The bounds keep the gamma above zero.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
@@ -24,7 +23,7 @@ pub struct RenderImageCorrections {
 }
 
 impl Default for RenderImageCorrections {
-  /// Returns settings that correct nothing, as in the engine.
+  /// Returns settings that correct nothing.
   fn default() -> Self {
     Self {
       exposure: 1.0,

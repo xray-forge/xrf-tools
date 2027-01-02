@@ -1,4 +1,4 @@
-//! Hex tiling of the terrain (`common/hex_tiling`) on the GPU: its copies, their blend, and the engine's copy, which
+//! Hex tiling of the terrain (`common/hex_tiling`) on the GPU: its copies, their blend, and the plain copy, which
 //! leaves a coordinate in place.
 
 use xrf_math::glam::{Vec2, Vec4};
@@ -27,7 +27,7 @@ fn at(uv: Vec2, second: Vec4) -> (Vec4, Vec4) {
 }
 
 #[test]
-fn the_engines_copy_leaves_every_coordinate_and_direction_as_it_is() {
+fn the_plain_copy_leaves_every_coordinate_and_direction_as_it_is() {
   let cases: Vec<(Vec4, Vec4)> = coordinates()
     .into_iter()
     .map(|uv| at(uv, Vec4::new(0.3, -0.7, 0.0, 0.0)))

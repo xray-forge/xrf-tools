@@ -140,7 +140,7 @@ impl SceneView {
     self
       .features
       .bloom
-      .add_engine_passes(GraphDeclaration::new(graph, bindings, runtime), passes, handles);
+      .add_separable_passes(GraphDeclaration::new(graph, bindings, runtime), passes, handles);
 
     graph.begin_group("resolve");
 

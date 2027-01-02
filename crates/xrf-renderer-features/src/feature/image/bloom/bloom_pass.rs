@@ -7,11 +7,11 @@ use crate::feature::image::bloom::bloom_stage::BloomStage;
 use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline;
 use crate::pass::build::pipeline_source::PipelineSource;
 
-/// Engine's bloom (`phase_bloom`): the frame's high part built into the first bloom target, blurred across into the
-/// second and down back into the first.
+/// Separable bloom: the frame's high part built into the first bloom target, blurred across into the second and down
+/// back into the first.
 pub struct BloomPass {
   layout: wgpu::BindGroupLayout,
-  /// Sampler `smp_rtlinear`: filtered, clamped to the edge.
+  /// Sampler of the bloom: filtered, clamped to the edge.
   sampler: wgpu::Sampler,
   pipelines: PipelineSet<BloomPipelines>,
 }
@@ -74,7 +74,7 @@ impl BloomPass {
   }
 }
 
-/// Pipelines of the engine's bloom: the build of the high part, and the blur across or down.
+/// Pipelines of the separable bloom: the build of the high part, and the blur across or down.
 struct BloomPipelines {
   build: wgpu::RenderPipeline,
   filter: wgpu::RenderPipeline,

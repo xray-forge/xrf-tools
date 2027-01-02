@@ -130,12 +130,12 @@ impl StaticScene {
     self.objects.list_movable()
   }
 
-  /// Creates a spawned object's place at `transform` with hemisphere `cube` and `skin` words.
+  /// Creates a spawned object's place at `transform` with the sky visibility `cube` and `skin` words.
   pub(super) fn create_object_place(transform: Mat4, cube: UVec4, skin: UVec4) -> StaticPlace {
     StaticPlace {
       transform,
-      // A model's normals carry no hemisphere, so without a cube the bias is its whole hemisphere: half, as the engine
-      // lights an object before its first estimate (`CROS_impl`'s `hemi_value` and `hemi_smooth`).
+      // A model's normals carry no sky visibility, so without a cube the bias is all of it: half, until the first
+      // estimate arrives.
       info: Vec4::new(1.0, 0.5, -1.0, Self::get_scale(&transform)),
       cube,
       skin,

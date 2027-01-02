@@ -4,22 +4,20 @@ enable wgpu_binding_array;
 #import "common/scene_light"
 #import "common/lighting"
 #import "common/display_transform"
-#import "common/hmodel"
+#import "common/image_based_lighting"
 #import "common/luminance"
 #import "common/sun_shadow"
 #import "common/quad"
 
-// Particle sprites of `CParticleEffect::Render`, drawn forward into a layer of display values over the finished scene
-// (`frame/display_blend`), so they blend as the engine blends them, a sprite's alpha being its cover. Each sprite is
-// coloured by its particle, textured by its effect, faded near the scene behind it (`USE_SOFT_PARTICLES`) and,
-// where the fog fades particles, by the fog. `particle.ps` is unlit: the vertex colour times the texture.
+// Particle sprites, drawn forward into a layer of display values over the finished scene (`frame/display_blend`), so
+// they blend by their painted opacity, a sprite's alpha being its cover. Each sprite is coloured by its particle,
+// textured by its effect, faded near the scene behind it and, where the fog fades particles, by the fog. A sprite is
+// unlit: the vertex colour times the texture.
 //
 // Under linear lighting a sprite that covers the scene (`ParticleBlend::is_covering`) is lit as matter, while an
-// additive one is light and shows as painted. Quads of a distorting effect draw again into the distortion target, as in
-// `particle_distort.ps`.
+// additive one is light and shows as painted. Quads of a distorting effect draw again into the distortion target.
 
-// Quad corners as the engine fills them, the effects' surfaces, the lighting and exposure, the sun's shadow and the
-// scene's depth.
+// Quad corners, the effects' surfaces, the lighting and exposure, the sun's shadow and the scene's depth.
 #import "generated/frame/particles"
 
 @group(2) @binding(0) var textures: binding_array<texture_2d<f32>>;
@@ -45,8 +43,7 @@ struct ParticleVarying {
   @location(1) color: vec4<f32>,
   @location(2) view_position: vec3<f32>,
   @location(3) @interpolate(flat) surface: u32,
-  // Light on a covering sprite at its corner (`vs_particle_covering`); zero for other sprites and under the engine's
-  // light.
+  // Light on a covering sprite at its corner (`vs_particle_covering`); zero for other sprites and in gamma lighting.
   @location(4) light: vec3<f32>,
   // Corner flags, the same over the whole quad.
   @location(5) @interpolate(flat) flags: u32,
@@ -136,8 +133,7 @@ fn fogged(alpha: f32, view_position: vec3<f32>) -> f32 {
   return alpha;
 }
 
-// Returns a sprite's colour, painted for the engine's display, as the frame shows it, like the sky
-// (`picture_for_display`).
+// Returns a sprite's colour, painted for the display, as the frame shows it, like the sky (`picture_for_display`).
 fn as_painted(drawn: vec4<f32>) -> vec4<f32> {
   return vec4<f32>(picture_for_display(drawn.rgb, lighting.display), drawn.a);
 }
@@ -149,7 +145,7 @@ fn fs_particle(in: ParticleVarying) -> @location(0) vec4<f32> {
 }
 
 // Returns a covering sprite's colour and alpha: under linear lighting its colour is an albedo, lit and exposed like a
-// surface; under the engine's light it shows as painted.
+// surface; in gamma lighting it shows as painted.
 fn covering_texel(in: ParticleVarying) -> vec4<f32> {
   let drawn: vec4<f32> = particle_texel(in);
 
@@ -190,12 +186,12 @@ fn as_factor(texel: vec3<f32>, times: f32) -> vec4<f32> {
   return vec4<f32>(texel, 1.0 - luminance(texel) * times);
 }
 
-// Returns the sprite's texel as the engine draws it: tinted, faded near the scene, alpha tested and fogged.
+// Returns the sprite's texel: tinted, faded near the scene, alpha tested and fogged.
 fn particle_texel(in: ParticleVarying) -> vec4<f32> {
   let surface: ParticleSurface = surfaces[in.surface];
   var result: vec4<f32> = in.color * sample_surface(surface, surface.texture, in.uv);
 
-  // `USE_SOFT_PARTICLES`: fades the sprite by its distance in front of the scene.
+  // Soft particles: fades the sprite by its distance in front of the scene.
   let stored: f32 = textureLoad(depth_target, vec2<i32>(in.clip.xy), 0);
   var behind: f32 = -camera_view_position(in.clip.xy, stored).z;
 
@@ -222,8 +218,7 @@ fn particle_texel(in: ParticleVarying) -> vec4<f32> {
   return result;
 }
 
-// `particle_distort.ps`: writes the distortion map, blended by its alpha times the particle's mean colour, with no soft
-// fade or alpha test.
+// Writes the distortion map, blended by its alpha times the particle's mean colour, with no soft fade or alpha test.
 @fragment
 fn fs_distort(in: ParticleVarying) -> @location(0) vec4<f32> {
   let surface: ParticleSurface = surfaces[in.surface];

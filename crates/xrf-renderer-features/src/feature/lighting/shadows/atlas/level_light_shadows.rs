@@ -121,10 +121,10 @@ const SWAY_WAIT_MOST: u32 = 8;
 const GROW: f32 = 1.5;
 const SHRINK: f32 = 0.66;
 
-/// Near plane of a face whose light gives none, the default of `light::virtual_size`.
+/// Near plane of a face whose light gives none, in metres.
 const DEFAULT_NEAR: f32 = 0.1;
 
-/// Shadows of a scene's local lights: one square of an atlas per face, sized as the engine sizes its maps.
+/// Shadows of a scene's local lights: one square of an atlas per face, sized by how much of the screen the light takes.
 ///
 /// A face is kept until the scene it casts from changes, and the frame's scheduler grants a few a frame, nearest first.
 /// The faces stand in the world, so every view of the scene shares them.

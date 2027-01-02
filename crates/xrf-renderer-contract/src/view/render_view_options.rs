@@ -61,8 +61,7 @@ impl RenderViewOptions {
 
   /// Returns whether the lights' specular scales with their light as their diffuse does (`get_light_specular`).
   ///
-  /// This holds at the anchored and physical levels. Otherwise the engine's specular weight over the authored colour is
-  /// used.
+  /// This holds at the anchored and physical levels. Otherwise the specular weight over the authored colour is used.
   pub fn is_specular_linear(&self) -> bool {
     matches!(
       self.get_physical_light_level(),
@@ -78,12 +77,12 @@ impl RenderViewOptions {
   pub fn is_falloff_inverse_square(&self) -> bool {
     match self.get_physical_light_level() {
       Some(RenderLightLevel::Physical) => true,
-      Some(RenderLightLevel::Anchored) => self.features.lights.falloff == RenderLightFalloff::Physical,
+      Some(RenderLightLevel::Anchored) => self.features.lights.falloff == RenderLightFalloff::InverseSquare,
       Some(RenderLightLevel::Authored) | None => false,
     }
   }
 
-  /// Returns the light level of a view in linear light (`is_light_linear`), or `None` for the engine's lighting.
+  /// Returns the light level of a view in linear light (`is_light_linear`), or `None` for display-encoded lighting.
   pub fn get_physical_light_level(&self) -> Option<RenderLightLevel> {
     self.is_light_linear().then_some(self.features.light_level)
   }

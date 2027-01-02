@@ -25,18 +25,18 @@ pub struct RenderFogSettings {
   pub scattering: f32,
   /// Fog share at which fogged surfaces start to fade into the sky, reaching it at full fog; height fog only.
   ///
-  /// At 0 they fade by the square of the fog, as in X-Ray, which shows the sky through the middle distance.
+  /// At 0 they fade by the square of the fog, which shows the sky through the middle distance.
   #[setting(min = 0, max = 0.95)]
   pub sky_fade: f32,
   /// Share of the fog's colour taken from the sky along the view, at the anchored light level only.
   ///
-  /// At 0 the fog keeps the weather's colour, as in X-Ray; at 1 it takes the sky's alone.
+  /// At 0 the fog keeps the weather's colour; at 1 it takes the sky's alone.
   #[setting(min = 0, max = 1)]
   pub sky_color: f32,
 }
 
 impl Default for RenderFogSettings {
-  /// Returns the engine's distance fog, with settings for the height fog.
+  /// Returns distance fog, with settings for the height fog.
   ///
   /// Scattering is off, as it draws halos around things that stand in fog. The sky gives most of the colour, so land
   /// fades into it, and the weather the rest, so far shapes still show against it.

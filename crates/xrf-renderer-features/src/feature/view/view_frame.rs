@@ -13,7 +13,7 @@ pub struct ViewFrame {
   /// Resolve decisions, prepared after the exposure and before every other unit.
   pub resolve: ResolveDecisions,
   /// Display parameters of the present pass at the metered exposure (`DisplayMode::get_display`). The lighting and the
-  /// rain invert them to place the game's pictures in the scene.
+  /// rain invert them to place the painted pictures in the scene.
   pub display: Vec4,
   pub camera: CameraView,
   /// Lens of first-person places, or `None` when the view draws none.
@@ -21,7 +21,7 @@ pub struct ViewFrame {
   /// Direction the sunlight travels.
   pub sun_direction: Vec3,
   /// Shading switches of the static scene drawn off the viewport (the reflection probe): textured, normal mapped, and
-  /// the baked hemisphere's strength.
+  /// the baked sky visibility's strength.
   pub switches: Vec4,
   pub shadow_settings: RenderShadowSettings,
   /// Share of the sunlight blocked by swaying trees (`RenderFoliageSettings::get_shadow_strength`).

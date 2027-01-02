@@ -22,7 +22,7 @@ pub struct StaticObjectProxy {
   /// Bounding sphere in renderer space at its current place.
   pub sphere: Vec4,
   pub mobility: StaticModelMobility,
-  /// Hemisphere cube of the last add or lighting update, and skin words, rewritten with each transform update.
+  /// Sky visibility of the last add or lighting update, and skin words, rewritten with each transform update.
   pub cube: UVec4,
   pub skin: UVec4,
   /// Scene frame of the last transform update. The next frame settles last frame's transform onto the current one.

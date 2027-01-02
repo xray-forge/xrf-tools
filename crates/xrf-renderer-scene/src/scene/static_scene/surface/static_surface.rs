@@ -38,8 +38,8 @@ impl StaticSurface {
   pub const HAS_DETAIL: u32 = 1 << 1;
   pub const HAS_NORMAL_MAP: u32 = 1 << 2;
   pub const HAS_DETAIL_NORMAL_MAP: u32 = 1 << 3;
-  /// Has a lightmap, with the hemisphere in alpha and the sun in green, at the lightmap coordinate.
-  pub const HAS_HEMI: u32 = 1 << 4;
+  /// Has a lightmap, with the sky visibility in alpha and the sun in green, at the lightmap coordinate.
+  pub const HAS_SKY_VISIBILITY: u32 = 1 << 4;
   pub const IS_CUT_OUT: u32 = 1 << 5;
   /// Water blended by the depth behind it.
   pub const IS_SOFT_WATER: u32 = 1 << 6;
@@ -73,8 +73,8 @@ impl StaticSurface {
   pub const IS_SHADOWLESS: u32 = 1 << 24;
   /// Has steep parallax (`MaterialParallax::Steep`), with the height in the alpha of its normal map's correction.
   pub const IS_STEEP: u32 = 1 << 25;
-  /// Blended level surface with its own lightmap, baked light in colour and the sun's share in alpha, lit forward
-  /// and bound in the detail slot. One without it is lit by its vertices.
+  /// Blended level surface with its own lightmap, baked light in colour and the sun's share in alpha, lit forward and
+  /// bound in the slot of a detail texture. One without it is lit by its vertices.
   pub const HAS_LIGHTMAP: u32 = 1 << 26;
   /// Translucent surface that also draws into the distortion target.
   pub const IS_DISTORTING: u32 = 1 << 27;
@@ -95,10 +95,10 @@ impl StaticSurface {
   pub const NORMAL_CORRECTION: usize = 3;
   pub const DETAIL_NORMAL_MAP: usize = 4;
   pub const DETAIL_NORMAL_CORRECTION: usize = 5;
-  pub const HEMI: usize = 6;
+  pub const SKY_VISIBILITY: usize = 6;
   /// Cube of an environment-mapped model, an index into the environment slots instead of the texture slots.
   pub const ENVIRONMENT: usize = 7;
-  /// Lightmap of a blended level surface, in its detail slot.
+  /// Lightmap of a blended level surface, in the slot of a detail texture.
   pub const LIGHTMAP: usize = 1;
   pub const WATER_NORMAL: usize = 1;
   pub const FOAM: usize = 2;

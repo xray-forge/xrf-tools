@@ -41,7 +41,7 @@ export const RENDER_DEFAULT_SETTINGS: RenderSettings = {
 /** Default GPU time a frame gives to deferrable work, in milliseconds. */
 export const RENDER_DEFAULT_TIME_SLICE_BUDGET: number = 0.5;
 
-/** Returns the default features of a view, which match the engine's look. */
+/** Returns the default features of a view. */
 export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
   ambientOcclusion: {
     gtao: { slices: 3, steps: 3 },
@@ -74,7 +74,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
   colorSpace: "gamma",
   corrections: { exposure: 1.0, gamma: 1.0, grading: [0.0, 0.0, 0.0], saturation: 1.0 },
   debanding: { mode: "off" },
-  displayTransform: "engine",
+  displayTransform: "extendedReinhard",
   exposure: {
     adaptation: 1.0,
     amount: 0.7,
@@ -116,20 +116,19 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     shadowStrength: 0.7,
     slopeLimit: 90.0,
   },
-  hemiStrength: 1.0,
   indirectLight: { intensity: 1.0, mode: "ambient", radius: 3.0, steps: 2 },
   isDepthPrepassed: false,
   isOcclusionCulled: true,
   lightLevel: "authored",
-  lightScales: { ambient: 1.0, hemi: 1.0, sun: 1.0 },
+  lightScales: { ambient: 1.0, skyLight: 1.0, sun: 1.0 },
   lights: {
-    falloff: "physical",
+    falloff: "inverseSquare",
     isEnabled: true,
     isLevelLights: false,
     isShadowed: true,
     isVolumetric: true,
     shaftStrength: 1.0,
-    shafts: "engine",
+    shafts: "perLight",
   },
   lod: {
     geometryLod: 0.75,
@@ -208,9 +207,10 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     swayCascades: 4,
     swayRates: [30.0, 30.0, 15.0, 15.0],
   },
+  skyVisibilityStrength: 1.0,
   sunShafts: { minimum: 0.0 },
   sunTint: 0.0,
-  terrain: { rotation: 0.0, scale: 2.0, sharpness: 7.0, tiling: "engine" },
+  terrain: { rotation: 0.0, scale: 2.0, sharpness: 7.0, tiling: "repeat" },
   tonemap: "combine",
   volumetric: { anisotropy: 0.25, distance: 120.0, intensity: 1.0, mode: "off" },
   water: {
@@ -446,13 +446,13 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
   },
   bloom: {
     isEnabled: {
-      about: "Whether X-Ray's bloom is drawn; the mip-chain bloom replaces it when that method is chosen.",
+      about: "Whether the separable bloom is drawn; the mip-chain bloom replaces it when that method is chosen.",
       isTuning: true,
       kind: "flag",
       none: null,
     },
     radius: {
-      about: "Blur radius, in texels of the 256 by 256 bloom target (`r2_ls_bloom_kernel_g`).",
+      about: "Blur radius, in texels of the 256 by 256 bloom target.",
       isInteger: false,
       isTuning: true,
       kind: "number",
@@ -463,7 +463,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     strength: {
-      about: "Blur strength (`r2_ls_bloom_kernel_scale`).",
+      about: "Blur strength.",
       isInteger: false,
       isTuning: true,
       kind: "number",
@@ -475,7 +475,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
     threshold: {
       about:
-        "Value subtracted from the brightness that scales the blur; a higher one leaves only brighter parts glowing (`r2_ls_bloom_threshold`).",
+        "Value subtracted from the brightness that scales the blur; a higher one leaves only brighter parts glowing.",
       isInteger: false,
       isTuning: true,
       kind: "number",
@@ -619,15 +619,12 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
   },
   colorSpace: {
-    about: "Space the light is computed in, either display-encoded values as in X-Ray or linear light.",
+    about: "Space the light is computed in, either display-encoded values or linear light.",
     isTuning: false,
     kind: "choice",
     none: null,
     values: [
-      {
-        about: "Display-encoded values, as X-Ray lights: textures, weather colours and lamps are used as stored.",
-        value: "gamma",
-      },
+      { about: "Display-encoded values: textures, weather colours and lamps are used as stored.", value: "gamma" },
       {
         about:
           "Linear light: colours are decoded before lighting, and the frame is shown through the display transform. In development: its light ratios and tonemap are not calibrated yet.",
@@ -687,7 +684,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       kind: "choice",
       none: null,
       values: [
-        { about: "The sky unchanged, as X-Ray draws it.", value: "off" },
+        { about: "The sky unchanged, as its texture holds it.", value: "off" },
         {
           about:
             "The sky and its clouds smoothed, by averaging each texel with neighbours less than one colour step apart.",
@@ -704,8 +701,8 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     values: [
       {
         about:
-          "X-Ray's curve, which shows the authored levels as X-Ray does. Each channel clips separately, so bright colours shift to yellow and white.",
-        value: "engine",
+          "Extended Reinhard, which shows the authored levels as they were authored. Each channel clips separately, so bright colours shift to yellow and white.",
+        value: "extendedReinhard",
       },
       {
         about: "AgX, Blender's default view since 4.0, whose highlights roll off towards white without a hue shift.",
@@ -720,7 +717,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
   },
   exposure: {
     adaptation: {
-      about: "Speed at which exposure follows the frame (`r2_tonemap_adaptation`).",
+      about: "Speed at which exposure follows the frame.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -731,7 +728,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     amount: {
-      about: "Strength of the adaptation, from 0 for none to 1 for full (`r2_tonemap_amount`).",
+      about: "Strength of the adaptation, from 0 for none to 1 for full.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -754,13 +751,13 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
     isEnabled: {
       about:
-        "Whether exposure adapts to the brightness of the frame (`r2_tonemap`). When off it stays at a daylight value, which the compensation shifts in linear light.",
+        "Whether exposure adapts to the brightness of the frame. When off it stays at a daylight value, which the compensation shifts in linear light.",
       isTuning: false,
       kind: "flag",
       none: null,
     },
     lowLuminance: {
-      about: "Lowest luminance used, so a black frame is not brightened without limit (`r2_tonemap_lowlum`).",
+      about: "Lowest luminance used, so a black frame is not brightened without limit.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -771,7 +768,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     middleGray: {
-      about: "Luminance the frame is brought towards (`r2_tonemap_middlegray`).",
+      about: "Luminance the frame is brought towards.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -783,7 +780,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
     skyAdaptation: {
       about:
-        "Share of the adaptation's brightening that the sky and the fog take, at the anchored light level only. At 1 they brighten as much as the land, as in X-Ray; at 0 a night's sky stays as dark as it is painted.",
+        "Share of the adaptation's brightening that the sky and the fog take, at the anchored light level only. At 1 they brighten as much as the land; at 0 a night's sky stays as dark as it is painted.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -825,7 +822,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       kind: "choice",
       none: null,
       values: [
-        { about: "The weather's distance fog, as in X-Ray.", value: "distance" },
+        { about: "The weather's distance fog.", value: "distance" },
         {
           about:
             "Distance fog that is thicker below a height, tinted towards the sun, with bright parts of the frame blurred into it.",
@@ -846,7 +843,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
     skyColor: {
       about:
-        "Share of the fog's colour taken from the sky along the view, at the anchored light level only. At 0 the fog keeps the weather's colour, as in X-Ray; at 1 it takes the sky's alone.",
+        "Share of the fog's colour taken from the sky along the view, at the anchored light level only. At 0 the fog keeps the weather's colour; at 1 it takes the sky's alone.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -858,7 +855,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
     skyFade: {
       about:
-        "Fog share at which fogged surfaces start to fade into the sky, reaching it at full fog; height fog only. At 0 they fade by the square of the fog, as in X-Ray, which shows the sky through the middle distance.",
+        "Fog share at which fogged surfaces start to fade into the sky, reaching it at full fog; height fog only. At 0 they fade by the square of the fog, which shows the sky through the middle distance.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -883,14 +880,13 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
   glass: {
     mode: {
       about:
-        "Rendering method of glass, either X-Ray's blended texture or physically based glass that refracts and reflects.",
+        "Rendering method of glass, either a blended texture or physically based glass that refracts and reflects.",
       isTuning: false,
       kind: "choice",
       none: null,
       values: [
         {
-          about:
-            "X-Ray's glass: its texture blended over the scene behind, mixed towards the sky where the glass is thin.",
+          about: "Texture blended over the scene behind, mixed towards the sky where the glass is thin.",
           value: "blended",
         },
         {
@@ -939,7 +935,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
   grass: {
     bending: {
       horizontal: {
-        about: "Strength at which grass is pushed aside (`ssfx_int_grass_params_1.y`).",
+        about: "Strength at which grass is pushed aside.",
         isInteger: false,
         isTuning: false,
         kind: "number",
@@ -950,7 +946,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
         wastedAbove: null,
       },
       isCameraBending: {
-        about: "Whether the camera bends the grass around it, as the player does (`ssfx_grass_interactive.x`).",
+        about: "Whether the camera bends the grass around it, as the player does.",
         isTuning: false,
         kind: "flag",
         none: null,
@@ -962,8 +958,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
         none: null,
       },
       radius: {
-        about:
-          "Bending radius in metres, around the camera and any bender without its own reach (`ssfx_int_grass_params_1.x`).",
+        about: "Bending radius in metres, around the camera and any bender without its own reach.",
         isInteger: false,
         isTuning: false,
         kind: "number",
@@ -974,7 +969,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
         wastedAbove: null,
       },
       vertical: {
-        about: "Strength at which grass is pushed down (`ssfx_int_grass_params_1.z`).",
+        about: "Strength at which grass is pushed down.",
         isInteger: false,
         isTuning: false,
         kind: "number",
@@ -987,7 +982,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
     density: {
       about:
-        "Spacing of the grass (`r__detail_density`); 0.2 is the densest, 0.99 the sparsest. X-Ray's console allows 0.1. Below 0.2 the widest radius needs more memory than the GPU process can hold, and the renderer crashes.",
+        "Spacing of the grass; 0.2 is the densest, 0.99 the sparsest. Below 0.2 the widest radius needs more memory than the GPU process can hold, and the renderer crashes.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -1077,14 +1072,14 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
         wastedAbove: null,
       },
       mode: {
-        about: "Motion of trees and grass in the wind, either X-Ray's sway or a flow field that drifts with the wind.",
+        about:
+          "Motion of trees and grass in the wind, either a sway in place or a flow field that drifts with the wind.",
         isTuning: false,
         kind: "choice",
         none: null,
         values: [
           {
-            about:
-              "X-Ray's motion: trees lean with a wind that turns as the weather's `trees_*` keys say, and grass waves in place.",
+            about: "Sway: trees lean with a wind that turns as the weather sets it, and grass waves in place.",
             value: "sway",
           },
           {
@@ -1163,7 +1158,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       },
     },
     height: {
-      about: "Scale of every planted tuft (`r__detail_height`).",
+      about: "Scale of every planted tuft.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -1182,13 +1177,13 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     isEnabled: { about: "Whether the grass is drawn.", isTuning: false, kind: "flag", none: null },
     isShadowed: {
       about:
-        "Whether the grass casts shadows, which it never does in X-Ray. Contact shadows work within the shadow radius. Under ray reconstruction or traced occlusion the grass's shadows from the sun and the lamps are traced. Otherwise only the sun's are drawn, into its nearest cascades (`ssfx_grass_shadows`).",
+        "Whether the grass casts shadows. Contact shadows work within the shadow radius. Under ray reconstruction or traced occlusion the grass's shadows from the sun and the lamps are traced. Otherwise only the sun's are drawn, into its nearest cascades.",
       isTuning: false,
       kind: "flag",
       none: null,
     },
     radius: {
-      about: "Radius around the camera grass is planted in, in whole metres (`r__detail_radius`).",
+      about: "Radius around the camera grass is planted in, in whole metres.",
       isInteger: true,
       isTuning: false,
       kind: "number",
@@ -1235,7 +1230,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
     slopeLimit: {
       about:
-        "Steepest slope grass is planted on, in degrees, thinning out over the last fifth; 90 plants on any ground, as X-Ray does.",
+        "Steepest slope grass is planted on, in degrees, thinning out over the last fifth; 90 plants on any ground.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -1245,17 +1240,6 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       recommended: null,
       wastedAbove: null,
     },
-  },
-  hemiStrength: {
-    about: "Strength at which the baked hemisphere darkens the ambient, 0 for none; a tuning value of the view itself.",
-    isInteger: false,
-    isTuning: true,
-    kind: "number",
-    max: 1.0,
-    min: 0.0,
-    none: null,
-    recommended: null,
-    wastedAbove: null,
   },
   indirectLight: {
     intensity: {
@@ -1275,7 +1259,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       kind: "choice",
       none: null,
       values: [
-        { about: "No bounced light, only the hemisphere and ambient light, as in X-Ray.", value: "ambient" },
+        { about: "No bounced light, only the sky's and the ambient light.", value: "ambient" },
         {
           about: "Sunlight and lamplight on visible surfaces, bounced once onto the surfaces facing them.",
           value: "screenSpace",
@@ -1326,12 +1310,12 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     values: [
       {
         about:
-          "Weathers and lamps as authored: a night as bright as in X-Ray, and lamps about a thousand times as bright as real ones.",
+          "Weathers and lamps as authored: a night as bright as its weather sets it, and lamps about a thousand times as bright as real ones.",
         value: "authored",
       },
       {
         about:
-          "Authored brightness converted to light that adds linearly, so open shade and full sun each match X-Ray's.",
+          "Authored brightness converted to light that adds linearly, so open shade and full sun each look as authored.",
         value: "anchored",
       },
       {
@@ -1343,7 +1327,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
   },
   lightScales: {
     ambient: {
-      about: "Multiplier of the ambient light (`r2_sun_lumscale_amb`).",
+      about: "Multiplier of the ambient light.",
       isInteger: false,
       isTuning: true,
       kind: "number",
@@ -1353,8 +1337,8 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       recommended: null,
       wastedAbove: null,
     },
-    hemi: {
-      about: "Multiplier of the light from the sky's hemisphere (`r2_sun_lumscale_hemi`).",
+    skyLight: {
+      about: "Multiplier of the sky's light.",
       isInteger: false,
       isTuning: true,
       kind: "number",
@@ -1365,7 +1349,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     sun: {
-      about: "Multiplier of the sun's colour (`r2_sun_lumscale`).",
+      about: "Multiplier of the sun's colour.",
       isInteger: false,
       isTuning: true,
       kind: "number",
@@ -1385,10 +1369,10 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       values: [
         {
           about:
-            "Inverse square of the distance to the bulb, brighter near it and dimmer towards the lamp's range. It gives as much light within the range as X-Ray's falloff does.",
-          value: "physical",
+            "Inverse square of the distance to the bulb, brighter near it and dimmer towards the lamp's range. It gives as much light within the range as `Parabolic` does.",
+          value: "inverseSquare",
         },
-        { about: "X-Ray's `1 - d²/r²`, which lights rooms evenly.", value: "engine" },
+        { about: "`1 - d²/r²` of the distance and the range, which lights rooms evenly.", value: "parabolic" },
       ],
     },
     isEnabled: {
@@ -1398,26 +1382,25 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       none: null,
     },
     isLevelLights: {
-      about:
-        "Whether the lights of the level file are drawn too, on top of the lightmaps that already hold them. X-Ray draws them only with `r2_allow_r1_lights`.",
+      about: "Whether the lights of the level file are drawn too, on top of the lightmaps that already hold them.",
       isTuning: false,
       kind: "flag",
       none: null,
     },
     isShadowed: {
-      about: "Whether the lights that cast shadows in X-Ray cast them.",
+      about: "Whether the lights that are set to cast shadows cast them.",
       isTuning: false,
       kind: "flag",
       none: null,
     },
     isVolumetric: {
-      about: "Whether shadowed lights scatter light shafts in the froxel volume (`r2_volumetric_lights`).",
+      about: "Whether shadowed lights scatter light shafts in the froxel volume.",
       isTuning: false,
       kind: "flag",
       none: null,
     },
     shaftStrength: {
-      about: "Strength of every lamp's shafts; 1 is the game's.",
+      about: "Strength of every lamp's shafts; 1 is as authored.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -1428,20 +1411,21 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     shafts: {
-      about: "Choice of the shadowed lamps that scatter light shafts, either X-Ray's or every one.",
+      about:
+        "Choice of the shadowed lamps that scatter light shafts, either those with shafts of their own or every one.",
       isTuning: false,
       kind: "choice",
       none: null,
       values: [
-        { about: "The lamps that the level gives shafts, as in X-Ray.", value: "engine" },
-        { about: "Every shadowed lamp, with X-Ray's default shafts unless it has its own.", value: "shadowed" },
+        { about: "The lamps that the level gives shafts of their own.", value: "perLight" },
+        { about: "Every shadowed lamp, with default shafts unless it has its own.", value: "shadowed" },
       ],
     },
   },
   lod: {
     geometryLod: {
       about:
-        "Distance to which full detail is kept; a higher value keeps it farther by lowering every screen size threshold (`r__geometry_lod`).",
+        "Distance to which full detail is kept; a higher value keeps it farther by lowering every screen size threshold.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -1453,7 +1437,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
     isImpostors: { about: "Whether distant trees are drawn as impostors.", isTuning: false, kind: "flag", none: null },
     ssaA: {
-      about: "Screen size below which a clump of trees draws its impostor (`r2_ssa_lod_a`).",
+      about: "Screen size below which a clump of trees draws its impostor.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -1464,7 +1448,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     ssaB: {
-      about: "Screen size above which a clump of trees draws its trees (`r2_ssa_lod_b`).",
+      about: "Screen size above which a clump of trees draws its trees.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -1475,7 +1459,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     ssaDiscard: {
-      about: "Screen size below which an instanced object is not drawn (`r__ssa_discard`).",
+      about: "Screen size below which an instanced object is not drawn.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -1486,7 +1470,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     ssaGlodEnd: {
-      about: "Screen size below which a progressive mesh is drawn at its coarsest (`r__ssa_glod_end`).",
+      about: "Screen size below which a progressive mesh is drawn at its coarsest.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -1497,7 +1481,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     ssaGlodStart: {
-      about: "Screen size above which a progressive mesh is drawn at full detail (`r__ssa_glod_start`).",
+      about: "Screen size above which a progressive mesh is drawn at full detail.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -1532,12 +1516,16 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     mode: {
-      about: "Bloom method, either X-Ray's or a mip chain that blurs the bright parts over six halving sizes.",
+      about: "Bloom method, either a separable blur or a mip chain that blurs the bright parts over six halving sizes.",
       isTuning: false,
       kind: "choice",
       none: null,
       values: [
-        { about: "X-Ray's bloom, set by the level's look (`phase_bloom`).", value: "separable" },
+        {
+          about:
+            "Blur of the bright parts at one fixed size, across and then down, with the settings of the level's look.",
+          value: "separable",
+        },
         {
           about:
             "Bright parts and self-lit surfaces of the finished frame, blurred over six halving sizes and back and laid over the frame.",
@@ -1623,22 +1611,19 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       none: null,
     },
     isSteep: {
-      about: "Whether level surfaces whose texture asks for it draw steep parallax (`r2_steep_parallax`).",
+      about: "Whether level surfaces whose texture asks for it draw steep parallax.",
       isTuning: false,
       kind: "flag",
       none: null,
     },
     mode: {
       about:
-        "Parallax method of the level's surfaces, either X-Ray's steep parallax or parallax occlusion, which also covers terrain.",
+        "Parallax method of the level's surfaces, either steep parallax or parallax occlusion, which also covers terrain.",
       isTuning: false,
       kind: "choice",
       none: null,
       values: [
-        {
-          about: "X-Ray's steep parallax, on level surfaces whose texture asks for it and never on terrain.",
-          value: "steep",
-        },
+        { about: "Steep parallax, on level surfaces whose texture asks for it and never on terrain.", value: "steep" },
         {
           about:
             "Parallax occlusion, on terrain too: its layers are marched over their detail heights, shadow themselves and blend by height.",
@@ -1741,12 +1726,12 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
     drops: {
       about:
-        "Rendering method of falling rain, either X-Ray's streaks or drops that refract the scene; independent of the wetness it leaves.",
+        "Rendering method of falling rain, either textured streaks or drops that refract the scene; independent of the wetness it leaves.",
       isTuning: false,
       kind: "choice",
       none: null,
       values: [
-        { about: "X-Ray's streaks: the rain texture tinted by the weather's rain colour.", value: "streaks" },
+        { about: "Streaks of the rain texture, tinted by the weather's rain colour.", value: "streaks" },
         {
           about:
             "Thin drops that refract a blurred copy of the scene and glint with the light around them, with splashes that refract the surface they land on. They fall slower where the camera looks.",
@@ -1762,13 +1747,13 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       none: null,
     },
     mode: {
-      about: "Wetness that rain leaves, either X-Ray's wet surfaces alone or puddles as well.",
+      about: "Wetness that rain leaves, either wet surfaces alone or puddles as well.",
       isTuning: false,
       kind: "choice",
       none: null,
       values: [
         {
-          about: "X-Ray's wet surfaces only: splashes and running water near the camera, only while it rains.",
+          about: "Wet surfaces only: splashes and running water near the camera, only while it rains.",
           value: "wetSurfaces",
         },
         {
@@ -1779,7 +1764,8 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       ],
     },
     pace: {
-      about: "Speed at which the level wets and dries and its puddles fill and drain, as a multiple of the game's.",
+      about:
+        "Speed at which the level wets and dries and its puddles fill and drain, as a multiple of the designed one.",
       isInteger: true,
       isTuning: false,
       kind: "number",
@@ -1917,14 +1903,14 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
     mode: {
       about:
-        "Reflections of the ground, puddles and other glossy surfaces, either X-Ray's sky cube or a trace over the screen.",
+        "Reflections of the ground, puddles and other glossy surfaces, either the sky's cube or a trace over the screen.",
       isTuning: false,
       kind: "choice",
       none: null,
       values: [
         {
           about:
-            "X-Ray's reflections, read from the sky's cube along the reflected direction and weighted by the surface's gloss.",
+            "Reflections read from the sky's cube along the reflected direction and weighted by the surface's gloss.",
           value: "cubeMap",
         },
         {
@@ -1949,8 +1935,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       ],
     },
     reach: {
-      about:
-        "Distance to which rain makes the ground glossy enough to reflect, in metres, fading over the last fifth; X-Ray wets 25 metres.",
+      about: "Distance to which rain makes the ground glossy enough to reflect, in metres, fading over the last fifth.",
       isInteger: true,
       isTuning: false,
       kind: "number",
@@ -1961,7 +1946,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     skyGain: {
-      about: "Brightness of the sky's highlights in traced reflections; 1 matches the sky as X-Ray shows it.",
+      about: "Brightness of the sky's highlights in traced reflections; 1 matches the sky as it is drawn.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -2110,7 +2095,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
         kind: "choice",
         none: null,
         values: [
-          { about: "Shadow maps only, as in X-Ray.", value: "cascadesOnly" },
+          { about: "Shadow maps only.", value: "cascadesOnly" },
           {
             about:
               "Contact shadows on top of the shadow maps: each pixel marches a ray towards the light over the frame's depth.",
@@ -2212,9 +2197,21 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       none: null,
     },
   },
+  skyVisibilityStrength: {
+    about:
+      "Strength at which the baked sky visibility darkens the ambient, 0 for none; a tuning value of the view itself.",
+    isInteger: false,
+    isTuning: true,
+    kind: "number",
+    max: 1.0,
+    min: 0.0,
+    none: null,
+    recommended: null,
+    wastedAbove: null,
+  },
   sunShafts: {
     minimum: {
-      about: "Lowest density of the shafts, whatever the weather sets; 0 keeps the weather's (`r2_sunshafts_min`).",
+      about: "Lowest density of the shafts, whatever the weather sets; 0 keeps the weather's.",
       isInteger: false,
       isTuning: true,
       kind: "number",
@@ -2280,7 +2277,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       kind: "choice",
       none: null,
       values: [
-        { about: "Plain repeat every few metres, as in X-Ray.", value: "engine" },
+        { about: "Plain repeat every few metres.", value: "repeat" },
         {
           about:
             "Hex tiling, which hides the repeat: each texture is read in three randomly offset and turned copies, blended over a grid of hexagons.",
@@ -2304,7 +2301,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
   },
   textureQuality: {
     about:
-      "Largest size the textures are loaded at, in place of X-Ray's `texture_lod`; object pictures have their own. A texture covering a whole level, such as a lightmap, or packing many pictures, such as sprites, is kept whole.",
+      "Largest size the textures are loaded at; object pictures have their own. A texture covering a whole level, such as a lightmap, or packing many pictures, such as sprites, is kept whole.",
     isTuning: false,
     kind: "choice",
     none: null,
@@ -2323,7 +2320,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     values: [
       {
         about:
-          "X-Ray's order: the lit scene is tonemapped once it is combined, and later passes draw colours that are already tonemapped.",
+          "The lit scene is tonemapped once it is combined, and later passes draw colours that are already tonemapped.",
         value: "combine",
       },
       {
@@ -2448,8 +2445,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
   },
   water: {
     distortion: {
-      about:
-        "Largest shift of what is seen through distorting water and particles, as a share of the screen (`def_distort`).",
+      about: "Largest shift of what is seen through distorting water and particles, as a share of the screen.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -2460,7 +2456,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     isDistorted: {
-      about: "Whether X-Ray's water distorts what is seen through it; no other water does.",
+      about: "Whether Sky reflection water distorts what is seen through it; the other modes ignore this.",
       isTuning: false,
       kind: "flag",
       none: null,
@@ -2473,22 +2469,19 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
     isSoft: {
       about:
-        "Whether the water fades and darkens with the depth behind it and lays foam in the shallows (`r2_soft_water`). Flat colour water always fades at the shore, and has no foam.",
+        "Whether the water fades and darkens with the depth behind it and lays foam in the shallows. Flat colour water always fades at the shore, and has no foam.",
       isTuning: false,
       kind: "flag",
       none: null,
     },
     mode: {
       about:
-        "Rendering method of water: X-Ray's, which reflects the sky, refractive water, which has settings of its own, or a flat colour.",
+        "Rendering method of water: one that reflects the sky over its texture, refractive water, which has settings of its own, or a flat colour.",
       isTuning: false,
       kind: "choice",
       none: null,
       values: [
-        {
-          about: "X-Ray's water, which reflects the sky over its base texture (`water.ps`, `waterd.ps`).",
-          value: "skyReflection",
-        },
+        { about: "Water that reflects the sky over its base texture.", value: "skyReflection" },
         {
           about: "Water that refracts what lies under it, clouds with depth, reflects the scene and has soft edges.",
           value: "refractive",
@@ -2501,7 +2494,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       ],
     },
     reflection: {
-      about: "Strength of the sky's reflection; 1 is X-Ray's.",
+      about: "Strength of the sky's reflection; 1 is the designed strength.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -2669,7 +2662,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       },
     },
     ripple: {
-      about: "Scroll speed of the two normal layers; 1 is X-Ray's.",
+      about: "Scroll speed of the two normal layers; 1 is the designed speed.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -2681,7 +2674,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
     waveHeight: {
       about:
-        "Wave height of X-Ray's water, in metres (`W_POSITION_SHIFT_HEIGHT`). Refractive water has a flat surface and waves in its textures only, and flat colour water has no waves.",
+        "Wave height of Sky reflection water, in metres. Refractive water has a flat surface and waves in its textures only, and flat colour water has no waves.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -2692,7 +2685,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
     waveSpeed: {
-      about: "Speed of the waves of X-Ray's water (`W_POSITION_SHIFT_SPEED`).",
+      about: "Wave speed of Sky reflection water.",
       isInteger: false,
       isTuning: false,
       kind: "number",
@@ -2711,7 +2704,7 @@ export const RENDER_HELPER_ICONS: Array<RenderHelperIconEntry> = [
   { icon: "sound", material: "VolumeUp" },
   { icon: "particles", material: "AutoAwesome" },
   { icon: "actorStart", material: "Flag" },
-  { icon: "stalker", material: "Person" },
+  { icon: "person", material: "Person" },
   { icon: "creature", material: "Pets" },
   { icon: "trader", material: "Storefront" },
   { icon: "squad", material: "Groups" },
@@ -2781,15 +2774,12 @@ export const RENDER_OBJECT_LOOK_SCHEMA: SettingNode = {
     wastedAbove: null,
   },
   colorSpace: {
-    about: "Space the light is computed in: linear light, or the engine's display values.",
+    about: "Space the light is computed in: linear light, or display-encoded values.",
     isTuning: false,
     kind: "choice",
     none: null,
     values: [
-      {
-        about: "Display-encoded values, as X-Ray lights: textures, weather colours and lamps are used as stored.",
-        value: "gamma",
-      },
+      { about: "Display-encoded values: textures, weather colours and lamps are used as stored.", value: "gamma" },
       {
         about:
           "Linear light: colours are decoded before lighting, and the frame is shown through the display transform. In development: its light ratios and tonemap are not calibrated yet.",
@@ -2816,8 +2806,8 @@ export const RENDER_OBJECT_LOOK_SCHEMA: SettingNode = {
     values: [
       {
         about:
-          "X-Ray's curve, which shows the authored levels as X-Ray does. Each channel clips separately, so bright colours shift to yellow and white.",
-        value: "engine",
+          "Extended Reinhard, which shows the authored levels as they were authored. Each channel clips separately, so bright colours shift to yellow and white.",
+        value: "extendedReinhard",
       },
       {
         about: "AgX, Blender's default view since 4.0, whose highlights roll off towards white without a hue shift.",
@@ -3075,10 +3065,10 @@ export type RenderAmbientOcclusionRtaoSettings = {
 };
 
 /**
- * Ambient occlusion searched in the frame's depth at half resolution, like the engine's SSAO.
+ * Ambient occlusion searched in the frame's depth at half resolution.
  *
- * It darkens the hemisphere and ambient light on top of the baked hemisphere occlusion. `radius` and the strengths
- * apply to every method.
+ * It darkens the sky's and the ambient light on top of the baked sky visibility. `radius` and the strengths apply to
+ * every method.
  */
 export type RenderAmbientOcclusionSettings = {
   /** Whether nearby geometry darkens the ambient light, as in creases and corners. */
@@ -3155,7 +3145,7 @@ export type RenderAppliedFog = {
 export type RenderAppliedGrass = {
   /** Planting radius around the camera in metres, in whole slots. */
   radius: number | null;
-  /** Spacing of the grass, held to the engine's bounds; lower is denser. */
+  /** Spacing of the grass, held to the settings' bounds; lower is denser. */
   density: number | null;
   height: number | null;
   /** Most tufts that the buffers hold. */
@@ -3194,15 +3184,15 @@ export type RenderAppliedLighting = {
   sunColor: [number | null, number | null, number | null];
   /** Ambient light as combine binds it: doubled, held above a minimum, times its light scale. */
   ambient: [number | null, number | null, number | null];
-  /** Hemisphere light as combine binds it. */
-  hemisphere: [number | null, number | null, number | null];
+  /** Light of the sky, times its light scale. */
+  skyLight: [number | null, number | null, number | null];
   /** Distance fog, or `None`. */
   fog: RenderAppliedFog | null;
-  /** `rain_density`, 0 in dry weather. */
+  /** Density of the rain, 0 in dry weather. */
   rainDensity: number | null;
-  /** `trees_amplitude`, 0 when trees stand still. */
+  /** Amplitude of the trees' sway, 0 when they stand still. */
   treeSway: number | null;
-  /** `water_intensity`. */
+  /** Brightness of the water. */
   waterIntensity: number | null;
 };
 
@@ -3250,7 +3240,7 @@ export type RenderAppliedReport = {
   isWater: boolean;
   /** Current light of the weather, or `None` for an asset viewer's own light. */
   lighting: RenderAppliedLighting | null;
-  /** `suns.ltx` section of the sun or moon sprite in the sky, or `None` when the sky shows neither. */
+  /** Name of the sun or moon sprite in the sky, or `None` when the sky shows neither. */
   sun: string | null;
 };
 
@@ -3347,7 +3337,7 @@ export type RenderBackendAvailability = {
 
 /** Bloom drawn over the bright parts of the frame. */
 export enum ERenderBloomMode {
-  /** X-Ray's bloom, set by the level's look (`phase_bloom`). */
+  /** Blur of the bright parts at one fixed size, across and then down, with the settings of the level's look. */
   SEPARABLE = "separable",
   /**
    * Bright parts and self-lit surfaces of the finished frame, blurred over six halving sizes and back and laid over
@@ -3359,22 +3349,15 @@ export enum ERenderBloomMode {
 /** Every `ERenderBloomMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderBloomMode = `${ERenderBloomMode}`;
 
-/**
- * Console settings of the engine's bloom (`phase_bloom`), within the ranges `xrRender_console.cpp` registers.
- *
- * The least `strength` is the extended engine's; the vanilla engine's is 0.5.
- */
+/** Settings of the separable bloom, which blurs the bright parts at one fixed size, across and then down. */
 export type RenderBloomSettings = {
-  /** Whether X-Ray's bloom is drawn; the mip-chain bloom replaces it when that method is chosen. */
+  /** Whether the separable bloom is drawn; the mip-chain bloom replaces it when that method is chosen. */
   isEnabled: boolean;
-  /**
-   * Value subtracted from the brightness that scales the blur; a higher one leaves only brighter parts glowing
-   * (`r2_ls_bloom_threshold`).
-   */
+  /** Value subtracted from the brightness that scales the blur; a higher one leaves only brighter parts glowing. */
   threshold: number | null;
-  /** Blur radius, in texels of the 256 by 256 bloom target (`r2_ls_bloom_kernel_g`). */
+  /** Blur radius, in texels of the 256 by 256 bloom target. */
   radius: number | null;
-  /** Blur strength (`r2_ls_bloom_kernel_scale`). */
+  /** Blur strength. */
   strength: number | null;
 };
 
@@ -3426,10 +3409,10 @@ export type RenderColor = {
  * Space a view computes its light in.
  *
  * Under `Linear`, textures and irradiance cubes are decoded by a 2.2 power. Weather and lamp colours are decoded in
- * hue only, so they keep the strength the game balanced them at.
+ * hue only, so they keep the strength they were authored at.
  */
 export enum ERenderColorSpace {
-  /** Display-encoded values, as X-Ray lights: textures, weather colours and lamps are used as stored. */
+  /** Display-encoded values: textures, weather colours and lamps are used as stored. */
   GAMMA = "gamma",
   /**
    * Linear light: colours are decoded before lighting, and the frame is shown through the display transform. In
@@ -3443,7 +3426,7 @@ export type RenderColorSpace = `${ERenderColorSpace}`;
 
 /** Whether small shadows are added from the frame's depth. */
 export enum ERenderContactShadowMode {
-  /** Shadow maps only, as in X-Ray. */
+  /** Shadow maps only. */
   CASCADES_ONLY = "cascadesOnly",
   /** Contact shadows on top of the shadow maps: each pixel marches a ray towards the light over the frame's depth. */
   SCREEN_SPACE = "screenSpace",
@@ -3482,7 +3465,7 @@ export type RenderContactShadowSettings = {
 
 /** Smoothing of visible colour bands in the sky's gradients. */
 export enum ERenderDebandingMode {
-  /** The sky unchanged, as X-Ray draws it. */
+  /** The sky unchanged, as its texture holds it. */
   OFF = "off",
   /** The sky and its clouds smoothed, by averaging each texel with neighbours less than one colour step apart. */
   SMOOTHED = "smoothed",
@@ -3507,8 +3490,8 @@ export enum ERenderDebugView {
   GLOSS = "gloss",
   /** View-space normal, remapped to colour. */
   NORMAL = "normal",
-  /** Baked hemisphere occlusion. */
-  HEMI = "hemi",
+  /** Baked visibility of the sky. */
+  SKY_VISIBILITY = "skyVisibility",
   /** Baked sun occlusion. */
   SUN = "sun",
   /** Lighting model slice stored in the G-buffer (`material_slice`). */
@@ -3594,7 +3577,7 @@ export enum ERenderDebugView {
    */
   GRASS_SUN = "grassSun",
   /** Sky light stored in the grass slots, shown like `GrassSun`. */
-  GRASS_HEMI = "grassHemi",
+  GRASS_SKY_VISIBILITY = "grassSkyVisibility",
   /** Lamp light stored in the grass slots as one colour, shown like `GrassSun`. */
   GRASS_LIGHT = "grassLight",
   /**
@@ -3667,18 +3650,18 @@ export type RenderDeviceReport = {
 /**
  * Transform from the scene-referred frame of linear lighting to display colours.
  *
- * Gamma lighting always uses the engine's curve.
+ * Gamma lighting always uses `ExtendedReinhard`.
  *
- * `Engine` is `x (1 + x / W²) / (1 + x)` per channel, white at 1.7, over display-encoded light. `Agx` (Troy Sobotka)
- * is a log encoding and a sigmoid over a rotated, inset gamut. `PbrNeutral` (Khronos, 2024) leaves out its toe, which
- * darkens the shadows.
+ * `ExtendedReinhard` (Reinhard et al. 2002) is `x (1 + x / W²) / (1 + x)` per channel, white at 1.7, over
+ * display-encoded light. `Agx` (Troy Sobotka) is a log encoding and a sigmoid over a rotated, inset gamut.
+ * `PbrNeutral` (Khronos, 2024) leaves out its toe, which darkens the shadows.
  */
 export enum ERenderDisplayTransform {
   /**
-   * X-Ray's curve, which shows the authored levels as X-Ray does. Each channel clips separately, so bright colours
-   * shift to yellow and white.
+   * Extended Reinhard, which shows the authored levels as they were authored. Each channel clips separately, so bright
+   * colours shift to yellow and white.
    */
-  ENGINE = "engine",
+  EXTENDED_REINHARD = "extendedReinhard",
   /** AgX, Blender's default view since 4.0, whose highlights roll off towards white without a hue shift. */
   AGX = "agx",
   /**
@@ -3742,37 +3725,37 @@ export type RenderDrawableReport = {
 };
 
 /**
- * Automatic exposure of the engine (`r2_tonemap`).
+ * Automatic exposure of the frame.
  *
  * Each frame its average luminance is measured, and the tonemap's scale moves towards `middle_gray / luminance`.
  */
 export type RenderExposureSettings = {
   /**
-   * Whether exposure adapts to the brightness of the frame (`r2_tonemap`). When off it stays at a daylight value,
-   * which the compensation shifts in linear light.
+   * Whether exposure adapts to the brightness of the frame. When off it stays at a daylight value, which the
+   * compensation shifts in linear light.
    */
   isEnabled: boolean;
-  /** Strength of the adaptation, from 0 for none to 1 for full (`r2_tonemap_amount`). */
+  /** Strength of the adaptation, from 0 for none to 1 for full. */
   amount: number | null;
-  /** Luminance the frame is brought towards (`r2_tonemap_middlegray`). */
+  /** Luminance the frame is brought towards. */
   middleGray: number | null;
-  /** Lowest luminance used, so a black frame is not brightened without limit (`r2_tonemap_lowlum`). */
+  /** Lowest luminance used, so a black frame is not brightened without limit. */
   lowLuminance: number | null;
-  /** Speed at which exposure follows the frame (`r2_tonemap_adaptation`). */
+  /** Speed at which exposure follows the frame. */
   adaptation: number | null;
   /** Exposure compensation in stops, in linear light only; positive brightens, negative darkens. */
   compensation: number | null;
   /**
    * Share of the adaptation's brightening that the sky and the fog take, at the anchored light level only.
    *
-   * At 1 they brighten as much as the land, as in X-Ray; at 0 a night's sky stays as dark as it is painted.
+   * At 1 they brighten as much as the land; at 0 a night's sky stays as dark as it is painted.
    */
   skyAdaptation: number | null;
 };
 
 /** Type of fog. */
 export enum ERenderFogMode {
-  /** The weather's distance fog, as in X-Ray. */
+  /** The weather's distance fog. */
   DISTANCE = "distance",
   /**
    * Distance fog that is thicker below a height, tinted towards the sun, with bright parts of the frame blurred into
@@ -3802,20 +3785,20 @@ export type RenderFogSettings = {
   /**
    * Fog share at which fogged surfaces start to fade into the sky, reaching it at full fog; height fog only.
    *
-   * At 0 they fade by the square of the fog, as in X-Ray, which shows the sky through the middle distance.
+   * At 0 they fade by the square of the fog, which shows the sky through the middle distance.
    */
   skyFade: number | null;
   /**
    * Share of the fog's colour taken from the sky along the view, at the anchored light level only.
    *
-   * At 0 the fog keeps the weather's colour, as in X-Ray; at 1 it takes the sky's alone.
+   * At 0 the fog keeps the weather's colour; at 1 it takes the sky's alone.
    */
   skyColor: number | null;
 };
 
 /** Motion of trees and grass in the wind. */
 export enum ERenderFoliageMode {
-  /** X-Ray's motion: trees lean with a wind that turns as the weather's `trees_*` keys say, and grass waves in place. */
+  /** Sway: trees lean with a wind that turns as the weather sets it, and grass waves in place. */
   SWAY = "sway",
   /** Trunks swing downwind, and a flow field drifting with the weather's wind carries branches and grass. */
   FLOW_FIELD = "flowField",
@@ -3826,7 +3809,7 @@ export type RenderFoliageMode = `${ERenderFoliageMode}`;
 
 /** Wind motion of trees and grass, and the sunlight on their leaves. */
 export type RenderFoliageSettings = {
-  /** Motion of trees and grass in the wind, either X-Ray's sway or a flow field that drifts with the wind. */
+  /** Motion of trees and grass in the wind, either a sway in place or a flow field that drifts with the wind. */
   mode: RenderFoliageMode;
   /** Lowest wind the foliage moves at, as a share of the strongest wind. */
   minSpeed: number | null;
@@ -4017,7 +4000,7 @@ export type RenderFrameReport = {
 
 /** Rendering method of glass. */
 export enum ERenderGlassMode {
-  /** X-Ray's glass: its texture blended over the scene behind, mixed towards the sky where the glass is thin. */
+  /** Texture blended over the scene behind, mixed towards the sky where the glass is thin. */
   BLENDED = "blended",
   /**
    * Physically based glass: it refracts the scene behind, blurs it where dirty, reflects the sky more at grazing
@@ -4031,7 +4014,7 @@ export type RenderGlassMode = `${ERenderGlassMode}`;
 
 /** Settings of glass. */
 export type RenderGlassSettings = {
-  /** Rendering method of glass, either X-Ray's blended texture or physically based glass that refracts and reflects. */
+  /** Rendering method of glass, either a blended texture or physically based glass that refracts and reflects. */
   mode: RenderGlassMode;
   /** Refraction strength of refractive glass: 0 is flat, 1 is the designed bend. */
   refraction: number | null;
@@ -4134,19 +4117,18 @@ export type RenderGraphTransient = {
  * Grass bent aside and down by the camera and by the host's benders (`RenderGrassBender`), by their height over the
  * ground.
  *
- * It follows the interactive grass of Screen Space Shaders (`ssfx_grass_interactive`, `ssfx_int_grass_params_1`). The
- * host has its own setting for the benders it gives.
+ * The host has its own setting for the benders it gives.
  */
 export type RenderGrassBendingSettings = {
   /** Whether the camera, creatures and shots bend the grass. */
   isEnabled: boolean;
-  /** Whether the camera bends the grass around it, as the player does (`ssfx_grass_interactive.x`). */
+  /** Whether the camera bends the grass around it, as the player does. */
   isCameraBending: boolean;
-  /** Bending radius in metres, around the camera and any bender without its own reach (`ssfx_int_grass_params_1.x`). */
+  /** Bending radius in metres, around the camera and any bender without its own reach. */
   radius: number | null;
-  /** Strength at which grass is pushed aside (`ssfx_int_grass_params_1.y`). */
+  /** Strength at which grass is pushed aside. */
   horizontal: number | null;
-  /** Strength at which grass is pushed down (`ssfx_int_grass_params_1.z`). */
+  /** Strength at which grass is pushed down. */
   vertical: number | null;
 };
 
@@ -4155,33 +4137,28 @@ export type RenderGrassSettings = {
   /** Whether the grass is drawn. */
   isEnabled: boolean;
   /**
-   * Spacing of the grass (`r__detail_density`); 0.2 is the densest, 0.99 the sparsest.
+   * Spacing of the grass; 0.2 is the densest, 0.99 the sparsest.
    *
-   * X-Ray's console allows 0.1. Below 0.2 the widest radius needs more memory than the GPU process can hold, and the
-   * renderer crashes.
+   * Below 0.2 the widest radius needs more memory than the GPU process can hold, and the renderer crashes.
    */
   density: number | null;
-  /** Radius around the camera grass is planted in, in whole metres (`r__detail_radius`). */
+  /** Radius around the camera grass is planted in, in whole metres. */
   radius: number | null;
-  /** Scale of every planted tuft (`r__detail_height`). */
+  /** Scale of every planted tuft. */
   height: number | null;
   /** Wind motion of trees and grass, and the sunlight on their leaves. */
   foliage: RenderFoliageSettings;
-  /**
-   * Steepest slope grass is planted on, in degrees, thinning out over the last fifth; 90 plants on any ground, as
-   * X-Ray does.
-   */
+  /** Steepest slope grass is planted on, in degrees, thinning out over the last fifth; 90 plants on any ground. */
   slopeLimit: number | null;
   /** Whether a tuft stands along the ground's normal rather than straight up. */
   isAligned: boolean;
   /** Bending of the grass by the camera and by things that move through it. */
   bending: RenderGrassBendingSettings;
   /**
-   * Whether the grass casts shadows, which it never does in X-Ray.
+   * Whether the grass casts shadows.
    *
    * Contact shadows work within the shadow radius. Under ray reconstruction or traced occlusion the grass's shadows
-   * from the sun and the lamps are traced. Otherwise only the sun's are drawn, into its nearest cascades
-   * (`ssfx_grass_shadows`).
+   * from the sun and the lamps are traced. Otherwise only the sun's are drawn, into its nearest cascades.
    */
   isShadowed: boolean;
   /**
@@ -4224,7 +4201,7 @@ export enum ERenderHelperIcon {
   SOUND = "sound",
   PARTICLES = "particles",
   ACTOR_START = "actorStart",
-  STALKER = "stalker",
+  PERSON = "person",
   CREATURE = "creature",
   TRADER = "trader",
   SQUAD = "squad",
@@ -4232,7 +4209,7 @@ export enum ERenderHelperIcon {
   PATROL_POINT = "patrolPoint",
   GRAPH_POINT = "graphPoint",
   RESPAWN_POINT = "respawnPoint",
-  /** Spawn point known only by its section, before any game config is read. */
+  /** Spawn point known only by its section, before any of its configuration is read. */
   SPAWN_POINT = "spawnPoint",
 }
 
@@ -4281,10 +4258,9 @@ export enum ERenderHitchCause {
 export type RenderHitchCause = `${ERenderHitchCause}`;
 
 /**
- * Corrections the extended engine applies to the finished frame (`img_corrections` in `combine_2`).
+ * Corrections of the finished frame: its exposure, gamma, saturation and colour grading.
  *
- * The fields are `r__exposure`, `r__gamma`, `r__saturation` and `r__color_grading`, within the ranges
- * `xrRender_console.cpp` registers, so gamma is never zero.
+ * The bounds keep the gamma above zero.
  */
 export type RenderImageCorrections = {
   /** Multiplier of the frame's brightness. */
@@ -4299,7 +4275,7 @@ export type RenderImageCorrections = {
 
 /** Source of the light that surfaces bounce onto each other. */
 export enum ERenderIndirectLightMode {
-  /** No bounced light, only the hemisphere and ambient light, as in X-Ray. */
+  /** No bounced light, only the sky's and the ambient light. */
   AMBIENT = "ambient",
   /** Sunlight and lamplight on visible surfaces, bounced once onto the surfaces facing them. */
   SCREEN_SPACE = "screenSpace",
@@ -4386,16 +4362,16 @@ export type RenderLibraries = {
 /**
  * Falloff of lamps at the anchored light level.
  *
- * The authored level always uses the engine's falloff, and the physical level always the inverse square.
+ * The authored level always uses `Parabolic`, and the physical level always `InverseSquare`.
  */
 export enum ERenderLightFalloff {
   /**
    * Inverse square of the distance to the bulb, brighter near it and dimmer towards the lamp's range. It gives as much
-   * light within the range as X-Ray's falloff does.
+   * light within the range as `Parabolic` does.
    */
-  PHYSICAL = "physical",
-  /** X-Ray's `1 - d²/r²`, which lights rooms evenly. */
-  ENGINE = "engine",
+  INVERSE_SQUARE = "inverseSquare",
+  /** `1 - d²/r²` of the distance and the range, which lights rooms evenly. */
+  PARABOLIC = "parabolic",
 }
 
 /** Every `ERenderLightFalloff` as the spelling it crosses IPC as, for a value no member has narrowed. */
@@ -4404,17 +4380,16 @@ export type RenderLightFalloff = `${ERenderLightFalloff}`;
 /**
  * Brightness of linear lighting's sources relative to each other and to daylight.
  *
- * Under `Anchored`, open shade matches the engine's decoded hemisphere and ambient, full sun its decoded sum, and a
- * lamp its decoded colour over the ambient. `Authored` instead decodes the sum of all lights once, as the engine's
- * display does.
+ * Under `Anchored`, open shade matches the decoded sky light and ambient of display-encoded lighting, full sun its
+ * decoded sum, and a lamp its decoded colour over the ambient. `Authored` instead decodes the sum of all lights once.
  */
 export enum ERenderLightLevel {
   /**
-   * Weathers and lamps as authored: a night as bright as in X-Ray, and lamps about a thousand times as bright as real
-   * ones.
+   * Weathers and lamps as authored: a night as bright as its weather sets it, and lamps about a thousand times as
+   * bright as real ones.
    */
   AUTHORED = "authored",
-  /** Authored brightness converted to light that adds linearly, so open shade and full sun each match X-Ray's. */
+  /** Authored brightness converted to light that adds linearly, so open shade and full sun each look as authored. */
   ANCHORED = "anchored",
   /**
    * Real-world brightness: nights dim to a fraction of a lux, and lamps and self-lit surfaces match real ones.
@@ -4426,25 +4401,25 @@ export enum ERenderLightLevel {
 /** Every `ERenderLightLevel` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderLightLevel = `${ERenderLightLevel}`;
 
-/** Console multipliers of the weather's light, within the ranges `xrRender_console.cpp` registers. */
+/** Multipliers of the weather's light. */
 export type RenderLightScales = {
-  /** Multiplier of the sun's colour (`r2_sun_lumscale`). */
+  /** Multiplier of the sun's colour. */
   sun: number | null;
-  /** Multiplier of the light from the sky's hemisphere (`r2_sun_lumscale_hemi`). */
-  hemi: number | null;
-  /** Multiplier of the ambient light (`r2_sun_lumscale_amb`). */
+  /** Multiplier of the sky's light. */
+  skyLight: number | null;
+  /** Multiplier of the ambient light. */
   ambient: number | null;
 };
 
 /**
  * Shadowed lamps that scatter light shafts in the froxel volume.
  *
- * `Engine` takes the lamps that have shafts of their own (`RenderLightVolumetrics::is_enabled`).
+ * `PerLight` takes the lamps that have shafts of their own (`RenderLightVolumetrics::is_enabled`).
  */
 export enum ERenderLightShafts {
-  /** The lamps that the level gives shafts, as in X-Ray. */
-  ENGINE = "engine",
-  /** Every shadowed lamp, with X-Ray's default shafts unless it has its own. */
+  /** The lamps that the level gives shafts of their own. */
+  PER_LIGHT = "perLight",
+  /** Every shadowed lamp, with default shafts unless it has its own. */
   SHADOWED = "shadowed",
 }
 
@@ -4475,18 +4450,15 @@ export type RenderLightsReport = {
 export type RenderLightsSettings = {
   /** Whether lamps and the level's other local lights are drawn. */
   isEnabled: boolean;
-  /**
-   * Whether the lights of the level file are drawn too, on top of the lightmaps that already hold them. X-Ray draws
-   * them only with `r2_allow_r1_lights`.
-   */
+  /** Whether the lights of the level file are drawn too, on top of the lightmaps that already hold them. */
   isLevelLights: boolean;
-  /** Whether the lights that cast shadows in X-Ray cast them. */
+  /** Whether the lights that are set to cast shadows cast them. */
   isShadowed: boolean;
-  /** Whether shadowed lights scatter light shafts in the froxel volume (`r2_volumetric_lights`). */
+  /** Whether shadowed lights scatter light shafts in the froxel volume. */
   isVolumetric: boolean;
-  /** Choice of the shadowed lamps that scatter light shafts, either X-Ray's or every one. */
+  /** Choice of the shadowed lamps that scatter light shafts, either those with shafts of their own or every one. */
   shafts: RenderLightShafts;
-  /** Strength of every lamp's shafts; 1 is the game's. */
+  /** Strength of every lamp's shafts; 1 is as authored. */
   shaftStrength: number | null;
   /** Falloff of lamps, at the anchored light level only. */
   falloff: RenderLightFalloff;
@@ -4553,24 +4525,21 @@ export type RenderLoadReport = {
   durations: RenderLoadDurations;
 };
 
-/** Level of detail of static geometry: the engine's screen area thresholds, in pixels of a 90 degree lens. */
+/** Level of detail of static geometry: screen area thresholds, in pixels of a 90 degree lens. */
 export type RenderLodSettings = {
   /** Whether distant trees are drawn as impostors. */
   isImpostors: boolean;
-  /**
-   * Distance to which full detail is kept; a higher value keeps it farther by lowering every screen size threshold
-   * (`r__geometry_lod`).
-   */
+  /** Distance to which full detail is kept; a higher value keeps it farther by lowering every screen size threshold. */
   geometryLod: number | null;
-  /** Screen size below which a clump of trees draws its impostor (`r2_ssa_lod_a`). */
+  /** Screen size below which a clump of trees draws its impostor. */
   ssaA: number | null;
-  /** Screen size above which a clump of trees draws its trees (`r2_ssa_lod_b`). */
+  /** Screen size above which a clump of trees draws its trees. */
   ssaB: number | null;
-  /** Screen size below which an instanced object is not drawn (`r__ssa_discard`). */
+  /** Screen size below which an instanced object is not drawn. */
   ssaDiscard: number | null;
-  /** Screen size above which a progressive mesh is drawn at full detail (`r__ssa_glod_start`). */
+  /** Screen size above which a progressive mesh is drawn at full detail. */
   ssaGlodStart: number | null;
-  /** Screen size below which a progressive mesh is drawn at its coarsest (`r__ssa_glod_end`). */
+  /** Screen size below which a progressive mesh is drawn at its coarsest. */
   ssaGlodEnd: number | null;
 };
 
@@ -4663,7 +4632,7 @@ export type RenderMeterReading = {
 
 /** Bloom method and the settings of the mip-chain bloom. */
 export type RenderMipChainBloomSettings = {
-  /** Bloom method, either X-Ray's or a mip chain that blurs the bright parts over six halving sizes. */
+  /** Bloom method, either a separable blur or a mip chain that blurs the bright parts over six halving sizes. */
   mode: RenderBloomMode;
   /** Power the finished frame is raised to before it blooms; a higher value leaves only brighter parts glowing. */
   threshold: number | null;
@@ -4763,7 +4732,7 @@ export type RenderObjectLook = {
   occlusionRadius: number | null;
   /** Strength of that darkening; 0 for none. */
   occlusionStrength: number | null;
-  /** Space the light is computed in: linear light, or the engine's display values. */
+  /** Space the light is computed in: linear light, or display-encoded values. */
   colorSpace: RenderColorSpace;
   /** Transform that brings linear light to the display. */
   displayTransform: RenderDisplayTransform;
@@ -4890,7 +4859,7 @@ export type RenderPagePlane = {
 
 /** Parallax method of the level's surfaces. */
 export enum ERenderParallaxMode {
-  /** X-Ray's steep parallax, on level surfaces whose texture asks for it and never on terrain. */
+  /** Steep parallax, on level surfaces whose texture asks for it and never on terrain. */
   STEEP = "steep",
   /**
    * Parallax occlusion, on terrain too: its layers are marched over their detail heights, shadow themselves and blend
@@ -4904,12 +4873,9 @@ export type RenderParallaxMode = `${ERenderParallaxMode}`;
 
 /** Settings of parallax, the depth that surfaces show from their height maps. */
 export type RenderParallaxSettings = {
-  /**
-   * Parallax method of the level's surfaces, either X-Ray's steep parallax or parallax occlusion, which also covers
-   * terrain.
-   */
+  /** Parallax method of the level's surfaces, either steep parallax or parallax occlusion, which also covers terrain. */
   mode: RenderParallaxMode;
-  /** Whether level surfaces whose texture asks for it draw steep parallax (`r2_steep_parallax`). */
+  /** Whether level surfaces whose texture asks for it draw steep parallax. */
   isSteep: boolean;
   /** Most steps of an occlusion march, taken at grazing angles; looking straight down takes three. */
   steps: number;
@@ -4924,8 +4890,8 @@ export type RenderParallaxSettings = {
   /** Strength of blending terrain layers by height, so the highest shows through; 0 blends by the terrain mask alone. */
   blending: number | null;
   /**
-   * Darkness of the hollows in the relief and of the pores its smoothing fills; 1 is the designed strength, 0 for none,
-   * 2 the most.
+   * Darkness of the hollows in the relief and of the pores its smoothing fills; 1 is the designed strength, 0 for
+   * none, 2 the most.
    */
   cavity: number | null;
   /**
@@ -4975,7 +4941,7 @@ export type RenderPoolUse = {
 
 /** Rendering method of falling rain. */
 export enum ERenderRainDropsMode {
-  /** X-Ray's streaks: the rain texture tinted by the weather's rain colour. */
+  /** Streaks of the rain texture, tinted by the weather's rain colour. */
   STREAKS = "streaks",
   /**
    * Thin drops that refract a blurred copy of the scene and glint with the light around them, with splashes that
@@ -4987,9 +4953,9 @@ export enum ERenderRainDropsMode {
 /** Every `ERenderRainDropsMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderRainDropsMode = `${ERenderRainDropsMode}`;
 
-/** Whether rain also leaves puddles; the engine's own surface wetting is drawn in both modes. */
+/** Whether rain also leaves puddles; the surfaces get wet in both modes. */
 export enum ERenderRainMode {
-  /** X-Ray's wet surfaces only: splashes and running water near the camera, only while it rains. */
+  /** Wet surfaces only: splashes and running water near the camera, only while it rains. */
   WET_SURFACES = "wetSurfaces",
   /**
    * Puddles as well, on flat, low terrain: they fill with the rain, drain after it and reflect as the reflection
@@ -5008,10 +4974,10 @@ export type RenderRainMode = `${ERenderRainMode}`;
  * `distance` stops at the widest grass radius. At the highest `pace` a moderate rain fills puddles in seconds.
  */
 export type RenderRainSettings = {
-  /** Wetness that rain leaves, either X-Ray's wet surfaces alone or puddles as well. */
+  /** Wetness that rain leaves, either wet surfaces alone or puddles as well. */
   mode: RenderRainMode;
   /**
-   * Rendering method of falling rain, either X-Ray's streaks or drops that refract the scene; independent of the
+   * Rendering method of falling rain, either textured streaks or drops that refract the scene; independent of the
    * wetness it leaves.
    */
   drops: RenderRainDropsMode;
@@ -5029,7 +4995,7 @@ export type RenderRainSettings = {
   reflectivity: number | null;
   /** Strength of rain ripples on puddles; 1 is the designed strength. */
   ripples: number | null;
-  /** Speed at which the level wets and dries and its puddles fill and drain, as a multiple of the game's. */
+  /** Speed at which the level wets and dries and its puddles fill and drain, as a multiple of the designed one. */
   pace: number | null;
   /** Distance to which puddles are drawn, in metres, fading over the last sixth. */
   distance: number | null;
@@ -5067,7 +5033,7 @@ export type RenderRect = {
 
 /** Reflections of glossy surfaces. */
 export enum ERenderReflectionMode {
-  /** X-Ray's reflections, read from the sky's cube along the reflected direction and weighted by the surface's gloss. */
+  /** Reflections read from the sky's cube along the reflected direction and weighted by the surface's gloss. */
   CUBE_MAP = "cubeMap",
   /**
    * Reflections of what is on screen, found by a ray over the frame's depth. A ray that hits nothing falls back to the
@@ -5099,16 +5065,13 @@ export type RenderReflectionProbeResolution = `${ERenderReflectionProbeResolutio
 
 /** Settings of reflections: on glossy surfaces, on refractive water, and the ray tracing that both fall back to. */
 export type RenderReflectionSettings = {
-  /** Reflections of the ground, puddles and other glossy surfaces, either X-Ray's sky cube or a trace over the screen. */
+  /** Reflections of the ground, puddles and other glossy surfaces, either the sky's cube or a trace over the screen. */
   mode: RenderReflectionMode;
   /** Multiplier of the surfaces' reflections; 1 follows the material. */
   intensity: number | null;
   /** Longest reflection ray in metres, for the surfaces and the water; past 200 a ray leaves the frame before its end. */
   distance: number | null;
-  /**
-   * Distance to which rain makes the ground glossy enough to reflect, in metres, fading over the last fifth; X-Ray
-   * wets 25 metres.
-   */
+  /** Distance to which rain makes the ground glossy enough to reflect, in metres, fading over the last fifth. */
   reach: number | null;
   /** Resolution the surfaces' rays are traced at. */
   traceSize: RenderTraceSize;
@@ -5116,7 +5079,7 @@ export type RenderReflectionSettings = {
   steps: number;
   /** Resolution of the reflection probe, read by rays that hit nothing on screen. */
   probe: RenderReflectionProbeResolution;
-  /** Brightness of the sky's highlights in traced reflections; 1 matches the sky as X-Ray shows it. */
+  /** Brightness of the sky's highlights in traced reflections; 1 matches the sky as it is drawn. */
   skyGain: number | null;
   /**
    * Highest roughness that is traced, fading over the last third into the prefiltered sky that rougher surfaces
@@ -5313,7 +5276,7 @@ export type RenderSettings = {
   /** Texture filtering of the level's surfaces in every viewport; object pictures have their own. */
   textureFiltering: RenderTextureFiltering;
   /**
-   * Largest size the textures are loaded at, in place of X-Ray's `texture_lod`; object pictures have their own.
+   * Largest size the textures are loaded at; object pictures have their own.
    *
    * A texture covering a whole level, such as a lightmap, or packing many pictures, such as sprites, is kept whole.
    */
@@ -5329,7 +5292,7 @@ export type RenderSettings = {
 };
 
 /**
- * Progress of a viewport's view towards showing the camera cuts its host numbered (`WorldHostView::cut`).
+ * Progress of a viewport's view towards showing the camera cuts its host numbered.
  *
  * It is sent as `RenderViewportEvent::Settle` on every change. A host that covers a cut waits until `settled` reaches
  * that cut's number. A newly shown scene starts at 0.
@@ -5353,12 +5316,7 @@ export type RenderSettleReport = {
   isHidden: boolean;
 };
 
-/**
- * Settings of the sun's shadow: cascades of maps, each a square of the level seen from the sun.
- *
- * The engine draws three cascades, 20, 40 and 160 metres wide, at 2048 texels (`render_phase_sun.cpp`,
- * `r2_smap_size`).
- */
+/** Settings of the sun's shadow: cascades of maps, each a square of the level seen from the sun. */
 export type RenderShadowSettings = {
   /** Whether the sun casts shadows, which its light shafts and contact shadows need. */
   isEnabled: boolean;
@@ -5411,9 +5369,9 @@ export type RenderShowFlags = {
   isSkyHazed: boolean;
   /** Whether the weather's fog is drawn. */
   isFogged: boolean;
-  /** Whether the sun's lens flares are drawn (`disable_lens_flare 0`); its sprite and gradient are always drawn. */
+  /** Whether the sun's lens flares are drawn; its sprite and gradient are always drawn. */
   isLensFlared: boolean;
-  /** Whether the sun scatters light shafts in the froxel volume (`r2_sun_shafts`). */
+  /** Whether the sun scatters light shafts in the froxel volume. */
   isSunShafted: boolean;
   /** Whether the level's wall marks are drawn. */
   isWallmarked: boolean;
@@ -5498,7 +5456,7 @@ export type RenderStreamingPools = {
 
 /** Density of the sun's light shafts; a view switches them on through `RenderShowFlags::is_sun_shafted`. */
 export type RenderSunShafts = {
-  /** Lowest density of the shafts, whatever the weather sets; 0 keeps the weather's (`r2_sunshafts_min`). */
+  /** Lowest density of the shafts, whatever the weather sets; 0 keeps the weather's. */
   minimum: number | null;
 };
 
@@ -5546,8 +5504,8 @@ export type RenderTerrainSettings = {
  * Hex tiling is Mikkelsen's ("Practical Real-Time Hex-Tiling", JCGT 2022).
  */
 export enum ERenderTerrainTiling {
-  /** Plain repeat every few metres, as in X-Ray. */
-  ENGINE = "engine",
+  /** Plain repeat every few metres. */
+  REPEAT = "repeat",
   /**
    * Hex tiling, which hides the repeat: each texture is read in three randomly offset and turned copies, blended over
    * a grid of hexagons.
@@ -5672,10 +5630,7 @@ export type RenderThreadAffinity = `${ERenderThreadAffinity}`;
 
 /** Point of the frame at which it is tonemapped. */
 export enum ERenderTonemapMode {
-  /**
-   * X-Ray's order: the lit scene is tonemapped once it is combined, and later passes draw colours that are already
-   * tonemapped.
-   */
+  /** The lit scene is tonemapped once it is combined, and later passes draw colours that are already tonemapped. */
   COMBINE = "combine",
   /**
    * Late tonemapping: the scene stays linear light through every pass, as upscalers expect, and is tonemapped once at
@@ -5724,7 +5679,7 @@ export type RenderViewFeatures = {
   exposure: RenderExposureSettings;
   /** Point of the frame at which it is tonemapped. */
   tonemap: RenderTonemapMode;
-  /** Space the light is computed in, either display-encoded values as in X-Ray or linear light. */
+  /** Space the light is computed in, either display-encoded values or linear light. */
   colorSpace: RenderColorSpace;
   /** Brightness of linear lighting's sources relative to each other and to daylight. */
   lightLevel: RenderLightLevel;
@@ -5737,11 +5692,11 @@ export type RenderViewFeatures = {
   displayTransform: RenderDisplayTransform;
   /** Grading of linear lighting's frame before its display transform. */
   grading: RenderGradingSettings;
-  /** Engine bloom; a tuning value set by the level's look. */
+  /** Separable bloom; a tuning value set by the level's look. */
   bloom: RenderBloomSettings;
   /** Bloom method, and the settings of the mip-chain bloom. */
   mipChainBloom: RenderMipChainBloomSettings;
-  /** Fog beyond the weather's keys: the engine's distance fog, or height fog. */
+  /** Fog beyond the weather's keys: distance fog, or height fog. */
   fog: RenderFogSettings;
   /** Smoothing of the sky's colour bands. */
   debanding: RenderDebandingSettings;
@@ -5755,7 +5710,7 @@ export type RenderViewFeatures = {
   rain: RenderRainSettings;
   lights: RenderLightsSettings;
   water: RenderWaterSettings;
-  /** Glass: the engine's, or physically based. */
+  /** Glass: a blended texture, or physically based. */
   glass: RenderGlassSettings;
   grass: RenderGrassSettings;
   /** Lowest density of the sun's shafts; a tuning value set by the weather. */
@@ -5774,10 +5729,10 @@ export type RenderViewFeatures = {
   camera: RenderCameraSettings;
   /** Corrections of the finished frame; a tuning value set by the level's look. */
   corrections: RenderImageCorrections;
-  /** Console multipliers of the sun, the hemisphere and the ambient; a tuning value set by the level's look. */
+  /** Multipliers of the sun, the sky's light and the ambient; a tuning value set by the level's look. */
   lightScales: RenderLightScales;
-  /** Strength at which the baked hemisphere darkens the ambient, 0 for none; a tuning value of the view itself. */
-  hemiStrength: number | null;
+  /** Strength at which the baked sky visibility darkens the ambient, 0 for none; a tuning value of the view itself. */
+  skyVisibilityStrength: number | null;
   /** Whether surfaces hidden behind the last frame's depth are skipped. */
   isOcclusionCulled: boolean;
   /**
@@ -5915,7 +5870,7 @@ export type RenderVolumetricSettings = {
 
 /** Rendering method of water. */
 export enum ERenderWaterMode {
-  /** X-Ray's water, which reflects the sky over its base texture (`water.ps`, `waterd.ps`). */
+  /** Water that reflects the sky over its base texture. */
   SKY_REFLECTION = "skyReflection",
   /** Water that refracts what lies under it, clouds with depth, reflects the scene and has soft edges. */
   REFRACTIVE = "refractive",
@@ -5927,40 +5882,39 @@ export enum ERenderWaterMode {
 export type RenderWaterMode = `${ERenderWaterMode}`;
 
 /**
- * Settings of water (`water.vs`, `water.ps`, `waterd.ps`).
+ * Settings of water.
  *
- * The defaults are the engine's constants from `shared/waterconfig.h` and `def_distort`, with the wave height of 1/60
- * rounded to the setting's step.
+ * The default wave height is 1/60 of a metre, rounded to the setting's step.
  */
 export type RenderWaterSettings = {
   /** Whether water is drawn; when off, what lies under it shows. */
   isEnabled: boolean;
   /**
-   * Rendering method of water: X-Ray's, which reflects the sky, refractive water, which has settings of its own, or a
-   * flat colour.
+   * Rendering method of water: one that reflects the sky over its texture, refractive water, which has settings of its
+   * own, or a flat colour.
    */
   mode: RenderWaterMode;
   /**
-   * Whether the water fades and darkens with the depth behind it and lays foam in the shallows (`r2_soft_water`).
+   * Whether the water fades and darkens with the depth behind it and lays foam in the shallows.
    *
    * Flat colour water always fades at the shore, and has no foam.
    */
   isSoft: boolean;
-  /** Whether X-Ray's water distorts what is seen through it; no other water does. */
+  /** Whether Sky reflection water distorts what is seen through it; the other modes ignore this. */
   isDistorted: boolean;
   /**
-   * Wave height of X-Ray's water, in metres (`W_POSITION_SHIFT_HEIGHT`).
+   * Wave height of Sky reflection water, in metres.
    *
    * Refractive water has a flat surface and waves in its textures only, and flat colour water has no waves.
    */
   waveHeight: number | null;
-  /** Speed of the waves of X-Ray's water (`W_POSITION_SHIFT_SPEED`). */
+  /** Wave speed of Sky reflection water. */
   waveSpeed: number | null;
-  /** Scroll speed of the two normal layers; 1 is X-Ray's. */
+  /** Scroll speed of the two normal layers; 1 is the designed speed. */
   ripple: number | null;
-  /** Strength of the sky's reflection; 1 is X-Ray's. */
+  /** Strength of the sky's reflection; 1 is the designed strength. */
   reflection: number | null;
-  /** Largest shift of what is seen through distorting water and particles, as a share of the screen (`def_distort`). */
+  /** Largest shift of what is seen through distorting water and particles, as a share of the screen. */
   distortion: number | null;
   refractive: RenderRefractiveWaterSettings;
 };

@@ -116,7 +116,7 @@ fn plants_a_slot_over_solid_ground_alone() {
       ],
       RenderGrassLight {
         sun: 5,
-        hemi: 7,
+        sky_visibility: 7,
         ..RenderGrassLight::default()
       },
       0..1,

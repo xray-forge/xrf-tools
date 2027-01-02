@@ -101,7 +101,7 @@ export function isSameRenderSetting(field: TRenderSettingField, a: unknown, b: u
 }
 
 /**
- * Removes the Markdown marks around code, such as a console command's name.
+ * Removes the Markdown marks around code, such as a formula.
  */
 function toPlainText(about: string): string {
   return about.replaceAll("`", "");

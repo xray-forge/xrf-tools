@@ -3,7 +3,7 @@
 #import "common/lighting"
 #import "common/fullscreen"
 
-// Mip-chain bloom, built from the resolved image instead of the engine's high part:
+// Mip-chain bloom, built from the resolved image instead of the frame's high part:
 // 1. The image is blurred to half size by a Gaussian across and down.
 // 2. Its bright parts are raised to the threshold's power, the sky's scaled, and self-lit surfaces added.
 // 3. It is halved six times and doubled back, each doubling adding the halving of its source's size.
@@ -23,7 +23,7 @@ const SELF_LIT: f32 = 0.25;
 // Offsets of the red and the blue in the finish, in frame pixels.
 const RED_SHIFT: vec2<f32> = vec2<f32>(4.5, 5.3);
 const BLUE_SHIFT: vec2<f32> = vec2<f32>(-3.2, -4.1);
-// Luminance weights of the vibrance, `LUMINANCE_VECTOR`.
+// Luminance weights of the vibrance.
 const LUMINANCE: vec3<f32> = vec3<f32>(0.3, 0.38, 0.22);
 
 // Returns the source's texel under a point, unfiltered. The scene is read as the display shows it, so the bloom grows
@@ -80,10 +80,10 @@ fn fogged_at(texel: vec2<i32>) -> f32 {
 // Builds the bloom's source: the blurred scene raised to the threshold's power, with the sky scaled by its share, plus
 // the self-lit surfaces in the scene's own colour.
 //
-// A self-lit surface adds by its coverage of the four frame texels and by its fill, so a dim `selflightl` artefact
-// glows a sixteenth as much as a `selflight` lamp shade. That share goes to alpha. Fog counts as sky by its amount, so
-// far ground that fades into the sky blooms like it. The depth and the flags are jittered while the image is resolved,
-// so both are averaged over the four texels, which keeps edges from flickering.
+// A self-lit surface adds by its coverage of the four frame texels and by its fill, so a dimly self-lit surface glows a
+// sixteenth as much as a lamp shade. That share goes to alpha. Fog counts as sky by its amount, so far ground that
+// fades into the sky blooms like it. The depth and the flags are jittered while the image is resolved, so both are
+// averaged over the four texels, which keeps edges from flickering.
 @fragment
 fn fs_bloom_build(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let uv: vec2<f32> = in.clip.xy / bloom.size.xy;

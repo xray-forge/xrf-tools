@@ -1,8 +1,8 @@
 use xrf_math::glam::{Mat3, Vec3};
 use xrf_renderer_core::ShaderStruct;
 
-/// Instance table entry a traced hit reads by custom index: its first geometry record, its place with the hemisphere,
-/// and the effect of its transform on cut-out densities (`StaticTraceDensity`).
+/// Instance table entry a traced hit reads by custom index: its first geometry record, its place with the sky
+/// visibility, and the effect of its transform on cut-out densities (`StaticTraceDensity`).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "TraceInstance")]

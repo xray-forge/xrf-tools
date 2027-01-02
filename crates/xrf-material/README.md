@@ -2,9 +2,8 @@
 
 Says how a surface is drawn, free of any file format.
 
-The renderer draws these materials; an application builds them in code, or reads them from a game's files with an
-importer, as [xrf-material-xray-import](../xrf-material-xray-import/README.md) does for X-Ray's. The crate depends on
-nothing and reads nothing.
+The renderer draws these materials; an application builds them in code, or reads them from its own files with an
+importer. The crate depends on nothing and reads nothing.
 
 | Type               | Is the material of                                   |
 | ------------------ | ---------------------------------------------------- |

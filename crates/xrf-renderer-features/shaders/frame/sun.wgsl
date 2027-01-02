@@ -1,7 +1,7 @@
 #import "common/camera"
 #import "common/octahedral"
 #import "common/lighting"
-#import "common/hmodel"
+#import "common/image_based_lighting"
 #import "common/fullscreen"
 #import "common/sun_shadow"
 #import "common/noise"
@@ -11,9 +11,9 @@
 #import "common/brdf"
 #import "common/reflection_trace"
 
-// `accum_sun`: lights every drawn pixel by the sun, `Ldynamic_color * plight_infinity(m, P, N, L)`, times its visible
-// share from the cascades' maps or the traced shadow, and from the contact shadows. Diffuse goes to colour and specular
-// to alpha. A second target keeps the visible share, which shadows combine's glint on a water film.
+// Lights every drawn pixel by the sun: its colour times the material's terms, times its visible share from the
+// cascades' maps or the traced shadow, and from the contact shadows. Diffuse goes to colour and specular to alpha. A
+// second target keeps the visible share, which shadows combine's glint on a water film.
 //
 // Where the lights add as linear light (`fs_sun_split`) the shared BRDF is used instead: Lambert's cosine into the
 // light, and GGX's coloured specular, widened by the sun's disc (`sun_glint`), into its own target.
@@ -65,8 +65,8 @@ fn world_plane(texel: vec2<i32>, pixel: vec2<f32>, position: vec3<f32>) -> vec3<
   return normalize((transpose(camera.view) * vec4<f32>(plane, 0.0)).xyz);
 }
 
-// Lights a pixel by the sun, shadowed by the cascades or, when `is_traced`, by the traced shadow, with the engine's
-// terms or, when `is_split`, with the shared BRDF's diffuse and coloured specular.
+// Lights a pixel by the sun, shadowed by the cascades or, when `is_traced`, by the traced shadow, with the material
+// table's terms or, when `is_split`, with the shared BRDF's diffuse and coloured specular.
 fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplitTargets {
   let texel: vec2<i32> = vec2<i32>(in.clip.xy);
   let depth: f32 = textureLoad(depth_target, texel, 0);
@@ -95,10 +95,10 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
     return SunSplitTargets(vec4<f32>(order, seen, 0.0, 0.0), vec4<f32>(0.0), vec4<f32>(0.0));
   }
 
-  // A self-lit surface is filled with its own light, to which the local lights add: `accum_emissive` fills sixteen in
-  // colour and specular, `accum_emissivel` one in colour alone. The fill uses a lamp's scale, with the key light's gain
-  // where the light is summed (`authored_local_scale`), so the sum converted back to the engine's units gives the
-  // engine's fill.
+  // A self-lit surface is filled with its own light, to which the local lights add: a bright one fills sixteen in
+  // colour and specular, a dim one fills one in colour alone. The fill uses a lamp's scale, with the key light's gain
+  // where the light is summed (`authored_local_scale`), so the sum converted back to display-encoded units gives the
+  // authored fill.
   if (has_gbuffer_flag(material.a, GBUFFER_FLAG_EMISSIVE)) {
     let scale: f32 = select(local_light_scale(lighting), authored_local_scale(lighting), is_light_summed(lighting));
     let fill: f32 = material.y * EMISSIVE_LIGHT * scale;
@@ -156,7 +156,7 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
   }
 
   if (!is_split) {
-    // Terms of `plight_infinity`.
+    // The material's terms for the sun.
     let lit: vec4<f32> = light_terms(material_lut, lut_sampler, to_light, normal, camera_view_ray(position), material.z);
 
     return SunSplitTargets(vec4<f32>(lighting.sun.rgb * lit.x + through, lighting.sun.w * lit.y) * shadow,

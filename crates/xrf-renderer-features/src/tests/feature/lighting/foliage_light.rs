@@ -78,7 +78,8 @@ fn a_leaf_gives_off_little_more_than_the_sun_it_takes() {
   }
 }
 
-// A clump's upright normal is seen edge on against a low sun, where the engine's lobe reflects a tenth of the sun.
+// A clump's upright normal is seen edge on against a low sun, where the material table's lobe reflects a tenth of the
+// sun.
 #[test]
 fn a_clump_under_a_low_sun_keeps_its_own_colour() {
   let cases: Vec<(Vec4, Vec4)> = [(0.2_f32, 0.3_f32), (0.1, 0.4), (0.3, 0.2)]

@@ -1,19 +1,19 @@
-#import "common/hmodel"
+#import "common/image_based_lighting"
 #import "common/lighting"
 #import "common/sky_box"
 #import "common/sky_clouds"
 #import "common/sky_harmonics"
 #import "common/sky_level"
 
-// Sky irradiance for linear lighting. The drawn sky (`sky_radiance`, with clouds, in the engine's units) is projected
-// over the sphere into order-2 spherical harmonics and convolved by the cosine, so a normal's nine products give the
-// irradiance over π of a surface facing it (Ramamoorthi and Hanrahan, "An Efficient Representation for Irradiance
-// Environment Maps", SIGGRAPH 2001).
+// Sky irradiance for linear lighting. The drawn sky (`sky_radiance`, with clouds, in display-encoded units) is
+// projected over the sphere into order-2 spherical harmonics and convolved by the cosine, so a normal's nine products
+// give the irradiance over π of a surface facing it (Ramamoorthi and Hanrahan, "An Efficient Representation for
+// Irradiance Environment Maps", SIGGRAPH 2001).
 //
-// One workgroup samples a spherical Fibonacci set. It also sums the hemisphere the game authors
-// (`authored_hemisphere`): its first coefficient, which lights evenly under a sky too dark to have a shape, and its
-// value for a surface facing up, to which the authored light levels bring the sky's zenith. The frame's lighting is
-// written with these levels (`levelled_lighting`) for every pass to read.
+// One workgroup samples a spherical Fibonacci set. It also sums the authored sky light (`authored_sky_light`): its
+// first coefficient, which lights evenly under a sky too dark to have a shape, and its value for a surface facing up,
+// to which the authored light levels bring the sky's zenith. The frame's lighting is written with these levels
+// (`levelled_lighting`) for every pass to read.
 
 // Both keyframes' sky cubes, irradiance cubes and clouds with their samplers, the lighting, its level, the exposure
 // that scales the sky, and the lighting written.
@@ -63,7 +63,7 @@ fn cs_irradiance(@builtin(local_invocation_index) index: u32) {
       sky_repeat, scale);
     let basis: array<f32, 9> = sky_harmonics_basis(direction);
 
-    authored += authored_hemisphere(state, sky_environment_0, sky_environment_1, sky_clamp, direction) /
+    authored += authored_sky_light(state, sky_environment_0, sky_environment_1, sky_clamp, direction) /
       light_scale(state) * basis[0];
 
     for (var term: u32 = 0u; term < 9u; term++) {
@@ -101,9 +101,10 @@ fn cs_irradiance(@builtin(local_invocation_index) index: u32) {
     sky.harmonics[term] = total * solid_angle * bands[term];
   }
 
-  // The weather's cubes already hold irradiance, so a surface facing up takes their value directly, as in `hmodel`.
+  // The weather's cubes already hold irradiance, so a surface facing up takes their value directly, as in
+  // `image_based_lighting`.
   sky.authored = authored_total * solid_angle * BAND_0;
-  sky.authored_zenith = authored_hemisphere(state, sky_environment_0, sky_environment_1, sky_clamp,
+  sky.authored_zenith = authored_sky_light(state, sky_environment_0, sky_environment_1, sky_clamp,
     vec3<f32>(0.0, 1.0, 0.0)) / light_scale(state);
   levelled = levelled_lighting(lighting, sky_level, sky, exposure.adapted);
 }

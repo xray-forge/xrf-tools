@@ -11,8 +11,8 @@ use crate::feature::effects::flares::flare_uniform::FlareUniform;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Measures how much of the sun shows and draws the lens flares and the gradient over a viewport's finished frame, as
-/// `CEnvironment::RenderFlares` does after combine. Each is a quad added by its alpha (`srcalpha, one`), without depth.
+/// Measures how much of the sun shows and draws the lens flares and the gradient over a viewport's finished frame. Each
+/// is a quad added by its alpha (`srcalpha, one`), without depth.
 pub struct FlarePass {
   measure_layout: wgpu::BindGroupLayout,
   draw_layout: wgpu::BindGroupLayout,

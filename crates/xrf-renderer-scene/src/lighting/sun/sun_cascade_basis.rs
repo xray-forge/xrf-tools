@@ -1,7 +1,6 @@
 use xrf_math::glam::Vec3;
 
-/// Axes of a cascade's square, as in the engine (`render_phase_sun.cpp`): `x` across the light, unless the light runs
-/// along it.
+/// Axes of a cascade's square: `x` across the light, unless the light runs along it.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct SunCascadeBasis {
   /// Axis across the light.

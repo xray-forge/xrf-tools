@@ -21,9 +21,9 @@
       "picture": "actor-start.svg"
     },
     {
-      "icon": "stalker",
+      "icon": "person",
       "material": "Person",
-      "picture": "stalker.svg"
+      "picture": "person.svg"
     },
     {
       "icon": "creature",

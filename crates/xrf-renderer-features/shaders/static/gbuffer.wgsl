@@ -35,8 +35,9 @@ override IS_TERRAIN_DRAW: bool = false;
 override HAS_PARALLAX: bool = true;
 // Foliage lighting on a swaying tree's cut-out branches (`vs_tree`'s flora): only for a tree's cut-out batches.
 override HAS_FOLIAGE: bool = true;
-// Hemisphere lightmap (`SURFACE_HAS_HEMI`): for every batch but a spawned model's, which its place's cube lights.
-override HAS_HEMI: bool = true;
+// Lightmap of the sky's visibility (`SURFACE_HAS_SKY_VISIBILITY`): for every batch but a spawned model's, which its
+// place's cube lights.
+override HAS_SKY_VISIBILITY: bool = true;
 // Self-lit fill: only a scripted shader gives a surface emission, never a terrain's or a parallax surface's described
 // blender.
 override HAS_EMISSION: bool = true;
@@ -44,7 +45,7 @@ override HAS_EMISSION: bool = true;
 // Untextured grey of a wireframe's edges, lit as a surface is.
 const WIRE_COLOR: vec3<f32> = vec3<f32>(0.75);
 
-// Sky share of an object under open sky, `ps_r2_dhemi_sky_scale`, used where no estimate exists.
+// Sky share of an object under open sky, used where no estimate exists.
 const OPEN_SKY: f32 = 0.08;
 
 struct GBufferVarying {
@@ -55,13 +56,13 @@ struct GBufferVarying {
   @location(2) binormal: vec3<f32>,
   @location(3) uv: vec2<f32>,
   @location(4) lightmap_uv: vec2<f32>,
-  @location(5) hemi: f32,
+  @location(5) sky_visibility: f32,
   @location(6) @interpolate(flat) surface: u32,
   // Cluster and place drawn, for a pick to read back.
   @location(7) @interpolate(flat) entry: vec2<u32>,
-  // Sky share of a spawned object, `hemi_value`, which lights a forward-drawn model.
+  // Sky share of a spawned object, which lights a forward-drawn model.
   @location(8) @interpolate(flat) sky: f32,
-  // Per-vertex light of a forward-drawn model, as the engine computes it.
+  // Per-vertex light of a forward-drawn model.
   @location(9) light: vec3<f32>,
   // One-hot corner of the vertex in its triangle, from which a wireframe finds the edges.
   @location(10) barycentric: vec3<f32>,
@@ -83,7 +84,7 @@ struct GBufferOutput {
   @location(0) albedo: vec4<f32>,
   // View-space normal, octahedral.
   @location(1) normal: vec2<f32>,
-  // Hemisphere, sun, material slice, then the flags (`encode_gbuffer_flags`).
+  // Sky visibility, sun, material slice, then the flags (`encode_gbuffer_flags`).
   @location(2) material: vec4<f32>,
   // Screen motion since the last frame of the point shown, a relief's included, as `camera_motion` measures it.
   @location(3) motion: vec2<f32>,
@@ -132,7 +133,7 @@ fn place_vertex(pulled: PulledVertex, position: vec3<f32>, normal: vec4<f32>, ta
   out.normal = normalize(view * (linear * (unpack_direction(normal) / scale)));
   out.tangent = view * (linear * unpack_direction(tangent));
   out.binormal = view * (linear * unpack_direction(binormal));
-  out.hemi = normal.w * place.info.x + place.info.y;
+  out.sky_visibility = normal.w * place.info.x + place.info.y;
   out.surface = pulled.surface;
   out.entry = pulled.entry;
   out.sky = OPEN_SKY;
@@ -143,7 +144,7 @@ fn place_vertex(pulled: PulledVertex, position: vec3<f32>, normal: vec4<f32>, ta
   out.repeat_extent = 0.0;
   out.moved = swayed_before(placed, place.transform[3].y, rigidity, foliage) - world.xyz;
 
-  // A script declaring no shadow element leaves the surface out of every shadow map (`_lua_Compile`'s `E[2]`).
+  // A material may leave its surface out of every shadow map.
   if (IS_SHADOW_DRAW && (surfaces[pulled.surface].flags & SURFACE_IS_SHADOWLESS) != 0u) {
     out.clip = vec4<f32>(0.0);
   }
@@ -204,12 +205,11 @@ fn vs_tree(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) in
   let pulled: PulledVertex = pull(vertex_index, instance_index);
   let at: u32 = pulled.word;
   let position: vec3<f32> = static_position(at);
-  // Rigidity is in the second coordinate pair, scaled as `consts.x` does. An object stored as a tree stands still, as
-  // `tree_s` draws it.
+  // Rigidity is in the second coordinate pair. An object stored as a tree stands still.
   let is_still: bool = (surfaces[pulled.surface].flags & SURFACE_NO_WIND) != 0u;
   let rigidity: f32 = select(unpack_shorts(words[at + VERTEX_EXTRA]).x / 2048.0, 0.0, is_still);
   let uv: vec2<f32> = unpack_shorts(words[at + VERTEX_UV]) / 2048.0;
-  // The flow-field motion swings a trunk and tosses a cut-out branch or leaf, as `tree_branch` does.
+  // The flow-field motion swings a trunk and tosses a cut-out branch or leaf.
   let is_branch: bool = (surfaces[pulled.surface].flags & SURFACE_IS_CUT_OUT) != 0u;
   let kind: f32 = tree_foliage_kind(is_still, is_branch);
   var out: GBufferVarying = place_vertex(pulled, position, unpack4x8unorm(words[at + VERTEX_NORMAL]),
@@ -233,7 +233,7 @@ fn vs_tree(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) in
     out.normal = normalize(view * (linear * n));
     out.tangent = view * (linear * t);
     out.binormal = view * (linear * normalize(cross(n, t)));
-    out.hemi = clamp(out.hemi, 0.3, 1.0);
+    out.sky_visibility = clamp(out.sky_visibility, 0.3, 1.0);
 
     if (wind.foliage_flora.w > 0.5) {
       out.flora = vec3<f32>(1.0, wind.foliage_flora.z, 1.0);
@@ -247,8 +247,8 @@ fn vs_tree(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) in
   return out;
 }
 
-// Pulls a spawned model's vertex: unswayed, its base coordinate two floats, without a lightmap. Its hemisphere comes
-// from its place's cube along the normal where the level's lighting was estimated for it.
+// Pulls a spawned model's vertex: unswayed, its base coordinate two floats, without a lightmap. Its sky visibility
+// comes from its place's cube along the normal where the level's lighting was estimated for it.
 @vertex
 fn vs_model(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) instance_index: u32) -> GBufferVarying {
   var out: GBufferVarying = model_vertex(pull(vertex_index, instance_index));
@@ -404,7 +404,7 @@ fn model_vertex(pulled: PulledVertex) -> GBufferVarying {
       linear = transpose(mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz)) * linear;
     }
 
-    out.hemi = cube_hemi(place.cube, normalize(linear * unpack_direction(normal)));
+    out.sky_visibility = cube_sky_visibility(place.cube, normalize(linear * unpack_direction(normal)));
     out.sky = bitcast<f32>(place.cube.z);
   }
 
@@ -441,12 +441,12 @@ fn take_footprint(in: GBufferVarying) -> Footprint {
     dpdx(in.lightmap_uv), dpdy(in.lightmap_uv));
 }
 
-// The engines' steep parallax (`UpdateTC` under `USE_STEEPPARALLAX`). Within `STEEP_FADE.y` metres it marches the base
-// coordinate along the eye's lean in tangent space, over the height in the normal correction's alpha. `STEEP_STEPS`
-// runs from grazing to head on. The result is interpolated between the last two steps and fades out over `STEEP_FADE`.
+// Steep parallax. Within `STEEP_FADE.y` metres it marches the base coordinate along the eye's lean in tangent space,
+// over the height in the normal correction's alpha. `STEEP_STEPS` runs from grazing to head on. The result is
+// interpolated between the last two steps and fades out over `STEEP_FADE`.
 const STEEP_FADE: vec2<f32> = vec2<f32>(8.0, 12.0);
 const STEEP_STEPS: vec2<f32> = vec2<f32>(25.0, 5.0);
-// `fParallaxOffset * 1.2`: farthest the march moves the coordinate.
+// Farthest the march moves the coordinate.
 const STEEP_REACH: f32 = -0.0156;
 
 // Coordinate offset of a marched terrain, its layers weighed as they blend, as a share of the march's reach, for the
@@ -454,7 +454,7 @@ const STEEP_REACH: f32 = -0.0156;
 var<private> terrain_moved: vec2<f32> = vec2<f32>(0.0);
 var<private> is_terrain_marched: bool = false;
 
-// Depth, as a share of the relief, at which an occlusion march places a surface the engines leave flat. At the middle,
+// Depth, as a share of the relief, at which an occlusion march places a surface without steep parallax. At the middle,
 // a height that stays near a half leaves the coordinate in place.
 const OCCLUSION_PLANE: f32 = 0.5;
 
@@ -467,7 +467,7 @@ const RELIEF_LEAST_MEAN: f32 = 2.0 / 255.0;
 // that range, so a lower cap flattens ordinary walls, whose textures span some nine metres.
 const RELIEF_DEEPEST: f32 = 0.2;
 
-// Returns whether the parallax occlusion marches a surface the engines leave flat (`SURFACE_HAS_PARALLAX_OCCLUSION`).
+// Returns whether the parallax occlusion marches a surface without steep parallax (`SURFACE_HAS_PARALLAX_OCCLUSION`).
 fn has_parallax_occlusion(flags: u32) -> bool {
   return has_surfaces_bit(SURFACES_STEEP) && has_surfaces_bit(SURFACES_PARALLAX_OCCLUSION) &&
     (flags & SURFACE_HAS_PARALLAX_OCCLUSION) != 0u;
@@ -541,8 +541,7 @@ fn steep_footprint(in: GBufferVarying, at: Footprint) -> Footprint {
   return out;
 }
 
-// Applies the parallax occlusion to a steep surface, instead of the engines' parallax, or to a surface they leave
-// flat.
+// Applies the parallax occlusion to a steep surface, instead of steep parallax, or to a surface without it.
 //
 // The normal correction's alpha is marched as a terrain's layer is, within `parallax_surface.y` metres. The relief is
 // `parallax_surface.x` of the coordinate deep, and `RELIEF_DEEPEST` metres at most. The surface is drawn `plane` below
@@ -628,7 +627,8 @@ fn surfaces_shown(in: GBufferVarying, at: Footprint, shaded: GBufferOutput) -> G
   if (is_parallax) {
     let is_steep: bool = (has_surfaces_bit(SURFACES_STEEP) && (flags & SURFACE_IS_STEEP) != 0u) ||
       has_parallax_occlusion(flags);
-    // Farthest a march moves the coordinate: the engines' fixed reach, or the occlusion's depth over the grazing bias.
+    // Farthest a march moves the coordinate: steep parallax's fixed reach, or the occlusion's depth over the grazing
+    // bias.
     let reach: f32 = select(abs(STEEP_REACH), max(camera.parallax_surface.x / RELIEF_GRAZING, 1e-4),
       has_surfaces_bit(SURFACES_PARALLAX_OCCLUSION));
     let moved: vec2<f32> = select((at.uv - at.origin) / reach, terrain_moved, is_terrain_marched);
@@ -735,8 +735,8 @@ struct TerrainTexel {
 // Parallax occlusion of a terrain and of a steep surface, in order:
 // - fewest steps of a march, looking straight down;
 // - halvings that settle a refined march;
-// - darkening of the lowest ground, darkening of a pore the smoothing filled by a whole relief's depth, and the most the
-//   two darken together;
+// - darkening of the lowest ground, darkening of a pore the smoothing filled by a whole relief's depth, and the most
+//   the two darken together;
 // - steps of a shadow ray towards the sun, and its sharpness where it passes under the relief;
 // - height band within which a terrain's layers share a texel when they blend by height.
 const RELIEF_STEPS_LEAST: f32 = 3.0;
@@ -766,8 +766,7 @@ struct TerrainRead {
   shares: vec3<f32>,
 };
 
-// Reads a layer's detail and normal map, either directly at `uv`, as the engines do, or across the three hex copies at
-// `base`.
+// Reads a layer's detail and normal map, either directly at `uv`, or across the three hex copies at `base`.
 //
 // Each copy's normal is turned back to the surface's, and the copies in `shown` are blended by nearness and brightness.
 // `uv` is in the copy the march ran in, `base` in the surface's own coordinates, with the march's offset turned back
@@ -870,8 +869,8 @@ fn terrain_copy(
 // Rays a relief is marched and shadowed along.
 //
 // `reach` is the move of the coordinate from the relief's top to its deepest point, and `steps` the march's steps, more
-// at a grazing look. `to_sun` is the coordinate's move towards the sun per unit of depth risen, and `is_lit` whether the
-// sun stands over the surface to shadow it.
+// at a grazing look. `to_sun` is the coordinate's move towards the sun per unit of depth risen, and `is_lit` whether
+// the sun stands over the surface to shadow it.
 struct ReliefRays {
   reach: vec2<f32>,
   steps: f32,
@@ -1276,19 +1275,20 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
     normal = normalize((camera.view * vec4<f32>(tilt.x, 1.0, tilt.y, 0.0)).xyz);
   }
 
-  // A terrain is lit by its base's alpha, `deffer_impl_flat`'s `Ne.w = D.w`.
-  var hemi: f32 = select(in.hemi, base.a, is_terrain);
+  // A terrain is lit by its base's alpha, which holds its gloss.
+  var sky_visibility: f32 = select(in.sky_visibility, base.a, is_terrain);
   var sun: f32 = 1.0;
 
-  if (HAS_HEMI && (surface.flags & SURFACE_HAS_HEMI) != 0u) {
-    let lightmap: vec4<f32> = sample_slot(surface.textures[SLOT_HEMI], at.lightmap, at.lightmap_dx, at.lightmap_dy);
+  if (HAS_SKY_VISIBILITY && (surface.flags & SURFACE_HAS_SKY_VISIBILITY) != 0u) {
+    let lightmap: vec4<f32> = sample_slot(surface.textures[SLOT_SKY_VISIBILITY], at.lightmap, at.lightmap_dx,
+      at.lightmap_dy);
 
-    hemi = lightmap.a;
+    sky_visibility = lightmap.a;
     sun = lightmap.g;
   }
 
   // On a terrain and a marched steep surface the sun term is the share the parallax occlusion leaves, for the sun pass.
-  // The baked sun is unused, as in the deferred engines.
+  // The baked sun is unused, since the sun pass shadows the surface.
   let is_relief: bool = HAS_PARALLAX && at.is_relief;
 
   if (is_terrain || is_relief) {
@@ -1308,7 +1308,7 @@ fn shade(in: GBufferVarying, base: vec4<f32>, at: Footprint) -> GBufferOutput {
   out.normal = octahedral_encode(normal);
   // The alpha holds flags: selected, which the present pass outlines, self-lit, foliage, terrain, relief, plant and
   // moved.
-  out.material = vec4<f32>(hemi, sun, surface.slice,
+  out.material = vec4<f32>(sky_visibility, sun, surface.slice,
     encode_gbuffer_flags(is_selected(in.entry), is_emissive, is_flora, is_terrain, is_relief,
       HAS_FOLIAGE && in.flora.z > 0.5, is_moved(in.moved)));
 

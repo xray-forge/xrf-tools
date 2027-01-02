@@ -5,11 +5,11 @@ use xrf_math::glam::Vec3;
 pub struct RenderFog {
   /// Fog colour (`fog_color`).
   pub color: Vec3,
-  /// `fog_density`: a higher value starts the fog nearer to the camera, as a share of `distance`.
+  /// Density of the fog; a higher value starts the fog nearer to the camera, as a share of `distance`.
   pub density: f32,
-  /// `fog_distance`: distance at which the fog is total, in metres.
+  /// Distance at which the fog is total, in metres.
   pub distance: f32,
-  /// `far_plane`: distance at which the engine stops drawing, in metres.
+  /// Distance at which nothing more is drawn, in metres.
   pub far_plane: f32,
   /// Whether the fog fades particles and the distortion of surfaces, by the square of the light it lets through.
   pub is_fading_particles: bool,
@@ -22,9 +22,7 @@ impl RenderFog {
     (0.99 * self.distance).min(self.far_plane).max(1.0)
   }
 
-  /// Returns `fog_params.x` and `.w`, from which fog is `saturate(distance * w + x)`.
-  ///
-  /// Both follow the near and far distances of `CEnvDescriptorMixer::lerp`.
+  /// Returns the offset and the slope of the fog, which is `saturate(distance * slope + offset)`.
   pub fn get_params(&self) -> (f32, f32) {
     let near: f32 = (1.0 - self.density) * 0.85 * self.distance;
     let far: f32 = 0.99 * self.distance;

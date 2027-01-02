@@ -99,7 +99,7 @@ fn holds_each_setting_to_its_bounds_the_tunables_too() {
   held.shadows.filter = 9;
   held.shadows.bias = -1.0;
   held.shadows.sway_rates = vec![10.0, 90.0, 30.0, 24.0, 20.0];
-  held.hemi_strength = 1e6;
+  held.sky_visibility_strength = 1e6;
   held.corrections = RenderImageCorrections {
     exposure: 9.0,
     gamma: 0.0,
@@ -117,7 +117,7 @@ fn holds_each_setting_to_its_bounds_the_tunables_too() {
   assert_eq!(held.shadows.filter, 3);
   assert_eq!(held.shadows.bias, 0.0);
   assert_eq!(held.shadows.sway_rates, [15.0, 60.0, 30.0, 24.0]);
-  assert_eq!(held.hemi_strength, 1.0);
+  assert_eq!(held.sky_visibility_strength, 1.0);
   assert_eq!(
     held.corrections,
     RenderImageCorrections {
@@ -126,7 +126,7 @@ fn holds_each_setting_to_its_bounds_the_tunables_too() {
       saturation: 0.0,
       grading: [1.0, 0.0, 0.5],
     },
-    "held to the engine's ranges, so the present never divides by a zero gamma"
+    "held to its range, so the present never divides by a zero gamma"
   );
   assert_eq!(held.light_scales.sun, -1.0);
   assert_eq!(held.bloom.strength, 0.05);
@@ -256,7 +256,7 @@ fn find_number(features: &SettingNode, path: [&str; 2]) -> SettingNumber {
 }
 
 #[test]
-fn describes_the_look_s_and_the_weather_s_tunables_by_the_engine_s_ranges() {
+fn describes_the_look_s_and_the_weather_s_tunables_by_their_ranges() {
   let features: SettingNode = RenderViewFeatures::describe();
   let group: BTreeMap<String, SettingNode> = as_group(features.clone());
   let bounds = |path: [&str; 2]| {
@@ -265,7 +265,13 @@ fn describes_the_look_s_and_the_weather_s_tunables_by_the_engine_s_ranges() {
     (number.min, number.max)
   };
 
-  for tunable in ["bloom", "sunShafts", "corrections", "lightScales", "hemiStrength"] {
+  for tunable in [
+    "bloom",
+    "sunShafts",
+    "corrections",
+    "lightScales",
+    "skyVisibilityStrength",
+  ] {
     assert!(is_tuning(&group[tunable]), "{tunable} is a tunable");
   }
 
@@ -277,7 +283,7 @@ fn describes_the_look_s_and_the_weather_s_tunables_by_the_engine_s_ranges() {
   assert_eq!(bounds(["corrections", "gamma"]), (0.5, 2.2));
   assert_eq!(bounds(["corrections", "saturation"]), (0.0, 2.0));
   assert_eq!(bounds(["lightScales", "sun"]), (-1.0, 3.0));
-  assert_eq!(bounds(["lightScales", "hemi"]), (0.0, 3.0));
+  assert_eq!(bounds(["lightScales", "skyLight"]), (0.0, 3.0));
   assert_eq!(bounds(["lightScales", "ambient"]), (0.0, 3.0));
   assert_eq!(bounds(["sunShafts", "minimum"]), (0.0, 0.5));
   assert!(matches!(
@@ -293,7 +299,7 @@ fn describes_the_look_s_and_the_weather_s_tunables_by_the_engine_s_ranges() {
     })
   ));
   assert!(matches!(
-    features.find_field(["hemiStrength"]),
+    features.find_field(["skyVisibilityStrength"]),
     Some(SettingField { kind: SettingKind::Number(number), .. }) if (number.min, number.max) == (0.0, 1.0)
   ));
 }

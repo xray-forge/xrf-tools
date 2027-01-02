@@ -22,7 +22,7 @@ const RENDER_TERRAIN_LIMITS = {
  * Options of the terrain tiling.
  */
 export const RENDER_TERRAIN_TILING_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderTerrainTiling>> = [
-  { label: "Engine", value: ERenderTerrainTiling.ENGINE },
+  { label: "Repeat", value: ERenderTerrainTiling.REPEAT },
   { label: "Hex tiling", value: ERenderTerrainTiling.HEX_TILING },
 ];
 
@@ -50,8 +50,8 @@ export function formatTerrainSharpness(sharpness: number): string {
 /**
  * Returns whether the details repeat in the game's grid, so the hex tiling values change nothing.
  */
-function isEngineTiling(terrain: TRenderTerrainSettings): boolean {
-  return terrain.tiling === ERenderTerrainTiling.ENGINE;
+function isRepeatTiling(terrain: TRenderTerrainSettings): boolean {
+  return terrain.tiling === ERenderTerrainTiling.REPEAT;
 }
 
 /**
@@ -63,21 +63,21 @@ export const RENDER_TERRAIN_SETTINGS: TRenderSettings<TRenderTerrainSettings> = 
     rotation: {
       control: ERenderSettingControl.SLIDER,
       format: formatTerrainRotation,
-      isInert: isEngineTiling,
+      isInert: isRepeatTiling,
       label: "Rotation",
       limits: RENDER_TERRAIN_LIMITS.rotation,
     },
     scale: {
       control: ERenderSettingControl.SLIDER,
       format: formatTerrainScale,
-      isInert: isEngineTiling,
+      isInert: isRepeatTiling,
       label: "Scale",
       limits: RENDER_TERRAIN_LIMITS.scale,
     },
     sharpness: {
       control: ERenderSettingControl.SLIDER,
       format: formatTerrainSharpness,
-      isInert: isEngineTiling,
+      isInert: isRepeatTiling,
       label: "Blend sharpness",
       limits: RENDER_TERRAIN_LIMITS.sharpness,
     },

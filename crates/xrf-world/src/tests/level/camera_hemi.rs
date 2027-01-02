@@ -39,7 +39,7 @@ fn advance_until(source: TestLevelSource, wait: Duration, until: impl Fn(Option<
   while started.elapsed() < wait {
     let frames: HashMap<RenderSceneId, RenderSceneFrame> = world.advance_scenes(Instant::now(), HashMap::new());
 
-    hemi = frames.values().find_map(|frame| frame.camera_hemi);
+    hemi = frames.values().find_map(|frame| frame.camera_sky_visibility);
 
     if until(hemi) {
       break;

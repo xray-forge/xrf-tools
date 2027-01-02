@@ -32,7 +32,7 @@ fn a_color_space_switch_drops_what_was_metered_before_it() {
     return;
   };
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
-  let engine: RenderViewOptions = RenderViewOptions::default();
+  let gamma: RenderViewOptions = RenderViewOptions::default();
   let mut physical: RenderViewOptions = RenderViewOptions::default();
 
   physical.features.color_space = RenderColorSpace::Linear;
@@ -43,10 +43,10 @@ fn a_color_space_switch_drops_what_was_metered_before_it() {
   let start: f32 = exposure.prepare(queue, &physical, false, now).pre_exposure.current;
   let metered: f32 = start * 4096.0;
 
-  // Read back by the switch to the engine's light.
+  // Read back by the switch to gamma lighting.
   copy_out(device, queue, &mut exposure, metered);
   wait_for_readbacks(&context);
-  exposure.prepare(queue, &engine, false, now);
+  exposure.prepare(queue, &gamma, false, now);
 
   assert_eq!(
     exposure.prepare(queue, &physical, false, now).pre_exposure.current,
@@ -55,7 +55,7 @@ fn a_color_space_switch_drops_what_was_metered_before_it() {
 
   // Pending across both switches, and read back only after them.
   copy_out(device, queue, &mut exposure, metered);
-  exposure.prepare(queue, &engine, false, now);
+  exposure.prepare(queue, &gamma, false, now);
   exposure.prepare(queue, &physical, false, now);
   wait_for_readbacks(&context);
 

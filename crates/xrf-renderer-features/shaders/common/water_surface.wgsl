@@ -11,16 +11,15 @@ enable wgpu_binding_array;
 @group(1) @binding(0) var textures: binding_array<texture_2d<f32>>;
 @group(1) @binding(1) var texture_sampler: sampler;
 
-// Direction of the wave through the level (`watermove`).
+// Direction of the wave through the level.
 const WAVE_DIRECTION: vec3<f32> = vec3<f32>(0.11, 0.13, -0.07);
 
-// Direction of the scroll over the world's `x` and `z` (`watermove_tc`), and its rate about a circle in radians per
-// second of the water's clock, a tenth of `timers.z`. With the wave's `sin(time)` it repeats a whole number of times in
-// `WaterUniform::PERIOD`.
+// Direction of the scroll over the world's `x` and `z`, and its rate about a circle in radians per second of the
+// water's clock. With the wave's `sin(time)` it repeats a whole number of times in `WaterUniform::PERIOD`.
 const SCROLL_DIRECTION: vec2<f32> = vec2<f32>(0.2111, -0.2333);
 const SCROLL_RATE: f32 = 0.1;
 
-// `W_DISTORT_BASE_TILE_0` and `_1`, then `W_DISTORT_AMP_0` and `_1` (`shared/waterconfig.h`).
+// Tiling of the two distortion layers, then their amplitudes.
 const LAYER_TILES: vec2<f32> = vec2<f32>(1.0, 1.1);
 const LAYER_AMPLITUDES: vec2<f32> = vec2<f32>(0.15, 0.55);
 
@@ -38,7 +37,7 @@ struct WaterVarying {
   @location(4) uv: vec2<f32>,
   // Baked light of the vertex, then its sun occlusion.
   @location(5) baked: vec4<f32>,
-  @location(6) hemi: f32,
+  @location(6) sky_visibility: f32,
   @location(7) @interpolate(flat) surface: u32,
   // Position of the same point in the last frame's wave, for its motion.
   @location(8) previous: vec3<f32>,
@@ -82,13 +81,13 @@ fn water_vertex(vertex_index: u32, instance_index: u32, water: Water) -> WaterVa
   out.binormal = linear * unpack_direction(binormal);
   out.uv = baked_uv(words[at + VERTEX_UV], tangent, binormal);
   out.baked = vec4<f32>(color.zyx, color.w);
-  out.hemi = normal.w * place.info.x + place.info.y;
+  out.sky_visibility = normal.w * place.info.x + place.info.y;
   out.surface = pulled.surface;
 
   return out;
 }
 
-// Returns a normal layer's coordinates: the base's, tiled and scrolled around a circle (`watermove_tc`).
+// Returns a normal layer's coordinates: the base's, tiled and scrolled around a circle.
 fn scrolled(base: vec2<f32>, world: vec3<f32>, tile: f32, amplitude: f32, water: Water) -> vec2<f32> {
   let angle: f32 = water.time * SCROLL_RATE + dot(world.xz, SCROLL_DIRECTION * amplitude);
 
@@ -162,15 +161,15 @@ fn read_water(
     discard;
   }
 
-  // `vreflect.y = vreflect.y * 2 - 1`: the remapping of the DirectX 11 programs, which the fresnel reads too.
+  // The reflected direction is lowered, so the water reflects nearer the horizon; the fresnel reads it too.
   out.reflected = reflect(out.to_point, out.surface_normal);
   out.remapped = vec3<f32>(out.reflected.x, out.reflected.y * 2.0 - 1.0, out.reflected.z);
 
-  // `c0`: the vertex's baked light, the hemisphere by its occlusion, the sun by its own, and the ambient. The lights
-  // are the forward passes' own (`LightingUniform::forward_ambient`), without the look's scales.
+  // Light of the water's vertex: its baked light, the sky's by its visibility, the sun by its own, and the ambient. The
+  // lights are the forward passes' own (`LightingUniform::forward_ambient`), without the look's scales.
   let normal_view: vec3<f32> = (camera.view * vec4<f32>(out.normal, 0.0)).xyz;
 
-  out.light = in.baked.rgb + lighting.forward_sky_light.rgb * (0.5 + out.normal.y * 0.5) * in.hemi +
+  out.light = in.baked.rgb + lighting.forward_sky_light.rgb * (0.5 + out.normal.y * 0.5) * in.sky_visibility +
     lighting.forward_sun.rgb * dot(normal_view, lighting.to_sun.xyz) * in.baked.a + lighting.forward_ambient.rgb;
   out.stored = textureLoad(depth_target, vec2<i32>(in.clip.xy), 0);
 
@@ -181,8 +180,8 @@ fn read_water(
   return out;
 }
 
-// Returns the distortion of `waterd.ps`: the distortion map at the normal layers' coordinates, zero where the base is
-// opaque, faded over shallow soft water, then halved. It has no effect while the water does not distort.
+// Returns the water's distortion: the distortion map at the normal layers' coordinates, zero where the base is opaque,
+// faded over shallow soft water, then halved. It has no effect while the water does not distort.
 fn write_distortion(fragment: WaterFragment, water: Water) -> vec4<f32> {
   let is_soft: bool = (fragment.flags & SURFACE_IS_SOFT_WATER) != 0u;
   let opaque: vec2<f32> = mix(fragment.offset_texel, vec2<f32>(0.5), fragment.base.a);

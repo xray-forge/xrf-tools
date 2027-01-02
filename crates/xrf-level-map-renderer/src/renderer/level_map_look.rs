@@ -69,11 +69,15 @@ impl LevelMapLook {
       ..features.exposure
     };
 
-    let RenderLightScales { sun, hemi, ambient } = features.light_scales;
+    let RenderLightScales {
+      sun,
+      sky_light,
+      ambient,
+    } = features.light_scales;
 
     features.light_scales = RenderLightScales {
       sun: console.sun_scale.unwrap_or(sun),
-      hemi: console.hemi_scale.unwrap_or(hemi),
+      sky_light: console.hemi_scale.unwrap_or(sky_light),
       ambient: console.ambient_scale.unwrap_or(ambient),
     };
 

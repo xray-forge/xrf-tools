@@ -14,7 +14,7 @@ pub(crate) struct SkyLevelUniform {
   /// The weather's ambient, a display value on which the anchored levels base the sky and the sun, then the look's
   /// scale of the sky's light.
   pub ambient: Vec4,
-  /// Exposure at which the physical levels show the game's pictures (`PictureLaw`).
+  /// Exposure at which the physical levels show the painted pictures (`PictureLaw`).
   pub picture_law: Vec4,
   /// Share of the fog's colour taken from the sky along the view at the anchored levels
   /// (`RenderFogSettings::sky_color`).
@@ -25,7 +25,7 @@ pub(crate) struct SkyLevelUniform {
   /// Exposure held without adaptation (`ExposureHistogramUniform::get_held_scale`), from which the anchored levels
   /// measure how far the adaptation brightens the frame.
   pub held_exposure: f32,
-  /// Share of that brightening the game's pictures take (`RenderExposureSettings::sky_adaptation`).
+  /// Share of that brightening the painted pictures take (`RenderExposureSettings::sky_adaptation`).
   pub sky_adaptation: f32,
 }
 
@@ -36,7 +36,7 @@ impl SkyLevelUniform {
     let exposure: &RenderExposureSettings = &options.features.exposure;
 
     Self {
-      ambient: lighting.get_ambient(scales).extend(scales.hemi),
+      ambient: lighting.get_ambient(scales).extend(scales.sky_light),
       picture_law: PictureLaw::of(options, lighting, &frame.exposure).to_vec4(),
       fog_share: options.features.fog.sky_color,
       sky_illuminance: frame.daylight.map_or(0.0, |daylight| daylight.sky),

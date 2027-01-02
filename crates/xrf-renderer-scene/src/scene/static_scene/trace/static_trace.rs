@@ -35,7 +35,7 @@ mod trace_tlas_instance;
 /// One structure holds a sector's deferred baked sections; each instanced mesh and rigid spawned model has its own.
 /// Each view builds its own top level (`ViewTlasFeature`), with an instance a sector, mesh place and object. An
 /// instance names an entry of the instance table, with its first record and its place, from which a hit finds its
-/// geometry, surface and hemisphere (`TraceParameters`).
+/// geometry, surface and sky visibility (`TraceParameters`).
 ///
 /// A structure is built once and kept until its geometry leaves or moves. It keeps its own copy of the triangles, so
 /// growing an arena rebuilds nothing. Structures are built in the order their geometry arrived, within the caller's
@@ -87,7 +87,7 @@ impl StaticTrace {
   pub const SOLID_MASK: u8 = 0x01;
   pub const FOLIAGE_MASK: u8 = 0x08;
 
-  /// Place of every sector's baked geometry: the origin, whose hemisphere comes from the vertices.
+  /// Place of every sector's baked geometry: the origin, whose sky visibility comes from the vertices.
   const ORIGIN_PLACE: u32 = 0;
 
   pub fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {

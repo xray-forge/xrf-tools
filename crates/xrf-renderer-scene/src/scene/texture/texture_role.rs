@@ -23,7 +23,7 @@ pub(crate) enum TextureRole {
   /// Correction of a normal map with its height in alpha, neutral at mid grey without height.
   NormalCorrection,
   /// Lightmap, neutral at white: open sky and full sun.
-  Hemi,
+  SkyVisibility,
   /// Atlas of the impostors' pictures.
   Impostor,
   /// Normal map of the impostors' atlas with their sky light in alpha, neutral facing the eye under open sky.
@@ -53,7 +53,7 @@ impl TextureRole {
     Self::NormalMap,
     Self::GlossNormalMap,
     Self::NormalCorrection,
-    Self::Hemi,
+    Self::SkyVisibility,
     Self::Impostor,
     Self::ImpostorNormal,
     Self::Projector,
@@ -63,8 +63,8 @@ impl TextureRole {
     Self::Distortion,
   ];
 
-  /// Returns the role of a diffuse on a surface with this `blend`: rebuilt when its alpha cuts or blends it, so the black
-  /// under clear texels never reaches a filtered edge, else as shipped.
+  /// Returns the role of a diffuse on a surface with this `blend`: rebuilt when its alpha cuts or blends it, so the
+  /// black under clear texels never reaches a filtered edge, else as shipped.
   pub(crate) const fn get_diffuse(blend: MaterialBlend) -> Self {
     match blend {
       MaterialBlend::Masked { .. } => Self::CutOutBase,
@@ -98,13 +98,16 @@ impl TextureRole {
     )
   }
 
-  /// Returns the mip policy of a request for a texture of this role, from geometry whose texture density is known when it
-  /// `is_streamed`.
+  /// Returns the mip policy of a request for a texture of this role, from geometry whose texture density is known when
+  /// it `is_streamed`.
   pub(crate) const fn get_mip_policy(self, is_streamed: bool) -> TextureMipPolicy {
     match self {
-      Self::TerrainBase | Self::Hemi | Self::Impostor | Self::ImpostorNormal | Self::Projector | Self::TerrainMask => {
-        TextureMipPolicy::Unlimited
-      }
+      Self::TerrainBase
+      | Self::SkyVisibility
+      | Self::Impostor
+      | Self::ImpostorNormal
+      | Self::Projector
+      | Self::TerrainMask => TextureMipPolicy::Unlimited,
       Self::WaterNormal | Self::Distortion => TextureMipPolicy::Limited,
       _ if is_streamed => TextureMipPolicy::Streamed,
       _ => TextureMipPolicy::Limited,
@@ -118,7 +121,7 @@ impl TextureRole {
       | Self::TerrainBase
       | Self::CutOutBase
       | Self::BlendedBase
-      | Self::Hemi
+      | Self::SkyVisibility
       | Self::Impostor
       | Self::Projector
       | Self::TerrainMask => [255, 255, 255, 255],

@@ -1,8 +1,8 @@
 use xrf_renderer_contract::RenderExposureSettings;
 use xrf_renderer_core::ShaderStruct;
 
-/// Uniform `MiddleGray` of `shaders/frame/exposure.wgsl`: the target scale is `target / (luminance * weight + floor)`,
-/// approached by `blend` or taken at once (`snap`).
+/// Uniform `ExposureParams` of `shaders/frame/exposure.wgsl`: the target scale is `target / (luminance * weight +
+/// floor)`, approached by `blend` or taken at once (`snap`).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "ExposureParams")]
@@ -16,8 +16,7 @@ pub struct ExposureUniform {
 }
 
 impl ExposureUniform {
-  /// Creates the uniform from `(1, 0, 1)` interpolated to `(middle gray, 1, low luminance)` by the amount, as in
-  /// `phase_luminance`.
+  /// Creates the uniform from `(1, 0, 1)` interpolated to `(middle gray, 1, low luminance)` by the amount.
   pub(crate) fn new(settings: &RenderExposureSettings, blend: f32) -> Self {
     let amount: f32 = settings.amount;
 

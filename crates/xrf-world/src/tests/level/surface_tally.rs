@@ -12,7 +12,7 @@ use crate::level::streaming::surface_tally::SurfaceTally;
 
 const SURFACE: StaticSectorSurface = StaticSectorSurface {
   material: 7,
-  hemi: None,
+  sky_visibility: None,
   lightmap: None,
 };
 
@@ -87,8 +87,8 @@ fn surface_tally_counts_an_entry_across_its_sections() {
 fn surface_tally_counts_the_finest_band_of_a_mesh_once_a_place() {
   let place: StaticSectorPlace = StaticSectorPlace {
     transform: Mat4::IDENTITY,
-    hemi_scale: 1.0,
-    hemi_offset: 0.0,
+    sky_visibility_scale: 1.0,
+    sky_visibility_offset: 0.0,
     impostor: None,
   };
   let sector: StaticSector = StaticSector {

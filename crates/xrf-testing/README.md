@@ -146,3 +146,6 @@ uses `xrf-renderer`.
 
 The tests also hold the order of the modules of the renderer's three crates, read from their sources: each module uses
 only itself and those below it, as `src/tests/layers/renderer_layers.rs` lists them.
+
+The renderer serves any application, so its crates never name the game or the engine it was first drawn for, in code,
+shaders, manifests or documents. `src/tests/words/renderer_words.rs` lists the refused words and the crates.

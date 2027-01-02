@@ -44,14 +44,14 @@ impl SceneView {
 
     shadows.prepare_cascades(device, view_layout, &frame, scheduler);
 
-    // Only traced reflections read the cube; the engine's reflections use their own.
+    // Only traced reflections read the cube; the sky's reflections use their own.
     if reflections.get_settings().is_drawn() {
       reflection_probe.offer(device, &frame, reflections.get_settings().probe, scheduler);
     } else {
       reflection_probe.rest();
     }
 
-    // Covers the wet surfaces' reach when it is larger than the engine's.
+    // Covers the wet surfaces' reach when it is larger than the base wetting's.
     if rain.is_raining() || wet.is_wet() {
       rain_shadow_map
         .get_or_insert_with(|| RainShadowMap::new(device, top_down_view_layout))

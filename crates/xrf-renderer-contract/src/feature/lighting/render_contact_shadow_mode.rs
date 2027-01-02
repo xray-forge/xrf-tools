@@ -6,7 +6,7 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderContactShadowMode {
-  /// Shadow maps only, as in X-Ray.
+  /// Shadow maps only.
   #[default]
   CascadesOnly,
   /// Contact shadows on top of the shadow maps: each pixel marches a ray towards the light over the frame's depth.

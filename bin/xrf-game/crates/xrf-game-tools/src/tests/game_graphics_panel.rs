@@ -223,7 +223,7 @@ fn lists_each_setting_with_what_its_schema_says_it_takes() {
       "view.bloom.is_enabled",
       "view.light_scales.sun",
       "view.sun_shafts.minimum",
-      "view.hemi_strength"
+      "view.sky_visibility_strength"
     ]
     .into_iter()
     .all(|path| find_field(path).is_some_and(|field| field.is_tuning)),

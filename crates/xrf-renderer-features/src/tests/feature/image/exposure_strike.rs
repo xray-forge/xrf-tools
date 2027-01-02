@@ -8,7 +8,7 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 
 // The physical levels do not adapt while a lightning bolt lights the frame, nor for a moment after; the authored levels
-// keep the engine's own adaptation.
+// keep the average meter's adaptation.
 #[test]
 fn a_strike_holds_the_physical_law_where_it_stands() {
   let Some(context) = create_test_context("to adapt with") else {
@@ -48,8 +48,8 @@ fn a_strike_holds_the_physical_law_where_it_stands() {
   exposure.prepare(queue, &authored, true, frame(31));
 
   assert!(
-    exposure.get_histogram().engine_blend > 0.0,
-    "the engine's adaptation moves through a strike"
+    exposure.get_histogram().average_blend > 0.0,
+    "the average meter's adaptation moves through a strike"
   );
 }
 

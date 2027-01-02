@@ -130,6 +130,7 @@ pub use crate::host::render_asset_source::{RenderAssetSource, get_texture_name, 
 pub use crate::host::render_device_sink::RenderDeviceSink;
 pub use crate::host::render_event_sink::RenderEventSink;
 pub use crate::host::render_shader_file::RenderShaderFile;
+pub use crate::host::render_texture_sequence::RenderTextureSequence;
 pub use crate::host::render_window_host::RenderWindowHost;
 pub use crate::host::weather::flares::render_flare::RenderFlare;
 pub use crate::host::weather::flares::render_lens_flare::RenderLensFlare;
@@ -182,8 +183,8 @@ pub use crate::lighting::wind::render_foliage_sway::RenderFoliageSway;
 pub use crate::lighting::wind::render_wind::{RENDER_STRONGEST_WIND, RenderWind};
 pub use crate::model::object::static_model_mobility::StaticModelMobility;
 pub use crate::model::object::static_model_place::StaticModelPlace;
-pub use crate::model::object::static_object_hemisphere::StaticObjectHemisphere;
 pub use crate::model::object::static_object_lighting::StaticObjectLighting;
+pub use crate::model::object::static_object_sky_visibility::StaticObjectSkyVisibility;
 pub use crate::model::object::static_object_transform::StaticObjectTransform;
 pub use crate::model::sector::impostor::static_sector_impostor::StaticSectorImpostor;
 pub use crate::model::sector::impostor::static_sector_impostor_corner::StaticSectorImpostorCorner;

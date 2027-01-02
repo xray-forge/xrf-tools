@@ -6,10 +6,10 @@ use crate::feature::lighting::ambient_occlusion::render_ambient_occlusion_method
 use crate::feature::lighting::ambient_occlusion::render_ambient_occlusion_rtao_settings::RenderAmbientOcclusionRtaoSettings;
 use crate::feature::lighting::ambient_occlusion::render_ambient_occlusion_vbao_settings::RenderAmbientOcclusionVbaoSettings;
 
-/// Ambient occlusion searched in the frame's depth at half resolution, like the engine's SSAO.
+/// Ambient occlusion searched in the frame's depth at half resolution.
 ///
-/// It darkens the hemisphere and ambient light on top of the baked hemisphere occlusion. `radius` and the strengths
-/// apply to every method.
+/// It darkens the sky's and the ambient light on top of the baked sky visibility. `radius` and the strengths apply to
+/// every method.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]

@@ -2,8 +2,7 @@ use xrf_math::glam::Vec3;
 
 /// Object that bends the grass around it this frame, in renderer space.
 ///
-/// It matches one of the extended engine's grass benders (`grass_shader_data` in `IGame_Persistent`). A frame uses at
-/// most [`Self::LIMIT`] besides the camera.
+/// A frame uses at most [`Self::LIMIT`] besides the camera.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RenderGrassBender {
   pub position: Vec3,
@@ -19,7 +18,5 @@ pub struct RenderGrassBender {
 
 impl RenderGrassBender {
   /// Most benders of a frame besides the camera; further ones are ignored.
-  ///
-  /// It is the sixteen slots of Screen Space Shaders less the player's.
   pub const LIMIT: usize = 15;
 }

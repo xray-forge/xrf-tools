@@ -89,7 +89,7 @@ fn light_bounds_a_narrow_spot_through_its_apex_and_a_wide_one_by_its_rim() {
 }
 
 #[test]
-fn light_takes_the_engines_spatial_sphere() {
+fn light_fades_by_a_sphere_around_its_cone() {
   let narrow_light: RenderLight = spot(PI / 3.0);
   let wide_light: RenderLight = spot(PI * 2.0 / 3.0);
   let narrow: Vec4 = LightBasis::of(&narrow_light).get_spatial_sphere(&narrow_light);

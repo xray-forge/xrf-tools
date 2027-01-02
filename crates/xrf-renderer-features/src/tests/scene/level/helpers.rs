@@ -290,7 +290,7 @@ fn stands_a_carried_helper_where_its_motion_has_its_object_drawn_apart() {
           ],
         )
       },
-      // A second sound of the same object, as a campfire's: both follow the motion.
+      // A second sound of the same object, as a fire's: both follow the motion.
       RenderHelperObject {
         motion: Some(String::from("fireball.anm")),
         ..new_object(

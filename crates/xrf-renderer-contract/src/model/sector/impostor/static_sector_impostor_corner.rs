@@ -7,7 +7,7 @@ pub struct StaticSectorImpostorCorner {
   /// Coordinate in its surface's textures.
   pub uv: Vec2,
   /// Share of the sky's light that reaches it, from 0 to 1.
-  pub hemi: f32,
+  pub sky_visibility: f32,
   /// Share of the sun's light that reaches it, from 0 to 1.
   pub sun: f32,
 }

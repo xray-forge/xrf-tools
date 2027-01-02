@@ -6,8 +6,8 @@ use crate::feature::effects::display_blend::display_blend_parameters::DisplayBle
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 
-/// Layers of display values over a linear scene, in which the translucent surfaces, the particles and the rain blend as
-/// the engine blends them. A scene that holds display values already is drawn into directly.
+/// Layers of display values over a linear scene, in which the translucent surfaces, the particles and the rain blend by
+/// their painted opacity. A scene that holds display values already is drawn into directly.
 ///
 /// A layer starts clear and gathers colour times cover with the cover in alpha, so laying it over the scene once equals
 /// blending each surface of it into the scene's display values in turn.

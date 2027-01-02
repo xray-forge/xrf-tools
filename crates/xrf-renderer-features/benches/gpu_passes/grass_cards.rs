@@ -120,7 +120,7 @@ impl GrassCards {
       .with("reach", &[REACH])
       .with("fade", &[2.0 * REACH as f32 - 0.5])
       .with("height", &[1.0_f32])
-      // The engine's least screen area, 3.5 pixels a side, of a 2560 by 1440 frame.
+      // The settings' least screen area, 3.5 pixels a side, of a 2560 by 1440 frame.
       .with("discard_below", &[3.5_f32 * 3.5 / (2560.0 * 1440.0)])
       .with("generation", &[1_u32])
       .with("per_cell", &[PER_CELL])

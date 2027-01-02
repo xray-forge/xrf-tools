@@ -17,7 +17,7 @@ impl DecodedSequence {
   /// when no frame remains.
   ///
   /// Frames with the same layout, size and levels are kept as stored. Otherwise every frame is expanded to eight bits a
-  /// channel at the largest width and height among them, since the engine also plays frames that differ. A frame that
+  /// channel at the largest width and height among them, so frames that differ also play. A frame that
   /// does not decode or is not flat is left out, with one warning a sequence.
   pub(crate) fn read(
     reference: &str,

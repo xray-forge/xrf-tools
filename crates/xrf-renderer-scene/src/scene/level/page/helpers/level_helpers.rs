@@ -76,7 +76,7 @@ impl LevelHelpers {
       })
       .collect();
 
-    // Objects may share an id, such as a campfire's two sounds, so carried ones are found by index after the sort.
+    // Objects may share an id, such as a fire's two sounds, so carried ones are found by index after the sort.
     built.sort_by_key(|(object, _)| object.id);
 
     let mut carried: Vec<LevelHelperMotion> = Vec::new();

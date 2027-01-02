@@ -4,15 +4,14 @@ enable wgpu_binding_array;
 #import "generated/frame/light_tiles"
 #import "frame/light_selection"
 #import "common/scene_light"
-#import "common/hmodel"
+#import "common/image_based_lighting"
 #import "common/brdf"
 #import "common/reflection_trace"
 #import "generated/frame/light_visibility"
 
-// Adds every local light that reaches a pixel, as the engine's `accum_omni` and `accum_spot` do:
-// `Ldynamic_color * plight_local(m, P, N) * lightmap * shadow`. A spot's `lightmap` is its projector. Diffuse goes to
-// colour and specular to alpha, on top of the sun's. Shadows and contact shadows come from the light's slot in the
-// output of `frame/light_visibility`.
+// Adds every local light that reaches a pixel: its colour times the material's terms, its falloff, a spot's projector
+// and its shadow. Diffuse goes to colour and specular to alpha, on top of the sun's. Shadows and contact shadows come
+// from the light's slot in the output of `frame/light_visibility`.
 //
 // Where the lights add as linear light (`fs_lights_split`) the shared BRDF is used instead: Lambert's cosine into the
 // light target, and GGX's coloured specular into the specular target.
@@ -50,8 +49,8 @@ fn fs_lights_split(in: FullscreenVarying) -> LightsSplitTargets {
   return light_lights(in, true);
 }
 
-// Sums every light at a pixel with the engine's terms, or with the shared BRDF, diffuse and coloured specular apart,
-// when `is_split`.
+// Sums every light at a pixel with the material table's terms, or with the shared BRDF, diffuse and coloured specular
+// apart, when `is_split`.
 fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
   let texel: vec2<i32> = vec2<i32>(in.clip.xy);
   let depth: f32 = textureLoad(depth_target, texel, 0);
@@ -103,10 +102,10 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
 
     let is_spot: bool = record.axis.w > -1.0;
     let to_light: vec3<f32> = normalize(-light.to_point);
-    // Foliage's normal turns towards the light, halfway for a spot or a shadowed omni and fully for an unshadowed one.
-    let is_unshadowed_omni: bool = !(is_spot || light.is_shadowed);
+    // Foliage's normal turns towards the light, halfway for a spot or a shadowed point and fully for an unshadowed one.
+    let is_unshadowed_point: bool = !(is_spot || light.is_shadowed);
     let lit_normal: vec3<f32> = select(pixel.normal,
-      select(normalize(pixel.normal + to_light), to_light, is_unshadowed_omni), is_flora);
+      select(normalize(pixel.normal + to_light), to_light, is_unshadowed_point), is_flora);
     // Light that reaches the pixel: falloff, projector and shadow.
     let share: f32 = light_share(record, light.to_point, is_falloff_inverse_square(), 0.0);
     var projected: vec4<f32> = vec4<f32>(1.0);
@@ -138,8 +137,8 @@ fn light_lights(in: FullscreenVarying, is_split: bool) -> LightsSplitTargets {
       total += vec4<f32>(reach * direct.diffuse, 0.0);
       specular += reach * direct.specular * surface.specular_weight;
     } else {
-      // The engine's lobe about foliage's turned normal is cut in gloss to match.
-      let flora_gloss: f32 = select(1.0, select(0.5, 0.3, is_unshadowed_omni), is_flora);
+      // The material table's lobe about foliage's turned normal is cut in gloss to match.
+      let flora_gloss: f32 = select(1.0, select(0.5, 0.3, is_unshadowed_point), is_flora);
       let material: vec4<f32> = light_terms(material_lut, lut_sampler, to_light, lit_normal, -to_eye, slice);
 
       total += record.color * (vec4<f32>(material.xxx, material.y * flora_gloss) * share * projected * visible);

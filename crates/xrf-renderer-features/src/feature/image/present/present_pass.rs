@@ -10,7 +10,7 @@ use crate::pass::view::view_binding::ViewBinding;
 /// debug view.
 pub struct PresentPass {
   layout: wgpu::BindGroupLayout,
-  /// Sampler of the bloom, `smp_rtlinear`: filtered, clamped to the edge.
+  /// Sampler of the bloom: filtered, clamped to the edge.
   bloom_sampler: wgpu::Sampler,
   view_layout: wgpu::BindGroupLayout,
   /// Pipeline per target format, of windows, captures and recordings, built as a window is readied.

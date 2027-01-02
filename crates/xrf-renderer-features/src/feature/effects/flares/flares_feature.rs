@@ -23,8 +23,8 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::view::view_restart::ViewRestart;
 
-/// Sun of a level's viewport, drawn as `CLensFlare` does: the lens flare its keyframes name, faded between them, with a
-/// sprite in the sky and flares and a gradient over the frame, all as visible as the sun.
+/// Sun of a level's viewport: the lens flare its keyframes name, faded between them, with a sprite in the sky and
+/// flares and a gradient over the frame, all as visible as the sun.
 pub(crate) struct FlaresFeature {
   fade: LensFlareFade,
   /// Uniform of this frame's flares.

@@ -16,8 +16,8 @@ const GBUFFER_FLAG_PLANT: u32 = 8u;
 const GBUFFER_FLAG_RELIEF: u32 = 4u;
 const GBUFFER_FLAG_MOVED: u32 = 2u;
 const GBUFFER_FLAG_GRASS: u32 = 1u;
-// Brightest light `accum_emissive.ps` fills a self-lit surface with. A self-lit pixel's sun channel holds its own fill
-// divided by this, in place of a sun term.
+// Brightest light a self-lit surface is filled with. A self-lit pixel's sun channel holds its own fill divided by this,
+// in place of a sun term.
 const EMISSIVE_LIGHT: f32 = 16.0;
 // Least movement of a surface by itself since the last frame that counts as moved, in metres.
 const MOVED_THRESHOLD: f32 = 1e-4;

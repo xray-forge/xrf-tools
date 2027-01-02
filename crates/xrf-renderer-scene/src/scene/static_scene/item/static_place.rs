@@ -8,10 +8,10 @@ use xrf_renderer_core::ShaderStruct;
 #[shader(name = "Place")]
 pub struct StaticPlace {
   pub transform: Mat4,
-  /// Hemisphere scale and bias, index of its impostor or `-1`, and the matrix's largest axis scale.
+  /// Scale and bias of the sky visibility, index of its impostor or `-1`, and the matrix's largest axis scale.
   pub info: Vec4,
-  /// Hemisphere cube of a spawned object, with its six faces (`+x +y +z -x -y -z`) as bytes in `x` and `y`; `w` is one
-  /// when it has a cube.
+  /// Sky visibility of a spawned object, with its six sides (`+x +y +z -x -y -z`) as bytes in `x` and `y`; `w` is one
+  /// when it has one.
   pub cube: UVec4,
   /// Skinning words: first bone matrix row, first link vertex, first model arena vertex, and bone count, zero when
   /// rigid.

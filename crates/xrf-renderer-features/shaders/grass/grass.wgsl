@@ -10,8 +10,6 @@ enable wgpu_binding_array;
 
 // Draws a model's sorted tufts into the G-buffer from both sides, each placed, turned, scaled and swayed, lit by its
 // slot's sky and sun, and cut out at its alpha reference.
-//
-// Follows `deffer_detail_w_flat.vs` and `deffer_detail_s_flat.vs` with `deffer_base_aref_flat.ps`.
 
 // Texture cache at group 1, as every static draw binds it.
 @group(1) @binding(0) var textures: binding_array<texture_2d<f32>>;
@@ -32,7 +30,7 @@ struct GrassVarying {
   @builtin(position) @invariant clip: vec4<f32>,
   @location(0) normal: vec3<f32>,
   @location(1) uv: vec2<f32>,
-  @location(2) hemi: f32,
+  @location(2) sky_visibility: f32,
   @location(3) sun: f32,
   // World position of the vertex, and its offset from the frame before.
   @location(4) world: vec3<f32>,
@@ -81,10 +79,10 @@ fn vs_grass(@location(0) position: vec3<f32>, @location(1) uv: vec2<f32>,
   var out: GrassVarying;
 
   out.clip = camera.view_projection * vec4<f32>(current, 1.0);
-  // Points from below the foot to the vertex, so a tuft is lit from above and a little outward, as in the engine.
+  // Points from below the foot to the vertex, so a tuft is lit from above and a little outward.
   out.normal = view * normalize(current - (place.xyz - stance.ground * NORMAL_DROP));
   out.uv = uv;
-  out.hemi = look.y;
+  out.sky_visibility = look.y;
   out.sun = look.z;
   out.world = current;
   out.moved = grass_world(position, instance_index, true) - current;
@@ -116,7 +114,7 @@ fn fs_grass(in: GrassVarying) -> GrassOutput {
   out.normal = octahedral_encode(normal);
   let flags: f32 = encode_gbuffer_flags(false, false, is_flora, false, false, true, is_moved(in.moved));
 
-  out.material = vec4<f32>(in.hemi, in.sun, GRASS_MATERIAL_SLICE, flags + f32(GBUFFER_FLAG_GRASS) / 255.0);
+  out.material = vec4<f32>(in.sky_visibility, in.sun, GRASS_MATERIAL_SLICE, flags + f32(GBUFFER_FLAG_GRASS) / 255.0);
   out.motion = camera_motion(in.world, in.world + in.moved);
 
   return out;

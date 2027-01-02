@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// Progress of a viewport's view towards showing the camera cuts its host numbered (`WorldHostView::cut`).
+/// Progress of a viewport's view towards showing the camera cuts its host numbered.
 ///
 /// It is sent as `RenderViewportEvent::Settle` on every change. A host that covers a cut waits until `settled` reaches
 /// that cut's number. A newly shown scene starts at 0.

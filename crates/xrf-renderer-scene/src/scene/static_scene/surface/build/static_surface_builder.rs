@@ -26,7 +26,7 @@ const HUE_STEP: f32 = 137.508;
 pub struct StaticSurfaceBuilder;
 
 impl StaticSurfaceBuilder {
-  /// Lighting model whose material slice `lod.ps` writes.
+  /// Lighting model of an impostor's material slice.
   pub const IMPOSTOR_MATERIAL: f32 = 0.0;
 
   /// Builds the surface of a material with its class and material type, and requests its `textures`.
@@ -124,7 +124,7 @@ impl StaticSurfaceBuilder {
     );
 
     match lightmap {
-      Some(lightmap) => name(StaticSurface::LIGHTMAP, Some(lightmap), TextureRole::Hemi),
+      Some(lightmap) => name(StaticSurface::LIGHTMAP, Some(lightmap), TextureRole::SkyVisibility),
       None => name(
         StaticSurface::DETAIL,
         detail.map(|it| it.texture.as_str()),
@@ -156,7 +156,11 @@ impl StaticSurfaceBuilder {
       );
     }
 
-    name(StaticSurface::HEMI, request.hemi, TextureRole::Hemi);
+    name(
+      StaticSurface::SKY_VISIBILITY,
+      request.sky_visibility,
+      TextureRole::SkyVisibility,
+    );
 
     let flags: u32 = Self::get_blend_flags(material.blend, class)
       | Self::get_fade_flags(material, class)
@@ -169,7 +173,7 @@ impl StaticSurfaceBuilder {
           normal_map.is_some() && detail_normal_map.is_some(),
           StaticSurface::HAS_DETAIL_NORMAL_MAP,
         ),
-        (request.hemi.is_some(), StaticSurface::HAS_HEMI),
+        (request.sky_visibility.is_some(), StaticSurface::HAS_SKY_VISIBILITY),
         (material.reflection.is_some(), StaticSurface::IS_ENVIRONMENT_MAPPED),
         (distortion.is_some(), StaticSurface::IS_DISTORTING),
         (material.is_glass && is_laid_by_alpha, StaticSurface::IS_GLASS),
@@ -217,9 +221,9 @@ impl StaticSurfaceBuilder {
 
     slots[StaticSurface::BASE] = Some((&terrain.base_color_texture, TextureRole::TerrainBase));
 
-    if let Some(hemi) = request.hemi {
-      slots[StaticSurface::HEMI] = Some((hemi, TextureRole::Hemi));
-      flags |= StaticSurface::HAS_HEMI;
+    if let Some(sky_visibility) = request.sky_visibility {
+      slots[StaticSurface::SKY_VISIBILITY] = Some((sky_visibility, TextureRole::SkyVisibility));
+      flags |= StaticSurface::HAS_SKY_VISIBILITY;
     }
 
     StaticSurfacePlan {
@@ -343,8 +347,8 @@ impl StaticSurfaceBuilder {
     }
 
     if let Some(normal) = &surface.normal_texture {
-      texture_slots[StaticSurface::HEMI] = textures.request(normal, TextureRole::ImpostorNormal);
-      flags |= StaticSurface::HAS_HEMI;
+      texture_slots[StaticSurface::SKY_VISIBILITY] = textures.request(normal, TextureRole::ImpostorNormal);
+      flags |= StaticSurface::HAS_SKY_VISIBILITY;
     }
 
     StaticSurface {

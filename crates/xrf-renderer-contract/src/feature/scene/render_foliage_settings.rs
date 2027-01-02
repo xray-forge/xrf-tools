@@ -8,7 +8,7 @@ use crate::feature::scene::render_foliage_mode::RenderFoliageMode;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderFoliageSettings {
-  /// Motion of trees and grass in the wind, either X-Ray's sway or a flow field that drifts with the wind.
+  /// Motion of trees and grass in the wind, either a sway in place or a flow field that drifts with the wind.
   pub mode: RenderFoliageMode,
   /// Lowest wind the foliage moves at, as a share of the strongest wind.
   #[setting(min = 0, max = 1)]
@@ -53,7 +53,7 @@ pub struct RenderFoliageSettings {
 }
 
 impl Default for RenderFoliageSettings {
-  /// Returns the engine's motion, with the flow field at its designed strengths.
+  /// Returns the sway, with the flow field at its designed strengths.
   fn default() -> Self {
     Self {
       mode: RenderFoliageMode::Sway,

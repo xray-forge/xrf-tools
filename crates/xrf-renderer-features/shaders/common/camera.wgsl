@@ -42,8 +42,8 @@ fn selection_run(index: u32) -> vec2<u32> {
   return select(row.xy, row.zw, index % 2u == 1u);
 }
 
-// Bits of the surfaces in `switches.w`: the engines' steep parallax; the parallax, normal map and height map debug
-// views; parallax occlusion; the sampled mip debug view; and the terrain's details read by hex tiles
+// Bits of the surfaces in `switches.w`: steep parallax; the parallax, normal map and height map debug views; parallax
+// occlusion; the sampled mip debug view; and the terrain's details read by hex tiles
 // (`RenderTerrainTiling::HexTiling`). A debug view replaces the albedo.
 const SURFACES_STEEP: u32 = 1u;
 const SURFACES_PARALLAX_SHOWN: u32 = 2u;
@@ -105,7 +105,7 @@ fn camera_first_person_world(eye: vec3<f32>, view: mat4x4<f32>) -> vec3<f32> {
 }
 
 // Returns a first-person place's clip position, its depth moved into the nearest share of the range (`first_person.y`),
-// in front of everything the camera sees, as X-Ray's `rmNear` does for hud models.
+// in front of everything the camera sees.
 //
 // The depth within that share is the reversed `near / distance` of the first-person lens's near plane
 // (`first_person.z`), and nothing nearer is drawn. A view that draws no first-person places collapses the position.

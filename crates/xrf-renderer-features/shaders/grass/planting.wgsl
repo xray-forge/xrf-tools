@@ -39,19 +39,19 @@ const RAY_EPSILON: f32 = 0.0000100;
 // `EPS_L`: growth of every slot's box, in metres.
 const BOX_GROWTH: f32 = 0.0010000;
 
-// `CRandom::randI()`: advances the state and returns its bits 16 to 30.
+// Advances the state of a linear congruential generator and returns its bits 16 to 30.
 fn random(state: ptr<function, u32>) -> u32 {
   *state = *state * 214013u + 2531011u;
 
   return (*state >> 16u) & 0x7fffu;
 }
 
-// `CRandom::randF()`: `randI() / 32767`.
+// Returns the next random number from 0 to 1.
 fn random_float(state: ptr<function, u32>) -> f32 {
   return f32(random(state)) / 32767.0;
 }
 
-// `CRandom::randFs(range)`.
+// Returns the next random number from `-range` to `range`.
 fn random_signed(state: ptr<function, u32>, range: f32) -> f32 {
   return random_float(state) * range * 2.0 - range;
 }
@@ -76,7 +76,7 @@ fn cs_clear_schedule(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_
   }
 }
 
-// Counts every stale cell of the ring into its band, as `cache_Update`'s task list.
+// Counts every stale cell of the ring into its band, the list of what to plant.
 @compute @workgroup_size(64)
 fn cs_rank(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
   let cell: u32 = compute_index(id, groups, 64u);
@@ -135,8 +135,8 @@ fn is_admitted(band: i32) -> bool {
   return false;
 }
 
-// Returns `InterpolateAndDither`'s density: four corner densities, each `255 * a / 15`, interpolated along both axes
-// and averaged, as `Interpolate` does. `row` counts from the slot's far side along `z`.
+// Returns the density at a candidate: four corner densities, each `255 * a / 15`, interpolated along both axes and
+// averaged. `row` counts from the slot's far side along `z`.
 fn density(palette: u32, column: u32, row: u32) -> i32 {
   let c0: f32 = f32(palette & 0xfu) * 255.0 / 15.0;
   let c1: f32 = f32((palette >> 4u) & 0xfu) * 255.0 / 15.0;
@@ -153,7 +153,7 @@ fn density(palette: u32, column: u32, row: u32) -> i32 {
   return clamp(i32(floor(interpolated + 0.5)), 0, 255);
 }
 
-// `CDB::TestRayTri` straight down with back faces culled: returns the distance below the origin, or -1 on a miss.
+// Casts a ray straight down with back faces culled: returns the distance below the origin, or -1 on a miss.
 fn ray_range(origin: vec3<f32>, p0: vec3<f32>, p1: vec3<f32>, p2: vec3<f32>) -> f32 {
   let direction: vec3<f32> = vec3<f32>(0.0, -1.0, 0.0);
   let edge1: vec3<f32> = p1 - p0;
@@ -286,9 +286,9 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
   let base: f32 = source.base;
   let top: f32 = base + source.height;
   let sun: f32 = grass_slot_light(source, GRASS_LIGHT_SUN);
-  let hemi: f32 = grass_slot_hemi(source);
+  let sky_visibility: f32 = grass_slot_sky_visibility(source);
 
-  shapes[cell] = vec4<f32>((base + top) * 0.5, (top - base) * 0.5, hemi, sun);
+  shapes[cell] = vec4<f32>((base + top) * 0.5, (top - base) * 0.5, sky_visibility, sun);
 
   // `vis.box`, grown by `EPS_L`.
   let min_x: f32 = f32(slot.x) * GRASS_SLOT_METERS - BOX_GROWTH;
@@ -310,7 +310,7 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
     for (var x: i32 = 0; x <= steps; x++) {
       let shift_x: u32 = random(&jitter) % 16u;
       let shift_z: u32 = random(&jitter) % 16u;
-      // `InterpolateAndDither`, clamped to the last step as the engine clamps it.
+      // Interpolates between the slot's corners and dithers the result, clamped to the last step.
       let column: u32 = u32(min(x, steps - 1));
       let row: u32 = u32(min(z, steps - 1));
       let threshold: i32 = i32(dither[((column + shift_x) % 16u) * 16u + (row + shift_z) % 16u]);
@@ -320,7 +320,7 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
         continue;
       }
 
-      // `Item_P.set(rx + randFs, vMax.y, rz + randFs)`: MSVC evaluates arguments right to left, so `z` draws first.
+      // `z` draws its random number before `x`, which every planted tuft's place depends on.
       let jitter_z: f32 = random_signed(&jitter, params.jitter);
       let jitter_x: f32 = random_signed(&jitter, params.jitter);
       let px: f32 = f32(x) / f32(steps) * GRASS_SLOT_METERS + min_x + jitter_x;
@@ -350,7 +350,7 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
       // Size before the height setting, which is applied every frame, so changing the height does not replant.
       let size: f32 = random_float(&scale) * (shape.y - shape.x) + shape.x;
       let turn: f32 = random_float(&yaw) * TAU;
-      // The engine picks a tuft's wave with an unseeded generator. This picks it by place, so it stays the same.
+      // A tuft's wave is picked by its place, so it stays the same.
       let wave: f32 = select(1.0, 2.0, abs((x + z * 7 + slot.x * 3 + slot_row * 5) % 3) == 0);
 
       if (held < params.per_cell) {
@@ -375,7 +375,7 @@ fn cs_clear_counts(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_wo
   }
 }
 
-// `UpdateVisibleM`, one thread a ring cell: skips a cell that is stale, hidden, outside the view or past `dm_fade`,
+// Culls the ring, one thread a cell: skips a cell that is stale, hidden, outside the view or past the fade distance,
 // then culls its tufts.
 //
 // Each tuft shrinks with the slot's distance, is dropped when too small to see, stops swaying when small, is tested

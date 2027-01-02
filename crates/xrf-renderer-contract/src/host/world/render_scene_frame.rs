@@ -33,7 +33,7 @@ pub struct RenderSceneFrame {
   ///
   /// A sequence's jump of the level clock is therefore only a short step to them.
   pub particle_time: Duration,
-  /// Viewport whose camera stands for the actor: the first one that shows the scene.
+  /// Viewport whose camera drives the scene: the first one that shows the scene.
   pub driver: Option<RenderViewportId>,
   /// Whether the world keeps the scene only in case its level opens again.
   ///
@@ -53,8 +53,8 @@ pub struct RenderSceneFrame {
   pub light_states: HashMap<ProxyHandle<RenderPlacedLight>, RenderLightState>,
   /// Position of each object motion this frame, by motion name.
   pub motion_positions: HashMap<String, Vec3>,
-  /// Smoothed sky hemisphere at the driving camera, a measure of how far outdoors it is, or `None` when not estimated.
-  pub camera_hemi: Option<f32>,
+  /// Smoothed sky visibility at the driving camera, a measure of how far outdoors it is, or `None` when not estimated.
+  pub camera_sky_visibility: Option<f32>,
   /// Ids of the level objects whose sounds play this frame, ascending; their helpers are drawn lit.
   pub sounding: Vec<u32>,
   /// Grass benders of this frame besides the camera, applied in order up to [`RenderGrassBender::LIMIT`].

@@ -2,13 +2,13 @@
 #import "common/flares"
 #import "common/sun_shadow"
 
-// Visible share of the sun, measured by five rays as in `CLensFlare::OnFrame` and eased at `BLEND_DEC_SPEED` per
-// second. A ray on the screen is tested against the frame's depth, where empty means sky; one off the screen is tested
-// against the sun's shadow at the camera.
+// Visible share of the sun, measured by five rays and eased at a fixed rate per second. A ray on the screen is tested
+// against the frame's depth, where empty means sky; one off the screen is tested against the sun's shadow at the
+// camera.
 
 #import "generated/frame/flare_visibility"
 
-// Horizontal and vertical offsets of the rays, `RayDeltas`.
+// Horizontal and vertical offsets of the rays.
 const RAYS: array<vec2<f32>, 5> = array<vec2<f32>, 5>(
   vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(-1.0, 0.0), vec2<f32>(0.0, -1.0), vec2<f32>(0.0, 1.0),
 );

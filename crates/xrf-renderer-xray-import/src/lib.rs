@@ -5,6 +5,7 @@ pub(crate) mod grass;
 pub(crate) mod light;
 pub(crate) mod particle;
 pub(crate) mod sector;
+pub(crate) mod texture;
 pub(crate) mod weather;
 
 #[cfg(test)]
@@ -17,4 +18,5 @@ pub use crate::particle::xray_particle_sprite_import::XrayParticleSpriteImport;
 pub use crate::sector::imported_sector::ImportedSector;
 pub use crate::sector::xray_sector_import::XraySectorImport;
 pub use crate::sector::xray_sector_size::XraySectorSize;
+pub use crate::texture::xray_texture_sequence_import::XrayTextureSequenceImport;
 pub use crate::weather::xray_wet_surfaces_import::XrayWetSurfacesImport;

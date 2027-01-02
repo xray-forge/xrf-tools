@@ -52,7 +52,7 @@ impl StaticSectorBuilder<'_> {
       let corner: &StaticSectorImpostorCorner = &facet.corners[index % StaticSectorImpostorFacet::CORNERS];
 
       StaticImpostorCorner {
-        position: corner.position.extend(corner.hemi),
+        position: corner.position.extend(corner.sky_visibility),
         shading: Vec4::new(corner.uv.x, corner.uv.y, corner.sun, 0.0),
       }
     })

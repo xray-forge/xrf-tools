@@ -12,8 +12,8 @@ pub enum StaticMaterialType {
   Standard,
   /// Terrain with blended detail layers, always opaque.
   Terrain,
-  /// Surface marched by its height: the engines' steep parallax, or parallax occlusion in its place or on a
-  /// surface the engines leave flat.
+  /// Surface marched by its height: by steep parallax where its material asks for it, or by parallax occlusion, which
+  /// also takes surfaces whose material does not.
   Parallax,
   /// Cut-out branches and leaves of a swaying tree, lit as foliage.
   Foliage,
@@ -22,14 +22,12 @@ pub enum StaticMaterialType {
 impl StaticMaterialType {
   pub const ALL: [Self; 4] = [Self::Standard, Self::Terrain, Self::Parallax, Self::Foliage];
 
-  /// Returns whether a surface of this type can have `class` on `layout`, which with its mobility decides the batches in
-  /// `StaticBatch::ALL`.
+  /// Returns whether a surface of this type can have `class` on `layout`, which with its mobility decides the batches
+  /// in `StaticBatch::ALL`.
   ///
   /// - Standard fits every combination.
-  /// - Terrain is only opaque in the baked layout, since its blenders (`LM_BMM_D`, `BMM_D_OLD`) dress only the level's
-  ///   own geometry.
-  /// - Parallax is opaque or cut out in every layout, since its classes (`LM`, `LM_AREF`, `V`, `V_AREF`) may dress any
-  ///   mesh.
+  /// - Terrain is only opaque in the baked layout, since it covers only the level's own geometry.
+  /// - Parallax is opaque or cut out in every layout, since any mesh may have it.
   /// - Foliage is only cut out in the tree layout.
   pub const fn is_drawn_in(self, layout: VertexLayout, class: StaticClass) -> bool {
     match self {

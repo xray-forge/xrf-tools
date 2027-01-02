@@ -1,7 +1,7 @@
 use crate::frame::level_time::LevelTime;
 
-/// Wetness of the level, which builds up to the rain's density like the extended engine's `wetness_factor` and dries
-/// slowly, with the peak of the current wet spell.
+/// Wetness of the level, which builds up to the rain's density and dries slowly, with the peak of the current wet
+/// spell.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct RainWetness {
   /// Wetness in `[0, 1]`, the time of the last advance, and the wet spell's peak.
@@ -9,11 +9,11 @@ pub struct RainWetness {
 }
 
 impl RainWetness {
-  /// Wetness a real second of full rain adds: the extended engine's `density / 10000` a frame, at 60 frames a second.
-  pub(crate) const ENGINE_BUILD_UP: f32 = 0.006;
-  /// Build-up with puddles on: twice the engine's, so surfaces are wet within a rain's first minutes.
-  pub(crate) const ENHANCED_BUILD_UP: f32 = Self::ENGINE_BUILD_UP * 2.0;
-  /// Wetness a dry real second removes: the extended engine's `0.0001 × 0.3` a frame, at 60 frames a second.
+  /// Wetness a real second of full rain adds while the surfaces only get wet.
+  pub(crate) const SURFACE_BUILD_UP: f32 = 0.006;
+  /// Build-up with puddles on: twice as fast, so surfaces are wet within a rain's first minutes.
+  pub(crate) const PUDDLED_BUILD_UP: f32 = Self::SURFACE_BUILD_UP * 2.0;
+  /// Wetness a dry real second removes.
   const DRYING: f32 = 0.0018;
   /// Rate a second at which rain closes the gap between the peak and the wetness.
   const REWETTING: f32 = 0.05;

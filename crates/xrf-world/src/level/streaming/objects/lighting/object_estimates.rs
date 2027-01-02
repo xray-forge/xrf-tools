@@ -3,7 +3,7 @@ use std::sync::mpsc::Sender;
 
 use xrf_math::Vector3d;
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer_contract::StaticObjectHemisphere;
+use xrf_renderer_contract::StaticObjectSkyVisibility;
 use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
 use xrf_visual::{EngineSpace, HemiEstimate, HemiEstimator};
 
@@ -28,7 +28,7 @@ pub(crate) struct ObjectEstimates {
   /// Level estimator once read; `None` when it is unreadable or the source has no level, so `fallback` applies.
   estimator: Option<Arc<HemiEstimator>>,
   /// Lighting of objects when there is no level estimator ([`WorldLevelSource::get_fallback_hemisphere`]).
-  fallback: Option<StaticObjectHemisphere>,
+  fallback: Option<StaticObjectSkyVisibility>,
   /// Requests since the last job started.
   requests: Vec<EstimateRequest>,
   sender: Sender<Vec<ObjectEstimate>>,
@@ -156,7 +156,7 @@ impl ObjectEstimates {
   }
 
   /// Estimates lighting at the sphere of `request` with its placed centre and radius; the result is in renderer space.
-  fn estimate(estimator: &HemiEstimator, request: &EstimateRequest) -> StaticObjectHemisphere {
+  fn estimate(estimator: &HemiEstimator, request: &EstimateRequest) -> StaticObjectSkyVisibility {
     let centre: Vec3 = EngineSpace::mirror(request.transform.transform_point3(request.sphere.truncate()));
     let scale: f32 = request
       .transform
@@ -168,7 +168,7 @@ impl ObjectEstimates {
 
     let estimate: HemiEstimate = estimator.estimate(&Vector3d::from(centre), request.sphere.w * scale);
 
-    StaticObjectHemisphere {
+    StaticObjectSkyVisibility {
       cube: estimate.cube.to_renderer_space().faces,
       sky: estimate.sky,
     }

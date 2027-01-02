@@ -492,9 +492,8 @@ impl RenderThread {
 
   /// Returns the camera view of a viewport over its whole rectangle `rect`.
   ///
-  /// The far plane of a lit and fogged level lies where its fog is total, or at the weather's far plane, as in the
-  /// engine. A capture without a rectangle gets a square view, and an object shown live is seen from where its picture
-  /// is taken.
+  /// The far plane of a lit and fogged level lies where its fog is total, or at the weather's far plane. A capture
+  /// without a rectangle gets a square view, and an object shown live is seen from where its picture is taken.
   pub(super) fn get_camera_view(viewport: &RenderViewport, rect: &RenderRect) -> CameraView {
     if let Some(object) = viewport.get_options().asset.object {
       return ObjectShot::new_live(object, (rect.width, rect.height)).get_view();

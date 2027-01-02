@@ -10,7 +10,7 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Wets the G-buffer before any light is drawn, as `draw_rain` does (`r3_rendertarget_draw_rain.cpp`).
+/// Wets the G-buffer before any light is drawn.
 ///
 /// The first stage writes the normals changed by the rain near the camera into the light target, which the sun clears
 /// later. The second writes them back, darkens the albedo and raises the gloss by the wetness. With puddles the same
@@ -31,7 +31,7 @@ impl WetPass {
   pub(crate) const SURFACE: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
   /// Format of the gloss that both patches write for the combine.
   ///
-  /// The first channel is the gloss that the reflections' wet reach adds beyond the engine's wetting, which the lights'
+  /// The first channel is the gloss that the reflections' wet reach adds beyond the base wetting, which the lights'
   /// specular leaves out. The second is the gloss of a puddle's water, with puddles and traced reflections, which
   /// counts only as far as the water reflects. The third is all the gloss added, by which the shared BRDF finds a
   /// surface's dry gloss and its water film. The fourth is how far rain has wetted the surface, by which it reflects as
@@ -155,7 +155,7 @@ impl WetPass {
   }
 }
 
-/// Pipelines of the wet surfaces: the patch and the apply stage, each with the engine's look and the puddled one.
+/// Pipelines of the wet surfaces: the patch and the apply stage, each with the base look and the puddled one.
 struct WetPipelines {
   patch: wgpu::RenderPipeline,
   patch_puddled: wgpu::RenderPipeline,

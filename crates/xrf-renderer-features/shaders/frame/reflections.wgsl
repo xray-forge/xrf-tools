@@ -6,7 +6,7 @@
 #import "common/fullscreen"
 #import "common/lighting"
 #import "common/fog_colour"
-#import "common/hmodel"
+#import "common/image_based_lighting"
 #import "common/occlusion"
 #import "common/reflection_trace"
 #import "common/reflection_end"
@@ -21,7 +21,7 @@
 // 4. The denoiser reprojects, averages at an eighth of the size, filters across the surface and blends over time.
 //
 // A puddle's ray leaves from its water's height. A ray passes behind a tuft's billboards as behind a wire, while the
-// trees' leaves block it. A miss takes the sky or the environment that `hmodel` reflects.
+// trees' leaves block it. A miss takes the sky or the environment that `image_based_lighting` reflects.
 //
 // The last frame's reflection is reprojected by the reflected point or by the surface, and clipped to the
 // neighbourhood. Combine fades the result into the prefiltered sky by roughness. Every stage marks an untraced pixel
@@ -315,9 +315,9 @@ fn pixel_numbers(pixel: vec2<f32>) -> vec2<f32> {
   return fract(noise + vec2<f32>(reflection.noise_x, reflection.noise_y));
 }
 
-// Returns the light of a hit relit from its G-buffer as in combine, with `hmodel`, its occlusion and the specular that
-// the shared BRDF keeps apart. It is the fallback where the last frame did not show the point, and has no water, glass
-// or particles.
+// Returns the light of a hit relit from its G-buffer as in combine, with `image_based_lighting`, its occlusion and the
+// specular that the shared BRDF keeps apart. It is the fallback where the last frame did not show the point, and has no
+// water, glass or particles.
 fn relit_radiance(texel: vec2<i32>) -> vec3<f32> {
   let depth: f32 = textureLoad(depth_target, texel, 0);
   let stored: vec4<f32> = textureLoad(albedo_target, texel, 0);
@@ -332,8 +332,9 @@ fn relit_radiance(texel: vec2<i32>) -> vec3<f32> {
   let bounced: vec3<f32> = bounced_occlusion(visible, albedo.rgb, lighting.params.x);
   let occlusion: f32 = mix(1.0, material.x, camera.switches.z);
 
-  let shaded: vec3<f32> = hmodel(lighting, material_lut, lut_sampler, sky_environment_0, sky_environment_1, sky_clamp,
-    albedo, light, world_direction(normal), world_direction(normalize(position)), material.z, occlusion, bounced);
+  let shaded: vec3<f32> = image_based_lighting(lighting, material_lut, lut_sampler, sky_environment_0,
+    sky_environment_1, sky_clamp, albedo, light, world_direction(normal), world_direction(normalize(position)),
+    material.z, occlusion, bounced);
 
   if (!is_brdf_shared(lighting)) {
     return shaded;
@@ -574,7 +575,7 @@ fn trace_start(pixel: vec2<f32>) -> TraceStart {
 
   let material: vec4<f32> = textureLoad(material_target, texel, 0);
 
-  // Grass and leaves reflect the environment through `hmodel`.
+  // Grass and leaves reflect the environment through `image_based_lighting`.
   if (has_gbuffer_flag(material.a, GBUFFER_FLAG_PLANT)) {
     return untraced_start(END_UNTRACED);
   }
@@ -647,8 +648,8 @@ fn trace_pixel(pixel: vec2<f32>) -> TraceTargets {
   let shown: f32 = start.shown;
   let direction: vec3<f32> = reflected_direction(toward, normal, lobe_alpha(roughness), pixel_numbers(pixel));
   // Sky for a missed ray, prefiltered part way to the surface's roughness. Only the screen's occlusion dims it, since
-  // the ray itself is clear to the screen's edge or its distance; the baked hemisphere is an ambient term, applied by
-  // combine to the rough fallback.
+  // the ray itself is clear to the screen's edge or its distance; the baked sky visibility is an ambient term, applied
+  // by combine to the rough fallback.
   let searched: vec2<i32> = min(texel / 2, vec2<i32>(textureDimensions(occlusion_target)) - 1);
   let visible: f32 = select(1.0, textureLoad(occlusion_target, searched, 0).x, lighting.params.w > 0.5);
   let puddle: f32 = load_frame_target(wet_surface, texel).g;

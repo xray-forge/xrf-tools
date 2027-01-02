@@ -132,7 +132,8 @@ fn ripple_layer(ripple: vec4<f32>, layer_clock: f32) -> vec2<f32> {
   return (ripple.yz * 2.0 - 1.0) * factor * refractive.ripples;
 }
 
-// Returns three layers of rain ripples at `coordinates`, fading out over `RIPPLE_REACH` metres of the bottom's distance.
+// Returns three layers of rain ripples at `coordinates`, fading out over `RIPPLE_REACH` metres of the bottom's
+// distance.
 fn rain_ripples(coordinates: vec2<f32>, dx: vec2<f32>, dy: vec2<f32>, distance: f32) -> vec2<f32> {
   let second_scale: f32 = RIPPLE_LAYER_SCALES.x;
   let third_scale: f32 = RIPPLE_LAYER_SCALES.y;
@@ -366,9 +367,9 @@ fn shade_refractive(in: WaterVarying) -> RefractiveShaded {
   let moved_behind: f32 = select(-camera_view_position(moved, moved_stored).z, FAR_BEHIND, moved_stored <= 0.0);
   // A moved read is refused where it lands on the sky or on something nearer than the water.
   let refracted: vec2<f32> = select(pixel, moved, moved_stored > 0.0 && moved_behind > -fragment.position.z);
-  // The water is mixed as the engine's display shows it. Its colour, caustics, highlight and fog are pictures painted
-  // for that display; the scene behind and the reflection are light, converted by `picture_from_display`. The result
-  // enters the scene through the frame's display.
+  // The water is mixed as the display shows it. Its colour, caustics, highlight and fog are pictures painted for that
+  // display; the scene behind and the reflection are light, converted by `picture_from_display`. The result enters the
+  // scene through the frame's display.
   let screen: vec3<f32> =
     picture_from_display(scene_shown(textureLoad(water_scene, vec2<i32>(refracted), 0).rgb), lighting.display);
   // Vertical depth of the water over its bottom.

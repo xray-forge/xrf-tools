@@ -1,7 +1,7 @@
 /// Scale per cd/m² at which a view's light is written, so that half floats hold any scene, and the last frame's scale,
 /// by which kept histories are converted.
 ///
-/// Under physical light it is the exposure last read back from the GPU; under the engine's light it is one.
+/// Under physical light it is the exposure last read back from the GPU; in gamma lighting it is one.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PreExposure {
   pub current: f32,
@@ -9,7 +9,7 @@ pub struct PreExposure {
 }
 
 impl PreExposure {
-  /// Unscaled light, as the engine's always is.
+  /// Unscaled light, as gamma lighting's always is.
   pub(crate) const NONE: Self = Self {
     current: 1.0,
     previous: 1.0,

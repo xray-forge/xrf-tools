@@ -5,7 +5,7 @@ import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
  * Options of the display transform.
  */
 export const RENDER_DISPLAY_TRANSFORM_OPTIONS: ReadonlyArray<IChoiceFormRowOption<RenderDisplayTransform>> = [
-  { label: "Engine", value: ERenderDisplayTransform.ENGINE },
+  { label: "Extended Reinhard", value: ERenderDisplayTransform.EXTENDED_REINHARD },
   { label: "AgX", value: ERenderDisplayTransform.AGX },
   { label: "PBR Neutral", value: ERenderDisplayTransform.PBR_NEUTRAL },
 ];

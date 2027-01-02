@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 pub struct RenderAppliedGrass {
   /// Planting radius around the camera in metres, in whole slots.
   pub radius: f32,
-  /// Spacing of the grass, held to the engine's bounds; lower is denser.
+  /// Spacing of the grass, held to the settings' bounds; lower is denser.
   pub density: f32,
   pub height: f32,
   /// Most tufts that the buffers hold.

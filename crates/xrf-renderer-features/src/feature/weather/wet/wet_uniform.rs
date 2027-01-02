@@ -11,7 +11,7 @@ use crate::pass::view::noise_turn::NoiseTurn;
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Wet")]
 pub struct WetUniform {
-  /// `RainDensity.x`, the density of the falling rain, which drives the splashes and ripples; zero once it stops.
+  /// Density of the falling rain, which drives the splashes and ripples; zero once it stops.
   pub density: f32,
   /// Clock of the splashes and ripples in seconds, within `RainUniform::CLOCK_PERIOD`.
   pub time: f32,
@@ -36,8 +36,8 @@ pub struct WetUniform {
   /// Metres that puddles are drawn to, their fill, the storminess of the recent rain, and how far a long rain has
   /// soaked the level.
   pub puddle_state: Vec4,
-  /// One when the reflections are drawn, so the gloss is wet as far as the rain reaches and not only over the engine's
-  /// metres, then that reach in metres, then the depth in metres where the splashes end; the rest is unused.
+  /// One when the reflections are drawn, so the gloss is wet as far as the rain reaches and not only over the base
+  /// wetting's metres, then that reach in metres, then the depth in metres where the splashes end; the rest is unused.
   pub reach: Vec4,
   /// Drift of the gusts in metres along renderer `x` and `z`, within `GUST_REPEAT`, then the scroll of the calm waves
   /// within one repeat of their map (`WetDrift::get`).
@@ -53,7 +53,7 @@ pub struct WetUniform {
   /// Side in metres of the tile that the refractive drops' rings repeat over (`RainUniform::get_rings`), their reach
   /// from the eye in metres, and their strength as a share of the designed one; the rest is unused.
   ///
-  /// The rings replace those of the ripple maps. The side is zero for the engine's streaks and without rain.
+  /// The rings replace those of the ripple maps. The side is zero for textured streaks and without rain.
   pub rings: Vec4,
   /// Offset from the eye to the square of the drops, in renderer `x` and `z`; the rest is unused. A ring inside it
   /// belongs to a drop seen landing.

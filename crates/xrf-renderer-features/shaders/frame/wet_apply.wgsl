@@ -5,8 +5,8 @@
 #import "common/wet"
 #import "common/wet_darkening"
 
-// `rain_apply_normal` and `rain_apply_gloss` in one pass: writes back the normal the patch bent, darkens the albedo and
-// raises the gloss by the wetness, wherever anything is drawn.
+// Writes back the normal the patch bent, darkens the albedo and raises the gloss by the wetness, wherever anything is
+// drawn.
 
 // The depth, the material flags, the patch, the wet surface and the settings. The patch borrows the light target before
 // any light is drawn: the packed normal in `xy`, the gloss added in `z`, and the wetness that darkens in `w`. The wet
@@ -30,7 +30,7 @@ fn darkened(wetted: vec4<f32>) -> vec3<f32> {
   return vec3<f32>(wet_darkening(wetted.w, wet.darkening.x, wet.darkening.y));
 }
 
-// Writes the engine's wet look: the bent normal, the albedo's factor and the patch's added gloss.
+// Writes the base wet look: the bent normal, the albedo's factor and the patch's added gloss.
 @fragment
 fn fs_wet_apply(in: FullscreenVarying) -> WetLook {
   let texel: vec2<i32> = vec2<i32>(in.clip.xy);

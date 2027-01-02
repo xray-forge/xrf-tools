@@ -2,11 +2,11 @@
 #import "common/sky_box"
 #import "common/sky_clouds"
 
-// The weather's sky as the engine draws it: both keyframes' cubes through the half box of `RenderSky`, the irradiance
-// cubes `hmodel` samples, and the clouds' dome, each read with the frame's lighting.
+// The weather's sky as it is drawn: both keyframes' cubes through the half box of `RenderSky`, the irradiance cubes
+// that light the surfaces, and the clouds' dome, each read with the frame's lighting.
 
 // Bindings: both keyframes' cubes, irradiance cubes and clouds; a linear clamped sampler for the sky and a trilinear
-// repeating one for the clouds; the environment cubes; and the sun's sprite (`sun_texture`).
+// repeating one for the clouds; the environment cubes; and the sun's sprite.
 #import "generated/common/sky"
 #import "common/math"
 
@@ -25,9 +25,9 @@ fn sky_with_clouds(state: Lighting, direction: vec3<f32>, below: vec3<f32>, scal
   return sky_clouds_over(state, direction, below, sky_clouds_0, sky_clouds_1, sky_repeat, scale);
 }
 
-// Returns the sun's sprite along a view space direction, to add to the sky before the clouds, as `dxLensFlareRender`
-// does. It is a quad facing the view about the sun on a plane ahead of the camera, with its first texel to the right
-// and up, times the sun's colour and alpha (`srcalpha, one`).
+// Returns the sun's sprite along a view space direction, to add to the sky before the clouds. It is a quad facing the
+// view about the sun on a plane ahead of the camera, with its first texel to the right and up, times the sun's colour
+// and alpha (`srcalpha, one`).
 fn sky_sun_sprite(state: Lighting, toward: vec3<f32>) -> vec3<f32> {
   let sprite: vec4<f32> = state.sun_sprite;
   let sun_ahead: f32 = -state.to_sun.z;

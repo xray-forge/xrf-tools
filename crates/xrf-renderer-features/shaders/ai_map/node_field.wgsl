@@ -5,8 +5,8 @@
 // Debug view of a level's AI map (`level.ai`), written over the light target with alpha one where a node is shown and
 // zero elsewhere.
 //
-// A pixel's cell is packed as in `CLevelGraph::vertex_id`, and the cell's node nearest the pixel's height within range
-// is taken. It is shown as a grey cover value or a missing-links colour, with cell edges darkened.
+// A pixel's cell is packed into one key, and the cell's node nearest the pixel's height within range is taken. It is
+// shown as a grey cover value or a missing-links colour, with cell edges darkened.
 
 #import "generated/ai_map/node_field"
 

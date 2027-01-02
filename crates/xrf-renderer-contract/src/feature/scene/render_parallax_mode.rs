@@ -6,7 +6,7 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderParallaxMode {
-  /// X-Ray's steep parallax, on level surfaces whose texture asks for it and never on terrain.
+  /// Steep parallax, on level surfaces whose texture asks for it and never on terrain.
   #[default]
   Steep,
   /// Parallax occlusion, on terrain too: its layers are marched over their detail heights, shadow themselves and blend

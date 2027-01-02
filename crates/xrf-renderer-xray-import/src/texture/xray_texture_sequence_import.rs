@@ -1,32 +1,26 @@
 use xrf_error::{XrfError, XrfResult};
+use xrf_renderer_contract::RenderTextureSequence;
 
-use crate::scene::texture::sequence::texture_sequence_timing::TextureSequenceTiming;
-
-/// Frame list of a texture's `.seq` file as `CTexture::Load` reads it: an optional `cycled` line, the frame rate, then
+/// Imports a texture's `.seq` frame list, as `CTexture::Load` reads it: an optional `cycled` line, the frame rate, then
 /// one texture a line.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct TextureSequence {
-  pub timing: TextureSequenceTiming,
-  /// Texture references as written, in display order; a frame may repeat or carry an image extension.
-  pub frames: Vec<String>,
-}
+pub struct XrayTextureSequenceImport;
 
-impl TextureSequence {
+impl XrayTextureSequenceImport {
   /// First line, in any case, that makes a sequence play back and forth.
   const CYCLED: &'static str = "cycled";
 
-  /// Parses a frame list, trimming lines and skipping blank ones as the engine does.
+  /// Returns the frames of the list `text`, their names trimmed and blank lines skipped as the engine does.
   ///
   /// # Errors
   ///
   /// Returns an error for a frame rate that would make the engine divide by zero: missing, zero, negative or above
   /// 1000.
-  pub(crate) fn parse(text: &str) -> XrfResult<Self> {
+  pub fn import(text: &str) -> XrfResult<RenderTextureSequence> {
     let mut lines = text.lines();
     let mut rate: &str = lines.next().unwrap_or_default();
-    let is_cycled: bool = rate.eq_ignore_ascii_case(Self::CYCLED);
+    let is_ping_pong: bool = rate.eq_ignore_ascii_case(Self::CYCLED);
 
-    if is_cycled {
+    if is_ping_pong {
       rate = lines.next().unwrap_or_default();
     }
 
@@ -39,11 +33,10 @@ impl TextureSequence {
         ))
       })?;
 
-    Ok(Self {
-      timing: TextureSequenceTiming {
-        frame_ms: 1000 / fps,
-        is_cycled,
-      },
+    Ok(RenderTextureSequence {
+      // Whole milliseconds, as the engine divides them (`seqMSPF`).
+      frame_ms: 1000 / fps,
+      is_ping_pong,
       frames: lines
         .map(str::trim)
         .filter(|line| !line.is_empty())

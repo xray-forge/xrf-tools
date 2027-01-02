@@ -13,7 +13,7 @@ use xrf_math::{Aabb, Affine3d, Sphere, Vector3d};
 use xrf_particles::ParticleEngineProfile;
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLoadFailure,
-  RenderSky, RenderSkyTextures, StaticObjectHemisphere, StaticSectorSize, WeatherTextureKind,
+  RenderSky, RenderSkyTextures, StaticObjectSkyVisibility, StaticSectorSize, WeatherTextureKind,
 };
 use xrf_skeleton::{Bone, Skeleton};
 use xrf_streaming::{LoadNode, LoadWorkers};
@@ -92,7 +92,7 @@ pub(crate) struct TestLevelSource {
   /// Estimator of the camera's hemi, none by default.
   pub hemi: Option<Arc<HemiEstimator>>,
   /// Lighting of objects without an estimator, none by default.
-  pub fallback: Option<StaticObjectHemisphere>,
+  pub fallback: Option<StaticObjectSkyVisibility>,
   /// Effect placed at the level's origin, which has no particles by default.
   pub particles: Option<String>,
   /// Spawn to return, none by default.
@@ -404,7 +404,7 @@ impl WorldLevelSource for TestLevelSource {
     self.hemi.clone()
   }
 
-  fn get_fallback_hemisphere(&self) -> Option<StaticObjectHemisphere> {
+  fn get_fallback_hemisphere(&self) -> Option<StaticObjectSkyVisibility> {
     self.fallback
   }
 

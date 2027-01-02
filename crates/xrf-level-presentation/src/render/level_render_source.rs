@@ -20,7 +20,7 @@ use xrf_math::Aabb;
 use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLoadFailure,
-  StaticSectorSize,
+  RenderTextureSequence, StaticSectorSize,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_renderer_xray_import::{ImportedSector, XrayGrassImport, XraySectorImport, XraySectorSize};
@@ -314,7 +314,7 @@ impl RenderAssetSource for LevelRenderSource {
     self.textures.read(&self.host, reference)
   }
 
-  fn read_texture_sequence(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
+  fn read_texture_sequence(&self, reference: &str) -> XrfResult<Option<RenderTextureSequence>> {
     self.textures.read_sequence(&self.host, reference)
   }
 

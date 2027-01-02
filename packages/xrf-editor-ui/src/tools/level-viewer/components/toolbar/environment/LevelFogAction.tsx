@@ -36,7 +36,7 @@ import { TRenderFogSettings } from "@/core/render/lib/settings/choice/render-fea
  * Choices for what distant geometry fades into: the sky, as in the engine, or its haze.
  */
 const FADE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<"sky" | "haze">> = [
-  { label: "Sky (engine)", value: "sky" },
+  { label: "Sky", value: "sky" },
   { label: "Sky haze", value: "haze" },
 ];
 

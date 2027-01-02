@@ -24,7 +24,7 @@ pub struct GrassLevel {
   /// Planted slot of each grid cell, one past its index and 0 for an empty cell, then the planted slots' records.
   pub cells: wgpu::Buffer,
   pub slots: wgpu::Buffer,
-  /// Triangle bin of each planted slot, the collision triangles they index, and the engine's dither.
+  /// Triangle bin of each planted slot, the collision triangles they index, and an ordered dither.
   pub bins: wgpu::Buffer,
   pub triangles: wgpu::Buffer,
   pub dither: wgpu::Buffer,
@@ -155,12 +155,12 @@ impl GrassLevel {
     NEXT.fetch_add(1, Ordering::Relaxed)
   }
 
-  /// Creates the engine's dither (`bwdithermap(2, dither)` over `magic4x4`), indexed `column * 16 + row` as the
-  /// planting reads it: `dither[(x + shift_x) % 16][(z + shift_z) % 16]`.
+  /// Creates a 16 by 16 ordered dither, indexed `column * 16 + row` as the planting reads it: `dither[(x + shift_x) %
+  /// 16][(z + shift_z) % 16]`.
   pub fn create_dither() -> [u32; 256] {
     const MAGIC: [[u32; 4]; 4] = [[0, 14, 3, 13], [11, 5, 8, 6], [12, 2, 15, 1], [7, 9, 4, 10]];
-    // `N = 255 / (levels - 1)` for two levels, and `magicfact = (N - 1) / 16` in single precision, as in the engine.
-    // The sum is in double precision, as its `16.` literal makes it.
+    // `N = 255 / (levels - 1)` for two levels, and a step of `(N - 1) / 16` in single precision. The sum is in double
+    // precision.
     let factor: f64 = f64::from((255.0_f32 - 1.0) / 16.0);
     let mut dither: [u32; 256] = [0; 256];
 

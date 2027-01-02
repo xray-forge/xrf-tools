@@ -28,27 +28,27 @@ const SWAYS: [RenderFoliageSway; 2] = [
   },
 ];
 
-// `bwdithermap(2, dither)`: `magic4x4` over sixteen by sixteen, the coarse cell's value scaled by 254 / 16 and the fine
-// one's by a sixteenth of that.
+// A 4 by 4 ordered dither over sixteen by sixteen, the coarse cell's value scaled by 254 / 16 and the fine one's by a
+// sixteenth of that.
 #[test]
-fn lays_out_the_engines_dither_column_by_row() {
+fn lays_out_the_dither_column_by_row() {
   let dither: [u32; 256] = GrassLevel::create_dither();
 
   assert_eq!(dither[0], 0);
-  // `magic4x4[0][1]`, 14, over a coarse cell of 15.875.
+  // Step 14 over a coarse cell of 15.875.
   assert_eq!(dither[1], 222);
-  // `magic4x4[1][0]`, 11, coarse steps and nothing finer.
+  // Eleven coarse steps and nothing finer.
   assert_eq!(dither[16], 175);
-  // Nothing coarse, and a sixteenth of `magic4x4[1][0]`'s eleven steps.
+  // Nothing coarse, and a sixteenth of eleven steps.
   assert_eq!(dither[4 * 16], 11);
-  // Both cells at `magic4x4[2][2]`, 15.
+  // Both cells at step 15, the highest.
   assert_eq!(dither[10 * 16 + 10], 253);
   assert_eq!(dither.iter().max(), Some(&253));
 }
 
 #[test]
 fn holds_a_cell_a_slot_the_planting_reaches_and_rebuilds_for_a_want_past_it_or_under_half() {
-  // The engine's radius of 49 reaches 24 slots each way; its density of 0.6 gives five by five candidates.
+  // A radius of 49 reaches 24 slots each way; a density of 0.6 gives five by five candidates.
   let held: GrassBuildSize = GrassBuildSize::wanted(24, 25, BINDING_LIMIT);
 
   assert_eq!(held.cells, 49 * 49);

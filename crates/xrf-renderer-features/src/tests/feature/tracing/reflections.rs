@@ -54,7 +54,7 @@ fn lighting_uniform(options: &RenderViewOptions, lighting: &RenderLighting) -> L
   )
 }
 
-// Every pass is skipped under the engine's own reflections, unlit or in wireframe; either trace runs wet or dry.
+// Every pass is skipped under the sky's reflections, unlit or in wireframe; either trace runs wet or dry.
 #[test]
 fn skips_every_pass_where_nothing_is_traced() {
   let traced: RenderViewOptions = options_with(screen_space());

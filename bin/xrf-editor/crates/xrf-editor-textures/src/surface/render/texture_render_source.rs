@@ -10,7 +10,7 @@ use xrf_material::{Material, StandardMaterial};
 use xrf_material_xray_import::{XrayMaterialBump, XrayMaterialDescriptor};
 use xrf_mesh::Mesh;
 use xrf_mesh_xray_import::XrayMaterialName;
-use xrf_renderer_contract::{RenderAssetSource, RenderLevelGrass, RenderLevelSource, StaticObjectHemisphere};
+use xrf_renderer_contract::{RenderAssetSource, RenderLevelGrass, RenderLevelSource, StaticObjectSkyVisibility};
 use xrf_vfs::{XrayAsset, XrayRoots};
 use xrf_visual::{LightDescription, VisualPacker, VisualShape};
 use xrf_world::{
@@ -286,8 +286,8 @@ impl WorldLevelSource for TextureRenderSource {
   }
 
   /// Returns open sky on every side, since no level shades the body.
-  fn get_fallback_hemisphere(&self) -> Option<StaticObjectHemisphere> {
-    Some(StaticObjectHemisphere::OPEN)
+  fn get_fallback_hemisphere(&self) -> Option<StaticObjectSkyVisibility> {
+    Some(StaticObjectSkyVisibility::OPEN)
   }
 
   fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {

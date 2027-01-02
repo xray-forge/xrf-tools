@@ -25,12 +25,12 @@ impl PresentFeature {
   pub fn prepare(&mut self, options: &RenderViewOptions, (output, scale): (RenderRect, f32), inputs: PresentInputs) {
     let water = &options.features.water;
 
-    // `combine_2` blurs toward the engine's bloom, which is built under the mip chain when a writer may blur.
+    // The distortion blurs toward the separable bloom, which is built under the mip chain when a writer may blur.
     self.distortion = (!inputs.distortion.is_empty() && water.distortion > 0.0).then(|| {
       (
         DistortUniform {
           strength: water.distortion,
-          is_blurred: u32::from(inputs.is_engine_built),
+          is_blurred: u32::from(inputs.is_separable_built),
         },
         inputs.distortion,
       )
@@ -46,7 +46,7 @@ impl PresentFeature {
         is_indirect: inputs.is_indirect,
         reflection_ratio: inputs.reflection_ratio,
         selection: inputs.selection_color,
-        is_bloomed: inputs.is_engine_bloomed,
+        is_bloomed: inputs.is_separable_bloomed,
         fade: inputs.fade,
       },
       &options.features.corrections,
@@ -68,8 +68,8 @@ impl PresentFeature {
     &self.uniform
   }
 
-  /// Adds the pass that moves the scene by the distortion target and blurs it toward the engine's bloom by the target's
-  /// `z`, only within the written tiles.
+  /// Adds the pass that moves the scene by the distortion target and blurs it toward the separable bloom by the
+  /// target's `z`, only within the written tiles.
   ///
   /// It runs before the resolve, at the drawn size, so the resolve also smooths the moved frame.
   pub fn add_distortion_pass<'a>(

@@ -14,8 +14,8 @@ impl DecodedTexture {
 
   /// Standard deviation in texels of the Gaussian that smooths a one-bit mask before its outline is taken.
   ///
-  /// It removes the texel grid's steps while the covered area stays within a thirtieth (3% less on vanilla's grass
-  /// atlas, 0.4% on its reeds). A value of 1.0 rounds off leaf teeth, and 0.6 leaves steps visible.
+  /// It removes the texel grid's steps while the covered area stays within a thirtieth (3% less on an atlas of grass,
+  /// 0.4% on one of reeds). A value of 1.0 rounds off leaf teeth, and 0.6 leaves steps visible.
   const EDGE_SMOOTHING: f32 = 0.85;
 
   /// Returns whether every texel of a level is fully cut or solid, as BC1's cut-out mode stores alpha.

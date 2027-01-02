@@ -5,13 +5,13 @@ use xrf_renderer_scene::{LightUnits, PHYSICAL_LIGHT_UNIT};
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
 
-/// Exposure of the game's pictures (sky, clouds, fog colour) at the physical light levels: log2 per engine light unit,
-/// as a clamped line over the log2 of the weather's unit (`LightUnits::weather`). The GPU evaluates it once it has
-/// projected the sky (`lighting_in_unit` in `common/sky_level.wgsl`).
+/// Exposure of the painted pictures (sky, clouds, fog colour) at the physical light levels: log2 per display-encoded
+/// light unit, as a clamped line over the log2 of the weather's unit (`LightUnits::weather`). The GPU evaluates it once
+/// it has projected the sky (`lighting_in_unit` in `common/sky_level.wgsl`).
 ///
-/// The game paints its sky and fog relative to the authored ground. The physical levels brighten a night's land by many
-/// stops, which would show banding in an eight-bit night sky, so the pictures take the exposure the authored law gives
-/// the same land in the authored units. The display transform is inverted where the sky enters the scene
+/// A weather's sky and fog are painted relative to the authored ground. The physical levels brighten a night's land by
+/// many stops, which would show banding in an eight-bit night sky, so the pictures take the exposure the authored law
+/// gives the same land in the authored units. The display transform is inverted where the sky enters the scene
 /// (`picture_for_display` in `common/display_transform`), so the exposure is the same under every display.
 ///
 /// The result is taken against the pre-exposure read back with its metering (`LightingUniform::pictures`), so an

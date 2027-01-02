@@ -12,8 +12,8 @@
 // Indirect light traced at the frame's size, used in place of the screen-space bounce where DLSS ray reconstruction
 // denoises the frame. Each pixel casts one ray per frame, cosine-weighted around its bumped normal, against the level's
 // static geometry, swaying trees and cut-outs taken whole; grass is passed through. The hit is lit as in the
-// reflections, by the sun, the lamps and its baked hemisphere, which stands for further bounces. A miss adds nothing,
-// since the sky is in the hemisphere.
+// reflections, by the sun, the lamps and its baked sky visibility, which stands for further bounces. A miss adds
+// nothing, since the sky lights the surface already.
 //
 // Every pixel has its own ray because ray reconstruction would keep a bright half-size ray, spread over a block, as a
 // dot. The first target holds the light times the intensity and the distance along the view, as the bounce's filter

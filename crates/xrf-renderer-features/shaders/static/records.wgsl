@@ -10,8 +10,8 @@ const SLOT_NORMAL_MAP: u32 = 2u;
 const SLOT_NORMAL_CORRECTION: u32 = 3u;
 const SLOT_DETAIL_NORMAL_MAP: u32 = 4u;
 const SLOT_DETAIL_NORMAL_CORRECTION: u32 = 5u;
-const SLOT_HEMI: u32 = 6u;
-// Lightmap of a blended level surface, in the detail slot, since its forward pass reads no detail.
+const SLOT_SKY_VISIBILITY: u32 = 6u;
+// Lightmap of a blended level surface, in the slot of a detail texture, since its forward pass reads no detail.
 const SLOT_LIGHTMAP: u32 = 1u;
 const SLOT_ENVIRONMENT: u32 = 7u;
 const SLOT_WATER_NORMAL: u32 = 1u;
@@ -83,7 +83,7 @@ const SURFACE_HAS_BASE: u32 = 1u;
 const SURFACE_HAS_DETAIL: u32 = 2u;
 const SURFACE_HAS_NORMAL_MAP: u32 = 4u;
 const SURFACE_HAS_DETAIL_NORMAL_MAP: u32 = 8u;
-const SURFACE_HAS_HEMI: u32 = 16u;
+const SURFACE_HAS_SKY_VISIBILITY: u32 = 16u;
 const SURFACE_IS_CUT_OUT: u32 = 32u;
 const SURFACE_IS_SOFT_WATER: u32 = 64u;
 const SURFACE_IS_LAYERED_WATER: u32 = 128u;
@@ -125,9 +125,9 @@ const SURFACE_IS_FADED_FACING: u32 = 2147483648u;
 // Vertices in one cluster's draw: 128 triangles, with those past the cluster's own collapsed.
 const CLUSTER_VERTICES: u32 = 384u;
 
-// Returns a cube's hemisphere along a world normal: on each axis, the face it points to weighed by the size of the
+// Returns a cube's sky visibility along a world normal: on each axis, the face it points to weighed by the size of the
 // component.
-fn cube_hemi(cube: vec4<u32>, normal: vec3<f32>) -> f32 {
+fn cube_sky_visibility(cube: vec4<u32>, normal: vec3<f32>) -> f32 {
   let first: vec4<f32> = unpack4x8unorm(cube.x);
   let second: vec4<f32> = unpack4x8unorm(cube.y);
   let positive: vec3<f32> = first.xyz;

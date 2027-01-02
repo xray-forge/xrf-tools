@@ -5,7 +5,7 @@ use xrf_renderer_scene::{anchored_light, authored_light, srgb_decoded};
 use crate::tests::shader::gpu_probe::run_gpu_probe;
 
 fn run(body: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<Vec3>> {
-  run_gpu_probe("common/hmodel", body, cases)
+  run_gpu_probe("common/image_based_lighting", body, cases)
 }
 
 fn assert_close(actual: Vec3, expected: Vec3, case: &str) {
@@ -19,15 +19,15 @@ fn decoded(value: Vec3) -> Vec3 {
   Vec3::new(srgb_decoded(value.x), srgb_decoded(value.y), srgb_decoded(value.z))
 }
 
-// The gain selects the authored levels, where the hemisphere is the engine's own square decoded per channel. No gain
-// selects the physical levels, where the cubes and the colour's hue are decoded.
+// The gain selects the authored levels, where the sky's light is the square of display values, decoded per channel. No
+// gain selects the physical levels, where the cubes and the colour's hue are decoded.
 #[test]
-fn the_authored_hemisphere_is_the_engines_square_decoded_per_channel() {
+fn the_authored_sky_light_is_the_display_encoded_square_decoded_per_channel() {
   let colour: Vec3 = Vec3::new(0.6, 0.5, 0.35);
   let irradiance: Vec3 = Vec3::new(0.7, 0.8, 0.9);
   let gain: f32 = 1.87;
   let Some(shown) = run(
-    "answer = physical_hemisphere(first.rgb, second.rgb, first.w);",
+    "answer = physical_sky_light(first.rgb, second.rgb, first.w);",
     &[
       (colour.extend(gain), irradiance.extend(0.0)),
       (colour.extend(0.0), irradiance.extend(0.0)),
@@ -35,12 +35,12 @@ fn the_authored_hemisphere_is_the_engines_square_decoded_per_channel() {
   ) else {
     return;
   };
-  let engine: Vec3 = colour * irradiance / gain;
+  let encoded: Vec3 = colour * irradiance / gain;
 
-  assert_close(shown[0], authored_light(engine * engine, true) * gain, "authored");
+  assert_close(shown[0], authored_light(encoded * encoded, true) * gain, "authored");
   assert_close(
     shown[0] / shown[0].x,
-    decoded(engine * engine / (engine.x * engine.x)),
+    decoded(encoded * encoded / (encoded.x * encoded.x)),
     "authored hue",
   );
   assert_close(shown[1], authored_light(colour, true) * decoded(irradiance), "physical");
@@ -83,9 +83,9 @@ fn srgb_light_authored_undoes_srgb_light() {
   }
 }
 
-// The engine adds the specular to the diffuse in display values, before the display decodes the sum.
+// The specular is added to the diffuse in display values, before the display decodes the sum.
 #[test]
-fn the_authored_specular_joins_the_diffuse_as_the_engine_adds_it() {
+fn the_authored_specular_joins_the_diffuse_in_display_values() {
   let (scale, gain): (f32, f32) = (64.0, 2.0);
   let unit: f32 = scale * gain;
   let moon: Vec3 = Vec3::splat(0.1);
@@ -168,15 +168,15 @@ fn encoded_sum(shade: f32, added: Vec3) -> Vec3 {
   decoded(Vec3::splat(shade) + added)
 }
 
-/// The engine's meter reads twice its eight-bit high part, capped at one, by `LUMINANCE_VECTOR` over `def_hdr`.
-fn engine_reading(high: Vec3) -> f32 {
+/// The average meter reads twice the eight-bit high part, capped at one, by its luminance weights over the high range.
+fn average_reading(high: Vec3) -> f32 {
   let held: Vec3 = (high.clamp(Vec3::ZERO, Vec3::ONE) * 255.0).round() / 255.0;
 
   (held * 2.0).min(Vec3::ONE).dot(Vec3::new(0.3, 0.38, 0.22)) * 9.0
 }
 
 #[test]
-fn the_authored_scene_is_metered_as_the_engines_high_part() {
+fn the_authored_scene_is_metered_as_the_high_part() {
   let colour: Vec3 = Vec3::new(0.4, 0.3, 0.2);
   let picture: Vec3 = Vec3::new(0.6, 0.7, 0.85);
   let cases: [(Vec4, Vec4); 3] = [
@@ -186,16 +186,16 @@ fn the_authored_scene_is_metered_as_the_engines_high_part() {
   ];
   let Some(read) = run(
     "let land: vec3<f32> = srgb_encoded(srgb_decoded(first.rgb * first.w)); \
-     answer = vec3<f32>(engine_metered_shown(select(land, first.rgb, second.w > 0.5)));",
+     answer = vec3<f32>(average_metered_shown(select(land, first.rgb, second.w > 0.5)));",
     &cases,
   ) else {
     return;
   };
 
   for (shown, expected, case) in [
-    (read[0].x, engine_reading(colour * 1.3 / 9.0), "land"),
-    (read[1].x, engine_reading(colour * 16.0 / 9.0), "bright land"),
-    (read[2].x, engine_reading(picture / 9.0), "sky"),
+    (read[0].x, average_reading(colour * 1.3 / 9.0), "land"),
+    (read[1].x, average_reading(colour * 16.0 / 9.0), "bright land"),
+    (read[2].x, average_reading(picture / 9.0), "sky"),
   ] {
     assert!((shown - expected).abs() < 1e-3, "{case}: {shown} against {expected}");
   }

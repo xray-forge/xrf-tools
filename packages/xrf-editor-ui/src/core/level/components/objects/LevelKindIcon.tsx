@@ -28,7 +28,7 @@ export const LEVEL_KIND_ICONS: Readonly<Record<RenderHelperIcon, typeof Lightbul
   [ERenderHelperIcon.SOUND]: VolumeUpIcon,
   [ERenderHelperIcon.PARTICLES]: AutoAwesomeIcon,
   [ERenderHelperIcon.ACTOR_START]: FlagIcon,
-  [ERenderHelperIcon.STALKER]: PersonIcon,
+  [ERenderHelperIcon.PERSON]: PersonIcon,
   [ERenderHelperIcon.CREATURE]: PetsIcon,
   [ERenderHelperIcon.TRADER]: StorefrontIcon,
   [ERenderHelperIcon.SQUAD]: GroupsIcon,

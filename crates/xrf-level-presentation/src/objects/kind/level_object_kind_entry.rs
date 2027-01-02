@@ -130,7 +130,7 @@ pub const LEVEL_OBJECT_KINDS: &[LevelObjectKindEntry] = &[
     id: "stalkers",
     label: "Stalkers",
     color: "#e040fb",
-    icon: Some(RenderHelperIcon::Stalker),
+    icon: Some(RenderHelperIcon::Person),
     ..LevelObjectKindEntry::CHARACTER
   },
   LevelObjectKindEntry {

@@ -4,7 +4,7 @@
 pub enum LevelPart {
   /// Sectors, streamed a few a frame.
   Sectors,
-  /// Spawned objects and their models, with the hemisphere cubes that light them.
+  /// Spawned objects and their models, with the sky visibility that lights them.
   Spawn,
   Lights,
   /// Grass; reading it again makes every view plant it again.

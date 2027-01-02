@@ -11,13 +11,13 @@ pub struct LightingFrame {
   pub exposure: ExposureDecisions,
   /// Display parameters of the present pass (`DisplayMode::get_display`).
   pub display: Vec4,
-  /// Luminance of one engine light unit in cd/m², for the weather and for the local lights.
+  /// Luminance of one display-encoded light unit in cd/m², for the weather and for the local lights.
   pub light_units: LightUnits,
-  /// Real-world sun at the physical levels; `None` at the other levels and under the engine's light.
+  /// Real-world sun at the physical levels; `None` at the other levels and in gamma lighting.
   pub daylight: Option<Daylight>,
   /// Blend from the first keyframe's sky to the second's, moved to the uploaded one while the other still uploads.
   pub sky_blend: f32,
-  /// Whether both irradiance cubes are uploaded; until then a fallback colour lights the hemisphere.
+  /// Whether both irradiance cubes are uploaded; until then a fallback colour stands in for the sky's light.
   pub is_irradiance_up: bool,
   /// Drift of the cloud layers over their textures (`SkyFeature::get_cloud_drift`).
   pub cloud_drift: Vec4,

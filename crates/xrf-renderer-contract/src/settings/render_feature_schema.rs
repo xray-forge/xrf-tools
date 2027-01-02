@@ -26,7 +26,7 @@ pub(crate) fn render_feature_schema() -> SettingNode {
   SettingNode::Group(group)
 }
 
-/// Returns the default features of a view, which match the engine's look.
+/// Returns the default features of a view.
 #[xrf_ipc::constant]
 pub(crate) fn render_default_view_features() -> RenderViewFeatures {
   RenderViewFeatures::default()

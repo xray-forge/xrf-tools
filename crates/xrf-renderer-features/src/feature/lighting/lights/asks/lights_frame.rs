@@ -19,13 +19,13 @@ pub struct LightsFrame {
   pub is_linear: bool,
   /// Whether the lights' specular weight follows their light (`RenderViewOptions::is_specular_linear`).
   pub is_specular_linear: bool,
-  /// Weather's ambient in the engine's units, which each light is anchored over at the anchored levels
+  /// Weather's ambient in display-encoded units, which each light is anchored over at the anchored levels
   /// (`anchored_light`); `None` elsewhere.
   pub anchor: Option<Vec3>,
   /// Whether the lamps fall off by the windowed inverse square (`RenderViewOptions::is_falloff_inverse_square`), where
   /// intensity follows the square of the range.
   pub is_falloff_inverse_square: bool,
-  /// Scale of a local light in the engine's units: `LightUnits::local` times `LightUnits::light_gain` at the
+  /// Scale of a local light in display-encoded units: `LightUnits::local` times `LightUnits::light_gain` at the
   /// pre-exposure.
   pub light_scale: f32,
   /// Level clock for the face draw times.

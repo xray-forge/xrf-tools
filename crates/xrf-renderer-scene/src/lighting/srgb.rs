@@ -7,7 +7,7 @@ use xrf_renderer_contract::luminance;
 /// Returns a colour authored as a display value, such as a lamp's or a picture's, as light (`authored_colour` in
 /// `common/scene_light.wgsl`).
 ///
-/// It is decoded under linear lighting and unchanged under the engine's.
+/// It is decoded under linear lighting and unchanged in gamma lighting.
 pub fn authored_colour(colour: Vec3, is_linear: bool) -> Vec3 {
   if is_linear {
     Vec3::new(srgb_decoded(colour.x), srgb_decoded(colour.y), srgb_decoded(colour.z))
@@ -16,11 +16,11 @@ pub fn authored_colour(colour: Vec3, is_linear: bool) -> Vec3 {
   }
 }
 
-/// Returns one of the weather's lights authored as a display value (sun, ambient, hemisphere) as light (`srgb_light` in
+/// Returns one of the weather's lights authored as a display value (sun, ambient, sky) as light (`srgb_light` in
 /// `common/srgb.wgsl`).
 ///
-/// Under linear lighting the hue is decoded and the luminance kept, since the game balances these lights by their
-/// display values. Under the engine's lighting it is unchanged.
+/// Under linear lighting the hue is decoded and the luminance kept, since these lights are balanced by their display
+/// values. In gamma lighting it is unchanged.
 pub fn authored_light(colour: Vec3, is_linear: bool) -> Vec3 {
   let peak: f32 = colour.max_element();
 
@@ -33,11 +33,11 @@ pub fn authored_light(colour: Vec3, is_linear: bool) -> Vec3 {
   hue * (luminance(colour) / luminance(hue).max(1e-12))
 }
 
-/// Returns the linear light, in the engine's units, that a light authored as a display value adds over the lights
+/// Returns the linear light, in display-encoded units, that a light authored as a display value adds over the lights
 /// `under` it.
 ///
 /// For each channel it is the decoded sum less the decoded `under`. Lights anchored over each other in turn add up to
-/// the decode of the engine's sum where all of them shine, and add linearly where only some do.
+/// the decode of the display-encoded sum where all of them shine, and add linearly where only some do.
 pub fn anchored_light(light: Vec3, under: Vec3) -> Vec3 {
   let under: Vec3 = under.max(Vec3::ZERO);
 

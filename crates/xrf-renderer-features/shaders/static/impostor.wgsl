@@ -8,33 +8,33 @@ enable wgpu_binding_array;
 #import "common/quad"
 #import "generated/static/impostor"
 
-// Draws impostors as `details\lod` does (`lod.vs`, `lod.ps`, `render_lods`): a quad blended between the two facets
-// facing the camera best by the cull's factor, pulled half the sphere's radius towards the eye.
+// Draws impostors, each a quad blended between the two facets facing the camera best by the cull's factor, pulled half
+// the sphere's radius towards the eye.
 //
 // The atlas is sampled at both facets' coordinates and blended the same way, its alpha faded by the cull and cut at 96.
-// The atlas's normal map gives the view normal and the hemisphere term, multiplied by the corners'.
+// The atlas's normal map gives the view normal and the sky visibility, multiplied by the corners'.
 
 @group(1) @binding(0) var textures: binding_array<texture_2d<f32>>;
 @group(1) @binding(1) var texture_sampler: sampler;
 
-// `clip(D.w - 96.h/255.h)`: alpha a faded impostor is cut at.
+// Alpha a faded impostor is cut at.
 const ALPHA_REFERENCE: f32 = 96.0 / 255.0;
 
-// `L_SCALE`: scale of a corner's hemisphere term in `lod.vs`.
-const HEMI_SCALE: f32 = 3.1;
+// Scale of a corner's sky visibility.
+const SKY_VISIBILITY_SCALE: f32 = 3.1;
 
-// Material slice `lod.ps` writes, the default lighting model's `0.5 / 4` as the G-buffer packs it: 2 of 31 steps over
+// Material slice of an impostor, the default lighting model's `0.5 / 4` as the G-buffer packs it: 2 of 31 steps over
 // four thirds.
 const IMPOSTOR_SLICE: f32 = 8.0 / 93.0;
 
-// Vertex of each quad corner within a facet, in `render_lods`'s order.
+// Vertex of each quad corner within a facet.
 const FACET_VERTEX: array<u32, 4> = array<u32, 4>(3u, 0u, 2u, 1u);
 
 struct ImpostorVarying {
   @builtin(position) clip: vec4<f32>,
   @location(0) next_uv: vec2<f32>,
   @location(1) best_uv: vec2<f32>,
-  @location(2) hemi: f32,
+  @location(2) sky_visibility: f32,
   @location(3) @interpolate(flat) blend: f32,
   @location(4) @interpolate(flat) fade: f32,
   @location(5) @interpolate(flat) surface: u32,
@@ -71,7 +71,7 @@ fn vs_impostor(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index
   out.world = world;
   out.next_uv = corners[next_at + 1u].xy;
   out.best_uv = corners[best_at + 1u].xy;
-  out.hemi = mix(next.w, best.w, factor) * HEMI_SCALE;
+  out.sky_visibility = mix(next.w, best.w, factor) * SKY_VISIBILITY_SCALE;
   out.blend = factor;
   out.fade = f32(term.z & 255u) / 255.0;
   out.surface = impostor.surface;
@@ -105,7 +105,7 @@ fn is_cut(color: vec4<f32>, slot: u32, in: ImpostorVarying) -> bool {
 fn fs_impostor(in: ImpostorVarying) -> GBufferOutput {
   let surface: Surface = surfaces[in.surface];
   let color: vec4<f32> = sample_blended(surface.textures[SLOT_BASE], in);
-  let packed: vec4<f32> = sample_blended(surface.textures[SLOT_HEMI], in);
+  let packed: vec4<f32> = sample_blended(surface.textures[SLOT_SKY_VISIBILITY], in);
 
   if (is_cut(color, surface.textures[SLOT_BASE], in)) {
     discard;
@@ -118,7 +118,7 @@ fn fs_impostor(in: ImpostorVarying) -> GBufferOutput {
   out.albedo = vec4<f32>(mix(untextured_color(surface.color), color.rgb, camera.switches.x), DEFAULT_GLOSS);
   out.normal = octahedral_encode(vec3<f32>(baked.xy, -baked.z));
   // No baked sun term, as for a tree; marked as a plant, as the leaves it stands for are.
-  out.material = vec4<f32>(packed.a * in.hemi, 1.0, IMPOSTOR_SLICE, f32(GBUFFER_FLAG_PLANT) / 255.0);
+  out.material = vec4<f32>(packed.a * in.sky_visibility, 1.0, IMPOSTOR_SLICE, f32(GBUFFER_FLAG_PLANT) / 255.0);
   out.motion = camera_motion(in.world, in.world);
 
   return out;

@@ -2,7 +2,7 @@ use std::time::Instant;
 
 use xrf_math::EPS_S;
 
-/// State of the fade between two lens flares, `CLensFlare::LFState`.
+/// State of the fade between two lens flares.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum FadeStep {
   /// Fading in.
@@ -13,13 +13,13 @@ enum FadeStep {
   Hide,
 }
 
-/// Lens flare a viewport draws. When the keyframes name another, it fades out over its own `blend_down_time` and the
-/// next one in over its `blend_rise_time`, in game seconds, as in `CLensFlare::OnFrame`.
+/// Lens flare a viewport draws. When the keyframes name another, it fades out over its own fall time and the next one
+/// in over its rise time, in game seconds.
 #[derive(Debug)]
 pub(crate) struct LensFlareFade {
   current: Option<String>,
   step: Option<FadeStep>,
-  /// `m_StateBlend`.
+  /// Share of the shown lens flare, 0 to 1.
   blend: f32,
   last: Option<Instant>,
 }
@@ -34,7 +34,7 @@ impl LensFlareFade {
     }
   }
 
-  /// Steps the fade towards the lens flare `named` now by the game seconds since the last step, real seconds times
+  /// Steps the fade towards the lens flare `named` now by the scene's seconds since the last step, real seconds times
   /// `rate`. At a rate of 0, a paused clock, every fade step completes at once. `times` returns a lens flare's rise and
   /// down times.
   pub(crate) fn advance(

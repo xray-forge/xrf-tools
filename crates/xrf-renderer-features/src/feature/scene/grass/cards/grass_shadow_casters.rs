@@ -36,9 +36,8 @@ impl<'a> GrassShadowCasters<'a> {
   const STANDING: f32 = 3.0;
   /// Estimated cost of one cascade's draw in milliseconds, until the timer measures one.
   const SUN_SEED: f32 = 0.03;
-  /// Distance from the eye in metres within which a light casts the grass's shadow, the default of Screen Space
-  /// Shaders' grass shadows for non-directional lights. Each face redraws the cards as often as the trees sway, so only
-  /// a few near lights should.
+  /// Distance from the eye in metres within which a light casts the grass's shadow. Each face redraws the cards as
+  /// often as the trees sway, so only a few near lights should.
   const LIGHT_DISTANCE: f32 = 30.0;
   /// Lean of a tuft's tip in metres per unit of the wind's amplitude, by which a face over the cards is redrawn.
   const LEAN: f32 = 0.3;

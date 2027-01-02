@@ -16,7 +16,7 @@ pub struct ViewTargets {
   pub albedo: wgpu::TextureView,
   /// View space normal, octahedral.
   pub normal: wgpu::TextureView,
-  /// Hemisphere light, sun and material slice, with the G-buffer flags in alpha.
+  /// Visibility of the sky and of the sun, and the material slice, with the G-buffer flags in alpha.
   pub material: wgpu::TextureView,
   /// Screen motion of each surface point since the previous frame, as the current minus the previous texture
   /// coordinates with `y` down; zero where nothing was drawn.
@@ -52,12 +52,12 @@ impl ViewTargets {
   /// Format of the marks a helper draws over a spawned model: an sRGB colour, with one in alpha where a pixel is
   /// marked. The target exists only in frames where a model is marked.
   pub const MARKS: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-  /// Eight bits a channel like the engine's `A8R8G8B8` targets, so each bloom stage clamps to one as it does there.
+  /// Eight bits a channel, so each bloom stage clamps to one.
   pub const HIGH: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
   pub const BLOOM: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-  /// Bloom target size, the engine's `BLOOM_size_X` and `BLOOM_size_Y`, independent of the frame's size.
+  /// Bloom target size, independent of the frame's size.
   pub const BLOOM_SIZE: (u32, u32) = (256, 256);
-  /// Channel value of an undistorted texel; the engine clears the target to `(127, 127, 0, 127)`.
+  /// Channel value of an undistorted texel, the middle of its eight bits.
   pub const NEUTRAL_DISTORTION: f64 = 127.0 / 255.0;
   /// Clear colour of the distortion target, which means no distortion.
   pub(crate) const DISTORTION_CLEAR: wgpu::Color = wgpu::Color {

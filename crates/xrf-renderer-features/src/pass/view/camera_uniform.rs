@@ -26,8 +26,8 @@ pub struct CameraUniform {
   pub viewport: Vec4,
   /// Frustum planes in renderer space, pointing inward.
   pub planes: [Vec4; 6],
-  /// Textured, normal mapped, the baked hemisphere's strength, and the surface bits:
-  /// - 1: the engines' steep parallax;
+  /// Textured, normal mapped, the baked sky visibility's strength, and the surface bits:
+  /// - 1: steep parallax;
   /// - 2, 4, 8: the parallax, normal map and height debug views in place of the albedo;
   /// - 16: parallax occlusion;
   /// - 32: the sampled mip debug view;
@@ -69,11 +69,10 @@ pub struct CameraUniform {
   /// rotation of a copy, and the sharpness where copies meet.
   pub terrain: Vec4,
   /// Output switches:
-  /// - `x`: 1 where the scene holds linear light that the window pass tonemaps, 0 where passes write tonemapped colour
-  ///   as the engine does;
+  /// - `x`: 1 where the scene holds linear light that the window pass tonemaps, 0 where passes write tonemapped colour;
   /// - `y`: mip bias of surface textures, negative sharper, zero for any camera but a viewport's own;
   /// - `z`: debug view the sun and the lamps draw (`LightView`), 0 for their light;
-  /// - `w`: 0 for the engine's light, 1 for linear light with the engine's lamp falloff, 2 for linear light with the
+  /// - `w`: 0 for gamma lighting, 1 for linear light with the parabolic lamp falloff, 2 for linear light with the
   ///   windowed inverse square falloff.
   pub output: Vec4,
 }
@@ -87,7 +86,7 @@ impl CameraUniform {
     Vec4::new(
       f32::from(u8::from(options.mode.surface_color == RenderSurfaceColor::Textured)),
       u32::from(options.mode.is_normal_mapped) as f32,
-      options.features.hemi_strength,
+      options.features.sky_visibility_strength,
       f32::from(
         u8::from(options.features.parallax.is_steep)
           | (u8::from(options.mode.debug_view == RenderDebugView::Parallax) << 1)
@@ -226,8 +225,8 @@ impl CameraUniform {
     self
   }
 
-  /// Sets the light model from the view's options: the engine's, or linear light with the engine's lamp falloff or the
-  /// windowed inverse square (`RenderViewOptions::is_falloff_inverse_square`).
+  /// Sets the light model from the view's options: gamma lighting, or linear light with the parabolic lamp falloff or
+  /// the windowed inverse square (`RenderViewOptions::is_falloff_inverse_square`).
   pub fn with_physical_light(mut self, options: &RenderViewOptions) -> Self {
     self.output.w = if !options.is_light_linear() {
       0.0

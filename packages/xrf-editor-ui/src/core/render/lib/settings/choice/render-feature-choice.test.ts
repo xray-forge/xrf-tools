@@ -46,17 +46,17 @@ describe("render feature choice", () => {
   it("stores none of the tunables the level's look and the weather choose", () => {
     const sent: object = {
       corrections: { exposure: 2 },
-      hemiStrength: 0.5,
       lightScales: { sun: 1.5 },
       shadows: { filter: 2 },
+      skyVisibilityStrength: 0.5,
     };
     const choice: IRenderFeatureChoice = toRenderFeatureChoice({ overrides: sent, preset: ERenderPreset.BASE });
 
     expect(choice.overrides).toEqual({ shadows: { filter: 2 } });
     expect(listUnkeptRenderSettings(sent, choice.overrides)).toEqual([
       "corrections.exposure",
-      "hemiStrength",
       "lightScales.sun",
+      "skyVisibilityStrength",
     ]);
   });
 

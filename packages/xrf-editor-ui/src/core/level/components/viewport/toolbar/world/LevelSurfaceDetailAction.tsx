@@ -98,7 +98,7 @@ export function LevelSurfaceDetailAction({
         isOn={isTerrainHexTiled}
         resetLabel={LEVEL_SETTINGS_RESET_LABEL}
         onToggle={() =>
-          setTerrain({ tiling: isTerrainHexTiled ? ERenderTerrainTiling.ENGINE : ERenderTerrainTiling.HEX_TILING })
+          setTerrain({ tiling: isTerrainHexTiled ? ERenderTerrainTiling.REPEAT : ERenderTerrainTiling.HEX_TILING })
         }
         onReset={onTerrainReset}
       >

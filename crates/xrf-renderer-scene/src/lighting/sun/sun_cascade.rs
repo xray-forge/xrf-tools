@@ -9,7 +9,7 @@ use crate::lighting::sun::sun_cascade_placement::SunCascadePlacement;
 use crate::lighting::sun::sun_level_extent::SunLevelExtent;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
 
-/// Least depth of a cascade's map below its centre, in widths: the engine's `1.41421 * map_size`.
+/// Least depth of a cascade's map below its centre, in widths: the square's diagonal.
 const DEPTH: f32 = std::f32::consts::SQRT_2;
 
 /// Step in widths to which a cascade's place along the light is rounded, so small moves along the light keep the map.
@@ -25,8 +25,7 @@ const TURN_TEXELS: f32 = 0.5;
 
 /// One cascade of the sun's shadow: a square of the level seen from the sun.
 ///
-/// It is placed every frame as in the engine (`compute_caster_model_fixed`), then snapped to whole texels of its map,
-/// so its edges do not shimmer as the camera moves.
+/// It is placed every frame, then snapped to whole texels of its map, so its edges do not shimmer as the camera moves.
 #[derive(Clone, Copy, Debug)]
 pub struct SunCascade {
   /// Camera of the map, looking along the light over the width of the square, with reversed depth.
@@ -86,7 +85,7 @@ impl SunCascade {
   ) {
     let basis: SunCascadeBasis = SunCascadeBasis::new(aim.light);
     let look: Vec3 = -camera.view.inverse().z_axis.truncate().normalize_or_zero();
-    // As in the engine, the square starts centred on the camera and is then moved across the light.
+    // The square starts centred on the camera and is then moved across the light.
     let near: [_; 4] = rays.near;
     let center: Vec3 = if camera.is_orthographic() {
       let (near_plane, far_plane): (f32, f32) = camera.get_depth_range();
@@ -103,8 +102,8 @@ impl SunCascade {
     let half: f32 = width / 2.0;
     let StaticDepthRange { nearest, farthest } = level.along;
     // Each end gets a step more than the rounding can stray. The map reaches to the level's nearest end towards the sun
-    // and to its farthest end below the centre, by the engine's margin at least, so a camera high above the level still
-    // has its ground in the map.
+    // and to its farthest end below the centre, by `DEPTH` at least, so a camera high above the level still has its
+    // ground in the map.
     let back: f32 = (z - nearest).max(0.0) + step;
     let far: f32 = back + (farthest - z).max(DEPTH * width) + step;
     let snapped: Vec3 = basis.right * x + basis.up * y + basis.light * z;

@@ -1,4 +1,4 @@
-use xrf_renderer_contract::StaticObjectHemisphere;
+use xrf_renderer_contract::StaticObjectSkyVisibility;
 
 use crate::host::object::world_object_key::WorldObjectKey;
 
@@ -9,5 +9,5 @@ pub(crate) struct ObjectEstimate {
   pub request: u32,
   pub key: WorldObjectKey,
   /// `None` leaves the model's own vertex lighting.
-  pub hemisphere: Option<StaticObjectHemisphere>,
+  pub hemisphere: Option<StaticObjectSkyVisibility>,
 }

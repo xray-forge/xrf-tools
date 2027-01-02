@@ -23,7 +23,7 @@ pub(crate) enum ClusterUse {
   Shadow,
 }
 
-/// Leaves out the inspections' code, as the game does.
+/// Leaves out the inspections' code, as a shipped app does.
 impl ShaderPermutation for ClusterUse {
   fn list_constants(&self) -> Vec<(&'static str, f64)> {
     vec![

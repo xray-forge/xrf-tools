@@ -13,13 +13,13 @@
 
 #import "generated/frame/froxel_inject"
 
-// Sun scattering per metre of clear air at the weather's full shafts, so 40 m of sunlit air adds what the engine's
-// march adds over a whole ray, then the largest gain from the height fog.
+// Sun scattering per metre of clear air at the weather's full shafts, so 40 m of sunlit air adds the weather's whole
+// shafts, then the largest gain from the height fog.
 const FROXEL_SUN: f32 = 1.0 / 40.0;
 const FROXEL_FOG: f32 = 4.0;
-// Share of a local light's shafts that the air scatters (`LightRecord::scatter`). It is well below the engine's slices:
-// the froxels have no noise or projector to thin the light, and the phase leans it towards the eye, so more would turn
-// a campfire's glow into a ball of fog.
+// Share of a local light's shafts that the air scatters (`LightRecord::scatter`). It is low: the froxels have no noise
+// or projector to thin the light, and the phase leans it towards the eye, so more would turn a fire's glow into a ball
+// of fog.
 const FROXEL_LAMP: f32 = 0.1;
 // Extinction per metre of the air, besides what scatters the sun.
 const FROXEL_HAZE: f32 = 0.004;
@@ -50,10 +50,9 @@ fn cs_froxel_inject(@builtin(global_invocation_id) id: vec3<u32>) {
   let g: f32 = froxels.params.y;
   let fog: f32 = 1.0 + height_fog_share(lighting, world.y) * lighting.height_fog.y * FROXEL_FOG;
 
-  // Sunlight scatters by the weather's shafts through one tap of the cascades, and not at all without cascades, as in
-  // the engine, since it would pass through walls. At the authored levels it is summed as display values in the
-  // engine's units, which the composite adds to the frame's display values (`fs_volumetric_composite_display`);
-  // elsewhere as light.
+  // Sunlight scatters by the weather's shafts through one tap of the cascades, and not at all without cascades, since
+  // it would pass through walls. At the authored levels it is summed as display-encoded values, which the composite
+  // adds to the frame's display values (`fs_volumetric_composite_display`); elsewhere as light.
   let is_display: bool = is_light_summed(lighting);
   let sun_density: f32 = lighting.weather.x * FROXEL_SUN * fog * intensity;
   var scattered: vec3<f32> = vec3<f32>(0.0);
@@ -66,8 +65,8 @@ fn cs_froxel_inject(@builtin(global_invocation_id) id: vec3<u32>) {
     scattered += sun * sunlit * froxel_phase(g, dot(-lighting.to_sun.xyz, to_eye));
   }
 
-  // Only binned lights with shafts scatter (`LightRecord::scatter`), through their shadow, as in the engine. An
-  // unshadowed lamp would scatter through walls, and a campfire or wall lamp would sit in a ball of glowing fog.
+  // Only binned lights with shafts scatter (`LightRecord::scatter`), through their shadow. An unshadowed lamp would
+  // scatter through walls, and a fire or a wall lamp would sit in a ball of glowing fog.
   if (lights.count > 0u) {
     let cluster: u32 = light_cluster(lights, screen, depth);
 

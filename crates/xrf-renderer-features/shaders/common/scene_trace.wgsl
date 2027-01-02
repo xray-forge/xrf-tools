@@ -4,7 +4,7 @@ enable wgpu_binding_array;
 #import "common/cut_out"
 #import "common/gloss"
 #import "common/scene_light"
-#import "common/hmodel"
+#import "common/image_based_lighting"
 #import "common/local_lights"
 #import "common/noise"
 #import "common/octahedral"
@@ -46,9 +46,9 @@ struct SceneHit {
   are_cards_met: bool,
 }
 
-// Surface of a hit as a reflection shades it, in renderer space: position, normal, albedo, baked hemisphere, baked sun
-// share, slice of the material table and gloss. A terrain's normal is tilted by its details' normal maps and its gloss
-// comes from them; elsewhere the gloss is zero.
+// Surface of a hit as a reflection shades it, in renderer space: position, normal, albedo, baked sky visibility, baked
+// sun share, slice of the material table and gloss. A terrain's normal is tilted by its details' normal maps and its
+// gloss comes from them; elsewhere the gloss is zero.
 //
 // `is_leaf` marks a swaying tree's leaf, and `crown` is the normal the flow-field foliage lights such a leaf by, from a
 // sphere about the tree's foot.
@@ -56,7 +56,7 @@ struct SceneSurface {
   position: vec3<f32>,
   normal: vec3<f32>,
   albedo: vec3<f32>,
-  hemi: f32,
+  sky_visibility: f32,
   sun: f32,
   slice: f32,
   is_leaf: bool,
@@ -159,8 +159,8 @@ const GRASS_FOOT_OPEN: f32 = 0.35;
 
 // Returns the grass of a card a ray met, hiding all that lies behind it.
 //
-// Its colour is the model's texture where it was met, at the level of detail the cone's `width` selects, and its
-// hemisphere the slot's baked one. Its normal leans in a direction hashed from its triangle, further with the height on
+// Its colour is the model's texture where it was met, at the level of detail the cone's `width` selects, and its sky
+// visibility the slot's baked one. Its normal leans in a direction hashed from its triangle, further with the height on
 // the blade, and its openness grows with that height. The height is the texture's, with the foot at the bottom.
 fn scene_card_grass(hit: SceneHit, width: f32) -> SceneGrassPassed {
   let at: u32 = hit.primitive * 4u;
@@ -182,7 +182,7 @@ fn scene_card_grass(hit: SceneHit, width: f32) -> SceneGrassPassed {
   let lean: vec3<f32> = normalize(vec3<f32>(cos(turn), 0.0, sin(turn)) * GRASS_TIP_LEAN * height +
     vec3<f32>(0.0, 1.0, 0.0));
 
-  return SceneGrassPassed(1.0, base.rgb, select(1.0, grass.hemi, grass.is_planted), hit.distance, lean,
+  return SceneGrassPassed(1.0, base.rgb, select(1.0, grass.sky_visibility, grass.is_planted), hit.distance, lean,
     mix(GRASS_FOOT_OPEN, 1.0, height));
 }
 
@@ -356,8 +356,8 @@ fn is_grass_card_solid(primitive: u32, barycentrics: vec2<f32>, width: f32) -> b
 // Returns a hit's surface, laid as the G-buffer lays it, with each texture read at the level of detail of a cone
 // `width` metres wide.
 //
-// The hemisphere is scaled by its place, or for a spawned model taken from the place's cube where the level's lighting
-// was estimated for it.
+// The sky visibility is scaled by its place, or for a spawned model taken from the place's cube where the level's
+// lighting was estimated for it.
 fn scene_surface(hit: SceneHit, width: f32) -> SceneSurface {
   let record: TraceRecord = trace_records[hit.record];
   let surface: Surface = trace_surfaces[record.surface];
@@ -372,11 +372,11 @@ fn scene_surface(hit: SceneHit, width: f32) -> SceneSurface {
     triangle.normals[2] * weights.z;
   let place: Place = trace_places[hit.instance];
   let world_normal: vec3<f32> = normalize(hit.to_world * normal.xyz);
-  var hemi: f32 = normal.w * place.info.x + place.info.y;
+  var sky_visibility: f32 = normal.w * place.info.x + place.info.y;
   var sun: f32 = 1.0;
 
   if ((record.flags & TRACE_RECORD_MODEL) != 0u && place.cube.w != 0u) {
-    hemi = cube_hemi(place.cube, world_normal);
+    sky_visibility = cube_sky_visibility(place.cube, world_normal);
   }
 
   let detail: SceneDetail = scene_detail(surface, triangle, uv, width, area);
@@ -394,23 +394,23 @@ fn scene_surface(hit: SceneHit, width: f32) -> SceneSurface {
   // A terrain is lit by its base's alpha and covered by its planted grass, except within the cards' reach for a ray
   // that meets them. A lightmapped surface is lit by its lightmap.
   if ((surface.flags & SURFACE_IS_TERRAIN) != 0u) {
-    hemi = base.a;
+    sky_visibility = base.a;
 
     if (!hit.are_cards_met || distance(hit.position, camera.position.xyz) >= trace_grass.card_reach) {
       let grass: SceneGrass = scene_grass(hit.position, world_normal);
 
-      hemi = mix(base.a, grass.hemi, grass.cover);
+      sky_visibility = mix(base.a, grass.sky_visibility, grass.cover);
       albedo = mix(albedo, grass.albedo, grass.cover);
     }
   }
 
-  if ((surface.flags & SURFACE_HAS_HEMI) != 0u) {
+  if ((surface.flags & SURFACE_HAS_SKY_VISIBILITY) != 0u) {
     let lightmap_uv: vec2<f32> = triangle.lightmaps[0] * weights.x + triangle.lightmaps[1] * weights.y +
       triangle.lightmaps[2] * weights.z;
-    let lightmap: vec4<f32> = textureSampleLevel(trace_textures[surface.textures[SLOT_HEMI]], trace_sampler,
+    let lightmap: vec4<f32> = textureSampleLevel(trace_textures[surface.textures[SLOT_SKY_VISIBILITY]], trace_sampler,
       lightmap_uv, 0.0);
 
-    hemi = lightmap.a;
+    sky_visibility = lightmap.a;
     sun = lightmap.g;
   }
 
@@ -421,7 +421,7 @@ fn scene_surface(hit: SceneHit, width: f32) -> SceneSurface {
     (TRACE_RECORD_TREE | TRACE_RECORD_CUT_OUT) && (surface.flags & SURFACE_NO_WIND) == 0u;
   let crown: vec3<f32> = normalize(hit.to_world * normalize(local + vec3<f32>(0.0, 1e-4, 0.0)));
 
-  return SceneSurface(hit.position, shaded, authored_colour(albedo), hemi, sun, surface.slice, is_leaf, crown,
+  return SceneSurface(hit.position, shaded, authored_colour(albedo), sky_visibility, sun, surface.slice, is_leaf, crown,
     detail.gloss);
 }
 
@@ -495,11 +495,11 @@ fn scene_detail(surface: Surface, triangle: SceneTriangle, uv: vec2<f32>, width:
   return SceneDetail(vec3<f32>(1.0), vec3<f32>(0.0, 0.0, 1.0), 0.0, false);
 }
 
-// Returns the light of a traced hit as combine lights the G-buffer, without fog: `hmodel` over its base and its baked
-// hemisphere, the sun by `surface_light_terms` and the view's lamps.
+// Returns the light of a traced hit as combine lights the G-buffer, without fog: the sky's light over its base by its
+// baked visibility, the sun by `surface_light_terms` and the view's lamps.
 //
 // `toward` is the ray's direction in renderer space and `cone` its cone, `state` the frame's lighting, `lut` the
-// material table, and the cubes the hemisphere's environment.
+// material table, and the cubes the sky's environment.
 fn shade_scene_hit(
   hit: SceneHit,
   toward: vec3<f32>,
@@ -532,11 +532,12 @@ fn shade_scene_hit(
   }
 
   let lamps: vec4<f32> = scene_lamps(state, lifted, facing, toward, met.slice, lut, lut_sampler);
-  let occlusion: f32 = mix(1.0, select(met.hemi, clamp(met.hemi, 0.3, 1.0), is_crown), camera.switches.z);
+  let occlusion: f32 = mix(1.0, select(met.sky_visibility, clamp(met.sky_visibility, 0.3, 1.0), is_crown),
+    camera.switches.z);
   let visible: f32 = scene_occlusion(lifted, facing, width, own);
 
-  return hmodel(state, lut, lut_sampler, environment_0, environment_1, cube_sampler, vec4<f32>(met.albedo, met.gloss),
-    sun + lamps, facing, toward, met.slice, occlusion, vec3<f32>(visible));
+  return image_based_lighting(state, lut, lut_sampler, environment_0, environment_1, cube_sampler,
+    vec4<f32>(met.albedo, met.gloss), sun + lamps, facing, toward, met.slice, occlusion, vec3<f32>(visible));
 }
 
 // Returns the share of the sun that reaches a traced point: the cascades' where one covers it, sampled along `normal`.
@@ -571,8 +572,8 @@ fn scene_occlusion(position: vec3<f32>, normal: vec3<f32>, width: f32, passed: u
     let angle: f32 = turn + f32(ray) * 6.2831853 / f32(SCENE_OCCLUSION_RAYS);
     let direction: vec3<f32> = normalize(normal + across * cos(angle) + along * sin(angle));
 
-    // Solid geometry only. Testing cut-out cards costs 0.33 of the occlusion's time, for leaves that the hit's
-    // hemisphere already darkens.
+    // Solid geometry only. Testing cut-out cards costs 0.33 of the occlusion's time, for leaves that the hit's sky
+    // visibility already darkens.
     let probe: RayDesc = RayDesc(RAY_FLAG_TERMINATE_ON_FIRST_HIT | RAY_FLAG_CULL_NO_OPAQUE, 0xffu, 0.0,
       SCENE_OCCLUSION_REACH, position, direction);
 
@@ -586,7 +587,7 @@ fn scene_occlusion(position: vec3<f32>, normal: vec3<f32>, width: f32, passed: u
 // normal never turns to face the ray.
 //
 // The sun is tested by a ray from where the first ray met the grass, and passes through from behind under the
-// flow-field foliage. The sun and the slots' baked hemisphere are scaled by how `open` the blades stand.
+// flow-field foliage. The sun and the slots' baked sky visibility are scaled by how `open` the blades stand.
 fn shade_scene_grass(
   grass: SceneGrassPassed,
   origin: vec3<f32>,
@@ -611,9 +612,9 @@ fn shade_scene_grass(
       scene_sun_lit(point, up, to_sun, SceneCone(0.0, 0.0), SCENE_NO_INSTANCE);
   }
 
-  let occlusion: f32 = mix(1.0, grass.hemi, camera.switches.z);
+  let occlusion: f32 = mix(1.0, grass.sky_visibility, camera.switches.z);
 
-  return hmodel(state, lut, lut_sampler, environment_0, environment_1, cube_sampler,
+  return image_based_lighting(state, lut, lut_sampler, environment_0, environment_1, cube_sampler,
     vec4<f32>(authored_colour(grass.albedo), 0.0), sun * grass.open, facing, toward, GRASS_MATERIAL_SLICE, occlusion,
     vec3<f32>(grass.open));
 }
@@ -687,10 +688,10 @@ fn scene_lamps(
 //
 // `base` and `top` are its ground's lowest and highest heights. `cover` is the area its tufts cover from above per area
 // of ground, and `extinction` the share of a sideways ray they stop per metre, both summed before overlap. `height` is
-// the tufts' mean height, `albedo` their colour and `hemi` the slot's baked hemisphere.
+// the tufts' mean height, `albedo` their colour and `sky_visibility` the slot's baked one.
 //
-// Each candidate takes one of the slot's four models by their densities there (`InterpolateAndDither` without the
-// dither). A tuft is a disc of its vertices' spread at its mean planted size, filled by the share of its texture the
+// Each candidate takes one of the slot's four models by their densities there, as the planting picks them without the
+// dither. A tuft is a disc of its vertices' spread at its mean planted size, filled by the share of its texture the
 // blades cover (`grass/colours`).
 struct SceneGrassSlot {
   base: f32,
@@ -699,7 +700,7 @@ struct SceneGrassSlot {
   extinction: f32,
   height: f32,
   albedo: vec3<f32>,
-  hemi: f32,
+  sky_visibility: f32,
   is_planted: bool,
 }
 
@@ -724,7 +725,7 @@ fn scene_grass_slot(slot: vec2<i32>, within: vec2<f32>, standing: f32) -> SceneG
 
   out.base = source.base;
   out.top = source.base + source.height;
-  out.hemi = grass_slot_hemi(source);
+  out.sky_visibility = grass_slot_sky_visibility(source);
 
   for (var layer: u32 = 0u; layer < GRASS_LAYERS; layer++) {
     let model: u32 = grass_slot_model(source, layer);
@@ -776,11 +777,11 @@ fn scene_grass_slot(slot: vec2<i32>, within: vec2<f32>, standing: f32) -> SceneG
   return out;
 }
 
-// Grass covering a point of terrain: the share it covers, its colour and its slot's baked hemisphere.
+// Grass covering a point of terrain: the share it covers, its colour and its slot's baked sky visibility.
 struct SceneGrass {
   cover: f32,
   albedo: vec3<f32>,
-  hemi: f32,
+  sky_visibility: f32,
 }
 
 // Metres a point may stand outside its slot's heights and still be the ground its tufts stand on.
@@ -811,7 +812,7 @@ fn scene_grass(position: vec3<f32>, normal: vec3<f32>) -> SceneGrass {
     return none;
   }
 
-  return SceneGrass((1.0 - exp(-grass.cover)) * fade * fade, grass.albedo, grass.hemi);
+  return SceneGrass((1.0 - exp(-grass.cover)) * fade * fade, grass.albedo, grass.sky_visibility);
 }
 
 // Returns the planting's fade at a point, from one at the eye to zero at its fade distance.
@@ -819,12 +820,12 @@ fn scene_grass_fade(position: vec3<f32>) -> f32 {
   return saturate(1.0 - distance(position, camera.position.xyz) / max(trace_grass.fade, 1e-3));
 }
 
-// Grass a ray passes through before what it met: the share of the background it hides, its colour, its slots' baked
-// hemisphere, and the distance along the ray to the first grass, negative for none.
+// Grass a ray passes through before what it met: the share of the background it hides, its colour, its slots' baked sky
+// visibility, and the distance along the ray to the first grass, negative for none.
 struct SceneGrassPassed {
   opacity: f32,
   albedo: vec3<f32>,
-  hemi: f32,
+  sky_visibility: f32,
   entry: f32,
   // Normal its blades are lit by, and their openness to the sun and the ambient light.
   lean: vec3<f32>,
@@ -894,7 +895,7 @@ fn scene_grass_passed(origin: vec3<f32>, toward: vec3<f32>, length: f32, is_met:
     let stopped: f32 = 1.0 - exp(-grass.extinction * fade * fade * SCENE_GRASS_STEP);
 
     out.albedo += grass.albedo * through * stopped;
-    out.hemi += grass.hemi * through * stopped;
+    out.sky_visibility += grass.sky_visibility * through * stopped;
     out.entry = select(out.entry, along, out.entry < 0.0);
     through *= 1.0 - stopped;
 
@@ -905,7 +906,7 @@ fn scene_grass_passed(origin: vec3<f32>, toward: vec3<f32>, length: f32, is_met:
 
   out.opacity = 1.0 - through;
   out.albedo /= max(out.opacity, 1e-4);
-  out.hemi /= max(out.opacity, 1e-4);
+  out.sky_visibility /= max(out.opacity, 1e-4);
 
   return out;
 }

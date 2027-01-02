@@ -1,6 +1,6 @@
 # xrf-renderer-core
 
-The parts of a wgpu renderer that do not depend on what it draws: no scene, view or X-Ray format. It holds:
+The parts of a wgpu renderer that do not depend on what it draws: no scene, view or asset format. It holds:
 
 - the **frame graph**, which culls, pools, merges and times a frame's passes;
 - **allocators and scene stores** for GPU data, and helpers that report a lost or full GPU as an error, not a panic;
@@ -175,9 +175,8 @@ A buffer that grows is replaced, so whatever binds it compares `get_generation` 
 - `VulkanDevices::open` opens a Vulkan device with extensions beyond wgpu's own, each group only where the adapter has
   it whole. What needs them, such as `xrf-dlss` and `xrf-reflex`, names its group and then asks the device whether it
   has it.
-- `RayQueryDevice::request` starts a windowless device that traces rays in compute shaders, for tools such as
-  `xray-level-compiler`. It tries D3D12 first where `dxc` names `dxcompiler.dll`, then Vulkan; on Apple platforms, Metal
-  only.
+- `RayQueryDevice::request` starts a windowless device that traces rays in compute shaders, for tools such as a light
+  baker. It tries D3D12 first where `dxc` names `dxcompiler.dll`, then Vulkan; on Apple platforms, Metal only.
 
 ## Checks
 

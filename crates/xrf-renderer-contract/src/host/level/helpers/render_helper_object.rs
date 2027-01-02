@@ -11,10 +11,10 @@ pub struct RenderHelperObject {
   pub color: [f32; 3],
   /// Distance from the camera past which the helper fades out, in metres; a selected one never fades.
   pub draw_distance: f32,
-  /// `XFORM` of the object in renderer space, column by column.
+  /// Transform of the object in renderer space, column by column.
   pub transform: [f32; 16],
   pub shapes: Vec<RenderHelperShape>,
-  /// Name of the object motion that moves it each frame while its axes keep their direction, as for a torrid zone.
+  /// Name of the object motion that moves it each frame while its axes keep their direction.
   ///
   /// `None` when it stays at `transform`.
   pub motion: Option<String>,

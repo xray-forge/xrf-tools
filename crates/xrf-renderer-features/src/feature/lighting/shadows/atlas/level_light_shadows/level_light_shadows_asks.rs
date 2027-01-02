@@ -398,8 +398,8 @@ impl LevelLightShadows {
       .fold(0.0, f32::max)
   }
 
-  /// Returns a face's camera, built as `compute_xf_spot` builds it: at the light, along its direction or the face's
-  /// axis, with a widened cone and reversed depth.
+  /// Returns a face's camera: at the light, along its direction or the face's axis, with a widened cone and reversed
+  /// depth.
   pub(crate) fn get_face_view(light: &RenderLight, basis: &LightBasis, face: usize, near: f32, far: f32) -> CameraView {
     let (direction, up): (Vec3, Vec3) = if light.spot.is_some() {
       (basis.direction, basis.up)

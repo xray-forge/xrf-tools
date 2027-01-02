@@ -11,7 +11,7 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{
   CameraFrame, LevelPart, RenderModel, RenderModelFailure, RenderObject, RenderSceneFeedback, RenderSceneFrame,
   RenderSceneId, RenderSceneUpdate, RenderViewportId, RenderWorld, StaticModelMobility, StaticModelPlace,
-  StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
+  StaticObjectLighting, StaticObjectSkyVisibility, StaticObjectTransform,
 };
 use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::LoadWorkers;
@@ -399,10 +399,10 @@ fn lights_the_level_spawn_by_the_source_s_fallback_where_it_has_no_estimator() {
       detail: 0.0,
     }),
     visuals: vec![String::from("box")],
-    fallback: Some(StaticObjectHemisphere::OPEN),
+    fallback: Some(StaticObjectSkyVisibility::OPEN),
     ..TestLevelSource::default()
   });
-  let lit: Vec<Option<StaticObjectHemisphere>> = advance_until_done(&mut world)
+  let lit: Vec<Option<StaticObjectSkyVisibility>> = advance_until_done(&mut world)
     .iter()
     .flat_map(|frame| &frame.updates)
     .filter_map(|update| match update {
@@ -411,7 +411,7 @@ fn lights_the_level_spawn_by_the_source_s_fallback_where_it_has_no_estimator() {
     })
     .collect();
 
-  assert_eq!(lit, [Some(StaticObjectHemisphere::OPEN)]);
+  assert_eq!(lit, [Some(StaticObjectSkyVisibility::OPEN)]);
 }
 
 #[test]
@@ -784,7 +784,7 @@ fn draws_nothing_attached_to_a_bone_the_parent_lacks() {
   );
 }
 
-type Lighting = Option<StaticObjectHemisphere>;
+type Lighting = Option<StaticObjectSkyVisibility>;
 
 pub(super) struct Streamed {
   pub objects: LevelObjects,
@@ -1038,7 +1038,8 @@ fn draws_a_first_estimate_whole_and_blends_toward_a_later_one_by_x_ray_s_rule() 
   // Each 0.1 s step moves a tenth of the way, until the rest is within half a byte.
   let step: Duration = Duration::from_millis(100);
   let share: f32 = 0.1;
-  let (target, mut expected): (StaticObjectHemisphere, StaticObjectHemisphere) = (sheltered.unwrap(), open.unwrap());
+  let (target, mut expected): (StaticObjectSkyVisibility, StaticObjectSkyVisibility) =
+    (sheltered.unwrap(), open.unwrap());
   let mut frames: usize = 0;
 
   loop {
@@ -1049,12 +1050,12 @@ fn draws_a_first_estimate_whole_and_blends_toward_a_later_one_by_x_ray_s_rule() 
     }
 
     frames += 1;
-    expected = StaticObjectHemisphere {
+    expected = StaticObjectSkyVisibility {
       cube: std::array::from_fn(|face| expected.cube[face] + (target.cube[face] - expected.cube[face]) * share),
       sky: expected.sky + (target.sky - expected.sky) * share,
     };
 
-    let drawn: StaticObjectHemisphere = lit[0].lighting.unwrap();
+    let drawn: StaticObjectSkyVisibility = lit[0].lighting.unwrap();
 
     assert_eq!(lit.len(), 1);
     assert!(frames < 100, "it settles");

@@ -125,7 +125,7 @@ impl SkyFeature {
 
   /// Prepares the levels of the sky's irradiance from this frame's `lighting_frame`.
   ///
-  /// Only linear lighting uses them; the engine's lighting takes the hemisphere from the weather's cubes.
+  /// Only linear lighting uses them; gamma lighting takes the sky's light from the weather's cubes.
   pub fn prepare_irradiance(
     &mut self,
     &ViewPrepare {
@@ -270,7 +270,7 @@ impl SkyFeature {
   }
 
   /// Adds the projection of the sky's irradiance and returns the levelled lighting (`SkyIrradiance::add_pass`), which
-  /// every later pass binds. Under the engine's lighting it returns the view's own.
+  /// every later pass binds. In gamma lighting it returns the view's own.
   pub fn add_irradiance_pass<'a>(
     &'a self,
     declaration: GraphDeclaration<'_, 'a>,

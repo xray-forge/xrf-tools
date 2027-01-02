@@ -78,7 +78,7 @@ struct LightsPipelines {
   visibility: ContactPipelines,
   /// Traced visibility, on a device with ray queries.
   traced: Option<wgpu::ComputePipeline>,
-  /// Draws by the engine's light, and split into the shared BRDF's diffuse and coloured specular.
+  /// Draws by the material table, and split into the shared BRDF's diffuse and coloured specular.
   draw: wgpu::RenderPipeline,
   split_draw: wgpu::RenderPipeline,
 }

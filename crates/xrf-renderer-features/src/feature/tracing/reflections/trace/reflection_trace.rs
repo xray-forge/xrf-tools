@@ -28,7 +28,7 @@ impl ReflectionTrace {
   pub(crate) const AVERAGE_TILE_MASK_PASS: &'static str = "reflection average tile mask";
   pub(crate) const FRAME_TILE_MASK_PASS: &'static str = "reflection frame tile mask";
 
-  /// Returns the trace of a view, `None` when it is unlit, a wireframe or uses the engine's own reflections.
+  /// Returns the trace of a view, `None` when it is unlit, a wireframe or uses the sky's cube alone.
   pub fn new(options: &RenderViewOptions) -> Option<Self> {
     let settings = &options.features.reflections;
 

@@ -8,7 +8,7 @@ use crate::pass::build::fullscreen_pipeline::create_fullscreen_pipeline_into;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 
-/// Lights a viewport's G-buffer with its accumulated light and the hemisphere, and tonemaps it into the scene.
+/// Lights a viewport's G-buffer with its accumulated light and the sky's, and tonemaps it into the scene.
 pub struct CombinePass {
   layout: wgpu::BindGroupLayout,
   view_layout: wgpu::BindGroupLayout,
@@ -50,7 +50,8 @@ impl CombinePass {
     }
   }
 
-  /// Lights the G-buffer as `hmodel` does into the scene and its high part, drawing the sky where nothing stands.
+  /// Lights the G-buffer as `image_based_lighting` does into the scene and its high part, drawing the sky where nothing
+  /// stands.
   pub(crate) fn record(
     &self,
     context: &mut RasterContext<'_>,

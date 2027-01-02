@@ -14,8 +14,8 @@ pub enum RenderDebugView {
   Gloss,
   /// View-space normal, remapped to colour.
   Normal,
-  /// Baked hemisphere occlusion.
-  Hemi,
+  /// Baked visibility of the sky.
+  SkyVisibility,
   /// Baked sun occlusion.
   Sun,
   /// Lighting model slice stored in the G-buffer (`material_slice`).
@@ -81,7 +81,7 @@ pub enum RenderDebugView {
   /// Empty slots and everything above a slot's height show dim albedo grey.
   GrassSun,
   /// Sky light stored in the grass slots, shown like `GrassSun`.
-  GrassHemi,
+  GrassSkyVisibility,
   /// Lamp light stored in the grass slots as one colour, shown like `GrassSun`.
   GrassLight,
   /// Standing cover of each AI map node: the mean of its four directions in sixteen greys, from black covered to white

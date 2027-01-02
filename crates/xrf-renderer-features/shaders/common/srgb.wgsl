@@ -1,8 +1,8 @@
-// Transfer of the sRGB display that the engine's colours were authored on: the 2.2 power of the standard's reference
-// display (IEC 61966-2-1), not the piecewise curve of its encoding.
+// Transfer of the sRGB display that colours are authored on: the 2.2 power of the standard's reference display (IEC
+// 61966-2-1), not the piecewise curve of its encoding.
 //
-// The game multiplies its colours as display values, and a power gives every such product back unchanged. The piecewise
-// curve's linear toe would make the weak channel of a dark product several times too dark.
+// Display-encoded lighting multiplies its colours as display values, and a power gives every such product back
+// unchanged. The piecewise curve's linear toe would make the weak channel of a dark product several times too dark.
 
 // Power of the reference display.
 const SRGB_DISPLAY_POWER: f32 = 2.2;
@@ -12,12 +12,12 @@ fn srgb_decoded(color: vec3<f32>) -> vec3<f32> {
   return pow(max(color, vec3<f32>(0.0)), vec3<f32>(SRGB_DISPLAY_POWER));
 }
 
-// Returns a weather light authored as a display value (sun, ambient, hemisphere colour) as linear light, with its hue
-// decoded and its luminance kept.
+// Returns a weather light authored as a display value (sun, ambient, sky light) as linear light, with its hue decoded
+// and its luminance kept.
 //
-// The game balances these lights by their display values, and decoding them whole would raise every ratio between two
-// of them to the transfer's power. Unity's `lightsUseLinearIntensity` keeps a light's intensity the same way. The
-// result is proportional to the input, so a gain can be applied before or after.
+// These lights are balanced by their display values, and decoding them whole would raise every ratio between two of
+// them to the transfer's power. Unity's `lightsUseLinearIntensity` keeps a light's intensity the same way. The result
+// is proportional to the input, so a gain can be applied before or after.
 fn srgb_light(colour: vec3<f32>) -> vec3<f32> {
   let luminance_weights: vec3<f32> = vec3<f32>(0.2126, 0.7152, 0.0722);
   let peak: f32 = max(max(colour.r, colour.g), colour.b);

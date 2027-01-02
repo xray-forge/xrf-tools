@@ -14,7 +14,7 @@ use xrf_ini::IniSection;
 use xrf_level_source::fixtures::{new_abstract, new_object};
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_renderer_contract::{
-  RenderHelperIcon, RenderHelperObject, RenderHelperShape, RenderLevelHelpers, StaticObjectHemisphere,
+  RenderHelperIcon, RenderHelperObject, RenderHelperShape, RenderLevelHelpers, StaticObjectSkyVisibility,
 };
 use xrf_world::{WorldLevelSource, WorldLevelSpawn, WorldSpawnCategory, WorldSpawnModels, WorldSpawnObject};
 
@@ -349,7 +349,7 @@ fn reads_a_spawn_points_model_once_and_lights_each_standing_as_it_by_the_open_sk
   );
   assert_eq!(
     drawn.get_fallback_hemisphere(),
-    Some(StaticObjectHemisphere::OPEN),
+    Some(StaticObjectSkyVisibility::OPEN),
     "no level stands about the scene to shade it"
   );
 }

@@ -7,9 +7,9 @@
 const SOAK_LOSS: f32 = 0.25;
 const POROUS_GLOSS: vec2<f32> = vec2<f32>(0.3, 0.6);
 
-// Returns the wetness to pack for a surface of a `wetness` from 0 to 1: the engine's, weighted by the albedo's
-// brightness (`soaked`), or, where the reflections trace (`is_traced`), one that takes the same share of light from
-// every porous surface (`SOAK_LOSS`), dark ground included. It is squared, since `wet_darkening` takes its root.
+// Returns the wetness to pack for a surface of a `wetness` from 0 to 1: the wetness weighted by the albedo's brightness
+// (`soaked`), or, where the reflections trace (`is_traced`), one that takes the same share of light from every porous
+// surface (`SOAK_LOSS`), dark ground included. It is squared, since `wet_darkening` takes its root.
 fn darkening_wetness(wetness: f32, soaked: f32, gloss: f32, is_traced: bool) -> f32 {
   let lost: f32 = SOAK_LOSS * wetness * (1.0 - smoothstep(POROUS_GLOSS.x, POROUS_GLOSS.y, gloss));
 

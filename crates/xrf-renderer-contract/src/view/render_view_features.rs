@@ -38,7 +38,7 @@ pub struct RenderViewFeatures {
   pub exposure: RenderExposureSettings,
   /// Point of the frame at which it is tonemapped.
   pub tonemap: RenderTonemapMode,
-  /// Space the light is computed in, either display-encoded values as in X-Ray or linear light.
+  /// Space the light is computed in, either display-encoded values or linear light.
   pub color_space: RenderColorSpace,
   /// Brightness of linear lighting's sources relative to each other and to daylight.
   pub light_level: RenderLightLevel,
@@ -50,12 +50,12 @@ pub struct RenderViewFeatures {
   pub display_transform: RenderDisplayTransform,
   /// Grading of linear lighting's frame before its display transform.
   pub grading: RenderGradingSettings,
-  /// Engine bloom; a tuning value set by the level's look.
+  /// Separable bloom; a tuning value set by the level's look.
   #[setting(tuning)]
   pub bloom: RenderBloomSettings,
   /// Bloom method, and the settings of the mip-chain bloom.
   pub mip_chain_bloom: RenderMipChainBloomSettings,
-  /// Fog beyond the weather's keys: the engine's distance fog, or height fog.
+  /// Fog beyond the weather's keys: distance fog, or height fog.
   pub fog: RenderFogSettings,
   /// Smoothing of the sky's colour bands.
   pub debanding: RenderDebandingSettings,
@@ -69,7 +69,7 @@ pub struct RenderViewFeatures {
   pub rain: RenderRainSettings,
   pub lights: RenderLightsSettings,
   pub water: RenderWaterSettings,
-  /// Glass: the engine's, or physically based.
+  /// Glass: a blended texture, or physically based.
   pub glass: RenderGlassSettings,
   pub grass: RenderGrassSettings,
   /// Lowest density of the sun's shafts; a tuning value set by the weather.
@@ -90,12 +90,12 @@ pub struct RenderViewFeatures {
   /// Corrections of the finished frame; a tuning value set by the level's look.
   #[setting(tuning)]
   pub corrections: RenderImageCorrections,
-  /// Console multipliers of the sun, the hemisphere and the ambient; a tuning value set by the level's look.
+  /// Multipliers of the sun, the sky's light and the ambient; a tuning value set by the level's look.
   #[setting(tuning)]
   pub light_scales: RenderLightScales,
-  /// Strength at which the baked hemisphere darkens the ambient, 0 for none; a tuning value of the view itself.
+  /// Strength at which the baked sky visibility darkens the ambient, 0 for none; a tuning value of the view itself.
   #[setting(min = 0, max = 1, tuning)]
-  pub hemi_strength: f32,
+  pub sky_visibility_strength: f32,
   /// Whether surfaces hidden behind the last frame's depth are skipped.
   pub is_occlusion_culled: bool,
   /// Whether the depth of opaque surfaces is drawn first, so the G-buffer shades each pixel once. It costs a little
@@ -111,7 +111,7 @@ impl Default for RenderViewFeatures {
       color_space: RenderColorSpace::Gamma,
       light_level: RenderLightLevel::Authored,
       sun_tint: 0.0,
-      display_transform: RenderDisplayTransform::Engine,
+      display_transform: RenderDisplayTransform::ExtendedReinhard,
       grading: RenderGradingSettings::default(),
       bloom: RenderBloomSettings::default(),
       mip_chain_bloom: RenderMipChainBloomSettings::default(),
@@ -135,7 +135,7 @@ impl Default for RenderViewFeatures {
       camera: RenderCameraSettings::default(),
       corrections: RenderImageCorrections::default(),
       light_scales: RenderLightScales::default(),
-      hemi_strength: 1.0,
+      sky_visibility_strength: 1.0,
       is_occlusion_culled: true,
       is_depth_prepassed: false,
     }

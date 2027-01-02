@@ -44,7 +44,10 @@ fn describes_a_setting_as_the_renderer_does_its_choices_spelled_as_the_console_w
   assert_eq!((cascades.min, cascades.max), (0.0, 4.0));
   assert!(cascades.is_integer);
   assert_eq!(kind("view.grass.is_shadowed"), Some(SettingKind::Flag));
-  assert_eq!(list_words("view.display_transform"), ["engine", "agx", "pbr_neutral"]);
+  assert_eq!(
+    list_words("view.display_transform"),
+    ["extended_reinhard", "agx", "pbr_neutral"]
+  );
   assert_eq!(list_words("render.texture_quality"), ["low", "medium", "high", "full"]);
   assert_eq!(list_words("render.backend"), ["d3d12", "vulkan", "metal"]);
   assert_eq!(

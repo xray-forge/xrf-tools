@@ -3,14 +3,14 @@
 #import "common/octahedral"
 #import "common/lighting"
 #import "common/fog_colour"
-#import "common/hmodel"
+#import "common/image_based_lighting"
 #import "common/sky_box"
 #import "common/sky_clouds"
 
 // Lights one face of the reflection probe into the first mip of the prefiltered cube. The level's static scene around
-// the camera is drawn into a G-buffer and lit as the frame lights a surface: `hmodel` with its hemisphere, the sun by
-// the baked sun factor, and fog. The sky's light goes where nothing is drawn. The later mips blur this one by
-// roughness.
+// the camera is drawn into a G-buffer and lit as the frame lights a surface: the sky's light by its baked visibility,
+// the sun by the baked sun factor, and fog. The sky's light goes where nothing is drawn. The later mips blur this one
+// by roughness.
 //
 // Alpha holds each texel's metres from the camera, zero for the sky, which a reflection uses to aim at the point its
 // ray would meet (`reflection_probe_direction`). Reflections that meet nothing on the screen read the cube.
@@ -44,11 +44,11 @@ fn lit_texel(texel: vec2<i32>, layer: i32, direction: vec3<f32>, scale: f32) -> 
   let height: f32 = camera.position.y + (rotation * position).y;
   // The sun by the baked sun factor, without its specular, since a probe's texel is read blurred.
   let sun: vec3<f32> = lighting.sun.rgb * max(dot(normal_world, settings.to_sun.xyz), 0.0) * material.y;
-  let lit: vec3<f32> = hmodel(lighting, material_lut, lut_sampler, sky_environment_0, sky_environment_1, sky_clamp,
-    albedo, vec4<f32>(sun, 0.0), normal_world, to_point_world, material.z, material.x, vec3<f32>(1.0));
+  let lit: vec3<f32> = image_based_lighting(lighting, material_lut, lut_sampler, sky_environment_0, sky_environment_1,
+    sky_clamp, albedo, vec4<f32>(sun, 0.0), normal_world, to_point_world, material.z, material.x, vec3<f32>(1.0));
   let fog: f32 = select(0.0, fog_amount_at(lighting, position, height), lighting.fog_color.w > 0.5);
 
-  // Stored as light in the engine's units, like the sky's, since the cube outlasts the frame it was lit in.
+  // Stored as light in display-encoded units, like the sky's, since the cube outlasts the frame it was lit in.
   return vec4<f32>(fog_mixed(lighting, lit, fog_color_at(lighting, position, to_point_world, height), fog) /
     light_scale(lighting), length(position));
 }

@@ -57,7 +57,7 @@ fn material_lut_samples_every_lighting_model() {
   }
 }
 
-// A moon of 0.04 at `r2_sun_lumscale` 2.2 is 0.088, which the engine's curve would soften to 0.2.
+// A moon of 0.04 at a scale of 2.2 is 0.088, which the display-encoded specular would soften to 0.2.
 #[test]
 fn a_linear_specular_follows_its_light() {
   let lighting: RenderLighting = RenderLighting {

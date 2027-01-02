@@ -6,7 +6,7 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderBloomMode {
-  /// X-Ray's bloom, set by the level's look (`phase_bloom`).
+  /// Blur of the bright parts at one fixed size, across and then down, with the settings of the level's look.
   #[default]
   Separable,
   /// Bright parts and self-lit surfaces of the finished frame, blurred over six halving sizes and back and laid over

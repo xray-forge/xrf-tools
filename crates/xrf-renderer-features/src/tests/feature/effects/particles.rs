@@ -368,7 +368,7 @@ fn draw_sprite(gpu: &TestPasses, shaders: &ShaderLibrary, case: SpriteCase<'_>) 
 }
 
 // Under linear lighting a sprite covering the scene darkens with the light and in shadow. An added one shows as
-// painted, as does every sprite under the engine's light.
+// painted, as does every sprite in gamma lighting.
 #[test]
 fn only_covering_sprites_show_the_light_on_them_and_only_under_linear_lighting() {
   let Some(context) = create_test_context("to draw with") else {
@@ -439,7 +439,7 @@ fn stacked_smoke_and_fire_blend_over_any_ground_as_display_values_do() {
   let shaders: ShaderLibrary = ShaderLibrary::default();
   let gpu: TestPasses = TestPasses::build(context).unwrap();
   let land: f32 = get_depth(create_camera().get_view_projection(), 50.0);
-  // The engine's curve and its display's, whose white is 1.7.
+  // The extended Reinhard curve and the display's, whose white is 1.7.
   let encode = |light: f32| (light * (1.0 + light / 2.89) / (1.0 + light)).powf(1.0 / 2.2);
   let options: RenderViewOptions = options_at(Some(RenderLightLevel::Authored));
   // Dim enough that lit white stays below painted white, where added sprites stop.

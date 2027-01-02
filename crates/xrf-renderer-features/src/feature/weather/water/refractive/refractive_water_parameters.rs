@@ -6,8 +6,8 @@ use crate::feature::weather::water::water_uniform::WaterUniform;
 
 /// Inputs of the refractive water's surface besides the scene.
 ///
-/// Those of the engine's water, the scene before the water, the reflection blurred and clear, the sun's visibility, the
-/// maps, and the rings of the refractive drops.
+/// Those of water that reflects the sky, the scene before the water, the reflection blurred and clear, the sun's
+/// visibility, the maps, and the rings of the refractive drops.
 #[derive(PassParameters)]
 #[parameters(group = 3)]
 pub(crate) struct RefractiveWaterParameters<'a> {

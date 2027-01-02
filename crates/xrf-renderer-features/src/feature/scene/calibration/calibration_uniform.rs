@@ -44,7 +44,7 @@ impl CalibrationUniform {
   /// Gloss of a matte surface and of the mirror.
   pub(crate) const MATTE_GLOSS: f32 = 2.0 / 255.0;
   pub(crate) const MIRROR_GLOSS: f32 = 1.0;
-  /// Engine material of a dielectric prop (`Blinn`) and of the mirror (`metal`).
+  /// Material table entry of a dielectric prop and of the mirror.
   pub(crate) const DIELECTRIC_MATERIAL: f32 = 1.0;
   pub(crate) const METAL_MATERIAL: f32 = 3.0;
 

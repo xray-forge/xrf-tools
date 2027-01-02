@@ -18,7 +18,7 @@ const KEPT_FRAMES: u64 = 600;
 /// Colour of a volume until its file is uploaded: a half in every channel, which gives no ripples.
 const PLACEHOLDER_VOLUME: [u8; 4] = [128, 128, 128, 128];
 
-/// Colour of a sky cube until its file is uploaded: the mean of `default_clear`'s noon irradiance.
+/// Colour of a sky cube until its file is uploaded: the mean irradiance of a clear noon.
 const PLACEHOLDER_SKY: [u8; 4] = [128, 130, 140, 255];
 
 /// Result of a texture load, sent from a loader thread, with the texture's scope, reference and load number. The

@@ -114,8 +114,8 @@ fn sphere_light(to_centre: vec3<f32>, radius: f32, reflected: vec3<f32>, roughne
   return SphereLight(normalize(nearest), alpha * alpha / max(widened * widened, 1e-8));
 }
 
-// Light a surface sends to the eye from one light, per unit of the light's colour as the engine uses it: irradiance
-// over π. `diffuse` is the cosine, which the caller multiplies by the albedo.
+// Light a surface sends to the eye from one light, per unit of the light's colour: irradiance over π. `diffuse` is the
+// cosine, which the caller multiplies by the albedo.
 struct DirectLight {
   diffuse: f32,
   specular: vec3<f32>,

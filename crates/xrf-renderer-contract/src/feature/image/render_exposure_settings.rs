@@ -1,26 +1,26 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// Automatic exposure of the engine (`r2_tonemap`).
+/// Automatic exposure of the frame.
 ///
 /// Each frame its average luminance is measured, and the tonemap's scale moves towards `middle_gray / luminance`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderExposureSettings {
-  /// Whether exposure adapts to the brightness of the frame (`r2_tonemap`). When off it stays at a daylight value,
-  /// which the compensation shifts in linear light.
+  /// Whether exposure adapts to the brightness of the frame. When off it stays at a daylight value, which the
+  /// compensation shifts in linear light.
   pub is_enabled: bool,
-  /// Strength of the adaptation, from 0 for none to 1 for full (`r2_tonemap_amount`).
+  /// Strength of the adaptation, from 0 for none to 1 for full.
   #[setting(min = 0, max = 1)]
   pub amount: f32,
-  /// Luminance the frame is brought towards (`r2_tonemap_middlegray`).
+  /// Luminance the frame is brought towards.
   #[setting(min = 0, max = 2)]
   pub middle_gray: f32,
-  /// Lowest luminance used, so a black frame is not brightened without limit (`r2_tonemap_lowlum`).
+  /// Lowest luminance used, so a black frame is not brightened without limit.
   #[setting(min = 0.0001, max = 1)]
   pub low_luminance: f32,
-  /// Speed at which exposure follows the frame (`r2_tonemap_adaptation`).
+  /// Speed at which exposure follows the frame.
   #[setting(min = 0.01, max = 10)]
   pub adaptation: f32,
   /// Exposure compensation in stops, in linear light only; positive brightens, negative darkens.
@@ -28,13 +28,13 @@ pub struct RenderExposureSettings {
   pub compensation: f32,
   /// Share of the adaptation's brightening that the sky and the fog take, at the anchored light level only.
   ///
-  /// At 1 they brighten as much as the land, as in X-Ray; at 0 a night's sky stays as dark as it is painted.
+  /// At 1 they brighten as much as the land; at 0 a night's sky stays as dark as it is painted.
   #[setting(min = 0, max = 1)]
   pub sky_adaptation: f32,
 }
 
 impl Default for RenderExposureSettings {
-  /// Returns the vanilla engine's settings, except `sky_adaptation`: the engine brightens the sky with the land.
+  /// Returns an adaptation at 0.7 of its strength, of whose brightening the sky takes a fifth.
   fn default() -> Self {
     Self {
       is_enabled: true,

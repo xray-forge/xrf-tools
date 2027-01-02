@@ -19,15 +19,16 @@ use crate::feature::view::level_passes::LevelPasses;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 
-/// Bloom of a view: the engine's, built and blurred at its fixed size, or the mip chain, built from the resolved image.
+/// Bloom of a view: the separable one, built and blurred at its fixed size, or the mip chain, built from the resolved
+/// image.
 #[derive(Default)]
 pub struct BloomFeature {
-  /// Uniforms of the engine's build and its two blurs, when built: while shown, or under the mip-chain bloom when
-  /// distortion blurs toward it.
-  engine: Option<[BloomUniform; 3]>,
-  /// Whether the present pass adds the engine's bloom this frame.
-  is_engine_shown: bool,
-  /// Settings of the mip-chain bloom, when it replaces the engine's.
+  /// Uniforms of the separable bloom's build and its two blurs, when built: while shown, or under the mip-chain bloom
+  /// when distortion blurs toward it.
+  separable: Option<[BloomUniform; 3]>,
+  /// Whether the present pass adds the separable bloom this frame.
+  is_separable_shown: bool,
+  /// Settings of the mip-chain bloom, when it replaces the separable one.
   mip_chain: Option<RenderMipChainBloomSettings>,
   /// Pipelines of the mip-chain bloom, one per stage, created on first use.
   pipelines: LazyPipeline<[wgpu::RenderPipeline; 5]>,
@@ -63,9 +64,9 @@ impl BloomFeature {
       self.mip_chain = self.mip_chain.filter(|_| self.pipelines.get().is_some());
     }
 
-    self.is_engine_shown = size.is_some() && bloom.is_enabled && self.mip_chain.is_none();
-    self.engine = size
-      .filter(|_| self.is_engine_shown || self.mip_chain.is_some())
+    self.is_separable_shown = size.is_some() && bloom.is_enabled && self.mip_chain.is_none();
+    self.separable = size
+      .filter(|_| self.is_separable_shown || self.mip_chain.is_some())
       .map(|size| {
         let across: BloomFilter = BloomFilter {
           is_across: true,
@@ -86,26 +87,26 @@ impl BloomFeature {
       });
   }
 
-  /// Keeps the engine's bloom under the mip chain only when distortion may blur toward it, as `combine_2` does.
+  /// Keeps the separable bloom under the mip chain only when distortion may blur toward it.
   ///
   /// Call it once every unit knows what it draws.
   pub fn keep_for_distortion(&mut self, is_blurring: bool) {
-    if !self.is_engine_shown && !is_blurring {
-      self.engine = None;
+    if !self.is_separable_shown && !is_blurring {
+      self.separable = None;
     }
   }
 
-  /// Returns whether the present pass adds the engine's bloom this frame.
-  pub fn is_engine_drawn(&self) -> bool {
-    self.is_engine_shown && self.engine.is_some()
+  /// Returns whether the present pass adds the separable bloom this frame.
+  pub fn is_separable_drawn(&self) -> bool {
+    self.is_separable_shown && self.separable.is_some()
   }
 
-  /// Returns whether the engine's bloom is built this frame, shown or only for the distortion's blur.
-  pub fn is_engine_built(&self) -> bool {
-    self.engine.is_some()
+  /// Returns whether the separable bloom is built this frame, shown or only for the distortion's blur.
+  pub fn is_separable_built(&self) -> bool {
+    self.separable.is_some()
   }
 
-  /// Returns whether the mip-chain bloom replaces the engine's this frame.
+  /// Returns whether the mip-chain bloom replaces the separable one this frame.
   pub fn is_mip_chain_drawn(&self) -> bool {
     self.mip_chain.is_some()
   }
@@ -115,7 +116,7 @@ impl BloomFeature {
     applied.bloom = if self.is_mip_chain_drawn() {
       Some(RenderBloomMode::MipChain)
     } else {
-      self.is_engine_drawn().then_some(RenderBloomMode::Separable)
+      self.is_separable_drawn().then_some(RenderBloomMode::Separable)
     };
   }
 
@@ -258,18 +259,18 @@ impl BloomFeature {
     Some(finished)
   }
 
-  /// Adds the engine's bloom, when built: the high target is reduced into the first target, blurred across into the
+  /// Adds the separable bloom, when built: the high target is reduced into the first target, blurred across into the
   /// second and down back into the first.
   ///
   /// The high part holds the opaque surfaces, the sky and the volumetric light, drawn before the resolve. The build
   /// averages the whole footprint of each texel, so the jitter does not change its light.
-  pub fn add_engine_passes<'a>(
+  pub fn add_separable_passes<'a>(
     &self,
     GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,
     passes: LevelPasses<'a>,
     handles: ViewTargetHandles,
   ) {
-    let Some(stages) = self.engine else {
+    let Some(stages) = self.separable else {
       return;
     };
 

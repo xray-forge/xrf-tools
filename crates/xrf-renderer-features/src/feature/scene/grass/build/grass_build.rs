@@ -7,8 +7,8 @@ const KEY_WORDS: u64 = 4;
 /// every cell starts stale.
 pub(crate) struct GrassBuild {
   pub size: GrassBuildSize,
-  /// The ring: a key a cell, a vector a cell (its ground's middle and half height, hemisphere and sun), and two vectors
-  /// a cached tuft.
+  /// The ring: a key a cell, a vector a cell (its ground's middle and half height, sky visibility and sun), and two
+  /// vectors a cached tuft.
   pub keys: wgpu::Buffer,
   pub shapes: wgpu::Buffer,
   pub cached: wgpu::Buffer,

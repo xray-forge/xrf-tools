@@ -5,7 +5,7 @@
 // Lighting of a view space point by a local light, shared by the lights pass and a traced hit: falloff, a spot's cone
 // and projector, and shadows from the atlas. `feature/lighting/lights/records/light_record.rs` writes the record.
 
-// Virtual offset along the normal that `accum_base` applies with the optimised G-buffer: `gbd.P += gbd.N * 0.015`.
+// Offset of the point along its normal before it is lit, in metres.
 const VIRTUAL_OFFSET: f32 = 0.015;
 
 // Size of a shadow atlas texel in texture coordinates.
@@ -14,11 +14,11 @@ const ATLAS_TEXEL: f32 = 1.0 / 4096.0;
 // Offset of a point along its normal before its depth is compared, in texels of its face.
 const NORMAL_OFFSET: f32 = 1.0;
 
-// Distance of `shadow_hw`'s four taps from the point, in atlas texels: `KERNEL`.
+// Distance of the shadow filter's four taps from the point, in atlas texels.
 const SHADOW_KERNEL: f32 = 0.6;
 
-// Scale and bias applied to the point's depth before the comparison (`r2_ls_depth_scale`, `r2_ls_depth_bias`): the
-// vanilla engine's bias for a point in the air, and the extended engine's for one on a surface.
+// Scale and bias applied to the point's depth before the comparison: one bias for a point in the air and one for a
+// point on a surface.
 const DEPTH_SCALE: f32 = 1.00001;
 const AIR_BIAS: f32 = -0.0003;
 const SURFACE_BIAS: f32 = -0.001;
@@ -28,7 +28,7 @@ const SURFACE_BIAS: f32 = -0.001;
 const PCSS_PIXEL: f32 = 5.0;
 const PCSS_PIXEL_MIN: f32 = 1.0;
 
-// First twelve points of the extended engine's `poissonDisk`, which its `shadow_pcss` takes at its default quality.
+// Twelve points of a Poisson disk, by which the shadow filter reads its map.
 const POISSON_DISK: array<vec2<f32>, 12> = array<vec2<f32>, 12>(
   vec2<f32>(0.0617981, 0.07294159),
   vec2<f32>(0.6470215, 0.7474022),
@@ -70,27 +70,26 @@ const POINT_RIGHTS: array<vec3<f32>, 6> = array<vec3<f32>, 6>(
   vec3<f32>(1.0, 0.0, 0.0)
 );
 
-// Cotangent of half an omni part's widened cone: a quarter turn plus `tan_shift`.
+// Cotangent of half the widened cone of a point light's face: a quarter turn plus the widening.
 const POINT_SCALE: f32 = 0.94070607;
 
-// Returns `plight_local`'s falloff, by the squared distance from the light, which reaches zero at 95% of its range.
+// Returns the parabolic falloff, by the squared distance from the light, which reaches zero at 95% of its range.
 fn light_falloff(record: LightRecord, to_point: vec3<f32>) -> f32 {
   return saturate(1.0 - dot(to_point, to_point) * record.position.w);
 }
 
 // Intensity of the inverse square falloff, as a share of a light's colour at the square of its reach.
 //
-// It gives as much light within the reach as the engine's falloff, over the reach's share `x`:
-// `∫(1 - x²)x² dx / ∫(1 - x⁴)² dx = (2 / 15) / (32 / 45) = 3 / 16`. Matched a third of the way out instead (0.10125), a
-// room lit from past that point is 1.1 stops under the authored levels; matched by energy, 0.35.
+// It gives as much light within the reach as the parabolic falloff, over the reach's share `x`: `∫(1 - x²)x² dx / ∫(1 -
+// x⁴)² dx = (2 / 15) / (32 / 45) = 3 / 16`. Matched a third of the way out instead (0.10125), a room lit from past that
+// point is 1.1 stops under the authored levels; matched by energy, 0.35.
 const LIGHT_ENERGY_SHARE: f32 = 0.1875;
 
 // Returns the share of a light's colour that reaches a point within its reach.
 //
-// By default it is the engine's falloff, `1 - d²/r²`, by which the game's lamps are placed and tuned. With
-// `is_inverse_square` it is the inverse square from the light's bulb (`shadow.w`, its radius squared), windowed to zero
-// at the reach (Karis, "Real Shading in Unreal Engine 4", SIGGRAPH 2013, the bulb in place of his one), at
-// `LIGHT_ENERGY_SHARE`.
+// It is the parabolic falloff, `1 - d²/r²`, which lights a lamp's range evenly. With `is_inverse_square` it is the
+// inverse square from the light's bulb (`shadow.w`, its radius squared), windowed to zero at the reach (Karis, "Real
+// Shading in Unreal Engine 4", SIGGRAPH 2013, the bulb in place of his one), at `LIGHT_ENERGY_SHARE`.
 //
 // `spread` is the radius in metres of a volume lit through one point, such as a froxel's cell: the light stops growing
 // within it, as within its bulb. A directional light (`position.w` zero) has no falloff.
@@ -130,11 +129,11 @@ fn compared_texels(atlas: texture_depth_2d, compare: sampler_comparison, at: vec
   return textureSampleCompareLevel(atlas, compare, at * ATLAS_TEXEL, reference);
 }
 
-// Returns the radius in texels of the penumbra that the light's bulb casts at a point behind a caster at engine depth
+// Returns the radius in texels of the penumbra that the light's bulb casts at a point behind a caster at depth
 // `blocker`.
 //
-// It goes by distances. The engine takes the difference of the stored depths, which grows so fast near a light that
-// every shadow there is blurred to the full.
+// It goes by distances. The difference of the stored depths grows so fast near a light that every shadow there is
+// blurred to the full.
 fn penumbra_radius(place: ShadowPlace, blocker: f32) -> f32 {
   let caster: f32 = place.far * place.near / (place.far - blocker * (place.far - place.near));
   let width: f32 = place.bulb * (place.distance - caster) / caster;
@@ -142,13 +141,12 @@ fn penumbra_radius(place: ShadowPlace, blocker: f32) -> f32 {
   return clamp(width / place.texel, PCSS_PIXEL_MIN, PCSS_PIXEL);
 }
 
-// Returns the light by the extended engine's `shadow_pcss`. It searches nine texels five apart for blockers: none is
-// fully lit and nine fully dark. Otherwise it filters over a penumbra that widens with the blockers' distance from the
-// point (`penumbra_radius`).
+// Returns the light by percentage-closer soft shadows (Fernando 2005). It searches nine texels five apart for blockers:
+// none is fully lit and nine fully dark. Otherwise it filters over a penumbra that widens with the blockers' distance
+// from the point (`penumbra_radius`).
 //
-// Each texel is compared with the depth of the point's own surface there (`surface_depth`), which the engine does not
-// do. Without it a floor seen at a slant shadows itself, and a lamp's downward face, which sees the floor straight on,
-// shows as a lit square.
+// Each texel is compared with the depth of the point's own surface there (`surface_depth`). Without it a floor seen at
+// a slant shadows itself, and a lamp's downward face, which sees the floor straight on, shows as a lit square.
 fn penumbra_lit(atlas: texture_depth_2d, compare: sampler_comparison, place: ShadowPlace) -> f32 {
   // Most the surface's depth changes to a texel that a comparison reads about its place.
   let residual: f32 = abs(place.slope.x) + abs(place.slope.y);
@@ -159,7 +157,7 @@ fn penumbra_lit(atlas: texture_depth_2d, compare: sampler_comparison, place: Sha
   for (var row: i32 = -1; row <= 1; row++) {
     for (var column: i32 = -1; column <= 1; column++) {
       let at: vec2<f32> = clamp(texel_centre + vec2<f32>(f32(column), f32(row)) * PCSS_PIXEL, place.least, place.most);
-      // The atlas holds depth reversed; the engine's own is its complement.
+      // The atlas holds depth reversed, and the comparison takes its complement.
       let stored: f32 = 1.0 - textureLoad(atlas, vec2<i32>(floor(at)), 0);
       let is_blocker: f32 = 1.0 - step(surface_depth(place, at) - 0.0001, stored);
 
@@ -190,10 +188,10 @@ fn penumbra_lit(atlas: texture_depth_2d, compare: sampler_comparison, place: Sha
 }
 
 // Place of a point in a shadowed light's map: the point in atlas texels (`centre`), the bounds of its face's square,
-// half a texel inside its edges (`least`, `most`), its engine depth after the scale and bias (`moved`, `0` near), how
-// that depth changes a texel across and down along the point's surface (`slope`), and the face's fade. In metres, the
-// range of the face's depth (`near`, `far`), the point's distance along its axis, the width of a texel there and the
-// radius of the light's bulb.
+// half a texel inside its edges (`least`, `most`), its depth after the scale and bias (`moved`, `0` near), how that
+// depth changes a texel across and down along the point's surface (`slope`), and the face's fade. In metres, the range
+// of the face's depth (`near`, `far`), the point's distance along its axis, the width of a texel there and the radius
+// of the light's bulb.
 struct ShadowPlace {
   centre: vec2<f32>,
   least: vec2<f32>,
@@ -209,7 +207,8 @@ struct ShadowPlace {
 }
 
 // Returns the depth of the point's own surface at another place of its map. Where the surface recedes the point's own
-// depth is kept: a surface behind the point cannot shadow it, and the plane may run on through a wall that stands there.
+// depth is kept: a surface behind the point cannot shadow it, and the plane may run on through a wall that stands
+// there.
 fn surface_depth(place: ShadowPlace, at: vec2<f32>) -> f32 {
   return place.moved + min(dot(place.slope, at - place.centre), 0.0);
 }
@@ -255,8 +254,7 @@ fn shadow_face(world: vec3<f32>) -> u32 {
 }
 
 // Returns the share of a shadowed light that its map passes where nothing shadows it: the fade of the face holding a
-// point relative to the light along the world's axes. A point light's faces fade separately, as the engine's omni parts
-// do.
+// point relative to the light along the world's axes. A point light's faces fade separately.
 fn shadow_fade(record: LightRecord, world: vec3<f32>) -> f32 {
   return face_rect(record, select(shadow_face(world), 0u, record.axis.w > -1.0)).w;
 }
@@ -264,8 +262,9 @@ fn shadow_fade(record: LightRecord, world: vec3<f32>) -> f32 {
 // Returns a point's place in a shadowed light's map, the point moved along its normal by a texel of the face. A point
 // light's face is found in world space (`shadow_face`), and a spot's only one is in view space.
 //
-// `plane` is the normal of the point's surface as it stands, never a bumped one, whose tilt the surface's depth does not
-// have. It is followed where it faces the light and agrees with the shading `normal`; a point in the air has neither.
+// `plane` is the normal of the point's surface as it stands, never a bumped one, whose tilt the surface's depth does
+// not have. It is followed where it faces the light and agrees with the shading `normal`; a point in the air has
+// neither.
 fn shadow_place(record: LightRecord, to_point: vec3<f32>, normal: vec3<f32>, plane: vec3<f32>, is_spot: bool,
   bias: f32) -> ShadowPlace {
   var face: u32 = 0u;
@@ -301,8 +300,7 @@ fn shadow_place(record: LightRecord, to_point: vec3<f32>, normal: vec3<f32>, pla
   let near: f32 = record.shadow.x;
   let far: f32 = record.shadow.y;
   let depth: f32 = max(along, near);
-  // Depth as the engine stores it, `0` near and `1` far, adjusted as in `m_TexelAdjust`. The atlas holds depth
-  // reversed, `1` near.
+  // Depth from `0` near to `1` far, after the scale and bias. The atlas holds depth reversed, `1` near.
   let moved: f32 = far * (depth - near) / (depth * (far - near)) * DEPTH_SCALE + bias;
   let is_followed: bool = dot(flat_normal, point) < 0.0 && dot(flat_normal, bent) > RECEIVER_PLANE_AGREES;
   // The stored depth falls by `far * near / (far - near)` of the inverse depth.
@@ -316,15 +314,15 @@ fn shadow_place(record: LightRecord, to_point: vec3<f32>, normal: vec3<f32>, pla
     near, far, depth, reach, sqrt(record.shadow.w));
 }
 
-// Returns one of `shadow_hw`'s four taps about a point of the atlas, kept inside its face's square.
+// Returns one of the shadow filter's four taps about a point of the atlas, kept inside its face's square.
 fn shadow_tap(place: ShadowPlace, tap: u32) -> vec2<f32> {
   let offset: vec2<f32> = vec2<f32>(f32(tap & 1u) * 2.0 - 1.0, f32(tap >> 1u) * 2.0 - 1.0) * SHADOW_KERNEL;
 
   return clamp(place.centre + offset, place.least, place.most);
 }
 
-// Returns the share of a shadowed light that reaches a point in the air past its opaque casters, by `shadow_hw`'s four
-// taps.
+// Returns the share of a shadowed light that reaches a point in the air past its opaque casters, by the shadow filter's
+// four taps.
 fn air_light_shadow(
   atlas: texture_depth_2d,
   compare: sampler_comparison,
@@ -367,8 +365,8 @@ fn surface_light_shadow(
   return lit * place.fade;
 }
 
-// Returns the texture coordinate of a point in a light's view, as in `m_Lmap`: `x` right, `y` up and `along` its
-// direction, over the square the widened cone covers, `v` down.
+// Returns the texture coordinate of a point in a light's view: `x` right, `y` up and `along` its direction, over the
+// square the widened cone covers, `v` down.
 fn face_uv(across: vec2<f32>, along: f32, scale: f32) -> vec2<f32> {
   return vec2<f32>(0.5) + across * scale / along * vec2<f32>(0.5, -0.5);
 }

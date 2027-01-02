@@ -8,7 +8,7 @@ pub enum GrassSlotValue {
   /// Sun.
   Sun = 0,
   /// Sky light.
-  Hemi = 1,
+  SkyVisibility = 1,
   /// Lamps' light, as one colour.
   Light = 2,
 }
@@ -18,7 +18,7 @@ impl GrassSlotValue {
   pub fn of(view: RenderDebugView) -> Option<Self> {
     match view {
       RenderDebugView::GrassSun => Some(Self::Sun),
-      RenderDebugView::GrassHemi => Some(Self::Hemi),
+      RenderDebugView::GrassSkyVisibility => Some(Self::SkyVisibility),
       RenderDebugView::GrassLight => Some(Self::Light),
       _ => None,
     }

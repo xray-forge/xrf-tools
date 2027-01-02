@@ -165,9 +165,8 @@ impl TranslucencyPass {
     pass.set_bind_group(1, textures, &[]);
   }
 
-  /// Draws every layout's distortion list of each argument buffer into the distortion target, as `model_distort4glass`
-  /// draws their special pass. Unsorted and strictly sorted surfaces go in cluster order, since the order of blended
-  /// offsets does not matter.
+  /// Draws every layout's distortion list of each argument buffer into the distortion target. Unsorted and strictly
+  /// sorted surfaces go in cluster order, since the order of blended offsets does not matter.
   pub(crate) fn record_distortion(
     &self,
     context: &mut RasterContext<'_>,
@@ -323,7 +322,7 @@ impl TranslucencyPass {
   ) -> XrfResult<Vec<wgpu::RenderPipeline>> {
     layouts
       .map(|layout| {
-        // A model and a vertex-lit level surface over the frame are lit per vertex, as in the engine's forward passes.
+        // A model and a vertex-lit level surface over the frame are lit per vertex.
         let vertex: &'static str = match layout {
           VertexLayout::Model if fragment == TRANSLUCENT_FRAGMENT => "vs_model_lit",
           VertexLayout::Baked if fragment == TRANSLUCENT_FRAGMENT => "vs_baked_lit",

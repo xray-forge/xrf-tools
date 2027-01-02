@@ -249,7 +249,7 @@ export const LEVEL_APPLIED_SECTIONS: ReadonlyArray<ILevelAppliedSection> = [
       {
         isMonospace: true,
         label: "Hemisphere",
-        read: (applied) => readLighting(applied, (it) => formatTriple(it.hemisphere)),
+        read: (applied) => readLighting(applied, (it) => formatTriple(it.skyLight)),
       },
       {
         label: "Fog",

@@ -15,7 +15,7 @@
 const MARCH_REACH: f32 = 150.0;
 const MARCH_CROSSINGS: u32 = 4u;
 
-// Distance in metres within which a surface is not reflected, since a game's weapon would be there.
+// Distance in metres within which a surface is not reflected, since what the viewer holds would be there.
 const MARCH_NEAREST: f32 = 1.3;
 
 // Metres a surface may stand in front of what lies under the water's start and still answer a ray that ran out over the

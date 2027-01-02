@@ -73,7 +73,7 @@ export const LEVEL_OBJECT_KINDS: Array<LevelObjectKindEntry> = [
     color: "#e040fb",
     drawDistance: 300.0,
     group: "characters",
-    icon: "stalker",
+    icon: "person",
     id: "stalkers",
     isDrawn: false,
     isHelpedByDefault: false,

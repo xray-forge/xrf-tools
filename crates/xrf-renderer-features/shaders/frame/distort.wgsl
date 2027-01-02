@@ -2,15 +2,14 @@
 #import "common/fullscreen"
 #import "common/lighting"
 
-// The engine's distortion (`USE_DISTORT` of `combine_2`): the frame read at an offset of
-// `(distort.xy - .5) * def_distort`, then mixed towards the bloom by `lerp(img, bloom * def_hdr, distort.z)`, for hot
-// haze and wavy glass.
+// Distortion: the frame read at an offset of `(distort.xy - 0.5) * strength`, then mixed towards the bloom by
+// `distort.z`, for hot haze and wavy glass.
 //
 // It runs at the drawn size before the temporal resolve; after it, the jittered depth and mask would make the edges of
-// haze flicker with nothing to smooth them. Unlike the engine, an offset that would read something nearer than the
-// texel reads the texel itself, so water does not copy a railing standing in it.
+// haze flicker with nothing to smooth them. An offset that would read something nearer than the texel reads the texel
+// itself, so water does not copy a railing standing in it.
 
-// The undistorted frame, the distortion target, the G-buffer's depth, the engine's bloom and its sampler, and the
+// The undistorted frame, the distortion target, the G-buffer's depth, the separable bloom and its sampler, and the
 // strength and blur switch.
 #import "generated/frame/distort"
 
@@ -48,12 +47,12 @@ fn fs_distort(in: FullscreenVarying) -> @location(0) vec4<f32> {
 
   let color: vec4<f32> = textureLoad(frame, read, 0);
 
-  // Mixes in the engine's bloom at the same screen position, where a bloom is drawn.
+  // Mixes in the separable bloom at the same screen position, where a bloom is drawn.
   if (distort.is_blurred == 0u || distorted.z <= 0.0) {
     return color;
   }
 
   let bloom: vec3<f32> = textureSampleLevel(bloom_target, bloom_sampler, (vec2<f32>(texel) + 0.5) / size, 0.0).rgb;
 
-  return vec4<f32>(mix(color.rgb, bloom * DEF_HDR, distorted.z), color.a);
+  return vec4<f32>(mix(color.rgb, bloom * HIGH_RANGE, distorted.z), color.a);
 }

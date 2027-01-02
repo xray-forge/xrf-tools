@@ -20,7 +20,7 @@ impl MipChainBloomUniform {
   /// Number of halvings below half the frame's size.
   pub(crate) const LEVELS: usize = 6;
 
-  /// Returns the mip-chain bloom settings of a view, or `None` when it is unlit, wireframe or uses the engine's bloom.
+  /// Returns the mip-chain bloom settings of a view, or `None` when it is unlit, wireframe or uses the separable bloom.
   pub(crate) fn for_view(options: &RenderViewOptions) -> Option<RenderMipChainBloomSettings> {
     Some(options.features.mip_chain_bloom)
       .filter(|it| it.is_mip_chain() && options.mode.is_lit && !options.mode.is_wireframe)
@@ -31,8 +31,8 @@ impl MipChainBloomUniform {
     Self {
       size: Vec4::new(target.0 as f32, target.1 as f32, frame.0 as f32, frame.1 as f32),
       spread: Vec4::new(0.0, 0.0, settings.blur, 0.0),
-      // todo: take the threshold, exposure and sky's share from the weather's `bloom_*` keys on request, as the game
-      // does when its weather presets drive the bloom.
+      // todo: take the threshold, exposure and sky's share from the weather on request, as the host does when its
+      // weather presets drive the bloom.
       strengths: Vec4::new(settings.threshold, settings.exposure, settings.sky, settings.vibrance),
     }
   }

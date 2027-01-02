@@ -8,7 +8,7 @@ pub struct WaterFrame<'a> {
   pub has_water: bool,
   /// Screen tiles that the level's water in the frustum may touch, by its bounding spheres; empty when there is none.
   pub tiles: ScreenTiles,
-  /// The weather's `water_intensity`.
+  /// Brightness of the water by the weather.
   pub intensity: f32,
   pub wind: RenderWind,
   /// Density of the rain.

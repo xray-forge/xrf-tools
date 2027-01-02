@@ -4,6 +4,6 @@ pub(crate) enum VolumetricCompositeDraw {
   /// Light, as the froxels gather it.
   #[default]
   Light,
-  /// Display values, as the engine adds its shafts (`fs_volumetric_composite_display`).
+  /// Display values (`fs_volumetric_composite_display`).
   Display,
 }

@@ -182,8 +182,8 @@ impl FallingRainFeature {
     self.uniform.cover_shape = Vec4::new(texels, reach, 0.0, 0.0);
   }
 
-  /// Sets the frame's display parameters (`DisplayMode::get_display`), by which the streaks and the engine's splashes
-  /// enter the scene.
+  /// Sets the frame's display parameters (`DisplayMode::get_display`), by which the streaks and their splashes enter
+  /// the scene.
   pub fn follow_display(&mut self, display: Vec4) {
     self.uniform.display = display;
   }
@@ -198,8 +198,8 @@ impl FallingRainFeature {
     self.uniform.water_shape = landing.map_or(Vec4::ZERO, |it| it.surface_shape);
   }
 
-  /// Adds the rain in display values (`DisplayBlendFeature::add_rain`), falling onto `covers`: the engine's streaks and
-  /// splashes, or only the refractive splashes, whose streaks draw after the resolve (`add_over_resolved`).
+  /// Adds the rain in display values (`DisplayBlendFeature::add_rain`), falling onto `covers`: the textured streaks and
+  /// their splashes, or only the refractive splashes, whose streaks draw after the resolve (`add_over_resolved`).
   pub fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -267,7 +267,7 @@ impl FallingRainFeature {
       Some(size),
     )?;
     let layer: GraphTexture = passes.effects.rain.add_layer(&mut *graph, shown, size);
-    // `phase_ssfx_rain`: the shown image blurred at a smaller size, which the drops bend.
+    // The shown image blurred at a smaller size, which the drops bend.
     let refracted: GraphTexture = passes.effects.rain.add_blur(&mut *graph, shown, size);
     let look: RainLookParameters<'a> =
       self.get_look(GraphDeclaration::new(graph, bindings, runtime), record, refracted);

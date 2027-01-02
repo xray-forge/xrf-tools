@@ -1,10 +1,9 @@
 use xrf_math::glam::Vec3;
 
-/// Gloss factor of `u_diffuse2s` (`r2_types.h`).
+/// Factor from a light's mean colour to its specular strength.
 const GLOSS_FACTOR: f32 = 4.0;
 
-/// Returns a light's specular strength from its colour, as `u_diffuse2s` computes it: the mean, raised by a power below
-/// one.
+/// Returns a light's specular strength from its colour: the mean, raised by a power below one.
 ///
 /// With `is_linear` it is the plain mean, so specular scales with the light as diffuse does
 /// (`RenderViewOptions::is_specular_linear`).

@@ -11,8 +11,8 @@
 // count.
 //
 // When lit, the same search gathers indirect light: each sample adds the light its surface leaves (`fs_light_source`),
-// weighted by the bits it newly sets, which are its share of the hemisphere, and by how far it faces the point. The
-// filtered light keeps the distance along the view in alpha.
+// weighted by the bits it newly sets, which are its share of the directions over the point, and by how far it faces the
+// point. The filtered light keeps the distance along the view in alpha.
 
 // The normals, depth and motion, the settings, the earlier stage's result and the last accumulation; when lit, also the
 // albedo, material and light, the light source at the search's size, and the earlier stage's and last frame's light.

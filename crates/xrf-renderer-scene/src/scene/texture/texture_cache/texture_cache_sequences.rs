@@ -10,7 +10,7 @@ impl TextureCache {
       return;
     }
 
-    // Whole milliseconds, like the engine's continual clock.
+    // Whole milliseconds.
     let elapsed_ms: u64 = now.saturating_duration_since(self.started).as_millis() as u64;
 
     for sequence in self.sequences.values_mut() {

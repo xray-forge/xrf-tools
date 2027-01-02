@@ -14,7 +14,7 @@ pub enum RenderHelperIcon {
   Sound,
   Particles,
   ActorStart,
-  Stalker,
+  Person,
   Creature,
   Trader,
   Squad,
@@ -22,7 +22,7 @@ pub enum RenderHelperIcon {
   PatrolPoint,
   GraphPoint,
   RespawnPoint,
-  /// Spawn point known only by its section, before any game config is read.
+  /// Spawn point known only by its section, before any of its configuration is read.
   SpawnPoint,
 }
 
@@ -33,7 +33,7 @@ pub const RENDER_HELPER_ICONS: &[RenderHelperIconEntry] = &[
   RenderHelperIconEntry::new(RenderHelperIcon::Sound, "VolumeUp"),
   RenderHelperIconEntry::new(RenderHelperIcon::Particles, "AutoAwesome"),
   RenderHelperIconEntry::new(RenderHelperIcon::ActorStart, "Flag"),
-  RenderHelperIconEntry::new(RenderHelperIcon::Stalker, "Person"),
+  RenderHelperIconEntry::new(RenderHelperIcon::Person, "Person"),
   RenderHelperIconEntry::new(RenderHelperIcon::Creature, "Pets"),
   RenderHelperIconEntry::new(RenderHelperIcon::Trader, "Storefront"),
   RenderHelperIconEntry::new(RenderHelperIcon::Squad, "Groups"),
@@ -65,7 +65,7 @@ impl RenderHelperIcon {
       Self::Sound => "sound",
       Self::Particles => "particles",
       Self::ActorStart => "actorStart",
-      Self::Stalker => "stalker",
+      Self::Person => "person",
       Self::Creature => "creature",
       Self::Trader => "trader",
       Self::Squad => "squad",

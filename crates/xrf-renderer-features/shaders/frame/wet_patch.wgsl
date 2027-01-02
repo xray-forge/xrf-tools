@@ -10,14 +10,12 @@
 #import "common/puddle_site"
 #import "common/relief"
 
-// `rain_patch_normal` (`r3_rendertarget_draw_rain.cpp`): where the rain reaches a surface near the camera, bends its
-// normal in view space by splashes on what faces up and by water running down what stands, and writes its wetness
-// weighted by the albedo's brightness. Splashes, puddles and ripples are laid on the ground plane
-// (`common/ground_plane`).
+// Where the rain reaches a surface near the camera, bends its normal in view space by splashes on what faces up and by
+// water running down what stands, and writes its wetness weighted by the albedo's brightness. Splashes, puddles and
+// ripples are laid on the ground plane (`common/ground_plane`).
 
-// The G-buffer with its material flags, the rain shadow map, `s_water` (slices of a volume of rippling normals),
-// `s_waterFall` (normals of running water), the puddled wetting's ripples, puddle noise and puddle normals, and the
-// settings.
+// The G-buffer with its material flags, the rain shadow map, the splashes (slices of a volume of rippling normals), the
+// flow (normals of running water), the puddled wetting's ripples, puddle noise and puddle normals, and the settings.
 #import "generated/frame/wet_patch"
 
 // Steps in which the flow's slide (`patterns.y`) slows from an upright wall to level ground.
@@ -45,8 +43,7 @@ fn rain_reached(world: vec3<f32>, world_normal: vec3<f32>, pixel: vec2<f32>) -> 
     wet.cover_state.z, noise);
 }
 
-// `GetNVNMap`: samples the splashes' volume at a position and time, wrapped and blended between slices, as a normal
-// laid flat.
+// Samples the splashes' volume at a position and time, wrapped and blended between slices, as a normal laid flat.
 fn splash_normal(place: vec2<f32>, moment: f32) -> vec3<f32> {
   let layers: f32 = f32(textureNumLayers(splash));
   let along: f32 = fract(moment) * layers - 0.5;
@@ -62,38 +59,38 @@ fn splash_normal(place: vec2<f32>, moment: f32) -> vec3<f32> {
   return vec3<f32>(water.w * 6.0, wet.patterns.w, water.z * 6.0);
 }
 
-// `GetWaterNMap`: samples the flow's normal, laid flat.
+// Samples the flow's normal, laid flat.
 fn flow_normal(at: vec2<f32>) -> vec3<f32> {
   let water: vec3<f32> = (textureSampleLevel(flow, wet_sampler, at, 0.0).xzy - 0.5) * 2.0 * wet.patterns.z;
 
   return vec3<f32>(water.x, wet.patterns.w, water.z);
 }
 
-// The engine's wetting of a surface near the camera (`rain_patch_normal`): the view space bend of its normal by
-// splashes and running water, scaled by the falling rain's density, and its wetness, scaled by the level's, which
-// settles at that density in steady rain and dries after it.
-struct EngineWetting {
+// The base wetting of a surface near the camera: the view space bend of its normal by splashes and running water,
+// scaled by the falling rain's density, and its wetness, scaled by the level's, which settles at that density in steady
+// rain and dries after it.
+struct RainWetting {
   bent: vec3<f32>,
   wetness: f32,
 };
 
-// Returns the engine's wetting of a surface that the rain reaches by the share `reached`. Without `is_splashed` only
+// Returns the base wetting of a surface that the rain reaches by the share `reached`. Without `is_splashed` only
 // running water bends its normal.
-fn engine_wetting(
+fn rain_wetting(
   position: vec3<f32>,
   world: vec3<f32>,
   world_normal: vec3<f32>,
   reached: f32,
   is_splashed: bool,
-) -> EngineWetting {
+) -> RainWetting {
   let place: vec2<f32> = to_ground_plane(world.xz);
   let fade: f32 = 1.0 - smoothstep(5.0, wet.reach.z, -position.z);
-  // `-dot(Ldynamic_dir, N)` for rain falling straight down.
+  // Share of rain falling straight down that the surface takes.
   let up: f32 = world_normal.y;
   let near: f32 = reached * fade * fade * saturate(up * 10.0 + 10.0 * 0.5 + 0.5);
   let wetness: f32 = near * wet.puddles.x;
   let upward: f32 = max(up, 0.0);
-  // Nothing within 0.8 m, where the engine has the weapon in hand.
+  // Nothing within 0.8 m, where the held item is.
   let applied: f32 = near * wet.density * smoothstep(0.8, 0.9, length(position));
   var water: vec3<f32> = vec3<f32>(0.0);
 
@@ -114,13 +111,13 @@ fn engine_wetting(
     water += fall_z.zxy * (abs(world_normal.z) * applied);
   }
 
-  return EngineWetting((camera.view * vec4<f32>(from_ground_plane(water.xz, water.y), 0.0)).xyz, wetness);
+  return RainWetting((camera.view * vec4<f32>(from_ground_plane(water.xz, water.y), 0.0)).xyz, wetness);
 }
 
 // Share of the reflections' reach (`wet.reach.y`, metres) from which the wetness fades out.
 const REACH_FADE: f32 = 0.8;
-// Most gloss the wetting brings a surface to where the reflections trace, below a puddle's water. The engine's gain of
-// up to 0.8 on a bright surface's gloss would make it a mirror that sparkles in every bump.
+// Most gloss the wetting brings a surface to where the reflections trace, below a puddle's water. The base wetting's
+// gain of up to 0.8 on a bright surface's gloss would make it a mirror that sparkles in every bump.
 const WET_GLOSS_MOST: f32 = 0.6;
 // Wetness where the reflections trace. A wet spell wets every surface the rain reaches alike, to the spell's peak
 // (`wet.drying.x`), fully from `WET_FULL`. When it stops, surfaces dry in turn as the share of the peak left
@@ -134,8 +131,8 @@ const WET_GLOSS_MOST: f32 = 0.6;
 //   around;
 // - up to `RETAIN_DRIFT` either way of smooth noise over `DRIFT_TILES` metres, so stretches dry at different times.
 //
-// `WET_GLOSS_SHARE` stands for the albedo's brightness in the engine's gloss gain, the same for every texel, so no
-// texel crosses the trace's cut alone.
+// `WET_GLOSS_SHARE` stands for the albedo's brightness in the base wetting's gloss gain, the same for every texel, so
+// no texel crosses the trace's cut alone.
 const WET_FULL: f32 = 0.66;
 const DRY_SOFT: f32 = 0.2;
 const RETAIN_BASE: f32 = 0.1;
@@ -213,12 +210,12 @@ fn patch_wetness(world: vec3<f32>, world_normal: vec3<f32>, sink: f32) -> f32 {
   return film * smoothstep(0.0, 1.0, saturate((wet.drying.y - turn) / DRY_SOFT));
 }
 
-// Returns a surface's wetness from 0 to 1: the engine's, which fades out from 5 m to its reach, or, where the
+// Returns a surface's wetness from 0 to 1: the base wetting's, which fades out from 5 m to its reach, or, where the
 // reflections trace (`wet.reach.x`), that of the wet spell (`patch_wetness`) as far as the rain `reached` the point,
 // fading out at the reflections' reach. The latter gives the reflections wet gloss over the whole ground, not only a
 // ring around the camera.
 fn surface_wetness(
-  wetting: EngineWetting,
+  wetting: RainWetting,
   reached: f32,
   world: vec3<f32>,
   world_normal: vec3<f32>,
@@ -236,28 +233,28 @@ fn surface_wetness(
 }
 
 // Returns the part of a gloss gain that the lights' specular leaves out. Where the reflections trace it is all of it:
-// the engine's specular has no roughness to blur a wet sheen, which would glint like silk, and the reflections give the
-// wet look. Elsewhere it is only the gain beyond the engine's own wetting (`EngineWetting::wetness`).
-fn reach_gloss(gain: f32, engine_wetness: f32, brightness: f32, gloss: f32) -> f32 {
+// the material table's specular has no roughness to blur a wet sheen, which would glint like silk, and the reflections
+// give the wet look. Elsewhere it is only the gain beyond the base wetting (`RainWetting::wetness`).
+fn reach_gloss(gain: f32, surface_wetness: f32, brightness: f32, gloss: f32) -> f32 {
   if (wet.reach.x > 0.5) {
     return gain;
   }
 
-  let engine_gain: f32 = min(engine_wetness * brightness * wet.gloss_gain, 1.0 - gloss);
+  let surface_gain: f32 = min(surface_wetness * brightness * wet.gloss_gain, 1.0 - gloss);
 
-  return max(gain - engine_gain, 0.0);
+  return max(gain - surface_gain, 0.0);
 }
 
-// Output of the engine's patch: the patch for the light target, and the gloss the lights leave out with the whole gain
+// Output of the base wetting: the patch for the light target, and the gloss the lights leave out with the whole gain
 // and, where the reflections trace, how far the surface is wetted.
-struct EngineWetTargets {
+struct RainWettingTargets {
   @location(0) patched: vec4<f32>,
   @location(1) reach: vec4<f32>,
 };
 
 // Returns the wetness that raises a surface's gloss: an even share of `wetness` where the reflections trace, else the
-// engine's, weighted by the albedo's brightness (`soaked`). Foliage and grass (`marks`) always take the engine's, since
-// an even gloss would light dark leaves white against the sky.
+// base wetting's, weighted by the albedo's brightness (`soaked`). Foliage and grass (`marks`) always take the base
+// wetting's, since an even gloss would light dark leaves white against the sky.
 fn glossing_wetness(wetness: f32, soaked: f32, marks: f32) -> f32 {
   let is_leafy: bool = has_gbuffer_flag(marks, GBUFFER_FLAG_FLORA) || has_gbuffer_flag(marks, GBUFFER_FLAG_PLANT);
 
@@ -273,7 +270,7 @@ fn wet_gloss_gain(soaked: f32, gloss: f32) -> f32 {
 }
 
 @fragment
-fn fs_wet_patch(in: FullscreenVarying) -> EngineWetTargets {
+fn fs_wet_patch(in: FullscreenVarying) -> RainWettingTargets {
   let texel: vec2<i32> = vec2<i32>(in.clip.xy);
   let depth: f32 = textureLoad(depth_target, texel, 0);
 
@@ -291,13 +288,13 @@ fn fs_wet_patch(in: FullscreenVarying) -> EngineWetTargets {
 
   // Past every wetting's reach, keep the drawn normal, dry.
   if (-position.z >= wet_limit()) {
-    return EngineWetTargets(vec4<f32>(octahedral_encode(normalize(normal)), 0.0, 0.0), vec4<f32>(0.0));
+    return RainWettingTargets(vec4<f32>(octahedral_encode(normalize(normal)), 0.0, 0.0), vec4<f32>(0.0));
   }
 
   let rotation: mat3x3<f32> = transpose(mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz));
   let world_normal: vec3<f32> = normalize(rotation * normal);
   let reached: f32 = rain_reached(world, world_normal, in.clip.xy);
-  let wetting: EngineWetting = engine_wetting(position, world, world_normal, reached, true);
+  let wetting: RainWetting = rain_wetting(position, world, world_normal, reached, true);
   let wetness: f32 = surface_wetness(wetting, reached, world, world_normal, position,
     textureLoad(relief_target, texel, 0).r);
 
@@ -307,7 +304,7 @@ fn fs_wet_patch(in: FullscreenVarying) -> EngineWetTargets {
   let soaked: f32 = wetness * brightness;
   let gain: f32 = wet_gloss_gain(glossing_wetness(wetness, soaked, textureLoad(material_target, texel, 0).a), albedo.a);
 
-  return EngineWetTargets(
+  return RainWettingTargets(
     vec4<f32>(octahedral_encode(normalize(normal + wetting.bent)), gain,
       darkening_wetness(wetness, soaked, albedo.a, is_traced)),
     vec4<f32>(reach_gloss(gain, wetting.wetness, brightness, albedo.a), 0.0, gain, select(0.0, wetness, is_traced)),
@@ -338,7 +335,7 @@ const PUDDLE_SOFTNESS: f32 = 0.12;
 const PUDDLE_OUTLINE_TILE: f32 = 4.7;
 const PUDDLE_OUTLINE_SHAPE: f32 = 0.3;
 // Metres of a puddle's water plane above the ground at its site, the most depth its tint sees, the width of the damp
-// ground past its rim as a share of its radius, and that ground's wetness on the engine's scale.
+// ground past its rim as a share of its radius, and that ground's wetness on the base wetting's scale.
 const PUDDLE_LEVEL: f32 = 0.03;
 const PUDDLE_DEEPEST: f32 = 0.12;
 const PUDDLE_HALO: f32 = 0.4;
@@ -384,8 +381,9 @@ const RELIEF_WATER_DEPTH: f32 = 0.03;
 // shows as open water below and above them. Shallower water is a film the grains break, part water and part wet ground.
 const STANDING_DEPTH: vec2<f32> = vec2<f32>(0.003, 0.012);
 const STANDING_SHARE: vec2<f32> = vec2<f32>(0.35, 0.8);
-// Waterline of a site puddle in the relief, so its shore follows the hollows: the share of its radius over which it rises
-// by the relief's depth, and how high it stands at the rim and how deep unmarched ground lies, as shares of that depth.
+// Waterline of a site puddle in the relief, so its shore follows the hollows: the share of its radius over which it
+// rises by the relief's depth, and how high it stands at the rim and how deep unmarched ground lies, as shares of that
+// depth.
 const SITE_RELIEF_SHORE: f32 = 0.8;
 const SITE_RELIEF_RIM: f32 = 0.3;
 const SITE_UNMARCHED_SINK: f32 = 0.65;
@@ -405,12 +403,12 @@ const PUDDLE_TOP: f32 = 0.25;
 // pipe or a beam narrower than twice that, but not under a bridge's deck.
 const OPEN_REACH: f32 = 2.5;
 const OPEN_TAPS: u32 = 8u;
-// Range of the larger sideways part of a face's normal over which its relief stops holding water, as in Screen Space
-// Shaders' terrain: all up to `RELIEF_LEVEL.x` (about 1.3 degrees), none from `RELIEF_LEVEL.y` (about 5.7), linear
-// between. On a pitch the water drains.
+// Range of the larger sideways part of a face's normal over which its relief stops holding water: all up to
+// `RELIEF_LEVEL.x` (about 1.3 degrees), none from `RELIEF_LEVEL.y` (about 5.7), linear between. On a pitch the water
+// drains.
 const RELIEF_LEVEL: vec2<f32> = vec2<f32>(0.023, 0.1);
-// Gain of the relief's water with its depth over the waterline, as in Screen Space Shaders' terrain: whole at a quarter
-// of the relief's depth, so a hollow's shallow edge fades in.
+// Gain of the relief's water with its depth over the waterline: whole at a quarter of the relief's depth, so a hollow's
+// shallow edge fades in.
 const RELIEF_RAMP: f32 = 4.0;
 
 // Returns how level a face is for its relief to hold water (`RELIEF_LEVEL`), from 0 to 1, and 0 for one facing down.
@@ -515,8 +513,8 @@ fn ground_up(world: vec3<f32>) -> vec3<f32> {
 }
 
 // Returns how open to the rain a ground point is, from 0 to 1: 1 where it is the topmost surface, else twice the share
-// of the points `OPEN_REACH` around it, on the ground's plane, that are. The point's own column alone would cut a puddle
-// along the footprint of a pipe high above.
+// of the points `OPEN_REACH` around it, on the ground's plane, that are. The point's own column alone would cut a
+// puddle along the footprint of a pipe high above.
 fn sky_open(world: vec3<f32>) -> f32 {
   if (is_topmost(world)) {
     return 1.0;
@@ -729,7 +727,7 @@ fn puddle_ripples(place: vec2<f32>, gradients: PlaceGradients, phase: f32, groun
 }
 
 // Output of the puddled wetting:
-// - `patched`, for the light target as in the engine's patch: the packed normal, levelled and rippled by a puddle, in
+// - `patched`, for the light target as in the base wetting: the packed normal, levelled and rippled by a puddle, in
 //   `xy`, the gloss added by the wetness and a puddle's water in `z`, and the wetness that darkens in `w`.
 // - `surface`, the wet surface: the coverage of a puddle's clear coat, scaled by floating film; the share of a puddle;
 //   the water's depth in metres, from which a reflection's ray leaves and by which the water darkens; and the variance
@@ -742,7 +740,7 @@ struct WetPatchTargets {
   @location(2) reach: vec4<f32>,
 };
 
-// Writes the engine's wetting of every surface, without its splashes, and this frame's puddles laid over level, open
+// Writes the base wetting of every surface, without its splashes, and this frame's puddles laid over level, open
 // ground, each a rippling layer of water. The reflections traced over the wet gloss give the rest of the wet look.
 @fragment
 fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
@@ -790,9 +788,9 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
   }
 
   let reached: f32 = rain_reached(world, world_normal, in.clip.xy);
-  // The engine's splashes are rings all over the ground, which shimmer in its bumps. Here only a drop that lands in
-  // water leaves a ring.
-  let wetting: EngineWetting = engine_wetting(position, world, world_normal, reached, false);
+  // The base wetting's splashes are rings all over the ground, which shimmer in its bumps. Here only a drop that lands
+  // in water leaves a ring.
+  let wetting: RainWetting = rain_wetting(position, world, world_normal, reached, false);
   // The wetness, also weighted by the albedo's brightness, and those that darken the surface and raise its gloss.
   var wetness: f32 = surface_wetness(wetting, reached, world, world_normal, position, sink);
   let soaked: f32 = wetness * brightness;
@@ -936,7 +934,7 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
   darkening = mix(darkening, darkening_under, under);
   glossing *= 1.0 - under;
 
-  // Gloss gained: the engine's, limited below a mirror, or a puddle's water's.
+  // Gloss gained: the base wetting's, limited below a mirror, or a puddle's water's.
   let wet_gain: f32 = min(glossing * wet.gloss_gain, max(WET_GLOSS_MOST - gloss, 0.0));
   let water_glossed: f32 = water_gloss(water_roughness);
   let glossed: f32 = mix(wet_gain, water_glossed - gloss, puddle);

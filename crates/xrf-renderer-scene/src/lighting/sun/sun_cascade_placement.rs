@@ -4,25 +4,25 @@ use xrf_math::{EPS_L, EPS_S};
 use crate::lighting::sun::sun_cascade_basis::SunCascadeBasis;
 use crate::lighting::sun::sun_view_ray::SunViewRay;
 
-/// Initial distance of the engine's search for the point nearest to a side, larger than any real one.
+/// Initial distance of the search for the point nearest to a side, larger than any real one.
 const FAR_BEHIND: f32 = 10_000.0;
 
-/// Depth from the near plane, in widths, over which a cascade always covers the whole view, whatever the engine's
-/// placement gives.
+/// Depth from the near plane, in widths, over which a cascade always covers the whole view, wherever the edges would
+/// move it.
 const HELD: f32 = 0.25;
 
 /// Margin inside the square for a held point, as a share of the width: the border that sampling needs, and a little
 /// more.
 const HELD_MARGIN: f32 = 0.03;
 
-/// Placement of a sun cascade by the engine's `compute_caster_model_fixed`, corrected to hold the start of the view.
+/// Placement of a sun cascade by the edges of the view, corrected to hold the start of the view.
 pub(crate) struct SunCascadePlacement;
 
 impl SunCascadePlacement {
   /// Places the square of a cascade across the light and returns its centre.
   ///
-  /// As in the engine, the sides behind the view move up to the start of the view's edges. The square is then moved to
-  /// hold the first stretch of the view, and the edges advance to where they leave it, the start of the next cascade.
+  /// The sides behind the view move up to the start of the view's edges. The square is then moved to hold the first
+  /// stretch of the view, and the edges advance to where they leave it, the start of the next cascade.
   pub(crate) fn place(
     center: Vec3,
     look: Vec3,
@@ -150,7 +150,7 @@ impl SunCascadePlacement {
     }
   }
 
-  /// Returns the distance of the point inside a side of the square, the engine's `classify`.
+  /// Returns the distance of the point inside a side of the square.
   fn get_inside(normal: Vec3, point: Vec3, center: Vec3, half: f32) -> f32 {
     normal.dot(point) - normal.dot(center) + half
   }

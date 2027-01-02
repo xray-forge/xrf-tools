@@ -1,5 +1,6 @@
 use xrf_error::XrfResult;
 
+use crate::host::render_texture_sequence::RenderTextureSequence;
 use crate::view::render_texture_quality::RenderTextureQuality;
 
 /// Source of the renderer's files; the application reads them, and the renderer never opens one itself.
@@ -26,15 +27,14 @@ pub trait RenderAssetSource: Send + Sync + 'static {
   /// Returns an error when the texture exists but cannot be read.
   fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>>;
 
-  /// Reads the frame list (`textures\<reference>.seq`) that makes a texture a sequence, or returns `None` when it has
-  /// none.
+  /// Reads the frames of a texture that is a sequence, or returns `None` for a still one.
   ///
-  /// Like `CTexture::Load`, it looks in the shared tree before the texture itself.
+  /// The renderer asks for it before the texture itself, so a sequence wins over a texture of the same name.
   ///
   /// # Errors
   ///
-  /// Returns an error when the list exists but cannot be read.
-  fn read_texture_sequence(&self, _reference: &str) -> XrfResult<Option<Vec<u8>>> {
+  /// Returns an error when the texture is a sequence whose frames cannot be told.
+  fn read_texture_sequence(&self, _reference: &str) -> XrfResult<Option<RenderTextureSequence>> {
     Ok(None)
   }
 
@@ -65,8 +65,7 @@ pub fn get_texture_name(reference: &str) -> String {
   reference.rsplit(['\\', '/']).next().unwrap_or(reference).to_lowercase()
 }
 
-/// Returns a texture reference without the image extension it may be authored with, as the engine does
-/// (`fix_texture_name`): both name the same file.
+/// Returns a texture reference without the image extension it may be authored with: both name the same file.
 pub fn strip_texture_extension(reference: &str) -> &str {
   const EXTENSIONS: [&str; 4] = ["tga", "dds", "bmp", "ogm"];
 

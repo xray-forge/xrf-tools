@@ -132,7 +132,7 @@ fn fs_calibration(in: CalibrationVarying) -> CalibrationOutput {
   out.depth = clip.z / clip.w;
   out.albedo = vec4<f32>(albedo, surface.a);
   out.normal = octahedral_encode(normal);
-  // Baked hemisphere and sun of 1, as for a prop standing in the open.
+  // Baked visibility of the sky and the sun of 1, as for a prop standing in the open.
   out.material = vec4<f32>(
     1.0,
     1.0,
