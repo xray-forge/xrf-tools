@@ -61,7 +61,7 @@ fn an_event_gives_each_field_of_its_kind_a_value_of_its_type() {
     },
   ] {
     let kind: ScriptEventKind = event.get_kind().expect("one of the game's own");
-    let fields: Vec<ExpressionType> = kind.list_fields().iter().map(|field| field.r#type).collect();
+    let fields: Vec<ExpressionType> = kind.list_fields().iter().map(|field| field.field.r#type).collect();
     let values: Vec<Option<ExpressionFieldValue>> = event.list_values();
 
     assert_eq!(

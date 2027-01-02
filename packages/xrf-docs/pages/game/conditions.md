@@ -40,7 +40,7 @@ first:
 if = is_alive(guide) and item_count(actor, medkit) >= 2
 ```
 
-[Script functions](/game/script-functions) lists them all. One marked **Condition** is true or false itself, as
+[Functions](/scripting/functions) lists them all. One marked **Condition** is true or false itself, as
 `is_alive` is. One marked **Value** that gives a number, such as `item_count`, is compared as an integer fact is.
 
 `chance(0.3)` is true in 3 of 10 cases. All chances of one check use the same random number, so
@@ -56,7 +56,7 @@ if = robbed and not (guide == none or artefacts_brought >= 3)
 
 ## Ask about an event
 
-A rule that waits for an [event](/game/script-functions#events) can also read what the event tells. Its fields have
+A rule that waits for an [event](/scripting/events) can also read what the event tells. Its fields have
 names, such as `subject` and `killer`:
 
 ```ltx
@@ -67,7 +67,7 @@ do = set_fact(robbed)
 ```
 
 A field that is an entity or a number is compared, a boolean one is true or false by itself, and a text is only for
-scripts. A field marked with `?` may hold nothing. If a fact has the same name as a field, the name means the field in
+scripts. Some fields may hold nothing. If a fact has the same name as a field, the name means the field in
 this rule, and loading warns of it.
 
 A rule without `on`, `changed`, `every` or `every_game` runs as its condition becomes true. Some values, such as

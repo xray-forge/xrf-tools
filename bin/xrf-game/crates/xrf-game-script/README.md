@@ -34,9 +34,9 @@ what it may do:
   `GameObjectApi::run_command` takes a `GameActionCommand`, the call as a recording keeps it.
 
 `GameFunctions::list` names them all, and the game's description lists them from it with `API_VERSION`. To add one,
-write its file under `src/function/`, implement a trait with its `Subject`, and add it to the list. Native code calls
-the same struct (`SetHealthAction { health: 0.5 }.run(api, id)`), so no function has a second implementation. Bounds are
-checked where a call is read from text, not in a native call.
+write its file under `src/function/`, implement a trait with its `Subject` and the `SUBJECT_TYPE` of the objects it
+takes, and add it to the list. Native code calls the same struct (`SetHealthAction { health: 0.5 }.run(api, id)`), so no
+function has a second implementation. Bounds are checked where a call is read from text, not in a native call.
 
 A condition written as text ([xrf-game-expression](../xrf-game-expression/README.md)) calls them through
 `GameExpressionFunctions`, which reads the arguments into the function's struct once, with the bounds and references of

@@ -156,16 +156,44 @@ fn the_loader_reads_every_path_the_description_names() {
   );
 }
 
+/// Returns the definitions that the page `path` of the documentation site shows, all together.
+fn read_examples(path: &str) -> XrfResult<String> {
+  let page: String = LineEndings::normalize(&xrf_fs::read_to_string(
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+      .join("../../packages/xrf-docs/pages")
+      .join(path),
+  )?);
+  let examples: Vec<&str> = page
+    .split("```ltx\n")
+    .skip(1)
+    .filter_map(|rest| rest.split("```").next())
+    .collect();
+
+  assert!(!examples.is_empty(), "{path}");
+
+  Ok(examples.join("\n"))
+}
+
+#[test]
+fn the_guide_to_scripting_has_examples_that_load() -> XrfResult {
+  let examples: String = read_examples("scripting/index.md")?;
+
+  assert_eq!(
+    load(
+      "my_rules.ltx",
+      &format!(
+        "{examples}\n[item.medkit]\ntype = consumable\nweight = 0.1\ncost = 100\n[entity.medkit]\nitem = medkit\n"
+      )
+    ),
+    Vec::<String>::new()
+  );
+
+  Ok(())
+}
+
 #[test]
 fn the_guide_to_definitions_has_an_example_that_loads() -> XrfResult {
-  let guide: String = LineEndings::normalize(&xrf_fs::read_to_string(
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/xrf-docs/pages/game/definitions/index.md"),
-  )?);
-  let example: &str = guide
-    .split("```ltx\n")
-    .nth(1)
-    .and_then(|rest| rest.split("```").next())
-    .expect("an example");
+  let example: String = read_examples("game/definitions/index.md")?;
 
   // The vest names a damage type and an equip type of the game that it is added to.
   let game: &str = "[damage_type.burn]\norder = 1\narmor = flat\npush.rule = none\n[equip_type.outfit]\n\

@@ -5,6 +5,7 @@ use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::action::game_action_requirement::GameActionRequirement;
 use crate::function::declaration::game_function_subject::GameFunctionSubject;
+use crate::value::script_object_type::ScriptObjectType;
 
 /// Change made to an object or to the world, declared on the struct of its parameters, as a [`crate::GameCondition`]
 /// is.
@@ -13,6 +14,9 @@ pub trait GameAction: DefinitionPart + Send + Sync + 'static {
   const NAME: &'static str;
 
   type Subject: GameFunctionSubject;
+
+  /// Type of all the objects it takes, where it is called on one. The widest one when they have no type of their own.
+  const SUBJECT_TYPE: ScriptObjectType = ScriptObjectType::GameObject;
 
   /// Returns the reason it cannot be asked for with these parameters, by what `scope` declares, if any.
   ///

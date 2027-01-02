@@ -6,6 +6,7 @@ use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::creature::velocity_space::VelocitySpace;
 use crate::function::game_action::GameAction;
+use crate::value::script_object_type::ScriptObjectType;
 
 /// Knocks an online creature down: it falls limp, thrown with a velocity.
 #[derive(Clone, Copy, Debug, Definition)]
@@ -22,6 +23,8 @@ impl GameAction for KnockDownAction {
   const NAME: &'static str = "knock_down";
 
   type Subject = ObjectId;
+
+  const SUBJECT_TYPE: ScriptObjectType = ScriptObjectType::Creature;
 
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
     let velocity: Vec3 = self.space.to_world(self.velocity, api.get_heading(subject));

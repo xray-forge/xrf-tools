@@ -6,6 +6,7 @@ use crate::api::game_object_api::GameObjectApi;
 use crate::api::script_context::ScriptContext;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
+use crate::value::script_object_type::ScriptObjectType;
 
 /// Ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody
 /// is left as it is.
@@ -16,6 +17,8 @@ impl GameAction for StopAttackAction {
   const NAME: &'static str = "stop_attack";
 
   type Subject = ObjectId;
+
+  const SUBJECT_TYPE: ScriptObjectType = ScriptObjectType::Creature;
 
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
     api.ensure_online_creature(subject)?;

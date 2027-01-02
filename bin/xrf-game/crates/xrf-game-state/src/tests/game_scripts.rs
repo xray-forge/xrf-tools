@@ -7,13 +7,14 @@ use xrf_collections::BTreeMap;
 use xrf_error::XrfError;
 use xrf_game_behaviour::CreatureStaggerDefinition;
 use xrf_game_contract::{CreatureRequests, DamageTypeId, Hit, HitRequest, MovementAction, MovementInputKind};
+use xrf_game_definition::{DefinitionReference, DefinitionValue};
 use xrf_game_movement::MovementInput;
 use xrf_game_objects::{EntityName, ObjectId, ObjectRegistry};
 use xrf_game_script::{
   BeforeHitHandler, BinderUpdate, CreatureError, EntityQuery, EventDefinitions, EventHandler, GameAction,
   GameActionError, GameCondition, GameObjectApi, GameReadApi, GameValueQuery, HandlerAnswer, HandlerId, HandlerListing,
-  HandlerStage, HandlerStats, HandlerTarget, HealthQuery, IsAliveCondition, KnockDownAction, LaunchAction,
-  PositionQuery, ResurrectAction, RuleDefinitions, ScriptBinder, ScriptEvent, ScriptModule, ScriptValue,
+  HandlerStage, HandlerStats, HandlerTarget, HealthQuery, IsAliveCondition, ItemCountQuery, KnockDownAction,
+  LaunchAction, PositionQuery, ResurrectAction, RuleDefinitions, ScriptBinder, ScriptEvent, ScriptModule, ScriptValue,
   SetHealthAction, StaggerAction, VelocitySpace,
 };
 use xrf_game_serialization::StateKeyChanges;
@@ -1164,6 +1165,15 @@ fn runs_each_declared_function_on_a_creature_and_refuses_an_object_that_is_none(
   assert_eq!(
     EntityQuery {}.find(&api.get_query_context(), rifle).as_deref(),
     Some("wpn_ak74")
+  );
+  assert_eq!(PositionQuery {}.find(&api.get_query_context(), rifle), Some(Vec3::ZERO));
+  assert_eq!(
+    ItemCountQuery {
+      item: DefinitionReference::parse("medkit").expect("a name")
+    }
+    .find(&api.get_query_context(), rifle),
+    Some(0),
+    "one that carries nothing has a number too"
   );
   assert!(!IsAliveCondition {}.holds(&api.get_query_context(), rifle));
   assert_eq!(HealthQuery {}.find(&api.get_query_context(), rifle), None);

@@ -131,21 +131,44 @@ export interface IGameDefinitionKind {
 export interface IGameScriptFunction {
   name: string;
   kind: "condition" | "value" | "action";
-  subject: "none" | "entity" | "optional_entity";
+  /** Object it is called on, its first argument, or null for a function about the world. */
+  subject: { type: string; is_optional: boolean } | null;
   about: string;
   parameters: Array<TGameField>;
-  result: IGameValue | null;
+  /** Answer of a `value` function. An optional one may be missing for an object of the subject's type. */
+  result: { value: IGameValue; is_optional: boolean } | null;
+}
+
+export interface IGameScriptEvent {
+  name: string;
+  about: string;
+  /** Whether handlers may change or refuse it before it happens. */
+  has_before_stage: boolean;
+  /** An `object_type` is that of an entity, and null for another value. */
+  fields: Array<{ name: string; type: string; object_type: string | null; is_optional: boolean }>;
+}
+
+export interface IGameScriptObjectType {
+  name: string;
+  about: string;
+  /** Type it is a kind of, or null for that of every object. */
+  parent: string | null;
+}
+
+export interface IGameScriptConstant {
+  name: string;
+  about: string;
+  type: string;
 }
 
 export interface IGameScript {
   api_version: string;
   simulation: {
+    /** A parent stands before its own types. */
+    object_types: Array<IGameScriptObjectType>;
+    constants: Array<IGameScriptConstant>;
     functions: Array<IGameScriptFunction>;
-    events: Array<{
-      name: string;
-      about: string;
-      fields: Array<{ name: string; type: string; is_optional: boolean }>;
-    }>;
+    events: Array<IGameScriptEvent>;
   };
 }
 

@@ -22,6 +22,8 @@ impl GameValueQuery for ItemCountQuery {
 
   type Value = u32;
 
+  const IS_OPTIONAL: bool = false;
+
   fn get_read(&self) -> GameFunctionRead {
     GameFunctionRead::Tracked(WorldRead::Items(EntityName::new(self.item.get_name())))
   }

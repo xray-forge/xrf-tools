@@ -75,9 +75,10 @@ reads, script functions and kinds of definition, with what each takes, mostly as
 ### Reference
 
 The documentation site has a page for every verb, group of console commands, group of settings and kind of
-[definition file](#definition-files), and one each for the environment variables, the bridge's reads and the script
-functions. The site writes them from the description in `packages/xrf-docs/descriptions/game.json`, which
-`cargo make generate-docs` regenerates with `xrf-game help --json`. A test fails when it is out of date.
+[definition file](#definition-files), and one each for the environment variables, the bridge's reads, and the functions,
+events and objects of scripts. The site writes them from the description in
+`packages/xrf-docs/descriptions/game.json`, which `cargo make generate-docs` regenerates with `xrf-game help --json`.
+A test fails when it is out of date.
 
 ### Exit codes
 

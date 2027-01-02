@@ -20,13 +20,15 @@ use crate::description::game_read_description::GameReadDescription;
 use crate::description::launch::game_launch_description::GameLaunchDescription;
 use crate::description::launch::game_launch_option_description::GameLaunchOptionDescription;
 use crate::description::launch::game_launch_verb_description::GameLaunchVerbDescription;
+use crate::description::script::game_script_constant_description::GameScriptConstantDescription;
 use crate::description::script::game_script_description::GameScriptDescription;
 use crate::description::script::game_script_event_description::GameScriptEventDescription;
 use crate::description::script::game_script_event_field_description::GameScriptEventFieldDescription;
 use crate::description::script::game_script_function_description::GameScriptFunctionDescription;
 use crate::description::script::game_script_function_kind::GameScriptFunctionKind;
+use crate::description::script::game_script_object_type_description::GameScriptObjectTypeDescription;
 use crate::description::script::game_script_side_description::GameScriptSideDescription;
-use crate::description::script::game_script_subject::GameScriptSubject;
+use crate::description::script::game_script_subject_description::GameScriptSubjectDescription;
 use crate::description::setting::game_setting_description::GameSettingDescription;
 use crate::description::setting::game_settings_description::GameSettingsDescription;
 
@@ -112,10 +114,23 @@ fn describe() -> GameDescription {
     script: GameScriptDescription {
       api_version: String::from("0.1.0"),
       simulation: GameScriptSideDescription {
+        object_types: vec![GameScriptObjectTypeDescription {
+          name: String::from("Creature"),
+          about: String::from("A creature"),
+          parent: Some(String::from("GameObject")),
+        }],
+        constants: vec![GameScriptConstantDescription {
+          name: String::from("ACTOR"),
+          about: String::from("The player's creature"),
+          r#type: String::from("Creature"),
+        }],
         functions: vec![GameScriptFunctionDescription {
           name: String::from("set_health"),
           kind: GameScriptFunctionKind::Action,
-          subject: GameScriptSubject::Entity,
+          subject: Some(GameScriptSubjectDescription {
+            r#type: String::from("Creature"),
+            is_optional: false,
+          }),
           about: String::from("Sets the health"),
           parameters: vec![GameFieldDescription {
             name: String::from("health"),
@@ -136,15 +151,18 @@ fn describe() -> GameDescription {
         events: vec![GameScriptEventDescription {
           name: String::from("death"),
           about: String::from("A creature died"),
+          has_before_stage: false,
           fields: vec![
             GameScriptEventFieldDescription {
               name: String::from("subject"),
               r#type: String::from("entity"),
+              object_type: Some(String::from("Creature")),
               is_optional: false,
             },
             GameScriptEventFieldDescription {
               name: String::from("killer"),
               r#type: String::from("entity"),
+              object_type: Some(String::from("Creature")),
               is_optional: true,
             },
           ],
@@ -254,10 +272,12 @@ fn writes_each_section_as_plain_json_in_its_format_version() {
     json!({
       "api_version": "0.1.0",
       "simulation": {
+        "object_types": [{ "name": "Creature", "about": "A creature", "parent": "GameObject" }],
+        "constants": [{ "name": "ACTOR", "about": "The player's creature", "type": "Creature" }],
         "functions": [{
           "name": "set_health",
           "kind": "action",
-          "subject": "entity",
+          "subject": { "type": "Creature", "is_optional": false },
           "about": "Sets the health",
           "parameters": [{
             "name": "health",
@@ -272,9 +292,10 @@ fn writes_each_section_as_plain_json_in_its_format_version() {
         "events": [{
           "name": "death",
           "about": "A creature died",
+          "has_before_stage": false,
           "fields": [
-            { "name": "subject", "type": "entity", "is_optional": false },
-            { "name": "killer", "type": "entity", "is_optional": true },
+            { "name": "subject", "type": "entity", "object_type": "Creature", "is_optional": false },
+            { "name": "killer", "type": "entity", "object_type": "Creature", "is_optional": true },
           ],
         }],
       },
@@ -363,7 +384,7 @@ fn digests_the_canonical_json_to_one_stable_number_a_change_moves() {
   assert_ne!(digest, GameDescriptionDigest::of(&changed));
   assert_eq!(
     digest.to_string(),
-    "f686edcd0d7d0fb8",
+    "3fed3c48495b94bf",
     "pinned: a change of the hash or of the canonical form moves every bridge's digest"
   );
 }

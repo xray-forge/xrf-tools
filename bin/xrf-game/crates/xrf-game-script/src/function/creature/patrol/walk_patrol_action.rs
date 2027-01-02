@@ -6,7 +6,8 @@ use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
 
-/// Walks an online creature along a patrol from its nearest point. A squad follows its first member in a file.
+/// Walks an online creature, never the actor, along a patrol from its nearest point. A squad follows its first member
+/// in a file.
 #[derive(Clone, Debug, Definition)]
 pub struct WalkPatrolAction {
   /// Patrol of the played level, by its name there.

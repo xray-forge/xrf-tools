@@ -9,8 +9,8 @@ action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear
   action emit_event <event> [delay=<delay>] [<name>=<value>...] - emits an event, which rules, state machines and script handlers hear on the next tick, or after a `delay`. At most 1024 wait at once. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
   action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts
   action explode <explosive> <x> <y> <z> [attacker] - sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets
-  action give_item <object> <item> - creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full
-  action give_loadout <object> <loadout> [on|off] - gives a creature the items of a loadout at once
+  action give_item <object> <item> - creates an item at once in the inventory of one whose entity has an `inventory`, as creatures do. It is placed as a taken item is. An ammo box is full
+  action give_loadout <object> <loadout> [on|off] - gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do
   action hit <object> <damage_type> [power] [bone] [armor_piercing] [attacker] - hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill
   action knock_down <object> <x> <y> <z> [space] - knocks an online creature down: it falls limp, thrown with a velocity
   action launch <object> <x> <y> <z> [space] - launches an online creature off the ground, as a jump or a blast does
@@ -25,7 +25,7 @@ action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear
   action stop_attack <object> - ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is
   action stop_patrol <object> - ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is
   action throw <projectile> [speed] - throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does
-  action walk_patrol <object> <patrol> [route] - walks an online creature along a patrol from its nearest point. A squad follows its first member in a file
+  action walk_patrol <object> <patrol> [route] - walks an online creature, never the actor, along a patrol from its nearest point. A squad follows its first member in a file
 alife - shows the state of A-Life: its online objects and squads, its switch distances and its last update
   alife events [count] - lists A-Life's events, newest first, each with its tick and the id of its object: 50 by default and at most 200, of the last 5000 kept
   alife status - shows the state of A-Life: its online objects and squads, its switch distances and its last update
@@ -147,8 +147,8 @@ action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear
   action emit_event <event> [delay=<delay>] [<name>=<value>...] - emits an event, which rules, state machines and script handlers hear on the next tick, or after a `delay`. At most 1024 wait at once. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
   action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts
   action explode <explosive> <x> <y> <z> [attacker] - sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets
-  action give_item <object> <item> - creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full
-  action give_loadout <object> <loadout> [on|off] - gives a creature the items of a loadout at once
+  action give_item <object> <item> - creates an item at once in the inventory of one whose entity has an `inventory`, as creatures do. It is placed as a taken item is. An ammo box is full
+  action give_loadout <object> <loadout> [on|off] - gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do
   action hit <object> <damage_type> [power] [bone] [armor_piercing] [attacker] - hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill
   action knock_down <object> <x> <y> <z> [space] - knocks an online creature down: it falls limp, thrown with a velocity
   action launch <object> <x> <y> <z> [space] - launches an online creature off the ground, as a jump or a blast does
@@ -163,7 +163,7 @@ action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear
   action stop_attack <object> - ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is
   action stop_patrol <object> - ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is
   action throw <projectile> [speed] - throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does
-  action walk_patrol <object> <patrol> [route] - walks an online creature along a patrol from its nearest point. A squad follows its first member in a file
+  action walk_patrol <object> <patrol> [route] - walks an online creature, never the actor, along a patrol from its nearest point. A squad follows its first member in a file
 
 > help action add_fact
 action add_fact <fact> [amount] - adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end
@@ -190,10 +190,10 @@ action enter_state <state_machine> [state] [object] - puts a state machine in a 
 action explode <explosive> <x> <y> <z> [attacker] - sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets
 
 > help action give_item
-action give_item <object> <item> - creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full
+action give_item <object> <item> - creates an item at once in the inventory of one whose entity has an `inventory`, as creatures do. It is placed as a taken item is. An ammo box is full
 
 > help action give_loadout
-action give_loadout <object> <loadout> [on|off] - gives a creature the items of a loadout at once
+action give_loadout <object> <loadout> [on|off] - gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do
 is_replacing: on, off
 
 > help action hit
@@ -241,7 +241,7 @@ action stop_patrol <object> - ends the patrol walk of a creature or a squad wher
 action throw <projectile> [speed] - throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does
 
 > help action walk_patrol
-action walk_patrol <object> <patrol> [route] - walks an online creature along a patrol from its nearest point. A squad follows its first member in a file
+action walk_patrol <object> <patrol> [route] - walks an online creature, never the actor, along a patrol from its nearest point. A squad follows its first member in a file
 route: stop, continue
 
 > help alife

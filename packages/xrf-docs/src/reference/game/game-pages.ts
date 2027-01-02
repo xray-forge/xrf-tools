@@ -4,7 +4,6 @@ import { createDefinitionPages } from "#/reference/game/definition/definition-pa
 import { createEnvironmentPage } from "#/reference/game/environment-page";
 import type { IGameDescription } from "#/reference/game/game-description";
 import { createReadsPage } from "#/reference/game/reads-page";
-import { createScriptPage } from "#/reference/game/script-page";
 import { createSettingsPages } from "#/reference/game/settings-pages";
 import type { IReferencePage } from "#/reference/reference-page";
 
@@ -18,7 +17,6 @@ export function createGamePages(description: IGameDescription): Array<IReference
     ...createConsolePages(description.console),
     ...createSettingsPages(description.settings),
     ...createDefinitionPages(description.definitions),
-    createScriptPage(description.script),
     createReadsPage(description.reads),
   ];
 }

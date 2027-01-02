@@ -8,7 +8,8 @@ use crate::function::action::game_action_error::GameActionError;
 use crate::function::action::game_action_requirement::GameActionRequirement;
 use crate::function::game_action::GameAction;
 
-/// Creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full.
+/// Creates an item at once in the inventory of one whose entity has an `inventory`, as creatures do. It is placed as a
+/// taken item is. An ammo box is full.
 #[derive(Clone, Debug, Definition)]
 pub struct GiveItemAction {
   /// Entity of the item.

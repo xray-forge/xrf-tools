@@ -6,6 +6,7 @@ use crate::api::game_object_api::GameObjectApi;
 use crate::api::script_context::ScriptContext;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
+use crate::value::script_object_type::ScriptObjectType;
 
 /// Sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it
 /// is. The modifiers of its effects still apply.
@@ -21,6 +22,8 @@ impl GameAction for SetAttributeAction {
   const NAME: &'static str = "set_attribute";
 
   type Subject = ObjectId;
+
+  const SUBJECT_TYPE: ScriptObjectType = ScriptObjectType::Creature;
 
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
     api.ensure_living(subject)?;

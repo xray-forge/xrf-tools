@@ -6,6 +6,7 @@ use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::creature::creature_error::CreatureError;
 use crate::function::game_action::GameAction;
+use crate::value::script_object_type::ScriptObjectType;
 
 /// Sets the health of a living creature at once. One left with none dies in the next health step, and only `resurrect`
 /// brings it back.
@@ -20,6 +21,8 @@ impl GameAction for SetHealthAction {
   const NAME: &'static str = "set_health";
 
   type Subject = ObjectId;
+
+  const SUBJECT_TYPE: ScriptObjectType = ScriptObjectType::Creature;
 
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
     let object: u64 = subject.get_raw();

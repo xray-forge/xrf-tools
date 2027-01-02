@@ -3,7 +3,8 @@
 use serde_json::{Value, json};
 use xrf_game_definition::{Definition, DefinitionChoice, DefinitionPart};
 use xrf_game_wire::{
-  GameFieldDescription, GameFieldShape, GameScriptDescription, GameScriptFunctionDescription, GameValueDescription,
+  GameFieldDescription, GameFieldShape, GameScriptDescription, GameScriptFunctionDescription,
+  GameScriptSideDescription, GameValueDescription,
 };
 use xrf_math::glam::Vec3;
 
@@ -78,7 +79,7 @@ fn describes_a_function_by_its_declaration() {
     json!({
       "name": "launch",
       "kind": "action",
-      "subject": "entity",
+      "subject": { "type": "Creature", "is_optional": false },
       "about": "Launches an online creature off the ground, as a jump or a blast does.",
       "parameters": [{
         "name": "velocity",
@@ -112,10 +113,20 @@ fn describes_a_function_by_its_declaration() {
     })
   );
   assert_eq!(
-    find("health").result.as_ref().map(|result| &result.schema),
-    Some(&json!({ "type": "number" }))
+    serde_json::to_value(&find("health").result).expect("written"),
+    json!({
+      "value": { "schema": { "type": "number" }, "unit": null, "reference": null, "words": [] },
+      "is_optional": false,
+    })
   );
   assert_eq!(find("is_alive").result, None);
+  assert_eq!(find("set_fact").subject, None);
+  assert!(
+    find("in_state")
+      .subject
+      .as_ref()
+      .is_some_and(|subject| subject.is_optional)
+  );
   assert_eq!(
     find("set_fact").parameters[0]
       .shape
@@ -124,4 +135,61 @@ fn describes_a_function_by_its_declaration() {
     Some("fact"),
     "the kind of definition it names"
   );
+}
+
+#[test]
+fn describes_events_and_the_actor_by_the_types_of_their_objects() {
+  let description: GameScriptDescription = GameScriptDescriber::describe();
+  let GameScriptSideDescription {
+    object_types,
+    constants,
+    functions,
+    events,
+  } = &description.simulation;
+
+  assert_eq!(
+    serde_json::to_value(events.iter().find(|event| event.name == "death").expect("described")).expect("written")["fields"],
+    json!([
+      { "name": "subject", "type": "entity", "object_type": "Creature", "is_optional": false },
+      { "name": "killer", "type": "entity", "object_type": "GameObject", "is_optional": true },
+    ])
+  );
+  assert_eq!(
+    events
+      .iter()
+      .filter(|event| event.has_before_stage)
+      .map(|event| event.name.as_str())
+      .collect::<Vec<&str>>(),
+    ["hit"]
+  );
+  assert_eq!(constants[0].name, "ACTOR");
+
+  // A reader meets each parent before its own types, and every type that is named.
+  let mut known: Vec<&str> = Vec::new();
+
+  for object_type in object_types {
+    assert!(
+      object_type
+        .parent
+        .as_deref()
+        .is_none_or(|parent| known.contains(&parent))
+    );
+    known.push(&object_type.name);
+  }
+
+  let named = functions
+    .iter()
+    .filter_map(|function| function.subject.as_ref())
+    .map(|subject| &subject.r#type)
+    .chain(constants.iter().map(|constant| &constant.r#type))
+    .chain(
+      events
+        .iter()
+        .flat_map(|event| &event.fields)
+        .filter_map(|field| field.object_type.as_ref()),
+    );
+
+  for name in named {
+    assert!(known.contains(&name.as_str()), "{name}");
+  }
 }

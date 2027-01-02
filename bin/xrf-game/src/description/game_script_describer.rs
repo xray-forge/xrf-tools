@@ -1,10 +1,12 @@
-use xrf_game_definition::DefinitionBounds;
+use xrf_game_definition::{DefinitionBounds, DefinitionChoice};
 use xrf_game_script::{
-  EventDefinitions, GameFunctionDeclaration, GameFunctionKind, GameFunctionSubjectKind, GameFunctions,
+  GameFunctionDeclaration, GameFunctionKind, GameFunctionSubjectKind, GameFunctions, ScriptConstant, ScriptEventField,
+  ScriptEventKind, ScriptObjectType,
 };
 use xrf_game_wire::{
-  GameScriptDescription, GameScriptEventDescription, GameScriptEventFieldDescription, GameScriptFunctionDescription,
-  GameScriptFunctionKind, GameScriptSideDescription, GameScriptSubject,
+  GameScriptConstantDescription, GameScriptDescription, GameScriptEventDescription, GameScriptEventFieldDescription,
+  GameScriptFunctionDescription, GameScriptFunctionKind, GameScriptObjectTypeDescription, GameScriptResultDescription,
+  GameScriptSideDescription, GameScriptSubjectDescription,
 };
 
 use crate::description::game_field_describer::GameFieldDescriber;
@@ -17,32 +19,57 @@ impl GameScriptDescriber {
     GameScriptDescription {
       api_version: String::from(GameFunctions::API_VERSION),
       simulation: GameScriptSideDescription {
+        object_types: ScriptObjectType::LIST.map(Self::describe_object_type).to_vec(),
+        constants: ScriptConstant::LIST.map(Self::describe_constant).to_vec(),
         functions: GameFunctions::list().iter().map(Self::describe_function).collect(),
         events: Self::describe_events(),
       },
     }
   }
 
+  fn describe_object_type(object_type: ScriptObjectType) -> GameScriptObjectTypeDescription {
+    GameScriptObjectTypeDescription {
+      name: String::from(object_type.get_name()),
+      about: String::from(object_type.get_help()),
+      parent: object_type.get_parent().map(|parent| String::from(parent.get_name())),
+    }
+  }
+
+  fn describe_constant(constant: ScriptConstant) -> GameScriptConstantDescription {
+    GameScriptConstantDescription {
+      name: String::from(constant.get_name()),
+      about: String::from(constant.get_help()),
+      r#type: String::from(constant.get_type().get_name()),
+    }
+  }
+
   /// Describes the events that the game tells without a definition, in name order.
   fn describe_events() -> Vec<GameScriptEventDescription> {
-    EventDefinitions::default()
-      .iter()
-      .filter_map(|(_, event)| {
-        Some(GameScriptEventDescription {
-          name: event.name.clone(),
-          about: String::from(event.native?.get_help()),
-          fields: event
-            .fields
-            .iter()
-            .map(|field| GameScriptEventFieldDescription {
-              name: field.name.to_string(),
-              r#type: String::from(field.r#type.get_name()),
-              is_optional: field.is_optional,
-            })
-            .collect(),
-        })
-      })
-      .collect()
+    let mut kinds: [ScriptEventKind; _] = ScriptEventKind::LIST;
+
+    kinds.sort_by_key(ScriptEventKind::get_name);
+
+    kinds.into_iter().map(Self::describe_event).collect()
+  }
+
+  fn describe_event(kind: ScriptEventKind) -> GameScriptEventDescription {
+    GameScriptEventDescription {
+      name: String::from(kind.get_name()),
+      about: String::from(kind.get_help()),
+      has_before_stage: kind.has_before_stage(),
+      fields: kind
+        .list_fields()
+        .into_iter()
+        .map(
+          |ScriptEventField { field, object_type }| GameScriptEventFieldDescription {
+            name: field.name.to_string(),
+            r#type: String::from(field.r#type.get_name()),
+            object_type: object_type.map(|object_type| String::from(object_type.get_name())),
+            is_optional: field.is_optional,
+          },
+        )
+        .collect(),
+    }
   }
 
   fn describe_function(function: &GameFunctionDeclaration) -> GameScriptFunctionDescription {
@@ -50,14 +77,13 @@ impl GameScriptDescriber {
       name: String::from(function.name),
       kind: match function.kind {
         GameFunctionKind::Condition => GameScriptFunctionKind::Condition,
-        GameFunctionKind::Value(_) => GameScriptFunctionKind::Value,
+        GameFunctionKind::Value { .. } => GameScriptFunctionKind::Value,
         GameFunctionKind::Action => GameScriptFunctionKind::Action,
       },
-      subject: match function.subject {
-        GameFunctionSubjectKind::None => GameScriptSubject::None,
-        GameFunctionSubjectKind::Entity => GameScriptSubject::Entity,
-        GameFunctionSubjectKind::OptionalEntity => GameScriptSubject::OptionalEntity,
-      },
+      subject: (function.subject != GameFunctionSubjectKind::None).then(|| GameScriptSubjectDescription {
+        r#type: String::from(function.subject_type.get_name()),
+        is_optional: function.subject == GameFunctionSubjectKind::OptionalEntity,
+      }),
       about: String::from(function.parameters.help),
       parameters: function
         .parameters
@@ -66,11 +92,10 @@ impl GameScriptDescriber {
         .map(|field| GameFieldDescriber::describe(field, &[]))
         .collect(),
       result: match function.kind {
-        GameFunctionKind::Value(value) => Some(GameFieldDescriber::describe_value(
-          value,
-          &DefinitionBounds::UNBOUNDED,
-          None,
-        )),
+        GameFunctionKind::Value { r#type, is_optional } => Some(GameScriptResultDescription {
+          value: GameFieldDescriber::describe_value(r#type, &DefinitionBounds::UNBOUNDED, None),
+          is_optional,
+        }),
         GameFunctionKind::Condition | GameFunctionKind::Action => None,
       },
     }

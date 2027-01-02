@@ -10,6 +10,7 @@ use crate::api::script_context::ScriptContext;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::creature::creature_error::CreatureError;
 use crate::function::game_action::GameAction;
+use crate::value::script_object_type::ScriptObjectType;
 
 /// Orders a living creature online to attack another until it is told to stop: a monster with its body, and any other
 /// with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on.
@@ -23,6 +24,8 @@ impl GameAction for AttackAction {
   const NAME: &'static str = "attack";
 
   type Subject = ObjectId;
+
+  const SUBJECT_TYPE: ScriptObjectType = ScriptObjectType::Creature;
 
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
     api.ensure_living(subject)?;

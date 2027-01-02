@@ -214,7 +214,7 @@ impl EventDefinitions {
       .into_iter()
       .map(|kind| DeclaredEvent {
         name: String::from(kind.get_name()),
-        fields: kind.list_fields(),
+        fields: kind.list_fields().into_iter().map(|field| field.field).collect(),
         native: Some(kind),
       })
       .collect()

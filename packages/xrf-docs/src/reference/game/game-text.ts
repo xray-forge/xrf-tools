@@ -20,7 +20,9 @@ export function getValue(field: TGameField): IGameValue | undefined {
  * Describes the values that a script's parameter or result takes, with a link to the kind it names.
  */
 export function describeScriptValue({ reference, schema, unit }: IGameValue): string {
-  const text: string = reference ? `name of [\`${reference}\`](./definitions/${reference}.md)` : describeSchema(schema);
+  const text: string = reference
+    ? `name of [\`${reference}\`](../game/definitions/${reference}.md)`
+    : describeSchema(schema);
 
   return unit ? `${text}, in ${unit}` : text;
 }

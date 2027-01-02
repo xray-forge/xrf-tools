@@ -8,6 +8,7 @@ use crate::api::script_combat_context::ScriptCombatContext;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::creature::creature_error::CreatureError;
 use crate::function::game_action::GameAction;
+use crate::value::script_object_type::ScriptObjectType;
 
 /// Hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and
 /// scripts as any other does, and may wound, wear and kill.
@@ -31,6 +32,8 @@ impl GameAction for HitAction {
   const NAME: &'static str = "hit";
 
   type Subject = ObjectId;
+
+  const SUBJECT_TYPE: ScriptObjectType = ScriptObjectType::Creature;
 
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
     api.ensure_living(subject)?;

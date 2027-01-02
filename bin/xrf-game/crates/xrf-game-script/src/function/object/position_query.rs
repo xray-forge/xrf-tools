@@ -17,6 +17,8 @@ impl GameValueQuery for PositionQuery {
 
   type Value = Vec3;
 
+  const IS_OPTIONAL: bool = false;
+
   fn get_read(&self) -> GameFunctionRead {
     GameFunctionRead::Untracked
   }

@@ -47,7 +47,6 @@ export const GAME_AREA: IArea = {
           collapsed: true,
           reference: { directory: "game/definitions" },
         },
-        { text: "Script functions", link: "/game/script-functions" },
         { text: "Bridge reads", link: "/game/bridge-reads" },
       ],
     },

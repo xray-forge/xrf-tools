@@ -1,6 +1,9 @@
 use xrf_game_definition::{DefinitionChoice, DefinitionValue};
 use xrf_game_expression::{ExpressionField, ExpressionType};
 
+use crate::event::script_event_field::ScriptEventField;
+use crate::value::script_object_type::ScriptObjectType;
+
 /// Kind of an event the game tells, which rules name in `on` and scripts handle.
 #[derive(Clone, Copy, Debug, DefinitionChoice, Eq, Ord, PartialEq, PartialOrd)]
 pub enum ScriptEventKind {
@@ -52,29 +55,42 @@ impl ScriptEventKind {
   ];
 
   /// Returns what its events tell, whom or what they are about first.
-  pub(crate) fn list_fields(self) -> Vec<ExpressionField> {
-    let entity = |name: &str| ExpressionField::new(name, ExpressionType::Entity);
-    let number = |name: &str| ExpressionField::new(name, ExpressionType::Number);
-    let subject: ExpressionField = entity(ExpressionField::SUBJECT);
-    let bone: ExpressionField = ExpressionField::optional("bone", ExpressionType::Text);
+  pub fn list_fields(self) -> Vec<ScriptEventField> {
+    let object = ScriptEventField::of_object;
+    let number = |name: &str| ScriptEventField::of_value(ExpressionField::new(name, ExpressionType::Number));
+    let creature: ScriptEventField = object(ExpressionField::SUBJECT, ScriptObjectType::Creature);
+    let holder: ScriptEventField = object(ExpressionField::SUBJECT, ScriptObjectType::GameObject);
+    let attacker: ScriptEventField = object("attacker", ScriptObjectType::GameObject);
+    let bone: ScriptEventField = ScriptEventField::of_value(ExpressionField::optional("bone", ExpressionType::Text));
 
     match self {
-      Self::Hit => vec![subject, entity("attacker"), number("amount"), bone],
-      Self::Death => vec![subject, ExpressionField::optional("killer", ExpressionType::Entity)],
-      Self::WeaponFired => vec![subject, entity("weapon"), number("rounds")],
-      Self::WeaponJammed => vec![subject, entity("weapon")],
-      Self::ItemAdded | Self::ItemRemoved => vec![subject, entity("item")],
-      Self::VolumeEntered | Self::VolumeExited => vec![subject, entity("volume")],
-      Self::Jumped => vec![subject],
-      Self::Landed => vec![subject, number("speed")],
+      Self::Hit => vec![creature, attacker, number("amount"), bone],
+      Self::Death => vec![
+        creature,
+        ScriptEventField {
+          field: ExpressionField::optional("killer", ExpressionType::Entity),
+          object_type: Some(ScriptObjectType::GameObject),
+        },
+      ],
+      Self::WeaponFired => vec![creature, object("weapon", ScriptObjectType::Weapon), number("rounds")],
+      Self::WeaponJammed => vec![creature, object("weapon", ScriptObjectType::Weapon)],
+      Self::ItemAdded | Self::ItemRemoved => vec![holder, object("item", ScriptObjectType::Item)],
+      Self::VolumeEntered | Self::VolumeExited => vec![creature, object("volume", ScriptObjectType::Volume)],
+      Self::Jumped => vec![creature],
+      Self::Landed => vec![creature, number("speed")],
       Self::HitRefused => vec![
-        subject,
-        entity("attacker"),
+        creature,
+        attacker,
         number("amount"),
         bone,
-        ExpressionField::new("handler", ExpressionType::Text),
+        ScriptEventField::of_value(ExpressionField::new("handler", ExpressionType::Text)),
       ],
     }
+  }
+
+  /// Returns whether handlers are also asked before it happens, and may change or refuse it.
+  pub fn has_before_stage(self) -> bool {
+    self == Self::Hit
   }
 
   /// Returns when it happens and whom it concerns, for a person.

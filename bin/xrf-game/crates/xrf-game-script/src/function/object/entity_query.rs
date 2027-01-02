@@ -16,6 +16,8 @@ impl GameValueQuery for EntityQuery {
 
   type Value = String;
 
+  const IS_OPTIONAL: bool = false;
+
   fn get_read(&self) -> GameFunctionRead {
     GameFunctionRead::Constant
   }

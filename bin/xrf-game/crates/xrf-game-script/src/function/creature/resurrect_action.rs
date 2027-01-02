@@ -9,6 +9,7 @@ use crate::function::creature::combat::stop_attack_action::StopAttackAction;
 use crate::function::creature::creature_error::CreatureError;
 use crate::function::creature::effect::clear_effects_action::ClearEffectsAction;
 use crate::function::game_action::GameAction;
+use crate::value::script_object_type::ScriptObjectType;
 
 /// Brings a dead creature back to life at once, its wounds closed, with no effect, attack or walk of before. It keeps
 /// its items and attributes, such as radiation. One that is alive is left as it is.
@@ -23,6 +24,8 @@ impl GameAction for ResurrectAction {
   const NAME: &'static str = "resurrect";
 
   type Subject = ObjectId;
+
+  const SUBJECT_TYPE: ScriptObjectType = ScriptObjectType::Creature;
 
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
     let object: u64 = subject.get_raw();

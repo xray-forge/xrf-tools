@@ -1562,7 +1562,7 @@
       },
       {
         "name": "action give_item",
-        "about": "creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full",
+        "about": "creates an item at once in the inventory of one whose entity has an `inventory`, as creatures do. It is placed as a taken item is. An ammo box is full",
         "availability": "development",
         "usage": "<object> <item>",
         "input": {
@@ -1592,14 +1592,14 @@
       },
       {
         "name": "action give_loadout",
-        "about": "gives a creature the items of a loadout at once",
+        "about": "gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do",
         "availability": "development",
         "usage": "<object> <loadout> [on|off]",
         "input": {
           "additionalProperties": false,
           "properties": {
             "is_replacing": {
-              "description": "Whether everything the creature holds goes first, but for quest items. Otherwise the items come beside it",
+              "description": "Whether everything it holds goes first, but for quest items. Otherwise the items come beside it",
               "type": "boolean"
             },
             "loadout": {
@@ -2076,7 +2076,7 @@
       },
       {
         "name": "action walk_patrol",
-        "about": "walks an online creature along a patrol from its nearest point. A squad follows its first member in a file",
+        "about": "walks an online creature, never the actor, along a patrol from its nearest point. A squad follows its first member in a file",
         "availability": "development",
         "usage": "<object> <patrol> [route]",
         "input": {
@@ -8909,11 +8909,50 @@
   "script": {
     "api_version": "0.1.0",
     "simulation": {
+      "object_types": [
+        {
+          "name": "GameObject",
+          "about": "Anything the game keeps an object of: a creature, a squad, an item, a box, a volume.",
+          "parent": null
+        },
+        {
+          "name": "Creature",
+          "about": "Stalker, monster or other creature, alive or dead, the actor included.",
+          "parent": "GameObject"
+        },
+        {
+          "name": "Actor",
+          "about": "Creature that the player plays.",
+          "parent": "Creature"
+        },
+        {
+          "name": "Item",
+          "about": "Object that an inventory can hold.",
+          "parent": "GameObject"
+        },
+        {
+          "name": "Weapon",
+          "about": "Weapon that a creature can hold and fire.",
+          "parent": "Item"
+        },
+        {
+          "name": "Volume",
+          "about": "Space that tells who enters and exits it, such as a quest zone or a smart terrain.",
+          "parent": "GameObject"
+        }
+      ],
+      "constants": [
+        {
+          "name": "ACTOR",
+          "about": "The actor of the game that is played, also after a load. Definitions write it as `actor`.",
+          "type": "Actor"
+        }
+      ],
       "functions": [
         {
           "name": "add_fact",
           "kind": "action",
-          "subject": "none",
+          "subject": null,
           "about": "Adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end.",
           "parameters": [
             {
@@ -8952,7 +8991,10 @@
         {
           "name": "apply_effect",
           "kind": "action",
-          "subject": "entity",
+          "subject": {
+            "type": "Creature",
+            "is_optional": false
+          },
           "about": "Puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking.",
           "parameters": [
             {
@@ -8976,7 +9018,10 @@
         {
           "name": "attack",
           "kind": "action",
-          "subject": "entity",
+          "subject": {
+            "type": "Creature",
+            "is_optional": false
+          },
           "about": "Orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on.",
           "parameters": [
             {
@@ -9001,7 +9046,7 @@
         {
           "name": "cancel_event",
           "kind": "action",
-          "subject": "none",
+          "subject": null,
           "about": "Cancels an emitted event that is not told yet, such as one with a `delay`. Every one that waits with this name and this subject is cancelled; when none does, nothing happens. One whose time comes in this very tick is told all the same.",
           "parameters": [
             {
@@ -9041,7 +9086,10 @@
         {
           "name": "clear_effects",
           "kind": "action",
-          "subject": "entity",
+          "subject": {
+            "type": "Creature",
+            "is_optional": false
+          },
           "about": "Takes every effect off a living creature online, whatever put them on.",
           "parameters": [],
           "result": null
@@ -9049,7 +9097,7 @@
         {
           "name": "emit_event",
           "kind": "action",
-          "subject": "none",
+          "subject": null,
           "about": "Emits an event, which rules, state machines and script handlers hear on the next tick, or after a `delay`. At most 1024 wait at once. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused.",
           "parameters": [
             {
@@ -9104,7 +9152,10 @@
         {
           "name": "enter_state",
           "kind": "action",
-          "subject": "optional_entity",
+          "subject": {
+            "type": "GameObject",
+            "is_optional": true
+          },
           "about": "Puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts.",
           "parameters": [
             {
@@ -9143,22 +9194,28 @@
         {
           "name": "entity",
           "kind": "value",
-          "subject": "entity",
+          "subject": {
+            "type": "GameObject",
+            "is_optional": false
+          },
           "about": "Name of the entity an object is made from, such as `wpn_ak74`.",
           "parameters": [],
           "result": {
-            "schema": {
-              "type": "string"
+            "value": {
+              "schema": {
+                "type": "string"
+              },
+              "unit": null,
+              "reference": null,
+              "words": []
             },
-            "unit": null,
-            "reference": null,
-            "words": []
+            "is_optional": false
           }
         },
         {
           "name": "explode",
           "kind": "action",
-          "subject": "none",
+          "subject": null,
           "about": "Sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets.",
           "parameters": [
             {
@@ -9218,8 +9275,11 @@
         {
           "name": "give_item",
           "kind": "action",
-          "subject": "entity",
-          "about": "Creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full.",
+          "subject": {
+            "type": "GameObject",
+            "is_optional": false
+          },
+          "about": "Creates an item at once in the inventory of one whose entity has an `inventory`, as creatures do. It is placed as a taken item is. An ammo box is full.",
           "parameters": [
             {
               "name": "item",
@@ -9242,8 +9302,11 @@
         {
           "name": "give_loadout",
           "kind": "action",
-          "subject": "entity",
-          "about": "Gives a creature the items of a loadout at once.",
+          "subject": {
+            "type": "GameObject",
+            "is_optional": false
+          },
+          "about": "Gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do.",
           "parameters": [
             {
               "name": "loadout",
@@ -9262,7 +9325,7 @@
             },
             {
               "name": "is_replacing",
-              "about": "Whether everything the creature holds goes first, but for quest items. Otherwise the items come beside it.",
+              "about": "Whether everything it holds goes first, but for quest items. Otherwise the items come beside it.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -9281,22 +9344,31 @@
         {
           "name": "health",
           "kind": "value",
-          "subject": "entity",
+          "subject": {
+            "type": "Creature",
+            "is_optional": false
+          },
           "about": "Health of a creature, up to 1 for full health. Nothing tells when it changes, so what reads it needs `on`, `changed`, `every` or `every_game`.",
           "parameters": [],
           "result": {
-            "schema": {
-              "type": "number"
+            "value": {
+              "schema": {
+                "type": "number"
+              },
+              "unit": null,
+              "reference": null,
+              "words": []
             },
-            "unit": null,
-            "reference": null,
-            "words": []
+            "is_optional": false
           }
         },
         {
           "name": "hit",
           "kind": "action",
-          "subject": "entity",
+          "subject": {
+            "type": "Creature",
+            "is_optional": false
+          },
           "about": "Hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill.",
           "parameters": [
             {
@@ -9383,7 +9455,10 @@
         {
           "name": "in_state",
           "kind": "condition",
-          "subject": "optional_entity",
+          "subject": {
+            "type": "GameObject",
+            "is_optional": true
+          },
           "about": "Whether a state machine is in a state. One that runs for a subject is asked with that entity first: `in_state(guide, door, open)`. False for a state machine that has not started. A finished state machine stays in its final state.",
           "parameters": [
             {
@@ -9422,7 +9497,10 @@
         {
           "name": "in_volume",
           "kind": "condition",
-          "subject": "entity",
+          "subject": {
+            "type": "Creature",
+            "is_optional": false
+          },
           "about": "Whether a creature is inside a volume of the played level, such as a quest zone or a smart terrain. False for an object that is no creature, and for a creature that is offline.",
           "parameters": [
             {
@@ -9446,7 +9524,10 @@
         {
           "name": "is_alive",
           "kind": "condition",
-          "subject": "entity",
+          "subject": {
+            "type": "Creature",
+            "is_optional": false
+          },
           "about": "Whether a creature has health left. False for an object that is no creature.",
           "parameters": [],
           "result": null
@@ -9454,7 +9535,10 @@
         {
           "name": "item_count",
           "kind": "value",
-          "subject": "entity",
+          "subject": {
+            "type": "GameObject",
+            "is_optional": false
+          },
           "about": "Number of items of one entity that an object carries, those in its bags included. An ammo box counts as one, whatever its rounds.",
           "parameters": [
             {
@@ -9474,19 +9558,25 @@
             }
           ],
           "result": {
-            "schema": {
-              "minimum": 0.0,
-              "type": "integer"
+            "value": {
+              "schema": {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              "unit": null,
+              "reference": null,
+              "words": []
             },
-            "unit": null,
-            "reference": null,
-            "words": []
+            "is_optional": false
           }
         },
         {
           "name": "knock_down",
           "kind": "action",
-          "subject": "entity",
+          "subject": {
+            "type": "Creature",
+            "is_optional": false
+          },
           "about": "Knocks an online creature down: it falls limp, thrown with a velocity.",
           "parameters": [
             {
@@ -9545,7 +9635,10 @@
         {
           "name": "launch",
           "kind": "action",
-          "subject": "entity",
+          "subject": {
+            "type": "Creature",
+            "is_optional": false
+          },
           "about": "Launches an online creature off the ground, as a jump or a blast does.",
           "parameters": [
             {
@@ -9604,27 +9697,36 @@
         {
           "name": "position",
           "kind": "value",
-          "subject": "entity",
+          "subject": {
+            "type": "GameObject",
+            "is_optional": false
+          },
           "about": "Position of an object in its level, in metres.",
           "parameters": [],
           "result": {
-            "schema": {
-              "items": {
-                "type": "number"
+            "value": {
+              "schema": {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
               },
-              "maxItems": 3,
-              "minItems": 3,
-              "type": "array"
+              "unit": null,
+              "reference": null,
+              "words": []
             },
-            "unit": null,
-            "reference": null,
-            "words": []
+            "is_optional": false
           }
         },
         {
           "name": "remove_effect",
           "kind": "action",
-          "subject": "entity",
+          "subject": {
+            "type": "Creature",
+            "is_optional": false
+          },
           "about": "Takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing.",
           "parameters": [
             {
@@ -9648,7 +9750,10 @@
         {
           "name": "resurrect",
           "kind": "action",
-          "subject": "entity",
+          "subject": {
+            "type": "Creature",
+            "is_optional": false
+          },
           "about": "Brings a dead creature back to life at once, its wounds closed, with no effect, attack or walk of before. It keeps its items and attributes, such as radiation. One that is alive is left as it is.",
           "parameters": [
             {
@@ -9674,7 +9779,10 @@
         {
           "name": "set_attribute",
           "kind": "action",
-          "subject": "entity",
+          "subject": {
+            "type": "Creature",
+            "is_optional": false
+          },
           "about": "Sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply.",
           "parameters": [
             {
@@ -9766,7 +9874,7 @@
         {
           "name": "set_fact",
           "kind": "action",
-          "subject": "none",
+          "subject": null,
           "about": "Sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing.",
           "parameters": [
             {
@@ -9805,7 +9913,10 @@
         {
           "name": "set_health",
           "kind": "action",
-          "subject": "entity",
+          "subject": {
+            "type": "Creature",
+            "is_optional": false
+          },
           "about": "Sets the health of a living creature at once. One left with none dies in the next health step, and only `resurrect` brings it back.",
           "parameters": [
             {
@@ -9831,7 +9942,7 @@
         {
           "name": "spawn",
           "kind": "action",
-          "subject": "none",
+          "subject": null,
           "about": "Creates a monster or stalker online at full health at once. A stalker gets a character and its supplies.",
           "parameters": [
             {
@@ -9875,7 +9986,10 @@
         {
           "name": "stagger",
           "kind": "action",
-          "subject": "entity",
+          "subject": {
+            "type": "Creature",
+            "is_optional": false
+          },
           "about": "Makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not.",
           "parameters": [],
           "result": null
@@ -9883,7 +9997,10 @@
         {
           "name": "start_state_machine",
           "kind": "action",
-          "subject": "optional_entity",
+          "subject": {
+            "type": "GameObject",
+            "is_optional": true
+          },
           "about": "Starts a state machine in its initial state on the next tick, for its subject if it runs for one. A state machine that runs already is left as it is, and a finished one starts again.",
           "parameters": [
             {
@@ -9907,7 +10024,10 @@
         {
           "name": "stop_attack",
           "kind": "action",
-          "subject": "entity",
+          "subject": {
+            "type": "Creature",
+            "is_optional": false
+          },
           "about": "Ends the attack of an online creature, which lets go of the trigger and keeps what it holds. One that attacks nobody is left as it is.",
           "parameters": [],
           "result": null
@@ -9915,7 +10035,10 @@
         {
           "name": "stop_patrol",
           "kind": "action",
-          "subject": "entity",
+          "subject": {
+            "type": "GameObject",
+            "is_optional": false
+          },
           "about": "Ends the patrol walk of a creature or a squad where it stands. One that walks none is left as it is.",
           "parameters": [],
           "result": null
@@ -9923,7 +10046,7 @@
         {
           "name": "throw",
           "kind": "action",
-          "subject": "none",
+          "subject": null,
           "about": "Throws a new grenade, rocket or other projectile from the player's eye along the view. It flies until its fuse ends it, and explodes if its entity does.",
           "parameters": [
             {
@@ -9964,8 +10087,11 @@
         {
           "name": "walk_patrol",
           "kind": "action",
-          "subject": "entity",
-          "about": "Walks an online creature along a patrol from its nearest point. A squad follows its first member in a file.",
+          "subject": {
+            "type": "GameObject",
+            "is_optional": false
+          },
+          "about": "Walks an online creature, never the actor, along a patrol from its nearest point. A squad follows its first member in a file.",
           "parameters": [
             {
               "name": "patrol",
@@ -10018,15 +10144,18 @@
         {
           "name": "death",
           "about": "A creature died. It is the subject, and `killer` who hit it last since it came online, also when it then bled out or a rule killed it: itself after a fall, nobody when never hit.",
+          "has_before_stage": false,
           "fields": [
             {
               "name": "subject",
               "type": "entity",
+              "object_type": "Creature",
               "is_optional": false
             },
             {
               "name": "killer",
               "type": "entity",
+              "object_type": "GameObject",
               "is_optional": true
             }
           ]
@@ -10034,25 +10163,30 @@
         {
           "name": "hit",
           "about": "A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject, `attacker` who struck it: itself in a fall, `amount` the power of the hit and `bone` where it struck, if known.",
+          "has_before_stage": true,
           "fields": [
             {
               "name": "subject",
               "type": "entity",
+              "object_type": "Creature",
               "is_optional": false
             },
             {
               "name": "attacker",
               "type": "entity",
+              "object_type": "GameObject",
               "is_optional": false
             },
             {
               "name": "amount",
               "type": "number",
+              "object_type": null,
               "is_optional": false
             },
             {
               "name": "bone",
               "type": "text",
+              "object_type": null,
               "is_optional": true
             }
           ]
@@ -10060,30 +10194,36 @@
         {
           "name": "hit_refused",
           "about": "A script refused a hit on a creature, which took no harm. The creature is the subject, and `attacker`, `amount` and `bone` are those of a hit. `handler` is who refused it.",
+          "has_before_stage": false,
           "fields": [
             {
               "name": "subject",
               "type": "entity",
+              "object_type": "Creature",
               "is_optional": false
             },
             {
               "name": "attacker",
               "type": "entity",
+              "object_type": "GameObject",
               "is_optional": false
             },
             {
               "name": "amount",
               "type": "number",
+              "object_type": null,
               "is_optional": false
             },
             {
               "name": "bone",
               "type": "text",
+              "object_type": null,
               "is_optional": true
             },
             {
               "name": "handler",
               "type": "text",
+              "object_type": null,
               "is_optional": false
             }
           ]
@@ -10091,15 +10231,18 @@
         {
           "name": "item_added",
           "about": "An object came to hold an item: picked up, traded, given or made there. The holder is the subject, and `item` what it holds.",
+          "has_before_stage": false,
           "fields": [
             {
               "name": "subject",
               "type": "entity",
+              "object_type": "GameObject",
               "is_optional": false
             },
             {
               "name": "item",
               "type": "entity",
+              "object_type": "Item",
               "is_optional": false
             }
           ]
@@ -10107,15 +10250,18 @@
         {
           "name": "item_removed",
           "about": "An object no longer holds an item: dropped, traded, taken or used up. Who held it is the subject, and `item` what it held, which is gone from the game when used up.",
+          "has_before_stage": false,
           "fields": [
             {
               "name": "subject",
               "type": "entity",
+              "object_type": "GameObject",
               "is_optional": false
             },
             {
               "name": "item",
               "type": "entity",
+              "object_type": "Item",
               "is_optional": false
             }
           ]
@@ -10123,10 +10269,12 @@
         {
           "name": "jumped",
           "about": "A creature jumped. It is the subject.",
+          "has_before_stage": false,
           "fields": [
             {
               "name": "subject",
               "type": "entity",
+              "object_type": "Creature",
               "is_optional": false
             }
           ]
@@ -10134,15 +10282,18 @@
         {
           "name": "landed",
           "about": "A creature landed after a jump or a fall, even when dead: a body that falls lands each time it bounces. It is the subject, and `speed` how fast it fell, in metres per second.",
+          "has_before_stage": false,
           "fields": [
             {
               "name": "subject",
               "type": "entity",
+              "object_type": "Creature",
               "is_optional": false
             },
             {
               "name": "speed",
               "type": "number",
+              "object_type": null,
               "is_optional": false
             }
           ]
@@ -10150,15 +10301,18 @@
         {
           "name": "volume_entered",
           "about": "A creature entered a volume, such as a quest zone or a smart terrain. The creature is the subject, and `volume` what it entered.",
+          "has_before_stage": false,
           "fields": [
             {
               "name": "subject",
               "type": "entity",
+              "object_type": "Creature",
               "is_optional": false
             },
             {
               "name": "volume",
               "type": "entity",
+              "object_type": "Volume",
               "is_optional": false
             }
           ]
@@ -10166,15 +10320,18 @@
         {
           "name": "volume_exited",
           "about": "A creature exited a volume, also by going offline. The creature is the subject, and `volume` what it exited.",
+          "has_before_stage": false,
           "fields": [
             {
               "name": "subject",
               "type": "entity",
+              "object_type": "Creature",
               "is_optional": false
             },
             {
               "name": "volume",
               "type": "entity",
+              "object_type": "Volume",
               "is_optional": false
             }
           ]
@@ -10182,20 +10339,24 @@
         {
           "name": "weapon_fired",
           "about": "A creature fired a round. It is the subject, `weapon` what it fired and `rounds` how many are left in the magazine.",
+          "has_before_stage": false,
           "fields": [
             {
               "name": "subject",
               "type": "entity",
+              "object_type": "Creature",
               "is_optional": false
             },
             {
               "name": "weapon",
               "type": "entity",
+              "object_type": "Weapon",
               "is_optional": false
             },
             {
               "name": "rounds",
               "type": "number",
+              "object_type": null,
               "is_optional": false
             }
           ]
@@ -10203,15 +10364,18 @@
         {
           "name": "weapon_jammed",
           "about": "A creature's weapon jammed. The creature is the subject, and `weapon` what jammed.",
+          "has_before_stage": false,
           "fields": [
             {
               "name": "subject",
               "type": "entity",
+              "object_type": "Creature",
               "is_optional": false
             },
             {
               "name": "weapon",
               "type": "entity",
+              "object_type": "Weapon",
               "is_optional": false
             }
           ]
@@ -18530,11 +18694,11 @@
                   },
                   {
                     "name": "give_item",
-                    "about": "Creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full."
+                    "about": "Creates an item at once in the inventory of one whose entity has an `inventory`, as creatures do. It is placed as a taken item is. An ammo box is full."
                   },
                   {
                     "name": "give_loadout",
-                    "about": "Gives a creature the items of a loadout at once."
+                    "about": "Gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do."
                   },
                   {
                     "name": "hit",
@@ -18594,7 +18758,7 @@
                   },
                   {
                     "name": "walk_patrol",
-                    "about": "Walks an online creature along a patrol from its nearest point. A squad follows its first member in a file."
+                    "about": "Walks an online creature, never the actor, along a patrol from its nearest point. A squad follows its first member in a file."
                   }
                 ]
               },
@@ -19010,7 +19174,7 @@
                   },
                   {
                     "name": "is_replacing",
-                    "about": "Whether everything the creature holds goes first, but for quest items. Otherwise the items come beside it.",
+                    "about": "Whether everything it holds goes first, but for quest items. Otherwise the items come beside it.",
                     "shape": "value",
                     "value": {
                       "schema": {
@@ -20669,11 +20833,11 @@
                   },
                   {
                     "name": "give_item",
-                    "about": "Creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full."
+                    "about": "Creates an item at once in the inventory of one whose entity has an `inventory`, as creatures do. It is placed as a taken item is. An ammo box is full."
                   },
                   {
                     "name": "give_loadout",
-                    "about": "Gives a creature the items of a loadout at once."
+                    "about": "Gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do."
                   },
                   {
                     "name": "hit",
@@ -20733,7 +20897,7 @@
                   },
                   {
                     "name": "walk_patrol",
-                    "about": "Walks an online creature along a patrol from its nearest point. A squad follows its first member in a file."
+                    "about": "Walks an online creature, never the actor, along a patrol from its nearest point. A squad follows its first member in a file."
                   }
                 ]
               },
@@ -21149,7 +21313,7 @@
                   },
                   {
                     "name": "is_replacing",
-                    "about": "Whether everything the creature holds goes first, but for quest items. Otherwise the items come beside it.",
+                    "about": "Whether everything it holds goes first, but for quest items. Otherwise the items come beside it.",
                     "shape": "value",
                     "value": {
                       "schema": {

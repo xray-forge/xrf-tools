@@ -6,6 +6,7 @@ use xrf_game_objects::ObjectId;
 use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
+use crate::value::script_object_type::ScriptObjectType;
 
 /// Takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on
 /// changes nothing.
@@ -19,6 +20,8 @@ impl GameAction for RemoveEffectAction {
   const NAME: &'static str = "remove_effect";
 
   type Subject = ObjectId;
+
+  const SUBJECT_TYPE: ScriptObjectType = ScriptObjectType::Creature;
 
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
     let effect: EffectId = api.require_effect(&self.effect)?;
