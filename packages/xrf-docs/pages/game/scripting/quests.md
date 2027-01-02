@@ -113,6 +113,9 @@ bring.transitions.sold = { if = repair.sold, to = done, rewards.money = 6000 }
 ```
 
 - Each line of `items` has a name, so a mod can change or add one: `rewards.items.medkits.count = 3`.
+- To give several quests the same rewards, write a [loadout](/game/definitions/loadout) and name it:
+  `rewards.loadout = medic_thanks`. Its money and items come beside `money` and `items`. An item of it with a `chance`
+  may not be given.
 - A transition to `done`, `failed` or `cancelled` can have `rewards` of its own. They replace all of the quest's: here
   the player who sells what was asked for gets 6000 and no medkits. `rewards.money = 0` pays nothing. Without any line
   of its own, a transition to `done` pays what the quest does.

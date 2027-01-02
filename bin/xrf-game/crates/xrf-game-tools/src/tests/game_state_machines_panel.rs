@@ -11,6 +11,7 @@ fn shows_a_long_condition_whole_in_rows_that_never_widen_the_panel() {
   let condition: String = ["first", "second", "third", "fourth"]
     .map(|name| format!("in_state(quest.{name}_scanner, read)"))
     .join(" and ");
+  let loadout: String = format!("loadout thanks ({})", ["2 medkit"; 12].join(", "));
   let reading: GameStateMachineReading = GameStateMachineReading {
     row: GameStateMachineListRow {
       is_quest: false,
@@ -60,7 +61,7 @@ fn shows_a_long_condition_whole_in_rows_that_never_widen_the_panel() {
       to: String::from("done"),
       waits: Some(String::from("after 5 s")),
       condition: Some(condition.clone()),
-      rewards: vec![String::from("30 money")],
+      rewards: vec![String::from("30 money"), loadout.clone()],
       actions: Vec::new(),
       is_waiting: true,
       due_in_s: Some(4.0),
@@ -71,7 +72,16 @@ fn shows_a_long_condition_whole_in_rows_that_never_widen_the_panel() {
     starts: Vec::new(),
   };
   let transitions: DevtoolsTable = GameStateMachinesPanel::create_transitions(&reading);
-  assert_eq!(transitions.get_rows()[0][4], "30 money");
+  let rewards: Vec<&str> = transitions.get_rows().iter().map(|row| row[4].as_str()).collect();
+
+  assert_eq!(rewards[0], "30 money");
+  assert_eq!(rewards[1..].join(" ").trim_end(), loadout);
+  assert!(
+    rewards
+      .iter()
+      .all(|line| line.chars().count() <= GameStateMachinesPanel::LINE_CHARS),
+    "{rewards:?}"
+  );
 
   let taken: Vec<&str> = transitions.get_rows().iter().map(|row| row[3].as_str()).collect();
 

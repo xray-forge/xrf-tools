@@ -6,6 +6,7 @@ use xrf_game_expression::{ExpressionFieldEntry, ExpressionFieldValue, Expression
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
 use xrf_game_script::StateMachineInstanceId;
+use xrf_game_state::fixtures::combat_fixtures::set_inventory;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
 use xrf_game_state::fixtures::fixture_states::{state, static_data_mut};
 use xrf_game_state::{GameDefinitions, GameState};
@@ -639,4 +640,50 @@ report.transitions.told = { on = death, to = done }
     trace.iter().any(|line| line.contains("place place: first is done, ")),
     "{trace:?}"
   );
+}
+
+#[test]
+fn shows_what_the_loadout_of_a_reward_holds_and_how_likely_each_item_is() {
+  let definitions: GameDefinitions = read_definitions(
+    "\
+[entity.bread]
+item = bread
+
+[item.bread]
+type = consumable
+weight = 0.3
+cost = 1
+
+[loadout.thanks]
+money = 20
+items.sure = { item = bread, count = 2 }
+items.lucky = { item = bread, count = 3, chance = 0.3 }
+
+[loadout.none]
+
+[fact.asked]
+
+[quest.fetch]
+rewards.loadout = thanks
+starts.asked = { if = asked, to = done }
+starts.at_once = { to = done, rewards.loadout = none }
+",
+  );
+  let mut game: GameState = state();
+  let data = static_data_mut(&mut game);
+
+  set_inventory(data, &definitions);
+  data.facts = definitions.facts;
+  data.state_machines = definitions.state_machines;
+
+  let mut console: ServerConsole = ServerConsole::over(game);
+  let lines: Vec<String> = wait_line(&mut console.ask("logic state_machine fetch")).lines;
+  let rewards: Vec<&str> = lines
+    .iter()
+    .filter_map(|line| line.trim_start().strip_prefix("reward "))
+    .collect();
+  let thanks: &str = "loadout thanks (20 money, 2 bread, 3 bread at 30% each)";
+
+  // Of the state `done`, then of each start.
+  assert_eq!(rewards, [thanks, thanks, "loadout none (nothing)"]);
 }

@@ -196,14 +196,20 @@ impl GameStateMachinesPanel {
     for (transition, number) in reading.transitions.iter().zip(1..) {
       let needs: Vec<String> = Self::wrap(&transition.describe_need());
 
-      for line in 0..needs.len().max(transition.rewards.len()) {
+      let rewards: Vec<String> = transition
+        .rewards
+        .iter()
+        .flat_map(|reward| Self::wrap(reward))
+        .collect();
+
+      for line in 0..needs.len().max(rewards.len()) {
         let mut row: Vec<String> = if line == 0 {
           vec![i32::to_string(&number), transition.name.clone(), transition.to.clone()]
         } else {
           vec![String::new(); 3]
         };
 
-        row.extend([&needs, &transition.rewards].map(|lines| lines.get(line).cloned().unwrap_or_default()));
+        row.extend([&needs, &rewards].map(|lines| lines.get(line).cloned().unwrap_or_default()));
         table.push(row);
       }
     }

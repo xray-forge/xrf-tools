@@ -266,7 +266,7 @@ done.enter = give_item(actor, medkit)
   `logic state_machine` shows whether the game has it now.
 - **`rewards`** of the quest (`QuestReward`) go to the player as it enters `done`, before the `do` of the transition and
   the `enter` of the state. A transition to an ending may have its own, which replace them whole. Anywhere else they are
-  refused. `logic trace` shows each payment.
+  refused. A `loadout` among them is a set that several quests share. `logic trace` shows each payment.
 - **Warnings** tell of a quest that never starts, never ends, or stays in a state.
 
 ## Handlers

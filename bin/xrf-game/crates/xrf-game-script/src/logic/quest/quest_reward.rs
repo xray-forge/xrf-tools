@@ -2,6 +2,7 @@ use std::fmt::{self, Display, Formatter};
 use std::sync::Arc;
 
 use serde::Serialize;
+use xrf_game_inventory::LoadoutChoice;
 use xrf_game_objects::{EntityName, ObjectId};
 
 use crate::api::game_object_api::GameObjectApi;
@@ -14,7 +15,12 @@ use crate::logic::trace::logic_action_outcome::LogicActionOutcome;
 #[serde(rename_all = "snake_case")]
 pub enum QuestReward {
   Money(u32),
-  Item { entity: EntityName, count: u32 },
+  /// Everything of the loadout of this name, its money too.
+  Loadout(String),
+  Item {
+    entity: EntityName,
+    count: u32,
+  },
 }
 
 impl QuestReward {
@@ -32,10 +38,18 @@ impl QuestReward {
   /// Gives the reward to the player. Of several items, those given before one that fails stay.
   fn pay(&self, api: &mut GameObjectApi<'_>) -> Result<(), GameActionError> {
     let player: ObjectId = api.get_actor();
-    let ScriptContext { objects, inventory, .. } = &mut api.context;
+    let ScriptContext {
+      objects,
+      inventory,
+      random,
+      ..
+    } = &mut api.context;
 
     match self {
       Self::Money(amount) => inventory.give_money(objects, player, *amount)?,
+      Self::Loadout(name) => {
+        inventory.give_loadout(objects, player, &LoadoutChoice::Named(name.clone()), false, random)?;
+      }
       Self::Item { entity, count } => {
         for _ in 0..*count {
           inventory.give(objects, player, entity)?;
@@ -51,6 +65,7 @@ impl Display for QuestReward {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     match self {
       Self::Money(amount) => write!(formatter, "{amount} money"),
+      Self::Loadout(name) => write!(formatter, "loadout {name}"),
       Self::Item { entity, count } => write!(formatter, "{count} {entity}"),
     }
   }

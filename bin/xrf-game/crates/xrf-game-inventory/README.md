@@ -231,7 +231,7 @@ items.bread = { item = bread, chance = 0.5 }
   given stops the start.
 - **In play:** the action `give_loadout` gives a defined one to any owner, beside what it holds or in place of it. A
   rule or the console's `action give_loadout` runs it. Quest items stay, one in a bag without the bag, and the
-  money adds to what there is.
+  money adds to what there is. A quest may name one in its `rewards`.
 
 ## Money
 

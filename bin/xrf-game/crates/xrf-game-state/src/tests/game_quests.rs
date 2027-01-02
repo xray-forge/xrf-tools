@@ -260,6 +260,7 @@ impl QuestPlay {
       rules,
       state_machines,
       items,
+      creatures,
       ..
     } = read_definitions(definitions);
     let mut game: GameState = state();
@@ -270,6 +271,7 @@ impl QuestPlay {
     data.world_rules = rules;
     data.state_machines = state_machines;
     data.items = items;
+    data.inventory.loadouts = creatures.loadouts;
 
     game
   }
@@ -970,12 +972,19 @@ cost = 1
 
 [fact.given]
 
+[fact.shared]
+
+[loadout.thanks]
+money = 20
+items.bread = { item = bread, count = 3 }
+
 [quest.errand]
 starts.at_once = { to = carry }
 rewards = { money = 500, items.bread = { item = bread, count = 2 } }
 transitions.lost = { if = lost, to = failed }
 transitions.sold = { if = sold, to = done, rewards.money = 90, do = take_money(actor, 40) }
 transitions.given = { if = given, to = done, rewards.money = 0 }
+transitions.shared = { if = shared, to = done, rewards = { money = 5, loadout = thanks, items.bread.item = bread } }
 
 [quest.errand.states]
 carry.objectives.end.done = { if = end }
@@ -990,6 +999,7 @@ fn a_quest_pays_once_as_it_ends_by_how_it_ends_and_before_its_actions() {
     ("sold", (49, Vec::new())),
     ("given", (0, Vec::new())),
     ("lost", (0, Vec::new())),
+    ("shared", (24, vec!["bread"; 4])),
   ] {
     let mut play: QuestPlay = QuestPlay::start(PAID, &[]);
 
@@ -1000,7 +1010,7 @@ fn a_quest_pays_once_as_it_ends_by_how_it_ends_and_before_its_actions() {
     play.save_and_load();
     play.step(2);
 
-    for other in ["end", "sold", "given", "lost"] {
+    for other in ["end", "sold", "given", "lost", "shared"] {
       play.set(other, "true");
     }
 

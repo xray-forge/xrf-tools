@@ -4,10 +4,11 @@ use xrf_collections::BTreeSet;
 use xrf_game_definition::DefinitionReference;
 use xrf_game_expression::{ExpressionField, ExpressionFieldEntry, ExpressionFieldValue, ExpressionFields};
 use xrf_game_facts::{FactDefinitions, FactKind};
+use xrf_game_inventory::{LoadoutChoice, Loadouts, SupplyItem, SupplyList};
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{
-  ConditionReads, DeclaredTransition, LogicCause, LogicClock, LogicPeriod, RuleTrigger, TransitionTrigger, WorldChange,
-  WorldRead,
+  ConditionReads, DeclaredTransition, LogicCause, LogicClock, LogicPeriod, QuestReward, RuleTrigger, TransitionTrigger,
+  WorldChange, WorldRead,
 };
 use xrf_game_state::GameState;
 
@@ -39,6 +40,47 @@ impl GameLogicText {
       TransitionTrigger::Interval(time) => Some(format!("every {}", Self::describe_period(time))),
       TransitionTrigger::Event(event) => Some(format!("at each {}", event.get_name())),
       TransitionTrigger::Objectives => Some(String::from("once every objective is done")),
+    }
+  }
+
+  /// Lists `rewards` of a quest, each loadout with what `loadouts` holds of it.
+  pub(crate) fn list_rewards(rewards: &[QuestReward], loadouts: &Loadouts) -> Vec<String> {
+    rewards
+      .iter()
+      .map(|reward| match reward {
+        QuestReward::Loadout(name) => match loadouts.resolve(&LoadoutChoice::Named(name.clone())) {
+          Some(list) => format!("{reward} ({})", Self::describe_supplies(&list)),
+          None => reward.to_string(),
+        },
+        QuestReward::Money(_) | QuestReward::Item { .. } => reward.to_string(),
+      })
+      .collect()
+  }
+
+  /// Describes the money and the items of `list`: `500 money, 2 medkit, 3 bread at 50% each`.
+  fn describe_supplies(list: &SupplyList) -> String {
+    let money: Option<String> = (list.money > 0).then(|| format!("{} money", list.money));
+    let items = list.items.iter().map(|item| {
+      let SupplyItem {
+        entity,
+        count,
+        probability,
+      } = item;
+
+      if *probability < 1.0 {
+        // Rounded to a tenth of a percent, as 0.3 times 100 is a little more than 30.
+        format!("{count} {entity} at {}% each", (probability * 1000.0).round() / 10.0)
+      } else {
+        format!("{count} {entity}")
+      }
+    });
+
+    let supplies: Vec<String> = money.into_iter().chain(items).collect();
+
+    if supplies.is_empty() {
+      String::from("nothing")
+    } else {
+      supplies.join(", ")
     }
   }
 

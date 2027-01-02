@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use xrf_game_expression::{Condition, ExpressionFields};
+use xrf_game_inventory::Loadouts;
 use xrf_game_loop::{LoopStepper, LoopTime};
 use xrf_game_script::{
   DeclaredStateMachine, GameActionCall, LogicClock, LogicId, LogicTime, StateMachineForm, StateMachineId,
@@ -51,6 +52,7 @@ impl GameStateMachineReading {
     let state: &GameState = stepper.get_state();
     let instance: Option<&StateMachineInstance> = state.progress.state_machines.get(id);
     let fields: ExpressionFields = id.to_fields();
+    let loadouts: &Loadouts = &state.get_inventory().config.loadouts;
     let mut transitions: Vec<GameTransitionReading> = Vec::new();
     // What completes an objective is shown with it, by its state and name.
     let mut completions: Vec<GameTransitionReading> = Vec::new();
@@ -65,11 +67,7 @@ impl GameStateMachineReading {
         to: transition.to.clone(),
         waits: GameLogicText::describe_wait(transition),
         condition: transition.condition.as_ref().map(Condition::get_text).map(String::from),
-        rewards: declared
-          .get_rewards(transition)
-          .iter()
-          .map(ToString::to_string)
-          .collect(),
+        rewards: GameLogicText::list_rewards(declared.get_rewards(transition), loadouts),
         actions: list_texts(&transition.actions),
         is_waiting,
         due_in_s: instance
@@ -109,7 +107,7 @@ impl GameStateMachineReading {
           name: declared.name.clone(),
           is_final: declared.is_final,
           is_current: row.state.as_ref() == Some(&declared.name),
-          rewards: declared.rewards.iter().map(ToString::to_string).collect(),
+          rewards: GameLogicText::list_rewards(&declared.rewards, loadouts),
           enter: list_texts(&declared.enter),
           target: declared
             .target
