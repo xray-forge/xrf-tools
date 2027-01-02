@@ -173,9 +173,9 @@ fn scene_card_grass(hit: SceneHit, width: f32) -> SceneGrassPassed {
   let size: vec2<f32> = vec2<f32>(textureDimensions(trace_textures[model.texture]));
   let lod: f32 = log2(max(width * density * max(size.x, size.y), 1.0));
   let base: vec4<f32> = textureSampleLevel(trace_textures[model.texture], trace_sampler, uv, lod);
-  let engine: vec2<f32> = vec2<f32>(hit.position.x, -hit.position.z) / GRASS_SLOT_METERS;
-  let slot: vec2<i32> = vec2<i32>(floor(engine));
-  let grass: SceneGrassSlot = scene_grass_slot(slot, engine - vec2<f32>(slot), 1.0);
+  let place: vec2<f32> = hit.position.xz / GRASS_SLOT_METERS;
+  let slot: vec2<i32> = vec2<i32>(floor(place));
+  let grass: SceneGrassSlot = scene_grass_slot(slot, place - vec2<f32>(slot), 1.0);
 
   let height: f32 = saturate(1.0 - fract(uv.y));
   let turn: f32 = f32((hit.primitive * 2654435761u) >> 8u) / 16777216.0 * 6.2831853;
@@ -703,8 +703,7 @@ struct SceneGrassSlot {
   is_planted: bool,
 }
 
-// Returns the grass of a `slot`, counted in slots of the engine's space, at `within` it from 0 to 1 each way, with its
-// tufts thinned to the share `standing`.
+// Returns the grass of a `slot` at `within` it from 0 to 1 each way, with its tufts thinned to the share `standing`.
 fn scene_grass_slot(slot: vec2<i32>, within: vec2<f32>, standing: f32) -> SceneGrassSlot {
   var out: SceneGrassSlot;
   let cell: vec2<i32> = slot + trace_grass.grid.zw;
@@ -803,10 +802,9 @@ fn scene_grass(position: vec3<f32>, normal: vec3<f32>) -> SceneGrass {
   let slope: f32 = acos(clamp(abs(normal.y), -1.0, 1.0));
   let limit: f32 = trace_grass.slope_limit;
   let standing: f32 = select(saturate((limit - slope) / max(limit * SLOPE_THINNING, 1e-4)), 1.0, limit >= SLOPE_NONE);
-  // Engine space: renderer space with `z` negated.
-  let engine: vec2<f32> = vec2<f32>(position.x, -position.z) / GRASS_SLOT_METERS;
-  let slot: vec2<i32> = vec2<i32>(floor(engine));
-  let grass: SceneGrassSlot = scene_grass_slot(slot, engine - vec2<f32>(slot), standing);
+  let place: vec2<f32> = position.xz / GRASS_SLOT_METERS;
+  let slot: vec2<i32> = vec2<i32>(floor(place));
+  let grass: SceneGrassSlot = scene_grass_slot(slot, place - vec2<f32>(slot), standing);
 
   if (!grass.is_planted || position.y < grass.base - SCENE_GRASS_REACH ||
     position.y > grass.top + SCENE_GRASS_REACH) {
@@ -870,8 +868,7 @@ fn scene_grass_passed(origin: vec3<f32>, toward: vec3<f32>, length: f32, is_met:
       continue;
     }
 
-    let engine: vec2<f32> = vec2<f32>(point.x, -point.z) / GRASS_SLOT_METERS;
-    let slot: vec2<i32> = vec2<i32>(floor(engine));
+    let slot: vec2<i32> = vec2<i32>(floor(point.xz / GRASS_SLOT_METERS));
 
     if (any(slot != last)) {
       last = slot;
@@ -913,11 +910,10 @@ fn scene_grass_passed(origin: vec3<f32>, toward: vec3<f32>, length: f32, is_met:
   return out;
 }
 
-// Returns the metres along a ray at which it leaves a `slot`, counted in slots of the engine's space, or more than any
-// walk when it never does.
+// Returns the metres along a ray at which it leaves a `slot`, or more than any walk when it never does.
 fn scene_grass_slot_exit(origin: vec3<f32>, toward: vec3<f32>, slot: vec2<i32>) -> f32 {
-  let start: vec2<f32> = vec2<f32>(origin.x, -origin.z) / GRASS_SLOT_METERS;
-  let way: vec2<f32> = vec2<f32>(toward.x, -toward.z) / GRASS_SLOT_METERS;
+  let start: vec2<f32> = origin.xz / GRASS_SLOT_METERS;
+  let way: vec2<f32> = toward.xz / GRASS_SLOT_METERS;
   let edge: vec2<f32> = vec2<f32>(slot) + select(vec2<f32>(0.0), vec2<f32>(1.0), way > vec2<f32>(0.0));
   let exits: vec2<f32> = select(vec2<f32>(SCENE_GRASS_WALK * 2.0), (edge - start) / way, abs(way) > vec2<f32>(1e-6));
 

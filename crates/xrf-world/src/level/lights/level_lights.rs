@@ -4,11 +4,12 @@ use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{EngineSpace, RenderLightState, RenderMotionPose, RenderPlacedLight, RenderSceneUpdate};
+use xrf_renderer_contract::{RenderLightState, RenderPlacedLight, RenderSceneUpdate};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_renderer_xray_import::XrayLightImport;
-use xrf_visual::{LightDescription, LightSource};
+use xrf_visual::{EngineSpace, LightDescription, LightSource};
 
+use crate::level::effects::object_motion_pose::ObjectMotionPose;
 use crate::level::lights::light_conditions::LightConditions;
 use crate::random_generator::RandomGenerator;
 
@@ -134,7 +135,7 @@ impl LevelLights {
 
   /// Moves a light over its zone where a motion carries it (`UpdateIdleLight`). It stays where it is while that motion
   /// is read.
-  fn carry(light: &mut LightDescription, motions: &HashMap<String, RenderMotionPose>) {
+  fn carry(light: &mut LightDescription, motions: &HashMap<String, ObjectMotionPose>) {
     let Some(motion) = light.source.get_motion() else {
       return;
     };

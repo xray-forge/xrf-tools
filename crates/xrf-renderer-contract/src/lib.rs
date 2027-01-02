@@ -25,7 +25,6 @@ pub use crate::camera::camera_frustum::CameraFrustum;
 pub use crate::camera::camera_jump::CameraJump;
 pub use crate::camera::camera_jumps::CameraJumps;
 pub use crate::camera::camera_view::CameraView;
-pub use crate::camera::engine_space::EngineSpace;
 pub use crate::capture::object::render_object_capture::{
   RENDER_OBJECT_DEFAULT_SETTLE_FRAMES, RENDER_OBJECT_DEFAULT_SUPERSAMPLING, RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING,
   RENDER_OBJECT_MOST_FIELD_OF_VIEW, RENDER_OBJECT_MOST_PIXELS, RENDER_OBJECT_MOST_SUPERSAMPLING, RenderObjectCapture,
@@ -154,7 +153,6 @@ pub use crate::host::world::handle::render_object::RenderObject;
 pub use crate::host::world::handle::render_placed_light::RenderPlacedLight;
 pub use crate::host::world::handle::render_sector::RenderSector;
 pub use crate::host::world::render_grass_bender::RenderGrassBender;
-pub use crate::host::world::render_motion_pose::RenderMotionPose;
 pub use crate::host::world::render_scene_frame::RenderSceneFrame;
 pub use crate::host::world::render_scene_id::RenderSceneId;
 pub use crate::host::world::render_scene_update::RenderSceneUpdate;

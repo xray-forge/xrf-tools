@@ -16,8 +16,8 @@ pub(crate) struct WaterFlow {
   pub waves: f64,
   /// Seconds at the pace of the heights, `clamp(0.67 * wind, 0.3, 0.67)` with the floor scaled by the calm flow.
   pub heights: f64,
-  /// Scroll of the wind layer in engine `x` and `z`: seconds scaled by the wind's strength, upwind, since a map's
-  /// pattern moves against its offset.
+  /// Scroll of the wind layer over the ground plane (`shaders/common/ground_plane.wgsl`): seconds scaled by the wind's
+  /// strength, upwind, since a map's pattern moves against its offset.
   pub gusts: DVec2,
   /// Seconds at the pace of the rain ripples, from the rain's density by `RIPPLE_RAIN`. The flow setting does not
   /// affect them.

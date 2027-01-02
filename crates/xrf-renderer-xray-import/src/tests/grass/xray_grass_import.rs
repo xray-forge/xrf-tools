@@ -23,7 +23,7 @@ fn empty() -> [u32; LevelDetailsSlot::WORDS] {
   [word as u32, (word >> 32) as u32, 0, 0]
 }
 
-/// World slots -1 to 1 along `x`: planted, empty, and planted over no ground.
+/// World slots -1 to 1 along `x`, planted, empty, and planted over no ground, then an empty row.
 fn details() -> LevelDetailsFile {
   LevelDetailsFile {
     header: LevelDetailsHeader {
@@ -32,7 +32,7 @@ fn details() -> LevelDetailsFile {
       offset_x: 1,
       offset_z: 0,
       size_x: 3,
-      size_z: 1,
+      size_z: 2,
     },
     objects: vec![DetailModel {
       shader: String::from("details\\blend"),
@@ -59,7 +59,7 @@ fn details() -> LevelDetailsFile {
       ],
       indices: vec![0, 1, 2],
     }],
-    slots: vec![planted(0.0), empty(), planted(50.0)],
+    slots: vec![planted(0.0), empty(), planted(50.0), empty(), empty(), empty()],
   }
 }
 
@@ -93,10 +93,11 @@ fn import(cutoffs: &[f32]) -> RenderLevelGrass {
 fn plants_a_slot_over_solid_ground_alone() {
   let grass: RenderLevelGrass = import(&[]);
 
-  assert_eq!((grass.size_x, grass.size_z), (3, 1));
-  assert_eq!((grass.offset_x, grass.offset_z), (1, 0));
-  // The third cell plants too, but stands over no ground.
-  assert_eq!(grass.cells, [1, 0, 0]);
+  // The rows turn with `z`, so the planted one is the last before the world's origin.
+  assert_eq!((grass.size_x, grass.size_z), (3, 2));
+  assert_eq!((grass.offset_x, grass.offset_z), (1, 2));
+  // The row's third cell plants too, but stands over no ground.
+  assert_eq!(grass.cells, [0, 0, 0, 1, 0, 0]);
   assert_eq!(grass.slot_triangles, [0]);
   assert_eq!(grass.triangles.len(), 1);
   assert_eq!(
@@ -107,7 +108,7 @@ fn plants_a_slot_over_solid_ground_alone() {
       [
         Some(RenderGrassLayer {
           model: 0,
-          densities: [1, 2, 3, 4],
+          densities: [3, 4, 1, 2],
         }),
         None,
         None,

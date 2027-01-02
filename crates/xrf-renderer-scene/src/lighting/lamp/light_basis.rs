@@ -20,8 +20,6 @@ pub struct LightBasis {
 impl LightBasis {
   /// Creates the basis from the light's direction and right, made perpendicular, or from the world's up without a
   /// right.
-  ///
-  /// The renderer's space is mirrored, so the engine's cross products change sign.
   pub fn of(light: &RenderLight) -> Self {
     let position: Vec3 = light.position;
 
@@ -37,19 +35,18 @@ impl LightBasis {
     let direction: Vec3 = spot.direction.normalize_or(Vec3::NEG_Z);
     let given: Vec3 = spot.right;
     let (right, up): (Vec3, Vec3) = if given.length_squared() > EPS {
-      let up: Vec3 = -direction.cross(given.normalize()).normalize_or(Vec3::Y);
+      let up: Vec3 = given.normalize().cross(direction).normalize_or(Vec3::Y);
 
-      (-up.cross(direction).normalize_or(Vec3::X), up)
+      (direction.cross(up).normalize_or(Vec3::X), up)
     } else {
-      // The engine's world forward `+z` is the renderer's `-z`.
       let world_up: Vec3 = if Vec3::Y.dot(direction).abs() > PARALLEL {
         Vec3::NEG_Z
       } else {
         Vec3::Y
       };
-      let right: Vec3 = -world_up.cross(direction).normalize_or(Vec3::X);
+      let right: Vec3 = direction.cross(world_up).normalize_or(Vec3::X);
 
-      (right, -direction.cross(right).normalize_or(Vec3::Y))
+      (right, right.cross(direction).normalize_or(Vec3::Y))
     };
 
     Self {

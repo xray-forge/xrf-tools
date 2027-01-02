@@ -114,11 +114,6 @@ fn card_cell(window: u32) -> CardCell {
   return CardCell(cell, min(keys[cell * GRASS_KEY_WORDS + 3u], params.per_cell));
 }
 
-// Returns the distance from the eye to `place`, in metres.
-fn card_distance(place: vec3<f32>) -> f32 {
-  return distance(place, vec3<f32>(params.eye.x, params.eye.y, -params.eye.z));
-}
-
 // Returns whether the layout holds the ring cell's `tuft`.
 //
 // A layout kept over frames (`card_lead` above 0) goes by distance alone, since the slot's distance and the weather may
@@ -129,7 +124,7 @@ fn is_laid_out(cell: u32, tuft: u32) -> bool {
   }
 
   let place: vec3<f32> = cached[(cell * params.per_cell + tuft) * 2u].xyz;
-  let from_eye: f32 = max(card_distance(place) - params.card_lead, 0.0);
+  let from_eye: f32 = max(distance(place, params.eye.xyz) - params.card_lead, 0.0);
 
   return card_share(from_eye) > 0.0
     && card_thinned(card_kept(from_eye, params.card_thin_from), card_chance(place)) > 0.0;
@@ -141,7 +136,7 @@ fn card_tuft(cell: u32, tuft: u32) -> CardTuft {
   let place: vec4<f32> = cached[source];
   let kept: vec4<f32> = cached[source + 1u];
   let kept_look: vec4<f32> = ring_tuft_look(ring_cell(cell, ring_slot(cell)), kept);
-  let from_eye: f32 = card_distance(place.xyz);
+  let from_eye: f32 = distance(place.xyz, params.eye.xyz);
   let shrink: f32 = card_share(from_eye);
   let thinned: f32 = card_thinned(card_kept(from_eye, params.card_thin_from), card_chance(place.xyz));
   let unflooded: f32 = puddle_kept(place.xyz, from_eye);

@@ -6,13 +6,13 @@ use xray_spawn::SpawnId;
 use xrf_collections::{HashMap, HashSet};
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::RenderMotionPose;
 
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::level::world_zone_sound::WorldZoneSound;
 use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::campfire_state::CampfireState;
 use crate::level::effects::level_campfires::LevelCampfires;
+use crate::level::effects::object_motion_pose::ObjectMotionPose;
 use crate::sound::emitters::live_emitter::LiveEmitter;
 use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::schedule::zone_sounds::ZoneSounds;
@@ -23,7 +23,7 @@ use crate::tests::sound::fixtures::{found, missing, seconds};
 struct States {
   campfires: LevelCampfires,
   stopped: HashSet<SpawnId>,
-  poses: HashMap<String, RenderMotionPose>,
+  poses: HashMap<String, ObjectMotionPose>,
 }
 
 impl ZoneStates for States {
@@ -35,13 +35,13 @@ impl ZoneStates for States {
     self.stopped.contains(&id)
   }
 
-  fn get_pose(&mut self, motion: &str) -> Option<RenderMotionPose> {
+  fn get_pose(&mut self, motion: &str) -> Option<ObjectMotionPose> {
     self.poses.get(motion).copied()
   }
 }
 
-fn pose(place: Vec3, velocity: Vec3) -> RenderMotionPose {
-  RenderMotionPose {
+fn pose(place: Vec3, velocity: Vec3) -> ObjectMotionPose {
+  ObjectMotionPose {
     transform: Mat4::from_translation(place),
     velocity,
   }

@@ -2,7 +2,7 @@
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RenderWeatherModel {
   pub texture: String,
-  /// Vertex positions in engine space, three floats each.
+  /// Vertex positions, three floats each.
   pub positions: Vec<f32>,
   /// Texture coordinates, two floats a vertex.
   pub uvs: Vec<f32>,

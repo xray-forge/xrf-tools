@@ -4,8 +4,8 @@ use std::time::Duration;
 use xrf_collections::{HashMap, HashSet};
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::EngineSpace;
 use xrf_streaming::LoadWorkers;
+use xrf_visual::EngineSpace;
 
 use crate::host::object::world_effect_key::WorldEffectKey;
 use crate::host::object::world_host_sustained_sound::WorldHostSustainedSound;

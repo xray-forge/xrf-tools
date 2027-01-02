@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use xray_spawn::SpawnId;
 use xrf_audio_scene::{AudioBus, AudioSceneEmitter, AudioSceneFrame};
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{CameraJumps, RenderMotionPose, RenderSceneId, RenderViewportId};
+use xrf_renderer_contract::{CameraJumps, RenderSceneId, RenderViewportId};
 use xrf_streaming::LoadWorkers;
 
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
@@ -17,6 +17,7 @@ use crate::host::sound::world_sound_settings::WorldSoundSettings;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::level_campfires::LevelCampfires;
+use crate::level::effects::object_motion_pose::ObjectMotionPose;
 use crate::sound::level::level_sound::LevelSound;
 use crate::sound::level::sound_clock::SoundClock;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
@@ -52,7 +53,7 @@ impl ZoneStates for NoZones {
     false
   }
 
-  fn get_pose(&mut self, _: &str) -> Option<RenderMotionPose> {
+  fn get_pose(&mut self, _: &str) -> Option<ObjectMotionPose> {
     None
   }
 }

@@ -3,6 +3,7 @@
 // spot and the largest level disc around it with no water near. Each frame, it decides by the rain which sites hold a
 // puddle and how large. Heights are metres in renderer space.
 
+#import "common/ground_plane"
 #import "common/rain_shadow_map"
 #import "common/puddle_site"
 #import "generated/frame/puddle_sites"
@@ -172,10 +173,9 @@ const REGION_TILE: f32 = 240.0;
 const REGION_TURN: mat2x2<f32> = mat2x2<f32>(0.8, 0.6, -0.6, 0.8);
 const REGION_SHAPE: f32 = 0.6;
 
-// Returns the share of sites that hold a puddle around a position in renderer space.
+// Returns the share of sites that hold a puddle around a world `xz`.
 fn share_at(spot: vec2<f32>) -> f32 {
-  // The noise is laid out in the engine's axes, with `z` negated.
-  let place: vec2<f32> = vec2<f32>(spot.x, -spot.y);
+  let place: vec2<f32> = to_ground_plane(spot);
   let region: f32 = textureSampleLevel(region_noise, noise_sampler, REGION_TURN * place / REGION_TILE, 0.0).r;
 
   return SITE_SHARE * wet.puddles.y * (1.0 + (region - 0.5) * 2.0 * REGION_SHAPE) *

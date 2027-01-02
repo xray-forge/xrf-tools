@@ -1,8 +1,8 @@
 use xrf_error::XrfResult;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{
-  CameraView, EngineSpace, RENDER_MAP_TILE_MARGIN, RenderAntialiasing, RenderCapture, RenderMapCapture, RenderRect,
-  RenderScale, RenderViewOptions,
+  CameraView, RENDER_MAP_TILE_MARGIN, RenderAntialiasing, RenderCapture, RenderMapCapture, RenderRect, RenderScale,
+  RenderViewOptions,
 };
 
 use crate::capture::map::map_assembly::MapAssembly;
@@ -14,9 +14,9 @@ use crate::view::view_lens::ViewLens;
 fn zaton(width: u32, height: u32, supersampling: u32) -> RenderMapCapture {
   RenderMapCapture {
     min_x: -600.0,
-    min_z: -615.0,
+    min_z: -585.0,
     max_x: 600.0,
-    max_z: 585.0,
+    max_z: 615.0,
     bottom: -20.0,
     top: 80.0,
     width,
@@ -29,7 +29,7 @@ fn zaton(width: u32, height: u32, supersampling: u32) -> RenderMapCapture {
 
 fn get_tile_pixel(tile: &MapTile, point: Vec3) -> (f32, f32) {
   let view: CameraView = tile.get_view();
-  let clip: Vec4 = view.get_view_projection() * EngineSpace::mirror(point).extend(1.0);
+  let clip: Vec4 = view.get_view_projection() * point.extend(1.0);
   let (width, height): (u32, u32) = tile.get_drawn_size();
 
   (
@@ -98,8 +98,8 @@ fn draws_the_map_north_up_with_its_corners_on_the_area_corners() -> XrfResult {
   let tile: &MapTile = &plan.tiles[0];
   let margin: f32 = RENDER_MAP_TILE_MARGIN as f32;
   // One map pixel a metre, so the area's corners are the placed pixels' corners, inside the margin.
-  let (left, top): (f32, f32) = get_tile_pixel(tile, Vec3::new(-600.0, 0.0, 585.0));
-  let (right, bottom): (f32, f32) = get_tile_pixel(tile, Vec3::new(600.0, 0.0, -615.0));
+  let (left, top): (f32, f32) = get_tile_pixel(tile, Vec3::new(-600.0, 0.0, -585.0));
+  let (right, bottom): (f32, f32) = get_tile_pixel(tile, Vec3::new(600.0, 0.0, 615.0));
 
   assert!(
     (left - margin).abs() < 1e-2 && (top - margin).abs() < 1e-2,
@@ -132,7 +132,7 @@ fn cuts_the_level_between_the_heights_asked() -> XrfResult {
   let plan: MapTilePlan = MapTilePlan::new(zaton(1024, 1024, 1), 8192)?;
   let view: CameraView = plan.tiles[0].get_view();
   let depth = |height: f32| -> f32 {
-    let clip: Vec4 = view.get_view_projection() * EngineSpace::mirror(Vec3::new(0.0, height, 0.0)).extend(1.0);
+    let clip: Vec4 = view.get_view_projection() * Vec4::new(0.0, height, 0.0, 1.0);
 
     clip.z / clip.w
   };
@@ -179,7 +179,7 @@ fn meters_the_whole_area_at_most_its_metering_size() -> XrfResult {
   assert_eq!(meter.get_drawn_size(), (MapTilePlan::METER, MapTilePlan::METER / 2));
   assert_eq!(
     (meter.min_x, meter.max_x, meter.min_z, meter.max_z),
-    (-600.0, 600.0, -615.0, 585.0)
+    (-600.0, 600.0, -585.0, 615.0)
   );
 
   Ok(())

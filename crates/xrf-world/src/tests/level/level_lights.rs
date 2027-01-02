@@ -8,11 +8,12 @@ use xrf_collections::{HashMap, HashSet};
 use xrf_engine_target::XrayEngine;
 use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{RenderLightState, RenderMotionPose, RenderPlacedLight, RenderSceneUpdate};
+use xrf_renderer_contract::{RenderLightState, RenderPlacedLight, RenderSceneUpdate};
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::{LightAnimatorDescription, LightAnimatorKey, LightDescription, LightKind, LightMotion, LightSource};
 
 use crate::level::effects::level_campfires::LevelCampfires;
+use crate::level::effects::object_motion_pose::ObjectMotionPose;
 use crate::level::lights::level_lights::LevelLights;
 use crate::level::lights::light_conditions::LightConditions;
 
@@ -47,7 +48,7 @@ fn place(lights: &mut LevelLights, light: LightDescription) -> ProxyHandle<Rende
 fn list_states(
   lights: &mut LevelLights,
   time: f32,
-  motions: &HashMap<String, RenderMotionPose>,
+  motions: &HashMap<String, ObjectMotionPose>,
   is_detector_hidden_lit: bool,
 ) -> HashMap<ProxyHandle<RenderPlacedLight>, RenderLightState> {
   lights.list_states(
@@ -154,7 +155,7 @@ fn carries_a_zones_light_over_its_motion_whenever_that_is_read() {
       ..lamp()
     },
   );
-  let pose: RenderMotionPose = RenderMotionPose {
+  let pose: ObjectMotionPose = ObjectMotionPose {
     transform: Mat4::from_translation(Vec3::new(10.0, 20.0, 30.0)),
     velocity: Vec3::ZERO,
   };

@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use xrf_collections::HashMap;
 use xrf_math::glam::Mat4;
-use xrf_renderer_contract::EngineSpace;
+use xrf_visual::EngineSpace;
 use xrf_world::{WorldHostPose, WorldObjectKey};
 
 /// Bones the game last gave for one creature, and the pose drawn from them.

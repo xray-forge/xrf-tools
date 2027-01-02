@@ -3,7 +3,7 @@ use xrf_renderer_core::BufferInit;
 
 /// Weather model on the GPU: rain's splash, which every landing drop draws a copy of, or a bolt of lightning.
 ///
-/// Vertices are in renderer space, a position then a coordinate each.
+/// A vertex is a position, then a coordinate.
 pub(crate) struct WeatherModelBuffers {
   pub vertices: wgpu::Buffer,
   pub indices: wgpu::Buffer,
@@ -25,9 +25,8 @@ impl WeatherModelBuffers {
         .flat_map(|vertex| {
           let [x, y, z] = [0, 1, 2].map(|axis| model.positions[vertex * 3 + axis]);
 
-          // Engine `z` negated into renderer space.
           [
-            [x, y, -z, 1.0],
+            [x, y, z, 1.0],
             [model.uvs[vertex * 2], model.uvs[vertex * 2 + 1], 0.0, 0.0],
           ]
         })

@@ -2,7 +2,7 @@ use std::f32::consts::TAU;
 
 use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
-use xrf_renderer_contract::{RenderHelperObject, RenderHelperShape, RenderLevelHelpers, RenderMotionPose};
+use xrf_renderer_contract::{RenderHelperObject, RenderHelperShape, RenderLevelHelpers};
 
 use crate::scene::level::page::helpers::level_helper_icon::LevelHelperIcon;
 use crate::scene::level::page::helpers::level_helper_motion::LevelHelperMotion;
@@ -111,9 +111,9 @@ impl LevelHelpers {
       .map(|index| &self.objects[index])
   }
 
-  /// Moves each carried object to its motion's position this frame, keeping its axes, and raises `moved` if any moved.
-  /// An object whose motion is still loading stays.
-  pub fn follow(&mut self, motions: &HashMap<String, RenderMotionPose>) {
+  /// Moves each carried object to its motion's position in `positions`, keeping its axes. Raises `moved` if any did. An
+  /// object whose motion is still loading stays.
+  pub fn follow(&mut self, positions: &HashMap<String, Vec3>) {
     let Self {
       moved,
       objects,
@@ -127,12 +127,9 @@ impl LevelHelpers {
     let mut points: Vec<LevelHelperIcon> = Vec::new();
 
     for carried in carried.iter_mut() {
-      let Some(pose) = motions.get(&carried.motion) else {
+      let Some(place) = positions.get(&carried.motion).copied() else {
         continue;
       };
-      let at: Vec3 = pose.transform.w_axis.truncate();
-      // Helpers are in renderer space, which mirrors the engine's z.
-      let place: Vec3 = Vec3::new(at.x, at.y, -at.z);
 
       if place == carried.place {
         continue;

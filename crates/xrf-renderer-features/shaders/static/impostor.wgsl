@@ -111,7 +111,7 @@ fn fs_impostor(in: ImpostorVarying) -> GBufferOutput {
     discard;
   }
 
-  // Baked in the engine's view space, where `+z` points away from the eye.
+  // Stored with `z` into the picture.
   let baked: vec3<f32> = normalize(packed.xyz * 2.0 - 1.0);
   var out: GBufferOutput;
 

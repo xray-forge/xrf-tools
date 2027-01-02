@@ -5,6 +5,6 @@ pub struct StaticSectorImpostorSurface {
   pub id: u16,
   /// Colour and opacity; drawn in the flat colour without it.
   pub base_texture: Option<String>,
-  /// Normal, and the share of the sky's light in its alpha.
+  /// Normal in the picture's axes with `z` into the picture, and the share of the sky's light in its alpha.
   pub normal_texture: Option<String>,
 }

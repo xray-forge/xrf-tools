@@ -5,8 +5,8 @@ use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
 use xrf_math::glam::Mat4;
 use xrf_renderer_contract::{
-  LevelParts, RenderLevelPart, RenderLevelParticles, RenderLightState, RenderMotionPose, RenderParticleSimulation,
-  RenderPlacedLight, RenderSceneUpdate, RenderViewOptions,
+  LevelParts, RenderLevelPart, RenderLevelParticles, RenderLightState, RenderParticleSimulation, RenderPlacedLight,
+  RenderSceneUpdate, RenderViewOptions,
 };
 use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::LoadWorkers;
@@ -29,6 +29,7 @@ use crate::level::effects::host_effect_systems::HostEffectSystems;
 use crate::level::effects::hosted_effects::HostedEffects;
 use crate::level::effects::level_campfires::LevelCampfires;
 use crate::level::effects::level_object_motions::LevelObjectMotions;
+use crate::level::effects::object_motion_pose::ObjectMotionPose;
 use crate::level::effects::placed_emitter::PlacedEmitter;
 use crate::level::effects::placed_world::PlacedWorld;
 use crate::level::effects::zone_fast_modes::ZoneFastModes;
@@ -259,7 +260,7 @@ impl LevelEffects {
       }
     }
 
-    let mut motions: HashMap<String, RenderMotionPose> = HashMap::new();
+    let mut motions: HashMap<String, ObjectMotionPose> = HashMap::new();
 
     for name in placed
       .iter()
@@ -356,7 +357,7 @@ impl LevelEffects {
     EffectSystems { simulation, placed }: &mut EffectSystems,
     PlacedWorld { wind, zones, toggles }: PlacedWorld<'_>,
     campfires: &mut LevelCampfires,
-    motions: &HashMap<String, RenderMotionPose>,
+    motions: &HashMap<String, ObjectMotionPose>,
     now: Duration,
   ) {
     let mut simulation: MutexGuard<'_, ParticleSimulation> = simulation.lock();
@@ -445,7 +446,7 @@ impl ZoneStates for LevelEffects {
     self.zones.is_idle_stopped(id)
   }
 
-  fn get_pose(&mut self, motion: &str) -> Option<RenderMotionPose> {
+  fn get_pose(&mut self, motion: &str) -> Option<ObjectMotionPose> {
     self.motions.get_pose(motion)
   }
 }

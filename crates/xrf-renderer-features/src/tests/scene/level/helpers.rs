@@ -1,7 +1,7 @@
 use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{
-  RenderHelperIcon, RenderHelperObject, RenderHelperOptions, RenderHelperShape, RenderLevelHelpers, RenderMotionPose,
+  RenderHelperIcon, RenderHelperObject, RenderHelperOptions, RenderHelperShape, RenderLevelHelpers,
 };
 use xrf_renderer_scene::{HelperIconInstance, HelperPart, HelperVertex, LevelHelpers, StaticObjectBox};
 
@@ -266,8 +266,8 @@ fn marks_each_standing_model_by_its_place_and_boxes_the_hovered_and_selected() {
   );
 }
 
-// A moving helper follows its object, with the engine's z mirrored; a frame without motion, or a motion not posed yet,
-// changes nothing. Only the moving part is rebuilt.
+// A moving helper follows its object; a frame without motion, or a motion not posed yet, changes nothing. Only
+// the moving part is rebuilt.
 #[test]
 fn stands_a_carried_helper_where_its_motion_has_its_object_drawn_apart() {
   let mut helpers: LevelHelpers = LevelHelpers::new(RenderLevelHelpers {
@@ -318,15 +318,10 @@ fn stands_a_carried_helper_where_its_motion_has_its_object_drawn_apart() {
       ),
     ],
   });
-  let pose = |at: Vec3| RenderMotionPose {
-    transform: Mat4::from_translation(at),
-    velocity: Vec3::ZERO,
-  };
-  let motions: HashMap<String, RenderMotionPose> =
-    HashMap::from([(String::from("fireball.anm"), pose(Vec3::new(1.0, 2.0, 3.0)))]);
   let place: Vec3 = Vec3::new(1.0, 2.0, -3.0);
+  let positions: HashMap<String, Vec3> = HashMap::from([(String::from("fireball.anm"), place)]);
 
-  helpers.follow(&motions);
+  helpers.follow(&positions);
 
   let fireballs: Vec<_> = helpers.objects.iter().filter(|it| it.id == 7).cloned().collect();
 
@@ -352,7 +347,7 @@ fn stands_a_carried_helper_where_its_motion_has_its_object_drawn_apart() {
   );
   assert_eq!(helpers.find(8).map(|it| it.place), Some(Vec3::new(-5.0, 0.0, 0.0)));
 
-  helpers.follow(&motions);
+  helpers.follow(&positions);
   assert_eq!(helpers.moved, 1);
 
   let ids = |part: HelperPart| -> Vec<u32> {

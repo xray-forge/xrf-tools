@@ -4,9 +4,9 @@ use std::time::Duration;
 use xrf_collections::{HashMap, HashSet};
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{EngineSpace, RenderPlacedLight, RenderSceneUpdate};
+use xrf_renderer_contract::{RenderPlacedLight, RenderSceneUpdate};
 use xrf_renderer_core::ProxyHandle;
-use xrf_visual::{LightDescription, LightKind};
+use xrf_visual::{EngineSpace, LightDescription, LightKind};
 
 use crate::host::object::world_effect_key::WorldEffectKey;
 use crate::host::object::world_host_anchor::WorldHostAnchor;

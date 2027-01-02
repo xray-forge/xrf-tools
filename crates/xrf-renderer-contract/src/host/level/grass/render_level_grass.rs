@@ -8,11 +8,11 @@ use crate::host::level::grass::render_grass_slot::RenderGrassSlot;
 /// A view plants the slots around its camera itself, casting each tuft down onto the slot's ground.
 #[derive(Clone, Debug, Default)]
 pub struct RenderLevelGrass {
-  /// Cells of the grid along `x` and against `z`.
+  /// Cells of the grid along `x` and `z`.
   pub size_x: u32,
   pub size_z: u32,
-  /// Cell the world's origin is the corner of. Cell `(x, z)` starts [`Self::SLOT_METERS`] times `x - offset_x` along
-  /// `x`, and `z - offset_z` against `z`.
+  /// Cell that starts at the world's origin. Cell `(x, z)` starts [`Self::SLOT_METERS`] times `x - offset_x` along `x`
+  /// and `z - offset_z` along `z`.
   pub offset_x: i32,
   pub offset_z: i32,
   /// For each cell, at `z * size_x + x`, one more than the index of its slot, or zero where nothing is planted.

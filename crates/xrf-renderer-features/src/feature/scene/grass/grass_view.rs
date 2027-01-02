@@ -219,7 +219,7 @@ impl GrassView {
     let Some(build) = &self.build else {
       return;
     };
-    let eye: Vec3 = Vec3::new(camera.position.x, camera.position.y, -camera.position.z);
+    let eye: Vec3 = camera.position;
     // Traced cards reach to their own radius, cards for the cascades alone only as far as those.
     let (card_reach, card_fade): (f32, f32) = GrassCards::get_reach(
       settings,

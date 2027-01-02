@@ -169,7 +169,7 @@ impl RenderWorld for SectorWorld {
         grass_sway: Default::default(),
         rain_gust: 0.0,
         light_states: HashMap::default(),
-        motions: HashMap::default(),
+        motion_positions: HashMap::default(),
         camera_hemi: None,
         sounding: Vec::new(),
         grass_benders: Vec::new(),

@@ -16,7 +16,7 @@
 
 // Returns a random share, 0 to 1, of a foot's place, independent of the planting's generators.
 fn place_share(x: f32, z: f32) -> f32 {
-  return fract(sin(dot(vec2<f32>(x, z), vec2<f32>(12.9898, 78.233))) * 43758.547);
+  return fract(sin(dot(vec2<f32>(x, z), vec2<f32>(12.9898, -78.233))) * 43758.547);
 }
 
 // Packs an upward ground normal into an integer: `x` and `z` on `GROUND_NORMAL_STEPS` steps each, `y` derived.
@@ -136,7 +136,7 @@ fn is_admitted(band: i32) -> bool {
 }
 
 // Returns `InterpolateAndDither`'s density: four corner densities, each `255 * a / 15`, interpolated along both axes
-// and averaged, as `Interpolate` does.
+// and averaged, as `Interpolate` does. `row` counts from the slot's far side along `z`.
 fn density(palette: u32, column: u32, row: u32) -> i32 {
   let c0: f32 = f32(palette & 0xfu) * 255.0 / 15.0;
   let c1: f32 = f32((palette >> 4u) & 0xfu) * 255.0 / 15.0;
@@ -144,11 +144,11 @@ fn density(palette: u32, column: u32, row: u32) -> i32 {
   let c3: f32 = f32((palette >> 12u) & 0xfu) * 255.0 / 15.0;
   let fx: f32 = f32(column) / f32(params.steps);
   let fy: f32 = f32(row) / f32(params.steps);
-  let c01: f32 = c0 * (1.0 - fx) + c1 * fx;
-  let c23: f32 = c2 * (1.0 - fx) + c3 * fx;
-  let c02: f32 = c0 * (1.0 - fy) + c2 * fy;
-  let c13: f32 = c1 * (1.0 - fy) + c3 * fy;
-  let interpolated: f32 = ((1.0 - fy) * c01 + fy * c23 + (1.0 - fx) * c02 + fx * c13) / 2.0;
+  let near: f32 = c0 * (1.0 - fx) + c1 * fx;
+  let far: f32 = c2 * (1.0 - fx) + c3 * fx;
+  let low: f32 = c2 * (1.0 - fy) + c0 * fy;
+  let high: f32 = c3 * (1.0 - fy) + c1 * fy;
+  let interpolated: f32 = ((1.0 - fy) * far + fy * near + (1.0 - fx) * low + fx * high) / 2.0;
 
   return clamp(i32(floor(interpolated + 0.5)), 0, 255);
 }
@@ -292,10 +292,12 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
 
   // `vis.box`, grown by `EPS_L`.
   let min_x: f32 = f32(slot.x) * GRASS_SLOT_METERS - BOX_GROWTH;
-  let min_z: f32 = f32(slot.z) * GRASS_SLOT_METERS - BOX_GROWTH;
+  let max_z: f32 = f32(slot.z + 1) * GRASS_SLOT_METERS + BOX_GROWTH;
   let min_y: f32 = base - BOX_GROWTH;
   let max_y: f32 = top + BOX_GROWTH;
-  let seed: u32 = SEED ^ bitcast<u32>(slot.x * slot.z);
+  // Slot's row counted against `z`, as the places within it are walked.
+  let slot_row: i32 = -1 - slot.z;
+  let seed: u32 = SEED ^ bitcast<u32>(slot.x * slot_row);
   var selection: u32 = seed;
   var jitter: u32 = seed;
   var yaw: u32 = seed;
@@ -322,9 +324,8 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
       let jitter_z: f32 = random_signed(&jitter, params.jitter);
       let jitter_x: f32 = random_signed(&jitter, params.jitter);
       let px: f32 = f32(x) / f32(steps) * GRASS_SLOT_METERS + min_x + jitter_x;
-      let pz: f32 = f32(z) / f32(steps) * GRASS_SLOT_METERS + min_z + jitter_z;
-      // The slot is walked in the engine's space, while its triangles are in the renderer's with `z` negated.
-      let hit: GroundHit = cast_ground(vec3<f32>(px, max_y, -pz),
+      let pz: f32 = max_z - f32(z) / f32(steps) * GRASS_SLOT_METERS - jitter_z;
+      let hit: GroundHit = cast_ground(vec3<f32>(px, max_y, pz),
         vec2<u32>(source.first_triangle, source.triangle_count), min_y - 5.0);
       let y: f32 = hit.y;
       let ground: u32 = hit.triangle;
@@ -350,12 +351,12 @@ fn cs_decompress(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_work
       let size: f32 = random_float(&scale) * (shape.y - shape.x) + shape.x;
       let turn: f32 = random_float(&yaw) * TAU;
       // The engine picks a tuft's wave with an unseeded generator. This picks it by place, so it stays the same.
-      let wave: f32 = select(1.0, 2.0, abs((x + z * 7 + slot.x * 3 + slot.z * 5) % 3) == 0);
+      let wave: f32 = select(1.0, 2.0, abs((x + z * 7 + slot.x * 3 + slot_row * 5) % 3) == 0);
 
       if (held < params.per_cell) {
         let to: u32 = (first + held) * 2u;
 
-        cached[to] = vec4<f32>(px, y, -pz, turn);
+        cached[to] = vec4<f32>(px, y, pz, turn);
         cached[to + 1u] = vec4<f32>(size, f32(model), wave, f32(pack_ground_normal(normal)));
         held += 1u;
       }
@@ -408,13 +409,13 @@ fn cs_cull(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups
   let bound: f32 = length(vec3<f32>(half_side, ring.ground.y, half_side)) + BOX_GROWTH
     + params.height * params.tuft_reach;
 
-  if (is_outside(vec3<f32>(center.x, center.y, -center.z), bound)) {
+  if (is_outside(center, bound)) {
     return;
   }
 
   // Skips a slot hidden by the static scene's depth, tested against this frame's pyramid when it exists.
   if (occlusion.has_history != 0u && is_sphere_occluded(pyramid, occlusion.size, occlusion.levels,
-    vec4<f32>(center.x, center.y, -center.z, bound), occlusion.view, occlusion.projection)) {
+    vec4<f32>(center, bound), occlusion.view, occlusion.projection)) {
     return;
   }
 
@@ -427,7 +428,7 @@ fn cs_cull(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups
     let model: u32 = u32(kept.y);
     let shape: vec4<f32> = models[model].shape;
     // Grass under a drawn puddle is removed, and a tuft at its shore shrinks.
-    let from_eye: f32 = distance(placed.xyz, vec3<f32>(params.eye.x, params.eye.y, -params.eye.z));
+    let from_eye: f32 = distance(placed.xyz, params.eye.xyz);
     let ringed: vec4<f32> = ring_tuft_look(ring, kept);
     let look: vec4<f32> = vec4<f32>(ringed.x * puddle_kept(placed.xyz, from_eye), ringed.yzw);
 

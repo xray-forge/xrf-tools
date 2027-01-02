@@ -1,4 +1,5 @@
 #import "common/foliage_wind"
+#import "common/ground_plane"
 #import "common/math"
 #import "grass/records"
 
@@ -15,16 +16,14 @@ fn tuft_swayed(wind: GrassWind, standing: vec3<f32>, foot: f32, wave: f32, share
     return standing;
   }
 
-  // Flow-field motion: the field's toss, push and lift at the tuft's place, read on the engine's ground,
-  // whose second axis is renderer `-z`.
+  // Flow-field motion: the field's toss, push and lift at the tuft's place.
   if (wind.foliage_trees.w > 0.5) {
     let anim: vec4<f32> = select(wind.foliage_anim, wind.foliage_previous_anim, is_previous);
     let blowing: vec4<f32> = select(wind.foliage_wind, wind.foliage_previous_wind, is_previous);
     let gusts: vec4<f32> = select(wind.foliage_gusts, wind.foliage_previous_gusts, is_previous);
     let setup: FoliageSetup = FoliageSetup(blowing, wind.foliage_grass, wind.foliage_trees, anim, gusts);
-    let moved: vec3<f32> = foliage_grass(vec2<f32>(standing.x, -standing.z), standing.y - foot, setup);
 
-    return standing + vec3<f32>(moved.x, moved.y, -moved.z);
+    return standing + foliage_grass(to_ground_plane(standing.xz), standing.y - foot, setup);
   }
 
   let is_second: bool = wave > 1.5;

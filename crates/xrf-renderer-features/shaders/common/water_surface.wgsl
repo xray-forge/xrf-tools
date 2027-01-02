@@ -11,13 +11,13 @@ enable wgpu_binding_array;
 @group(1) @binding(0) var textures: binding_array<texture_2d<f32>>;
 @group(1) @binding(1) var texture_sampler: sampler;
 
-// Direction of the wave through the level (`watermove`), in renderer space, where the engine's `z` is negated.
+// Direction of the wave through the level (`watermove`).
 const WAVE_DIRECTION: vec3<f32> = vec3<f32>(0.11, 0.13, -0.07);
 
-// Direction of the scroll over the engine's `x` and `z` (`watermove_tc`), and its rate about a circle in radians per
+// Direction of the scroll over the world's `x` and `z` (`watermove_tc`), and its rate about a circle in radians per
 // second of the water's clock, a tenth of `timers.z`. With the wave's `sin(time)` it repeats a whole number of times in
 // `WaterUniform::PERIOD`.
-const SCROLL_DIRECTION: vec2<f32> = vec2<f32>(0.2111, 0.2333);
+const SCROLL_DIRECTION: vec2<f32> = vec2<f32>(0.2111, -0.2333);
 const SCROLL_RATE: f32 = 0.1;
 
 // `W_DISTORT_BASE_TILE_0` and `_1`, then `W_DISTORT_AMP_0` and `_1` (`shared/waterconfig.h`).
@@ -90,7 +90,7 @@ fn water_vertex(vertex_index: u32, instance_index: u32, water: Water) -> WaterVa
 
 // Returns a normal layer's coordinates: the base's, tiled and scrolled around a circle (`watermove_tc`).
 fn scrolled(base: vec2<f32>, world: vec3<f32>, tile: f32, amplitude: f32, water: Water) -> vec2<f32> {
-  let angle: f32 = water.time * SCROLL_RATE + dot(vec2<f32>(world.x, -world.z), SCROLL_DIRECTION * amplitude);
+  let angle: f32 = water.time * SCROLL_RATE + dot(world.xz, SCROLL_DIRECTION * amplitude);
 
   return base * tile + vec2<f32>(sin(angle), cos(angle)) * amplitude * water.ripple;
 }

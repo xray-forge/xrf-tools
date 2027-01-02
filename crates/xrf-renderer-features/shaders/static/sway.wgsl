@@ -1,4 +1,5 @@
 #import "common/foliage_wind"
+#import "common/ground_plane"
 #import "common/math"
 #import "generated/structs"
 
@@ -43,10 +44,9 @@ fn is_flow_field_foliage(wind: Wind, foliage: vec2<f32>) -> bool {
   return wind.foliage_trees.w > 0.5 && foliage.x > 0.5;
 }
 
-// Returns a tree's vertex moved by the flow-field motion of `setup`, gusted at the vertex. The motion is read in the
-// engine's space and converted back.
+// Returns a tree's vertex moved by the flow-field motion of `setup`, gusted at the vertex.
 fn foliage_swayed(world: vec3<f32>, foot: f32, foliage: vec2<f32>, setup: FoliageSetup) -> vec3<f32> {
-  let at: vec2<f32> = vec2<f32>(world.x, -world.z);
+  let at: vec2<f32> = to_ground_plane(world.xz);
   let height: f32 = world.y - foot;
   var gusted: FoliageSetup = setup;
   var moved: vec3<f32>;
@@ -58,12 +58,10 @@ fn foliage_swayed(world: vec3<f32>, foot: f32, foliage: vec2<f32>, setup: Foliag
   if (foliage.x > 1.5) {
     moved = foliage_branches(at, foot, height, foliage.y, gusted);
   } else {
-    let trunk: vec3<f32> = foliage_trunk(foot, height, gusted);
-
-    moved = vec3<f32>(trunk.x, 0.0, trunk.y);
+    moved = from_ground_plane(foliage_trunk(foot, height, gusted).xy, 0.0);
   }
 
-  return world + vec3<f32>(moved.x, moved.y, -moved.z);
+  return world + moved;
 }
 
 fn swayed_by(world: vec3<f32>, foot: f32, rigidity: f32, lean_wind: vec4<f32>, wave: vec4<f32>) -> vec3<f32> {

@@ -85,15 +85,14 @@ impl MapTilePlan {
           height: RENDER_MAP_TILE.min(height - y),
         };
 
-        // Map rows run down from the greatest `z`.
         tiles.push(MapTile {
           placed,
           margin: RENDER_MAP_TILE_MARGIN,
           supersampling,
           min_x: min_x + (x as f32 - margin) * pixel_x,
           max_x: min_x + ((x + placed.width) as f32 + margin) * pixel_x,
-          min_z: max_z - ((y + placed.height) as f32 + margin) * pixel_z,
-          max_z: max_z - (y as f32 - margin) * pixel_z,
+          min_z: min_z + (y as f32 - margin) * pixel_z,
+          max_z: min_z + ((y + placed.height) as f32 + margin) * pixel_z,
           bottom,
           top,
           is_grassed,

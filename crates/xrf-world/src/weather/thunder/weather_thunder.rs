@@ -4,7 +4,8 @@ use std::time::Duration;
 use xrf_environment::{ThunderboltSettingsKey, WeatherMix};
 use xrf_math::glam::Vec3;
 use xrf_math::{EPS_L, EPS_S};
-use xrf_renderer_contract::{EngineSpace, RenderLightningGlow, RenderLightningStrike};
+use xrf_renderer_contract::{RenderLightningGlow, RenderLightningStrike};
+use xrf_visual::EngineSpace;
 
 use crate::host::weather::world_thunderbolt::WorldThunderbolt;
 use crate::host::weather::world_thunderbolt_settings::WorldThunderboltSettings;

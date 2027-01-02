@@ -10,7 +10,6 @@ use crate::host::level::render_level_source::RenderLevelSource;
 use crate::host::world::feedback::render_streaming_progress::RenderStreamingProgress;
 use crate::host::world::handle::render_placed_light::RenderPlacedLight;
 use crate::host::world::render_grass_bender::RenderGrassBender;
-use crate::host::world::render_motion_pose::RenderMotionPose;
 use crate::host::world::render_scene_update::RenderSceneUpdate;
 use crate::lighting::lamp::render_light_state::RenderLightState;
 use crate::lighting::wind::render_foliage_sway::RenderFoliageSway;
@@ -52,8 +51,8 @@ pub struct RenderSceneFrame {
   pub rain_gust: f32,
   /// Lights that this frame draws otherwise than they are placed; one left out is drawn as placed.
   pub light_states: HashMap<ProxyHandle<RenderPlacedLight>, RenderLightState>,
-  /// Pose of each object motion this frame, by motion name.
-  pub motions: HashMap<String, RenderMotionPose>,
+  /// Position of each object motion this frame, by motion name.
+  pub motion_positions: HashMap<String, Vec3>,
   /// Smoothed sky hemisphere at the driving camera, a measure of how far outdoors it is, or `None` when not estimated.
   pub camera_hemi: Option<f32>,
   /// Ids of the level objects whose sounds play this frame, ascending; their helpers are drawn lit.

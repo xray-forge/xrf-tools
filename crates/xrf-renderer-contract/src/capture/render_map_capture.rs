@@ -11,13 +11,13 @@ pub const RENDER_MAP_MOST_PIXELS: u32 = 16384;
 /// Highest supersampling factor of a level map tile, on each side.
 pub const RENDER_MAP_MOST_SUPERSAMPLING: u32 = 4;
 
-/// Request for a level map: an area in engine space seen from directly above, at `width` by `height` pixels.
+/// Request for a level map: an area seen from directly above with `-z` up, at `width` by `height` pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RenderMapCapture {
-  /// Smallest `x` and `z` of the area in metres, the map's left and bottom edges.
+  /// Smallest `x` and `z` of the area in metres, the map's left and top edges.
   pub min_x: f32,
   pub min_z: f32,
-  /// Largest `x` and `z` of the area in metres, the map's right and top edges.
+  /// Largest `x` and `z` of the area in metres, the map's right and bottom edges.
   pub max_x: f32,
   pub max_z: f32,
   /// Height range that is drawn, in metres; everything below `bottom` or above `top` is cut away.

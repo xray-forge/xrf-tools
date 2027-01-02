@@ -8,10 +8,10 @@ use xrf_particles::{
   ParticleObject, ParticleUpdateContext,
 };
 use xrf_renderer_contract::{
-  CameraFrustum, EngineSpace, RenderParticle, RenderParticleEffect, RenderParticleStats, RenderParticleStep,
-  RenderParticles,
+  CameraFrustum, RenderParticle, RenderParticleEffect, RenderParticleStats, RenderParticleStep, RenderParticles,
 };
 use xrf_renderer_core::{ProxyHandle, ProxyStore};
+use xrf_visual::EngineSpace;
 
 use crate::level::particles::emitter_effects::EmitterEffects;
 use crate::level::particles::particle_emitter::ParticleEmitter;

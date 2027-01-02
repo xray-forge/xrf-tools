@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod ai_map;
 pub(crate) mod grass;
 pub(crate) mod light;
 pub(crate) mod particle;
@@ -9,6 +10,7 @@ pub(crate) mod weather;
 #[cfg(test)]
 mod tests;
 
+pub use crate::ai_map::xray_ai_map_import::XrayAiMapImport;
 pub use crate::grass::xray_grass_import::XrayGrassImport;
 pub use crate::light::xray_light_import::XrayLightImport;
 pub use crate::particle::xray_particle_sprite_import::XrayParticleSpriteImport;

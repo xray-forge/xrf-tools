@@ -3,8 +3,7 @@ use std::time::Duration;
 
 use xrf_game_ballistics::{Explosion, ExplosionDefinition, ExplosionDefinitions};
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::EngineSpace;
-use xrf_visual::LightSource;
+use xrf_visual::{EngineSpace, LightSource};
 use xrf_world::{WorldHostAnchor, WorldHostEffect, WorldHostLight};
 
 use crate::visual::game_effect_group::GameEffectGroup;

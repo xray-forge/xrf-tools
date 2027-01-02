@@ -1,6 +1,6 @@
 use xrf_math::glam::{Mat4, Quat, Vec3};
 
-use crate::camera::engine_space::EngineSpace;
+use crate::pack::engine_space::EngineSpace;
 
 #[test]
 fn mirrors_a_transform_as_it_mirrors_the_points_it_places() {

@@ -1,4 +1,5 @@
 #import "common/camera"
+#import "common/ground_plane"
 #import "common/octahedral"
 #import "common/rain_shadow_map"
 #import "common/rain_rings"
@@ -11,7 +12,8 @@
 
 // `rain_patch_normal` (`r3_rendertarget_draw_rain.cpp`): where the rain reaches a surface near the camera, bends its
 // normal in view space by splashes on what faces up and by water running down what stands, and writes its wetness
-// weighted by the albedo's brightness. Computed in the engine's axes, so the ripples run as in the game.
+// weighted by the albedo's brightness. Splashes, puddles and ripples are laid on the ground plane
+// (`common/ground_plane`).
 
 // The G-buffer with its material flags, the rain shadow map, `s_water` (slices of a volume of rippling normals),
 // `s_waterFall` (normals of running water), the puddled wetting's ripples, puddle noise and puddle normals, and the
@@ -84,12 +86,10 @@ fn engine_wetting(
   reached: f32,
   is_splashed: bool,
 ) -> EngineWetting {
-  // The engine's axes, with `z` negated.
-  let place: vec3<f32> = vec3<f32>(world.x, world.y, -world.z);
-  let facing: vec3<f32> = vec3<f32>(world_normal.x, world_normal.y, -world_normal.z);
+  let place: vec2<f32> = to_ground_plane(world.xz);
   let fade: f32 = 1.0 - smoothstep(5.0, wet.reach.z, -position.z);
   // `-dot(Ldynamic_dir, N)` for rain falling straight down.
-  let up: f32 = facing.y;
+  let up: f32 = world_normal.y;
   let near: f32 = reached * fade * fade * saturate(up * 10.0 + 10.0 * 0.5 + 0.5);
   let wetness: f32 = near * wet.puddles.x;
   let upward: f32 = max(up, 0.0);
@@ -100,20 +100,21 @@ fn engine_wetting(
   // Read the splash and flow maps only where they bend the normal, not while the level dries or past the splashes'
   // reach.
   if (applied > 0.0) {
-    let along: vec3<f32> = place / 2.0;
+    let along: vec2<f32> = place / 2.0;
+    let height: f32 = world.y / 2.0;
     let slide: f32 = ceil((1.0 - upward) * FLOW_SLIDE_STEPS) / FLOW_SLIDE_STEPS * wet.patterns.y;
-    let fall_x: vec3<f32> = flow_normal(vec2<f32>(along.z, along.y + wet.time * slide));
-    let fall_z: vec3<f32> = flow_normal(vec2<f32>(along.x, along.y + wet.time * slide));
+    let fall_x: vec3<f32> = flow_normal(vec2<f32>(along.y, height + wet.time * slide));
+    let fall_z: vec3<f32> = flow_normal(vec2<f32>(along.x, height + wet.time * slide));
 
     if (is_splashed) {
-      water = splash_normal(place.xz, wet.time * wet.patterns.x) * (upward * applied);
+      water = splash_normal(place, wet.time * wet.patterns.x) * (upward * applied);
     }
 
-    water += fall_x.yxz * (abs(facing.x) * applied);
-    water += fall_z.zxy * (abs(facing.z) * applied);
+    water += fall_x.yxz * (abs(world_normal.x) * applied);
+    water += fall_z.zxy * (abs(world_normal.z) * applied);
   }
 
-  return EngineWetting((camera.view * vec4<f32>(water.x, water.y, -water.z, 0.0)).xyz, wetness);
+  return EngineWetting((camera.view * vec4<f32>(from_ground_plane(water.xz, water.y), 0.0)).xyz, wetness);
 }
 
 // Share of the reflections' reach (`wet.reach.y`, metres) from which the wetness fades out.
@@ -652,7 +653,7 @@ fn site_puddle(world: vec3<f32>, border: f32, footprint: f32) -> SitePuddle {
   return puddle;
 }
 
-// Returns the puddles' variation at a position in the engine's axes, each from 0 to 1: roughness in `x`, murk in `y`,
+// Returns the puddles' variation at a place on the ground plane, each from 0 to 1: roughness in `x`, murk in `y`,
 // and the waves' phase and strength in `z`.
 fn puddle_variation(place: vec2<f32>) -> vec3<f32> {
   return vec3<f32>(
@@ -662,7 +663,7 @@ fn puddle_variation(place: vec2<f32>) -> vec3<f32> {
   );
 }
 
-// Returns the wind's gust at a position in renderer space, from 0 in a lull to 1.
+// Returns the wind's gust at a world `xz`, from 0 in a lull to 1.
 fn gustiness(place: vec2<f32>) -> f32 {
   let drift: vec2<f32> = wet.drift.xy;
   let broad: f32 = textureSampleLevel(puddle_noise, wet_sampler, (place - drift) / GUST_TILES.x + 0.21, 0.0).r;
@@ -686,10 +687,10 @@ struct PuddleRipples {
   spread: f32,
 }
 
-// Returns a puddle's ripples at `place`: calm waves, two scrolls of the normal map at the position's own `phase`, and
-// the rain's rings, both stronger in a gust at `ground`. The rings are the refractive drops' own where those are drawn,
-// and the maps' elsewhere. Within the drops' square the maps' also cover water outside a site's puddle (`sited` is the
-// point's share of one), such as a relief's hollows, where the drops leave no rings.
+// Returns a puddle's ripples at `place` on the ground plane: calm waves, two scrolls of the normal map at the place's
+// own `phase`, and the rain's rings, both stronger in a gust at `ground`. The rings are the refractive drops' own where
+// those are drawn, and the maps' elsewhere. Within the drops' square the maps' also cover water outside a site's puddle
+// (`sited` is the point's share of one), such as a relief's hollows, where the drops leave no rings.
 fn puddle_ripples(place: vec2<f32>, gradients: PlaceGradients, phase: f32, ground: vec2<f32>, distance: f32,
   puddle: f32, sited: f32) -> PuddleRipples {
   let pace: f32 = wet.drift.z;
@@ -718,13 +719,13 @@ fn puddle_ripples(place: vec2<f32>, gradients: PlaceGradients, phase: f32, groun
     mix(GUST_RINGS.x, GUST_RINGS.y, gust) * rings.share;
   let map_scale: f32 = drop_scale * select(1.0, (1.0 - sited) * rings.seen, wet.rings.x > 0.0);
   let tilt: vec2<f32> = 0.5 * (first.xy + second.xy) * calm_scale + drops.xy * map_scale +
-    rings.tilt * vec2<f32>(1.0, -1.0) * ring_scale;
+    to_ground_plane(rings.tilt) * ring_scale;
   // Limit the bend, but keep the whole tilt's variance, since what the limit takes off is roughness too.
   let bend: vec2<f32> = tilt * min(1.0, RIPPLE_BEND_MOST / max(length(tilt), 1e-4)) * puddle;
   let spread: f32 = calm_scale * calm_scale * max(1.0 - kept_length, 0.0) / max(kept_length, TOKSVIG_LEAST) +
     map_scale * map_scale * drops.z + ring_scale * ring_scale * rings.variance;
 
-  return PuddleRipples((camera.view * vec4<f32>(bend.x, 0.0, -bend.y, 0.0)).xyz, spread);
+  return PuddleRipples((camera.view * vec4<f32>(from_ground_plane(bend, 0.0), 0.0)).xyz, spread);
 }
 
 // Output of the puddled wetting:
@@ -768,10 +769,9 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
   let world: vec3<f32> = camera_unproject(ndc, depth);
   let rotation: mat3x3<f32> = transpose(mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz));
   let world_normal: vec3<f32> = normalize(rotation * normal);
-  // The engine's axes, with `z` negated.
-  let place: vec3<f32> = vec3<f32>(world.x, world.y, -world.z);
+  let place: vec2<f32> = to_ground_plane(world.xz);
   let distance: f32 = -position.z;
-  let gradients: PlaceGradients = PlaceGradients(dpdx(place.xz), dpdy(place.xz));
+  let gradients: PlaceGradients = PlaceGradients(dpdx(place), dpdy(place));
   let footprint: f32 = max(length(gradients.across), length(gradients.down));
   let brightness: f32 = dot(albedo.rgb, vec3<f32>(0.33));
   // Under the level's water the ground is as dark as the wettest.
@@ -819,16 +819,16 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
     !is_terrain && has_gbuffer_flag(marks, GBUFFER_FLAG_RELIEF) && relief_levelness(face) > 0.0 && reached > 0.0;
 
   if ((is_ground || is_relief_face) && wet.puddle_state.y > 0.0 && length(position) < wet.puddle_state.x) {
-    let noise: f32 = textureSampleGrad(puddle_noise, wet_sampler, place.xz / PUDDLE_TILE,
+    let noise: f32 = textureSampleGrad(puddle_noise, wet_sampler, place / PUDDLE_TILE,
       gradients.across / PUDDLE_TILE, gradients.down / PUDDLE_TILE).r;
-    let edge: f32 = textureSampleGrad(puddle_noise, wet_sampler, place.zx / PUDDLE_EDGE_TILE + 0.37,
+    let edge: f32 = textureSampleGrad(puddle_noise, wet_sampler, place.yx / PUDDLE_EDGE_TILE + 0.37,
       gradients.across.yx / PUDDLE_EDGE_TILE, gradients.down.yx / PUDDLE_EDGE_TILE).r;
     let fade: f32 = puddle_drawn(length(position), wet.puddle_state.x);
     // A site is already on open ground, so its puddle ignores the rain cover, which reaches only some tens of metres.
     var found: SitePuddle = NO_PUDDLE;
 
     if (is_ground) {
-      let outline: f32 = textureSampleGrad(puddle_noise, wet_sampler, place.xz / PUDDLE_OUTLINE_TILE + 0.19,
+      let outline: f32 = textureSampleGrad(puddle_noise, wet_sampler, place / PUDDLE_OUTLINE_TILE + 0.19,
         gradients.across / PUDDLE_OUTLINE_TILE, gradients.down / PUDDLE_OUTLINE_TILE).r;
       let border: f32 = (edge - 0.5) * PUDDLE_EDGE_SHAPE + (noise - 0.5) * PUDDLE_NOISE_SHAPE +
         (outline - 0.5) * PUDDLE_OUTLINE_SHAPE;
@@ -836,7 +836,7 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
       found = site_puddle(world, border, footprint);
     }
 
-    let variation: vec3<f32> = puddle_variation(place.xz);
+    let variation: vec3<f32> = puddle_variation(place);
     // Water fills the hollows of a marched relief to a level set by the puddles' fill and noise. A site puddle's water
     // stands low in the relief at its rim, higher farther in and lower outside, so its shore follows the hollows.
     let marched: f32 = select(0.0, relief_fade(camera.parallax.y, distance), any(relief > vec2<f32>(0.0)) &&
@@ -846,7 +846,7 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
     var grain: f32 = 0.0;
 
     if (marched > 0.0 || found.halo > 0.0) {
-      grain = GRAIN_RISE * (textureSampleGrad(puddle_noise, wet_sampler, place.xz / GRAIN_TILE,
+      grain = GRAIN_RISE * (textureSampleGrad(puddle_noise, wet_sampler, place / GRAIN_TILE,
         gradients.across / GRAIN_TILE, gradients.down / GRAIN_TILE).r - 0.5);
     }
 
@@ -912,7 +912,7 @@ fn fs_wet_patch_puddled(in: FullscreenVarying) -> WetPatchTargets {
     }
 
     if (levelled > 0.0) {
-      let ripples: PuddleRipples = puddle_ripples(place.xz, gradients, variation.z, world.xz, distance, levelled,
+      let ripples: PuddleRipples = puddle_ripples(place, gradients, variation.z, world.xz, distance, levelled,
         found.inside);
 
       // A site puddle's water lies along its one plane, and relief water lies level, blended by the site puddle's share

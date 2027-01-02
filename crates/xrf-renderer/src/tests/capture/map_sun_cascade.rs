@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer_contract::{CameraView, EngineSpace, RenderMapCapture};
+use xrf_renderer_contract::{CameraView, RenderMapCapture};
 use xrf_renderer_scene::{StaticDepthRange, SunAim, SunCascade, SunLevelExtent, SunViewRays};
 
 use crate::capture::map::map_tile::MapTile;
@@ -64,7 +64,7 @@ fn a_sun_cascade_holds_a_map_tile_whole_in_its_diagonal() -> XrfResult {
     for x in [tile.min_x, tile.max_x] {
       for y in [tile.bottom, tile.top] {
         for z in [tile.min_z, tile.max_z] {
-          let corner: Vec3 = EngineSpace::mirror(Vec3::new(x, y, z));
+          let corner: Vec3 = Vec3::new(x, y, z);
 
           assert!(is_inside(&cascade, corner), "{light} {corner}");
         }

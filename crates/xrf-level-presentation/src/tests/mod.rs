@@ -15,3 +15,4 @@ mod render_reload;
 mod sound_emitters;
 mod thunderbolt_settings;
 mod thunderbolts;
+mod weather_model;

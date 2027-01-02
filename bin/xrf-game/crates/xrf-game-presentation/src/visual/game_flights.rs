@@ -6,9 +6,8 @@ use xrf_game_ballistics::{ProjectileDefinition, ProjectileDefinitions, Projectil
 use xrf_game_objects::ObjectVisual;
 use xrf_game_state::{GameFlight, GameFrame};
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::EngineSpace;
 use xrf_sound_definition::SoundDefinitions;
-use xrf_visual::LightSource;
+use xrf_visual::{EngineSpace, LightSource};
 use xrf_world::{
   WorldHostAnchor, WorldHostLaunch, WorldHostLight, WorldHostSustainedEffect, WorldHostSustainedSound,
   WorldObjectFrame, WorldObjectKey, WorldObjectModel, WorldSoundKind, WorldSoundSettings,

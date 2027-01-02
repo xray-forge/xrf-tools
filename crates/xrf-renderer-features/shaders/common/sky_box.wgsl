@@ -7,20 +7,18 @@
 const BOX_HORIZON: f32 = -0.01;
 const BOX_BOTTOM: f32 = -1.01;
 
-// Returns the engine-space direction to look a cube up by, from a renderer-space one: `z` negated and no rotation.
+// Returns the direction to look a cube map up by, from a world direction. Cube maps are left-handed, so `z` is negated.
 //
-// `sky_rotation` turns only the sky box (`mSky.rotateY` in `dxEnvironmentRender`). Water's `s_env0` and `s_env1` and a
-// model's `s_env` are sampled by the plain world direction (`water.ps`, `calc_envmap`, `model_env_lq`).
+// The sky's rotation turns only the sky box. Water and models look their cubes up by the plain world direction.
 fn cube_lookup(direction: vec3<f32>) -> vec3<f32> {
   return vec3<f32>(direction.x, direction.y, -direction.z);
 }
 
-// Returns a renderer-space direction in the sky box's own axes: the cube lookup, turned back by the box's
-// `rotateY(sky_rotation)`.
+// Returns a world direction in the sky box's own axes: the cube lookup, turned back by the sky's `rotation`.
 fn sky_box_direction(direction: vec3<f32>, rotation: f32) -> vec3<f32> {
-  let engine: vec3<f32> = cube_lookup(direction);
-  let x: f32 = engine.x;
-  let z: f32 = engine.z;
+  let lookup: vec3<f32> = cube_lookup(direction);
+  let x: f32 = lookup.x;
+  let z: f32 = lookup.z;
   let c: f32 = cos(rotation);
   let s: f32 = sin(rotation);
 

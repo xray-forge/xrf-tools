@@ -3,7 +3,8 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{CameraFrame, CameraJump, CameraJumps, EngineSpace};
+use xrf_renderer_contract::{CameraFrame, CameraJump, CameraJumps};
+use xrf_visual::EngineSpace;
 
 use crate::contract::camera::world_camera_pose::WorldCameraPose;
 use crate::host::world_host_clock::WorldHostClock;

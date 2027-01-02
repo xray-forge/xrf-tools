@@ -39,7 +39,8 @@ fn main() -> xrf_error::XrfResult {
 ## Geometry and draw ranges
 
 **Coordinates.** Packing converts to renderer space by negating `z`, and reverses triangle winding to match.
-`convert_vector` and `convert_declared_bounds` apply the same conversion to anything placed beside the model.
+`convert_vector` and `convert_declared_bounds` apply the same conversion to anything placed beside the model, read from
+a file as `Vector3d`. `EngineSpace` applies it to the `glam` vectors and transforms of a running world.
 
 **Skipped parts.** Packing never fails. A submesh without drawable geometry becomes `VisualSubmeshContent::Skipped`,
 with a `VisualSkipCause` (`Unsupported` storage or `Malformed` geometry) and a reason. Check each submesh: a package can

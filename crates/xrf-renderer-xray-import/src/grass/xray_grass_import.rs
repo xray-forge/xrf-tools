@@ -88,8 +88,8 @@ impl<'a> XrayGrassImport<'a> {
       size_x: header.size_x,
       size_z: header.size_z,
       offset_x: header.offset_x,
-      offset_z: header.offset_z,
-      cells,
+      offset_z: header.size_z.cast_signed().wrapping_sub(header.offset_z),
+      cells: Self::reverse_rows(&cells, header.size_x),
       slots,
       slot_triangles: bins.faces,
       triangles,
@@ -114,7 +114,7 @@ impl<'a> XrayGrassImport<'a> {
       std::array::from_fn(|corner| {
         slot.objects[corner].map(|model| RenderGrassLayer {
           model,
-          densities: LevelDetailsSlot::get_densities(words, corner),
+          densities: Self::reverse_corner_rows(LevelDetailsSlot::get_densities(words, corner)),
         })
       }),
       RenderGrassLight {
@@ -126,6 +126,16 @@ impl<'a> XrayGrassImport<'a> {
       },
       start..end,
     )
+  }
+
+  /// Returns the cells of a grid `size_x` wide with its rows in the renderer's order, whose `z` runs the other way.
+  fn reverse_rows(cells: &[u32], size_x: u32) -> Vec<u32> {
+    cells.rchunks(size_x.max(1) as usize).flatten().copied().collect()
+  }
+
+  /// Returns a slot's corner densities with its two rows in the renderer's order.
+  fn reverse_corner_rows([first, second, third, fourth]: [u8; 4]) -> [u8; 4] {
+    [third, fourth, first, second]
   }
 
   /// Converts a model to the renderer's space and winding.

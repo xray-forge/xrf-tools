@@ -11,7 +11,7 @@ use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
 /// frame's step is not lost in the sum of a day.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct FoliageWind {
-  /// Drift in metres across the engine's ground in `xy`, before the speed of the trees or the grass, and the clock of
+  /// Drift in metres across the ground plane in `xy`, before the speed of the trees or the grass, and the clock of
   /// the trunks in `z`; then the last frame's.
   anim: DVec3,
   previous: DVec3,
@@ -57,7 +57,7 @@ impl FoliageWind {
     let elapsed: f64 = time.get_advance();
     let strength: f32 = wind.get_strength().max(settings.min_speed);
     let velocity: f32 = strength.max(Self::LEAST_DRIFT);
-    // The flow fields are laid over the engine's ground, whose second axis is renderer `-z`.
+    // The flow fields are laid on the ground plane, whose second axis is `-z` (`shaders/common/ground_plane.wgsl`).
     let downwind: Vec2 = wind.get_downwind() * Vec2::new(1.0, -1.0);
 
     self.previous = self.anim;

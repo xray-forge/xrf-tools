@@ -23,6 +23,7 @@ xrf-renderer-contract = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
+uuid = { workspace = true }
 xray-level = { workspace = true, features = ["fixtures"] }
 xray-spawn = { workspace = true }
 xrf-bench = { workspace = true }

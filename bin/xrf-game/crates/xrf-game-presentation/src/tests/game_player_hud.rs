@@ -15,7 +15,7 @@ use xrf_game_weapons::{
   HandsMotion, HandsMotions, WeaponAction, WeaponConfigKey, WeaponConfigs, WeaponMotionPlay, WeaponState,
 };
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::EngineSpace;
+use xrf_visual::EngineSpace;
 use xrf_world::{
   WorldHostAnchor, WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostLight,
   WorldHostObject, WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectModel,

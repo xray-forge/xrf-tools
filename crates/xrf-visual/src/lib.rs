@@ -37,6 +37,7 @@ pub use crate::data::visual::skeleton::visual_transform::VisualTransform;
 pub use crate::data::visual::visual_description::VisualDescription;
 pub use crate::pack::buffer::visual_index_fault::VisualIndexFault;
 pub use crate::pack::buffer::visual_index_window::VisualIndexWindow;
+pub use crate::pack::engine_space::EngineSpace;
 pub use crate::pack::lights::hemi_estimator::HemiEstimator;
 pub use crate::pack::lights::lights_packer::LightsPacker;
 pub use crate::pack::shape::visual_shape::VisualShape;

@@ -1,5 +1,6 @@
 #import "common/water_surface"
 #import "common/fog_colour"
+#import "common/ground_plane"
 #import "common/scene_light"
 #import "common/display_transform"
 #import "common/water_refractive"
@@ -20,9 +21,8 @@ const WAVES_WINDY: vec2<f32> = vec2<f32>(0.1, 0.2);
 const PARALLAX_STEPS: f32 = 16.0;
 const PARALLAX_DISTANCE: f32 = 25.0;
 
-// Wave coordinates in one metre of the level, before the tiling. They follow the world position, the engine's `x` and
-// `-z`, instead of the water mesh's UVs as the engine does, since levels map those piece by piece and the waves would
-// break along the seams.
+// Wave coordinates in one metre of the level, before the tiling. They follow the place on the ground plane, not the
+// water mesh's UVs, since levels map those piece by piece and the waves would break along the seams.
 const WAVE_WORLD_SCALE: f32 = 0.3;
 
 // Tiling of the base coordinate.
@@ -151,8 +151,8 @@ fn rain_ripples(coordinates: vec2<f32>, dx: vec2<f32>, dy: vec2<f32>, distance: 
 // point is not continuous between pixels.
 fn refractive_waves(in: WaterVarying, bottom_distance: f32) -> RefractiveWaves {
   let wind: f32 = refractive.wind_strength;
-  let base: vec2<f32> = vec2<f32>(in.world.x, -in.world.z) * WAVE_WORLD_SCALE * REFRACTIVE_TILING;
-  // Axes of the coordinates laid onto the surface: the world's `x` and `-z`.
+  let base: vec2<f32> = to_ground_plane(in.world.xz) * WAVE_WORLD_SCALE * REFRACTIVE_TILING;
+  // Axes of the ground plane laid onto the surface.
   let surface_normal: vec3<f32> = normalize(in.normal);
   let across: vec3<f32> = normalize(vec3<f32>(1.0, 0.0, 0.0) - surface_normal * surface_normal.x);
   let along: vec3<f32> = normalize(vec3<f32>(0.0, 0.0, -1.0) + surface_normal * surface_normal.z);
@@ -203,7 +203,7 @@ fn refractive_waves(in: WaterVarying, bottom_distance: f32) -> RefractiveWaves {
   slope *= mix(1.0, FAR_SLOPE, far) / dot(weights, vec4<f32>(1.0));
 
   // Patches, calm where the noise is low.
-  let level: vec2<f32> = vec2<f32>(in.world.x, -in.world.z);
+  let level: vec2<f32> = to_ground_plane(in.world.xz);
   let calm_noise: f32 =
     textureSampleLevel(perlin_map, texture_sampler, level * PATCH_SCALE + refractive.flow_scrolls.zw, 0.0).r;
 
@@ -220,14 +220,14 @@ fn refractive_waves(in: WaterVarying, bottom_distance: f32) -> RefractiveWaves {
   // Rain ripples come from the refractive drops' own rings where those fall, and from the ripple map otherwise.
   if (refractive.rain > 0.0 && refractive.ripples > 0.0) {
     if (refractive.rings_tile > 0.0) {
-      let to_world: vec2<f32> = vec2<f32>(1.0, -1.0) / (WAVE_WORLD_SCALE * REFRACTIVE_TILING);
+      let to_metres: f32 = 1.0 / (WAVE_WORLD_SCALE * REFRACTIVE_TILING);
       let rings: RainRings = read_rain_rings(rain_rings, texture_sampler,
         RainRingsSetup(refractive.rings_tile, refractive.rings_reach, refractive.rings_aim), camera.position.xz,
-        in.world.xz, dx * to_world, dy * to_world);
+        in.world.xz, from_ground_plane(dx, 0.0).xz * to_metres, from_ground_plane(dy, 0.0).xz * to_metres);
 
       let ring_scale: f32 = refractive.ripples * RINGS_STRENGTH * refractive.rings_strength * rings.share;
 
-      ripples = clamp(rings.tilt * vec2<f32>(1.0, -1.0) * ring_scale, vec2<f32>(-1.0), vec2<f32>(1.0));
+      ripples = clamp(to_ground_plane(rings.tilt) * ring_scale, vec2<f32>(-1.0), vec2<f32>(1.0));
       rain_rough = saturate(rings.variance * ring_scale * ring_scale * RINGS_ROUGHNESS);
     } else {
       ripples = rain_ripples(coordinates * RIPPLE_MAP_SCALE, dx * RIPPLE_MAP_SCALE, dy * RIPPLE_MAP_SCALE,
@@ -281,7 +281,7 @@ fn vs_water(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) i
 // Returns the light gathered on the bottom: the lesser of two scrolls of the caustics map over the bottom's world
 // position. It must be sampled before the fragment can be discarded.
 fn refractive_caustics(bottom: vec3<f32>) -> vec3<f32> {
-  let place: vec2<f32> = vec2<f32>(bottom.x, -bottom.z);
+  let place: vec2<f32> = to_ground_plane(bottom.xz);
   let first: vec3<f32> = saturate(textureSample(caustics_map, texture_sampler,
     place * 0.19 + vec2<f32>(refractive.flow_scrolls.x, 0.0)).rgb - 0.1);
   let second: vec3<f32> = saturate(textureSample(caustics_map, texture_sampler,
@@ -441,7 +441,7 @@ fn shade_refractive(in: WaterVarying) -> RefractiveShaded {
 // Returns the water's colour, read over the level at ten metres a repeat and moved by the waves' tilt. The variation
 // mixes in a second, turned read by a noise to hide the repeat.
 fn refractive_colour(in: WaterVarying, tilt: vec2<f32>) -> vec3<f32> {
-  let level: vec2<f32> = vec2<f32>(in.world.x, -in.world.z);
+  let level: vec2<f32> = to_ground_plane(in.world.xz);
   let slot: u32 = surfaces[in.surface].textures[SLOT_BASE];
   let noise: f32 = textureSample(perlin_map, texture_sampler, level * COLOUR_NOISE).r;
   // The noise also bends the first read, by up to about half a repeat.
@@ -468,7 +468,7 @@ fn refractive_reflection(waves: RefractiveWaves, reflected: vec3<f32>, world: ve
     moved_blurred.a > 0.0);
   let clear: vec3<f32> =
     select(textureSampleLevel(reflection_clear, sky_clamp, uv, 0.0).rgb, moved_clear.rgb, moved_clear.a > 0.0);
-  let level: vec2<f32> = vec2<f32>(world.x, -world.z) + waves.normal.xy * 100.0;
+  let level: vec2<f32> = to_ground_plane(world.xz) + waves.normal.xy * 100.0;
   let noise: f32 = textureSampleLevel(perlin_map, texture_sampler, level * 0.02, 0.0).r;
   // Rain roughness replaces the clear reflection with the blurred one.
   let mixed: vec3<f32> = mix(blurred, clear, saturate(noise * refractive.blur_noise) * (1.0 - waves.rain_rough));

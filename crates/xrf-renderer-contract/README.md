@@ -25,6 +25,7 @@ which sends the renderer its poses. The weather comes with each view, in `Render
 | How a surface is drawn   | `Material`             | [xrf-material-xray-import](../xrf-material-xray-import/README.md)                         |
 | A part of a level        | `StaticSector`         | [xrf-renderer-xray-import](../xrf-renderer-xray-import/README.md)                         |
 | The grass of a level     | `RenderLevelGrass`     | `xrf-renderer-xray-import`                                                                |
+| The AI map of a level    | `RenderLevelAiMap`     | `xrf-renderer-xray-import`                                                                |
 | A model                  | `StaticModel`          | `WorldSpawnModel` of `xrf-world`, from a package of [xrf-visual](../xrf-visual/README.md) |
 | A light                  | `RenderLight`          | `xrf-renderer-xray-import`, from the lights that `xrf-visual` packs                       |
 | The particles of a level | `RenderLevelParticles` | `xrf-world`, which simulates them, with sprites from `xrf-renderer-xray-import`           |

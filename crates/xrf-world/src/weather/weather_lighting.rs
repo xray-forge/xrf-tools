@@ -5,9 +5,10 @@ use xrf_environment::{WeatherDescriptor, WeatherMix, WeatherPlayedKeyframe};
 use xrf_math::EPS_L;
 use xrf_math::glam::{Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{
-  EngineSpace, RenderClouds, RenderFog, RenderFoliageSway, RenderLighting, RenderRainfall, RenderSky, RenderSkyCubes,
-  RenderSkyKind, RenderSkyReflection, RenderWind, WeatherTextureKind,
+  RenderClouds, RenderFog, RenderFoliageSway, RenderLighting, RenderRainfall, RenderSky, RenderSkyCubes, RenderSkyKind,
+  RenderSkyReflection, RenderWind, WeatherTextureKind,
 };
+use xrf_visual::EngineSpace;
 
 use crate::weather::weather_daylight::WeatherDaylight;
 

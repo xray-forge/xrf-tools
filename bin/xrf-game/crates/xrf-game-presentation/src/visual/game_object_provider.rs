@@ -11,8 +11,7 @@ use xrf_game_state::{GameFrame, GamePose};
 use xrf_hash::FxHasher;
 use xrf_math::Vector3d;
 use xrf_math::glam::Mat4;
-use xrf_renderer_contract::EngineSpace;
-use xrf_visual::VisualTransform;
+use xrf_visual::{EngineSpace, VisualTransform};
 use xrf_world::{
   WorldHostCycle, WorldHostGrassBender, WorldHostObject, WorldHostObjectLight, WorldHostTransform, WorldObjectFrame,
   WorldObjectKey, WorldObjectLight, WorldObjectMobility, WorldObjectModel, WorldObjectProvider, WorldObjectRead,

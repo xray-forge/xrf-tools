@@ -2,12 +2,12 @@ use std::time::Duration;
 
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::RenderMotionPose;
 
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::level::world_zone_sound::WorldZoneSound;
 use crate::host::sound::world_sound::WorldSound;
 use crate::level::effects::campfire_frame::CampfireFrame;
+use crate::level::effects::object_motion_pose::ObjectMotionPose;
 use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::emitters::sound_play::SoundPlay;
 use crate::sound::schedule::zone_states::ZoneStates;
@@ -56,7 +56,7 @@ impl ZoneSounds {
   ) {
     for zone in &mut self.zones {
       let record: &WorldZoneSound = &zone.record;
-      let pose: Option<RenderMotionPose> = record.motion.as_deref().and_then(|motion| states.get_pose(motion));
+      let pose: Option<ObjectMotionPose> = record.motion.as_deref().and_then(|motion| states.get_pose(motion));
       let place: Vec3 = pose.map_or(Vec3::from(record.position), |pose| pose.transform.w_axis.truncate());
       let velocity: Vec3 = pose.map_or(Vec3::ZERO, |pose| pose.velocity);
       let is_idle_stopped: bool = states.is_idle_stopped(record.id);

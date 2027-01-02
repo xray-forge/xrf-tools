@@ -5,10 +5,11 @@ use xray_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
 use xray_anm::AnmFile;
 use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{LevelPart, LevelParts, RenderMotionPose};
+use xrf_renderer_contract::{LevelPart, LevelParts};
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::effects::level_object_motions::LevelObjectMotions;
+use crate::level::effects::object_motion_pose::ObjectMotionPose;
 use crate::tests::fixtures::TestLevelSource;
 use crate::tests::test_workers::create_workers;
 
@@ -55,7 +56,7 @@ fn create_source() -> Arc<dyn WorldLevelSource> {
   })
 }
 
-fn read(motions: &mut LevelObjectMotions, name: &str) -> Option<RenderMotionPose> {
+fn read(motions: &mut LevelObjectMotions, name: &str) -> Option<ObjectMotionPose> {
   let started: Instant = Instant::now();
 
   loop {
@@ -80,7 +81,7 @@ fn moves_an_object_along_its_motion_with_its_velocity() {
   motions.prepare(Duration::from_millis(1000));
   motions.prepare(Duration::from_millis(1500));
 
-  let pose: RenderMotionPose = read(&mut motions, "line.anm").expect("the motion to be read");
+  let pose: ObjectMotionPose = read(&mut motions, "line.anm").expect("the motion to be read");
 
   assert!(
     pose

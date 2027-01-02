@@ -3,10 +3,11 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
-  EngineSpace, LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderSceneFeedback, RenderSceneFrame,
-  RenderSceneId, RenderSceneUpdate, RenderStreamingProgress, RenderViewSequenceCapture, RenderViewportId,
+  LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderSceneFeedback, RenderSceneFrame, RenderSceneId,
+  RenderSceneUpdate, RenderStreamingProgress, RenderViewSequenceCapture, RenderViewportId,
 };
 use xrf_streaming::{LoadHandle, LoadWorkers, StreamingPriority};
+use xrf_visual::EngineSpace;
 
 use crate::contract::level::world_level_findings::WorldLevelFindings;
 use crate::contract::level::world_model_pose::WorldModelPose;
@@ -382,7 +383,11 @@ impl WorldLevel {
       grass_sway: GrassSwing::get_sways(effects.gust.strength),
       rain_gust: effects.gust.get_rain_speed(),
       light_states: effects.light_states,
-      motions: effects.motions,
+      motion_positions: effects
+        .motions
+        .into_iter()
+        .map(|(name, pose)| (name, EngineSpace::mirror(pose.transform.w_axis.truncate())))
+        .collect(),
       camera_hemi: effects.camera_hemi,
       // Helper ids of the level objects whose sounds play this frame, ascending.
       sounding: self.sound.list_sounding(),
@@ -448,7 +453,7 @@ impl WorldLevel {
       grass_sway: GrassSwing::get_sways(AmbientGust::default().strength),
       rain_gust: 0.0,
       light_states: HashMap::new(),
-      motions: HashMap::new(),
+      motion_positions: HashMap::new(),
       camera_hemi: None,
       sounding: Vec::new(),
       grass_benders: Vec::new(),

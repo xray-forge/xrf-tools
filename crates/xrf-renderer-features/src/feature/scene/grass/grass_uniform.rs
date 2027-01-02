@@ -6,8 +6,8 @@ use xrf_renderer_core::ShaderStruct;
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "GrassParams")]
 pub struct GrassUniform {
-  /// Eye in the engine's space, which is renderer space with `z` negated. `w` is 1 where tufts shrink with distance,
-  /// and 0 under an orthographic lens, where slots are measured flat and none shrinks, so a level map's tiles meet.
+  /// Eye. `w` is 1 where tufts shrink with distance, and 0 under an orthographic lens, where slots are measured flat
+  /// and none shrinks, so a level map's tiles meet.
   pub eye: Vec4,
   /// View's six inward planes, in renderer space.
   pub planes: [Vec4; 6],

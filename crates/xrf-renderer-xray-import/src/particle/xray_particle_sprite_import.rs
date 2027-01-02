@@ -3,7 +3,8 @@ use std::f32::consts::FRAC_PI_2;
 use xray_particles::{ParticleEffect, ParticleEffectFlags};
 use xrf_material::ParticleMaterial;
 use xrf_math::glam::{Mat3, Vec2, Vec3};
-use xrf_renderer_contract::{EngineSpace, RenderParticleAlignment, RenderParticleSprite, RenderParticleTextureSheet};
+use xrf_renderer_contract::{RenderParticleAlignment, RenderParticleSprite, RenderParticleTextureSheet};
+use xrf_visual::EngineSpace;
 
 /// Imports the sprite of a particle effect, as `CParticleEffect::Render` turns, stretches and frames it.
 pub struct XrayParticleSpriteImport;

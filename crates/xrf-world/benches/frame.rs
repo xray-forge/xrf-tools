@@ -811,7 +811,7 @@ fn bench_frame(criterion: &mut Criterion) {
     "nothing at rest is posted"
   );
   assert_eq!(
-    playing.advance(HashMap::new()).motions.len(),
+    playing.advance(HashMap::new()).motion_positions.len(),
     usize::from(ZONE_MOTIONS),
     "every motion of the zones plays"
   );

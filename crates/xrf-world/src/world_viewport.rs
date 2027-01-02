@@ -3,9 +3,10 @@ use std::time::{Duration, Instant};
 
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{
-  EngineSpace, RenderLighting, RenderSceneId, RenderSky, RenderViewFrame, RenderViewInput, RenderViewOptions,
+  RenderLighting, RenderSceneId, RenderSky, RenderViewFrame, RenderViewInput, RenderViewOptions,
   RenderViewSequenceCapture, RenderWind,
 };
+use xrf_visual::EngineSpace;
 
 use crate::camera::camera_controller::CameraController;
 use crate::contract::camera::world_camera_pose::WorldCameraPose;

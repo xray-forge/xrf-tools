@@ -12,6 +12,7 @@ pub(crate) mod hosted_effects;
 pub(crate) mod level_campfires;
 pub(crate) mod level_effects;
 pub(crate) mod level_object_motions;
+pub(crate) mod object_motion_pose;
 pub(crate) mod placed_emitter;
 pub(crate) mod placed_world;
 pub(crate) mod playing_host_effect;

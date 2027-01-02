@@ -16,7 +16,7 @@ pub(crate) struct GrassCardLayout {
 }
 
 impl GrassCardLayout {
-  /// Returns the slot of `eye`, given in the engine's space.
+  /// Returns the slot of `eye`.
   pub(crate) fn get_slot(eye: Vec3) -> IVec3 {
     (eye / GrassRing::SLOT_METERS + 0.5).floor().as_ivec3()
   }

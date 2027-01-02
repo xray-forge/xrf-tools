@@ -71,7 +71,7 @@ fn supersamples_only_what_every_gpu_draws() {
 }
 
 #[test]
-fn asks_the_renderer_for_the_area_at_its_size() {
+fn asks_the_renderer_for_the_area_in_its_space_at_its_size() {
   let request: LevelMapRequest = LevelMapRequest {
     supersampling: Some(4),
     is_grassed: true,
@@ -82,9 +82,9 @@ fn asks_the_renderer_for_the_area_at_its_size() {
     request.to_capture().unwrap(),
     RenderMapCapture {
       min_x: -600.0,
-      min_z: -615.0,
+      min_z: -585.0,
       max_x: 600.0,
-      max_z: 585.0,
+      max_z: 615.0,
       bottom: -20.0,
       top: 80.0,
       width: 1024,

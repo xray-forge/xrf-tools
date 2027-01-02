@@ -145,8 +145,8 @@ fn falls_the_refractive_drops_over_a_wider_square_thinning_out_past_the_engines(
   assert_eq!(RainRings::get_size(5.0), 512);
 }
 
-// The foliage and the water run over the engine's ground, whose second axis is renderer `-z`, and a map's pattern moves
-// against its offset.
+// The foliage and the water run over the ground plane, whose second axis is `-z`, and a map's pattern moves against its
+// offset.
 #[test]
 fn the_rain_the_foliage_the_puddles_and_the_water_all_follow_the_wind() {
   for degrees in [0.0_f32, 45.0, 90.0, 200.0, 315.0] {

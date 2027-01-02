@@ -10,7 +10,7 @@ use xrf_game_contract::fixtures::reference_fixtures::refer_to_all;
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_objects::{EntityName, ObjectId};
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::EngineSpace;
+use xrf_visual::EngineSpace;
 use xrf_world::{WorldEffectKey, WorldHostAnchor, WorldHostEffect, WorldHostLight};
 
 use crate::visual::game_explosions::GameExplosions;

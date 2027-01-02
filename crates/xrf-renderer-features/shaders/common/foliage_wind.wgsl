@@ -1,10 +1,11 @@
+#import "common/ground_plane"
 #import "common/math"
 
 // Flow-field foliage motion in a wind that gusts over the level. A tree's trunk swings downwind by its height squared,
 // and its branches and waving tufts are carried by a flow field drifting with the wind.
 //
-// Everything works in the engine's space, where the renderer's `z` is negated. The setup is passed in, so the trees'
-// and the grass's programs read it from their own uniforms.
+// Places and directions across the ground are on the ground plane, and the movements returned are in world space. The
+// setup is passed in, so the trees' and the grass's programs read it from their own uniforms.
 
 // Cells per unit of the flow field's coordinates, and of its gust layer, which is stretched along `x`.
 const FLOW_CELLS: f32 = 12.0;
@@ -105,8 +106,8 @@ fn foliage_flow(place: vec2<f32>, drift: vec2<f32>) -> vec3<f32> {
   return vec3<f32>(saturate(bumps.yz * 0.25 + 0.5), saturate(gust * 0.7 + 0.5));
 }
 
-// Returns a trunk's swing at a height over its foot: across the ground in `xy`, and its gust from 0 to 1 in `z`. The
-// phase starts at the foot's height, so neighbours swing apart.
+// Returns a trunk's swing at a height over its foot: across the ground plane in `xy`, and its gust from 0 to 1 in `z`.
+// The phase starts at the foot's height, so neighbours swing apart.
 fn foliage_trunk(foot: f32, height: f32, setup: FoliageSetup) -> vec3<f32> {
   let phase: f32 = foot + setup.anim.z * setup.trees.y;
   let swing: f32 = (cos(phase) * sin(phase * 5.0) + 0.5) * setup.trees.z;
@@ -129,7 +130,7 @@ fn foliage_branches(at: vec2<f32>, foot: f32, height: f32, v: f32, setup: Foliag
   motion.y *= saturate(height * 0.1);
   motion *= (1.0 - v) * setup.wind.z;
 
-  return motion + vec3<f32>(trunk.x, 0.0, trunk.y);
+  return from_ground_plane(motion.xz + trunk.xy, motion.y);
 }
 
 // Returns the strength of the gust at a place, from 0 between two gusts to 1 in one. The noise is stretched across the
@@ -174,7 +175,7 @@ fn foliage_grass(at: vec2<f32>, height: f32, setup: FoliageSetup) -> vec3<f32> {
   let tilt: f32 = min(risen * risen * gusted.wind.z * setup.gusts.x, GUST_TILT);
   let lean: vec2<f32> = setup.wind.xy * sin(tilt) * height;
 
-  return foliage_tossed(at, height, gusted) + vec3<f32>(lean.x, (cos(tilt) - 1.0) * height, lean.y);
+  return foliage_tossed(at, height, gusted) + from_ground_plane(lean, (cos(tilt) - 1.0) * height);
 }
 
 // Returns the movement of a tuft's vertex by the flow field, whose gusts push it downwind and lift it. The shortest and
@@ -185,5 +186,5 @@ fn foliage_tossed(at: vec2<f32>, height: f32, setup: FoliageSetup) -> vec3<f32> 
   let toss: vec2<f32> = (flow.xy * 2.0 - 1.0) * setup.grass.y;
   let push: vec2<f32> = flow.z * setup.wind.xy * setup.grass.z;
 
-  return vec3<f32>(toss.x + push.x, flow.z * setup.grass.w, toss.y + push.y) * setup.wind.z * limit;
+  return from_ground_plane(toss + push, flow.z * setup.grass.w) * setup.wind.z * limit;
 }

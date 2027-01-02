@@ -7,10 +7,9 @@ use xrf_engine_target::XrayEngine;
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::{Mat4, Vec3, camera};
-use xrf_renderer_contract::{
-  CameraFrustum, CameraView, EngineSpace, RenderParticleStats, RenderParticleStep, RenderParticles,
-};
+use xrf_renderer_contract::{CameraFrustum, CameraView, RenderParticleStats, RenderParticleStep, RenderParticles};
 use xrf_renderer_core::ProxyHandle;
+use xrf_visual::EngineSpace;
 
 use crate::level::particles::particle_emitter::ParticleEmitter;
 use crate::level::particles::particle_simulation::ParticleSimulation;

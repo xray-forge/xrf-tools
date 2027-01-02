@@ -8,10 +8,10 @@ use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3, camera};
 use xrf_renderer_contract::{
-  CameraFrame, CameraView, EngineSpace, RenderObject, RenderParticleStep, RenderParticles, RenderSceneUpdate,
+  CameraFrame, CameraView, RenderObject, RenderParticleStep, RenderParticles, RenderSceneUpdate,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
-use xrf_visual::LightSource;
+use xrf_visual::{EngineSpace, LightSource};
 
 use crate::host::object::world_effect_key::WorldEffectKey;
 use crate::host::object::world_host_anchor::WorldHostAnchor;

@@ -4,12 +4,13 @@ use std::time::Duration;
 use xray_animation_envelope::AnimationPlayback;
 use xray_anm::{AnmFile, AnmPose};
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{LevelPart, LevelParts, RenderMotionPose};
+use xrf_renderer_contract::{LevelPart, LevelParts};
 use xrf_streaming::LoadWorkers;
 use xrf_visual::VisualTransform;
 
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
+use crate::level::effects::object_motion_pose::ObjectMotionPose;
 use crate::level::loading::loader_slot::LoaderSlot;
 use crate::level::loading::loader_slots::LoaderSlots;
 
@@ -58,7 +59,7 @@ impl LevelObjectMotions {
   /// (`CCustomZone::OnMove`).
   ///
   /// `None` while the motion is read or if it cannot be, which leaves the object in place.
-  pub(crate) fn get_pose(&mut self, name: &str) -> Option<RenderMotionPose> {
+  pub(crate) fn get_pose(&mut self, name: &str) -> Option<ObjectMotionPose> {
     let (now, previous) = (self.now, self.previous);
     let motion: &AnmFile = self.get(name)?;
     let (looped, looped_before): (f32, f32) = (
@@ -82,7 +83,7 @@ impl LevelObjectMotions {
       Vec3::ZERO
     };
 
-    Some(RenderMotionPose { transform, velocity })
+    Some(ObjectMotionPose { transform, velocity })
   }
 
   /// Returns whether the motion `name` is still being read.

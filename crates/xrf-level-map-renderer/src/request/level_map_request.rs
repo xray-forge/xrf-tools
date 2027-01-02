@@ -80,9 +80,10 @@ impl LevelMapRequest {
 
     Ok(RenderMapCapture {
       min_x: self.area.min_x,
-      min_z: self.area.min_z,
+      // The renderer's `z` runs against the engine's.
+      min_z: -self.area.max_z,
       max_x: self.area.max_x,
-      max_z: self.area.max_z,
+      max_z: -self.area.min_z,
       bottom: self.bottom,
       top: self.top,
       width,

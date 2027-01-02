@@ -38,9 +38,8 @@ fn fs_node_field(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let depth: f32 = textureLoad(depth_target, texel, 0);
   let position: vec3<f32> = camera_view_position(in.clip.xy, depth);
   let world: vec3<f32> = (transpose(camera.view) * vec4<f32>(position, 0.0)).xyz + camera.position.xyz;
-  // Engine ground plane in cells from the grid's corner; the engine's `z` is the renderer's negated. A node stands at
-  // its cell's centre, which the half moves to a whole number.
-  let grid: vec2<f32> = (vec2<f32>(world.x, -world.z) - ai_map.origin.xy) / ai_map.origin.z + 0.5;
+  // Ground in cells from the grid's corner. A node stands at its cell's centre, which the half moves to a whole number.
+  let grid: vec2<f32> = (world.xz - ai_map.origin.xy) / ai_map.origin.z + 0.5;
   // Derivatives must be taken before any branch, while every pixel of the quad still runs.
   let pixel_cells: vec2<f32> = max(fwidth(grid), vec2<f32>(1e-6));
 

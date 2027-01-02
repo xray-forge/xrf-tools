@@ -1,7 +1,7 @@
 use xray_spawn::SpawnId;
-use xrf_renderer_contract::RenderMotionPose;
 
 use crate::level::effects::campfire_frame::CampfireFrame;
+use crate::level::effects::object_motion_pose::ObjectMotionPose;
 
 /// State of a level's zones this frame, which their sounds follow: campfire switching, slow mode and object motions.
 pub(crate) trait ZoneStates {
@@ -13,5 +13,5 @@ pub(crate) trait ZoneStates {
 
   /// Returns the pose of `motion` in engine space with its speed; `None` while it is read or if it cannot be, which
   /// leaves the zone at its spawn.
-  fn get_pose(&mut self, motion: &str) -> Option<RenderMotionPose>;
+  fn get_pose(&mut self, motion: &str) -> Option<ObjectMotionPose>;
 }

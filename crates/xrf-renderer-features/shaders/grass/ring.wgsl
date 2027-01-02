@@ -40,8 +40,8 @@ fn is_current(cell: u32, slot: RingSlot) -> bool {
     && keys[key + 2u] == params.generation;
 }
 
-// Current cell as the cull reads it: its slot's middle in the engine's space, its squared distance from the eye, its
-// shape, and its tufts' size share, from 1 at the eye to 0 at `dm_fade` by squared distance.
+// Current cell as the cull reads it: its slot's middle, its squared distance from the eye, its shape, and its tufts'
+// size share, from 1 at the eye to 0 at `dm_fade` by squared distance.
 struct RingCell {
   center: vec3<f32>,
   distance: f32,

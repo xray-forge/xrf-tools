@@ -6,7 +6,8 @@ use xrf_game_movement::MovementLadder;
 use xrf_game_server::{GameCreatureFall, GameCreatureFallState, GameCreaturePath, GameCreaturePathState};
 use xrf_game_state::{GameProjectile, GameProjectileStage};
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{EngineSpace, RenderOverlay, RenderOverlaySegment};
+use xrf_renderer_contract::{RenderOverlay, RenderOverlaySegment};
+use xrf_visual::EngineSpace;
 
 use crate::draw::game_draw_colors::GameDrawColors;
 use crate::draw::game_drawn_path_color::GameDrawnPathColor;

@@ -196,7 +196,7 @@ impl LevelScene {
       grass_sway,
       rain_gust,
       light_states,
-      motions,
+      motion_positions,
       camera_hemi,
       sounding,
       grass_benders,
@@ -297,7 +297,7 @@ impl LevelScene {
     self.sounding = sounding;
     self.grass_benders = grass_benders;
     self.lights.set_states(light_states);
-    self.helpers.follow(&motions);
+    self.helpers.follow(&motion_positions);
 
     xrf_profiler::scope!("prepare draws");
 

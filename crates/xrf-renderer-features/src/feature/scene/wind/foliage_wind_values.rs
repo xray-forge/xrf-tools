@@ -3,7 +3,7 @@ use xrf_math::glam::Vec4;
 /// Flow-field foliage motion of this frame, copied into the trees' `Wind` and the grass's `GrassWind`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct FoliageWindValues {
-  /// Wind's direction across the engine's ground in `xy`, its speed in `z` and the speed's square root in `w`, in this
+  /// Wind's direction across the ground plane in `xy`, its speed in `z` and the speed's square root in `w`, in this
   /// frame and the last, for the foliage's motion.
   pub wind: Vec4,
   pub previous_wind: Vec4,

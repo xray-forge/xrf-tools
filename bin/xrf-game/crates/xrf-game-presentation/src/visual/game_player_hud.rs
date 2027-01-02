@@ -13,8 +13,7 @@ use xrf_game_weapons::{
 };
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_math::{Affine3d, Vector3d};
-use xrf_renderer_contract::EngineSpace;
-use xrf_visual::LightSource;
+use xrf_visual::{EngineSpace, LightSource};
 use xrf_world::{
   WorldHostAnchor, WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostLight,
   WorldHostObject, WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectModel,

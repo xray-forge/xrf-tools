@@ -7,8 +7,8 @@ use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{
-  CameraJump, CameraJumps, RenderMotionPose, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewInput,
-  RenderViewOptions, RenderViewSequenceCapture, RenderViewportId, RenderWorld,
+  CameraJump, CameraJumps, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewInput, RenderViewOptions,
+  RenderViewSequenceCapture, RenderViewportId, RenderWorld,
 };
 use xrf_streaming::LoadWorkers;
 
@@ -31,6 +31,7 @@ use crate::host::world_level_weather::WorldLevelWeather;
 use crate::host::world_view_provider::WorldViewProvider;
 use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::level_campfires::LevelCampfires;
+use crate::level::effects::object_motion_pose::ObjectMotionPose;
 use crate::level::engine_clock::EngineClock;
 use crate::sound::level::effect_sound::EffectSound;
 use crate::sound::level::level_sound::LevelSound;
@@ -74,7 +75,7 @@ impl ZoneStates for NoZones {
     false
   }
 
-  fn get_pose(&mut self, _: &str) -> Option<RenderMotionPose> {
+  fn get_pose(&mut self, _: &str) -> Option<ObjectMotionPose> {
     None
   }
 }

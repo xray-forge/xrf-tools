@@ -30,8 +30,7 @@ fn fs_slot_light(in: FullscreenVarying) -> @location(0) vec4<f32> {
   let depth: f32 = textureLoad(depth_target, texel, 0);
   let position: vec3<f32> = camera_view_position(in.clip.xy, depth);
   let world: vec3<f32> = (transpose(camera.view) * vec4<f32>(position, 0.0)).xyz + camera.position.xyz;
-  // Engine ground plane in slots, with the renderer's `z` negated.
-  let place: vec2<f32> = vec2<f32>(world.x, -world.z) / GRASS_SLOT_METERS;
+  let place: vec2<f32> = world.xz / GRASS_SLOT_METERS;
   // Taken before any branch, since a derivative needs every pixel of the quad running.
   let pixel_slots: vec2<f32> = max(fwidth(place), vec2<f32>(1e-6));
 
