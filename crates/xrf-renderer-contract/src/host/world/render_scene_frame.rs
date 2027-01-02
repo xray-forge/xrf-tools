@@ -13,7 +13,7 @@ use crate::host::world::render_grass_bender::RenderGrassBender;
 use crate::host::world::render_motion_pose::RenderMotionPose;
 use crate::host::world::render_scene_update::RenderSceneUpdate;
 use crate::lighting::lamp::render_light_state::RenderLightState;
-use crate::lighting::wind::ambient_gust::AmbientGust;
+use crate::lighting::wind::render_foliage_sway::RenderFoliageSway;
 use crate::viewport::render_viewport_id::RenderViewportId;
 
 /// State that the world gives a scene each frame.
@@ -46,8 +46,10 @@ pub struct RenderSceneFrame {
   ///
   /// Empty while no viewport draws it (`RenderSceneFeedback::is_skeleton_drawn`).
   pub skeleton_segments: Arc<[(Vec3, Vec3)]>,
-  /// Wind of the ambient effects this frame, which moves the grass, the rain and the campfires.
-  pub gust: AmbientGust,
+  /// Sways of the grass this frame; each tuft takes one of the two.
+  pub grass_sway: [RenderFoliageSway; 2],
+  /// Metres a second that gusts add to the wind that tilts the rain, negative in a lull.
+  pub rain_gust: f32,
   /// Lights that this frame draws otherwise than they are placed; one left out is drawn as placed.
   pub light_states: HashMap<ProxyHandle<RenderPlacedLight>, RenderLightState>,
   /// Pose of each object motion this frame, by motion name.

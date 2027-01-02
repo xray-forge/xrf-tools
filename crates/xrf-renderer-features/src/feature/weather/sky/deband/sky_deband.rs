@@ -1,4 +1,4 @@
-use xrf_renderer_contract::{RenderSky, RenderViewOptions};
+use xrf_renderer_contract::{RenderSky, RenderSkyKind, RenderViewOptions};
 use xrf_renderer_core::{FrameGraph, GraphBindings, GraphTexture};
 use xrf_renderer_scene::{WeatherTextureUpload, WeatherTextures};
 
@@ -46,12 +46,13 @@ impl SkyDeband {
     sky: &RenderSky,
     options: &RenderViewOptions,
   ) {
+    let RenderSkyKind::Cubes(pictures) = &sky.kind;
     let get_upload = |reference: &Option<String>| -> Option<WeatherTextureUpload> {
       reference
         .as_deref()
         .and_then(|reference| textures.get_upload(reference))
     };
-    let cubes: [Option<WeatherTextureUpload>; 2] = sky.textures.each_ref().map(get_upload);
+    let cubes: [Option<WeatherTextureUpload>; 2] = pictures.textures.each_ref().map(get_upload);
     let clouds: [Option<WeatherTextureUpload>; 2] = sky
       .clouds
       .textures

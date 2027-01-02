@@ -1,12 +1,16 @@
-use xrf_math::glam::Vec4;
+use xrf_math::glam::{Vec2, Vec4};
 
-/// Clouds of the two keyframes around the current time (`s_clouds0`, `s_clouds1`).
-#[derive(Clone, Debug, PartialEq)]
+/// Clouds over a sky: one texture drawn twice, each layer drifting its own way.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct RenderClouds {
-  /// `clouds_texture` of each keyframe, or `None` for one that names none and draws no clouds.
+  /// Two textures the sky's blend goes between; `None` draws no clouds.
   pub textures: [Option<String>; 2],
-  /// `clouds_color` as the engine holds it: the colour times its multiplier, with the cover in alpha.
+  /// Colour of the clouds, with their cover in alpha.
   pub color: Vec4,
-  /// `clouds_rotation`, in radians around the vertical.
+  /// Turn around the vertical in radians.
   pub rotation: f32,
+  /// Drift of each layer over its texture, in repeats of the texture a second.
+  ///
+  /// The layers stand where the level's clock puts them at this rate, so a change of rate moves them at once.
+  pub drift: [Vec2; 2],
 }

@@ -16,6 +16,7 @@ use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::weather::played_weather::PlayedWeather;
 use crate::weather::thunder::thunder_play::ThunderPlay;
+use crate::weather::weather_lighting::WeatherLighting;
 use crate::weather::weather_load::WeatherLoad;
 use crate::weather::weather_player::WeatherPlayer;
 use crate::weather::weather_request::WeatherRequest;
@@ -62,7 +63,7 @@ impl ViewportWeather {
       request_generation: 0,
       sender,
       receiver,
-      lighting: RenderLighting::default(),
+      lighting: WeatherLighting::of_noon(),
       is_default_lighting: true,
       sent_report: None,
       report_due: now,
@@ -164,7 +165,7 @@ impl ViewportWeather {
       self.lighting = lighting;
       self.is_default_lighting = false;
     } else if !self.player.is_playing() && !self.is_default_lighting {
-      self.lighting = RenderLighting::default();
+      self.lighting = WeatherLighting::of_noon();
       self.is_default_lighting = true;
     }
   }

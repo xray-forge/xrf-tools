@@ -7,7 +7,7 @@ use xrf_environment::{
   WeatherDescriptor, WeatherMix, WeatherMixPoint, WeatherMixer, WeatherPlayedKeyframe, WeatherSunSource,
 };
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{RenderLighting, RenderSkyReflection, WeatherTextureKind};
+use xrf_renderer_contract::{RenderLighting, RenderSkyCubes, RenderSkyKind, RenderSkyReflection, WeatherTextureKind};
 use xrf_visual::{LightAnimatorDescription, LightAnimatorKey};
 
 use crate::contract::weather::world_weather_control::WorldWeatherControl;
@@ -17,60 +17,14 @@ use crate::host::weather::world_thunderbolt_settings::WorldThunderboltSettings;
 use crate::host::weather::world_thunderbolts::WorldThunderbolts;
 use crate::host::world_host_clock::WorldHostClock;
 use crate::host::world_level_weather::WorldLevelWeather;
+use crate::tests::fixtures::{NOON, keyframe};
 use crate::weather::fade::weather_fade::WeatherFade;
 use crate::weather::played_weather::PlayedWeather;
 use crate::weather::thunder::thunder_play::ThunderPlay;
 use crate::weather::thunder::weather_thunder::WeatherThunder;
+use crate::weather::weather_daylight::WeatherDaylight;
 use crate::weather::weather_lighting::WeatherLighting;
 use crate::weather::weather_player::WeatherPlayer;
-
-const NOON: u32 = 12 * 3600;
-
-fn keyframe(time: u32, sun: f32) -> WeatherDescriptor {
-  WeatherDescriptor {
-    time,
-    sky_texture: format!("sky\\sky_{time}"),
-    sky_texture_env: format!("sky\\sky_{time}#small"),
-    sky_color: [1.0; 3],
-    sky_rotation: 0.0,
-    clouds_texture: String::new(),
-    clouds_color: [0.0; 4],
-    clouds_rotation: 0.0,
-    far_plane: 1000.0,
-    fog_color: [0.5; 3],
-    fog_density: 0.5,
-    fog_distance: 900.0,
-    rain_density: 0.0,
-    rain_color: [0.5; 3],
-    wind_speed: 0.0,
-    wind_direction: 0.0,
-    hemi_color: [0.4, 0.4, 0.4, 1.0],
-    sun_color: [sun; 3],
-    ambient_color: [0.02; 3],
-    ambient: None,
-    sun: None,
-    sun_direction: Some([0.0, -1.0, 0.0]),
-    is_sun_fixed: false,
-    sun_azimuth: 0.0,
-    sun_shafts_intensity: 0.0,
-    water_intensity: 1.0,
-    tree_amplitude: 0.005,
-    tree_speed: 1.0,
-    tree_rotation: 10.0,
-    tree_wave: [0.1, 0.01, 0.11],
-    thunderbolt_collection: None,
-    thunderbolt_period: 0.0,
-    thunderbolt_duration: 0.0,
-    hemi_vibrance: 1.0,
-    hemi_contrast: 1.0,
-    wet_surface_factor: 0.0,
-    volumetric_intensity_factor: 1.0,
-    volumetric_distance_factor: 1.0,
-    bloom_threshold: 3.5,
-    bloom_exposure: 3.0,
-    bloom_sky_intensity: 0.6,
-  }
-}
 
 fn afternoon() -> PlayedWeather {
   PlayedWeather::cycle(
@@ -245,7 +199,10 @@ fn holds_what_was_shown_whole_while_a_cut_waits_for_its_skies() {
   };
 
   assert_eq!(show(10, false), shown);
-  assert_eq!(show(20, true).time_of_day, (NOON + 7200) as f32);
+  assert_eq!(
+    show(20, true).daylight.sun_elevation,
+    WeatherDaylight::get_sun_elevation((NOON + 7200) as f32)
+  );
 }
 
 fn with_effect() -> PlayedWeather {
@@ -333,7 +290,10 @@ fn walks_the_skies_from_one_pair_to_the_other_in_thirds() {
   let sky = |first: &str, second: &str, blend: f32| {
     let mut lighting: RenderLighting = RenderLighting::default();
 
-    lighting.sky.textures = [Some(first.to_owned()), Some(second.to_owned())];
+    lighting.sky.kind = RenderSkyKind::Cubes(RenderSkyCubes {
+      textures: [Some(first.to_owned()), Some(second.to_owned())],
+      ..RenderSkyCubes::default()
+    });
     lighting.sky.blend = blend;
     lighting
   };
@@ -341,7 +301,9 @@ fn walks_the_skies_from_one_pair_to_the_other_in_thirds() {
   let at = |t: f32| {
     let faded: RenderLighting = WeatherFade::blend(&from, &to, t);
 
-    (faded.sky.textures.map(Option::unwrap), faded.sky.blend)
+    let RenderSkyKind::Cubes(cubes) = faded.sky.kind;
+
+    (cubes.textures.map(Option::unwrap), faded.sky.blend)
   };
 
   // First to the old pair's heavier half, then to the new pair's heavier half, then to its own blend.
@@ -476,8 +438,14 @@ fn lights_by_the_shading_of_each_engine() {
   let [vanilla, extended]: [RenderLighting; 2] =
     [XrayEngine::Vanilla, XrayEngine::Extended].map(|engine| WeatherLighting::of(&mix, &pair, engine));
 
-  assert_eq!((vanilla.sky.brightness, vanilla.sky.is_tonemapped), (0.66, false));
-  assert_eq!((extended.sky.brightness, extended.sky.is_tonemapped), (1.7, true));
+  let shown = |lighting: &RenderLighting| {
+    let RenderSkyKind::Cubes(cubes) = &lighting.sky.kind;
+
+    (cubes.brightness, cubes.is_tonemapped)
+  };
+
+  assert_eq!(shown(&vanilla), (0.66, false));
+  assert_eq!(shown(&extended), (1.7, true));
   assert_eq!(vanilla.sky_reflection, RenderSkyReflection::SurfaceGloss);
   assert_eq!(extended.sky_reflection, RenderSkyReflection::RainGloss);
 

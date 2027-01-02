@@ -879,7 +879,7 @@ impl RenderThread {
     }
 
     match options.asset.lighting.as_ref() {
-      Some(rig) => (Cow::Owned(RenderLighting::for_asset(rig)), None),
+      Some(rig) => (Cow::Owned(RenderLighting::for_asset(rig, &world.asset_sky)), None),
       None => (Cow::Borrowed(&world.lighting), world.weather.as_ref()),
     }
   }

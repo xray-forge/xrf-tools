@@ -19,7 +19,6 @@ use crate::feature::scene::grass::slots::grass_slot_light_uniform::GrassSlotLigh
 use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
 use crate::feature::scene::grass::wind::grass_wind::GrassWind;
 use crate::feature::scene::grass::wind::grass_wind_uniform::GrassWindUniform;
-use crate::feature::scene::wind::foliage_motion::FoliageMotion;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
@@ -150,8 +149,7 @@ impl GrassView {
       camera,
       discard_below,
       time,
-      is_windy,
-      strength,
+      sways,
       foliage,
       puddles,
       slot_value,
@@ -167,7 +165,7 @@ impl GrassView {
     });
     let wind: GrassWindUniform = self
       .wind
-      .advance(time, FoliageMotion::of(is_windy), strength)
+      .advance(time, sways)
       .with_foliage(foliage)
       .with_alignment(settings.is_aligned)
       .with_bending((&settings.bending, camera.position, benders), self.bent.as_ref());

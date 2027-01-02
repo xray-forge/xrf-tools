@@ -1,4 +1,4 @@
-use xrf_renderer_contract::{CameraView, RenderGrassBender};
+use xrf_renderer_contract::{CameraView, RenderFoliageSway, RenderGrassBender};
 use xrf_renderer_scene::ViewTime;
 
 use crate::feature::scene::grass::slots::grass_slot_value::GrassSlotValue;
@@ -13,10 +13,8 @@ pub struct GrassViewFrame<'a> {
   pub discard_below: f32,
   /// Level's clock as the view reads it, which drives the wind.
   pub time: ViewTime,
-  /// Whether the weather has wind at all.
-  pub is_windy: bool,
-  /// Wind's strength, `wind_strength_factor`.
-  pub strength: f32,
+  /// Sways that the tufts take, each one of the two, or `None` while the grass stands still.
+  pub sways: Option<[RenderFoliageSway; 2]>,
   pub foliage: &'a FoliageWindValues,
   /// Puddle sites, where no tuft is planted, and the window they cover.
   pub puddles: (&'a wgpu::TextureView, GrassPuddlesUniform),

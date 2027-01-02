@@ -5,8 +5,8 @@ use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
 use xrf_math::glam::Mat4;
 use xrf_renderer_contract::{
-  AmbientGust, LevelParts, RenderLevelPart, RenderLevelParticles, RenderLightState, RenderMotionPose,
-  RenderParticleSimulation, RenderPlacedLight, RenderSceneUpdate, RenderViewOptions,
+  LevelParts, RenderLevelPart, RenderLevelParticles, RenderLightState, RenderMotionPose, RenderParticleSimulation,
+  RenderPlacedLight, RenderSceneUpdate, RenderViewOptions,
 };
 use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::LoadWorkers;
@@ -16,6 +16,7 @@ use crate::host::particle::world_level_particles::WorldLevelParticles;
 use crate::host::particle::world_particle_source::WorldParticleSource;
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
+use crate::level::ambient::ambient_gust::AmbientGust;
 use crate::level::ambient::level_ambient_effects::LevelAmbientEffects;
 use crate::level::effects::anchor_places::AnchorPlaces;
 use crate::level::effects::camera_hemi::CameraHemi;

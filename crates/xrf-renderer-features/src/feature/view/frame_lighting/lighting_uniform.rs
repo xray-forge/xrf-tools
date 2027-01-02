@@ -1,7 +1,7 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{
-  RenderAmbientOcclusionSettings, RenderFogSettings, RenderLightLevel, RenderLighting, RenderSkyReflection,
-  RenderViewOptions, get_light_specular,
+  RenderAmbientOcclusionSettings, RenderFogSettings, RenderLightLevel, RenderLighting, RenderSkyKind,
+  RenderSkyReflection, RenderViewOptions, get_light_specular,
 };
 use xrf_renderer_core::ShaderStruct;
 use xrf_renderer_scene::{GpuTracing, anchored_light, authored_light};
@@ -27,9 +27,9 @@ pub struct LightingUniform {
   pub sun: Vec4,
   /// Ambient light, at the pre-exposure.
   pub ambient: Vec4,
-  /// `env_color` times the lights' gain, then 1 at the anchored levels, where the hemisphere is the engine's own
-  /// square.
-  pub environment: Vec4,
+  /// Colour of the sky's light times the lights' gain, then 1 at the anchored levels, where the hemisphere is the
+  /// engine's own square.
+  pub sky_light: Vec4,
   /// Fallback for the sky's irradiance, then 1 once both irradiance cubes are uploaded.
   pub sky_irradiance: Vec4,
   /// Sky irradiance over π as order-2 spherical harmonics in the engine's units, from the projected sky. Linear
@@ -48,7 +48,7 @@ pub struct LightingUniform {
   /// `fog_params.x` and `.w`, then 1 where far geometry fades into the sky's haze above the fold, then 1 where the sky
   /// is drawn.
   pub fog: Vec4,
-  /// `sky_color`, then the blend between the keyframes' skies.
+  /// Multiplier of the sky's cubes, then the blend between the two.
   pub sky: Vec4,
   /// Rotations of the sky and of the clouds, the brightness of the sky's cubes, then 1 where they are shown through the
   /// tonemap.
@@ -72,10 +72,11 @@ pub struct LightingUniform {
   /// Bounced light of the occlusion's creases (VBAO only), then 1 each where the scene is lit, the exposure adapts and
   /// the occlusion darkens.
   pub params: Vec4,
-  /// `L_ambient`, `L_hemi_color` and `L_sun_color` as a forward pass binds them: the weather's own values, not doubled,
-  /// scaled by the console or decoded, since forward passes light as the engine does and output a display colour.
+  /// Ambient, sky light and sun as a forward pass takes them: the weather's display values at the forward passes' own
+  /// share (`FORWARD_AMBIENT`, `FORWARD_SKY_LIGHT`), not scaled by the look or decoded, since those passes output a
+  /// display colour.
   pub forward_ambient: Vec4,
-  pub forward_hemi: Vec4,
+  pub forward_sky_light: Vec4,
   pub forward_sun: Vec4,
   /// Sun sprite colour times its fade, then half its side as a share of its distance; zero when none is drawn.
   pub sun_sprite: Vec4,
@@ -120,6 +121,11 @@ pub struct LightingUniform {
 impl LightingUniform {
   /// Reflectivity setting at which a puddle reflects as water does, the default.
   const WATER_REFLECTIVITY: f32 = 0.4;
+  /// Share of the ambient that forward passes take, which double the light they have summed.
+  const FORWARD_AMBIENT: f32 = 0.5;
+  /// Share of the sky's light that forward passes take: doubled with the rest, it is half the colour that the sky's
+  /// irradiance weighs elsewhere.
+  const FORWARD_SKY_LIGHT: f32 = 0.25;
 
   pub fn new(lighting: &RenderLighting, view: Mat4, options: &RenderViewOptions, frame: &LightingFrame) -> Self {
     // The light's travel direction, negated and taken into view space.
@@ -145,7 +151,8 @@ impl LightingUniform {
     let is_anchored: bool = level == Some(RenderLightLevel::Anchored);
     let scales = &options.features.light_scales;
     let ambient: Vec3 = lighting.get_ambient(scales);
-    let environment: Vec3 = lighting.get_environment(scales);
+    let sky_light: Vec3 = lighting.get_sky_light(scales);
+    let RenderSkyKind::Cubes(cubes) = &lighting.sky.kind;
 
     // At the physical levels a white surface facing the sun shows its illuminance over π. At the anchored levels the
     // sun is anchored over the ambient and its specular follows it. Otherwise it is the weather's sun with the engine's
@@ -175,7 +182,7 @@ impl LightingUniform {
       },
       // `srgb_light` keeps the gain as a scale. The flag marks the hemisphere that is the engine's own square, which
       // the anchored levels anchor.
-      environment: (environment * gain).extend(flag(is_anchored)),
+      sky_light: (sky_light * gain).extend(flag(is_anchored)),
       sky_irradiance: lighting.sky_irradiance.extend(flag(frame.is_irradiance_up)),
       sky_harmonics: [Vec4::ZERO; 9],
       sky_reflected: Vec4::new(1.0, 1.0, 1.0, 0.0),
@@ -186,12 +193,12 @@ impl LightingUniform {
         flag(options.show.is_sky_hazed),
         flag(options.show.is_sky_visible),
       ),
-      sky: lighting.sky.color.extend(frame.sky_blend),
+      sky: cubes.color.extend(frame.sky_blend),
       sky_params: Vec4::new(
-        lighting.sky.rotation,
+        cubes.rotation,
         lighting.sky.clouds.rotation,
-        lighting.sky.brightness,
-        flag(lighting.sky.is_tonemapped),
+        cubes.brightness,
+        flag(cubes.is_tonemapped),
       ),
       cloud_drift: frame.cloud_drift,
       clouds: if options.show.is_clouded {
@@ -221,8 +228,8 @@ impl LightingUniform {
         flag(frame.exposure.is_adapting),
         flag(is_occluded),
       ),
-      forward_ambient: lighting.ambient_color.extend(0.0),
-      forward_hemi: lighting.hemisphere_color.extend(0.0),
+      forward_ambient: (lighting.ambient_color * Self::FORWARD_AMBIENT).extend(0.0),
+      forward_sky_light: (lighting.sky_light_color * Self::FORWARD_SKY_LIGHT).extend(0.0),
       forward_sun: lighting.sun_color.extend(0.0),
       sun_sprite: frame.sun_sprite,
       weather: Vec4::new(

@@ -1,4 +1,5 @@
 use xrf_math::glam::{Vec2, Vec3};
+use xrf_renderer_contract::RENDER_STRONGEST_WIND;
 
 use crate::feature::effects::rain::rain_frame::RainFrame;
 
@@ -51,7 +52,7 @@ impl RainFall {
   pub(crate) fn new(frame: &RainFrame<'_>) -> Self {
     let density: f32 = frame.rain.density.clamp(0.0, 1.0);
     let velocity: f32 = frame.wind.get_strength();
-    let lean: f32 = (velocity + frame.gust.rain).clamp(0.0, 1.0);
+    let lean: f32 = (velocity + frame.gust / RENDER_STRONGEST_WIND).clamp(0.0, 1.0);
 
     Self {
       axis: Self::get_axis(MAX_LEAN * lean, frame.wind.get_downwind()),
@@ -87,6 +88,6 @@ impl RainFall {
   fn get_axis(lean: f32, downwind: Vec2) -> Vec3 {
     let (across, down): (f32, f32) = lean.sin_cos();
 
-    Vec3::new(downwind.x * across, -down, -downwind.y * across)
+    Vec3::new(downwind.x * across, -down, downwind.y * across)
   }
 }

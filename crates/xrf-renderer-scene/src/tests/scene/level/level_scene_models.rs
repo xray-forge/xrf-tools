@@ -76,7 +76,8 @@ impl TestLevel {
           ..RenderStreamingProgress::default()
         },
         skeleton_segments: Arc::default(),
-        gust: Default::default(),
+        grass_sway: Default::default(),
+        rain_gust: 0.0,
         light_states: HashMap::default(),
         motions: HashMap::default(),
         camera_hemi: None,

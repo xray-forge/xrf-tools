@@ -1,29 +1,14 @@
 use xrf_math::glam::Vec3;
 
 use crate::feature::lighting::model::render_light_scales::RenderLightScales;
-use crate::lighting::sun::sun_direction::get_renderer_sun_direction;
 use crate::lighting::weather::render_lighting::RenderLighting;
+use crate::lighting::weather::render_sky::RenderSky;
+use crate::view::asset::render_asset_lighting::RenderAssetLighting;
 
 fn assert_near(actual: Vec3, expected: [f32; 3]) {
   assert!(
     actual.distance(Vec3::from_array(expected)) < 1e-6,
     "{actual:?} is not {expected:?}"
-  );
-}
-
-#[test]
-fn default_lighting_is_noon_of_default_clear() {
-  let lighting: RenderLighting = RenderLighting::default();
-
-  assert_near(lighting.sun_direction, [0.808_504_3, -0.5, -0.310_356]);
-  assert_near(lighting.get_sun_direction(), [0.808_504_3, -0.5, -0.310_356]);
-  assert_near(lighting.sun_color, [0.905_882, 0.839_216, 0.694_118]);
-  assert_near(lighting.sky_irradiance, [0.5, 0.511, 0.548]);
-  assert!((lighting.get_sun_specular(&RenderLightScales::default()) - 3.484_544_3).abs() < 1e-6);
-  assert_near(lighting.get_ambient(&RenderLightScales::default()), [0.04, 0.04, 0.04]);
-  assert_near(
-    lighting.get_environment(&RenderLightScales::default()),
-    [1.882_372, 1.474_528, 1.317_668],
   );
 }
 
@@ -37,30 +22,25 @@ fn sun_specular_is_linear_past_one() {
   assert_eq!(lighting.get_sun_specular(&RenderLightScales::default()), 6.0);
 }
 
-// The shipped console sets `r2_sun_lumscale 2`; the sun's specular comes from the scaled colour, linear above one.
+// The sun's specular comes from the scaled colour, linear above one.
 #[test]
-fn the_games_console_scales_the_sun_hemisphere_and_ambient() {
-  let lighting: RenderLighting = RenderLighting::default();
+fn a_look_scales_the_sun_the_sky_and_the_ambient() {
+  let lighting: RenderLighting = RenderLighting {
+    sun_color: Vec3::new(0.9, 0.8, 0.7),
+    sky_light_color: Vec3::new(1.8, 1.4, 1.3),
+    ambient_color: Vec3::splat(0.04),
+    ..RenderLighting::default()
+  };
   let scales: RenderLightScales = RenderLightScales {
     sun: 2.0,
     hemi: 0.5,
     ambient: 3.0,
   };
 
-  assert_near(lighting.get_sun_color(&scales), [1.811_764, 1.678_432, 1.388_236]);
-  assert!((lighting.get_sun_specular(&scales) - 6.504_576).abs() < 1e-4);
-  assert_near(lighting.get_environment(&scales), [0.941_186, 0.737_264, 0.658_834]);
+  assert_near(lighting.get_sun_color(&scales), [1.8, 1.6, 1.4]);
+  assert!((lighting.get_sun_specular(&scales) - 6.4).abs() < 1e-5);
+  assert_near(lighting.get_sky_light(&scales), [0.9, 0.7, 0.65]);
   assert_near(lighting.get_ambient(&scales), [0.12, 0.12, 0.12]);
-}
-
-#[test]
-fn ambient_never_falls_below_its_floor() {
-  let lighting: RenderLighting = RenderLighting {
-    ambient_color: Vec3::ZERO,
-    ..RenderLighting::default()
-  };
-
-  assert_eq!(lighting.get_ambient(&RenderLightScales::default()), Vec3::splat(0.001));
 }
 
 #[test]
@@ -79,9 +59,24 @@ fn sun_direction_normalises_and_leaves_zero_alone() {
 }
 
 #[test]
-fn sun_direction_takes_heading_then_pitch_with_z_negated() {
-  assert_near(get_renderer_sun_direction(0.0, 0.0), [0.0, 0.0, -1.0]);
-  assert_near(get_renderer_sun_direction(90.0, 0.0), [-1.0, 0.0, 0.0]);
-  assert_near(get_renderer_sun_direction(0.0, -90.0), [0.0, -1.0, 0.0]);
-  assert_near(get_renderer_sun_direction(45.0, -45.0), [-0.5, -0.707_106_77, -0.5]);
+fn an_unlit_asset_keeps_a_trace_of_ambient_under_the_sky_it_is_given() {
+  let sky: RenderSky = RenderSky {
+    blend: 0.5,
+    ..RenderSky::default()
+  };
+  let unlit: RenderLighting = RenderLighting::for_asset(
+    &RenderAssetLighting {
+      sun_elevation: 45.0,
+      sun_azimuth: 0.0,
+      sun_intensity: 0.0,
+      sun_color: [1.0; 3],
+      ambient_intensity: 0.0,
+      ambient_color: [1.0; 3],
+    },
+    &sky,
+  );
+
+  assert_eq!(unlit.sun_color, Vec3::ZERO);
+  assert_eq!(unlit.ambient_color, Vec3::splat(0.001));
+  assert_eq!(unlit.sky, sky);
 }

@@ -9,13 +9,12 @@ const BENDER_ROWS: usize = (RenderGrassBender::LIMIT + 1) * 2;
 
 /// Sway and bend of the grass this frame, as `shaders/grass/tuft.wgsl` reads it.
 ///
-/// Each of the two waves has a lean across the ground and a direction with its phase in `w`, both over a turn, in the
-/// engine's space. The benders are in renderer space.
+/// Each of the two sways has a lean across the ground, by a metre of height, and a wave with its phase in `w`, in waves
+/// a metre and in turns. They and the benders are in renderer space.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "GrassWind")]
 pub struct GrassWindUniform {
-  /// `dir1` and `dir2`.
   pub wind_1: Vec4,
   pub wind_2: Vec4,
   pub wave_1: Vec4,

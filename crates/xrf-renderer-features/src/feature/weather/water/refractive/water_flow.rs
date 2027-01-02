@@ -46,6 +46,6 @@ impl WaterFlow {
     self.waves += elapsed * pace(0.97, 0.45);
     self.heights += elapsed * pace(0.67, 0.3);
     self.ripples += step * (f64::from(rain) * rain_scale).clamp(rain_least, rain_most);
-    self.gusts -= wind.get_downwind().as_dvec2() * elapsed * strength;
+    self.gusts -= wind.get_downwind().as_dvec2() * DVec2::new(1.0, -1.0) * elapsed * strength;
   }
 }

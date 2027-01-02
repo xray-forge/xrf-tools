@@ -252,10 +252,10 @@ fn is_brdf_shared(state: Lighting) -> bool {
   return is_lighting_physical(state) && !is_light_summed(state);
 }
 
-// Returns whether the light is at the anchored levels (`LightingUniform::environment.w`): each light is decoded over
+// Returns whether the light is at the anchored levels (`LightingUniform::sky_light.w`): each light is decoded over
 // the lights under it (`anchored_light`).
 fn is_light_anchored(state: Lighting) -> bool {
-  return state.environment.w > 0.5;
+  return state.sky_light.w > 0.5;
 }
 
 // Returns whether the lighting is linear (`RenderColorSpace::Linear`), from `shading.w`. It equals the camera's

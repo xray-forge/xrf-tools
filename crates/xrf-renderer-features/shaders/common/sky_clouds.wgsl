@@ -82,7 +82,7 @@ fn sky_clouds_over(state: Lighting, direction: vec3<f32>, below: vec3<f32>, clou
 // The shown sky is taken back through the engine's tonemap under every display. The inverse of AgX's or PBR Neutral's
 // view (`picture_for_display`) would depend on the frame's exposure, which a kept cube outlives, and PBR Neutral's
 // shoulder inverts a near-white glow without bound.
-fn sky_light(direction: vec3<f32>, state: Lighting, cube_0: texture_cube<f32>, cube_1: texture_cube<f32>,
+fn sky_radiance(direction: vec3<f32>, state: Lighting, cube_0: texture_cube<f32>, cube_1: texture_cube<f32>,
   cube_sampler: sampler, clouds_0: texture_2d<f32>, clouds_1: texture_2d<f32>, repeat: sampler,
   scale: f32) -> vec3<f32> {
   let below: vec3<f32> = sky_box_shown(direction, state, cube_0, cube_1, cube_sampler, scale);

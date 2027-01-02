@@ -1,7 +1,7 @@
 use xrf_math::glam::{Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{
-  AmbientGust, RENDER_STRONGEST_WIND, RenderFoliageSettings, RenderRainDropsMode, RenderRainfall,
-  RenderRefractiveWaterSettings, RenderTreeWind, RenderWind,
+  RENDER_STRONGEST_WIND, RenderFoliageSettings, RenderFoliageSway, RenderRainDropsMode, RenderRainfall,
+  RenderRefractiveWaterSettings, RenderWind,
 };
 use xrf_renderer_scene::LevelTime;
 use xrf_renderer_scene::fixtures::test_time::at;
@@ -145,7 +145,8 @@ fn falls_the_refractive_drops_over_a_wider_square_thinning_out_past_the_engines(
   assert_eq!(RainRings::get_size(5.0), 512);
 }
 
-// Renderer space negates the engine's `z`, and a map's pattern moves against its offset.
+// The foliage and the water run over the engine's ground, whose second axis is renderer `-z`, and a map's pattern moves
+// against its offset.
 #[test]
 fn the_rain_the_foliage_the_puddles_and_the_water_all_follow_the_wind() {
   for degrees in [0.0_f32, 45.0, 90.0, 200.0, 315.0] {
@@ -153,7 +154,7 @@ fn the_rain_the_foliage_the_puddles_and_the_water_all_follow_the_wind() {
       direction: degrees.to_radians(),
       speed: RENDER_STRONGEST_WIND,
     };
-    let downwind: Vec2 = Vec2::new(wind.direction.sin(), wind.direction.cos());
+    let downwind: Vec2 = Vec2::new(wind.direction.sin(), -wind.direction.cos());
     let rain: Vec4 = falling_rain(Falling {
       strength: 1.0,
       direction: wind.direction,
@@ -177,10 +178,10 @@ fn the_rain_the_foliage_the_puddles_and_the_water_all_follow_the_wind() {
     );
 
     for (name, blown) in [
-      ("rain", Vec2::new(rain.x, -rain.z)),
-      ("foliage", foliage.wind.truncate().truncate()),
-      ("puddles", Vec2::new(puddles.x, -puddles.y)),
-      ("water", -water.gusts.as_vec2()),
+      ("rain", Vec2::new(rain.x, rain.z)),
+      ("foliage", Vec2::new(foliage.wind.x, -foliage.wind.y)),
+      ("puddles", puddles),
+      ("water", Vec2::new(-water.gusts.x as f32, water.gusts.y as f32)),
     ] {
       assert!(
         blown.normalize().distance(downwind) < 1e-5,
@@ -191,6 +192,13 @@ fn the_rain_the_foliage_the_puddles_and_the_water_all_follow_the_wind() {
 }
 
 const AIM: Vec2 = Vec2::new(0.0, -5.0);
+
+const TREES: RenderFoliageSway = RenderFoliageSway {
+  amplitude: 0.01,
+  turn_period: 10.0,
+  wave_vector: Vec3::new(0.02, 0.0, -0.02),
+  wave_frequency: 0.15,
+};
 
 struct Falling {
   drops: RenderRainDropsMode,
@@ -223,10 +231,7 @@ fn falling_rain(falling: Falling) -> RainUniform {
       direction: falling.direction,
       speed: falling.strength * RENDER_STRONGEST_WIND,
     },
-    gust: AmbientGust {
-      rain: falling.gust,
-      ..AmbientGust::default()
-    },
+    gust: falling.gust * RENDER_STRONGEST_WIND,
     window: Vec4::ZERO,
     cover_shape: Vec4::ZERO,
     aim: AIM,
@@ -236,16 +241,12 @@ fn falling_rain(falling: Falling) -> RainUniform {
 
 #[test]
 fn sways_the_trees_by_the_wind_turning_and_stills_them_without_one() {
-  let trees: RenderTreeWind = RenderTreeWind {
-    amplitude: 0.01,
-    ..Default::default()
-  };
-  let wind: WindUniform = WindUniform::new(Some(&trees), at(0.0));
+  let wind: WindUniform = WindUniform::new(Some(&TREES), at(0.0));
 
   assert!(wind.wind.truncate().distance(Vec3::new(0.0, 0.0, -0.01)) < 1e-7);
   assert!(wind.is_swaying());
   assert!(
-    WindUniform::new(Some(&trees), at(2.5))
+    WindUniform::new(Some(&TREES), at(2.5))
       .wind
       .truncate()
       .distance(Vec3::new(0.01, 0.0, 0.0))
@@ -289,12 +290,8 @@ fn redraws_a_shadow_drawn_after_the_clock_moved_back() {
 
 #[test]
 fn carries_the_last_frames_sway_for_the_trees_motion() {
-  let trees: RenderTreeWind = RenderTreeWind {
-    amplitude: 0.01,
-    ..Default::default()
-  };
-  let first: WindUniform = WindUniform::new(Some(&trees), at(0.0)).following(None);
-  let second: WindUniform = WindUniform::new(Some(&trees), at(2.5)).following(Some(&first));
+  let first: WindUniform = WindUniform::new(Some(&TREES), at(0.0)).following(None);
+  let second: WindUniform = WindUniform::new(Some(&TREES), at(2.5)).following(Some(&first));
 
   assert_eq!(first.previous_wind, first.wind);
   assert_eq!(second.previous_wind, first.wind);

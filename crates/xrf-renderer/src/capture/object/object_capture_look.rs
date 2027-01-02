@@ -92,10 +92,10 @@ impl ObjectCaptureLook {
   }
 
   /// Returns the lighting of `capture`: its studio lights, turned with the viewer, over a uniform ambient without a
-  /// sky.
+  /// picture of the sky.
   pub(crate) fn create_lighting(capture: &RenderObjectCapture) -> RenderLighting {
     let look: &RenderObjectLook = &capture.look;
-    let studio: RenderLighting = RenderLighting::for_asset(&Self::get_rig(look));
+    let studio: RenderLighting = RenderLighting::for_asset(&Self::get_rig(look), &RenderSky::default());
 
     RenderLighting {
       sun_direction: ObjectShot::get_light_direction(capture, &look.key),
@@ -108,11 +108,6 @@ impl ObjectCaptureLook {
         })
         .collect(),
       studio: look.reflections,
-      sky: RenderSky {
-        textures: [None, None],
-        environments: [None, None],
-        ..studio.sky
-      },
       ..studio
     }
   }

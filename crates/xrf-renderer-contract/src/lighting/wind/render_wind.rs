@@ -7,16 +7,18 @@ pub const RENDER_STRONGEST_WIND: f32 = 20.0;
 /// Wind of the weather, which moves the foliage, tilts the rain and drives refractive water and gusts on wet surfaces.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct RenderWind {
-  /// `wind_direction`: direction the wind blows in engine space, in radians.
+  /// Bearing the wind blows towards in radians: 0 along renderer `-z`, a quarter turn along `x`.
   pub direction: f32,
   /// Speed in metres a second.
   pub speed: f32,
 }
 
 impl RenderWind {
-  /// Returns the unit vector the wind blows along, in engine `x` and `z`.
+  /// Returns the unit vector the wind blows along, in renderer `x` and `z`.
   pub fn get_downwind(&self) -> Vec2 {
-    Vec2::from(self.direction.sin_cos())
+    let (sine, cosine): (f32, f32) = self.direction.sin_cos();
+
+    Vec2::new(sine, -cosine)
   }
 
   /// Returns the wind's strength as a share of [`RENDER_STRONGEST_WIND`], from 0 to 1.

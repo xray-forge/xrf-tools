@@ -2,7 +2,6 @@ use std::time::Duration;
 
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::AmbientGust;
 use xrf_renderer_core::ProxyHandle;
 
 use crate::contract::weather::world_ambient_effect_report::WorldAmbientEffectReport;
@@ -10,6 +9,7 @@ use crate::contract::weather::world_ambient_report::WorldAmbientReport;
 use crate::host::world_ambient::WorldAmbient;
 use crate::host::world_ambient_effect::WorldAmbientEffect;
 use crate::level::ambient::ambient_frame::AmbientFrame;
+use crate::level::ambient::ambient_gust::AmbientGust;
 use crate::level::ambient::ambient_wind::AmbientWind;
 use crate::level::ambient::started_effect::StartedEffect;
 use crate::level::particles::particle_emitter::ParticleEmitter;

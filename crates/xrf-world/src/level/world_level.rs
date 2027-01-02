@@ -3,9 +3,8 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
-  AmbientGust, EngineSpace, LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderSceneFeedback,
-  RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderStreamingProgress, RenderViewSequenceCapture,
-  RenderViewportId,
+  EngineSpace, LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderSceneFeedback, RenderSceneFrame,
+  RenderSceneId, RenderSceneUpdate, RenderStreamingProgress, RenderViewSequenceCapture, RenderViewportId,
 };
 use xrf_streaming::{LoadHandle, LoadWorkers, StreamingPriority};
 
@@ -23,6 +22,8 @@ use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
+use crate::level::ambient::ambient_gust::AmbientGust;
+use crate::level::ambient::grass_swing::GrassSwing;
 use crate::level::ambient::started_effect::StartedEffect;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::effects::anchor_places::AnchorPlaces;
@@ -378,7 +379,8 @@ impl WorldLevel {
       updates,
       streaming: self.get_progress(),
       skeleton_segments: self.animation.list_segments(),
-      gust: effects.gust,
+      grass_sway: GrassSwing::get_sways(effects.gust.strength),
+      rain_gust: effects.gust.get_rain_speed(),
       light_states: effects.light_states,
       motions: effects.motions,
       camera_hemi: effects.camera_hemi,
@@ -443,7 +445,8 @@ impl WorldLevel {
       updates,
       streaming: self.get_progress(),
       skeleton_segments: self.animation.list_segments(),
-      gust: AmbientGust::default(),
+      grass_sway: GrassSwing::get_sways(AmbientGust::default().strength),
+      rain_gust: 0.0,
       light_states: HashMap::new(),
       motions: HashMap::new(),
       camera_hemi: None,

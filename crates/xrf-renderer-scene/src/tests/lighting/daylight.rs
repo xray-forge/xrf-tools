@@ -1,29 +1,43 @@
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{RenderLighting, RenderRainfall, get_renderer_sun_direction, luminance};
+use xrf_renderer_contract::{RenderDaylight, RenderLighting, RenderRainfall, luminance};
 
 use crate::lighting::unit::daylight::Daylight;
 
-fn weather(hours: f32, height: f32, sprite: &str, colour: f32) -> RenderLighting {
-  let mut lighting: RenderLighting = RenderLighting {
-    sun_direction: get_renderer_sun_direction(0.0, -height),
-    sun_color: Vec3::splat(colour),
-    time_of_day: hours * 3600.0,
-    ..RenderLighting::default()
-  };
+const NOON: f32 = 53.4;
 
-  lighting.sky.sun = Some(sprite.to_owned());
-  lighting
+fn weather(height: f32, colour: f32, daylight: RenderDaylight) -> RenderLighting {
+  let (sine, cosine): (f32, f32) = height.to_radians().sin_cos();
+
+  RenderLighting {
+    sun_direction: Vec3::new(0.0, -sine, -cosine),
+    sun_color: Vec3::splat(colour),
+    daylight,
+    ..RenderLighting::default()
+  }
 }
 
-// `w_clear1` authors a height of 6.2° at 06:30 and 19:30.
-#[test]
-fn the_clock_stands_the_sun_where_the_cycles_do() {
-  assert!((Daylight::get_sun_elevation(13.0 * 3600.0) - 53.4).abs() < 0.2);
-  assert!((Daylight::get_sun_elevation(6.5 * 3600.0) - 6.2).abs() < 1.0);
-  assert!((Daylight::get_sun_elevation(19.5 * 3600.0) - 6.2).abs() < 1.0);
-  assert!(Daylight::get_sun_elevation(5.5 * 3600.0) < -0.833);
-  assert!(Daylight::get_sun_elevation(6.0 * 3600.0) > -0.833);
-  assert!(Daylight::get_sun_elevation(1.0 * 3600.0) < -12.0);
+fn day(colour: f32) -> RenderLighting {
+  weather(
+    NOON,
+    colour,
+    RenderDaylight {
+      sun_elevation: NOON,
+      is_moonlight: false,
+      clear_level: 1.0,
+    },
+  )
+}
+
+fn night(colour: f32, is_moonlight: bool) -> RenderLighting {
+  weather(
+    30.0,
+    colour,
+    RenderDaylight {
+      sun_elevation: -23.0,
+      is_moonlight,
+      clear_level: 0.1,
+    },
+  )
 }
 
 #[test]
@@ -56,9 +70,9 @@ fn the_clear_sky_falls_through_the_twilights() {
 
 #[test]
 fn the_weather_keeps_its_clouds_and_its_moon() {
-  let clear: Daylight = Daylight::of(&weather(13.0, 53.4, "clear_day", 1.0), 0.0);
-  let clouded: Daylight = Daylight::of(&weather(13.0, 53.4, "cloudy_light_day", 0.25), 0.0);
-  let mut raining: RenderLighting = weather(13.0, 53.4, "cloudy_light_day", 0.0);
+  let clear: Daylight = Daylight::of(&day(1.0), 0.0);
+  let clouded: Daylight = Daylight::of(&day(0.25), 0.0);
+  let mut raining: RenderLighting = day(0.0);
 
   raining.rain = Some(RenderRainfall {
     color: Vec3::ONE,
@@ -66,8 +80,8 @@ fn the_weather_keeps_its_clouds_and_its_moon() {
   });
 
   let rain: Daylight = Daylight::of(&raining, 0.0);
-  let moon: Daylight = Daylight::of(&weather(1.0, 30.0, "moon_full_clear", 0.09), 0.0);
-  let dark: Daylight = Daylight::of(&weather(1.0, 30.0, "none", 0.0), 0.0);
+  let moon: Daylight = Daylight::of(&night(0.1, true), 0.0);
+  let dark: Daylight = Daylight::of(&night(0.0, false), 0.0);
 
   assert!((luminance(clouded.sun) / luminance(clear.sun) - 0.25).abs() < 1e-4);
   assert!(clouded.sky > clear.sky && rain.sky < clear.sky);
@@ -78,7 +92,7 @@ fn the_weather_keeps_its_clouds_and_its_moon() {
 
 #[test]
 fn the_tint_keeps_the_strength_and_takes_the_weathers_hue() {
-  let mut lighting: RenderLighting = weather(13.0, 53.4, "clear_day", 1.0);
+  let mut lighting: RenderLighting = day(1.0);
 
   lighting.sun_color = Vec3::new(1.0, 0.8, 0.65);
 

@@ -12,7 +12,7 @@ fn run_light(answer: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<Vec3>> {
        state.shading.w = first.w; \
        state.to_sun = vec4<f32>(0.0, 1.0, 0.0, 0.0); \
        state.sun = vec4<f32>(second.rgb, 0.0); \
-       state.forward_hemi = vec4<f32>(0.5, 0.45, 0.4, 0.0); \
+       state.forward_sky_light = vec4<f32>(0.5, 0.45, 0.4, 0.0); \
        state.sky_harmonics[0] = vec4<f32>(first.rgb, 1.0); \
        answer = {answer};"
     ),
@@ -34,7 +34,10 @@ fn a_drop_follows_the_light_on_the_land_under_linear_lighting_alone() {
   let (Some(drop), Some(matter), Some(hemisphere)) = (
     run_light("scattered_light(state, vec3<f32>(0.0, 0.0, -1.0))", &cases),
     run_light("unfacing_light(state, 0.0)", &cases),
-    run_light("air_greyed(state.forward_hemi.rgb * 2.0 * light_scale(state))", &cases),
+    run_light(
+      "air_greyed(state.forward_sky_light.rgb * 2.0 * light_scale(state))",
+      &cases,
+    ),
   ) else {
     return;
   };

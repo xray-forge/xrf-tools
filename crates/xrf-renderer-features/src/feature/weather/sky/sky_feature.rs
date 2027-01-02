@@ -1,6 +1,7 @@
 use xrf_math::glam::Vec4;
 use xrf_renderer_contract::{
-  RenderAppliedReport, RenderLightLevel, RenderReflectionProbeResolution, RenderSky, WeatherTextureKind,
+  RenderAppliedReport, RenderClouds, RenderLightLevel, RenderReflectionProbeResolution, RenderSky, RenderSkyKind,
+  WeatherTextureKind,
 };
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphColorAttachment, GraphDeclaration, StorageValue, UniformBinding,
@@ -51,18 +52,6 @@ pub struct SkyFeature {
 }
 
 impl SkyFeature {
-  /// Drift a second of the two cloud layers, the first in `xy` and the second in `zw`.
-  ///
-  /// The directions are `setHP(PI_DIV_4, 0)` and `setHP(PI_DIV_4 + PI_DIV_8, 0)` as `RenderClouds` packs them into
-  /// bytes, times `CLOUD_SPEED0` and `CLOUD_SPEED1` (`shared/cloudconfig.h`), on `timers.z`, which runs at a tenth of
-  /// real time.
-  const CLOUD_DRIFT: [f64; 4] = [
-    -0.709_803_9 * 0.1 * 0.1,
-    0.701_960_8 * 0.1 * 0.1,
-    -0.929_411_8 * 0.05 * 0.1,
-    0.380_392_2 * 0.05 * 0.1,
-  ];
-
   /// Takes over the prefiltered cube of `last`, which counts as empty, and its debanded textures, which hold for as
   /// long as their pictures are the sky's.
   pub fn reuse_resources(&mut self, last: Self) {
@@ -73,10 +62,12 @@ impl SkyFeature {
     });
   }
 
-  /// Returns the drift of the cloud layers at `time`, wrapped to the textures' repeat, the first in `xy` and the second
-  /// in `zw`.
-  pub(crate) fn get_cloud_drift(time: LevelTime) -> Vec4 {
-    Vec4::from_array(Self::CLOUD_DRIFT.map(|rate| time.get_turns(rate)))
+  /// Returns how far the layers of `clouds` have drifted at `time`, wrapped to the texture's repeat: the first in `xy`
+  /// and the second in `zw`.
+  pub(crate) fn get_cloud_drift(clouds: &RenderClouds, time: LevelTime) -> Vec4 {
+    let [first, second] = clouds.drift;
+
+    Vec4::from_array([first.x, first.y, second.x, second.y].map(|rate| time.get_turns(f64::from(rate))))
   }
 
   /// Prepares this frame's sky: its textures, the sun's sprite, the level's environment cubes and the prefiltered cube,
@@ -216,6 +207,7 @@ impl SkyFeature {
     time: LevelTime,
   ) -> LightingFrame {
     let sky: &RenderSky = &lighting.sky;
+    let RenderSkyKind::Cubes(cubes) = &sky.kind;
     let daylight: Option<Daylight> = (options.is_light_linear()
       && options.features.light_level == RenderLightLevel::Physical)
       .then(|| Daylight::of(lighting, options.features.sun_tint));
@@ -224,8 +216,8 @@ impl SkyFeature {
         .as_deref()
         .filter(|_| options.show.is_clouded);
 
-      weather_textures.is_settled(sky.textures[index].as_deref())
-        && weather_textures.is_settled(sky.environments[index].as_deref())
+      weather_textures.is_settled(cubes.textures[index].as_deref())
+        && weather_textures.is_settled(cubes.irradiance[index].as_deref())
         && weather_textures.is_settled(clouds)
     };
 
@@ -239,11 +231,11 @@ impl SkyFeature {
         (false, true) => 1.0,
         _ => sky.blend,
       },
-      is_irradiance_up: sky
-        .environments
+      is_irradiance_up: cubes
+        .irradiance
         .iter()
         .all(|reference| reference.as_deref().is_some_and(|it| weather_textures.is_up(it))),
-      cloud_drift: Self::get_cloud_drift(time),
+      cloud_drift: Self::get_cloud_drift(&sky.clouds, time),
       sun_sprite: self
         .get_sun_sprite()
         .filter(|sprite| weather_textures.is_up(&sprite.texture))

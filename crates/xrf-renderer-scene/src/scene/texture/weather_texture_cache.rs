@@ -3,7 +3,7 @@ use std::sync::{Arc, Weak};
 
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_renderer_contract::{RenderAssetSource, RenderSky, WeatherTextureKind, get_texture_name};
+use xrf_renderer_contract::{RenderAssetSource, RenderSky, RenderSkyKind, WeatherTextureKind, get_texture_name};
 use xrf_renderer_core::UploadContext;
 use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
 
@@ -258,7 +258,8 @@ impl WeatherTextureCache {
 
   /// Requests every texture of a sky, its clouds only when shown, and returns whether each is uploaded or has failed.
   pub fn request_sky(&mut self, sky: &RenderSky, is_clouded: bool, source: &Arc<dyn RenderAssetSource>) -> bool {
-    let cubes = sky.textures.iter().chain(&sky.environments).flatten();
+    let RenderSkyKind::Cubes(cubes) = &sky.kind;
+    let cubes = cubes.textures.iter().chain(&cubes.irradiance).flatten();
     let clouds = sky.clouds.textures.iter().flatten().filter(|_| is_clouded);
     let mut is_settled: bool = true;
 

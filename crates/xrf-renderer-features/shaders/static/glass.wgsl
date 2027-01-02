@@ -35,14 +35,6 @@ const GLASS_ROUGHNESS: vec2<f32> = vec2<f32>(0.06, 0.45);
 // Scale from an object's sky share to its openness, where `OPEN_SKY` is open sky.
 const GLASS_OPEN: f32 = 1.0 / OPEN_SKY;
 
-// Returns the sky cubes' colour along a reflected world direction, blended between the two keyframes.
-fn glass_sky(reflected: vec3<f32>) -> vec3<f32> {
-  let lookup: vec3<f32> = cube_lookup(reflected);
-
-  return mix(textureSampleLevel(sky_cube_0, sky_clamp, lookup, 0.0).rgb,
-    textureSampleLevel(sky_cube_1, sky_clamp, lookup, 0.0).rgb, lighting.sky.w);
-}
-
 // Returns a pane's view-space normal, tilted by two crossed slow waves over the world as old glass is.
 fn glass_normal(in: GBufferVarying) -> vec3<f32> {
   let normal: vec3<f32> = normalize(in.normal);
@@ -68,7 +60,7 @@ fn behind(uv: vec2<f32>, fallback: vec2<f32>, pane: f32) -> vec3<f32> {
 // Returns the light on a pane's dirt, as the forward passes light a surface: the ambient, the hemisphere by `open`, and
 // the sun where it reaches.
 fn dirt_light(normal_world: vec3<f32>, open: f32, sun: f32, to_sun: vec3<f32>) -> vec3<f32> {
-  return lighting.forward_ambient.rgb + lighting.forward_hemi.rgb * (0.5 + 0.5 * normal_world.y) * open +
+  return lighting.forward_ambient.rgb + lighting.forward_sky_light.rgb * (0.5 + 0.5 * normal_world.y) * open +
     lighting.forward_sun.rgb * saturate(dot(normal_world, to_sun)) * sun;
 }
 
@@ -131,7 +123,8 @@ fn fs_glass(in: GBufferVarying) -> @location(0) vec4<f32> {
     normal_world, dot(facing, lighting.to_sun.xyz), pane_world, 0u);
   let texel: vec3<f32> = mix(untextured_color(surface.color), base.rgb, camera.switches.x);
   let dirt_lit: vec3<f32> = saturate(dirt_light(normal_world, open, sun, to_sun_world) * texel * 2.0);
-  let reflection: vec3<f32> = glass_sky(reflect(normalize(rotation * position), normal_world)) * open;
+  let reflected: vec3<f32> = reflect(normalize(rotation * position), normal_world);
+  let reflection: vec3<f32> = sky_picture(lighting, sky_cube_0, sky_cube_1, sky_clamp, reflected) * open;
 
   // The sun's highlight: a normalised Blinn lobe, rougher with dirt, through the cascades.
   let roughness: f32 = mix(GLASS_ROUGHNESS.x, GLASS_ROUGHNESS.y, dirt);

@@ -1,4 +1,4 @@
-use xrf_renderer_contract::{AmbientGust, CameraView};
+use xrf_renderer_contract::{CameraView, RenderFoliageSway};
 
 use crate::frame::view_time::ViewTime;
 use crate::scene::level::level_scene::LevelScene;
@@ -12,7 +12,8 @@ use crate::scene::static_scene::draw::static_sight::StaticSight;
 pub struct LevelPrepare {
   /// Level time at this frame and at the view's last one.
   pub time: ViewTime,
-  pub gust: AmbientGust,
+  pub grass_sway: [RenderFoliageSway; 2],
+  pub rain_gust: f32,
   pub wetness: LevelWetness,
   /// Parts of the scene with their own passes that the view may see; the passes of the rest are skipped.
   pub sight: StaticSight,
@@ -25,7 +26,8 @@ impl LevelPrepare {
   pub fn of(scene: &LevelScene, view: &CameraView, time: ViewTime) -> Self {
     Self {
       time,
-      gust: scene.gust,
+      grass_sway: scene.grass_sway,
+      rain_gust: scene.rain_gust,
       wetness: scene.wetness,
       sight: scene.statics.get_sight(&view.get_frustum()),
       camera_hemi: scene.camera_hemi,

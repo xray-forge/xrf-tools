@@ -167,11 +167,10 @@ fn read_water(
   out.remapped = vec3<f32>(out.reflected.x, out.reflected.y * 2.0 - 1.0, out.reflected.z);
 
   // `c0`: the vertex's baked light, the hemisphere by its occlusion, the sun by its own, and the ambient. The lights
-  // are the weather's raw ones, as `L_hemi_color`, `L_sun_color` and `L_ambient` bind them, without the console's light
-  // scales or combine's doubling and floor.
+  // are the forward passes' own (`LightingUniform::forward_ambient`), without the look's scales.
   let normal_view: vec3<f32> = (camera.view * vec4<f32>(out.normal, 0.0)).xyz;
 
-  out.light = in.baked.rgb + lighting.forward_hemi.rgb * (0.5 + out.normal.y * 0.5) * in.hemi +
+  out.light = in.baked.rgb + lighting.forward_sky_light.rgb * (0.5 + out.normal.y * 0.5) * in.hemi +
     lighting.forward_sun.rgb * dot(normal_view, lighting.to_sun.xyz) * in.baked.a + lighting.forward_ambient.rgb;
   out.stored = textureLoad(depth_target, vec2<i32>(in.clip.xy), 0);
 

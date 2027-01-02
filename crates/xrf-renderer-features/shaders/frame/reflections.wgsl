@@ -401,7 +401,7 @@ fn remembered_radiance(texel: vec2<i32>, hit: vec3<f32>) -> vec4<f32> {
 
 // Returns the light of the sky the last frame showed in a world direction, with 1 in `w`, read where its depth holds
 // sky or ground lost in fog. The picture is converted back from the frame's display, since the cube's sky is light
-// under every display (`sky_light`), and the tonemap undone at that frame's scale. Zero off the screen, behind
+// under every display (`sky_radiance`), and the tonemap undone at that frame's scale. Zero off the screen, behind
 // something nearer, or where no frame is kept.
 fn remembered_sky(direction: vec3<f32>) -> vec4<f32> {
   if (reflection.has_source < 0.5) {

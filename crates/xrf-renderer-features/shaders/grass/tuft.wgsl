@@ -5,19 +5,18 @@
 // Places, sways and bends a tuft the cull kept (`grass/planting`), for the grass draw and for the traced cards alike.
 //
 // A tuft is its place and yaw, then its size, hemisphere, sun, and its wave with its packed ground normal in one float.
-// `GrassWind` is declared in `feature/scene/grass/wind/grass_wind_uniform.rs`: its sway is in the engine's space, its
-// benders in renderer space.
+// `GrassWind` is declared in `feature/scene/grass/wind/grass_wind_uniform.rs`: its sways and its benders are in
+// renderer space.
 
 // Returns a waving tuft's vertex, leant across the ground by its height over the foot, the wave at its place and
 // `share`, its height within the model.
-//
-// The wave runs in the engine's space, so `z` is negated going in and coming out.
 fn tuft_swayed(wind: GrassWind, standing: vec3<f32>, foot: f32, wave: f32, share: f32, is_previous: bool) -> vec3<f32> {
   if (wave <= 0.5) {
     return standing;
   }
 
-  // Flow-field motion: the field's toss, push and lift at the tuft's place, read in the engine's space.
+  // Flow-field motion: the field's toss, push and lift at the tuft's place, read on the engine's ground,
+  // whose second axis is renderer `-z`.
   if (wind.foliage_trees.w > 0.5) {
     let anim: vec4<f32> = select(wind.foliage_anim, wind.foliage_previous_anim, is_previous);
     let blowing: vec4<f32> = select(wind.foliage_wind, wind.foliage_previous_wind, is_previous);
@@ -33,10 +32,9 @@ fn tuft_swayed(wind: GrassWind, standing: vec3<f32>, foot: f32, wave: f32, share
     select(wind.previous_wind_1, wind.previous_wind_2, is_second), is_previous);
   let phase: vec4<f32> = select(select(wind.wave_1, wind.wave_2, is_second),
     select(wind.previous_wave_1, wind.previous_wave_2, is_second), is_previous);
-  let engine: vec3<f32> = vec3<f32>(standing.x, standing.y, -standing.z);
-  let lean: f32 = (standing.y - foot) * cyclic(dot(engine, phase.xyz) + phase.w) * share;
+  let lean: f32 = (standing.y - foot) * cyclic(dot(standing, phase.xyz) + phase.w) * share;
 
-  return standing + vec3<f32>(lean_wind.x * lean, 0.0, -lean_wind.z * lean);
+  return standing + vec3<f32>(lean_wind.x * lean, 0.0, lean_wind.z * lean);
 }
 
 // Returns a tuft's vertex pushed aside and down by one bender, as Screen Space Shaders' interactive grass does

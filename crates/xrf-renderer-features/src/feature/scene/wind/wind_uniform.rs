@@ -1,22 +1,21 @@
 use std::f32::consts::TAU;
 
 use xrf_math::glam::Vec4;
-use xrf_renderer_contract::RenderTreeWind;
+use xrf_renderer_contract::RenderFoliageSway;
 use xrf_renderer_core::ShaderStruct;
 use xrf_renderer_scene::LevelTime;
 
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
 
-/// Sway of the trees as `shaders/static/pulling.wgsl` reads it, built each frame as in `FTreeVisual_setup::calculate`:
-/// a wind of the amplitude's length that turns once every `rotation` seconds, and a wave that travels through the level
-/// at the speed. It is in renderer space, where the engine's `z` is negated.
+/// Sway of the trees (`RenderFoliageSway`) at a frame's time, as `shaders/static/pulling.wgsl` reads it, in renderer
+/// space.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Wind")]
 pub struct WindUniform {
-  /// Engine's `wind`: the direction and distance the trees lean across the ground.
+  /// Direction and distance the trees lean across the ground, by a metre of height.
   pub wind: Vec4,
-  /// Engine's `wave`: its direction through the level, and its phase in `w`, both over a turn.
+  /// Wave through the level, in waves a metre, and its phase in `w`, in turns.
   pub wave: Vec4,
   /// Same two of the previous frame, for a swaying vertex's motion.
   pub previous_wind: Vec4,
@@ -36,21 +35,20 @@ pub struct WindUniform {
 }
 
 impl WindUniform {
-  /// Creates the sway at `time`, still without `trees` or amplitude. The wind's turn and the wave's phase are wrapped
+  /// Creates the sway at `time`, still without `sway` or amplitude. The lean's turn and the wave's phase are wrapped
   /// within their periods (`cyclic` in `shaders/static/sway.wgsl`).
-  pub(crate) fn new(trees: Option<&RenderTreeWind>, time: LevelTime) -> Self {
-    let Some(trees) = trees.filter(|trees| trees.amplitude > 0.0) else {
+  pub(crate) fn new(sway: Option<&RenderFoliageSway>, time: LevelTime) -> Self {
+    let Some(sway) = sway.filter(|sway| sway.amplitude > 0.0) else {
       return Self::default();
     };
-    let rotation: f32 = if trees.rotation > 0.0 {
-      TAU * time.get_phase(f64::from(trees.rotation)) / trees.rotation
+    let turn: f32 = if sway.turn_period > 0.0 {
+      TAU * time.get_phase(f64::from(sway.turn_period)) / sway.turn_period
     } else {
       0.0
     };
 
-    let wind: Vec4 = Vec4::new(rotation.sin(), 0.0, -rotation.cos(), 0.0) * trees.amplitude;
-    let wave: Vec4 = (Vec4::new(trees.wave.x, trees.wave.y, -trees.wave.z, 0.0) / TAU)
-      .with_w(time.get_turns(f64::from(trees.speed) / std::f64::consts::TAU));
+    let wind: Vec4 = Vec4::new(turn.sin(), 0.0, -turn.cos(), 0.0) * sway.amplitude;
+    let wave: Vec4 = sway.wave_vector.extend(time.get_turns(f64::from(sway.wave_frequency)));
 
     Self {
       wind,

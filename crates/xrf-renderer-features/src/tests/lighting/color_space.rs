@@ -261,7 +261,7 @@ fn authored_lights_keep_their_strength_and_decode_their_hue() {
 fn the_lighting_decodes_what_it_lights_with_and_flags_the_shaders() {
   let lighting: RenderLighting = RenderLighting {
     sun_color: Vec3::new(1.0, 0.5, 0.25),
-    hemisphere_color: Vec3::splat(0.5),
+    sky_light_color: Vec3::splat(2.0),
     ..RenderLighting::default()
   };
   let engine: LightingUniform = lighting_with(&RenderViewOptions::default(), &lighting);
@@ -279,7 +279,7 @@ fn the_lighting_decodes_what_it_lights_with_and_flags_the_shaders() {
   assert_eq!(physical.fog_color, engine.fog_color);
   assert_eq!(physical.sky, engine.sky);
   assert_eq!(physical.forward_sun, engine.forward_sun);
-  assert_eq!(physical.forward_hemi, engine.forward_hemi);
+  assert_eq!(physical.forward_sky_light, engine.forward_sky_light);
 }
 
 #[test]

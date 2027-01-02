@@ -1,4 +1,4 @@
-use xrf_renderer_contract::{RenderSky, WeatherTextureKind};
+use xrf_renderer_contract::{RenderSky, RenderSkyKind, WeatherTextureKind};
 use xrf_renderer_core::{FrameGraph, GraphBindings, GraphTexture, PassParameters};
 use xrf_renderer_scene::WeatherTextures;
 
@@ -58,12 +58,13 @@ impl SkyBindings {
     sun: Option<&str>,
     environments: &[String],
   ) -> SkyViews {
+    let RenderSkyKind::Cubes(cubes) = &sky.kind;
     let view =
       |reference: &Option<String>, kind: WeatherTextureKind| cache.get_view(reference.as_deref(), kind).clone();
 
     SkyViews {
-      cubes: [0, 1].map(|index| view(&sky.textures[index], WeatherTextureKind::Cube)),
-      irradiance: [0, 1].map(|index| view(&sky.environments[index], WeatherTextureKind::Cube)),
+      cubes: [0, 1].map(|index| view(&cubes.textures[index], WeatherTextureKind::Cube)),
+      irradiance: [0, 1].map(|index| view(&cubes.irradiance[index], WeatherTextureKind::Cube)),
       clouds: [0, 1].map(|index| view(&sky.clouds.textures[index], WeatherTextureKind::Flat)),
       sun: cache.get_view(sun, WeatherTextureKind::Flat).clone(),
       environments: std::array::from_fn(|slot| {

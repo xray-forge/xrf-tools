@@ -1,3 +1,5 @@
+use xrf_math::glam::{Vec3, Vec4};
+use xrf_renderer_contract::RenderFoliageSway;
 use xrf_renderer_scene::GrassLevel;
 use xrf_renderer_scene::fixtures::test_context::create_test_context;
 use xrf_renderer_scene::fixtures::test_time::frame_at;
@@ -5,12 +7,26 @@ use xrf_renderer_scene::fixtures::test_time::frame_at;
 use crate::feature::scene::grass::build::grass_build_size::GrassBuildSize;
 use crate::feature::scene::grass::grass_view::GrassView;
 use crate::feature::scene::grass::wind::grass_wind::GrassWind;
-use crate::feature::scene::wind::foliage_motion::FoliageMotion;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 
 /// Least storage binding size of any supported adapter: 128 MiB.
 const BINDING_LIMIT: u64 = 128 << 20;
+
+const SWAYS: [RenderFoliageSway; 2] = [
+  RenderFoliageSway {
+    amplitude: 0.2,
+    turn_period: 20.0,
+    wave_vector: Vec3::new(0.03, 0.02, -0.05),
+    wave_frequency: 0.2,
+  },
+  RenderFoliageSway {
+    amplitude: 0.1,
+    turn_period: 1.0,
+    wave_vector: Vec3::new(0.05, 0.02, -0.03),
+    wave_frequency: 0.4,
+  },
+];
 
 // `bwdithermap(2, dither)`: `magic4x4` over sixteen by sixteen, the coarse cell's value scaled by 254 / 16 and the fine
 // one's by a sixteenth of that.
@@ -60,31 +76,26 @@ fn bounds_a_want_past_any_setting_by_the_binding() {
 fn sways_the_grass_on_its_two_winds_and_stills_it_without_wind() {
   let mut wind: GrassWind = GrassWind::default();
 
-  wind.advance(frame_at(0.0, None), FoliageMotion::Blowing, 0.5);
+  wind.advance(frame_at(0.0, None), Some(SWAYS));
 
-  let blowing = wind.advance(frame_at(0.5, Some(0.0)), FoliageMotion::Blowing, 0.5);
+  let blowing = wind.advance(frame_at(0.5, Some(0.0)), Some(SWAYS));
 
-  // Half the normal swing and half the fast one: 0.225 and 0.125 across the ground.
-  assert!((blowing.wind_1.length() - 0.225).abs() < 1e-5);
-  assert!((blowing.wind_2.length() - 0.125).abs() < 1e-5);
-  assert!(blowing.wave_1.w > 0.0);
-  assert_eq!(
-    wind
-      .advance(frame_at(1.0, Some(0.5)), FoliageMotion::Still, 0.5)
-      .wind_1
-      .length(),
-    0.0
-  );
+  assert!((blowing.wind_1.length() - 0.2).abs() < 1e-5);
+  // Half a turn of the second wind, which starts along `-z`.
+  assert!(blowing.wind_2.distance(Vec4::new(0.0, 0.0, 0.1, 0.0)) < 1e-5);
+  assert!(blowing.wave_1.distance(Vec4::new(0.03, 0.02, -0.05, 0.1)) < 1e-5);
+  assert!((blowing.wave_2.w - 0.2).abs() < 1e-5);
+  assert_eq!(wind.advance(frame_at(1.0, Some(0.5)), None).wind_1.length(), 0.0);
 }
 
-// The clock runs back for a sequence at an earlier time; `hw_Render` uses a fixed step past a second.
+// The clock runs back for a sequence at an earlier time; past a second the step is fixed.
 #[test]
 fn turns_by_the_fallback_step_where_the_clock_ran_back_or_leapt() {
   let turned = |previous: f64, now: f64| {
     let mut wind: GrassWind = GrassWind::default();
 
-    wind.advance(frame_at(previous, None), FoliageMotion::Blowing, 0.5);
-    wind.advance(frame_at(now, Some(previous)), FoliageMotion::Blowing, 0.5)
+    wind.advance(frame_at(previous, None), Some(SWAYS));
+    wind.advance(frame_at(now, Some(previous)), Some(SWAYS))
   };
   let fallback = turned(0.0, 0.03);
 
@@ -95,13 +106,13 @@ fn turns_by_the_fallback_step_where_the_clock_ran_back_or_leapt() {
 #[test]
 fn carries_the_last_frames_sway_for_the_tufts_motion() {
   let mut wind: GrassWind = GrassWind::default();
-  let first = wind.advance(frame_at(0.0, None), FoliageMotion::Blowing, 0.5);
+  let first = wind.advance(frame_at(0.0, None), Some(SWAYS));
 
   // A first frame has no motion.
   assert_eq!(first.previous_wind_1, first.wind_1);
   assert_eq!(first.previous_wave_2, first.wave_2);
 
-  let second = wind.advance(frame_at(0.5, Some(0.0)), FoliageMotion::Blowing, 0.5);
+  let second = wind.advance(frame_at(0.5, Some(0.0)), Some(SWAYS));
 
   assert_eq!(second.previous_wind_1, first.wind_1);
   assert_eq!(second.previous_wind_2, first.wind_2);

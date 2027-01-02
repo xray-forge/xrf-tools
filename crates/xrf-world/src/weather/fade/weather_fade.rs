@@ -1,6 +1,6 @@
 use xrf_math::EPS_L;
 use xrf_renderer_contract::{
-  RenderClouds, RenderFog, RenderLighting, RenderRainfall, RenderSky, RenderTreeWind, RenderWind,
+  RenderClouds, RenderFog, RenderLighting, RenderRainfall, RenderSky, RenderSkyCubes, RenderSkyKind, RenderWind,
 };
 
 /// Blend between two lightings.
@@ -25,7 +25,7 @@ impl WeatherFade {
       sun_color: from.sun_color.lerp(to.sun_color, t),
       directional_lights: to.directional_lights.clone(),
       studio: lerp(from.studio, to.studio),
-      hemisphere_color: from.hemisphere_color.lerp(to.hemisphere_color, t),
+      sky_light_color: from.sky_light_color.lerp(to.sky_light_color, t),
       ambient_color: from.ambient_color.lerp(to.ambient_color, t),
       sky_irradiance: from.sky_irradiance.lerp(to.sky_irradiance, t),
       fog: match (from.fog, to.fog) {
@@ -39,14 +39,9 @@ impl WeatherFade {
         (_, fog) => fog,
       },
       sky: Self::fade_sky(&from.sky, &to.sky, t),
-      trees: match (from.trees, to.trees) {
-        (Some(a), Some(b)) => Some(RenderTreeWind {
-          amplitude: lerp(a.amplitude, b.amplitude),
-          speed: lerp(a.speed, b.speed),
-          rotation: lerp(a.rotation, b.rotation),
-          wave: a.wave.lerp(b.wave, t),
-        }),
-        (_, trees) => trees,
+      tree_sway: match (from.tree_sway, to.tree_sway) {
+        (Some(a), Some(b)) => Some(a.lerp(b, t)),
+        (_, sway) => sway,
       },
       water_intensity: lerp(from.water_intensity, to.water_intensity),
       sun_shafts: lerp(from.sun_shafts, to.sun_shafts),
@@ -60,7 +55,7 @@ impl WeatherFade {
       is_bloom_one_sided: to.is_bloom_one_sided,
       lightning_strike: to.lightning_strike.clone(),
       // Both lightings have the same time of day: a fade changes the weather, and jumps of the clock are cuts.
-      time_of_day: to.time_of_day,
+      daylight: to.daylight,
     }
   }
 
@@ -78,17 +73,17 @@ impl WeatherFade {
   }
 
   fn fade_sky(from: &RenderSky, to: &RenderSky, t: f32) -> RenderSky {
+    let (RenderSkyKind::Cubes(a), RenderSkyKind::Cubes(b)) = (&from.kind, &to.kind);
     // One blend weight drives every slot in the shader, so either all slots are walked or none.
-    let is_walked: bool = from.textures != to.textures
-      || from.environments != to.environments
-      || from.clouds.textures != to.clouds.textures;
-    let walked = |a: &[Option<String>; 2], b: &[Option<String>; 2]| {
+    let is_walked: bool =
+      a.textures != b.textures || a.irradiance != b.irradiance || from.clouds.textures != to.clouds.textures;
+    let walked = |old: &[Option<String>; 2], new: &[Option<String>; 2]| {
       let leaving: Slots<'_> = Slots {
-        pair: a,
+        pair: old,
         blend: from.blend,
       };
       let coming: Slots<'_> = Slots {
-        pair: b,
+        pair: new,
         blend: to.blend,
       };
 
@@ -98,23 +93,26 @@ impl WeatherFade {
         Self::move_blend(leaving, coming, t)
       }
     };
-    let (textures, blend) = walked(&from.textures, &to.textures);
-    let (environments, _) = walked(&from.environments, &to.environments);
+    let (textures, blend) = walked(&a.textures, &b.textures);
+    let (irradiance, _) = walked(&a.irradiance, &b.irradiance);
     // Clouds are walked with the skies, whose blend weight they share in the shader.
     let (clouds, _) = walked(&from.clouds.textures, &to.clouds.textures);
 
     RenderSky {
-      textures,
-      environments,
+      kind: RenderSkyKind::Cubes(RenderSkyCubes {
+        textures,
+        irradiance,
+        color: a.color.lerp(b.color, t),
+        brightness: a.brightness + (b.brightness - a.brightness) * t,
+        is_tonemapped: b.is_tonemapped,
+        rotation: a.rotation + (b.rotation - a.rotation) * t,
+      }),
       blend,
-      color: from.color.lerp(to.color, t),
-      brightness: from.brightness + (to.brightness - from.brightness) * t,
-      is_tonemapped: to.is_tonemapped,
-      rotation: from.rotation + (to.rotation - from.rotation) * t,
       clouds: RenderClouds {
         textures: clouds,
         color: from.clouds.color.lerp(to.clouds.color, t),
         rotation: from.clouds.rotation + (to.clouds.rotation - from.clouds.rotation) * t,
+        drift: to.clouds.drift,
       },
       sun: to.sun.clone(),
     }

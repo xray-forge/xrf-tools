@@ -3,7 +3,7 @@
 #import "common/sky_clouds"
 
 // Prefilters the drawn sky by roughness into a cube's mips, for reflections that meet nothing. The first mip is the sky
-// itself (`sky_light`: the cubes through the half box, the rim under the fold, the sky's colour, the engine's factor
+// itself (`sky_radiance`: the cubes through the half box, the rim under the fold, the sky's colour, the engine's factor
 // and the clouds). Each later mip is blurred by the GGX lobe of the roughness `mip / last mip`.
 //
 // The cube holds light in the engine's units, which a reader multiplies by the light's scale, since it outlasts the
@@ -90,8 +90,8 @@ fn cs_prefilter(@builtin(global_invocation_id) id: vec3<u32>) {
   if (level == 0u) {
     // Scaled by the pictures' share, as the frame shows its sky, and at the anchored levels by the hemisphere the sky
     // lights the diffuse with (`Lighting::sky_reflected`). A mirror of the visible sky reads the screen instead.
-    colour = sky_light(direction, lighting, sky_cube_0, sky_cube_1, sky_clamp, sky_clouds_0, sky_clouds_1, sky_repeat,
-      picture_exposure(lighting, exposure)) * picture_share(lighting) * lighting.sky_reflected.rgb;
+    colour = sky_radiance(direction, lighting, sky_cube_0, sky_cube_1, sky_clamp, sky_clouds_0, sky_clouds_1,
+      sky_repeat, picture_exposure(lighting, exposure)) * picture_share(lighting) * lighting.sky_reflected.rgb;
   } else {
     colour = blurred_sky(direction, settings.level.y, u32(settings.level.z), f32(level));
   }

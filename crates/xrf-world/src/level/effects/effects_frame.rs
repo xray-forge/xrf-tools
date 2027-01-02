@@ -1,7 +1,8 @@
 use xrf_collections::HashMap;
-use xrf_renderer_contract::{AmbientGust, RenderLightState, RenderMotionPose, RenderPlacedLight};
+use xrf_renderer_contract::{RenderLightState, RenderMotionPose, RenderPlacedLight};
 use xrf_renderer_core::ProxyHandle;
 
+use crate::level::ambient::ambient_gust::AmbientGust;
 use crate::level::ambient::started_effect::StartedEffect;
 
 /// Result of a frame of a level's effects besides its scene updates.

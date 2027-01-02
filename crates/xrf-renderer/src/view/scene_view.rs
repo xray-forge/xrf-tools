@@ -2,7 +2,8 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelWeather, RenderLighting, RenderRect, RenderViewOptions, WeatherTextureKind,
+  RenderAssetSource, RenderLevelWeather, RenderLighting, RenderRect, RenderSkyKind, RenderViewOptions,
+  WeatherTextureKind,
 };
 use xrf_renderer_core::{FrameEncoder, GraphDeclaration, GraphTexture};
 use xrf_renderer_features::{
@@ -143,8 +144,10 @@ impl SceneView {
         .request_textures(lighting, weather, weather_textures, &assets);
       weather_textures.request_sky(&lighting.sky, options.show.is_clouded, &assets);
     } else {
+      let RenderSkyKind::Cubes(cubes) = &lighting.sky.kind;
+
       // The irradiance cubes light the hemisphere even when the sky is not drawn.
-      for reference in lighting.sky.environments.iter().flatten() {
+      for reference in cubes.irradiance.iter().flatten() {
         weather_textures.request(reference, WeatherTextureKind::Cube, &assets);
       }
     }

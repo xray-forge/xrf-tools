@@ -180,14 +180,14 @@ impl RenderViewport {
       sun_direction: lighting.get_sun_direction().to_array(),
       sun_color: lighting.get_sun_color(scales).to_array(),
       ambient: lighting.get_ambient(scales).to_array(),
-      hemisphere: lighting.get_environment(scales).to_array(),
+      hemisphere: lighting.get_sky_light(scales).to_array(),
       fog: lighting.fog.as_ref().map(|fog| RenderAppliedFog {
         color: fog.color.to_array(),
         distance: fog.get_total_distance(),
         density: fog.density,
       }),
       rain_density: lighting.rain.as_ref().map_or(0.0, |rain| rain.density),
-      tree_sway: lighting.trees.as_ref().map_or(0.0, |trees| trees.amplitude),
+      tree_sway: lighting.tree_sway.map_or(0.0, |sway| sway.amplitude),
       water_intensity: lighting.water_intensity,
     }
   }

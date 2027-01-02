@@ -11,8 +11,8 @@ use crate::feature::view::frame_lighting::picture_law::PictureLaw;
 #[derive(Clone, Copy, Debug, Default, PartialEq, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "SkyLevel")]
 pub(crate) struct SkyLevelUniform {
-  /// The weather's ambient as authored, a display value on which the anchored levels base the sky and the sun, then the
-  /// hemisphere scale of the look.
+  /// The weather's ambient, a display value on which the anchored levels base the sky and the sun, then the look's
+  /// scale of the sky's light.
   pub ambient: Vec4,
   /// Exposure at which the physical levels show the game's pictures (`PictureLaw`).
   pub picture_law: Vec4,

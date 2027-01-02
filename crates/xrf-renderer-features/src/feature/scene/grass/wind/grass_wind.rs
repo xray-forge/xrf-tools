@@ -1,72 +1,68 @@
 use std::f32::consts::TAU;
 
 use xrf_math::glam::Vec4;
+use xrf_renderer_contract::RenderFoliageSway;
 use xrf_renderer_scene::ViewTime;
 
-use crate::feature::scene::grass::wind::grass_swing::GrassSwing;
 use crate::feature::scene::grass::wind::grass_wind_uniform::GrassWindUniform;
-use crate::feature::scene::wind::foliage_motion::FoliageMotion;
 
 /// Step in seconds for a frame whose time ran back or jumped by more than a second.
 const STEP_FALLBACK: f32 = 0.03;
 
-/// Direction of the first wave through the level, before the division by a turn.
-const FIRST_WAVE: [f32; 3] = [1.0 / 5.0, 1.0 / 7.0, 1.0 / 3.0];
-
-/// Direction of the second wave, the same components in another order.
-const SECOND_WAVE: [f32; 3] = [1.0 / 3.0, 1.0 / 7.0, 1.0 / 5.0];
-
-/// Sway of the grass: two turning winds and a wave through the level.
+/// Progress of the grass's two sways.
 ///
-/// Each advances by the frame's step, so a change of strength does not make it jump, and stays within a turn, which
-/// keeps it precise over any time.
+/// Each advances by the frame's step, so a change of a sway does not make it jump, and stays within a turn, which keeps
+/// it precise over any time.
 #[derive(Debug, Default)]
 pub(crate) struct GrassWind {
-  /// `m_time_rot_1`, `m_time_rot_2` and `m_time_pos`.
-  first_turn: f32,
-  second_turn: f32,
-  phase: f32,
+  /// Turns of each sway's lean around the compass.
+  turned: [f32; 2],
+  /// Waves of each sway that have passed.
+  passed: [f32; 2],
   /// Sway of the last frame.
   last: Option<GrassWindUniform>,
 }
 
 impl GrassWind {
-  /// Advances the sway to `time` at the wind's `strength` and returns it. Grass held still does not sway.
-  pub(crate) fn advance(&mut self, time: ViewTime, motion: FoliageMotion, strength: f32) -> GrassWindUniform {
-    let wind: GrassWindUniform = self.turn(time, motion, strength).following(self.last.as_ref());
+  /// Advances the `sways` to `time` and returns them as the shaders read them. Grass without any stands still.
+  pub(crate) fn advance(&mut self, time: ViewTime, sways: Option<[RenderFoliageSway; 2]>) -> GrassWindUniform {
+    let wind: GrassWindUniform = sways
+      .map(|sways| self.turn(time, sways))
+      .unwrap_or_default()
+      .following(self.last.as_ref());
 
     self.last = Some(wind);
 
     wind
   }
 
-  fn turn(&mut self, time: ViewTime, motion: FoliageMotion, strength: f32) -> GrassWindUniform {
-    // As in `hw_Render`, a step back or of more than a second takes the fallback.
+  fn turn(&mut self, time: ViewTime, sways: [RenderFoliageSway; 2]) -> GrassWindUniform {
     let step: f32 = match time.get_step() {
       None => 0.0,
       Some(step) if (0.0..=1.0).contains(&step) => step as f32,
       Some(_) => STEP_FALLBACK,
     };
 
-    if motion == FoliageMotion::Still {
-      return GrassWindUniform::default();
+    for (index, sway) in sways.iter().enumerate() {
+      if sway.turn_period > 0.0 {
+        self.turned[index] = (self.turned[index] + step / sway.turn_period).rem_euclid(1.0);
+      }
+
+      self.passed[index] = (self.passed[index] + step * sway.wave_frequency).rem_euclid(1.0);
     }
 
-    let swing: GrassSwing = GrassSwing::NORMAL.mix(&GrassSwing::FAST, strength);
-    let turning = |seconds: f32| if seconds > 0.0 { TAU * step / seconds } else { 0.0 };
+    let lean = |index: usize| {
+      let (sine, cosine): (f32, f32) = (self.turned[index] * TAU).sin_cos();
 
-    self.first_turn = (self.first_turn + turning(swing.rot1)).rem_euclid(TAU);
-    self.second_turn = (self.second_turn + turning(swing.rot2)).rem_euclid(TAU);
-    // Wrapped to a turn, the period of `cyclic` after the division into turns below.
-    self.phase = (self.phase + step * swing.speed).rem_euclid(TAU);
-
-    let wave = |direction: [f32; 3]| Vec4::new(direction[0], direction[1], direction[2], self.phase) / TAU;
+      Vec4::new(sine, 0.0, -cosine, 0.0) * sways[index].amplitude
+    };
+    let wave = |index: usize| sways[index].wave_vector.extend(self.passed[index]);
 
     GrassWindUniform {
-      wind_1: Vec4::new(self.first_turn.sin(), 0.0, self.first_turn.cos(), 0.0) * swing.amp1,
-      wind_2: Vec4::new(self.second_turn.sin(), 0.0, self.second_turn.cos(), 0.0) * swing.amp2,
-      wave_1: wave(FIRST_WAVE),
-      wave_2: wave(SECOND_WAVE),
+      wind_1: lean(0),
+      wind_2: lean(1),
+      wave_1: wave(0),
+      wave_2: wave(1),
       ..Default::default()
     }
   }

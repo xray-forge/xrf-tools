@@ -57,7 +57,8 @@ impl FoliageWind {
     let elapsed: f64 = time.get_advance();
     let strength: f32 = wind.get_strength().max(settings.min_speed);
     let velocity: f32 = strength.max(Self::LEAST_DRIFT);
-    let downwind: Vec2 = wind.get_downwind();
+    // The flow fields are laid over the engine's ground, whose second axis is renderer `-z`.
+    let downwind: Vec2 = wind.get_downwind() * Vec2::new(1.0, -1.0);
 
     self.previous = self.anim;
     self.previous_travelled = self.travelled;

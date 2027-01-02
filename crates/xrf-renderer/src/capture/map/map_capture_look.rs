@@ -57,7 +57,7 @@ impl MapCaptureLook {
     RenderLighting {
       rain: None,
       lightning_strike: None,
-      trees: None,
+      tree_sway: None,
       ..lighting.clone()
     }
   }

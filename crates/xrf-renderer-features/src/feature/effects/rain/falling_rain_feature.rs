@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
 use xrf_math::glam::{Vec2, Vec3, Vec4};
-use xrf_renderer_contract::{
-  AmbientGust, RenderLevelWeather, RenderRain, RenderRainSettings, RenderRainfall, WeatherTextureKind,
-};
+use xrf_renderer_contract::{RenderLevelWeather, RenderRain, RenderRainSettings, RenderRainfall, WeatherTextureKind};
 use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, StorageArray, StorageValue};
 use xrf_renderer_scene::{JitterGuard, LevelTime, ViewTime};
 
@@ -66,7 +64,7 @@ impl FallingRainFeature {
       weather_textures,
       ..
     }: &ViewPrepare<'_>,
-    gust: AmbientGust,
+    gust: f32,
     time: ViewTime,
     windows: TopDownWindows,
   ) -> Option<RainUniform> {

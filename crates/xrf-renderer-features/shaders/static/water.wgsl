@@ -18,17 +18,6 @@ fn vs_water(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) i
   return water_vertex(vertex_index, instance_index, water);
 }
 
-// Returns both keyframes' skies along a world direction, without the sky's rotation, which turns only the sky box.
-fn sky_cubes(direction: vec3<f32>) -> vec3<f32> {
-  let lookup: vec3<f32> = cube_lookup(direction);
-
-  return mix(
-    textureSampleLevel(sky_cube_0, sky_clamp, lookup, 0.0).rgb,
-    textureSampleLevel(sky_cube_1, sky_clamp, lookup, 0.0).rgb,
-    lighting.sky.w,
-  );
-}
-
 // Rate per metre at which the flat colour hides a deepening bottom, and the share of the colour that is left over the
 // dark of the deep: those of the engine's soft water seen from straight above.
 const FLAT_COLOR_DENSITY: f32 = 4.0;
@@ -66,7 +55,8 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
     // Layered water: the whole sky mixed with the base by its alpha, then the sun's highlight, by the layers its
     // material names. The fresnel uses the reflection before the sky's remapping.
     let power: f32 = pow(saturate(dot(reflected, to_point)), 9.0);
-    let sky: vec3<f32> = sky_cubes(vec3<f32>(reflected.x, reflected.y * 2.0 - 1.0, reflected.z)) * water.reflection;
+    let remapped: vec3<f32> = vec3<f32>(reflected.x, reflected.y * 2.0 - 1.0, reflected.z);
+    let sky: vec3<f32> = sky_picture(lighting, sky_cube_0, sky_cube_1, sky_clamp, remapped) * water.reflection;
     let albedo: vec3<f32> = select(base.rgb, base.rgb * light, (flags & SURFACE_IS_TRANSPARENT) != 0u);
     var color: vec3<f32> = select(albedo, mix(sky, albedo, base.a), (flags & SURFACE_IS_REFLECTING) != 0u);
 
@@ -84,7 +74,7 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
     // The vanilla engine's `water.ps`: the sky squared and doubled, weighed by the fresnel and mixed with the base by
     // its alpha.
     let power: f32 = pow(saturate(dot(fragment.remapped, to_point)), 9.0);
-    let sky: vec3<f32> = sky_cubes(fragment.remapped);
+    let sky: vec3<f32> = sky_picture(lighting, sky_cube_0, sky_cube_1, sky_clamp, fragment.remapped);
     let amount: f32 = (0.15 + power * 0.25) * water.reflection;
 
     lit = mix(sky * sky * 2.0 * amount, base.rgb, base.a) * light * 2.0;

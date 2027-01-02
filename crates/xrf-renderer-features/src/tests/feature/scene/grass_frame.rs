@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use xrf_math::glam::{Mat4, Vec2, Vec3};
 use xrf_renderer_contract::{
-  CameraView, RenderAssetSource, RenderGrassLayer, RenderGrassLight, RenderGrassModel, RenderGrassSettings,
-  RenderGrassSlot, RenderLevelGrass, StaticVertex,
+  CameraView, RenderAssetSource, RenderFoliageSway, RenderGrassLayer, RenderGrassLight, RenderGrassModel,
+  RenderGrassSettings, RenderGrassSlot, RenderLevelGrass, StaticVertex,
 };
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, GraphTexture, PipelineCache,
@@ -41,6 +41,13 @@ use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUn
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::shader::shader_library::ShaderLibrary;
+
+const STRONG_SWAY: RenderFoliageSway = RenderFoliageSway {
+  amplitude: 0.35,
+  turn_period: 5.0,
+  wave_vector: Vec3::new(0.03, 0.02, -0.05),
+  wave_frequency: 0.08,
+};
 
 /// Slots each way of the planted area about the origin, past any radius the tests ask for.
 const GRID_SIDE: u32 = 128;
@@ -196,8 +203,7 @@ impl GrassFrames {
           f64::from(frame) * 0.1,
           frame.checked_sub(1).map(|it| f64::from(it) * 0.1),
         ),
-        is_windy: true,
-        strength: 1.0,
+        sways: Some([STRONG_SWAY; 2]),
         foliage: &FoliageWindValues::default(),
         puddles: (&self.puddles_view, GrassPuddlesUniform::default()),
         is_traced: traced.0,

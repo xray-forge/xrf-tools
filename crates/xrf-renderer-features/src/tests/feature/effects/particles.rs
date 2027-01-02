@@ -57,7 +57,7 @@ fn noon_at(share: f32) -> RenderLighting {
 
   RenderLighting {
     sun_color: noon.sun_color * share,
-    hemisphere_color: noon.hemisphere_color * share,
+    sky_light_color: noon.sky_light_color * share,
     ambient_color: noon.ambient_color * share,
     ..noon
   }
@@ -186,7 +186,7 @@ fn draw_sprite(gpu: &TestPasses, shaders: &ShaderLibrary, case: SpriteCase<'_>) 
 
   // Projected sky of the frame's first pass, uniform here.
   if options.is_light_linear() {
-    uniform.sky_harmonics[0] = lighting.hemisphere_color.extend(0.0);
+    uniform.sky_harmonics[0] = (lighting.sky_light_color * 0.25).extend(0.0);
   }
 
   // Every point falls in the middle of the one cascade.

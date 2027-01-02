@@ -103,7 +103,7 @@ impl WetUniform {
     let (share, least, most): (f32, f32, f32) = Self::GUST_SPEED;
     let speed: f32 = (wind.speed * share).clamp(least, most);
 
-    wind.get_downwind() * Vec2::new(speed, -speed)
+    wind.get_downwind() * speed
   }
 
   /// Returns the offset in pixels of the cover's noise for the noise's `frame`.

@@ -461,3 +461,51 @@ impl RenderSkyTextures for NoSkies {
 
   fn prefetch(&mut self, _: &str, _: WeatherTextureKind) {}
 }
+
+pub(crate) const NOON: u32 = 12 * 3600;
+
+pub(crate) fn keyframe(time: u32, sun: f32) -> WeatherDescriptor {
+  WeatherDescriptor {
+    time,
+    sky_texture: format!("sky\\sky_{time}"),
+    sky_texture_env: format!("sky\\sky_{time}#small"),
+    sky_color: [1.0; 3],
+    sky_rotation: 0.0,
+    clouds_texture: String::new(),
+    clouds_color: [0.0; 4],
+    clouds_rotation: 0.0,
+    far_plane: 1000.0,
+    fog_color: [0.5; 3],
+    fog_density: 0.5,
+    fog_distance: 900.0,
+    rain_density: 0.0,
+    rain_color: [0.5; 3],
+    wind_speed: 0.0,
+    wind_direction: 0.0,
+    hemi_color: [0.4, 0.4, 0.4, 1.0],
+    sun_color: [sun; 3],
+    ambient_color: [0.02; 3],
+    ambient: None,
+    sun: None,
+    sun_direction: Some([0.0, -1.0, 0.0]),
+    is_sun_fixed: false,
+    sun_azimuth: 0.0,
+    sun_shafts_intensity: 0.0,
+    water_intensity: 1.0,
+    tree_amplitude: 0.005,
+    tree_speed: 1.0,
+    tree_rotation: 10.0,
+    tree_wave: [0.1, 0.01, 0.11],
+    thunderbolt_collection: None,
+    thunderbolt_period: 0.0,
+    thunderbolt_duration: 0.0,
+    hemi_vibrance: 1.0,
+    hemi_contrast: 1.0,
+    wet_surface_factor: 0.0,
+    volumetric_intensity_factor: 1.0,
+    volumetric_distance_factor: 1.0,
+    bloom_threshold: 3.5,
+    bloom_exposure: 3.0,
+    bloom_sky_intensity: 0.6,
+  }
+}

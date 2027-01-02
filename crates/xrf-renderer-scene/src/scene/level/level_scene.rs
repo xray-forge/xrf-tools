@@ -5,7 +5,7 @@ use xrf_collections::BTreeSet;
 use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::{Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{
-  AmbientGust, CameraFrustum, CameraView, LevelPart, LevelParts, RenderAssetSource, RenderGrassBender,
+  CameraFrustum, CameraView, LevelPart, LevelParts, RenderAssetSource, RenderFoliageSway, RenderGrassBender,
   RenderLevelSource, RenderLighting, RenderLoadReport, RenderModel, RenderModelFailure, RenderSceneFeedback,
   RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSector, RenderSectorFailure, RenderTextureGroup,
   RenderTextureReport, RenderViewOptions, RenderViewportId, WeatherTextureKind,
@@ -82,8 +82,9 @@ pub struct LevelScene {
   pub helpers: LevelHelpers,
   staged_helpers: LevelPartStaging<LevelHelpers>,
   pub sounding: Vec<u32>,
-  /// Wind of the ambient effects.
-  pub gust: AmbientGust,
+  /// Sways of the grass, and the metres a second that gusts add to the wind that tilts the rain.
+  pub grass_sway: [RenderFoliageSway; 2],
+  pub rain_gust: f32,
   /// Places that stay dry in the rain, in `x` and `z`.
   pub dry_spots: Vec<Vec2>,
   /// Smoothed hemi of the driving camera, or `None` where it is not estimated.
@@ -144,7 +145,8 @@ impl LevelScene {
       helpers: LevelHelpers::default(),
       staged_helpers: LevelPartStaging::default(),
       sounding: Vec::new(),
-      gust: AmbientGust::default(),
+      grass_sway: Default::default(),
+      rain_gust: 0.0,
       dry_spots: Vec::new(),
       camera_hemi: None,
       grass_benders: Vec::new(),
@@ -191,7 +193,8 @@ impl LevelScene {
       updates,
       streaming,
       skeleton_segments,
-      gust,
+      grass_sway,
+      rain_gust,
       light_states,
       motions,
       camera_hemi,
@@ -288,7 +291,8 @@ impl LevelScene {
 
     self.driver = driver;
     self.skeleton_segments = skeleton_segments;
-    self.gust = gust;
+    self.grass_sway = grass_sway;
+    self.rain_gust = rain_gust;
     self.camera_hemi = camera_hemi;
     self.sounding = sounding;
     self.grass_benders = grass_benders;

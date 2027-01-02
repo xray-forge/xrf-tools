@@ -1,13 +1,13 @@
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{RenderLighting, luminance};
+use xrf_renderer_contract::{RenderDaylight, RenderLighting, luminance};
 
 use crate::lighting::srgb::authored_colour;
 
-/// Real-world light for the physical light levels, from the weather's clock and its sun, in lux.
+/// Real-world light for the physical light levels, from the height of the sun and the weather's own light, in lux.
 ///
 /// It holds the illuminance of the sun or the moon through the atmosphere at normal incidence, and of the clear or
-/// clouded sky on a level surface. The weather still decides how much sun its clouds let through, which light is the
-/// moon, and the shape and colour of its sky.
+/// clouded sky on a level surface. The weather still decides how much sun its clouds let through, and the shape and
+/// colour of its sky.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Daylight {
   /// Illuminance of the sun, or of the moon by night, at normal incidence, in lux and linear colour.
@@ -17,15 +17,6 @@ pub struct Daylight {
 }
 
 impl Daylight {
-  /// Latitude of the Zone, in degrees north.
-  const LATITUDE: f32 = 51.4;
-  /// Declination of the sun in degrees, from the noon of the shipped cycles at that latitude.
-  ///
-  /// `w_clear1` has its sun 53.4° up at 13:00, as in early May, which gives a sunrise at 05:43, at the end of the
-  /// cycles' dawn.
-  const DECLINATION: f32 = 14.8;
-  /// Solar noon on the clock in hours, on summer time.
-  const SOLAR_NOON: f32 = 13.0;
   /// Illuminance of the sun above the atmosphere, in lux (the solar illuminance constant).
   const SUN_ILLUMINANCE: f32 = 128_000.0;
   /// Illuminance of the full moon above the atmosphere, in lux.
@@ -65,44 +56,40 @@ impl Daylight {
   const RAIN_SKY: f32 = 0.6;
   /// Illuminance of the moonlit sky as a share of the moon's.
   const MOONLIT_SKY: f32 = 0.05;
-  /// Authored peak of a clear night's moon in the shipped cycles (`w_clear1`), against which the clouds are measured.
-  const CLEAR_MOON: f32 = 0.09;
 
   /// Creates the light under `lighting`. `tint` moves the hue of the sun from the atmosphere's at zero to the weather's
   /// own at one.
   pub fn of(lighting: &RenderLighting, tint: f32) -> Self {
-    let clock: f32 = Self::get_sun_elevation(lighting.time_of_day);
-    let is_moon: bool = lighting
-      .sky
-      .sun
-      .as_deref()
-      .is_some_and(|sprite| sprite.to_ascii_lowercase().starts_with("moon"));
-    // The share of the sun or moon that the weather lets through: the peak of the authored colour, which the shipped
-    // cycles hold at one when clear, about a quarter when clouded and zero before sunrise.
-    let peak: f32 = lighting.sun_color.max_element().max(0.0);
+    let RenderDaylight {
+      sun_elevation,
+      is_moonlight,
+      clear_level,
+    } = lighting.daylight;
+    let through_clouds: f32 = (lighting.sun_color.max_element() / clear_level).clamp(0.0, 1.0);
     let height: f32 = (-lighting.get_sun_direction().y).clamp(-1.0, 1.0).asin().to_degrees();
     let through: Vec3 = Self::get_transmittance(height);
-    let (source, cloud): (f32, f32) = if is_moon {
-      (Self::MOON_ILLUMINANCE, (peak / Self::CLEAR_MOON).min(1.0))
-    } else if clock > Self::SUNSET {
-      (Self::SUN_ILLUMINANCE, peak.min(1.0))
+    // By night without a moon neither shines.
+    let (source, through_clouds): (f32, f32) = if is_moonlight {
+      (Self::MOON_ILLUMINANCE, through_clouds)
+    } else if sun_elevation > Self::SUNSET {
+      (Self::SUN_ILLUMINANCE, through_clouds)
     } else {
       (0.0, 0.0)
     };
-    let atmosphere: Vec3 = through * source * cloud;
+    let atmosphere: Vec3 = through * source * through_clouds;
     let sun: Vec3 = Self::tinted(
       atmosphere,
       authored_colour(lighting.sun_color.max(Vec3::ZERO), true),
       tint,
     );
-    let day_sky: f32 = Self::get_clear_sky(clock)
-      * if is_moon {
+    let day_sky: f32 = Self::get_clear_sky(sun_elevation)
+      * if is_moonlight {
         1.0
       } else {
-        1.0 + Self::OVERCAST_SKY * (1.0 - cloud)
+        1.0 + Self::OVERCAST_SKY * (1.0 - through_clouds)
       }
       * (1.0 - Self::RAIN_SKY * lighting.rain.map_or(0.0, |rain| rain.density.clamp(0.0, 1.0)));
-    let moonlit_sky: f32 = if is_moon {
+    let moonlit_sky: f32 = if is_moonlight {
       Self::MOONLIT_SKY * luminance(atmosphere)
     } else {
       0.0
@@ -112,18 +99,6 @@ impl Daylight {
       sun,
       sky: day_sky + moonlit_sky,
     }
-  }
-
-  /// Returns the height of the sun in degrees at a time of day in seconds since midnight, by the Zone's latitude and
-  /// the declination of the cycles.
-  pub(crate) fn get_sun_elevation(time_of_day: f32) -> f32 {
-    let (latitude, declination): (f32, f32) = (Self::LATITUDE.to_radians(), Self::DECLINATION.to_radians());
-    let hour_angle: f32 = (15.0 * (time_of_day / 3600.0 - Self::SOLAR_NOON)).to_radians();
-
-    (latitude.sin() * declination.sin() + latitude.cos() * declination.cos() * hour_angle.cos())
-      .clamp(-1.0, 1.0)
-      .asin()
-      .to_degrees()
   }
 
   /// Returns the share of light that passes the atmosphere, by channel, from a source at `height` degrees: the optical

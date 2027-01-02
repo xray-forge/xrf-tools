@@ -545,7 +545,7 @@ fn scattered_light(state: Lighting, view_at: vec3<f32>) -> vec3<f32> {
     return unfacing_light(state, 0.0) + sun;
   }
 
-  return air_greyed(state.forward_hemi.rgb * 2.0 * light_scale(state)) + sun;
+  return air_greyed(state.forward_sky_light.rgb * 2.0 * light_scale(state)) + sun;
 }
 
 // Returns `scattered_light` as a displayed colour, at the frame's exposure like a lit surface.
@@ -581,7 +581,7 @@ fn fs_streak_refractive(in: RainVarying) -> @location(0) vec4<f32> {
   }
 
   let bend: vec2<f32> = texel.xy * 2.0 - 1.0;
-  let hemisphere: vec3<f32> = lighting.forward_hemi.rgb;
+  let hemisphere: vec3<f32> = lighting.forward_sky_light.rgb;
   let bright: f32 = saturate(dot(hemisphere, vec3<f32>(1.0)));
   let refraction: vec2<f32> = normalize(vec3<f32>(bend * DROP_BEND * rain.look.z, 1.0)).xy;
   let reflection: vec2<f32> = normalize(vec3<f32>(bend * (0.2 + bright * 0.5), 1.0)).xy;

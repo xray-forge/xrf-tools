@@ -283,7 +283,7 @@ fn picture_light(shown: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
   return held + past;
 }
 
-// Inverts `picture_for_display`, for a reader that takes the drawn sky as light (`sky_light`).
+// Inverts `picture_for_display`, for a reader that takes the drawn sky as light (`sky_radiance`).
 fn picture_from_display(entered: vec3<f32>, display: vec4<f32>) -> vec3<f32> {
   if (!is_display_scene_referred(display)) {
     return entered;

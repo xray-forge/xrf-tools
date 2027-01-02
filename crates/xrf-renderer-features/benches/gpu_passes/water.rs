@@ -103,7 +103,7 @@ impl WaterSurface {
       .with("pre_exposure", &[Vec4::ONE])
       // Lit, without fog.
       .with("params", &[Vec4::Y])
-      .with("forward_hemi", &[Vec4::splat(0.5)]);
+      .with("forward_sky_light", &[Vec4::splat(0.5)]);
     let water: ShaderRecord = ShippedShader::declare_record(code, "Water")
       .with("time", &[10.0_f32])
       .with("reflection", &[1.0_f32])

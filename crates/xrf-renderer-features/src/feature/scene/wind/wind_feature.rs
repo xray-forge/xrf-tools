@@ -33,10 +33,10 @@ impl WindFeature {
       time,
       &settings,
       lighting.wind,
-      FoliageMotion::of(lighting.trees.is_some()),
+      FoliageMotion::of(lighting.tree_sway.is_some()),
       lighting.rain.map_or(0.0, |rain| rain.density.clamp(0.0, 1.0)),
     );
-    let wind: WindUniform = WindUniform::new(lighting.trees.as_ref(), time.now)
+    let wind: WindUniform = WindUniform::new(lighting.tree_sway.as_ref(), time.now)
       .following(self.last.as_ref())
       .with_foliage(&foliage);
 

@@ -54,13 +54,7 @@ fn reflected_sky(
 
   turned.y = (turned.y - max(cos(turned.x) * 0.65, cos(turned.z) * 0.65)) * 2.1 + 0.35;
 
-  let cubes: vec3<f32> = mix(
-    textureSampleLevel(sky_cube_0, sky_clamp, turned, 0.0).rgb,
-    textureSampleLevel(sky_cube_1, sky_clamp, turned, 0.0).rgb,
-    lighting.sky.w,
-  );
-
-  return saturate(lighting.sky.rgb) * cubes;
+  return saturate(lighting.sky.rgb) * sky_cubes_blended(lighting, sky_cube_0, sky_cube_1, sky_clamp, turned);
 }
 
 // Height above the fold, over the side, at which the averaged rim has faded back to single taps.
@@ -70,7 +64,8 @@ const HAZE_TOP: f32 = 0.04;
 const RIM_TAPS: i32 = 13;
 const RIM_TAP_ANGLE: f32 = 0.35 * 3.14159265 / 180.0;
 
-// Returns both skies at an engine cube coordinate at their top level, blended as `L_ambient.w` blends them.
+// Returns both cubes at a cube coordinate at their top level, by the sky's blend. Every read that shows the sky's cubes
+// or lights by their irradiance goes through here.
 fn sky_cubes_blended(state: Lighting, cube_0: texture_cube<f32>, cube_1: texture_cube<f32>, cube_sampler: sampler,
   lookup: vec3<f32>) -> vec3<f32> {
   return mix(
@@ -78,6 +73,13 @@ fn sky_cubes_blended(state: Lighting, cube_0: texture_cube<f32>, cube_1: texture
     textureSampleLevel(cube_1, cube_sampler, lookup, 0.0).rgb,
     state.sky.w,
   );
+}
+
+// Returns both cubes along a renderer-space direction, without the sky's rotation or colour: the picture that surfaces
+// reflect, or the irradiance that lights them.
+fn sky_picture(state: Lighting, cube_0: texture_cube<f32>, cube_1: texture_cube<f32>, cube_sampler: sampler,
+  direction: vec3<f32>) -> vec3<f32> {
+  return sky_cubes_blended(state, cube_0, cube_1, cube_sampler, cube_lookup(direction));
 }
 
 // Returns the cubes about a box direction under the fold, averaged around the compass so the rim's texels do not show.

@@ -5,8 +5,8 @@
 #import "common/sky_harmonics"
 #import "common/sky_level"
 
-// Sky irradiance for linear lighting. The drawn sky (`sky_light`, with clouds, in the engine's units) is projected over
-// the sphere into order-2 spherical harmonics and convolved by the cosine, so a normal's nine products give the
+// Sky irradiance for linear lighting. The drawn sky (`sky_radiance`, with clouds, in the engine's units) is projected
+// over the sphere into order-2 spherical harmonics and convolved by the cosine, so a normal's nine products give the
 // irradiance over π of a surface facing it (Ramamoorthi and Hanrahan, "An Efficient Representation for Irradiance
 // Environment Maps", SIGGRAPH 2001).
 //
@@ -59,7 +59,7 @@ fn cs_irradiance(@builtin(local_invocation_index) index: u32) {
     let around: f32 = sqrt(max(1.0 - height * height, 0.0));
     let angle: f32 = f32(at) * GOLDEN_ANGLE;
     let direction: vec3<f32> = vec3<f32>(around * cos(angle), height, around * sin(angle));
-    let light: vec3<f32> = sky_light(direction, state, sky_cube_0, sky_cube_1, sky_clamp, sky_clouds_0, sky_clouds_1,
+    let light: vec3<f32> = sky_radiance(direction, state, sky_cube_0, sky_cube_1, sky_clamp, sky_clouds_0, sky_clouds_1,
       sky_repeat, scale);
     let basis: array<f32, 9> = sky_harmonics_basis(direction);
 

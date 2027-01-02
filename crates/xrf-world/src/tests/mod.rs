@@ -8,3 +8,4 @@ pub(crate) mod sound;
 pub(crate) mod test_workers;
 mod view_provider;
 mod weather;
+mod weather_lighting;

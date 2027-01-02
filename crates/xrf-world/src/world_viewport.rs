@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{
-  EngineSpace, RenderLighting, RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewOptions,
+  EngineSpace, RenderLighting, RenderSceneId, RenderSky, RenderViewFrame, RenderViewInput, RenderViewOptions,
   RenderViewSequenceCapture, RenderWind,
 };
 
@@ -49,6 +49,8 @@ pub(crate) struct WorldViewport {
   pub sequence: Option<RenderViewSequenceCapture>,
   /// Whether the host covers the picture, as a loading view does, so the driven level streams at load pace.
   pub is_covered: bool,
+  /// Sky that the assets this viewport shows reflect, the same in any weather.
+  asset_sky: Arc<RenderSky>,
   /// Clock of the weather and of the scene this viewport drives.
   play: PlayClock,
   sink: Option<Box<dyn WorldEventSink>>,
@@ -70,6 +72,7 @@ impl WorldViewport {
       toggles: WorldToggles::default(),
       sequence: None,
       is_covered: false,
+      asset_sky: Arc::new(WeatherLighting::get_noon_sky()),
       play: PlayClock::default(),
       sink: None,
       sent_pose: None,
@@ -165,6 +168,7 @@ impl WorldViewport {
       scene: self.scene,
       camera: self.camera.get_frame(),
       lighting: self.get_lighting(),
+      asset_sky: Arc::clone(&self.asset_sky),
       lighting_cuts: self.weather.get_player().get_cuts(),
       weather: self.weather.get_level().map(|level| Arc::clone(&level.render)),
       clock_rate: self.weather.get_player().get_clock_rate(),
@@ -211,7 +215,7 @@ impl WorldViewport {
     }
 
     if !self.toggles.is_windy {
-      lighting.trees = None;
+      lighting.tree_sway = None;
     }
 
     lighting

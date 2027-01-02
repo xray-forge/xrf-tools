@@ -70,7 +70,7 @@ fn vs_model_lit(@builtin(vertex_index) vertex_index: u32, @builtin(instance_inde
   let sun: f32 = sun_shadow(sun_maps_cascades, shadow_compare, shadows, world,
     normal_world, facing, normal_world, 0u);
 
-  out.light = out.sky * max(0.0, normal_world.y) * lighting.forward_hemi.rgb + lighting.forward_ambient.rgb
+  out.light = out.sky * max(0.0, normal_world.y) * lighting.forward_sky_light.rgb + lighting.forward_ambient.rgb
     + sun * lighting.forward_sun.rgb * saturate(facing);
 
   return out;
@@ -100,7 +100,7 @@ fn vs_baked_lit(@builtin(vertex_index) vertex_index: u32, @builtin(instance_inde
 
 // `v_hemi`: returns the hemisphere's colour by how far a world normal faces up.
 fn forward_hemi(normal_world: vec3<f32>) -> vec3<f32> {
-  return lighting.forward_hemi.rgb * (0.5 + 0.5 * normal_world.y);
+  return lighting.forward_sky_light.rgb * (0.5 + 0.5 * normal_world.y);
 }
 
 // `v_sun`: returns the sun's colour by how far a world normal faces it, clamped at 0 as the forward models' is. The
@@ -109,14 +109,6 @@ fn forward_sun(normal_world: vec3<f32>) -> vec3<f32> {
   let rotation: mat3x3<f32> = transpose(mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz));
 
   return lighting.forward_sun.rgb * saturate(dot(normal_world, normalize(rotation * lighting.to_sun.xyz)));
-}
-
-// Returns the sky cubes' colour along a reflected world direction, blended between the two keyframes.
-fn sky_reflection(reflected: vec3<f32>) -> vec3<f32> {
-  let lookup: vec3<f32> = cube_lookup(reflected);
-
-  return mix(textureSampleLevel(sky_cube_0, sky_clamp, lookup, 0.0).rgb,
-    textureSampleLevel(sky_cube_1, sky_clamp, lookup, 0.0).rgb, lighting.sky.w);
 }
 
 // Draws a blended level surface as the engine's forward pass does, into the frame already tonemapped.
@@ -153,7 +145,8 @@ fn level_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> T
 
     let light: vec3<f32> = lighting.forward_ambient.rgb + lightmap.rgb + forward_sun(normal_world) * lightmap.a +
       forward_hemi(normal_world) * hemi;
-    let environment: vec3<f32> = sky_reflection(reflect(normalize(rotation * position), normal_world));
+    let reflected: vec3<f32> = reflect(normalize(rotation * position), normal_world);
+    let environment: vec3<f32> = sky_picture(lighting, sky_cube_0, sky_cube_1, sky_clamp, reflected);
 
     color = light * mix(environment, texel, base.a) * 2.0;
   }
@@ -224,7 +217,7 @@ fn model_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> T
 
   let rotation: mat3x3<f32> = transpose(mat3x3<f32>(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz));
   let reflected: vec3<f32> = reflect(normalize(rotation * position), normalize(rotation * normalize(in.normal)));
-  var reflection: vec3<f32> = sky_reflection(reflected);
+  var reflection: vec3<f32> = sky_picture(lighting, sky_cube_0, sky_cube_1, sky_clamp, reflected);
 
   if (surface.textures[SLOT_ENVIRONMENT] != 0u) {
     reflection =

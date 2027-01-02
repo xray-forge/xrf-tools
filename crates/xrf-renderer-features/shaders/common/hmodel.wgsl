@@ -24,29 +24,23 @@ fn physical_hemisphere(colour: vec3<f32>, irradiance: vec3<f32>, gain: f32) -> v
 }
 
 // Returns `env_color * lerp(env_s0, env_s1, w)` along a world direction, squared as in `hmodel`. The sky's harmonics
-// are levelled to this authored hemisphere (`levelled_lighting`). The cubes take the engine's coordinate, whose `z` is
-// the renderer's negated.
+// are levelled to this authored hemisphere (`levelled_lighting`).
 fn authored_hemisphere(state: Lighting, cube_0: texture_cube<f32>, cube_1: texture_cube<f32>, cube_sampler: sampler,
   direction: vec3<f32>) -> vec3<f32> {
-  let lookup: vec3<f32> = cube_lookup(direction);
-  let cubes: vec3<f32> = mix(
-    textureSampleLevel(cube_0, cube_sampler, lookup, 0.0).rgb,
-    textureSampleLevel(cube_1, cube_sampler, lookup, 0.0).rgb,
-    state.sky.w,
-  );
+  let cubes: vec3<f32> = sky_picture(state, cube_0, cube_1, cube_sampler, direction);
 
   return authored_hemisphere_of(state, mix(state.sky_irradiance.rgb, cubes, state.sky_irradiance.w));
 }
 
 // Returns the authored hemisphere for an irradiance from the weather's cubes, or from the lighting's stand-in for them.
 fn authored_hemisphere_of(state: Lighting, irradiance: vec3<f32>) -> vec3<f32> {
-  let environment: vec3<f32> = state.environment.rgb * irradiance;
+  let environment: vec3<f32> = state.sky_light.rgb * irradiance;
 
   // The engine's square stands in for decoding the product, which linear lighting decodes instead
-  // (`physical_hemisphere`). The anchored levels (`environment.w`) keep the square, since their irradiance pass anchors
+  // (`physical_hemisphere`). The anchored levels (`sky_light.w`) keep the square, since their irradiance pass anchors
   // the sky's harmonics by it.
   if (is_lighting_physical(state) && !is_light_anchored(state)) {
-    return physical_hemisphere(state.environment.rgb, irradiance, state.summed_light.x) * light_scale(state);
+    return physical_hemisphere(state.sky_light.rgb, irradiance, state.summed_light.x) * light_scale(state);
   }
 
   return environment * environment * light_scale(state);

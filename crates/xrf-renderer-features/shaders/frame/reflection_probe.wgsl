@@ -29,7 +29,7 @@ fn lit_texel(texel: vec2<i32>, layer: i32, direction: vec3<f32>, scale: f32) -> 
 
   if (depth <= 0.0) {
     // Scaled by the pictures' share, as the frame shows its sky, and as the prefiltered sky holds it (`sky_reflected`).
-    return vec4<f32>(sky_light(direction, lighting, sky_cube_0, sky_cube_1, sky_clamp, sky_clouds_0, sky_clouds_1,
+    return vec4<f32>(sky_radiance(direction, lighting, sky_cube_0, sky_cube_1, sky_clamp, sky_clouds_0, sky_clouds_1,
       sky_repeat, scale) * picture_share(lighting) * lighting.sky_reflected.rgb, 0.0);
   }
 

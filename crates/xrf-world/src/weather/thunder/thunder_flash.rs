@@ -1,5 +1,5 @@
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{RenderFog, RenderLighting, RenderLightningStrike};
+use xrf_renderer_contract::{RenderFog, RenderLighting, RenderLightningStrike, RenderSkyKind};
 
 use crate::host::weather::world_thunderbolt_settings::WorldThunderboltSettings;
 
@@ -26,7 +26,9 @@ impl ThunderFlash {
       color: added(fog.color, settings.fog_color),
       ..fog
     });
-    thundered.sky.color = added(lighting.sky.color, settings.sky_color).clamp(Vec3::ZERO, Vec3::ONE);
+    let RenderSkyKind::Cubes(cubes) = &mut thundered.sky.kind;
+
+    cubes.color = added(cubes.color, settings.sky_color).clamp(Vec3::ZERO, Vec3::ONE);
     thundered.sun_color = added(lighting.sun_color, settings.sun_color);
     thundered.sun_direction = self.direction;
     thundered.lightning_strike = Some(self.strike.clone());

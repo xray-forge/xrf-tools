@@ -62,7 +62,7 @@ fn run_levels(setup: &str, answer: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<V
 fn anchored() -> String {
   let sun: String = wgsl(SUN);
 
-  format!("state.environment.w = 1.0; state.summed_light = vec4<f32>(0.0, {sun});")
+  format!("state.sky_light.w = 1.0; state.summed_light = vec4<f32>(0.0, {sun});")
 }
 
 fn assert_close(found: Vec3, expected: Vec3, what: &str) {

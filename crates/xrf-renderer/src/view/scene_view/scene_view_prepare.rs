@@ -59,7 +59,7 @@ impl SceneView {
     // Rain is prepared before the wet surfaces, which follow it, and reads the wind blown by this frame's ambient
     // effects.
     let windows: TopDownWindows = self.get_top_down_windows();
-    let falling: Option<RainUniform> = self.features.rain.prepare(frame, level.gust, time, windows);
+    let falling: Option<RainUniform> = self.features.rain.prepare(frame, level.rain_gust, time, windows);
 
     self.features.rain.follow_display(self.shared.display);
     // Splashes, flow and ripples on wet surfaces use the rain's clock while it falls; their drift uses the view's.
@@ -134,10 +134,9 @@ impl SceneView {
     let grass: GrassViewFrame<'_> = GrassViewFrame {
       camera: view,
       discard_below: self.features.statics.get_cull().discard_below,
-      // The grass reads the wind blown by this frame's ambient effects.
       time,
-      is_windy: lighting.trees.is_some(),
-      strength: level.gust.strength,
+      // The grass stands still with the trees.
+      sways: lighting.tree_sway.map(|_| level.grass_sway),
       foliage: self.features.wind.get_values(),
       // Last frame's puddles, where no grass is planted, since the level's surface is drawn after the grass.
       puddles: LevelSurface::get_grass_puddles(
