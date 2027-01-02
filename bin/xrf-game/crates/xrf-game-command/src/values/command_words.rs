@@ -16,7 +16,8 @@ impl<'l> CommandWords<'l> {
   ///
   /// # Errors
   ///
-  /// Refuses a word that names no argument of a command that has some given only by name.
+  /// Refuses a word that names no argument of a command that has some given only by name, unless one of them
+  /// takes pairs.
   pub(crate) fn split(signature: &CommandSignature, line: &'l str) -> Result<Self, CommandArgumentError> {
     let arguments: &[CommandArgument] = &signature.arguments;
     let has_rest: bool = arguments
@@ -36,7 +37,10 @@ impl<'l> CommandWords<'l> {
         {
           words.named.push((name, value));
         }
-        Some((name, _)) if arguments.iter().any(|argument| argument.is_named) => {
+        Some((name, _))
+          if arguments.iter().any(|argument| argument.is_named)
+            && !arguments.iter().any(|argument| argument.takes_pairs) =>
+        {
           return Err(CommandArgumentError::Unknown {
             command: signature.format_name(),
             name: String::from(name),

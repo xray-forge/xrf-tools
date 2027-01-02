@@ -80,6 +80,18 @@ impl DeclaredEvent {
     }
   }
 
+  /// Checks that a subject, which `is_given` or not, tells which of its waiting events to cancel.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a subject it does not have, and for one left out that it always has.
+  pub(crate) fn ensure_cancelled_by(&self, is_given: bool) -> Result<(), EventError> {
+    match self.find_field(ExpressionField::SUBJECT) {
+      Some(subject) if !is_given && !subject.is_optional => Err(self.describe_missing(subject)),
+      _ => self.ensure_names(is_given.then_some(ExpressionField::SUBJECT).into_iter()),
+    }
+  }
+
   /// Returns whether it is about somebody or something.
   pub(crate) fn has_subject(&self) -> bool {
     self.find_field(ExpressionField::SUBJECT).is_some()

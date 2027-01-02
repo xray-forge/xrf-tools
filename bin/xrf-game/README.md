@@ -432,7 +432,8 @@ Common commands; `help` lists all of them:
 | `relations faction <name> [other]`                  | Show how factions regard each other; `relations species` does for species.        |
 | `patrol list [count]`                               | List the level's patrols, nearest first.                                          |
 | `action set_fact <fact> [value]`                    | Set a fact of the world; without a value, a boolean becomes true.                 |
-| `action emit_event <event> [field=value]..`         | Wake what waits for an event, as if it had happened.                              |
+| `action emit_event <event> [field=value]..`         | Wake what waits for an event, as if it had happened; `delay=30` does so later.    |
+| `action cancel_event <event> [subject]`             | Cancel an emitted event that still waits to be told.                              |
 | `action give_loadout <object> <loadout> [on]`       | Give a loadout beside what is held; `on` gives it in place of that.               |
 | `action start_state_machine <name> [object]`        | Start a state machine, for an object if it runs for a subject.                    |
 | `action launch <object> <x> <y> <z> [local]`        | Throw an online creature off its feet, in m/s; `local` is right, up and ahead.    |

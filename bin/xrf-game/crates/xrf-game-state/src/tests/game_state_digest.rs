@@ -925,6 +925,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   });
   moves(&["progress.emitted_events"], |game| {
     game.progress.emitted_events.push(EmittedEvent {
+      delay: Duration::ZERO,
       event: game.static_data.events.find("death").expect("the game's own"),
       fields: ExpressionFields::default(),
       due: 1,

@@ -21,6 +21,8 @@ use crate::logic::trace::logic_firing::LogicFiring;
 use crate::logic::trace::logic_id::LogicId;
 use crate::logic::trace::logic_source::LogicSource;
 use crate::logic::trace::logic_trace::LogicTrace;
+use crate::logic::wake::logic_deadline::LogicDeadline;
+use crate::logic::wake::logic_moment::LogicMoment;
 use crate::logic::wake::logic_timers::LogicTimers;
 use crate::logic::wake::logic_wake::LogicWake;
 use crate::logic::wake::world_change::WorldChange;
@@ -104,9 +106,10 @@ impl StateMachineStep<'_> {
       add(&mut [*id].into_iter(), &LogicWake::new(cause));
 
       if let Some(row) = api.context.logic.state_machines.get(id.get_instance(state_machine)) {
-        let from: u64 = tick.number.saturating_add(1);
-
-        timers.set(*due, Self::find_deadline(&transition.trigger, row.entered, tick, from));
+        timers.set(
+          *due,
+          Self::find_deadline(&transition.trigger, row.get_entered(), tick, tick.time.now),
+        );
       }
     }
 
@@ -136,10 +139,10 @@ impl StateMachineStep<'_> {
   ) {
     for StateMachineRequest { id, state } in wakes.requests {
       let from: Option<String> = api.context.logic.state_machines.get(id).map(|row| row.state.clone());
-      let actions: Vec<LogicActionOutcome> = self.enter(api, id, &state);
+      let actions: Vec<LogicActionOutcome> = self.enter(api, tick, id, &state);
 
       trace.push(LogicFiring {
-        tick: tick.number,
+        tick: tick.time.now.tick,
         source: LogicSource::StateMachine { id, from, to: state },
         cause: LogicCause::Request,
         fields: id.to_fields(),
@@ -204,12 +207,12 @@ impl StateMachineStep<'_> {
     }
 
     // What no event woke was woken in the state that a request left this tick.
-    if wake.event.is_none() && row.entered == tick.number {
+    if wake.event.is_none() && row.entered == tick.time.now.tick {
       return false;
     }
 
     if let TransitionTrigger::After(time) = &transition.trigger
-      && tick.number < tick.find_end(*time, row.entered)
+      && !tick.time.now.has_reached(tick.time.find_end(*time, row.get_entered()))
     {
       return false;
     }
@@ -227,7 +230,7 @@ impl StateMachineStep<'_> {
       trace.fail(
         LogicId::Transition(id),
         FailedCondition {
-          tick: tick.number,
+          tick: tick.time.now.tick,
           cause: wake.cause,
           fields: wake.fields,
           terms,
@@ -239,12 +242,12 @@ impl StateMachineStep<'_> {
 
     let mut actions: Vec<LogicActionOutcome> = api.run_actions(&transition.actions, &wake.fields);
 
-    actions.extend(self.enter(api, instance, &transition.to));
+    actions.extend(self.enter(api, tick, instance, &transition.to));
 
     trace.fire(
       LogicId::Transition(id),
       LogicFiring {
-        tick: tick.number,
+        tick: tick.time.now.tick,
         source: LogicSource::StateMachine {
           id: instance,
           from,
@@ -261,10 +264,14 @@ impl StateMachineStep<'_> {
   }
 
   /// Puts `id` in `state` and runs the actions of entering it.
-  fn enter(&self, api: &mut GameObjectApi<'_>, id: StateMachineInstanceId, state: &str) -> Vec<LogicActionOutcome> {
-    let tick: u64 = api.get_tick();
-
-    api.context.logic.state_machines.enter(id, state, tick);
+  fn enter(
+    &self,
+    api: &mut GameObjectApi<'_>,
+    tick: &LogicTick,
+    id: StateMachineInstanceId,
+    state: &str,
+  ) -> Vec<LogicActionOutcome> {
+    api.context.logic.state_machines.enter(id, state, tick.time.now);
 
     match self
       .definitions
@@ -407,9 +414,9 @@ impl StateMachineStep<'_> {
     let current = api.context.logic.state_machines.find_declared(self.definitions, id);
 
     for (transition_id, transition) in self.definitions.iter_transitions(id.state_machine) {
-      let deadline: Option<u64> = current
+      let deadline: Option<LogicDeadline> = current
         .filter(|(_, state)| !state.is_final && transition.leaves(&state.name))
-        .and_then(|(row, _)| Self::find_deadline(&transition.trigger, row.entered, tick, tick.number));
+        .and_then(|(row, _)| Self::find_deadline(&transition.trigger, row.get_entered(), tick, tick.time.get_last()));
 
       timers.set(
         LogicId::Transition(TransitionInstanceId {
@@ -421,12 +428,17 @@ impl StateMachineStep<'_> {
     }
   }
 
-  /// Returns the first tick, `from` or later, at which a time ends that `trigger` waits for in a state entered at
-  /// `entered`. An earlier one was looked at in its tick.
-  fn find_deadline(trigger: &TransitionTrigger, entered: u64, tick: &LogicTick, from: u64) -> Option<u64> {
+  /// Returns the first end later than `after` of a time that `trigger` waits for in a state entered at `entered`. An
+  /// earlier one was looked at in its tick.
+  fn find_deadline(
+    trigger: &TransitionTrigger,
+    entered: LogicMoment,
+    tick: &LogicTick,
+    after: LogicMoment,
+  ) -> Option<LogicDeadline> {
     match trigger {
-      TransitionTrigger::After(time) => Some(tick.find_end(*time, entered)).filter(|end| *end >= from),
-      TransitionTrigger::Interval(interval) => Some(tick.find_interval_end(*interval, entered, from)),
+      TransitionTrigger::After(time) => Some(tick.time.find_end(*time, entered)).filter(|end| !after.has_reached(*end)),
+      TransitionTrigger::Interval(interval) => Some(tick.time.find_interval_end(*interval, entered, after)),
       TransitionTrigger::Condition | TransitionTrigger::Changed(_) | TransitionTrigger::Event(_) => None,
     }
   }

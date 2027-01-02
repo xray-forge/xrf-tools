@@ -5,13 +5,14 @@ use std::time::Duration;
 
 use xrf_game_contract::{MovementAction, MovementInputKind};
 use xrf_game_expression::{ExpressionFieldEntry, ExpressionFieldValue, ExpressionFields};
+use xrf_game_facts::{FactValue, FactValues};
 use xrf_game_movement::MovementInput;
 use xrf_game_objects::ObjectId;
-use xrf_game_script::{EventError, GameObjectApi, ScriptEvent, ScriptModule, ScriptValue};
+use xrf_game_script::{EmittedEvent, EventError, GameObjectApi, ScriptEvent, ScriptModule, ScriptValue};
 
 use crate::fixtures::combat_fixtures::add_shooter;
 use crate::fixtures::definition_fixtures::read_script_definitions;
-use crate::fixtures::fixture_states::{player_control, player_id, state, static_data_mut, walking_state};
+use crate::fixtures::fixture_states::{player_control, player_id, set_fact, state, static_data_mut, walking_state};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::spawn::game_definitions::GameDefinitions;
@@ -118,7 +119,7 @@ fn handlers_and_rules_hear_an_event_a_script_emits_on_the_next_tick() {
 
       tell(api, "told", text);
 
-      Ok(api.emit_event("camp.alarm", &ExpressionFields::default())?)
+      Ok(api.emit_event("camp.alarm", &ExpressionFields::default(), Duration::ZERO)?)
     }),
   );
   module.add_object_handler(
@@ -156,7 +157,9 @@ fn handlers_and_rules_hear_an_event_a_script_emits_on_the_next_tick() {
   stepper.edit(|game, tick| {
     let mut api: GameObjectApi<'_> = game.open_scripts(tick);
 
-    api.emit_event("camp.ambush", &ambush(player_id())).expect("emitted");
+    api
+      .emit_event("camp.ambush", &ambush(player_id()), Duration::ZERO)
+      .expect("emitted");
     api.close();
   });
 
@@ -215,7 +218,9 @@ fn refuses_to_emit_what_the_event_does_not_declare_or_nothing_hears() {
       "no rule, state machine or script handler waits for 'camp.alarm'",
     ),
   ] {
-    let error: EventError = api.emit_event(event, &given).expect_err("an event to refuse");
+    let error: EventError = api
+      .emit_event(event, &given, Duration::ZERO)
+      .expect_err("an event to refuse");
 
     assert!(error.to_string().contains(reason), "{error}");
   }
@@ -257,8 +262,10 @@ fn an_event_loses_an_optional_entity_that_left_the_game_and_is_dropped_without_a
       }])
       .collect();
 
-    api.emit_event("camp.ambush", &ambush(leaver)).expect("emitted");
-    api.emit_event("camp.ambush", &finder).expect("emitted");
+    api
+      .emit_event("camp.ambush", &ambush(leaver), Duration::ZERO)
+      .expect("emitted");
+    api.emit_event("camp.ambush", &finder, Duration::ZERO).expect("emitted");
     api.close();
     assert!(game.release(leaver));
   });
@@ -290,7 +297,7 @@ fn an_event_emitted_before_the_logic_of_a_tick_still_waits_for_the_next() {
         tell(api, "told", text);
 
         if event == "jumped" {
-          api.emit_event("camp.alarm", &ExpressionFields::default())?;
+          api.emit_event("camp.alarm", &ExpressionFields::default(), Duration::ZERO)?;
         }
 
         Ok(())
@@ -312,4 +319,194 @@ fn an_event_emitted_before_the_logic_of_a_tick_still_waits_for_the_next() {
     3,
   );
   assert_eq!(told(stepper.get_state(), "told"), Some(String::from("20, 21")));
+}
+
+/// Returns a module whose handlers write the tick and the subject of each ambush and alarm told.
+fn telling() -> ScriptModule {
+  let mut module: ScriptModule = ScriptModule::new("camp");
+
+  for event in ["camp.ambush", "camp.alarm"] {
+    module.add_handler(
+      event,
+      Arc::new(move |api: &mut GameObjectApi<'_>, told: &ScriptEvent| {
+        let subject: String = told
+          .get_subject()
+          .map(|subject| format!(" {subject}"))
+          .unwrap_or_default();
+        let text: String = format!("{event}{subject} {}", api.get_tick());
+
+        tell(api, "told", text);
+
+        Ok(())
+      }),
+    );
+  }
+
+  module
+}
+
+/// The stepper saves and loads every tick, so each waits through saves.
+#[test]
+fn a_delayed_event_is_told_once_its_time_of_play_has_passed() {
+  let module: ScriptModule = telling();
+  let (mut stepper, leaver): (SyncTestStepper, ObjectId) = SyncTestStepper::new_with(|| {
+    let mut game: GameState = game_with(&module);
+    let leaver: ObjectId = add_shooter(&mut game);
+
+    (game, leaver)
+  });
+
+  // Before the first step, when the game does not know yet how long a tick is.
+  stepper.edit(|game, tick| {
+    let mut api: GameObjectApi<'_> = game.open_scripts(tick);
+
+    for (subject, milliseconds) in [(player_id(), 50), (leaver, 40), (player_id(), 20)] {
+      api
+        .emit_event("camp.ambush", &ambush(subject), Duration::from_millis(milliseconds))
+        .expect("emitted");
+    }
+
+    api
+      .emit_event("camp.alarm", &ExpressionFields::default(), Duration::from_millis(20))
+      .expect("emitted");
+    api.close();
+  });
+  stepper.run([], 2);
+  assert_eq!(stepper.get_state().progress.emitted_events.len(), 4, "none is due yet");
+  stepper.edit(|game, _| assert!(game.release(leaver)));
+  stepper.run([], 5);
+
+  let player: ObjectId = player_id();
+
+  assert_eq!(
+    told(stepper.get_state(), "told"),
+    Some(format!("camp.ambush {player} 2, camp.alarm 2, camp.ambush {player} 5"))
+  );
+  assert!(stepper.get_state().progress.emitted_events.is_empty());
+}
+
+#[test]
+fn cancels_the_waiting_events_of_one_name_and_subject() {
+  let mut game: GameState = game_with(&telling());
+  let other: ObjectId = add_shooter(&mut game);
+  let mut api: GameObjectApi<'_> = game.open_scripts(0);
+  let alarm: ExpressionFields = ExpressionFields::default();
+
+  for subject in [player_id(), other, player_id()] {
+    api
+      .emit_event("camp.ambush", &ambush(subject), Duration::from_secs(30))
+      .expect("emitted");
+  }
+
+  api.emit_event("camp.alarm", &alarm, Duration::ZERO).expect("emitted");
+
+  assert_eq!(api.cancel_event("camp.ambush", Some(player_id())), Ok(2));
+  assert_eq!(api.cancel_event("camp.ambush", Some(player_id())), Ok(0));
+  assert_eq!(api.cancel_event("camp.alarm", None), Ok(1));
+
+  for (event, subject, reason) in [
+    ("camp.ambush", None, "needs its field 'subject'"),
+    ("camp.alarm", Some(other), "has no field 'subject'"),
+    ("camp.alar", None, "did you mean 'camp.alarm'?"),
+  ] {
+    let error: EventError = api.cancel_event(event, subject).expect_err("a refusal");
+
+    assert!(error.to_string().contains(reason), "{error}");
+  }
+
+  api.close();
+  assert_eq!(game.progress.emitted_events.len(), 1);
+  assert_eq!(game.progress.emitted_events[0].fields.get_subject(), Some(other));
+}
+
+/// The timer starts as somebody dies, and the fact stops it.
+#[test]
+fn rules_start_a_timer_by_a_delay_and_stop_it_by_cancelling() {
+  const RULES: &str = "\
+[fact.armed]
+[fact.stopped]
+[fact.exploded]
+type = integer
+
+[event.bomb.timer]
+fields = { subject = entity }
+
+[rule.arm]
+if = armed
+do = emit_event(bomb.timer, subject = actor, delay = 0.05)
+
+[rule.stop]
+if = stopped
+do = cancel_event(bomb.timer, subject = actor)
+
+[rule.explode]
+on = bomb.timer
+do = add_fact(exploded, 1)
+";
+
+  for (is_stopped, exploded) in [(false, 1), (true, 0)] {
+    let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
+      let GameDefinitions {
+        facts, events, rules, ..
+      } = read_script_definitions(RULES);
+      let mut game: GameState = state();
+      let data = static_data_mut(&mut game);
+
+      data.facts = facts;
+      data.events = events;
+      data.world_rules = rules;
+
+      game
+    });
+
+    stepper.step([set_fact("armed", Some("true"))]);
+    stepper.run([], 2);
+
+    if is_stopped {
+      stepper.step([set_fact("stopped", Some("true"))]);
+    }
+
+    stepper.run([], 6);
+
+    let game: &GameState = stepper.get_state();
+    let facts: FactValues<'_> = FactValues::new(&game.static_data.facts, &game.progress.facts);
+
+    assert_eq!(
+      facts.get(game.static_data.facts.find("exploded").expect("a fact")),
+      Some(&FactValue::Integer(exploded)),
+      "stopped: {is_stopped}"
+    );
+  }
+}
+
+#[test]
+fn cancels_the_events_of_a_subject_that_has_left() {
+  let mut game: GameState = game_with(&telling());
+  let leaver: ObjectId = add_shooter(&mut game);
+  let mut api: GameObjectApi<'_> = game.open_scripts(0);
+
+  api
+    .emit_event("camp.ambush", &ambush(leaver), Duration::from_secs(30))
+    .expect("emitted");
+  api.close();
+  assert!(game.release(leaver));
+  assert_eq!(game.open_scripts(0).cancel_event("camp.ambush", Some(leaver)), Ok(1));
+}
+
+#[test]
+fn events_that_wait_by_a_delay_count_towards_the_limit() {
+  let mut game: GameState = game_with(&telling());
+  let mut api: GameObjectApi<'_> = game.open_scripts(0);
+  let alarm: ExpressionFields = ExpressionFields::default();
+
+  for _ in 0..EmittedEvent::MAX_WAITING {
+    api
+      .emit_event("camp.alarm", &alarm, Duration::from_secs(30))
+      .expect("emitted");
+  }
+
+  assert_eq!(
+    api.emit_event("camp.alarm", &alarm, Duration::ZERO),
+    Err(EventError::TooMany)
+  );
 }

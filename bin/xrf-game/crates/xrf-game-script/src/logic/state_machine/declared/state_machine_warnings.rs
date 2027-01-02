@@ -62,7 +62,7 @@ impl<'m> StateMachineWarnings<'m> {
       .any(|other| other.trigger == TransitionTrigger::Condition || other.trigger == transition.trigger)
       || transitions.iter().filter(|other| takes_first(other)).any(|other| {
         match (&other.trigger, &transition.trigger) {
-          (TransitionTrigger::After(other), TransitionTrigger::After(time)) => other < time,
+          (TransitionTrigger::After(other), TransitionTrigger::After(time)) => other.is_shorter_than(time),
           _ => false,
         }
       })

@@ -37,8 +37,9 @@ fn declares_a_command_by_the_parameters_of_its_action() {
       "action add_fact <fact> [amount]",
       "action apply_effect <object> <effect>",
       "action attack <object> <target>",
+      "action cancel_event <event> [subject]",
       "action clear_effects <object>",
-      "action emit_event <event> [<name>=<value>...]",
+      "action emit_event <event> [delay=<delay>] [<name>=<value>...]",
       "action enter_state <state_machine> [state] [object]",
       "action explode <explosive> <x> <y> <z> [attacker]",
       "action give_item <object> <item>",
@@ -194,6 +195,16 @@ fn writes_named_values_as_words_and_as_a_list() {
     read("death 7"),
     Err(String::from("'7' does not read: write name=value"))
   );
+
+  let delayed: GameActionCommand = GameActionCommand::new("emit_event")
+    .with_parameter("event", "death")
+    .with_parameter("fields.subject", "7")
+    .with_parameter("delay", "2.5");
+
+  for line in ["death subject=7 delay=2.5", "death delay=2.5 subject=7"] {
+    assert_eq!(read(line), Ok(delayed.clone()), "{line}");
+  }
+
   assert_eq!(
     read("death subject=7 subject=3"),
     Err(String::from("'subject' is given twice"))

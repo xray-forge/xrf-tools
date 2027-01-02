@@ -1,6 +1,7 @@
 //! Functions about the world, called on no object.
 
 pub(crate) mod add_fact_action;
+pub(crate) mod cancel_event_action;
 pub(crate) mod declared_value;
 pub(crate) mod emit_event_action;
 pub(crate) mod enter_state_action;

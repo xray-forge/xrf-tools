@@ -45,9 +45,9 @@ impl LogicFailure {
 
     if self.is_event_lost() {
       format!(
-        "The world's logic emitted more than {} events in a tick, the most that wait for the next, and lost the rest, \
-         such as one of {source}: rules or state machines emit what they run at. 'logic stats' lists those that run \
-         most",
+        "More than {} emitted events wait to be told, the most that may, and the rest are lost, such as one of \
+         {source}: rules or state machines emit what they run at, or with long delays. 'logic stats' lists those that \
+         run most",
         EmittedEvent::MAX_WAITING
       )
     } else {

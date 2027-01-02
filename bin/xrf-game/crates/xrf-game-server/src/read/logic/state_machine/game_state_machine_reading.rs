@@ -2,12 +2,12 @@ use std::time::Duration;
 
 use serde::Serialize;
 use xrf_game_expression::{Condition, ExpressionFields};
-use xrf_game_loop::LoopStepper;
+use xrf_game_loop::{LoopStepper, LoopTime};
 use xrf_game_script::{
-  DeclaredStateMachine, GameActionCall, LogicId, StateMachineId, StateMachineInstance, StateMachineInstanceId,
-  TransitionInstanceId, TransitionTrigger,
+  DeclaredStateMachine, GameActionCall, LogicClock, LogicId, LogicTime, StateMachineId, StateMachineInstance,
+  StateMachineInstanceId, TransitionInstanceId, TransitionTrigger,
 };
-use xrf_game_state::GameState;
+use xrf_game_state::{GameState, GameTime};
 
 use crate::read::logic::game_condition_text::GameConditionText;
 use crate::read::logic::game_logic_text::GameLogicText;
@@ -47,7 +47,7 @@ impl GameStateMachineReading {
     let list_texts =
       |actions: &[GameActionCall]| actions.iter().map(|action| String::from(action.get_text())).collect();
     let state: &GameState = stepper.get_state();
-    let entered: Option<u64> = state.progress.state_machines.get(id).map(|instance| instance.entered);
+    let instance: Option<&StateMachineInstance> = state.progress.state_machines.get(id);
     let fields: ExpressionFields = id.to_fields();
     let transitions: Vec<GameTransitionReading> = state
       .static_data
@@ -64,10 +64,9 @@ impl GameStateMachineReading {
           condition: transition.condition.as_ref().map(Condition::get_text).map(String::from),
           actions: list_texts(&transition.actions),
           is_waiting,
-          due_in_s: row
-            .in_state_s
+          due_in_s: instance
             .filter(|_| is_waiting)
-            .and_then(|time| Self::find_due(&transition.trigger, time)),
+            .and_then(|instance| Self::find_due(stepper, &transition.trigger, instance)),
           failing: match (&transition.condition, &transition.trigger) {
             (Some(condition), trigger) if is_waiting && !matches!(trigger, TransitionTrigger::Event(_)) => {
               GameConditionText::list(stepper, condition, &fields)
@@ -81,7 +80,7 @@ impl GameStateMachineReading {
               subject: id.subject,
             }))
             .and_then(|entry| entry.failed.as_ref())
-            .filter(|failed| is_waiting && entered.is_some_and(|entered| failed.tick >= entered))
+            .filter(|failed| is_waiting && instance.is_some_and(|instance| failed.tick >= instance.entered))
             .map(|failed| GameConditionText::describe(failed, state)),
         }
       })
@@ -163,11 +162,7 @@ impl GameStateMachineReading {
       is_finished: instance
         .and_then(|instance| declared.find_state(&instance.state))
         .is_some_and(|state| state.is_final),
-      in_state_s: instance.map(|instance| {
-        let ticks: u64 = stepper.get_time().tick.saturating_sub(instance.entered);
-
-        ticks as f64 * stepper.get_time().step.as_secs_f64()
-      }),
+      in_state_s: instance.map(|instance| Self::count_seconds_in_state(stepper, instance)),
     }
   }
 
@@ -203,14 +198,43 @@ impl GameStateMachineReading {
     lines
   }
 
-  /// Returns the seconds until `trigger` is next evaluated by the clock after `in_state` seconds in the state.
-  fn find_due(trigger: &TransitionTrigger, in_state: f64) -> Option<f64> {
-    let left = |time: Duration| time.as_secs_f64() - in_state;
+  /// Returns the seconds of play until time next evaluates a transition of `instance` that waits for `trigger`, at the
+  /// game clock's present speed. `None` once its time has passed, and while the game clock it waits by stands still.
+  fn find_due(
+    stepper: &LoopStepper<GameState>,
+    trigger: &TransitionTrigger,
+    instance: &StateMachineInstance,
+  ) -> Option<f64> {
+    let (TransitionTrigger::After(period) | TransitionTrigger::Interval(period)) = trigger else {
+      return None;
+    };
+    let LoopTime { tick, step } = *stepper.get_time();
+    // Counted as the clock does, in ticks or game milliseconds, up to the last tick run.
+    let (passed, unit, in_tick): (u64, Duration, u64) = match period.clock {
+      LogicClock::Play => (tick.saturating_sub(instance.entered + 1), step, 1),
+      LogicClock::Game => {
+        let time: &GameTime = &stepper.get_state().progress.time;
 
-    match trigger {
-      TransitionTrigger::After(time) => Some(left(*time)).filter(|left| *left > 0.0),
-      TransitionTrigger::Interval(time) => Some(left(*time).rem_euclid(time.as_secs_f64())),
-      TransitionTrigger::Condition | TransitionTrigger::Changed(_) | TransitionTrigger::Event(_) => None,
-    }
+        (
+          time.get_elapsed().saturating_sub(instance.entered_game_time),
+          Duration::from_millis(1),
+          time.get_elapsed_per_tick(),
+        )
+      }
+    };
+    let length: u64 = LogicTime::count_ticks(period.length, unit);
+    let left: u64 = match trigger {
+      TransitionTrigger::Interval(_) => length - passed % length,
+      _ => length.saturating_sub(passed),
+    };
+
+    (left > 0 && in_tick > 0).then_some(left as f64 / in_tick as f64 * step.as_secs_f64())
+  }
+
+  /// Returns the seconds of play since `instance` entered its state.
+  fn count_seconds_in_state(stepper: &LoopStepper<GameState>, instance: &StateMachineInstance) -> f64 {
+    let ticks: u64 = stepper.get_time().tick.saturating_sub(instance.entered);
+
+    ticks as f64 * stepper.get_time().step.as_secs_f64()
   }
 }

@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_expression::ExpressionFields;
@@ -82,15 +83,16 @@ impl GameObjectApi<'_> {
     }
   }
 
-  /// Emits the event `name`, which tells `fields` to all that waits for it on the next tick.
+  /// Emits the event `name`, which tells `fields` to all that waits for it on the next tick, or `delay` of play later.
   ///
-  /// An entity that is gone counts as nothing: an optional field is then left out.
+  /// An entity that is gone counts as nothing: an optional field is then left out. One that leaves while the event
+  /// waits counts so too, and an event that needs it is dropped.
   ///
   /// # Errors
   ///
   /// Refuses an event that is not declared or that nothing waits for, a field it does not have, a value of another
-  /// type, a required field without a value, and more than [`EmittedEvent::MAX_WAITING`] events.
-  pub fn emit_event(&mut self, name: &str, fields: &ExpressionFields) -> Result<(), EventError> {
+  /// type, a required field without a value, and more than [`EmittedEvent::MAX_WAITING`] events that wait.
+  pub fn emit_event(&mut self, name: &str, fields: &ExpressionFields, delay: Duration) -> Result<(), EventError> {
     let ScriptLogicContext {
       definitions,
       event_definitions,
@@ -118,9 +120,32 @@ impl GameObjectApi<'_> {
       event,
       fields,
       due: self.context.effective_tick,
+      delay,
     });
 
     Ok(())
+  }
+
+  /// Cancels the emitted events `name` about `subject` that are not told yet, or those about nobody without one.
+  /// Returns how many.
+  ///
+  /// # Errors
+  ///
+  /// Refuses an event that is not declared, a subject for one that is about nobody, and none for one that always has
+  /// one.
+  pub fn cancel_event(&mut self, name: &str, subject: Option<ObjectId>) -> Result<usize, EventError> {
+    let ScriptLogicContext {
+      event_definitions,
+      emitted_events,
+      ..
+    } = &mut self.context.logic;
+    let (event, declared): (EventId, &DeclaredEvent) = event_definitions.find_declared(name)?;
+    let waiting: usize = emitted_events.len();
+
+    declared.ensure_cancelled_by(subject.is_some())?;
+    emitted_events.retain(|emitted| emitted.event != event || emitted.fields.get_subject() != subject);
+
+    Ok(waiting - emitted_events.len())
   }
 
   /// Subscribes object `id` to the handler `name`, which then hears the object's events until it is unsubscribed or the

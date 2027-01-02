@@ -8,8 +8,8 @@ use crate::logic::rule::rule_kind::RuleKind;
 
 /// A rule of the world: when something happens and its condition holds, it runs its actions.
 ///
-/// One of `on`, `changed` and `every` is what it waits for. Without any, it runs each time its `if` becomes true, and
-/// does not run again while that stays true. One that is true as the game first has the rule counts.
+/// One of `on`, `changed`, `every` and `every_game` is what it waits for. Without any, it runs each time its `if`
+/// becomes true, and does not run again while that stays true. One that is true as the game first has the rule counts.
 #[derive(Debug, Definition)]
 #[definition(kind = RuleKind, event = on)]
 pub struct RuleDefinition {
@@ -24,6 +24,10 @@ pub struct RuleDefinition {
   /// after it, not at the start.
   #[field(above = 0, unit = "seconds")]
   pub every: Option<f32>,
+  /// Time between its runs on the game's clock, counted from the start of the game: `every_game = 86400` runs it once a
+  /// game day. Time that jumps ahead runs it once however much it passes.
+  #[field(above = 0, unit = "game seconds")]
+  pub every_game: Option<f32>,
   /// Condition that must hold as the rule runs. Rules run one by one in name order, so it reads what earlier ones did.
   pub r#if: Option<Condition>,
   /// Actions it runs, in order, at least one. Facts they set wake rules on the next tick.

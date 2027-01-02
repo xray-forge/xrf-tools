@@ -73,7 +73,9 @@ do = set_fact(medic_died)
   rule's own actions, so a rule that clears its fact is ready for the next tick. To repeat, name one of these:
   - `changed`, facts whose every change runs it while its `if` holds; the rest of the `if` only guards;
   - `on`, an event;
-  - `every`, in seconds of play, first after that time.
+  - `every`, in seconds of play, first after that time;
+  - `every_game`, in seconds of the game's clock, counted from the start of the game. Time that jumps ahead runs it once
+    however much it passes.
 - **What tells of its changes** is a `WorldRead`: a fact, the state of a state machine (`in_state`), who carries how
   many of an item (`item_count`), who is inside a volume (`in_volume`) and which creatures are alive (`is_alive`). Each
   function says by `get_read` whether its answer is one of them, never changes (`entity`), or changes without telling
@@ -111,17 +113,27 @@ do = set_fact(medic_died)
 
   A field is an `entity`, a `number`, a `text` or a `boolean`, and a `?` before the type makes it optional. Conditions
   read all but texts, which are for scripts. `subject` is whom or what the event is about, always an entity. A field may
-  not be named `event` or `fields`, as a console line fills those arguments of `emit_event` by name.
+  not be named `event`, `fields` or `delay`, which are arguments of `emit_event`.
 
-  It is heard on the next tick, and saved until then, by rules, state machines and script handlers alike. The action
-  refuses an event without a field it needs, and one that nothing waits for. An event whose needed entity leaves the
-  game before it is heard is dropped, and the log says so. A definition may not emit one of the game's own. Three things
-  are warnings: an event nothing emits, one no rule or state machine waits for, and a field that a listener names and no
-  action fills. `EventDefinitions` holds both sorts.
+  It is heard on the next tick, and saved until then, by rules, state machines and script handlers alike. With a `delay`
+  in seconds of play it is heard that much later, which makes it a timer, and `cancel_event` takes it back by its name
+  and its `subject`, or by its name alone if it has none. What is due in a tick is fixed before anything runs in it, so
+  a cancel in that tick comes too late:
 
-- **Events that never end.** Rules that always emit what the others of a round run at are refused at load. Where an `if`
-  might end the round, nothing can tell before play: then at most `EmittedEvent::MAX_WAITING` events wait for the next
-  tick, further actions emit none, and the log names the rule that ran last.
+  ```ltx
+  do = emit_event(camp.ambush, subject = subject, delay = 30)
+  do = cancel_event(camp.ambush, subject = subject)
+  ```
+
+  The action refuses an event without a field it needs, and one that nothing waits for. An event whose needed entity
+  leaves the game before it is heard is dropped, and the log says so. A definition may not emit one of the game's own.
+  Three things are warnings: an event nothing emits, one no rule or state machine waits for, and a field that a listener
+  names and no action fills. `EventDefinitions` holds both sorts.
+
+- **Events that never end.** Rules that always emit at once what the others of a round run at are refused at load; one
+  with a `delay` may repeat. Where an `if` might end the round, nothing can tell before play: then at most
+  `EmittedEvent::MAX_WAITING` events wait, delayed ones among them, further actions emit none, and the log names the
+  rule that ran last.
 
 - **What an event tells.** The `if` reads its fields by name, and the actions name its entities, as in
   `if = subject == guide and killer == actor`. A rule that names a field its event does not have is refused. A field
@@ -156,9 +168,10 @@ states.done.final = true
 ```
 
 - **What wakes a transition.** Without a trigger, entering its state, then a change of what its `if` reads, as for a
-  rule. Else `on` an event or `changed` facts, or `after` or `every`, both timed from entering the state. A state
-  machine that waits costs nothing: transitions are found by what changed, and times wait, with those of rules, in one
-  queue (`LogicTimers`).
+  rule. Else `on` an event or `changed` facts, or `after` or `every`, both timed from entering the state in seconds of
+  play, or `after_game` or `every_game`, in seconds of the game's clock. A state machine that waits costs nothing:
+  transitions are found by what changed, and times wait, with those of rules, in one queue for each clock
+  (`LogicTimers`).
 - **Which is taken.** The first woken that holds, in the order written, those of the state before the shared
   `transitions`, which leave every state but final ones and the one each leads to. A higher `priority` goes before all
   others. The transition's `do` runs first, then the new state's `enter`. Each has a name, by which tools show it and a
@@ -195,10 +208,10 @@ states.done.final = true
 
 - **Starting.** With the game (`autostart`), or by the action `start_state_machine`, on the next tick. One that runs is
   left alone, a finished one starts again.
-- **`WorldStateMachines`** is saved: the state of each by name and subject, and the tick it was entered. A load that no
-  longer finds the state, or whose state machine gained or lost its subject, drops the row and says so. One whose
-  definition changed has its transitions evaluated once more, so a time that was shortened and has passed is due at
-  once.
+- **`WorldStateMachines`** is saved: the state of each by name and subject, and the tick and the game time it was
+  entered. A load that no longer finds the state, or whose state machine gained or lost its subject, drops the row and
+  says so. One whose definition changed has its transitions evaluated once more, so a time that was shortened and has
+  passed is due at once.
 - **Refused at load:** a state that is not there, a transition out of a final state, one that would be evaluated only
   once with nothing to fall back on, states that pass to each other without waiting, an entity its event does not have,
   and a subject left out where one is needed, or given where none is. A state nothing leads to, one nothing leaves that
@@ -227,7 +240,8 @@ module.add_handler("death", Arc::new(|game, event| Ok(())));
 
 - **Any number of handlers** may share an event. They run in load order, and in the order added within a module.
 - **After an event** (`EventHandler`) a handler is told what happened, and may change the game. It may emit a declared
-  event with `emit_event`, which is heard on the next tick as one of an action is.
+  event with `emit_event`, which is heard on the next tick or after a delay, as one of an action is, and take it back
+  with `cancel_event`.
 - **Before a hit** (`BeforeHitHandler`) a handler may change the hit or refuse it. Each sees the hit as the one before
   it left it, and the first refusal ends the questions: the creature takes nothing, and `hit_refused` names the handler.
   Such a handler only reads the game (`GameReadApi`), since a later one may still refuse. No other event has this stage.

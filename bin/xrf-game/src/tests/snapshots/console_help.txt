@@ -1,11 +1,12 @@
 > help
 help [name] - lists the commands. With the name of a command or variable, describes it
-action - lists its commands: add_fact, apply_effect, attack, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, knock_down, launch, remove_effect, resurrect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
+action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, knock_down, launch, remove_effect, resurrect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
   action add_fact <fact> [amount] - adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end
   action apply_effect <object> <effect> - puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking
   action attack <object> <target> - orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
+  action cancel_event <event> [subject] - cancels an emitted event that is not told yet, such as one with a `delay`. Every one that waits with this name and this subject is cancelled; when none does, nothing happens. One whose time comes in this very tick is told all the same
   action clear_effects <object> - takes every effect off a living creature online, whatever put them on
-  action emit_event <event> [<name>=<value>...] - emits an event, which rules, state machines and script handlers hear on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
+  action emit_event <event> [delay=<delay>] [<name>=<value>...] - emits an event, which rules, state machines and script handlers hear on the next tick, or after a `delay`. At most 1024 wait at once. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
   action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts
   action explode <explosive> <x> <y> <z> [attacker] - sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets
   action give_item <object> <item> - creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full
@@ -67,7 +68,7 @@ load [name] - loads a save by name, or the last one written, as X-Ray's load_las
 log - lists its commands: level
   log level [target] [error|warn|info|debug|trace|off|default] - shows or sets the log level, which starts from RUST_LOG. A level alone applies to every target; with a target prefix, only to that target. The level default restores the startup rule. It controls what the log file and the drawer receive, while the drawer's own filter (Control and L) only hides records
 logic - lists its commands: events, rule, rules, state_machine, state_machines, stats, trace
-  logic events [text] - lists the events that rules, state machines and script handlers can wait for, at most 50: the fields of each, whether the game or an action emits it, and whether anything waits for it
+  logic events [text] - lists the events that rules, state machines and script handlers can wait for, at most 50: the fields of each, whether the game or an action emits it, whether anything waits for it, and how many are still to be told
   logic rule <name> - shows a rule: what wakes it, the parts of its condition that do not hold now, its actions, how often it was triggered and fired, and why the latest event did not fire it
   logic rules [text] - lists the world's rules by name, at most 50: what wakes each, its condition, whether it runs once and has, and its latest firing
   logic state_machine <name> [subject] - shows a state machine: the state it is in, its states and transitions, and what each transition out of that state, marked >, still waits for
@@ -137,12 +138,13 @@ window_input [on|off] - shows or sets whether the window's keyboard and mouse co
 help [name] - lists the commands. With the name of a command or variable, describes it
 
 > help action
-action - lists its commands: add_fact, apply_effect, attack, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, knock_down, launch, remove_effect, resurrect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
+action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, knock_down, launch, remove_effect, resurrect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
   action add_fact <fact> [amount] - adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end
   action apply_effect <object> <effect> - puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking
   action attack <object> <target> - orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
+  action cancel_event <event> [subject] - cancels an emitted event that is not told yet, such as one with a `delay`. Every one that waits with this name and this subject is cancelled; when none does, nothing happens. One whose time comes in this very tick is told all the same
   action clear_effects <object> - takes every effect off a living creature online, whatever put them on
-  action emit_event <event> [<name>=<value>...] - emits an event, which rules, state machines and script handlers hear on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
+  action emit_event <event> [delay=<delay>] [<name>=<value>...] - emits an event, which rules, state machines and script handlers hear on the next tick, or after a `delay`. At most 1024 wait at once. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
   action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts
   action explode <explosive> <x> <y> <z> [attacker] - sets off the explosion of a grenade, barrel or gas tank in the next tick. Its blast hurts and throws the creatures in reach, and its fragments fly as bullets
   action give_item <object> <item> - creates an item in the inventory of an owner at once, placed as a taken item is. An ammo box is full
@@ -172,11 +174,14 @@ action apply_effect <object> <effect> - puts an effect on a living creature onli
 > help action attack
 action attack <object> <target> - orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
 
+> help action cancel_event
+action cancel_event <event> [subject] - cancels an emitted event that is not told yet, such as one with a `delay`. Every one that waits with this name and this subject is cancelled; when none does, nothing happens. One whose time comes in this very tick is told all the same
+
 > help action clear_effects
 action clear_effects <object> - takes every effect off a living creature online, whatever put them on
 
 > help action emit_event
-action emit_event <event> [<name>=<value>...] - emits an event, which rules, state machines and script handlers hear on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
+action emit_event <event> [delay=<delay>] [<name>=<value>...] - emits an event, which rules, state machines and script handlers hear on the next tick, or after a `delay`. At most 1024 wait at once. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused
 
 > help action enter_state
 action enter_state <state_machine> [state] [object] - puts a state machine in a state on the next tick, whatever state it is in, for its subject if it runs for one. The actions of entering the state run, and one that has not started starts
@@ -395,7 +400,7 @@ level: error, warn, info, debug, trace, off, default
 
 > help logic
 logic - lists its commands: events, rule, rules, state_machine, state_machines, stats, trace
-  logic events [text] - lists the events that rules, state machines and script handlers can wait for, at most 50: the fields of each, whether the game or an action emits it, and whether anything waits for it
+  logic events [text] - lists the events that rules, state machines and script handlers can wait for, at most 50: the fields of each, whether the game or an action emits it, whether anything waits for it, and how many are still to be told
   logic rule <name> - shows a rule: what wakes it, the parts of its condition that do not hold now, its actions, how often it was triggered and fired, and why the latest event did not fire it
   logic rules [text] - lists the world's rules by name, at most 50: what wakes each, its condition, whether it runs once and has, and its latest firing
   logic state_machine <name> [subject] - shows a state machine: the state it is in, its states and transitions, and what each transition out of that state, marked >, still waits for
@@ -404,7 +409,7 @@ logic - lists its commands: events, rule, rules, state_machine, state_machines, 
   logic trace [text] - shows the latest 20 firings of the world's rules and the states its state machines entered, newest first: what woke each, what its condition read, and whether each action was done
 
 > help logic events
-logic events [text] - lists the events that rules, state machines and script handlers can wait for, at most 50: the fields of each, whether the game or an action emits it, and whether anything waits for it
+logic events [text] - lists the events that rules, state machines and script handlers can wait for, at most 50: the fields of each, whether the game or an action emits it, whether anything waits for it, and how many are still to be told
 
 > help logic rule
 logic rule <name> - shows a rule: what wakes it, the parts of its condition that do not hold now, its actions, how often it was triggered and fired, and why the latest event did not fire it

@@ -111,6 +111,7 @@ pub use crate::state::level::game_level_map::GameLevelMap;
 pub use crate::state::level::game_level_state::GameLevelState;
 pub use crate::state::level::game_level_visuals::GameLevelVisuals;
 pub use crate::time::game_clock::GameClock;
+pub use crate::time::game_time::GameTime;
 pub use crate::time::game_time_command::GameTimeCommand;
 pub use crate::time_to_kill::shots_to_kill::ShotsToKill;
 pub use crate::time_to_kill::time_to_kill_request::TimeToKillRequest;

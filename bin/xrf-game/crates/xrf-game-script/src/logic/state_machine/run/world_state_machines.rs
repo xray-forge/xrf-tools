@@ -11,6 +11,7 @@ use crate::logic::state_machine::run::state_machine_error::StateMachineError;
 use crate::logic::state_machine::run::state_machine_instance::StateMachineInstance;
 use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 use crate::logic::state_machine::run::state_machine_request::StateMachineRequest;
+use crate::logic::wake::logic_moment::LogicMoment;
 use crate::logic::wake::world_read::WorldRead;
 
 /// States of the state machines a game has started, finished ones too. Saves and digests keep them.
@@ -125,12 +126,13 @@ impl WorldStateMachines {
     Some((row, definitions.get(id.state_machine)?.find_state(&row.state)?))
   }
 
-  /// Puts `id` in `state` at `tick`.
-  pub(crate) fn enter(&mut self, id: StateMachineInstanceId, state: &str, tick: u64) {
+  /// Puts `id` in `state` at `now`.
+  pub(crate) fn enter(&mut self, id: StateMachineInstanceId, state: &str, now: LogicMoment) {
     let row: StateMachineInstance = StateMachineInstance {
       id,
       state: String::from(state),
-      entered: tick,
+      entered: now.tick,
+      entered_game_time: now.game_time,
     };
 
     match self.find_row(id) {

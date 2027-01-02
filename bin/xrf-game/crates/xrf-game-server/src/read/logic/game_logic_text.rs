@@ -6,7 +6,8 @@ use xrf_game_expression::{ExpressionField, ExpressionFieldEntry, ExpressionField
 use xrf_game_facts::{FactDefinitions, FactKind};
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{
-  ConditionReads, DeclaredTransition, LogicCause, RuleTrigger, TransitionTrigger, WorldChange, WorldRead,
+  ConditionReads, DeclaredTransition, LogicCause, LogicClock, LogicPeriod, RuleTrigger, TransitionTrigger, WorldChange,
+  WorldRead,
 };
 use xrf_game_state::GameState;
 
@@ -19,7 +20,7 @@ impl GameLogicText {
     match trigger {
       RuleTrigger::Reads(reads) => Self::describe_reads(reads, facts),
       RuleTrigger::Changed(named) => Self::describe_changed(named),
-      RuleTrigger::Interval(interval) => Self::describe_interval(*interval),
+      RuleTrigger::Interval(interval) => format!("every {}", Self::describe_period(interval)),
       RuleTrigger::Event(event) => format!("at each {}", event.get_name()),
     }
   }
@@ -34,8 +35,8 @@ impl GameLogicText {
         .is_none_or(|condition| ConditionReads::of(condition).tracked.is_empty())
         .then(|| String::from("at once")),
       TransitionTrigger::Changed(named) => Some(Self::describe_changed(named)),
-      TransitionTrigger::After(time) => Some(format!("after {} s", Self::round_seconds(*time))),
-      TransitionTrigger::Interval(time) => Some(Self::describe_interval(*time)),
+      TransitionTrigger::After(time) => Some(format!("after {}", Self::describe_period(time))),
+      TransitionTrigger::Interval(time) => Some(format!("every {}", Self::describe_period(time))),
       TransitionTrigger::Event(event) => Some(format!("at each {}", event.get_name())),
     }
   }
@@ -130,8 +131,14 @@ impl GameLogicText {
     format!("at each change of {}", names.join(" or "))
   }
 
-  fn describe_interval(interval: Duration) -> String {
-    format!("every {} s", Self::round_seconds(interval))
+  /// Describes `period`: `5 s`, `7200 s of game time`.
+  fn describe_period(period: &LogicPeriod) -> String {
+    let clock: &str = match period.clock {
+      LogicClock::Play => "",
+      LogicClock::Game => " of game time",
+    };
+
+    format!("{} s{clock}", Self::round_seconds(period.length))
   }
 
   /// Returns `interval` in seconds to the millisecond, without the rest an `f32` adds.

@@ -31,17 +31,18 @@ impl DeclaredRule {
       on,
       changed,
       every,
+      every_game,
       r#if: condition,
       r#do: actions,
       once: is_once,
     } = definition;
-    let trigger: RuleTrigger = RuleTrigger::read(on, changed, every, condition.as_ref())?;
+    let trigger: RuleTrigger = RuleTrigger::read(on, changed, every, every_game, condition.as_ref())?;
 
     if actions.is_empty() {
       return Err(String::from("does nothing: write its actions as 'do = set_fact(name)'"));
     }
 
-    if let Some(problem) = LogicFields::find_emit_problem(&actions, events) {
+    if let Some(problem) = LogicFields::find_event_problem(&actions, events) {
       return Err(problem);
     }
 

@@ -1,10 +1,10 @@
-use std::time::Duration;
-
 use serde::Serialize;
 use xrf_game_definition::DefinitionReference;
 use xrf_game_facts::FactKind;
 
 use crate::event::declaration::event_kind::EventKind;
+use crate::logic::wake::logic_clock::LogicClock;
+use crate::logic::wake::logic_period::LogicPeriod;
 
 /// Trigger that a transition of a state machine waits for.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -15,9 +15,9 @@ pub enum TransitionTrigger {
   /// A change of one of these facts.
   Changed(Vec<DefinitionReference<FactKind>>),
   /// This much time in the state, then its condition as for [`Self::Condition`].
-  After(Duration),
+  After(LogicPeriod),
   /// Each end of this much time in the state.
-  Interval(Duration),
+  Interval(LogicPeriod),
   /// An event, whose fields the transition reads.
   Event(DefinitionReference<EventKind>),
 }
@@ -32,20 +32,26 @@ impl TransitionTrigger {
     event: Option<DefinitionReference<EventKind>>,
     changed: Vec<DefinitionReference<FactKind>>,
     after: Option<f32>,
+    after_game: Option<f32>,
     every: Option<f32>,
+    every_game: Option<f32>,
   ) -> Result<Self, String> {
-    let count = |seconds: f32| {
-      Duration::try_from_secs_f32(seconds).map_err(|error| format!("cannot wait for {seconds} seconds: {error}"))
-    };
+    let wait = |clock: LogicClock, seconds: Option<f32>| seconds.map(|seconds| LogicPeriod::read(clock, seconds));
+    let given: [Option<Result<Self, String>>; 6] = [
+      event.map(|event| Ok(Self::Event(event))),
+      (!changed.is_empty()).then_some(Ok(Self::Changed(changed))),
+      wait(LogicClock::Play, after).map(|time| time.map(Self::After)),
+      wait(LogicClock::Game, after_game).map(|time| time.map(Self::After)),
+      wait(LogicClock::Play, every).map(|time| time.map(Self::Interval)),
+      wait(LogicClock::Game, every_game).map(|time| time.map(Self::Interval)),
+    ];
+    let mut given = given.into_iter().flatten();
 
-    match (changed.is_empty(), event, after, every) {
-      (false, None, None, None) => Ok(Self::Changed(changed)),
-      (true, Some(event), None, None) => Ok(Self::Event(event)),
-      (true, None, Some(seconds), None) => count(seconds).map(Self::After),
-      (true, None, None, Some(seconds)) => count(seconds).map(Self::Interval),
-      (true, None, None, None) => Ok(Self::Condition),
+    match (given.next(), given.next()) {
+      (None, _) => Ok(Self::Condition),
+      (Some(trigger), None) => trigger,
       _ => Err(String::from(
-        "waits for more than one thing: write one of 'on', 'changed', 'after' and 'every'",
+        "waits for more than one thing: write one of 'on', 'changed', 'after', 'after_game', 'every' and 'every_game'",
       )),
     }
   }

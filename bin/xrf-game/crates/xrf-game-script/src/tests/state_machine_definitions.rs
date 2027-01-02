@@ -131,7 +131,8 @@ fn refuses_what_would_never_run_as_written() {
     ),
     (
       "states.shut.transitions.open = { after = 1, every = 2, to = open }",
-      "waits for more than one thing: write one of 'on', 'changed', 'after' and 'every'",
+      "waits for more than one thing: write one of 'on', 'changed', 'after', 'after_game', 'every' and \
+       'every_game'",
     ),
     (
       "states.shut.transitions.open = { if = met and is_alive(subject), to = open }",

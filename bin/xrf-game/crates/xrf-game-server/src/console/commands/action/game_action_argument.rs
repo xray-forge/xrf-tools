@@ -29,7 +29,8 @@ impl GameActionArgument {
             Self::TEXT,
             CommandPresence::Repeated,
           )
-          .with_usage("[<name>=<value>...]"),
+          .with_usage("[<name>=<value>...]")
+          .into_pairs(),
         );
       }
       _ => return None,

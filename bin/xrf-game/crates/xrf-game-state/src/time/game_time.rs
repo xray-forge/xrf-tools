@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use xrf_game_effects::EffectTime;
 use xrf_game_loop::LoopTime;
+use xrf_game_script::{LogicMoment, LogicTime};
 use xrf_game_serialization::StateSerialize;
 
 use crate::time::game_clock::GameClock;
@@ -24,6 +25,9 @@ pub struct GameTime {
                            step, so no part of the game"
   )]
   step: Duration,
+  /// Game milliseconds at the end of the last step, before commands moved the clock.
+  #[state(transient = "what `elapsed` is between two steps, which is when a game is saved")]
+  last: u64,
 }
 
 impl GameTime {
@@ -34,6 +38,7 @@ impl GameTime {
       elapsed: 0,
       tick: 0,
       step: Duration::ZERO,
+      last: 0,
     }
   }
 
@@ -53,11 +58,13 @@ impl GameTime {
   /// Moves on to the tick after the one of `time`, whose step is over.
   pub(crate) fn end_step(&mut self, time: &LoopTime) {
     self.tick = time.tick + 1;
+    self.last = self.elapsed;
   }
 
-  /// Takes the tick length of `other`, the time this one replaces in the same loop.
-  pub(crate) fn keep_step(&mut self, other: &Self) {
+  /// Goes on from a save in the loop of `other`, the time this one replaces, whose tick length it takes.
+  pub(crate) fn resume(&mut self, other: &Self) {
     self.step = other.step;
+    self.last = self.elapsed;
   }
 
   /// Returns the moment of the loop's `time` on both clocks that effects run on.
@@ -65,6 +72,18 @@ impl GameTime {
     EffectTime {
       simulation: *time,
       game: self.elapsed,
+    }
+  }
+
+  /// Returns the time at which the logic runs the tick `tick` of length `step`.
+  pub(crate) fn get_logic_time(&self, tick: u64, step: Duration) -> LogicTime {
+    LogicTime {
+      now: LogicMoment {
+        tick,
+        game_time: self.elapsed,
+      },
+      last_game_time: self.last,
+      step,
     }
   }
 

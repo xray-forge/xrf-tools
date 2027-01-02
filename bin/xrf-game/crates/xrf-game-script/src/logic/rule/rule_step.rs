@@ -15,6 +15,8 @@ use crate::logic::trace::logic_firing::LogicFiring;
 use crate::logic::trace::logic_id::LogicId;
 use crate::logic::trace::logic_source::LogicSource;
 use crate::logic::trace::logic_trace::LogicTrace;
+use crate::logic::wake::logic_deadline::LogicDeadline;
+use crate::logic::wake::logic_moment::LogicMoment;
 use crate::logic::wake::logic_timers::LogicTimers;
 use crate::logic::wake::logic_wake::LogicWake;
 
@@ -28,7 +30,10 @@ impl RuleStep<'_> {
   /// Queues in `timers` the next time of each rule that waits for one.
   pub(crate) fn queue_all(&self, timers: &mut LogicTimers, tick: &LogicTick) {
     for rule in self.rules.list_intervals() {
-      timers.set(LogicId::Rule(*rule), self.find_deadline(*rule, tick, tick.number));
+      timers.set(
+        LogicId::Rule(*rule),
+        self.find_deadline(*rule, tick, tick.time.get_last()),
+      );
     }
   }
 
@@ -69,7 +74,7 @@ impl RuleStep<'_> {
     for due in &tick.due {
       if let LogicId::Rule(rule) = due {
         add(&[*rule], &LogicWake::new(LogicCause::Interval));
-        timers.set(*due, self.find_deadline(*rule, tick, tick.number.saturating_add(1)));
+        timers.set(*due, self.find_deadline(*rule, tick, tick.time.now));
       }
     }
 
@@ -88,14 +93,14 @@ impl RuleStep<'_> {
     }
   }
 
-  /// Returns the first tick, `from` or later, at which an interval of `rule` ends. They are counted from the start of
-  /// the game, so nothing of them is saved. `None` for a rule that waits for something else, or has run its once.
-  fn find_deadline(&self, rule: RuleId, tick: &LogicTick, from: u64) -> Option<u64> {
+  /// Returns the first end of an interval of `rule` later than `after`. They are counted from the start of the game, so
+  /// nothing of them is saved. `None` for a rule that waits for something else, or has run its once.
+  fn find_deadline(&self, rule: RuleId, tick: &LogicTick, after: LogicMoment) -> Option<LogicDeadline> {
     let declared: &DeclaredRule = self.rules.get(rule)?;
 
     match declared.trigger {
       RuleTrigger::Interval(interval) if !self.is_spent(rule, declared) => {
-        Some(tick.find_interval_end(interval, 0, from))
+        Some(tick.time.find_interval_end(interval, LogicMoment::default(), after))
       }
       _ => None,
     }

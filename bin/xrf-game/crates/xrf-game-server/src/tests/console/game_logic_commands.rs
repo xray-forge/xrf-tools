@@ -1,14 +1,18 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_expression::{ExpressionFieldEntry, ExpressionFieldValue, ExpressionFields};
+use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
+use xrf_game_script::StateMachineInstanceId;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
 use xrf_game_state::fixtures::fixture_states::{state, static_data_mut};
 use xrf_game_state::{GameDefinitions, GameState};
 
 use crate::fixtures::fixture_server::wait_line;
 use crate::read::logic::game_logic_text::GameLogicText;
+use crate::read::logic::state_machine::game_state_machine_reading::GameStateMachineReading;
 use crate::tests::fixtures::ServerConsole;
 
 #[test]
@@ -332,6 +336,27 @@ states.done.final = true
     answer("logic events told"),
     ["told  emitted by actions and scripts, fields 'subject' (?entity), 'teller' (entity)"]
   );
+
+  for delay in [3600, 7200] {
+    assert_eq!(
+      answer(&format!(
+        "action emit_event told teller=actor subject=actor delay={delay}"
+      )),
+      ["Action emit_event is done"]
+    );
+  }
+
+  let told: Vec<String> = answer("logic events told");
+
+  assert!(
+    told[0].contains("'teller' (entity); 2 to be told, the next in 3600.0 s"),
+    "{told:?}"
+  );
+  assert_eq!(
+    answer("action cancel_event told subject=actor"),
+    ["Action cancel_event is done"]
+  );
+  assert!(!answer("logic events told")[0].contains("to be told"));
   assert_eq!(
     answer("logic stats"),
     [
@@ -410,4 +435,56 @@ do = start_state_machine(door, entity = subject)
       .iter()
       .any(|line| line.contains("door of 7 stalker_7 shut -> open"))
   );
+}
+
+/// Each waits for five ticks. The one that ran last is counted, whichever clock a transition waits by.
+#[test]
+fn tells_how_long_a_transition_waits_on_either_clock() {
+  let GameDefinitions {
+    facts, state_machines, ..
+  } = read_definitions(
+    "\
+[fact.met]
+
+[state_machine.meeting]
+initial = waiting
+autostart = true
+states.waiting.transitions.a = { after = 0.05, if = met, to = done }
+states.waiting.transitions.b = { after_game = 0.5, if = met, to = done }
+states.waiting.transitions.c = { every = 0.05, if = met, to = done }
+states.waiting.transitions.d = { every_game = 0.5, if = met, to = done }
+states.done.final = true
+",
+  );
+  let mut game: GameState = state();
+  let data = static_data_mut(&mut game);
+
+  data.facts = facts;
+  data.state_machines = state_machines;
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+
+  for (steps, due) in [
+    (3, [Some(30), Some(30), Some(30), Some(30)]),
+    (2, [Some(10), Some(10), Some(10), Some(10)]),
+    (1, [None, None, Some(50), Some(50)]),
+  ] {
+    for _ in 0..steps {
+      stepper.step([]).expect("a step");
+    }
+
+    let state_machines = &stepper.get_state().static_data.state_machines;
+    let (state_machine, declared) = state_machines.iter().next().expect("a state machine");
+    let id: StateMachineInstanceId = StateMachineInstanceId {
+      state_machine,
+      subject: None,
+    };
+    let read: Vec<Option<u64>> = GameStateMachineReading::read(&stepper, id, declared)
+      .transitions
+      .iter()
+      .map(|transition| transition.due_in_s.map(|time| (time * 1_000.0).round() as u64))
+      .collect();
+
+    assert_eq!(read, due);
+  }
 }

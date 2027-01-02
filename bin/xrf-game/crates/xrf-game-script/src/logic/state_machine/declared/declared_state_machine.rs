@@ -50,35 +50,39 @@ impl DeclaredStateMachine {
           on,
           changed,
           after,
+          after_game,
           every,
+          every_game,
           r#if: condition,
           to,
           priority,
           r#do: actions,
         } = transition;
 
-        transitions.push(match TransitionTrigger::read(on, changed, after, every) {
-          Ok(trigger) => Some(DeclaredTransition {
-            name: transition_name,
-            from: from.map(String::from),
-            to,
-            trigger,
-            condition,
-            priority,
-            actions,
-          }),
-          Err(problem) => {
-            let part: String = from.map(|state| format!("states.{state}.")).unwrap_or_default();
+        transitions.push(
+          match TransitionTrigger::read(on, changed, after, after_game, every, every_game) {
+            Ok(trigger) => Some(DeclaredTransition {
+              name: transition_name,
+              from: from.map(String::from),
+              to,
+              trigger,
+              condition,
+              priority,
+              actions,
+            }),
+            Err(problem) => {
+              let part: String = from.map(|state| format!("states.{state}.")).unwrap_or_default();
 
-            loader.push_failure::<StateMachineDefinition>(
-              &name,
-              &format!("{part}transitions.{transition_name}"),
-              problem,
-            );
+              loader.push_failure::<StateMachineDefinition>(
+                &name,
+                &format!("{part}transitions.{transition_name}"),
+                problem,
+              );
 
-            None
-          }
-        });
+              None
+            }
+          },
+        );
       }
     };
 

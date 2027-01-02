@@ -1,6 +1,6 @@
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_loop::LoopStepper;
-use xrf_game_script::DeclaredEvent;
+use xrf_game_loop::{LoopStepper, LoopTime};
+use xrf_game_script::{DeclaredEvent, EventId};
 use xrf_game_state::GameState;
 
 use crate::read::game_read::GameRead;
@@ -15,8 +15,9 @@ impl GameEventListRead {
   /// Maximum number of rows.
   pub(crate) const MAX_ROWS: usize = 50;
 
-  /// Describes `event`: `told  emitted by actions and scripts, fields 'subject' (entity); nothing waits for it`.
-  fn describe_event(event: &DeclaredEvent, is_waited: bool, width: usize) -> String {
+  /// Describes `event`, emitted and told after the seconds `waiting`: `told  emitted by actions and scripts, fields
+  /// 'subject' (entity); 2 to be told, the next in 4.5 s`.
+  fn describe_event(event: &DeclaredEvent, is_waited: bool, waiting: &[f64], width: usize) -> String {
     let origin: &str = if event.native.is_some() {
       "the game's own"
     } else {
@@ -24,11 +25,30 @@ impl GameEventListRead {
     };
     let waited: &str = if is_waited { "" } else { "; nothing waits for it" };
 
+    let emitted: String = match waiting.iter().copied().reduce(f64::min) {
+      Some(next) => format!("; {} to be told, the next in {next:.1} s", waiting.len()),
+      None => String::new(),
+    };
+
     format!(
-      "{:width$}  {origin}, fields {}{waited}",
+      "{:width$}  {origin}, fields {}{waited}{emitted}",
       event.name,
       event.describe_fields()
     )
+  }
+
+  /// Returns the seconds after which each emitted event `event` is told, in the order emitted.
+  fn list_waiting(stepper: &LoopStepper<GameState>, event: EventId) -> Vec<f64> {
+    let LoopTime { tick, step } = *stepper.get_time();
+
+    stepper
+      .get_state()
+      .progress
+      .emitted_events
+      .iter()
+      .filter(|emitted| emitted.event == event)
+      .map(|emitted| emitted.find_end(step).saturating_sub(tick) as f64 * step.as_secs_f64())
+      .collect()
   }
 }
 
@@ -38,7 +58,7 @@ impl GameRead for GameEventListRead {
   fn read(self, stepper: &LoopStepper<GameState>) -> Vec<String> {
     let state: &GameState = stepper.get_state();
     let text: &str = self.text.as_deref().unwrap_or_default();
-    let asked: Vec<(&DeclaredEvent, bool)> = state
+    let asked: Vec<(EventId, &DeclaredEvent, bool)> = state
       .static_data
       .events
       .iter()
@@ -46,19 +66,19 @@ impl GameRead for GameEventListRead {
       .map(|(id, event)| {
         let is_waited: bool = state.static_data.get_logic().waits_for(id) || state.hooks.scripts.handles(&event.name);
 
-        (event, is_waited)
+        (id, event, is_waited)
       })
       .collect();
     let width: usize = asked
       .iter()
       .take(Self::MAX_ROWS)
-      .map(|(event, _)| event.name.len())
+      .map(|(_, event, _)| event.name.len())
       .max()
       .unwrap_or_default();
     let mut lines: Vec<String> = asked
       .iter()
       .take(Self::MAX_ROWS)
-      .map(|(event, is_waited)| Self::describe_event(event, *is_waited, width))
+      .map(|(id, event, is_waited)| Self::describe_event(event, *is_waited, &Self::list_waiting(stepper, *id), width))
       .collect();
 
     if asked.len() > Self::MAX_ROWS {

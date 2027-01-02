@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use crate::api::game_object_api::GameObjectApi;
 use crate::logic::logic_changes::LogicChanges;
 use crate::logic::logic_tick::LogicTick;
@@ -11,6 +9,7 @@ use crate::logic::state_machine::declared::state_machine_definitions::StateMachi
 use crate::logic::state_machine::run::state_machine_step::StateMachineStep;
 use crate::logic::state_machine::run::state_machine_wakes::StateMachineWakes;
 use crate::logic::trace::logic_trace::LogicTrace;
+use crate::logic::wake::logic_time::LogicTime;
 use crate::logic::wake::logic_timers::LogicTimers;
 
 /// Step of the world's logic: wakes the rules and the transitions of state machines whose trigger the tick brought,
@@ -25,8 +24,7 @@ pub struct LogicStep<'s> {
   pub timers: &'s mut LogicTimers,
   pub trace: &'s mut LogicTrace,
   pub changes: LogicChanges<'s>,
-  /// Simulated time of a tick.
-  pub step: Duration,
+  pub time: LogicTime,
 }
 
 impl LogicStep<'_> {
@@ -34,7 +32,7 @@ impl LogicStep<'_> {
   pub fn run(self, mut api: GameObjectApi<'_>) {
     let definitions: &StateMachineDefinitions = api.context.logic.definitions.state_machines;
     let timers: &mut LogicTimers = self.timers;
-    let mut tick: LogicTick = LogicTick::take(&mut api, &self.changes, self.step);
+    let mut tick: LogicTick = LogicTick::take(&mut api, &self.changes, self.time);
     let mut rules: RuleStep<'_> = RuleStep {
       rules: self.rules,
       states: self.states,
@@ -48,7 +46,7 @@ impl LogicStep<'_> {
     }
 
     state_machines.queue_entered(&api, timers, &tick);
-    tick.due = timers.take_due(tick.number);
+    tick.due = timers.take_due(tick.time.now);
 
     let woken: Vec<WokenRule> = rules.wake(timers, &tick);
     let wakes: StateMachineWakes = state_machines.wake(&mut api, timers, &tick);

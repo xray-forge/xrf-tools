@@ -22,6 +22,7 @@ use crate::function::object::in_volume_condition::InVolumeCondition;
 use crate::function::object::item_count_query::ItemCountQuery;
 use crate::function::object::position_query::PositionQuery;
 use crate::function::world::add_fact_action::AddFactAction;
+use crate::function::world::cancel_event_action::CancelEventAction;
 use crate::function::world::emit_event_action::EmitEventAction;
 use crate::function::world::enter_state_action::EnterStateAction;
 use crate::function::world::explode_action::ExplodeAction;
@@ -64,6 +65,7 @@ impl GameFunctions {
       GameFunctionDeclaration::of_action::<SpawnAction>(),
       GameFunctionDeclaration::of_action::<ThrowAction>(),
       GameFunctionDeclaration::of_action::<EmitEventAction>(),
+      GameFunctionDeclaration::of_action::<CancelEventAction>(),
       GameFunctionDeclaration::of_action::<GiveLoadoutAction>(),
       GameFunctionDeclaration::of_action::<KnockDownAction>(),
       GameFunctionDeclaration::of_action::<LaunchAction>(),

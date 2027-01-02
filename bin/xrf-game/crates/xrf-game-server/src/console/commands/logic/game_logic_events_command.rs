@@ -22,7 +22,8 @@ impl CommandDeclaration for GameLogicEventsCommand {
   const NAME: &'static str = "events";
   const GROUP: Option<&'static str> = Some(GameLogicCommands::LOGIC);
   const ABOUT: &'static str = "lists the events that rules, state machines and script handlers can wait for, at most \
-    50: the fields of each, whether the game or an action emits it, and whether anything waits for it";
+    50: the fields of each, whether the game or an action emits it, whether anything waits for it, and \
+    how many are still to be told";
 
   type Availability = Development;
   type Arguments = GameLogicEventsArguments;

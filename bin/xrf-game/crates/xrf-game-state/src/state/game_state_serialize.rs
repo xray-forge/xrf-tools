@@ -165,7 +165,7 @@ impl GameState {
     let mut replaced: GameWorld<GameStores> = std::mem::replace(&mut self.world, world);
 
     self.level.obstacles.release(&mut self.level.physics);
-    progress.time.keep_step(&self.progress.time);
+    progress.time.resume(&self.progress.time);
     self.progress = progress;
     self.rules = rules;
     self.difficulty = difficulty;

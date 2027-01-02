@@ -113,7 +113,7 @@ impl<'m> StateMachineChecks<'m> {
       ));
     }
 
-    LogicFields::find_emit_problem(actions, self.events)
+    LogicFields::find_event_problem(actions, self.events)
   }
 
   /// Returns the states that pass to each other without waiting for anything, if any do. Each would be left as soon as
@@ -161,7 +161,8 @@ impl<'m> StateMachineChecks<'m> {
   /// Returns the reason `transition` would not be evaluated again as what its condition reads changes, if it would not.
   /// One followed by the same transition without a condition is evaluated once by design.
   fn find_wait_problem(&self, transition: &DeclaredTransition) -> Option<String> {
-    const REMEDY: &str = "write 'on', 'changed' or 'every', or add the same transition without an 'if' after it";
+    const REMEDY: &str =
+      "write 'on', 'changed', 'every' or 'every_game', or add the same transition without an 'if' after it";
 
     let condition: &Condition = transition.condition.as_ref()?;
     let is_branch: bool = self

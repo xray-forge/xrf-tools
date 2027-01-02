@@ -1,5 +1,7 @@
 //! Events read from definitions: what is refused, what an action may emit and what is warned of.
 
+use std::time::Duration;
+
 use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_expression::ExpressionFields;
@@ -85,6 +87,10 @@ fn refuses_an_event_that_nothing_could_name_or_that_is_the_games_own() {
     (
       "[event.a]\nfields.fields = entity\n",
       "fields.fields: is the name of an argument of the action 'emit_event'",
+    ),
+    (
+      "[event.a]\nfields.delay = number\n",
+      "fields.delay: is the name of an argument of the action 'emit_event'",
     ),
     ("[event.a]\nfields.actor = entity\n", "fields.actor: is no name"),
     (
@@ -374,7 +380,52 @@ fn an_emitted_event_of_an_older_save_is_read_without_what_it_told() {
       event,
       fields: ExpressionFields::default(),
       due: 0,
+      delay: Duration::ZERO,
     }
   );
   assert!(events.deliver(&emitted, |_| true).is_err(), "it names nobody that died");
+}
+
+#[test]
+fn rules_may_run_each_other_for_ever_by_an_event_with_a_delay() {
+  let repeated = |delay: &str| {
+    read(&format!(
+      "[event.ping]\n[rule.starts]\non = death\ndo = emit_event(ping)\n\
+       [rule.repeats]\non = ping\ndo = emit_event(ping{delay}), set_fact(met)\n"
+    ))
+  };
+
+  assert_eq!(repeated(", delay = 5"), Vec::<String>::new());
+  assert!(repeated("")[0].contains("emits events without end"));
+}
+
+#[test]
+fn an_action_cancels_an_event_by_its_name_and_the_subject_it_has() {
+  let cancel = |event: &str| {
+    read(&format!(
+      "[event.timed]\n[event.about]\nfields = {{ subject = entity }}\n\
+       [rule.sends]\non = death\ndo = emit_event(timed, delay = 5), emit_event(about, subject = subject, delay = 5)\n\
+       [rule.hears]\non = timed\ndo = set_fact(met)\n[rule.hears_about]\non = about\ndo = set_fact(met)\n\
+       [rule.cancels]\non = death\ndo = cancel_event({event})\n"
+    ))
+  };
+
+  for event in ["timed", "about, subject = subject"] {
+    assert_eq!(cancel(event), Vec::<String>::new());
+  }
+
+  for (event, issue) in [
+    ("tined", "nothing declares [event.tined]; did you mean 'timed'?"),
+    (
+      "death, subject = subject",
+      "cancels 'death', which the game alone tells",
+    ),
+    ("timed, subject = subject", "the event 'timed' has no field 'subject'"),
+    ("about", "the event 'about' needs its field 'subject'"),
+  ] {
+    let issues: Vec<String> = cancel(event);
+
+    assert_eq!(issues.len(), 1, "{event}: {issues:?}");
+    assert!(issues[0].contains(issue), "{event}: {issues:?}");
+  }
 }

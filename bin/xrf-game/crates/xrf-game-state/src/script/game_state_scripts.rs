@@ -7,8 +7,8 @@ use xrf_game_facts::FactValues;
 use xrf_game_objects::{ObjectId, ObjectTransfer};
 use xrf_game_script::{
   AnsweredHits, EmittedEvent, GameActionCommand, GameActionError, GameObjectApi, GameQueryContext, LogicChanges,
-  LogicEvent, LogicStep, LogicTimers, LogicTrace, RuleDefinitions, RuleStates, ScriptCombatContext, ScriptContext,
-  ScriptEffectContext, ScriptEvent, ScriptEventKind, ScriptLogicContext, ScriptMovementContext,
+  LogicEvent, LogicStep, LogicTime, LogicTimers, LogicTrace, RuleDefinitions, RuleStates, ScriptCombatContext,
+  ScriptContext, ScriptEffectContext, ScriptEvent, ScriptEventKind, ScriptLogicContext, ScriptMovementContext,
   ScriptNavigationContext, StateMachineValues,
 };
 use xrf_game_volumes::VolumeEvent;
@@ -174,11 +174,12 @@ impl GameState {
   ///
   /// Facts let go of the objects that left the game before it only once all has run, as the events may be about them.
   pub(crate) fn step_logic(&mut self, step: Duration, tick: u64) {
+    let time: LogicTime = self.progress.time.get_logic_time(tick, step);
     let gone: BTreeSet<ObjectId> = self.progress.facts.list_gone(&self.world.objects);
     let transfers: Vec<ObjectTransfer> = std::mem::take(&mut self.progress.transfers);
     let life_changes: Vec<ObjectId> = std::mem::take(&mut self.progress.life_changes);
     let volume_events: Vec<VolumeEvent> = self.channels.volume_events.get().to_vec();
-    let emitted: Vec<LogicEvent> = self.take_emitted_events(tick);
+    let emitted: Vec<LogicEvent> = self.take_emitted_events(tick, step);
     let told: Vec<ScriptEvent> = Self::list_item_and_volume_events(&transfers, &volume_events).collect();
 
     if self.has_handlers_of(&[
@@ -201,20 +202,19 @@ impl GameState {
         volume_events: &volume_events,
         events: &events,
       },
-      step,
-      tick,
+      time,
     );
     self.progress.facts.forget(&gone);
   }
 
-  /// Takes the emitted events that are due at `tick`, as they are told now. One that cannot be told any more is
-  /// dropped, and the log tells why.
-  fn take_emitted_events(&mut self, tick: u64) -> Vec<LogicEvent> {
-    let (due, waiting): (Vec<EmittedEvent>, Vec<EmittedEvent>) = std::mem::take(&mut self.progress.emitted_events)
-      .into_iter()
-      .partition(|emitted| emitted.due <= tick);
-
-    self.progress.emitted_events = waiting;
+  /// Takes the emitted events that are due at `tick`, of length `step`, in the order emitted and as they are told now.
+  /// One that cannot be told any more is dropped, and the log tells why.
+  fn take_emitted_events(&mut self, tick: u64, step: Duration) -> Vec<LogicEvent> {
+    let due: Vec<EmittedEvent> = self
+      .progress
+      .emitted_events
+      .extract_if(.., |emitted| emitted.find_end(step) <= tick)
+      .collect();
 
     due
       .iter()
@@ -273,7 +273,7 @@ impl GameState {
   }
 
   /// Runs the world's rules and state machines on `changes` and the time.
-  fn run_logic(&mut self, changes: LogicChanges<'_>, step: Duration, tick: u64) {
+  fn run_logic(&mut self, changes: LogicChanges<'_>, time: LogicTime) {
     let rules: Arc<RuleDefinitions> = Arc::clone(&self.static_data.world_rules);
     // Taken out while the logic runs, as its actions are lent the rest of the game.
     let mut states: RuleStates = std::mem::take(&mut self.progress.world_rules);
@@ -286,9 +286,9 @@ impl GameState {
       timers: &mut timers,
       trace: &mut trace,
       changes,
-      step,
+      time,
     }
-    .run(self.open_scripts(tick));
+    .run(self.open_scripts(time.now.tick));
 
     self.progress.world_rules = states;
     self.logic_timers = timers;

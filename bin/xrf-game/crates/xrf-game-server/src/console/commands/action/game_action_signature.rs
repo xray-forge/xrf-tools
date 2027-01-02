@@ -90,6 +90,20 @@ impl GameActionSignature {
       .chain(function.parameters.fields.iter().map(GameActionArgument::create))
       .collect::<Option<_>>()?;
 
+    // Beside values given by name, a lone word would read as one of them, so what may be left out is given by name too.
+    if arguments
+      .iter()
+      .any(|argument| argument.presence == CommandPresence::Repeated)
+    {
+      arguments = arguments
+        .into_iter()
+        .map(|argument| match argument.presence {
+          CommandPresence::Optional => argument.into_named(),
+          _ => argument,
+        })
+        .collect();
+    }
+
     // Words fill the arguments in order, so one that may be left out comes after those that may not. An optional object
     // comes after the optional parameters, so a line without an object can still give them.
     arguments.sort_by_key(|argument| match argument.presence {

@@ -70,8 +70,8 @@ A field that is an entity or a number is compared, a boolean one is true or fals
 scripts. A field marked with `?` may hold nothing. If a fact has the same name as a field, the name means the field in
 this rule, and loading warns of it.
 
-A rule without `on`, `changed` or `every` runs as its condition becomes true. Some values, such as `health`, change
-without the game telling rules about it. A condition that has only these needs one of the three.
+A rule without `on`, `changed`, `every` or `every_game` runs as its condition becomes true. Some values, such as
+`health`, change without the game telling rules about it. A condition that has only these needs one of the four.
 
 ## When something is missing
 

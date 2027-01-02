@@ -17,6 +17,7 @@ use crate::event::emitted_event::EmittedEvent;
 use crate::event::event_error::EventError;
 use crate::event::script_event::ScriptEvent;
 use crate::event::script_event_kind::ScriptEventKind;
+use crate::function::world::cancel_event_action::CancelEventAction;
 use crate::function::world::emit_event_action::EmitEventAction;
 use crate::logic::logic_event::LogicEvent;
 
@@ -177,6 +178,24 @@ impl EventDefinitions {
 
     event
       .ensure_given(emitted.fields.0.keys().map(String::as_str))
+      .err()
+      .map(|error| error.to_string())
+  }
+
+  /// Returns the reason an action cannot cancel what `cancelled` says, if any. An undeclared event has none, as the
+  /// reference to it is refused for that.
+  pub(crate) fn find_cancel_problem(&self, cancelled: &CancelEventAction) -> Option<String> {
+    let event: &DeclaredEvent = self.get(self.find(cancelled.event.get_name())?)?;
+
+    if event.native.is_some() {
+      return Some(format!(
+        "cancels '{}', which the game alone tells, as it happens",
+        event.name
+      ));
+    }
+
+    event
+      .ensure_cancelled_by(cancelled.subject.is_some())
       .err()
       .map(|error| error.to_string())
   }

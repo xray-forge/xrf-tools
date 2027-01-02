@@ -41,7 +41,7 @@ pub enum EventError {
   /// No rule, state machine or script handler waits for it. Handlers do not count for one of the game's own, which they
   /// hear from the game alone.
   NoListener { event: String, is_native: bool },
-  /// The tick takes no more emitted events.
+  /// No more emitted events may wait.
   TooMany,
 }
 
@@ -100,7 +100,7 @@ impl Display for EventError {
           "no rule, state machine or script handler waits for '{event}'"
         )
       }
-      Self::TooMany => write!(formatter, "too many events are emitted this tick"),
+      Self::TooMany => write!(formatter, "too many emitted events wait to be told"),
     }
   }
 }

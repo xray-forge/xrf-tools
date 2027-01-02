@@ -13,12 +13,16 @@ use xrf_game_script::{
 use xrf_game_serialization::{StateKeyChanges, StateReadNote};
 
 use crate::fixtures::definition_fixtures::read_definitions;
-use crate::fixtures::fixture_states::{emit_event, run_action, set_fact, state, static_data_mut};
+use crate::fixtures::fixture_states::{emit_event, run_action, set_fact, state, static_data_mut, world_command};
+use crate::fixtures::sync_test_stepper::SyncTestStepper;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
+use crate::state::game_world_command::GameWorldCommand;
+use crate::time::game_clock::GameClock;
+use crate::time::game_time_command::GameTimeCommand;
 
 const TICK: Duration = Duration::from_millis(10);
 
@@ -836,6 +840,94 @@ fn a_save_keeps_each_subject_and_a_load_drops_those_a_definition_takes_no_more()
     [
       "State machine 'door' is not started: it runs for no subject any more, and ran for 3",
       "State machine 'door' is not started: it runs for no subject any more, and ran for 7",
+    ]
+  );
+}
+
+/// A tick is a hundred milliseconds of the game's day, and the stepper saves and loads every tick. The rule's intervals
+/// count from the start of the game.
+const DAY: &str = "\
+[fact.looked]
+
+[rule.hourly]
+every_game = 1
+do = set_fact(looked)
+
+[state_machine.meeting]
+initial = waiting
+autostart = true
+states.waiting.transitions.late = { after_game = 1.45, to = late }
+states.late.transitions.late = { every_game = 0.5, to = late }
+";
+
+#[test]
+fn waits_by_the_games_clock_at_whatever_speed_it_runs() {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| open(DAY));
+
+  stepper.run([], 12);
+  stepper.step([world_command(GameWorldCommand::Time(GameTimeCommand::SetFactor {
+    factor: 20.0,
+  }))]);
+  stepper.run([], 7);
+
+  assert_eq!(
+    list_fired(stepper.get_state()),
+    [
+      "0 meeting waiting",
+      "9 hourly",
+      "13 meeting late",
+      "15 hourly",
+      "16 meeting late",
+      "19 meeting late",
+    ]
+  );
+}
+
+/// The hours skipped end many intervals, which count once, and the next comes when it would have.
+#[test]
+fn time_that_jumps_ahead_wakes_once_what_it_passes() {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| open(DAY));
+
+  stepper.run([], 2);
+  stepper.step([world_command(GameWorldCommand::Time(GameTimeCommand::AdvanceTo {
+    time_of_day: GameClock::DAY_MILLISECONDS / 2,
+  }))]);
+  stepper.run([], 10);
+
+  assert_eq!(
+    list_fired(stepper.get_state()),
+    [
+      "0 meeting waiting",
+      "2 hourly",
+      "2 meeting late",
+      "7 meeting late",
+      "11 hourly",
+      "12 meeting late",
+    ]
+  );
+}
+
+/// The clock speeds up in the very tick that the state is entered at.
+#[test]
+fn counts_from_the_game_time_of_the_tick_a_state_was_entered_at() {
+  let mut stepper: SyncTestStepper = SyncTestStepper::new(|| open(DAY));
+
+  stepper.step([world_command(GameWorldCommand::Time(GameTimeCommand::SetFactor {
+    factor: 50.0,
+  }))]);
+  stepper.run([], 6);
+
+  assert_eq!(
+    list_fired(stepper.get_state()),
+    [
+      "0 meeting waiting",
+      "1 hourly",
+      "3 hourly",
+      "3 meeting late",
+      "4 meeting late",
+      "5 hourly",
+      "5 meeting late",
+      "6 meeting late"
     ]
   );
 }

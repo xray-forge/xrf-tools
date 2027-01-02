@@ -60,7 +60,7 @@ pub struct GameState {
   /// Results the tick's phases pass to later phases.
   pub(crate) channels: GameChannels,
   pub hooks: ResolvedHooks,
-  /// Ticks at which time next wakes rules and state machines, which follow from the definitions and the states.
+  /// Times at which the clocks next wake rules and state machines, which follow from the definitions and the states.
   pub(crate) logic_timers: LogicTimers,
   /// Record of what the world's rules and state machines did lately, for tools; nothing in play reads it.
   pub logic_trace: LogicTrace,

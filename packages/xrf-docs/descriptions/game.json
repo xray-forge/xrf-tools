@@ -1398,6 +1398,35 @@
         "answer": null
       },
       {
+        "name": "action cancel_event",
+        "about": "cancels an emitted event that is not told yet, such as one with a `delay`. Every one that waits with this name and this subject is cancelled; when none does, nothing happens. One whose time comes in this very tick is told all the same",
+        "availability": "development",
+        "usage": "<event> [subject]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "event": {
+              "description": "Event to cancel",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "subject": {
+              "description": "Whom or what it is about. Left out for an event without a subject",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "event"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "action clear_effects",
         "about": "takes every effect off a living creature online, whatever put them on",
         "availability": "development",
@@ -1422,12 +1451,17 @@
       },
       {
         "name": "action emit_event",
-        "about": "emits an event, which rules, state machines and script handlers hear on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused",
+        "about": "emits an event, which rules, state machines and script handlers hear on the next tick, or after a `delay`. At most 1024 wait at once. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused",
         "availability": "development",
-        "usage": "<event> [<name>=<value>...]",
+        "usage": "<event> [delay=<delay>] [<name>=<value>...]",
         "input": {
           "additionalProperties": false,
           "properties": {
+            "delay": {
+              "description": "Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped when an entity that the event needs leaves the game meanwhile, in seconds",
+              "minimum": 0.0,
+              "type": "number"
+            },
             "event": {
               "description": "Event to emit",
               "maxLength": 128,
@@ -3063,7 +3097,7 @@
       },
       {
         "name": "logic events",
-        "about": "lists the events that rules, state machines and script handlers can wait for, at most 50: the fields of each, whether the game or an action emits it, and whether anything waits for it",
+        "about": "lists the events that rules, state machines and script handlers can wait for, at most 50: the fields of each, whether the game or an action emits it, whether anything waits for it, and how many are still to be told",
         "availability": "development",
         "usage": "[text]",
         "input": {
@@ -8965,6 +8999,46 @@
           "result": null
         },
         {
+          "name": "cancel_event",
+          "kind": "action",
+          "subject": "none",
+          "about": "Cancels an emitted event that is not told yet, such as one with a `delay`. Every one that waits with this name and this subject is cancelled; when none does, nothing happens. One whose time comes in this very tick is told all the same.",
+          "parameters": [
+            {
+              "name": "event",
+              "about": "Event to cancel.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "event",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "subject",
+              "about": "Whom or what it is about. Left out for an event without a subject.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "format": "entity",
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            }
+          ],
+          "result": null
+        },
+        {
           "name": "clear_effects",
           "kind": "action",
           "subject": "entity",
@@ -8976,7 +9050,7 @@
           "name": "emit_event",
           "kind": "action",
           "subject": "none",
-          "about": "Emits an event, which rules, state machines and script handlers hear on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused.",
+          "about": "Emits an event, which rules, state machines and script handlers hear on the next tick, or after a `delay`. At most 1024 wait at once. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused.",
           "parameters": [
             {
               "name": "event",
@@ -8992,6 +9066,22 @@
               },
               "default": null,
               "required": true
+            },
+            {
+              "name": "delay",
+              "about": "Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped when an entity that the event needs leaves the game meanwhile.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": "0.0",
+              "required": false
             },
             {
               "name": "fields",
@@ -9192,7 +9282,7 @@
           "name": "health",
           "kind": "value",
           "subject": "entity",
-          "about": "Health of a creature, up to 1 for full health. Nothing tells when it changes, so what reads it needs `on`, `changed` or `every`.",
+          "about": "Health of a creature, up to 1 for full health. Nothing tells when it changes, so what reads it needs `on`, `changed`, `every` or `every_game`.",
           "parameters": [],
           "result": {
             "schema": {
@@ -18255,7 +18345,7 @@
             ""
           ],
           "container": "single",
-          "about": "A rule of the world: when something happens and its condition holds, it runs its actions. One of `on`, `changed` and `every` is what it waits for. Without any, it runs each time its `if` becomes true, and does not run again while that stays true. One that is true as the game first has the rule counts.",
+          "about": "A rule of the world: when something happens and its condition holds, it runs its actions. One of `on`, `changed`, `every` and `every_game` is what it waits for. Without any, it runs each time its `if` becomes true, and does not run again while that stays true. One that is true as the game first has the rule counts.",
           "fields": [
             {
               "name": "on",
@@ -18297,6 +18387,22 @@
                   "type": "number"
                 },
                 "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "every_game",
+              "about": "Time between its runs on the game's clock, counted from the start of the game: `every_game = 86400` runs it once a game day. Time that jumps ahead runs it once however much it passes.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "game seconds",
                 "reference": null,
                 "words": []
               },
@@ -18362,6 +18468,7 @@
                     "add_fact",
                     "apply_effect",
                     "attack",
+                    "cancel_event",
                     "clear_effects",
                     "emit_event",
                     "enter_state",
@@ -18402,12 +18509,16 @@
                     "about": "Orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on."
                   },
                   {
+                    "name": "cancel_event",
+                    "about": "Cancels an emitted event that is not told yet, such as one with a `delay`. Every one that waits with this name and this subject is cancelled; when none does, nothing happens. One whose time comes in this very tick is told all the same."
+                  },
+                  {
                     "name": "clear_effects",
                     "about": "Takes every effect off a living creature online, whatever put them on."
                   },
                   {
                     "name": "emit_event",
-                    "about": "Emits an event, which rules, state machines and script handlers hear on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused."
+                    "about": "Emits an event, which rules, state machines and script handlers hear on the next tick, or after a `delay`. At most 1024 wait at once. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused."
                   },
                   {
                     "name": "enter_state",
@@ -18606,6 +18717,43 @@
                 ]
               },
               {
+                "name": "cancel_event",
+                "call": "cancel_event(event, subject)",
+                "fields": [
+                  {
+                    "name": "event",
+                    "about": "Event to cancel.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "event",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "subject",
+                    "about": "Whom or what it is about. Left out for an event without a subject.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
                 "name": "clear_effects",
                 "call": "clear_effects(entity)",
                 "fields": [
@@ -18629,7 +18777,7 @@
               },
               {
                 "name": "emit_event",
-                "call": "emit_event(event, name = …)",
+                "call": "emit_event(event, delay, name = …)",
                 "fields": [
                   {
                     "name": "event",
@@ -18645,6 +18793,22 @@
                     },
                     "default": null,
                     "required": true
+                  },
+                  {
+                    "name": "delay",
+                    "about": "Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped when an entity that the event needs leaves the game meanwhile.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": "seconds",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "0.0",
+                    "required": false
                   },
                   {
                     "name": "fields",
@@ -20443,6 +20607,7 @@
                     "add_fact",
                     "apply_effect",
                     "attack",
+                    "cancel_event",
                     "clear_effects",
                     "emit_event",
                     "enter_state",
@@ -20483,12 +20648,16 @@
                     "about": "Orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on."
                   },
                   {
+                    "name": "cancel_event",
+                    "about": "Cancels an emitted event that is not told yet, such as one with a `delay`. Every one that waits with this name and this subject is cancelled; when none does, nothing happens. One whose time comes in this very tick is told all the same."
+                  },
+                  {
                     "name": "clear_effects",
                     "about": "Takes every effect off a living creature online, whatever put them on."
                   },
                   {
                     "name": "emit_event",
-                    "about": "Emits an event, which rules, state machines and script handlers hear on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused."
+                    "about": "Emits an event, which rules, state machines and script handlers hear on the next tick, or after a `delay`. At most 1024 wait at once. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused."
                   },
                   {
                     "name": "enter_state",
@@ -20687,6 +20856,43 @@
                 ]
               },
               {
+                "name": "cancel_event",
+                "call": "cancel_event(event, subject)",
+                "fields": [
+                  {
+                    "name": "event",
+                    "about": "Event to cancel.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "event",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
+                  },
+                  {
+                    "name": "subject",
+                    "about": "Whom or what it is about. Left out for an event without a subject.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "format": "entity",
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": null,
+                    "required": false
+                  }
+                ]
+              },
+              {
                 "name": "clear_effects",
                 "call": "clear_effects(entity)",
                 "fields": [
@@ -20710,7 +20916,7 @@
               },
               {
                 "name": "emit_event",
-                "call": "emit_event(event, name = …)",
+                "call": "emit_event(event, delay, name = …)",
                 "fields": [
                   {
                     "name": "event",
@@ -20726,6 +20932,22 @@
                     },
                     "default": null,
                     "required": true
+                  },
+                  {
+                    "name": "delay",
+                    "about": "Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped when an entity that the event needs leaves the game meanwhile.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "minimum": 0.0,
+                        "type": "number"
+                      },
+                      "unit": "seconds",
+                      "reference": null,
+                      "words": []
+                    },
+                    "default": "0.0",
+                    "required": false
                   },
                   {
                     "name": "fields",
@@ -21698,7 +21920,7 @@
             "transitions"
           ],
           "container": "map",
-          "about": "A transition to another state. One of `on`, `changed`, `after` and `every` is what it waits for. Without any, it is evaluated as the state is entered, and then each time a fact or the state of a state machine that its `if` reads changes.",
+          "about": "A transition to another state. One of `on`, `changed`, `after`, `after_game`, `every` and `every_game` is what it waits for. Without any, it is evaluated as the state is entered, and then each time a fact or the state of a state machine that its `if` reads changes.",
           "fields": [
             {
               "name": "on",
@@ -21747,6 +21969,22 @@
               "required": false
             },
             {
+              "name": "after_game",
+              "about": "Time in the state after which it may be taken, as for `after`, but on the game's clock, which runs faster and may jump ahead: `after_game = 7200` is two hours of the game.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "game seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
               "name": "every",
               "about": "Time between evaluations, in real seconds of play from entering the state. It is for a condition on what nothing tells to have changed, such as health.",
               "shape": "value",
@@ -21756,6 +21994,22 @@
                   "type": "number"
                 },
                 "unit": "seconds",
+                "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": false
+            },
+            {
+              "name": "every_game",
+              "about": "Time between evaluations, as for `every`, but on the game's clock. Time that jumps ahead evaluates it once.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "unit": "game seconds",
                 "reference": null,
                 "words": []
               },

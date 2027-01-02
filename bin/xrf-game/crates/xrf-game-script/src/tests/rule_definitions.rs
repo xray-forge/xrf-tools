@@ -117,20 +117,24 @@ fn refuses_a_rule_that_never_runs_or_never_does_anything() {
   for (fields, issue) in [
     (
       format!("if = chance(0.5)\n{action}"),
-      "never runs, as its 'if' reads nothing that changes: write 'on', 'changed' or 'every'",
+      "never runs, as its 'if' reads nothing that changes: write 'on', 'changed', 'every' or 'every_game'",
     ),
     (
       format!("if = robbed and health(actor) < 0.5\n{action}"),
       "waits for a change of what its 'if' reads, and nothing tells when 'health' changes: write 'changed' with \
-       the facts to wait for, 'on' or 'every'",
+       the facts to wait for, 'on', 'every' or 'every_game'",
     ),
     (
       format!("every = 1\non = death\n{action}"),
-      "waits for more than one thing: write one of 'on', 'changed' and 'every'",
+      "waits for more than one thing: write one of 'on', 'changed', 'every' and 'every_game'",
+    ),
+    (
+      format!("every = 1\nevery_game = 60\n{action}"),
+      "waits for more than one thing: write one of 'on', 'changed', 'every' and 'every_game'",
     ),
     (
       format!("changed = robbed\non = death\n{action}"),
-      "waits for more than one thing: write one of 'on', 'changed' and 'every'",
+      "waits for more than one thing: write one of 'on', 'changed', 'every' and 'every_game'",
     ),
     (
       format!("changed = robbed\nif = is_alive(subject)\n{action}"),

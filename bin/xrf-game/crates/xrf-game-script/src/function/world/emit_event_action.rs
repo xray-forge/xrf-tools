@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use xrf_game_definition::{Definition, DefinitionNamedValues, DefinitionReference, DefinitionValue};
 use xrf_game_expression::{
@@ -15,12 +16,16 @@ use crate::function::action::game_action_requirement::GameActionRequirement;
 use crate::function::game_action::GameAction;
 use crate::function::world::declared_value::DeclaredValue;
 
-/// Emits an event, which rules, state machines and script handlers hear on the next tick, 1024 events at most. Nothing
-/// else changes: nobody dies of a death emitted. One that nothing waits for is refused.
+/// Emits an event, which rules, state machines and script handlers hear on the next tick, or after a `delay`. At most
+/// 1024 wait at once. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused.
 #[derive(Clone, Debug, Definition)]
 pub struct EmitEventAction {
   /// Event to emit.
   pub event: DefinitionReference<EventKind>,
+  /// Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped
+  /// when an entity that the event needs leaves the game meanwhile.
+  #[field(default = 0.0, min = 0, unit = "seconds")]
+  pub delay: f32,
   /// What it tells, by field: `scanner = subject, strength = 0.8` in a definition, `scanner=7` in a command. A field
   /// may be left out only when the event declares it with a `?`. An entity may be one that the event waited for tells;
   /// a number, a text and a yes or no are written out.
@@ -131,6 +136,9 @@ impl GameAction for EmitEventAction {
       }));
     }
 
-    Ok(api.emit_event(event, &ExpressionFields::from_iter(fields))?)
+    // More seconds than can be counted are never over.
+    let delay: Duration = Duration::try_from_secs_f32(self.delay).unwrap_or(Duration::MAX);
+
+    Ok(api.emit_event(event, &ExpressionFields::from_iter(fields), delay)?)
   }
 }

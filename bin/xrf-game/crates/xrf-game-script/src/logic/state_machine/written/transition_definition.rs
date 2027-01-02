@@ -7,8 +7,9 @@ use crate::function::action::game_action_call::GameActionCall;
 
 /// A transition to another state.
 ///
-/// One of `on`, `changed`, `after` and `every` is what it waits for. Without any, it is evaluated as the state is
-/// entered, and then each time a fact or the state of a state machine that its `if` reads changes.
+/// One of `on`, `changed`, `after`, `after_game`, `every` and `every_game` is what it waits for. Without any, it is
+/// evaluated as the state is entered, and then each time a fact or the state of a state machine that its `if` reads
+/// changes.
 #[derive(Debug, Definition)]
 #[definition(event = on)]
 pub struct TransitionDefinition {
@@ -22,10 +23,17 @@ pub struct TransitionDefinition {
   /// change of what that reads takes it.
   #[field(above = 0, unit = "seconds")]
   pub after: Option<f32>,
+  /// Time in the state after which it may be taken, as for `after`, but on the game's clock, which runs faster and may
+  /// jump ahead: `after_game = 7200` is two hours of the game.
+  #[field(above = 0, unit = "game seconds")]
+  pub after_game: Option<f32>,
   /// Time between evaluations, in real seconds of play from entering the state. It is for a condition on what nothing
   /// tells to have changed, such as health.
   #[field(above = 0, unit = "seconds")]
   pub every: Option<f32>,
+  /// Time between evaluations, as for `every`, but on the game's clock. Time that jumps ahead evaluates it once.
+  #[field(above = 0, unit = "game seconds")]
+  pub every_game: Option<f32>,
   /// Condition that must hold for the transition to be taken.
   pub r#if: Option<Condition>,
   /// State it leads to, which may be the same one, entered anew.

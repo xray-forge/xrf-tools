@@ -18,6 +18,8 @@ pub struct CommandArgument {
   pub is_listed: bool,
   /// Whether a line gives it only by its name (`actor=bandit`), never by its place.
   pub is_named: bool,
+  /// Whether its words are pairs with names of their own (`subject=7`), so a name that is no argument's is one of them.
+  pub takes_pairs: bool,
 }
 
 impl CommandArgument {
@@ -31,6 +33,7 @@ impl CommandArgument {
       presence,
       usage: None,
       is_named: false,
+      takes_pairs: false,
     }
   }
 
@@ -56,6 +59,15 @@ impl CommandArgument {
   #[must_use]
   pub fn into_named(self) -> Self {
     Self { is_named: true, ..self }
+  }
+
+  /// Has the words of the argument, a repeated text, be pairs with names of their own.
+  #[must_use]
+  pub fn into_pairs(self) -> Self {
+    Self {
+      takes_pairs: true,
+      ..self
+    }
   }
 
   /// Returns whether a line may give the argument by its name: one of a single word, but for a keyword, which is its

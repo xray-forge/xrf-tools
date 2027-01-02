@@ -72,7 +72,7 @@ impl<'d> RuleChecks<'d> {
     }
   }
 
-  /// Returns the places of the rules that an event of `rule` always runs, none for one that may not run itself.
+  /// Returns the places of the rules that an event of `rule` always runs at once, none for one that may not run itself.
   fn list_led_to(&self, rule: &DeclaredRule) -> Vec<usize> {
     if !Self::always_runs(rule) {
       return Vec::new();
@@ -82,6 +82,8 @@ impl<'d> RuleChecks<'d> {
       .actions
       .iter()
       .filter_map(GameActionCall::get_emitted)
+      // A delayed one is a timer, which may well repeat.
+      .filter(|emitted| emitted.delay == 0.0)
       .filter_map(|emitted| self.events.find(emitted.event.get_name()))
       .flat_map(|event| self.rules.list_by_event(event))
       .filter(|next| self.rules.get(**next).is_some_and(Self::always_runs))

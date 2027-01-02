@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use serde::{Serialize, Serializer};
 use xrf_collections::BTreeSet;
 use xrf_game_definition::DefinitionReference;
@@ -8,6 +6,8 @@ use xrf_game_facts::FactKind;
 
 use crate::event::declaration::event_kind::EventKind;
 use crate::logic::condition::condition_reads::ConditionReads;
+use crate::logic::wake::logic_clock::LogicClock;
+use crate::logic::wake::logic_period::LogicPeriod;
 use crate::logic::wake::world_read::WorldRead;
 
 /// Trigger that wakes a rule.
@@ -17,8 +17,8 @@ pub enum RuleTrigger {
   Reads(BTreeSet<WorldRead>),
   /// A change of one of these facts.
   Changed(Vec<DefinitionReference<FactKind>>),
-  /// Each end of this much simulated time, counted from the start of the game.
-  Interval(Duration),
+  /// Each end of this much time, counted from the start of the game.
+  Interval(LogicPeriod),
   /// An event, whose fields the rule reads.
   Event(DefinitionReference<EventKind>),
 }
@@ -33,17 +33,23 @@ impl RuleTrigger {
     event: Option<DefinitionReference<EventKind>>,
     changed: Vec<DefinitionReference<FactKind>>,
     every: Option<f32>,
+    every_game: Option<f32>,
     condition: Option<&Condition>,
   ) -> Result<Self, String> {
-    match (changed.is_empty(), event, every) {
-      (true, None, None) => Self::read_condition(condition),
-      (false, None, None) => Ok(Self::Changed(changed)),
-      (true, Some(event), None) => Ok(Self::Event(event)),
-      (true, None, Some(seconds)) => Duration::try_from_secs_f32(seconds)
-        .map(Self::Interval)
-        .map_err(|error| format!("cannot run every {seconds} seconds: {error}")),
+    let wait = |clock: LogicClock, seconds: f32| LogicPeriod::read(clock, seconds).map(Self::Interval);
+    let given: [Option<Result<Self, String>>; 4] = [
+      event.map(|event| Ok(Self::Event(event))),
+      (!changed.is_empty()).then_some(Ok(Self::Changed(changed))),
+      every.map(|seconds| wait(LogicClock::Play, seconds)),
+      every_game.map(|seconds| wait(LogicClock::Game, seconds)),
+    ];
+    let mut given = given.into_iter().flatten();
+
+    match (given.next(), given.next()) {
+      (None, _) => Self::read_condition(condition),
+      (Some(trigger), None) => trigger,
       _ => Err(String::from(
-        "waits for more than one thing: write one of 'on', 'changed' and 'every'",
+        "waits for more than one thing: write one of 'on', 'changed', 'every' and 'every_game'",
       )),
     }
   }
@@ -59,13 +65,14 @@ impl RuleTrigger {
     if let Some(untracked) = reads.describe_untracked() {
       return Err(format!(
         "waits for a change of what its 'if' reads, and nothing tells when {untracked} changes: write \
-         'changed' with the facts to wait for, 'on' or 'every'"
+         'changed' with the facts to wait for, 'on', 'every' or 'every_game'"
       ));
     }
 
     if reads.tracked.is_empty() {
       return Err(String::from(
-        "never runs, as its 'if' reads nothing that changes: write 'on', 'changed' or 'every'",
+        "never runs, as its 'if' reads nothing that changes: write 'on', 'changed', 'every' or \
+         'every_game'",
       ));
     }
 
@@ -81,7 +88,7 @@ impl Serialize for RuleTrigger {
 
     match self {
       Self::Reads(_) => serializer.serialize_unit_variant(NAME, 0, "reads"),
-      Self::Interval(interval) => serializer.serialize_newtype_variant(NAME, 1, "interval", &interval.as_secs_f32()),
+      Self::Interval(period) => serializer.serialize_newtype_variant(NAME, 1, "interval", period),
       Self::Event(event) => serializer.serialize_newtype_variant(NAME, 2, "event", event),
       Self::Changed(facts) => serializer.serialize_newtype_variant(NAME, 3, "changed", facts),
     }

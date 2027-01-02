@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use xrf_collections::BTreeSet;
 use xrf_game_facts::FactId;
 
@@ -9,14 +7,13 @@ use crate::logic::logic_event::LogicEvent;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 use crate::logic::state_machine::run::state_machine_instance_id::StateMachineInstanceId;
 use crate::logic::trace::logic_id::LogicId;
+use crate::logic::wake::logic_time::LogicTime;
 use crate::logic::wake::world_change::WorldChange;
 use crate::logic::wake::world_read::WorldRead;
 
 /// Input of the world's logic for one tick, fixed before any of it runs.
 pub(crate) struct LogicTick {
-  pub(crate) number: u64,
-  /// Simulated time of a tick.
-  step: Duration,
+  pub(crate) time: LogicTime,
   /// Changes since the last tick, each once and sorted, so those of one read follow each other.
   pub(crate) changes: Vec<WorldChange>,
   /// Events of the tick, in the order told.
@@ -32,7 +29,7 @@ pub(crate) struct LogicTick {
 impl LogicTick {
   /// Takes what changed in the game `api` lends, and `changes` with it. What is due is added once the states entered
   /// have queued their times.
-  pub(crate) fn take(api: &mut GameObjectApi<'_>, changes: &LogicChanges<'_>, step: Duration) -> Self {
+  pub(crate) fn take(api: &mut GameObjectApi<'_>, changes: &LogicChanges<'_>, time: LogicTime) -> Self {
     let LogicChanges {
       transfers,
       life_changes,
@@ -70,36 +67,12 @@ impl LogicTick {
     changes.dedup();
 
     Self {
-      number: api.get_tick(),
-      step,
+      time,
       changes,
       events: events.to_vec(),
       state_machines,
       redefined: api.context.logic.state_machines.take_redefined(),
       due: Vec::new(),
     }
-  }
-
-  /// Returns the ticks of `time`, at least one.
-  fn count_ticks(&self, time: Duration) -> u64 {
-    let step: u128 = self.step.as_nanos().max(1);
-    // Rounded, as the seconds of a definition are an `f32`, often just below what is written.
-    let ticks: u128 = ((time.as_nanos() + step / 2) / step).max(1);
-
-    u64::try_from(ticks).unwrap_or(u64::MAX)
-  }
-
-  /// Returns the tick at which `time`, counted from the tick `since`, has passed.
-  pub(crate) fn find_end(&self, time: Duration, since: u64) -> u64 {
-    since.saturating_add(self.count_ticks(time))
-  }
-
-  /// Returns the first tick, `from` or later, at which an `interval` ends of those that follow each other from the tick
-  /// `since`.
-  pub(crate) fn find_interval_end(&self, interval: Duration, since: u64, from: u64) -> u64 {
-    let ticks: u64 = self.count_ticks(interval);
-    let ended: u64 = from.saturating_sub(since).div_ceil(ticks).max(1);
-
-    since.saturating_add(ticks.saturating_mul(ended))
   }
 }
