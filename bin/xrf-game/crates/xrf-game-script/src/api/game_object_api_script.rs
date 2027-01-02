@@ -85,7 +85,7 @@ impl GameObjectApi<'_> {
 
   /// Emits the event `name`, which tells `fields` to all that waits for it on the next tick, or `delay` of play later.
   ///
-  /// An entity that is gone counts as nothing: an optional field is then left out. One that leaves while the event
+  /// An object that is gone counts as nothing: an optional field is then left out. One that leaves while the event
   /// waits counts so too, and an event that needs it is dropped.
   ///
   /// # Errors
@@ -101,7 +101,7 @@ impl GameObjectApi<'_> {
     } = &mut self.context.logic;
     let (event, declared): (EventId, &DeclaredEvent) = event_definitions.find_declared(name)?;
     let fields: ExpressionFields =
-      declared.check_fields(fields, |entity| self.context.objects.get_records().contains(entity))?;
+      declared.check_fields(fields, |object| self.context.objects.get_records().contains(object))?;
     // Handlers hear the game's own events from the game alone.
     let is_handled: bool = declared.native.is_none() && self.context.hooks.handles(name);
 

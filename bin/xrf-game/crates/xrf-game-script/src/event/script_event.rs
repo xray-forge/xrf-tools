@@ -133,7 +133,7 @@ impl ScriptEvent {
   /// Returns the values of one of the game's own, in the order of [`ScriptEventKind::list_fields`]. A field that holds
   /// nothing is `None`.
   pub(crate) fn list_values(&self) -> Vec<Option<ExpressionFieldValue>> {
-    let entity = |id: &ObjectId| Some(ExpressionFieldValue::Entity(*id));
+    let object = |id: &ObjectId| Some(ExpressionFieldValue::Object(*id));
     let number = |value: f32| Some(ExpressionFieldValue::Number(value));
     let text = |value: &str| Some(ExpressionFieldValue::Text(Arc::from(value)));
 
@@ -144,24 +144,24 @@ impl ScriptEvent {
         amount,
         bone,
       } => vec![
-        entity(subject),
-        entity(attacker),
+        object(subject),
+        object(attacker),
         number(*amount),
         bone.as_deref().and_then(text),
       ],
-      Self::Death { subject, killer } => vec![entity(subject), killer.as_ref().and_then(entity)],
+      Self::Death { subject, killer } => vec![object(subject), killer.as_ref().and_then(object)],
       Self::WeaponFired {
         subject,
         weapon,
         rounds,
-      } => vec![entity(subject), entity(weapon), number(f32::from(*rounds))],
-      Self::WeaponJammed { subject, weapon } => vec![entity(subject), entity(weapon)],
-      Self::ItemAdded { subject, item } | Self::ItemRemoved { subject, item } => vec![entity(subject), entity(item)],
+      } => vec![object(subject), object(weapon), number(f32::from(*rounds))],
+      Self::WeaponJammed { subject, weapon } => vec![object(subject), object(weapon)],
+      Self::ItemAdded { subject, item } | Self::ItemRemoved { subject, item } => vec![object(subject), object(item)],
       Self::VolumeEntered { subject, volume } | Self::VolumeExited { subject, volume } => {
-        vec![entity(subject), entity(volume)]
+        vec![object(subject), object(volume)]
       }
-      Self::Jumped { subject } => vec![entity(subject)],
-      Self::Landed { subject, speed } => vec![entity(subject), number(*speed)],
+      Self::Jumped { subject } => vec![object(subject)],
+      Self::Landed { subject, speed } => vec![object(subject), number(*speed)],
       Self::HitRefused {
         subject,
         attacker,
@@ -169,8 +169,8 @@ impl ScriptEvent {
         bone,
         handler,
       } => vec![
-        entity(subject),
-        entity(attacker),
+        object(subject),
+        object(attacker),
         number(*amount),
         bone.as_deref().and_then(text),
         text(handler),

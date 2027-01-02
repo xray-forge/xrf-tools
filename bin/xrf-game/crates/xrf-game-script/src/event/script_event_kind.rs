@@ -68,7 +68,7 @@ impl ScriptEventKind {
       Self::Death => vec![
         creature,
         ScriptEventField {
-          field: ExpressionField::optional("killer", ExpressionType::Entity),
+          field: ExpressionField::optional("killer", ExpressionType::Object),
           object_type: Some(ScriptObjectType::GameObject),
         },
       ],

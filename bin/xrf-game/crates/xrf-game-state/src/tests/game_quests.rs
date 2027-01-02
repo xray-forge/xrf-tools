@@ -18,10 +18,10 @@ const TICK: Duration = Duration::from_millis(10);
 /// Two people want one thing, as Beard and Sultan do in Zaton: the player promises it to one, and may cross them.
 const COMPASS: &str = "\
 [fact.compass.sultan]
-type = entity
+type = object
 
 [fact.compass.barman]
-type = entity
+type = object
 
 [fact.compass.sold]
 
@@ -32,28 +32,28 @@ type = integer
 type = integer
 
 [event.compass.promised]
-fields.receiver = entity
+fields.receiver = object
 
 [event.compass.refused]
-fields.receiver = entity
+fields.receiver = object
 
 [event.compass.given]
-fields.receiver = entity
+fields.receiver = object
 
 [state_machine.compass]
 initial = asked
 autostart = true
-transitions.sultan_died = { on = death, if = subject == compass.sultan, to = lost }
-transitions.barman_died = { on = death, if = subject == compass.barman, to = lost }
+transitions.sultan_died = { on = death, if = event.subject == fact.compass.sultan, to = lost }
+transitions.barman_died = { on = death, if = event.subject == fact.compass.barman, to = lost }
 
 [state_machine.compass.states]
-asked.transitions.for_barman = { on = compass.promised, if = receiver == compass.barman, to = for_barman }
-asked.transitions.for_sultan = { on = compass.promised, if = receiver == compass.sultan, to = for_sultan }
-for_barman.transitions.given = { on = compass.given, if = receiver == compass.barman, to = barman_has_it }
+asked.transitions.for_barman = { on = compass.promised, if = event.receiver == fact.compass.barman, to = for_barman }
+asked.transitions.for_sultan = { on = compass.promised, if = event.receiver == fact.compass.sultan, to = for_sultan }
+for_barman.transitions.given = { on = compass.given, if = event.receiver == fact.compass.barman, to = barman_has_it }
 for_barman.transitions.refused = { on = compass.refused, to = asked }
-for_barman.transitions.sold = { if = compass.sold, to = broken }
-for_sultan.transitions.given = { on = compass.given, if = receiver == compass.sultan, to = sultan_has_it }
-for_sultan.transitions.crossed = { on = compass.given, if = receiver == compass.barman, to = barman_has_it }
+for_barman.transitions.sold = { if = fact.compass.sold, to = broken }
+for_sultan.transitions.given = { on = compass.given, if = event.receiver == fact.compass.sultan, to = sultan_has_it }
+for_sultan.transitions.crossed = { on = compass.given, if = event.receiver == fact.compass.barman, to = barman_has_it }
 for_sultan.transitions.refused = { on = compass.refused, to = broken }
 barman_has_it.enter = add_fact(compass.stalkers, 200), add_fact(compass.bandits, -250)
 barman_has_it.final = true
@@ -64,11 +64,11 @@ lost.final = true
 
 [rule.compass.told]
 on = item_added
-do = emit_event(compass.promised, receiver = compass.barman), emit_event(compass.given, receiver = compass.barman)
+do = emit_event(compass.promised, receiver = fact.compass.barman), emit_event(compass.given, receiver = fact.compass.barman)
 
 [rule.compass.turned_away]
 on = item_removed
-do = emit_event(compass.refused, receiver = compass.barman)
+do = emit_event(compass.refused, receiver = fact.compass.barman)
 ";
 
 /// Guards who each behave on their own by one definition, and help that comes at the third alarm of them all.
@@ -88,19 +88,19 @@ transitions.died = { on = death, to = dead }
 [state_machine.camp.help]
 initial = resting
 autostart = true
-states.resting.transitions.called = { if = camp.alarms >= 3, to = coming }
+states.resting.transitions.called = { if = fact.camp.alarms >= 3, to = coming }
 states.coming.transitions.arrived = { after = 0.1, to = there }
 states.there.final = true
 
 [rule.camp.posted]
 on = item_added
-do = start_state_machine(camp.guard, entity = subject)
+do = start_state_machine(camp.guard, object = event.subject)
 ";
 
 /// Five medkits brought within a time, a reward paid once, and a second quest that follows from how the first ended.
 const MEDIC: &str = "\
 [fact.medic]
-type = entity
+type = object
 
 [fact.medic.brought]
 type = integer
@@ -113,8 +113,8 @@ type = integer
 [state_machine.medic.supplies]
 initial = collecting
 autostart = true
-transitions.medic_died = { on = death, if = subject == medic, to = failed, priority = 1 }
-states.collecting.transitions.enough = { if = medic.brought >= 5, to = done }
+transitions.medic_died = { on = death, if = event.subject == fact.medic, to = failed, priority = 1 }
+states.collecting.transitions.enough = { if = fact.medic.brought >= 5, to = done }
 states.collecting.transitions.late = { after = 0.3, to = failed }
 states.done.enter = add_fact(medic.money, 3000)
 states.done.final = true
@@ -122,7 +122,7 @@ states.failed.final = true
 
 [rule.medic.brings]
 on = item_added
-if = subject == medic and in_state(medic.supplies, collecting) and medic.brought < 5
+if = event.subject == fact.medic and in_state(medic.supplies, collecting) and fact.medic.brought < 5
 do = increment_fact(medic.brought)
 
 [state_machine.medic.after]
@@ -161,14 +161,14 @@ type = integer
 [event.fetch.scandal]
 
 [quest.fetch]
-starts.asked = { if = fetch.asked, to = search }
+starts.asked = { if = fact.fetch.asked, to = search }
 starts.found = { on = item_added, to = bring }
 transitions.scandal = { on = fetch.scandal, to = failed }
 
 [quest.fetch.states]
 search.enter = increment_fact(fetch.entered)
 search.transitions.found = { on = item_added, to = bring }
-bring.transitions.stolen = { if = fetch.stolen, to = search, do = set_fact(fetch.stolen, false) }
+bring.transitions.stolen = { if = fact.fetch.stolen, to = search, do = set_fact(fetch.stolen, false) }
 bring.transitions.brought = { on = fetch.brought, to = done }
 done.enter = add_fact(fetch.paid, 500)
 
@@ -201,14 +201,14 @@ macro_rules! place {
 type = integer
 
 [quest.place]
-starts.asked = { if = place.asked, to = place }
+starts.asked = { if = fact.place.asked, to = place }
 
 [quest.place.states]
 place.enter = increment_fact(place.entered)
 place.next = report
 place.transitions.robbed = { on = death, to = robbed }
 robbed.transitions.recovered = { on = item_removed, to = place }
-report.target = zat_guide
+report.target = object.zat_guide
 report.transitions.told = { on = item_removed, to = done }
 ",
       $objectives
@@ -218,11 +218,11 @@ report.transitions.told = { on = item_removed, to = done }
 
 const PLACE: &str = place!(
   "\
-place.objectives.first = { target = zat_first, done = { if = place.first } }
+place.objectives.first = { target = object.zat_first, done = { if = fact.place.first } }
 place.objectives.second = { done = { on = item_added } }
 
 [rule.place.third]
-if = place.third
+if = fact.place.third
 do = set_fact(place.first)
 "
 );
@@ -607,7 +607,7 @@ fn a_quest_whose_state_is_gone_goes_on_where_it_is_told_or_is_cancelled_for_good
 type = integer
 
 [quest.fetch]
-starts.asked = { if = fetch.asked, to = look }
+starts.asked = { if = fact.fetch.asked, to = look }
 former.search = look
 
 [quest.fetch.states]
@@ -626,7 +626,7 @@ do = set_fact(fetch.asked, false)
 type = integer
 
 [quest.fetch]
-starts.asked = { if = fetch.asked, to = look }
+starts.asked = { if = fact.fetch.asked, to = look }
 
 [quest.fetch.states]
 look.transitions.found = { on = item_added, to = done }
@@ -675,7 +675,7 @@ fn a_mod_ends_a_quest_from_outside_and_nothing_moves_it_after() {
 type = integer
 
 [quest.fetch]
-starts.asked = { if = fetch.asked, to = search }
+starts.asked = { if = fact.fetch.asked, to = search }
 
 [quest.fetch.states]
 search.transitions.found = { on = item_added, to = done }
@@ -786,9 +786,9 @@ fn what_leaves_the_state_goes_before_an_objective_done_in_the_same_tick() {
 starts.at_once = { to = place }
 
 [quest.left.states]
-place.objectives.only = { done = { if = both } }
+place.objectives.only = { done = { if = fact.both } }
 place.next = done
-place.transitions.lost = { if = both, to = failed }
+place.transitions.lost = { if = fact.both, to = failed }
 ";
   let mut play: QuestPlay = QuestPlay::start(LEFT, &[]);
 
@@ -802,24 +802,24 @@ place.transitions.lost = { if = both, to = failed }
 fn an_objective_that_a_mod_adds_or_removes_opens_or_is_forgotten_in_a_save() {
   const ADDED: &str = place!(
     "\
-place.objectives.first = { target = zat_first, done = { if = place.first } }
+place.objectives.first = { target = object.zat_first, done = { if = fact.place.first } }
 place.objectives.second = { done = { on = item_added } }
-place.objectives.third = { done = { if = place.third } }
+place.objectives.third = { done = { if = fact.place.third } }
 "
   );
   const ADDED_DONE: &str = place!(
     "\
-place.objectives.first = { target = zat_first, done = { if = place.first } }
+place.objectives.first = { target = object.zat_first, done = { if = fact.place.first } }
 place.objectives.second = { done = { on = item_added } }
-place.objectives.third = { done = { if = not place.third } }
+place.objectives.third = { done = { if = not fact.place.third } }
 "
   );
   const REMOVED: &str = place!(
     "\
-place.objectives.first = { target = zat_first, done = { if = place.first } }
+place.objectives.first = { target = object.zat_first, done = { if = fact.place.first } }
 
 [rule.place.third]
-if = place.third
+if = fact.place.third
 do = set_fact(place.first)
 "
   );
@@ -873,13 +873,13 @@ fn an_objective_counts_what_holds_on_entry_but_a_change_or_a_time_alone_must_com
 [fact.asked]
 
 [quest.waits]
-starts.asked = { if = asked, to = place }
+starts.asked = { if = fact.asked, to = place }
 
 [quest.waits.states]
 place.objectives.changed = { done = { changed = met } }
-place.objectives.changed_if = { done = { changed = met, if = met } }
-place.objectives.every_if = { done = { every = 1000, if = met } }
-place.objectives.timed = { done = { after = 0.2, if = met } }
+place.objectives.changed_if = { done = { changed = met, if = fact.met } }
+place.objectives.every_if = { done = { every = 1000, if = fact.met } }
+place.objectives.timed = { done = { after = 0.2, if = fact.met } }
 place.next = done
 ";
   let mut play: QuestPlay = QuestPlay::start(WAITS, &[]);
@@ -927,7 +927,7 @@ fn objectives_follow_a_renamed_state_and_open_anew_when_it_is_entered_by_an_acti
 [fact.place.again]
 
 [quest.place]
-starts.asked = { if = place.asked, to = site }
+starts.asked = { if = fact.place.asked, to = site }
 former.place = site
 
 [quest.place.states]
@@ -936,7 +936,7 @@ site.objectives.second = { done = { on = item_added } }
 site.next = done
 
 [rule.place.again]
-if = place.again
+if = fact.place.again
 do = enter_state(place, site)
 ";
   let mut play: QuestPlay = QuestPlay::start(PLACE, &[]);
@@ -981,13 +981,13 @@ items.bread = { item = bread, count = 3 }
 [quest.errand]
 starts.at_once = { to = carry }
 rewards = { money = 500, items.bread = { item = bread, count = 2 } }
-transitions.lost = { if = lost, to = failed }
-transitions.sold = { if = sold, to = done, rewards.money = 90, do = take_money(actor, 40) }
-transitions.given = { if = given, to = done, rewards.money = 0 }
-transitions.shared = { if = shared, to = done, rewards = { money = 5, loadout = thanks, items.bread.item = bread } }
+transitions.lost = { if = fact.lost, to = failed }
+transitions.sold = { if = fact.sold, to = done, rewards.money = 90, do = take_money(actor, 40) }
+transitions.given = { if = fact.given, to = done, rewards.money = 0 }
+transitions.shared = { if = fact.shared, to = done, rewards = { money = 5, loadout = thanks, items.bread.item = bread } }
 
 [quest.errand.states]
-carry.objectives.end.done = { if = end }
+carry.objectives.end.done = { if = fact.end }
 carry.next = done
 done.enter = take_money(actor, 1)
 ";

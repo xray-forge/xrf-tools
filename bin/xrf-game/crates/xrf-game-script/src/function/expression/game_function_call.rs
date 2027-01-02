@@ -31,8 +31,8 @@ impl GameFunctionCall {
       name: F::NAME,
       function: Arc::clone(&function) as Arc<dyn Any + Send + Sync>,
       read: function.get_read(),
-      answer: Box::new(move |context, entity| {
-        let subject: F::Subject = F::Subject::from_entity(entity)?;
+      answer: Box::new(move |context, object| {
+        let subject: F::Subject = F::Subject::from_object(object)?;
 
         Some(ExpressionValue::Boolean(function.holds(context, subject)))
       }),
@@ -46,8 +46,8 @@ impl GameFunctionCall {
       name: F::NAME,
       function: Arc::clone(&function) as Arc<dyn Any + Send + Sync>,
       read: function.get_read(),
-      answer: Box::new(move |context, entity| {
-        let subject: F::Subject = F::Subject::from_entity(entity)?;
+      answer: Box::new(move |context, object| {
+        let subject: F::Subject = F::Subject::from_object(object)?;
 
         function.find(context, subject)?.to_expression_value()
       }),
@@ -68,12 +68,12 @@ impl GameFunctionCall {
     &self.read
   }
 
-  /// Returns the answer for `entity`, or `None` when there is none.
+  /// Returns the answer for `object`, or `None` when there is none.
   pub(crate) fn answer(
     &self,
     context: &GameQueryContext<'_>,
-    entity: Option<ObjectId>,
+    object: Option<ObjectId>,
   ) -> Option<ExpressionValue<'static>> {
-    (self.answer)(context, entity)
+    (self.answer)(context, object)
   }
 }

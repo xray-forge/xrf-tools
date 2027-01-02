@@ -35,7 +35,7 @@ const QUEST: &str = "\
 [state_machine.quest]
 initial = offered
 autostart = true
-states.offered.transitions.scanning = { if = placed, to = scanning }
+states.offered.transitions.scanning = { if = fact.placed, to = scanning }
 states.scanning.enter = start_state_machine(quest.scanner)
 states.scanning.transitions.done = { if = in_state(quest.scanner, ready), to = done }
 states.done.final = true
@@ -225,8 +225,8 @@ fn takes_one_transition_a_tick_when_each_state_would_be_left_at_once() {
 [state_machine.lamp]
 initial = off
 autostart = true
-states.off.transitions.lit = { if = not dark, to = lit }
-states.lit.transitions.off = { if = not dark, to = off }
+states.off.transitions.lit = { if = not fact.dark, to = lit }
+states.lit.transitions.off = { if = not fact.dark, to = off }
 ",
     ),
   );
@@ -249,13 +249,13 @@ fn evaluates_a_time_that_passed_again_when_its_condition_changes_and_an_interval
 [state_machine.late]
 initial = waiting
 autostart = true
-states.waiting.transitions.gone = { after = 0.03, if = met, to = gone }
+states.waiting.transitions.gone = { after = 0.03, if = fact.met, to = gone }
 states.gone.final = true
 
 [state_machine.pulse]
 initial = beating
 autostart = true
-states.beating.transitions.beating = { every = 0.04, if = not met, to = beating }
+states.beating.transitions.beating = { every = 0.04, if = not fact.met, to = beating }
 ",
     ),
   );
@@ -277,7 +277,7 @@ fn enters_a_state_by_command_and_starts_again_only_once_finished() {
 
 [state_machine.door]
 initial = shut
-states.shut.transitions.open = { if = met, to = open }
+states.shut.transitions.open = { if = fact.met, to = open }
 states.open.final = true
 
 [rule.opens]
@@ -335,7 +335,7 @@ fn stays_in_the_state_a_shared_transition_leads_to_while_its_condition_holds() {
 [state_machine.camp]
 initial = calm
 autostart = true
-transitions.angry = { if = robbed, to = angry }
+transitions.angry = { if = fact.robbed, to = angry }
 states.calm.transitions.asleep = { after = 3600, to = asleep }
 states.angry.transitions.asleep = { after = 0.03, to = asleep }
 states.asleep.final = true
@@ -366,15 +366,15 @@ fn counts_each_time_from_entering_the_state_down_to_a_single_tick() {
 initial = shut
 autostart = true
 states.shut.transitions.open = { after = 0.01, to = open }
-states.open.transitions.done = { every = 0.01, if = met, to = done }
+states.open.transitions.done = { every = 0.01, if = fact.met, to = done }
 states.done.final = true
 
 [state_machine.pulse]
 initial = beating
 autostart = true
 states.beating.transitions.beaten = { every = 0.04, to = beaten }
-states.beating.transitions.resting = { if = met, to = resting }
-states.resting.transitions.beating = { if = met, to = beating }
+states.beating.transitions.resting = { if = fact.met, to = resting }
+states.resting.transitions.beating = { if = fact.met, to = beating }
 states.beaten.final = true
 ",
     ),
@@ -408,7 +408,7 @@ const DOORS: &str = "\
 [event.alarm]
 
 [fact.last]
-type = entity
+type = object
 
 [fact.opened]
 type = integer
@@ -419,22 +419,22 @@ type = integer
 initial = shut
 subject = true
 transitions.sealed = { on = alarm, to = sealed }
-states.shut.transitions.open = { on = hit, to = open, do = set_fact(last, subject) }
+states.shut.transitions.open = { on = hit, to = open, do = set_fact(last, event.subject) }
 states.open.enter = increment_fact(opened)
-states.open.transitions.shut = { after = 0.03, if = subject == last, to = shut }
+states.open.transitions.shut = { after = 0.03, if = param.subject == fact.last, to = shut }
 states.sealed.final = true
 
 [rule.start]
 on = death
-do = start_state_machine(door, entity = subject)
+do = start_state_machine(door, object = event.subject)
 
 [rule.alarmed]
 on = hit
-if = opened == 1000
+if = fact.opened == 1000
 do = emit_event(alarm)
 
 [rule.watch]
-if = in_state(last, door, open)
+if = in_state(fact.last, door, open)
 do = set_fact(seen)
 ";
 
@@ -460,7 +460,7 @@ fn runs_one_definition_for_several_subjects_each_moved_by_its_own_events() {
   assert_eq!(list_states(stepper.get_state(), "door"), ["3 shut", "7 open"]);
   assert_eq!(
     get(stepper.get_state(), "last"),
-    FactValue::Entity(Some(ObjectId::of_index(7)))
+    FactValue::Object(Some(ObjectId::of_index(7)))
   );
   assert_eq!(get(stepper.get_state(), "seen"), FactValue::Boolean(true));
 
@@ -490,7 +490,7 @@ fn runs_one_definition_for_several_subjects_each_moved_by_its_own_events() {
 fn a_change_wakes_only_the_subject_it_concerns_unless_another_is_asked_about() {
   const POSTS: &str = "\
 [fact.boss]
-type = entity
+type = object
 
 [state_machine.post]
 initial = held
@@ -501,18 +501,18 @@ states.left.final = true
 [state_machine.guard]
 initial = calm
 subject = true
-states.calm.transitions.alarmed = { if = in_state(subject, post, left), to = alarmed }
+states.calm.transitions.alarmed = { if = in_state(param.subject, post, left), to = alarmed }
 states.alarmed.final = true
 
 [state_machine.deputy]
 initial = calm
 subject = true
-states.calm.transitions.alarmed = { if = in_state(boss, post, left) and in_state(subject, post, held), to = alarmed }
+states.calm.transitions.alarmed = { if = in_state(fact.boss, post, left) and in_state(param.subject, post, held), to = alarmed }
 states.alarmed.final = true
 
 [rule.posted]
 on = death
-do = start_state_machine(post, entity = subject), start_state_machine(guard, entity = subject), start_state_machine(deputy, entity = subject)
+do = start_state_machine(post, object = event.subject), start_state_machine(guard, object = event.subject), start_state_machine(deputy, object = event.subject)
 ";
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, open(POSTS));
   // Returns how many transitions the step after `command` looks at, which hears of the post that it leaves.
@@ -575,11 +575,11 @@ states.took_second.transitions.open = { on = first, to = open }
 states.open.final = true
 
 [rule.begin]
-if = knocks == 0
+if = fact.knocks == 0
 do = start_state_machine(lock), emit_event(knock), emit_event(knock), emit_event(knock)
 
 [rule.unlock]
-if = knocks == 3
+if = fact.knocks == 3
 do = emit_event(second), emit_event(first)
 ";
 
@@ -621,7 +621,7 @@ states.dead.final = true
 
 [rule.hunted]
 on = item_added
-do = start_state_machine(prey, entity = subject)
+do = start_state_machine(prey, object = event.subject)
 ",
     ),
   );
@@ -709,7 +709,7 @@ fn an_action_emits_no_more_events_than_a_tick_takes() {
 [fact.raided]
 
 [rule.warned]
-if = raided
+if = fact.raided
 do = emit_event(alarm)
 
 [rule.heard]
@@ -733,7 +733,7 @@ do = set_fact(raided, false)
 fn ends_with_its_subject_and_tells_who_asks_for_its_state() {
   const WATCHED: &str = "\
 [fact.guard]
-type = entity
+type = object
 
 [fact.armed]
 
@@ -748,14 +748,14 @@ states.held.transitions.held = { every = 0.02, to = held }
 
 [rule.posted]
 on = death
-do = start_state_machine(post, entity = subject)
+do = start_state_machine(post, object = event.subject)
 
 [rule.lost]
-if = guard != none and not in_state(guard, post, held)
+if = fact.guard != none and not in_state(fact.guard, post, held)
 do = set_fact(lost)
 
 [rule.nobody]
-if = armed and guard == none
+if = fact.armed and fact.guard == none
 do = set_fact(nobody)
 ";
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, open(WATCHED));
@@ -782,7 +782,7 @@ do = set_fact(nobody)
   step(&mut stepper, 6);
   assert_eq!(get(stepper.get_state(), "lost"), FactValue::Boolean(true));
   assert_eq!(get(stepper.get_state(), "nobody"), FactValue::Boolean(true));
-  assert_eq!(get(stepper.get_state(), "guard"), FactValue::Entity(None));
+  assert_eq!(get(stepper.get_state(), "guard"), FactValue::Object(None));
 
   let last: Vec<String> = list_fired(stepper.get_state());
 

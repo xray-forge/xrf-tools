@@ -1,6 +1,6 @@
 use xrf_definition::DefinitionNames;
 use xrf_game_definition::{DefinitionFieldIssue, DefinitionFields, DefinitionReader};
-use xrf_game_expression::{ExpressionEntity, ExpressionScope};
+use xrf_game_expression::{ExpressionRead, ExpressionScope};
 
 use crate::function::action::bound_action::BoundAction;
 use crate::function::action::game_action_error::GameActionError;
@@ -38,14 +38,16 @@ impl GameActionBinding {
       return None;
     }
 
-    let mut entities: Vec<ExpressionEntity> = reader.list_entities::<F>();
+    let mut reads: Vec<ExpressionRead> = reader
+      .list_objects::<F>()
+      .into_iter()
+      .map(ExpressionRead::Object)
+      .collect();
 
-    if let Some(scope) = reader.get_scope() {
-      entities.extend(action.list_undeclared_entities(scope));
-    }
+    reads.extend(action.list_undeclared_reads());
 
     Some(ReadAction {
-      entities,
+      reads,
       requirement: action.get_requirement(),
       run: Self::bind_action(action),
     })
@@ -69,7 +71,7 @@ impl GameActionBinding {
 
   fn bind_action<F: GameAction>(action: F) -> Box<BoundAction> {
     Box::new(move |api, object| {
-      let subject: F::Subject = F::Subject::from_entity(object).ok_or(GameActionError::MissingObject)?;
+      let subject: F::Subject = F::Subject::from_object(object).ok_or(GameActionError::MissingObject)?;
 
       action.run(api, subject)
     })

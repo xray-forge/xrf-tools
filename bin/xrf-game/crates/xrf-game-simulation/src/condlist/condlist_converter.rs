@@ -146,7 +146,7 @@ impl<'a> CondlistConverter<'a> {
           .find_fact(name)
           .is_some_and(|fact| fact.r#type == ExpressionType::Boolean)
         {
-          return Self::write_expected(name, *required);
+          return Self::write_expected(&format!("fact.{name}"), *required);
         }
 
         self.undeclared.insert(name.clone());

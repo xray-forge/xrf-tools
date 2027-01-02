@@ -23,13 +23,13 @@ const EVENTS: &str = "\
 [fact.warned]
 
 [event.camp.ambush]
-fields = { subject = entity, strength = number, place = text, loud = boolean, finder = ?entity }
+fields = { subject = object, strength = number, place = text, loud = boolean, finder = ?object }
 
 [event.camp.alarm]
 
 [rule.warn]
 on = camp.ambush
-if = strength > 0.5 and loud and finder == none
+if = event.strength > 0.5 and event.loud and event.finder == none
 do = set_fact(warned)
 ";
 
@@ -47,7 +47,7 @@ fn fields<const N: usize>(values: [(&str, ExpressionFieldValue); N]) -> Expressi
 /// Returns what an ambush on `subject` tells.
 fn ambush(subject: ObjectId) -> ExpressionFields {
   fields([
-    ("subject", ExpressionFieldValue::Entity(subject)),
+    ("subject", ExpressionFieldValue::Object(subject)),
     ("strength", ExpressionFieldValue::Number(0.75)),
     ("place", ExpressionFieldValue::Text(Arc::from("bridge"))),
     ("loud", ExpressionFieldValue::Boolean(true)),
@@ -194,23 +194,23 @@ fn refuses_to_emit_what_the_event_does_not_declare_or_nothing_hears() {
     ),
     (
       "camp.ambush",
-      fields([("leader", ExpressionFieldValue::Entity(player_id()))]),
+      fields([("leader", ExpressionFieldValue::Object(player_id()))]),
       "has no field 'leader'",
     ),
     (
       "camp.ambush",
       fields([("subject", ExpressionFieldValue::Number(1.0))]),
-      "takes a value of type 'entity', not 'number'",
+      "takes a value of type 'object', not 'number'",
     ),
     (
       "camp.ambush",
-      fields([("subject", ExpressionFieldValue::Entity(player_id()))]),
+      fields([("subject", ExpressionFieldValue::Object(player_id()))]),
       "needs its field 'loud', which is left out",
     ),
     (
       "camp.ambush",
       ambush(gone),
-      "needs its field 'subject', and no entity is given that is there",
+      "needs its field 'subject', and no object is given that is there",
     ),
     (
       "camp.alarm",
@@ -258,7 +258,7 @@ fn an_event_loses_an_optional_entity_that_left_the_game_and_is_dropped_without_a
       .cloned()
       .chain([ExpressionFieldEntry {
         field: Arc::from("finder"),
-        value: ExpressionFieldValue::Entity(leaver),
+        value: ExpressionFieldValue::Object(leaver),
       }])
       .collect();
 
@@ -429,14 +429,14 @@ fn rules_start_a_timer_by_a_delay_and_stop_it_by_cancelling() {
 type = integer
 
 [event.bomb.timer]
-fields = { subject = entity }
+fields = { subject = object }
 
 [rule.arm]
-if = armed
+if = fact.armed
 do = emit_event(bomb.timer, subject = actor, delay = 0.05)
 
 [rule.stop]
-if = stopped
+if = fact.stopped
 do = cancel_event(bomb.timer, subject = actor)
 
 [rule.explode]

@@ -7,7 +7,7 @@ use crate::logic::state_machine::written::transition_definition::TransitionDefin
 /// A state of a state machine.
 #[derive(Debug, Definition)]
 pub struct StateDefinition {
-  /// Actions run each time the state is entered, in order. They name no entity of an event, as any transition may lead
+  /// Actions run each time the state is entered, in order. They name no object of an event, as any transition may lead
   /// here.
   pub enter: Vec<GameActionCall>,
   /// Whether the state machine is finished here. Nothing leaves a final state, and only then can the state machine

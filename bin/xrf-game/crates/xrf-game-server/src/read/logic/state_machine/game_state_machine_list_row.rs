@@ -10,9 +10,9 @@ pub struct GameStateMachineListRow {
   pub name: String,
   /// Whether it is a quest.
   pub is_quest: bool,
-  /// Entity it runs for; `None` for a state machine that runs for none, and for a row about all it runs for.
+  /// Object it runs for; `None` for a state machine that runs for none, and for a row about all it runs for.
   pub subject: Option<GameStateMachineSubject>,
-  /// Number of entities it runs for; `None` for a state machine that runs for none.
+  /// Number of objects it runs for; `None` for a state machine that runs for none.
   pub subjects: Option<usize>,
   /// State it is in; `None` before it starts.
   pub state: Option<String>,

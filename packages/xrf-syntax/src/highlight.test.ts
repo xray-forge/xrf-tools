@@ -63,6 +63,16 @@ describe("highlightSyntax over ltx", () => {
     expect(textOf(spans, ESyntaxToken.STRING)).toEqual(['"weapons\\wpn_ak74.ltx"']);
   });
 
+  it("colours what a definition reads and calls apart from the names it gives", () => {
+    const spans: Array<ISyntaxSpan> = highlightSyntax(
+      "[fact.robbed]\nif = is_alive(fact.guide) and fact.count > 3\ndo = set_fact(robbed, event.subject)\n",
+      ESyntaxLanguage.LTX
+    );
+
+    expect(textOf(spans, ESyntaxToken.TYPE)).toEqual(["fact.guide", "fact.count", "event.subject"]);
+    expect(textOf(spans, ESyntaxToken.KEYWORD)).toEqual(["is_alive", "set_fact"]);
+  });
+
   it("does not read a key out of a comment", () => {
     const spans: Array<ISyntaxSpan> = highlightSyntax("; disabled = 1\n", ESyntaxLanguage.LTX);
 

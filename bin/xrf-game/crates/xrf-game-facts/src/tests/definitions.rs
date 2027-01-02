@@ -17,10 +17,10 @@ fn reads_each_type_with_its_default_or_an_empty_value() {
     facts,
     [
       "brought Integer -2",
-      "guide Entity none",
+      "guide Object none",
       "open Boolean true",
       "robbed Boolean false",
-      "wanted Definition bread",
+      "wanted Definition(\"item\") bread",
     ]
   );
 }
@@ -43,7 +43,7 @@ fn refuses_a_name_that_a_condition_reads_as_something_else() {
 }
 
 #[test]
-fn refuses_a_default_or_a_kind_the_type_does_not_take() {
+fn refuses_a_type_of_an_unknown_kind_and_a_default_the_type_does_not_take() {
   for (fields, issue) in [
     ("default = yes", "default: 'yes' is neither 'true' nor 'false'"),
     (
@@ -51,20 +51,17 @@ fn refuses_a_default_or_a_kind_the_type_does_not_take() {
       "default: '1.5' is no whole number from -2147483648 to 2147483647",
     ),
     (
-      "type = entity\ndefault = 5",
+      "type = object\ndefault = 5",
       "default: '5' is not 'none', the only text a fact that holds an object takes, as an id belongs to one game",
     ),
     (
       "type = definition",
-      "kind: is missing: a fact that names definitions says of which kind",
+      "type: 'definition' is no type of a fact: write 'boolean', 'integer', 'object' or 'definition(<kind>)', as in \
+       'definition(entity)'",
     ),
+    ("type = definition(itme)", "type: 'itme' is no kind of definition"),
     (
-      "type = definition\nkind = itme",
-      "kind: 'itme' is no kind of definition",
-    ),
-    ("kind = item", "kind: counts only for the type 'definition'"),
-    (
-      "type = definition\nkind = item\ndefault = bred",
+      "type = definition(item)\ndefault = bred",
       "default: nothing declares [item.bred]; did you mean 'bread'?",
     ),
   ] {

@@ -12,11 +12,11 @@ use crate::tests::state_machine_definitions::{read, read_patched};
 
 const FETCH: &str = "\
 [quest.fetch]
-starts.asked = { if = met, to = search }
-transitions.refused = { on = death, if = subject == actor, to = failed }
+starts.asked = { if = fact.met, to = search }
+transitions.refused = { on = death, if = event.subject == actor, to = failed }
 
 [quest.fetch.states]
-search.transitions.found = { if = opened, to = done }
+search.transitions.found = { if = fact.opened, to = done }
 ";
 
 /// Returns the issues of the quest `fetch` with `fields` beside one that starts and ends.
@@ -79,11 +79,11 @@ fn refuses_what_would_start_a_quest_from_outside_or_move_it_past_its_end() {
       "states.waiting: is a state that every quest has before it starts",
     ),
     (
-      "done.transitions.again = { if = met, to = search }",
+      "done.transitions.again = { if = fact.met, to = search }",
       "states.done.transitions: leaves a final state, which nothing does",
     ),
     (
-      "search.transitions.lost = { if = met, to = serch }",
+      "search.transitions.lost = { if = fact.met, to = serch }",
       "states.search.transitions.lost.to: the quest has no state 'serch'; did you mean 'search'?",
     ),
     (
@@ -91,15 +91,15 @@ fn refuses_what_would_start_a_quest_from_outside_or_move_it_past_its_end() {
       "shares its name with a state machine",
     ),
     (
-      "\n[rule.move]\nif = met\ndo = enter_state(fetch, waiting)",
+      "\n[rule.move]\nif = fact.met\ndo = enter_state(fetch, waiting)",
       "starts the quest 'fetch', which only its own 'starts' do",
     ),
     (
-      "\n[rule.move]\nif = met\ndo = start_state_machine(fetch)",
+      "\n[rule.move]\nif = fact.met\ndo = start_state_machine(fetch)",
       "starts the quest 'fetch', which only its own 'starts' do",
     ),
     (
-      "search.transitions.back = { if = met, to = waiting }",
+      "search.transitions.back = { if = fact.met, to = waiting }",
       "states.search.transitions.back.to: leads back to 'waiting', and a quest starts once",
     ),
     (
@@ -128,24 +128,24 @@ fn refuses_what_would_start_a_quest_from_outside_or_move_it_past_its_end() {
 fn warns_of_a_quest_that_never_starts_or_never_ends_or_stays_in_a_state() {
   for (quest, problem) in [
     (
-      "[quest.a]\nstates.b.transitions.c = { if = met, to = done }",
+      "[quest.a]\nstates.b.transitions.c = { if = fact.met, to = done }",
       "never starts: write what starts it under 'starts'",
     ),
     (
-      "[quest.a]\nstarts.met = { if = met, to = b }\nstates.b.enter = set_fact(opened)",
+      "[quest.a]\nstarts.met = { if = fact.met, to = b }\nstates.b.enter = set_fact(opened)",
       "never ends: no transition leads to 'done', 'failed' or 'cancelled'",
     ),
     (
-      "[quest.a]\nstarts.met = { if = met, to = b }\nstarts.opened = { if = opened, to = done }\n\
+      "[quest.a]\nstarts.met = { if = fact.met, to = b }\nstarts.opened = { if = fact.opened, to = done }\n\
        states.b.enter = set_fact(opened)",
       "never leaves its state 'b': lead it to 'done', 'failed' or 'cancelled'",
     ),
     (
-      "[quest.a]\nstarts.met = { if = met, to = done }\nstates.failed.enter = set_fact(opened)",
+      "[quest.a]\nstarts.met = { if = fact.met, to = done }\nstates.failed.enter = set_fact(opened)",
       "has a state 'failed' that nothing leads to",
     ),
     (
-      "[quest.a]\nrewards.money = 5\nstarts.met = { if = met, to = done, rewards.money = 9 }",
+      "[quest.a]\nrewards.money = 5\nstarts.met = { if = fact.met, to = done, rewards.money = 9 }",
       "never pays its 'rewards', as each transition to 'done' has its own",
     ),
   ] {
@@ -183,8 +183,8 @@ fn a_state_asked_for_before_a_save_is_entered_by_its_new_name_or_not_at_all() {
   };
   let renamed: &str = "\
 [quest.fetch]
-starts.asked = { if = met, to = look }
-states.look.transitions.found = { if = opened, to = done }
+starts.asked = { if = fact.met, to = look }
+states.look.transitions.found = { if = fact.opened, to = done }
 ";
 
   assert_eq!(
@@ -225,15 +225,15 @@ fn refuses_objectives_that_cannot_be_done_or_lead_nowhere() {
       "states.a.next: waits for objectives, and the state has none",
     ),
     (
-      "a.target = zat_guide\na.objectives.b = { done = { if = met } }\na.next = done",
+      "a.target = object.zat_guide\na.objectives.b = { done = { if = fact.met } }\na.next = done",
       "states.a.target: stands beside 'objectives'",
     ),
     (
-      "a.target = met\na.transitions.b = { if = met, to = done }",
-      "states.a.target: names the fact 'met', which holds no entity",
+      "a.target = fact.met\na.transitions.b = { if = fact.met, to = done }",
+      "states.a.target: names the fact 'met', which holds no object",
     ),
     (
-      "a.objectives.b = { done = { if = met } }\na.next = dne",
+      "a.objectives.b = { done = { if = fact.met } }\na.next = dne",
       "states.a.next: the quest has no state 'dne'; did you mean 'done'?",
     ),
     (
@@ -245,20 +245,31 @@ fn refuses_objectives_that_cannot_be_done_or_lead_nowhere() {
       "states.a.objectives.b.done: waits for more than one thing",
     ),
     (
-      "a.transitions.b = { if = met, to = done }\ndone.target = zat_guide",
+      "a.enter = stagger(param.subject)\na.transitions.b = { if = fact.met, to = done }",
+      "states.a.enter.1.object: nothing here is started with 'param.subject'",
+    ),
+    (
+      "a.target = zat_guide\na.transitions.b = { if = fact.met, to = done }",
+      "states.a.target: 'zat_guide' is no target: write a fact that holds an object as 'fact.<name>'",
+    ),
+    (
+      "a.transitions.b = { if = fact.met, to = done }\ndone.target = object.zat_guide",
       "states.done.target: is of an ending",
     ),
-    ("a.objectives.b = { done = { if = met } }", "never leaves its state 'a'"),
     (
-      "a.objectives.b.target = zat_guide\na.next = done",
+      "a.objectives.b = { done = { if = fact.met } }",
+      "never leaves its state 'a'",
+    ),
+    (
+      "a.objectives.b.target = object.zat_guide\na.next = done",
       "states.a.objectives.b.done: waits for nothing",
     ),
     (
-      "a.transitions.b = { if = met, to = done }\ndone.objectives.c = { done = { if = met } }",
+      "a.transitions.b = { if = fact.met, to = done }\ndone.objectives.c = { done = { if = fact.met } }",
       "states.done.objectives: is of an ending",
     ),
     (
-      "a.transitions.b = { if = met, to = done }\ndone.next = a",
+      "a.transitions.b = { if = fact.met, to = done }\ndone.next = a",
       "states.done.next: is of an ending",
     ),
     (
@@ -271,7 +282,7 @@ fn refuses_objectives_that_cannot_be_done_or_lead_nowhere() {
     ),
   ] {
     let (_, issues) = read(&format!(
-      "[quest.q]\nstarts.met = {{ if = met, to = a }}\nstarts.opened = {{ if = opened, to = done }}\n\n[quest.q.states]\n{state}\n"
+      "[quest.q]\nstarts.met = {{ if = fact.met, to = a }}\nstarts.opened = {{ if = fact.opened, to = done }}\n\n[quest.q.states]\n{state}\n"
     ));
 
     assert!(issues.len() == 1 && issues[0].contains(problem), "{state}: {issues:?}");
@@ -282,10 +293,10 @@ fn refuses_objectives_that_cannot_be_done_or_lead_nowhere() {
 fn a_mod_adds_an_objective_to_a_state_and_changes_what_completes_another() {
   const PLACE: &str = "\
 [quest.place]
-starts.asked = { if = met, to = place }
+starts.asked = { if = fact.met, to = place }
 
 [quest.place.states]
-place.objectives.first = { target = zat_first, done = { if = opened } }
+place.objectives.first = { target = object.zat_first, done = { if = fact.opened } }
 place.objectives.second = { done = { on = death } }
 place.next = done
 ";
@@ -293,8 +304,8 @@ place.next = done
 [fact.mod.found]
 
 ![quest.place.states]
-place.objectives.first.done = { if = mod.found }
-place.objectives.mod_third = { target = zat_third, done = { if = mod.found } }
+place.objectives.first.done = { if = fact.mod.found }
+place.objectives.mod_third = { target = object.zat_third, done = { if = fact.mod.found } }
 ";
   let (state_machines, issues) = read_patched(PLACE, PATCH);
 
@@ -314,34 +325,41 @@ place.objectives.mod_third = { target = zat_third, done = { if = mod.found } }
       ))
     })
     .collect();
-  let found: Option<String> = Some(String::from("mod.found"));
+  let found: Option<String> = Some(String::from("fact.mod.found"));
 
   assert_eq!(
     completions,
     [("first", found.clone()), ("second", None), ("mod_third", found)]
   );
 
-  let targets: Vec<Option<&str>> = quest
+  let targets: Vec<Option<String>> = quest
     .find_state("place")
     .expect("a state")
     .objectives
     .iter()
-    .map(|objective| objective.target.as_ref().map(QuestTarget::get_name))
+    .map(|objective| objective.target.as_ref().map(QuestTarget::to_string))
     .collect();
 
-  assert_eq!(targets, [Some("zat_first"), None, Some("zat_third")]);
+  assert_eq!(
+    targets,
+    [
+      Some(String::from("object.zat_first")),
+      None,
+      Some(String::from("object.zat_third"))
+    ]
+  );
 }
 
 #[test]
 fn refuses_rewards_where_no_quest_ends() {
   for (fields, problem) in [
     (
-      "search.transitions.near = { if = met, to = bring, rewards.money = 5 }\nbring.transitions.end = { to = done }",
+      "search.transitions.near = { if = fact.met, to = bring, rewards.money = 5 }\nbring.transitions.end = { to = done }",
       "states.search.transitions.near.rewards: are paid as the quest ends, and 'bring' is no ending: give them by 'do'",
     ),
     (
       "\n[state_machine.door]\ninitial = a\nautostart = true\nstates.b.final = true\n\
-       states.a.transitions.open = { if = met, to = b, rewards.money = 5 }",
+       states.a.transitions.open = { if = fact.met, to = b, rewards.money = 5 }",
       "states.a.transitions.open.rewards: are of a quest alone: give them by 'do'",
     ),
   ] {
@@ -378,8 +396,8 @@ fn a_mod_changes_a_reward_and_adds_another() {
 
 #[test]
 fn a_transition_pays_nothing_by_0_money_and_what_the_quest_pays_once_a_mod_removes_its_own() {
-  const SOLD: &str = "[quest.sale]\nrewards.money = 500\nstarts.sold = { if = met, to = done, rewards.money = 90 }\n\
-    starts.given = { if = opened, to = done }\n";
+  const SOLD: &str = "[quest.sale]\nrewards.money = 500\nstarts.sold = { if = fact.met, to = done, rewards.money = 90 }\n\
+    starts.given = { if = fact.opened, to = done }\n";
 
   for (patch, paid) in [
     ("starts.sold.rewards.money = 70", "70 money"),

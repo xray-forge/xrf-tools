@@ -89,7 +89,7 @@ impl GameActionArgument {
       }),
       DefinitionValueType::Text
       | DefinitionValueType::Reference(_)
-      | DefinitionValueType::Entity
+      | DefinitionValueType::Object
       | DefinitionValueType::OpenChoice(_) => Some(Self::TEXT),
       DefinitionValueType::NumberOrChoice { .. } | DefinitionValueType::Condition => None,
     }

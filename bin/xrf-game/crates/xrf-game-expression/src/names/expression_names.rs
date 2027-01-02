@@ -14,6 +14,9 @@ pub trait ExpressionNames {
   /// Returns the reason `fact`, which names definitions, does not take `definition`, if any.
   fn find_definition_problem(&self, fact: u32, definition: &str) -> Option<String>;
 
+  /// Returns whether the facts `fact` and `other`, which name definitions, name those of one kind.
+  fn has_same_kind(&self, fact: u32, other: u32) -> bool;
+
   /// Returns the reason a definition cannot set the fact `name` to the value `text` writes, or to `true` without one,
   /// if any. An undeclared fact has none, as whatever names it is refused for that.
   fn find_value_problem(&self, name: &str, text: Option<&str>) -> Option<String>;

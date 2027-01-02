@@ -7,30 +7,30 @@ use crate::function::declaration::game_function_subject_kind::GameFunctionSubjec
 pub trait GameFunctionSubject: Sized {
   const KIND: GameFunctionSubjectKind;
 
-  /// Returns the subject of a call on `entity`, or `None` when the function needs one and gets none.
-  fn from_entity(entity: Option<ObjectId>) -> Option<Self>;
+  /// Returns the subject of a call on `object`, or `None` when the function needs one and gets none.
+  fn from_object(object: Option<ObjectId>) -> Option<Self>;
 }
 
 impl GameFunctionSubject for ObjectId {
-  const KIND: GameFunctionSubjectKind = GameFunctionSubjectKind::Entity;
+  const KIND: GameFunctionSubjectKind = GameFunctionSubjectKind::Object;
 
-  fn from_entity(entity: Option<ObjectId>) -> Option<Self> {
-    entity
+  fn from_object(object: Option<ObjectId>) -> Option<Self> {
+    object
   }
 }
 
 impl GameFunctionSubject for Option<ObjectId> {
-  const KIND: GameFunctionSubjectKind = GameFunctionSubjectKind::OptionalEntity;
+  const KIND: GameFunctionSubjectKind = GameFunctionSubjectKind::OptionalObject;
 
-  fn from_entity(entity: Option<ObjectId>) -> Option<Self> {
-    Some(entity)
+  fn from_object(object: Option<ObjectId>) -> Option<Self> {
+    Some(object)
   }
 }
 
 impl GameFunctionSubject for () {
   const KIND: GameFunctionSubjectKind = GameFunctionSubjectKind::None;
 
-  fn from_entity(_: Option<ObjectId>) -> Option<Self> {
+  fn from_object(_: Option<ObjectId>) -> Option<Self> {
     Some(())
   }
 }

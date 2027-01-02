@@ -17,18 +17,7 @@ pub enum FactValue {
   #[state(tag = 2)]
   Definition(Option<String>),
   #[state(tag = 3)]
-  Entity(Option<ObjectId>),
-}
-
-impl FactValue {
-  pub fn get_type(&self) -> FactType {
-    match self {
-      Self::Boolean(_) => FactType::Boolean,
-      Self::Integer(_) => FactType::Integer,
-      Self::Definition(_) => FactType::Definition,
-      Self::Entity(_) => FactType::Entity,
-    }
-  }
+  Object(Option<ObjectId>),
 }
 
 impl Display for FactValue {
@@ -38,8 +27,8 @@ impl Display for FactValue {
       Self::Boolean(value) => value.fmt(formatter),
       Self::Integer(value) => value.fmt(formatter),
       Self::Definition(Some(name)) => name.fmt(formatter),
-      Self::Entity(Some(entity)) => entity.fmt(formatter),
-      Self::Definition(None) | Self::Entity(None) => FactType::NONE.fmt(formatter),
+      Self::Object(Some(object)) => object.fmt(formatter),
+      Self::Definition(None) | Self::Object(None) => FactType::NONE.fmt(formatter),
     }
   }
 }

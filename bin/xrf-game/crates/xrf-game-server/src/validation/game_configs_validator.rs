@@ -181,7 +181,7 @@ impl GameConfigsValidator {
   }
 
   /// Reports the world: the graphs of its levels, why a new game cannot start in it, the placements of `definitions` on
-  /// a level that it lacks, and the volumes that rules and state machines name and neither those nor the `contents` of
+  /// a level that it lacks, and the volumes and the objects that logic names and neither those nor the `contents` of
   /// its levels have. `configs` are `None` when they do not resolve, and then no game starts.
   fn report_world(
     files: &GameFileSystem,
@@ -218,10 +218,15 @@ impl GameConfigsValidator {
           findings.push(Finding::failure(rule.clone(), None, refusal.to_string()));
         }
 
+        let unknown_objects: Vec<String> = configs
+          .map(|configs| definitions.list_unknown_objects(contents.values(), configs))
+          .unwrap_or_default();
+
         findings.extend(
           definitions
             .list_unknown_volumes(contents.values())
             .into_iter()
+            .chain(unknown_objects)
             .chain(left_out)
             .map(|issue| Finding::warning(rule.clone(), None, issue)),
         );

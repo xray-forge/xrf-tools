@@ -1,4 +1,4 @@
-//! A fact of each type with values the tests set, and three functions: about an entity, with a parameter, and about the
+//! A fact of each type with values the tests set, and three functions: about an object, with a parameter, and about the
 //! world.
 
 use std::sync::{Arc, LazyLock};
@@ -8,13 +8,13 @@ use xrf_random::RandomAddress;
 
 use crate::condition::condition::Condition;
 use crate::names::expression_argument_error::ExpressionArgumentError;
-use crate::names::expression_entity_argument::ExpressionEntityArgument;
 use crate::names::expression_events::ExpressionEvents;
 use crate::names::expression_fact::ExpressionFact;
 use crate::names::expression_field::ExpressionField;
 use crate::names::expression_function::ExpressionFunction;
 use crate::names::expression_functions::ExpressionFunctions;
 use crate::names::expression_names::ExpressionNames;
+use crate::names::expression_object_argument::ExpressionObjectArgument;
 use crate::names::expression_scope::ExpressionScope;
 use crate::names::expression_type::ExpressionType;
 use crate::values::expression_call::ExpressionCall;
@@ -28,8 +28,8 @@ pub(crate) struct Names;
 
 static FIELDS: LazyLock<[ExpressionField; 5]> = LazyLock::new(|| {
   [
-    ExpressionField::new("subject", ExpressionType::Entity),
-    ExpressionField::optional("killer", ExpressionType::Entity),
+    ExpressionField::new("subject", ExpressionType::Object),
+    ExpressionField::optional("killer", ExpressionType::Object),
     ExpressionField::new("strength", ExpressionType::Number),
     ExpressionField::new("loud", ExpressionType::Boolean),
     ExpressionField::new("bone", ExpressionType::Text),
@@ -54,7 +54,7 @@ impl Names {
     ("open", ExpressionType::Boolean),
     ("brought", ExpressionType::Integer),
     ("wanted", ExpressionType::Definition),
-    ("guide", ExpressionType::Entity),
+    ("guide", ExpressionType::Object),
   ];
 }
 
@@ -95,6 +95,10 @@ impl ExpressionNames for Names {
     (definition != "bread").then(|| format!("'{definition}' is no item"))
   }
 
+  fn has_same_kind(&self, fact: u32, other: u32) -> bool {
+    fact == other
+  }
+
   fn find_value_problem(&self, _: &str, _: Option<&str>) -> Option<String> {
     None
   }
@@ -105,24 +109,24 @@ enum Call {
   Health,
   ItemCount(String),
   IsNight,
-  /// Whether the door of an entity, or the only one, is open.
+  /// Whether the door of an object, or the only one, is open.
   IsOpen,
 }
 
 impl ExpressionFunctions for Names {
   fn find(&self, name: &str) -> Result<ExpressionFunction, String> {
-    let (r#type, entity) = match name {
-      "health" => (ExpressionType::Number, ExpressionEntityArgument::Required),
-      "item_count" => (ExpressionType::Integer, ExpressionEntityArgument::Required),
-      "is_night" => (ExpressionType::Boolean, ExpressionEntityArgument::None),
+    let (r#type, object) = match name {
+      "health" => (ExpressionType::Number, ExpressionObjectArgument::Required),
+      "item_count" => (ExpressionType::Integer, ExpressionObjectArgument::Required),
+      "is_night" => (ExpressionType::Boolean, ExpressionObjectArgument::None),
       "is_open" => (
         ExpressionType::Boolean,
-        ExpressionEntityArgument::Optional { parameters: 1 },
+        ExpressionObjectArgument::Optional { parameters: 1 },
       ),
       _ => return Err(format!("'{name}' is no function")),
     };
 
-    Ok(ExpressionFunction { r#type, entity })
+    Ok(ExpressionFunction { r#type, object })
   }
 
   fn bind(&self, name: &str, arguments: &[&str]) -> Result<ExpressionCall, Vec<ExpressionArgumentError>> {
@@ -173,8 +177,8 @@ impl Values {
     ExpressionContext {
       values: self,
       fields: [
-        Some(ExpressionFieldValue::Entity(Self::get_subject_id())),
-        self.killer.map(ExpressionFieldValue::Entity),
+        Some(ExpressionFieldValue::Object(Self::get_subject_id())),
+        self.killer.map(ExpressionFieldValue::Object),
         Some(ExpressionFieldValue::Number(0.75)),
         Some(ExpressionFieldValue::Boolean(true)),
         Some(ExpressionFieldValue::Text(Arc::from("head"))),
@@ -205,7 +209,7 @@ impl ExpressionValues for Values {
       1 => Some(ExpressionValue::Boolean(self.open)),
       2 => Some(ExpressionValue::Integer(self.brought)),
       3 => self.wanted.map(ExpressionValue::Definition),
-      _ => self.guide.map(ExpressionValue::Entity),
+      _ => self.guide.map(ExpressionValue::Object),
     }
   }
 
@@ -213,14 +217,18 @@ impl ExpressionValues for Values {
     Some(Self::get_actor_id())
   }
 
-  /// Gives the actor half of its health and two loaves, the subject full health and nothing, and no other entity any.
-  fn call(&self, call: &ExpressionCall, entity: Option<ObjectId>) -> Option<ExpressionValue<'_>> {
-    let is_actor: bool = entity == Some(Self::get_actor_id());
+  fn find_object(&self, name: &str) -> Option<ObjectId> {
+    (name == "zat_guide").then(Self::get_subject_id)
+  }
+
+  /// Gives the actor half of its health and two loaves, the subject full health and nothing, and no other object any.
+  fn call(&self, call: &ExpressionCall, object: Option<ObjectId>) -> Option<ExpressionValue<'_>> {
+    let is_actor: bool = object == Some(Self::get_actor_id());
 
     match call.get::<Call>()? {
       Call::IsNight => Some(ExpressionValue::Boolean(self.open)),
-      Call::IsOpen => Some(ExpressionValue::Boolean(entity.is_none() || is_actor)),
-      _ if !is_actor && entity != Some(Self::get_subject_id()) => None,
+      Call::IsOpen => Some(ExpressionValue::Boolean(object.is_none() || is_actor)),
+      _ if !is_actor && object != Some(Self::get_subject_id()) => None,
       Call::Health => Some(ExpressionValue::Number(if is_actor { 0.5 } else { 1.0 })),
       Call::ItemCount(item) => Some(ExpressionValue::Integer(if is_actor && item == "bread" {
         2

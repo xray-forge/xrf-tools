@@ -3,9 +3,9 @@
 Conditions over the facts and functions of a game, written as text, and values picked by them:
 
 ```text
-zat_b30_sultan_loose and not (zat_b5_meat or artefacts_brought >= 3)
-is_alive(subject) and item_count(actor, medkit) >= 2
-subject == guide and killer == actor
+fact.zat_b30_sultan_loose and not (fact.zat_b5_meat or fact.artefacts_brought >= 3)
+is_alive(event.subject) and item_count(actor, medkit) >= 2
+event.subject == fact.guide and event.killer == actor
 ```
 
 The crate knows no facts and no functions. The caller supplies them when a condition is read (`ExpressionScope`), and
@@ -14,26 +14,28 @@ facts, and [xrf-game-script](../xrf-game-script/README.md) the functions.
 
 ## Language
 
-- A boolean fact is written by its name alone, and holds while it is true.
-- Any other fact is compared with a value:
+- A bare word is a name. A value that is read says from where (`ExpressionSource`): `fact.robbed` from a fact,
+  `event.killer` from what the condition is evaluated for, `param.subject` from what a state machine was started with,
+  and `object.zat_guide` from the objects placed in the world. `actor` is the player. A bare name where a value stands is
+  refused with the way to write it, and so is a value where a name stands.
+- A boolean value holds while it is true, and two that are read compare by `==` and `!=`.
+- Any other value is compared, with a value of its type that is read, or with one that is written:
   - an integer by `==`, `!=`, `<`, `<=`, `>` or `>=` with a whole number;
   - a fact that names a definition by `==` or `!=` with a definition's name or `none`;
-  - a fact that names an object by `==` or `!=` with another entity or `none`, never an id, which belongs to one game.
+  - a fact that names an object by `==` or `!=` with another object or `none`, never an id, which belongs to one game.
 - `not` binds tighter than `and`, and `and` tighter than `or`. Brackets group.
 - `true` and `false` are conditions too.
-- A field of what the condition is evaluated for, such as the `amount` of a hit, is read by its name and hides the fact
-  of that name. The scope lists the fields with their types (`ExpressionField`), and the crate knows none but `subject`.
-  A text is refused: a misspelt one would never hold, and nothing could tell.
-- An entity is `actor`, a field that holds one, such as `subject`, or a fact that holds one. Two entities are compared by
-  `==` or `!=`, and are not equal when both are missing. Where the scope has the game's objects (`ExpressionScope::objects`),
-  as for a command, an entity may also be an object's raw id.
-- No fact can be named by a number, `and`, `or`, `not`, `true`, `false` or `actor`: `Condition::is_fact_name` tells,
-  and `xrf-game-facts` refuses such a definition.
+- The scope lists the fields with their types (`ExpressionField`), and the crate knows none but `subject`. A text is
+  refused: a misspelt one would never hold, and nothing could tell.
+- Two objects, or two names of definitions, are compared by `==` or `!=`, and are not equal when both are missing. Where
+  the scope has the game's objects (`ExpressionScope::objects`), as for a command, an object may also be a raw id.
+- No fact can be named by a number, `and`, `or`, `not`, `true`, `false` or `actor`, nor start with one of
+  the four first words: `Condition::is_fact_name` tells, and `xrf-game-facts` refuses such a definition.
 - A function is called with its arguments in brackets, split by commas, and its answer is tested as a fact of the same
   type is. A number with a fraction is compared as an integer is: `health(actor) < 0.5`.
-- A function about an entity takes it first, as in `is_alive(guide)`. Where a function
-  takes one optionally, the first argument is the entity when there is one more than its parameters
-  (`ExpressionEntityArgument`).
+- A function about an object takes it first, as in `is_alive(fact.guide)`. Where a function takes one optionally, the
+  first argument is the object when there is one more than its parameters (`ExpressionObjectArgument`). The other
+  arguments are names and numbers, never values that are read: a call tells by them what to watch.
 - `chance(0.3)` holds in 3 of 10 draws.
 
 **Every `chance` of one evaluation compares the same number.** Cases of `chance(0.33)`, `chance(0.66)` and no condition
@@ -41,7 +43,7 @@ are therefore picked evenly, and `chance(0.5) and chance(0.5)` holds half of the
 seed and the address given, so asking again at the same address answers the same.
 
 **A comparison with a number does not hold without a value**, whatever its operator: with no guide,
-`health(guide) < 0.5` and `health(guide) != 0.5` are both false, and `not health(guide) < 0.5` is true.
+`health(fact.guide) < 0.5` and `health(fact.guide) != 0.5` are both false, and `not health(fact.guide) < 0.5` is true.
 
 In a definition file a condition stands unquoted as a field's value, a field of a record or an item of a list, as only
 commas outside brackets split a list.

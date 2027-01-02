@@ -168,19 +168,19 @@ fn loads_into_changed_definitions_and_evaluates_what_they_changed() {
 [fact.robbed]
 
 [rule.corrected]
-if = done
+if = fact.done
 do = set_fact(paid)
 
 [rule.gate]
-if = gate_open
+if = fact.gate_open
 do = set_fact(paid)
 
 [rule.held]
-if = robbed
+if = fact.robbed
 do = set_fact(lost)
 
 [rule.named]
-if = robbed
+if = fact.robbed
 do = set_fact(paid)
 
 [state_machine.siege]
@@ -192,7 +192,7 @@ states.fallen.final = true
   let changed: String = SAVED
     .replace("[fact.lost]\n\n", "")
     .replace("set_fact(lost)", "set_fact(paid)")
-    .replace("if = done", "if = robbed")
+    .replace("if = fact.done", "if = fact.robbed")
     .replace("[fact.gate_open]", "[fact.gate_open]\ndefault = true")
     .replace("[rule.named]", "[rule.renamed]")
     .replace("after = 3600", "after = 0.02");

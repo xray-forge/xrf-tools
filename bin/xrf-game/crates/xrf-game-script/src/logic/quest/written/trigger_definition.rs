@@ -11,7 +11,7 @@ use crate::event::declaration::event_kind::EventKind;
 #[derive(Debug, Definition)]
 #[definition(event = on)]
 pub struct TriggerDefinition {
-  /// Event it is evaluated at, whose fields its `if` reads by their names.
+  /// Event it is evaluated at. Its `if` reads what the event tells, as `event.killer`.
   pub on: Option<DefinitionReference<EventKind>>,
   /// Facts at whose changes alone it is evaluated once the state is entered.
   pub changed: Vec<DefinitionReference<FactKind>>,

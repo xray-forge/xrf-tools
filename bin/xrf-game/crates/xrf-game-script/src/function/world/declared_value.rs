@@ -1,18 +1,57 @@
 use xrf_game_definition::{DefinitionValue, DefinitionValueType};
-use xrf_game_expression::{ExpressionEntity, ExpressionScope};
+use xrf_game_expression::{ExpressionObject, ExpressionRead, ExpressionScope, ExpressionSource, ExpressionType};
 
 /// Value given to a fact or to a field of an event, as a definition writes it. The declaration of what it is given to
 /// tells its type.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DeclaredValue {
+  /// Text without quotes.
   pub(crate) text: String,
-  /// Entity that the text names where it is written, if it names one.
-  pub(crate) entity: Option<ExpressionEntity>,
+  pub(crate) is_quoted: bool,
+  /// Value that the text reads as the action runs, if it says where from. `actor` is not among them: it may also be the
+  /// name of a definition.
+  pub(crate) read: Option<ExpressionRead>,
+  /// Object that the text names where an object stands.
+  pub(crate) object: Option<ExpressionObject>,
 }
 
 impl DeclaredValue {
-  /// Text that stands for no entity.
+  /// Text that stands for no object.
   pub(crate) const NONE: &'static str = "none";
+
+  /// Returns the reason it is no value of the type `kind` in `scope`, if it is none. What a definition is named is not
+  /// checked.
+  pub(crate) fn find_problem(&self, kind: ExpressionType, scope: ExpressionScope<'_>) -> Option<String> {
+    if let Some(read) = &self.read {
+      let given: ExpressionType = read.get_type();
+      let is_taken: bool = given == kind || (given == ExpressionType::Integer && kind == ExpressionType::Number);
+
+      return (!is_taken).then(|| {
+        format!(
+          "'{}' is of the type '{}', not '{}'",
+          self.text,
+          given.get_name(),
+          kind.get_name()
+        )
+      });
+    }
+
+    match kind {
+      ExpressionType::Object if self.is_quoted => {
+        Some(format!("'\"{}\"' is a text, and an object stands here", self.text))
+      }
+      ExpressionType::Object => ExpressionObject::read(&self.text, scope).err(),
+      ExpressionType::Number => f32::parse(&self.text).err(),
+      ExpressionType::Integer => i32::parse(&self.text).err(),
+      ExpressionType::Boolean => bool::parse(&self.text).err(),
+      // A command gives one word, which its line quotes by itself.
+      ExpressionType::Text if !self.is_quoted && scope.objects.is_none() => Some(format!(
+        "'{0}' is a name, and a text stands here: write '\"{0}\"'",
+        self.text
+      )),
+      ExpressionType::Text | ExpressionType::Definition => None,
+    }
+  }
 }
 
 impl DefinitionValue for DeclaredValue {
@@ -24,15 +63,25 @@ impl DefinitionValue for DeclaredValue {
     Self::parse_in(text, None)
   }
 
-  fn parse_in(text: &str, scope: Option<ExpressionScope<'_>>) -> Result<Self, String> {
-    let text: String = String::parse(text)?;
+  fn parse_in(written: &str, scope: Option<ExpressionScope<'_>>) -> Result<Self, String> {
+    let is_quoted: bool = written.starts_with('"');
+    let text: String = String::parse(written)?;
+    let read: Option<ExpressionRead> = scope
+      .filter(|_| !is_quoted && ExpressionSource::split(&text).is_some())
+      .map(|scope| ExpressionRead::read(&text, scope))
+      .transpose()?;
+    let object: Option<ExpressionObject> = match &read {
+      Some(read) => read.get_object().cloned(),
+      None => scope
+        .filter(|_| !is_quoted)
+        .and_then(|scope| ExpressionObject::read(&text, scope).ok()),
+    };
 
     Ok(Self {
-      // A fact may have the name `none` too.
-      entity: scope
-        .filter(|_| text != Self::NONE)
-        .and_then(|scope| ExpressionEntity::read(&text, scope).ok()),
       text,
+      is_quoted,
+      read,
+      object,
     })
   }
 }

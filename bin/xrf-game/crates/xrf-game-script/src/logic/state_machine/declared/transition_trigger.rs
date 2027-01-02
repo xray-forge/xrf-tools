@@ -58,14 +58,6 @@ impl TransitionTrigger {
     }
   }
 
-  /// Returns the event it waits for, if it is one.
-  pub(crate) fn get_event(&self) -> Option<&DefinitionReference<EventKind>> {
-    match self {
-      Self::Event(event) => Some(event),
-      _ => None,
-    }
-  }
-
   /// Returns whether a change of what its condition reads wakes it.
   pub(crate) fn hears_changes(&self) -> bool {
     matches!(self, Self::Condition | Self::After(_))

@@ -23,8 +23,8 @@ pub struct FactDefinitions {
 impl FactDefinitions {
   /// Reads every fact of `loader`. Read them after every other kind, since a fact may name definitions of any.
   ///
-  /// It is a failure to have a name no condition can read, a `kind` that no definitions are read of, none for the type
-  /// `definition` or one for another type, and a default that the type does not take.
+  /// It is a failure to have a name no condition can read, a type of definitions of a kind that nothing reads, and a
+  /// default that the type does not take.
   pub fn read(loader: &mut DefinitionLoader) -> Self {
     let mut declared: Self = Self {
       facts: DefinitionTable::default(),
@@ -38,20 +38,22 @@ impl FactDefinitions {
         continue;
       }
 
-      if let Some(problem) = Self::check_kind(loader, &definition) {
-        loader.push_failure::<FactDefinition>(&name, "kind", problem);
+      if let Some(kind) = definition.r#type.get_kind()
+        && !loader.get_kinds().contains(kind)
+      {
+        loader.push_failure::<FactDefinition>(&name, "type", format!("'{kind}' is no kind of definition"));
 
         continue;
       }
 
       match Self::read_default(&definition) {
         Ok(default) => {
-          if let (Some(kind), FactValue::Definition(Some(target))) = (&definition.kind, &default) {
+          if let (Some(kind), FactValue::Definition(Some(target))) = (definition.r#type.get_kind(), &default) {
             loader.push_reference::<FactDefinition>(
               &name,
               "default",
               DefinitionKey {
-                kind: kind.clone(),
+                kind: String::from(kind),
                 name: target.clone(),
               },
             );
@@ -62,7 +64,6 @@ impl FactDefinitions {
             DeclaredFact {
               name,
               r#type: definition.r#type,
-              kind: definition.kind,
               default,
             },
           );
@@ -86,12 +87,12 @@ impl FactDefinitions {
     self.facts.find(name)
   }
 
-  /// Returns whether the fact `name` holds an entity.
-  pub fn holds_entity(&self, name: &str) -> bool {
+  /// Returns whether the fact `name` holds an object.
+  pub fn holds_object(&self, name: &str) -> bool {
     self
       .find(name)
       .and_then(|fact| self.get(fact))
-      .is_some_and(|fact| fact.r#type == FactType::Entity)
+      .is_some_and(|fact| fact.r#type == FactType::Object)
   }
 
   /// Returns the names of the game's definitions, which facts and the arguments of functions name.
@@ -152,35 +153,21 @@ impl FactDefinitions {
 
   /// Returns the reason `fact` does not take `value`, if any: another type, or a definition the game does not have.
   pub(crate) fn find_problem(&self, fact: &DeclaredFact, value: &FactValue) -> Option<String> {
-    if value.get_type() != fact.r#type {
+    if !fact.r#type.takes(value) {
       return Some(format!("'{value}' is of another type"));
     }
 
-    let (Some(kind), FactValue::Definition(Some(target))) = (&fact.kind, value) else {
+    let (Some(kind), FactValue::Definition(Some(target))) = (fact.r#type.get_kind(), value) else {
       return None;
     };
 
     self
       .names
       .ensure_declared(&DefinitionKey {
-        kind: kind.clone(),
+        kind: String::from(kind),
         name: target.clone(),
       })
       .err()
-  }
-
-  /// Returns the reason the `kind` of `definition` is refused, if any.
-  fn check_kind(loader: &DefinitionLoader, definition: &FactDefinition) -> Option<String> {
-    match (definition.r#type, &definition.kind) {
-      (FactType::Definition, None) => Some(String::from(
-        "is missing: a fact that names definitions says of which kind",
-      )),
-      (FactType::Definition, Some(kind)) => {
-        (!loader.get_kinds().contains(kind)).then(|| format!("'{kind}' is no kind of definition"))
-      }
-      (_, Some(_)) => Some(String::from("counts only for the type 'definition'")),
-      (_, None) => None,
-    }
   }
 
   /// Reads the default of `definition`.
@@ -230,6 +217,12 @@ impl ExpressionNames for FactDefinitions {
     let declared: &DeclaredFact = self.find_by_number(fact)?;
 
     self.find_problem(declared, &FactValue::Definition(Some(String::from(definition))))
+  }
+
+  fn has_same_kind(&self, fact: u32, other: u32) -> bool {
+    let find_kind = |number: u32| self.find_by_number(number)?.r#type.get_kind();
+
+    find_kind(fact) == find_kind(other)
   }
 
   fn find_value_problem(&self, name: &str, text: Option<&str>) -> Option<String> {

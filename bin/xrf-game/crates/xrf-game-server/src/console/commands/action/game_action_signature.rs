@@ -129,13 +129,13 @@ impl GameActionSignature {
   fn create_object_argument(kind: GameFunctionSubjectKind) -> Option<CommandArgument> {
     let presence: CommandPresence = match kind {
       GameFunctionSubjectKind::None => return None,
-      GameFunctionSubjectKind::Entity => CommandPresence::Required,
-      GameFunctionSubjectKind::OptionalEntity => CommandPresence::Optional,
+      GameFunctionSubjectKind::Object => CommandPresence::Required,
+      GameFunctionSubjectKind::OptionalObject => CommandPresence::Optional,
     };
 
     Some(CommandArgument::new(
       Self::OBJECT,
-      "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+      "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
       GameActionArgument::TEXT,
       presence,
     ))

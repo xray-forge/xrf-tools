@@ -9,7 +9,8 @@ use crate::condition::condition_term::ConditionTerm;
 use crate::condition::condition_term_report::ConditionTermReport;
 use crate::names::expression_scope::ExpressionScope;
 use crate::operand::condition_operand::ConditionOperand;
-use crate::operand::expression_entity::ExpressionEntity;
+use crate::operand::expression_object::ExpressionObject;
+use crate::operand::expression_read::ExpressionRead;
 use crate::syntax::condition_parser::ConditionParser;
 use crate::syntax::expression_error::ExpressionError;
 use crate::syntax::expression_lexer::ExpressionLexer;
@@ -46,7 +47,7 @@ impl Condition {
 
   /// Returns whether a condition can read a fact named `name`, which is neither one of its own words nor a number.
   pub fn is_fact_name(name: &str) -> bool {
-    ExpressionLexer::is_name(name) && !ExpressionEntity::is_word(name)
+    ExpressionLexer::is_name(name) && !ExpressionRead::is_read(name)
   }
 
   /// Returns the condition as written.
@@ -54,40 +55,36 @@ impl Condition {
     &self.text
   }
 
-  /// Returns the numbers of the facts it reads, those that hold an entity included.
+  /// Returns the numbers of the facts it reads, those that hold an object included.
   pub fn list_facts(&self) -> BTreeSet<u32> {
-    let read = self.terms.iter().filter_map(|term| match term.test.get_operand() {
-      Some(ConditionOperand::Fact(fact)) => Some(fact.id),
-      _ => None,
-    });
-    let named = self.list_entities().filter_map(|entity| match entity {
-      ExpressionEntity::Fact(fact) => Some(*fact),
-      _ => None,
-    });
-
-    read.chain(named).collect()
+    self.terms.iter().flat_map(|term| term.test.list_facts()).collect()
   }
 
-  /// Returns the names of the fields it reads, those that hold an entity included.
+  /// Returns the names of the event's fields it reads, those that hold an object included.
   pub fn list_fields(&self) -> BTreeSet<&str> {
-    let read = self.terms.iter().filter_map(|term| match term.test.get_operand() {
-      Some(ConditionOperand::Field(name, _)) => Some(&**name),
-      _ => None,
-    });
-    let named = self.list_entities().filter_map(|entity| match entity {
-      ExpressionEntity::Field(name) => Some(&**name),
-      _ => None,
-    });
+    self.terms.iter().flat_map(|term| term.test.list_fields()).collect()
+  }
 
-    read.chain(named).collect()
+  /// Returns the objects it names, in the order written.
+  pub fn list_objects(&self) -> impl Iterator<Item = &ExpressionObject> {
+    self.terms.iter().flat_map(|term| term.test.list_objects())
+  }
+
+  /// Returns the names, in the world, of the objects that it compares rather than asks a function of.
+  pub fn list_compared_names(&self) -> BTreeSet<&str> {
+    self
+      .terms
+      .iter()
+      .flat_map(|term| term.test.list_compared_names())
+      .collect()
   }
 
   /// Returns the functions it calls, each bound to its arguments.
   pub fn list_calls(&self) -> impl Iterator<Item = ConditionCall<'_>> {
     self.terms.iter().filter_map(|term| match term.test.get_operand() {
-      Some(ConditionOperand::Call { call, entity, .. }) => Some(ConditionCall {
+      Some(ConditionOperand::Call { call, object, .. }) => Some(ConditionCall {
         call,
-        entity: entity.as_ref(),
+        object: object.as_ref(),
       }),
       _ => None,
     })
@@ -113,10 +110,6 @@ impl Condition {
         })
         .collect(),
     }
-  }
-
-  fn list_entities(&self) -> impl Iterator<Item = &ExpressionEntity> {
-    self.terms.iter().flat_map(|term| term.test.list_entities())
   }
 }
 

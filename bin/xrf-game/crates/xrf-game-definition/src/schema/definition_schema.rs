@@ -63,7 +63,7 @@ impl DefinitionSchema {
     ))
   }
 
-  /// Describes the call of `word` that the part is written as, for a person: `give_item(entity, item)`. Returns `None`
+  /// Describes the call of `word` that the part is written as, for a person: `give_item(object, item)`. Returns `None`
   /// for a part written as a record alone.
   pub fn describe_call(&self, word: &str) -> Option<String> {
     self.find_calls()?.describe(word)

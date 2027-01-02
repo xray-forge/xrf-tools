@@ -144,10 +144,10 @@ impl GameLogicText {
     fields
       .iter()
       .map(|ExpressionFieldEntry { field, value }| match (&**field, value) {
-        (ExpressionField::SUBJECT, ExpressionFieldValue::Entity(entity)) => {
-          format!(" of {}", Self::describe_object(*entity, state))
+        (ExpressionField::SUBJECT, ExpressionFieldValue::Object(object)) => {
+          format!(" of {}", Self::describe_object(*object, state))
         }
-        (name, ExpressionFieldValue::Entity(entity)) => format!(", {name} {}", Self::describe_object(*entity, state)),
+        (name, ExpressionFieldValue::Object(object)) => format!(", {name} {}", Self::describe_object(*object, state)),
         (name, value) => format!(", {name} {value}"),
       })
       .collect()

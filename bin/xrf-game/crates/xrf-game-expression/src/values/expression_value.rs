@@ -10,7 +10,18 @@ pub enum ExpressionValue<'a> {
   Number(f32),
   /// Name of a definition.
   Definition(&'a str),
-  Entity(ObjectId),
+  Object(ObjectId),
+}
+
+impl ExpressionValue<'_> {
+  /// Returns the number it is, whole or not, without loss.
+  pub(crate) fn as_number(self) -> Option<f64> {
+    match self {
+      Self::Integer(value) => Some(f64::from(value)),
+      Self::Number(value) => Some(f64::from(value)),
+      _ => None,
+    }
+  }
 }
 
 impl Display for ExpressionValue<'_> {
@@ -20,7 +31,7 @@ impl Display for ExpressionValue<'_> {
       Self::Integer(value) => value.fmt(formatter),
       Self::Number(value) => value.fmt(formatter),
       Self::Definition(name) => name.fmt(formatter),
-      Self::Entity(entity) => entity.fmt(formatter),
+      Self::Object(object) => object.fmt(formatter),
     }
   }
 }

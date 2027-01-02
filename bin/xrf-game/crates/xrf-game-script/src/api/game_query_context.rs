@@ -30,7 +30,11 @@ impl ExpressionValues for GameQueryContext<'_> {
     Some(self.player)
   }
 
-  fn call(&self, call: &ExpressionCall, entity: Option<ObjectId>) -> Option<ExpressionValue<'_>> {
-    call.get::<GameFunctionCall>()?.answer(self, entity)
+  fn find_object(&self, name: &str) -> Option<ObjectId> {
+    self.objects.find_by_story_id(name)
+  }
+
+  fn call(&self, call: &ExpressionCall, object: Option<ObjectId>) -> Option<ExpressionValue<'_>> {
+    call.get::<GameFunctionCall>()?.answer(self, object)
   }
 }

@@ -1,5 +1,5 @@
 use xrf_definition::DefinitionKey;
-use xrf_game_expression::{Condition, ExpressionEntity, ExpressionError, ExpressionScope};
+use xrf_game_expression::{Condition, ExpressionError, ExpressionObject, ExpressionScope};
 use xrf_ltx::LtxValue;
 use xrf_math::glam::Vec3;
 
@@ -147,9 +147,9 @@ impl DefinitionValue for Condition {
   }
 }
 
-impl DefinitionValue for ExpressionEntity {
+impl DefinitionValue for ExpressionObject {
   fn describe() -> DefinitionValueType {
-    DefinitionValueType::Entity
+    DefinitionValueType::Object
   }
 
   fn parse(text: &str) -> Result<Self, String> {
@@ -158,7 +158,7 @@ impl DefinitionValue for ExpressionEntity {
 
   fn parse_in(text: &str, scope: Option<ExpressionScope<'_>>) -> Result<Self, String> {
     let scope: ExpressionScope<'_> =
-      scope.ok_or_else(|| String::from("names an entity, and this kind is read without the game's facts"))?;
+      scope.ok_or_else(|| String::from("names an object, and this kind is read without the game's facts"))?;
 
     Self::read(text, scope)
   }

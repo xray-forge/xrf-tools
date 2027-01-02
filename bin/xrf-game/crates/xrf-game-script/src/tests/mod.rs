@@ -1,4 +1,4 @@
-mod action_entities;
+mod action_objects;
 mod event_definitions;
 mod game_functions;
 mod quest_definitions;

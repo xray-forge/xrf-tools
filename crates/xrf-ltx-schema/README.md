@@ -145,7 +145,7 @@ The parameters of a call are the fields that its word joins by `mapping`, in the
 | `condlist`          | X-Ray condition list.                                   |
 | `any`               | Any value, unchecked.                                   |
 | `condition`         | Condition of the game, which the game alone checks.     |
-| `entity_expression` | Text that names an entity, which the game alone checks. |
+| `object_expression` | Text that names an object, which the game alone checks. |
 
 ## Issues
 

@@ -75,7 +75,7 @@ impl StateMachineGraphChecks<'_> {
           loader,
           &state_machine.name,
           if state_machine.has_subject {
-            "never starts: start it by the action 'start_state_machine' with an 'entity'"
+            "never starts: start it by the action 'start_state_machine' with an 'object'"
           } else {
             "never starts: write 'autostart = true', or start it by the action 'start_state_machine'"
           },

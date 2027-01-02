@@ -1,5 +1,5 @@
 use xrf_game_definition::{Definition, DefinitionReference};
-use xrf_game_expression::ExpressionEntity;
+use xrf_game_expression::ExpressionObject;
 use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
@@ -16,7 +16,7 @@ pub struct CancelEventAction {
   /// Event to cancel.
   pub event: DefinitionReference<EventKind>,
   /// Whom or what it is about. Left out for an event without a subject.
-  pub subject: Option<ExpressionEntity>,
+  pub subject: Option<ExpressionObject>,
 }
 
 impl GameAction for CancelEventAction {
@@ -33,7 +33,7 @@ impl GameAction for CancelEventAction {
     let subject: Option<ObjectId> = self
       .subject
       .as_ref()
-      .map(|subject| api.find_entity(subject).ok_or(GameActionError::EntityNotFound))
+      .map(|subject| api.find_object(subject).ok_or(GameActionError::ObjectNotFound))
       .transpose()?;
 
     api.cancel_event(self.event.get_name(), subject)?;

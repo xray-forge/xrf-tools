@@ -9,7 +9,7 @@ use xrf_game_expression::{
   ExpressionFieldEntry, ExpressionFieldValue, ExpressionScope,
 };
 use xrf_game_facts::{FactDefinition, FactDefinitions};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, StoryId};
 use xrf_game_script::{GameAction, GameExpressionFunctions, GameObjectApi, SetHealthAction};
 use xrf_random::RandomAddress;
 
@@ -18,7 +18,7 @@ use crate::fixtures::fixture_states::static_data_mut;
 use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::state::game_state::GameState;
 
-/// A stalker that holds one rifle, in a game with the fact `guide` that holds an entity.
+/// A stalker that holds one rifle, in a game with the fact `guide` that holds an object.
 fn game() -> (GameState, ObjectId) {
   let mut game: GameState = armed_state();
   let stalker: ObjectId = add_shooter(&mut game);
@@ -29,7 +29,7 @@ fn game() -> (GameState, ObjectId) {
     &[DefinitionLayer {
       files: vec![DefinitionSource {
         path: String::from("definitions.ltx"),
-        bytes: b"[entity.wpn_ak74]\n[entity.medkit]\n[fact.guide]\ntype = entity\n".to_vec(),
+        bytes: b"[entity.wpn_ak74]\n[entity.medkit]\n[fact.guide]\ntype = object\n".to_vec(),
       }],
     }],
   );
@@ -61,7 +61,7 @@ fn report(game: &GameState, subject: ObjectId, text: &str) -> ConditionReport {
     values: &game.get_query_context(),
     fields: [ExpressionFieldEntry {
       field: Arc::from(ExpressionField::SUBJECT),
-      value: ExpressionFieldValue::Entity(subject),
+      value: ExpressionFieldValue::Object(subject),
     }]
     .into_iter()
     .collect(),
@@ -75,10 +75,13 @@ fn evaluates_functions_over_the_game_as_it_is_now() {
   let (mut game, stalker): (GameState, ObjectId) = game();
 
   for (text, holds) in [
-    ("is_alive(actor) and is_alive(subject) and health(subject) == 1", true),
-    ("item_count(subject, wpn_ak74) == 1", true),
-    ("item_count(subject, medkit) > 0", false),
-    ("is_alive(guide)", false),
+    (
+      "is_alive(actor) and is_alive(param.subject) and health(param.subject) == 1",
+      true,
+    ),
+    ("item_count(param.subject, wpn_ak74) == 1", true),
+    ("item_count(param.subject, medkit) > 0", false),
+    ("is_alive(fact.guide)", false),
   ] {
     assert_eq!(report(&game, stalker, text).holds, holds, "{text}");
   }
@@ -90,10 +93,16 @@ fn evaluates_functions_over_the_game_as_it_is_now() {
   game
     .progress
     .facts
-    .set_entity(&game.static_data.facts, "guide", stalker)
+    .set_object(&game.static_data.facts, "guide", stalker)
     .expect("set");
 
-  let changed: ConditionReport = report(&game, stalker, "health(guide) < 0.5 and is_alive(guide)");
+  let placed: &str = "object.zat_guide == param.subject and is_alive(object.zat_guide)";
+
+  assert!(!report(&game, stalker, placed).holds, "nothing has the name yet");
+  assert!(game.world.objects.set_story_id(stalker, StoryId::new("zat_guide")));
+  assert!(report(&game, stalker, placed).holds);
+
+  let changed: ConditionReport = report(&game, stalker, "health(fact.guide) < 0.5 and is_alive(fact.guide)");
 
   assert!(changed.holds);
   assert_eq!(changed.terms[0].value, ConditionTermValue::Number(0.25));

@@ -22,28 +22,28 @@ impl ExpressionFields {
       .map(|entry| &entry.value)
   }
 
-  /// Returns the entity that the field `name` holds.
-  pub fn get_entity(&self, name: &str) -> Option<ObjectId> {
+  /// Returns the object that the field `name` holds.
+  pub fn get_object(&self, name: &str) -> Option<ObjectId> {
     match self.get(name) {
-      Some(ExpressionFieldValue::Entity(entity)) => Some(*entity),
+      Some(ExpressionFieldValue::Object(object)) => Some(*object),
       _ => None,
     }
   }
 
   /// Returns whom or what the event is about, if it says.
   pub fn get_subject(&self) -> Option<ObjectId> {
-    self.get_entity(ExpressionField::SUBJECT)
+    self.get_object(ExpressionField::SUBJECT)
   }
 
-  /// Returns the fields with `entity` as the subject, in place of any other.
-  pub fn with_subject(&self, entity: ObjectId) -> Self {
-    if self.get_subject() == Some(entity) {
+  /// Returns the fields with `object` as the subject, in place of any other.
+  pub fn with_subject(&self, object: ObjectId) -> Self {
+    if self.get_subject() == Some(object) {
       return self.clone();
     }
 
     let subject: ExpressionFieldEntry = ExpressionFieldEntry {
       field: Arc::from(ExpressionField::SUBJECT),
-      value: ExpressionFieldValue::Entity(entity),
+      value: ExpressionFieldValue::Object(object),
     };
 
     [subject].into_iter().chain(self.iter_others().cloned()).collect()

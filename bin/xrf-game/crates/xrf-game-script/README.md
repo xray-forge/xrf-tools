@@ -43,14 +43,15 @@ A condition written as text ([xrf-game-expression](../xrf-game-expression/README
 a definition's fields. `GameQueryContext` then answers each evaluation. A condition cannot call an action, or a query
 whose value it cannot compare (`GameFunctionValue`): a text, which it could not check, or a position.
 
-A definition calls an action too: `set_health(guide, 0.5)`. An entity the action needs comes first, one it may have is
-given by name (`start_state_machine(guard, entity = subject)`), and the parameters it declares follow in their order or
-by name. [xrf-definition](../../../../crates/xrf-definition/README.md) turns the call into the record
-`{ action = set_health, entity = guide, health = 0.5 }` as it loads, so a patch may set `do.1.health`, and
+A definition calls an action too: `set_health(fact.guide, 0.5)`. An object the action needs comes first, one it may have
+is given by name (`start_state_machine(guard, object = event.subject)`), and the parameters it declares follow in their
+order or by name. [xrf-definition](../../../../crates/xrf-definition/README.md) turns the call into the record
+`{ action = set_health, object = fact.guide, health = 0.5 }` as it loads, so a patch may set `do.1.health`, and
 `GameActionCall` is read from that. An action may refuse its own parameters by what the game declares
 (`GameAction::find_problem`), as `set_fact` refuses a value its fact does not take, and it says what it needs the
 definition it names to be (`GameAction::get_requirement`), by which a load warns of `give_item` of no item. An action
-that names an entity that is not there does nothing, and the log tells of it once.
+that names an object that is not there, or reads a value that is none, does nothing, and the log tells of it once.
+`set_fact` and `emit_event` read values as they run (`DeclaredValue`); in other actions only objects are read.
 
 ## Rules
 
@@ -58,13 +59,13 @@ A rule runs actions when something happens (`src/logic/`). It is a definition:
 
 ```ltx
 [rule.robbery_repaid]
-if = robbed and is_alive(guide)
+if = fact.robbed and is_alive(fact.guide)
 once = true
-do = set_fact(robbed, false), set_health(guide, 1)
+do = set_fact(robbed, false), set_health(fact.guide, 1)
 
 [rule.medic_lost]
 on = death
-if = item_count(subject, medkit) > 0
+if = item_count(event.subject, medkit) > 0
 do = set_fact(medic_died)
 ```
 
@@ -104,16 +105,16 @@ do = set_fact(medic_died)
 
   ```ltx
   [event.jup_b32.signal]
-  fields = { subject = entity, scanner = entity, finder = ?entity }
+  fields = { subject = object, scanner = object, finder = ?object }
 
   [rule.scanner_found]
   on = item_added
-  if = item_count(subject, jup_b32_scanner_device) > 0
-  do = emit_event(jup_b32.signal, subject = subject, scanner = item)
+  if = item_count(event.subject, jup_b32_scanner_device) > 0
+  do = emit_event(jup_b32.signal, subject = event.subject, scanner = event.item)
   ```
 
-  A field is an `entity`, a `number`, a `text` or a `boolean`, and a `?` before the type makes it optional. Conditions
-  read all but texts, which are for scripts. `subject` is whom or what the event is about, always an entity. A field may
+  A field is an `object`, a `number`, a `text` or a `boolean`, and a `?` before the type makes it optional. Conditions
+  read all but texts, which are for scripts. `subject` is whom or what the event is about, always an object. A field may
   not be named `event`, `fields` or `delay`, which are arguments of `emit_event`.
 
   It is heard on the next tick, and saved until then, by rules, state machines and script handlers alike. With a `delay`
@@ -122,11 +123,11 @@ do = set_fact(medic_died)
   a cancel in that tick comes too late:
 
   ```ltx
-  do = emit_event(camp.ambush, subject = subject, delay = 30)
-  do = cancel_event(camp.ambush, subject = subject)
+  do = emit_event(camp.ambush, subject = event.subject, delay = 30)
+  do = cancel_event(camp.ambush, subject = event.subject)
   ```
 
-  The action refuses an event without a field it needs, and one that nothing waits for. An event whose needed entity
+  The action refuses an event without a field it needs, and one that nothing waits for. An event whose needed object
   leaves the game before it is heard is dropped, and the log says so. A definition may not emit one of the game's own.
   Three things are warnings: an event nothing emits, one no rule or state machine waits for, and a field that a listener
   names and no action fills. `EventDefinitions` holds both sorts.
@@ -136,9 +137,9 @@ do = set_fact(medic_died)
   `EmittedEvent::MAX_WAITING` events wait, delayed ones among them, further actions emit none, and the log names the
   rule that ran last.
 
-- **What an event tells.** The `if` reads its fields by name, and the actions name its entities, as in
-  `if = subject == guide and killer == actor`. A rule that names a field its event does not have is refused. A field
-  hides a fact of the same name in what waits for its event, with a warning where that is read.
+- **What an event tells.** The `if` reads its fields, and the actions name its objects and pass its values on, as in
+  `if = event.subject == fact.guide` and `do = emit_event(alarm, strength = event.amount)`. A rule that reads a field
+  its event does not have is refused.
 - **`LogicStep`** runs once a tick. It fixes what the tick woke first, then runs the rules one by one in name order,
   each evaluated on what those before it left, and after them the state machines. Two rules that wait for one fact, and
   each clear it, therefore give one reward.
@@ -184,7 +185,7 @@ states.done.final = true
   looked at on the next tick, so none loops within one, and what reads a state never sees one passed within a tick. A
   state machine that a rule starts hears the events that the rule emits beside it.
 - **What reads a state** (`in_state`) wakes on the next tick, as for a fact.
-- **One definition for several entities.** With `subject = true` a state machine runs for an entity, and for any number
+- **One definition for several objects.** With `subject = true` a state machine runs for an object, and for any number
   at once, each in a state of its own:
 
   ```ltx
@@ -192,20 +193,20 @@ states.done.final = true
   initial = calm
   subject = true
   states.calm.transitions.alarmed = { on = hit, to = alarmed, do = increment_fact(alarms) }
-  states.alarmed.enter = set_fact(last_alarmed, subject)
+  states.alarmed.enter = set_fact(last_alarmed, param.subject)
   states.alarmed.transitions.calm = { after = 30, to = calm }
 
   [rule.guard_armed]
   on = item_added
-  if = item_count(subject, wpn_ak74) > 0
-  do = start_state_machine(guard, entity = subject)
+  if = item_count(event.subject, wpn_ak74) > 0
+  do = start_state_machine(guard, object = event.subject)
   ```
 
-  Its conditions and actions name that entity as `subject`, whatever woke them. An event with a `subject` wakes only the
-  state machine of that one. So does a change of what a condition asks of `subject` alone, as by `is_alive(subject)`; a
-  subject that is no creature, such as a bag, hears each change of an item it counts. Any other event or change wakes
-  all. `in_state(last_alarmed, guard, calm)` asks for the state of one. It ends as its entity leaves the game, which
-  wakes what reads its state; death does not end it.
+  Its conditions and actions name that object as `param.subject`, whatever woke them. An event with a `subject` wakes
+  only the state machine of that one. So does a change of what a condition asks of it alone, as by
+  `is_alive(param.subject)`; a subject that is no creature, such as a bag, hears each change of an item it counts. Any
+  other event or change wakes all. `in_state(fact.last_alarmed, guard, calm)` asks for the state of one. It ends as its
+  object leaves the game, which wakes what reads its state; death does not end it.
 
 - **Starting.** With the game (`autostart`), or by the action `start_state_machine`, on the next tick. One that runs is
   left alone, a finished one starts again.
@@ -214,7 +215,7 @@ states.done.final = true
   says so. One whose definition changed has its transitions evaluated once more, so a time that was shortened and has
   passed is due at once.
 - **Refused at load:** a state that is not there, a transition out of a final state, one that would be evaluated only
-  once with nothing to fall back on, states that pass to each other without waiting, an entity its event does not have,
+  once with nothing to fall back on, states that pass to each other without waiting, an object its event does not have,
   and a subject left out where one is needed, or given where none is. A state nothing leads to, one nothing leaves that
   is not final, a transition another is always taken before, be it a shared one or a shorter `after`, and a state
   machine nothing starts are warnings.
@@ -225,13 +226,13 @@ A `quest` definition is a state machine that starts when something happens and e
 
 ```ltx
 [quest.fetch]
-starts.asked = { if = fetch.asked, to = search }
+starts.asked = { if = fact.fetch.asked, to = search }
 starts.found = { if = item_count(actor, old_key) > 0, to = bring }
-transitions.giver_died = { on = death, if = subject == fetch.giver, to = failed }
+transitions.giver_died = { on = death, if = event.subject == fact.fetch.giver, to = failed }
 
 [quest.fetch.states]
 search.transitions.found = { if = item_count(actor, old_key) > 0, to = bring }
-bring.transitions.brought = { if = fetch.brought, to = done }
+bring.transitions.brought = { if = fact.fetch.brought, to = done }
 done.enter = give_item(actor, medkit)
 ```
 
@@ -249,10 +250,10 @@ done.enter = give_item(actor, medkit)
 - **Objectives** of a state are done in any order, and `next` is the state they lead to together:
 
   ```ltx
-  place.objectives.scanner_1 = { target = zat_place_1, done = { if = place.first_used } }
-  place.objectives.scanner_2 = { target = zat_place_2, done = { if = place.second_used } }
+  place.objectives.scanner_1 = { target = object.zat_place_1, done = { if = fact.place.first_used } }
+  place.objectives.scanner_2 = { target = object.zat_place_2, done = { if = fact.place.second_used } }
   place.next = report
-  report.target = zat_guide
+  report.target = object.zat_guide
   ```
 
   Each `done` takes what a transition waits for, and becomes one that marks the objective in the quest's saved row
@@ -262,8 +263,9 @@ done.enter = give_item(actor, medkit)
   save, and one it removes is forgotten. A state renamed by `former` keeps the marks of the names it still has.
 
 - **`target`**, of an objective or of a state without any, is the object to lead the player to (`QuestTarget`): a fact
-  that holds an entity, or a story id. A story id that no object has is no issue, as it may be on another level;
-  `logic state_machine` shows whether the game has it now.
+  that holds one, as `fact.guide`, or one placed in the world, as `object.zat_guide`. A name that no object has is no
+  issue at a start, as a script may give it in play; `validate-configs` warns of it, and `logic state_machine` shows
+  whether the game has the object now.
 - **`rewards`** of the quest (`QuestReward`) go to the player as it enters `done`, before the `do` of the transition and
   the `enter` of the state. A transition to an ending may have its own, which replace them whole. Anywhere else they are
   refused. A `loadout` among them is a set that several quests share. `logic trace` shows each payment.

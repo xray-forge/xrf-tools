@@ -80,10 +80,6 @@ impl StateMachineDefinitions {
     declared.index(facts, events);
 
     for (_, state_machine) in declared.iter() {
-      for hidden in state_machine.list_hidden(facts) {
-        state_machine.form.push_warning(loader, &state_machine.name, hidden);
-      }
-
       let conditions = state_machine.transitions.iter().filter_map(|it| it.condition.as_ref());
 
       for problem in declared
@@ -115,6 +111,11 @@ impl StateMachineDefinitions {
         read.insert(name, state_machine);
       }
     }
+
+    let scope: ExpressionScope<'_> = ExpressionScope {
+      has_subject: false,
+      ..scope
+    };
 
     for (name, mut definition) in loader.read_in::<QuestDefinition>(scope) {
       if loader.list_names::<StateMachineDefinition>().any(|other| other == name) {
@@ -256,12 +257,12 @@ impl StateMachineDefinitions {
 
           return Some(if has_subject {
             format!(
-              "asks for the state of '{name}' for an entity, and it runs for none: write in_state({name}, {state})"
+              "asks for the state of '{name}' for an object, and it runs for none: write in_state({name}, {state})"
             )
           } else {
             format!(
-              "asks for the state of '{name}', which runs for a subject: name the entity first, as in \
-               in_state(subject, {name}, {state})"
+              "asks for the state of '{name}', which runs for a subject: name the object first, as in \
+               in_state(fact.<name>, {name}, {state})"
             )
           });
         }
@@ -287,7 +288,7 @@ impl StateMachineDefinitions {
   }
 
   /// Returns the reasons that `actions` cannot start the state machines they name: one that runs for a subject takes an
-  /// entity, and no other does, and none enters a state it does not have. None starts a quest, which its own `starts`
+  /// object, and no other does, and none enters a state it does not have. None starts a quest, which its own `starts`
   /// do.
   pub(crate) fn list_start_problems<'a>(&self, actions: impl IntoIterator<Item = &'a GameActionCall>) -> Vec<String> {
     actions
@@ -305,12 +306,12 @@ impl StateMachineDefinitions {
           ));
         }
 
-        match (state_machine.has_subject, action.has_entity()) {
+        match (state_machine.has_subject, action.has_object()) {
           (true, false) => Some(format!(
-            "names '{name}', which runs for a subject: write the 'entity' it runs for"
+            "names '{name}', which runs for a subject: write the 'object' it runs for"
           )),
           (false, true) => Some(format!(
-            "names '{name}' for an entity, and it runs for none: leave 'entity' out"
+            "names '{name}' for an object, and it runs for none: leave 'object' out"
           )),
           _ => Self::describe_missing_state(state_machine, entry.state.as_deref()?)
             .map(|problem| format!("enters {problem}")),

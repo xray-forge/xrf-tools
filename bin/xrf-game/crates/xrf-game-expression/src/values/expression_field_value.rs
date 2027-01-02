@@ -10,7 +10,7 @@ use crate::names::expression_type::ExpressionType;
 #[derive(Clone, Debug, PartialEq, StateSerialize)]
 pub enum ExpressionFieldValue {
   #[state(tag = 0)]
-  Entity(ObjectId),
+  Object(ObjectId),
   #[state(tag = 1)]
   Number(f32),
   #[state(tag = 2)]
@@ -23,7 +23,7 @@ impl ExpressionFieldValue {
   /// Returns the type of a field that takes it.
   pub fn get_type(&self) -> ExpressionType {
     match self {
-      Self::Entity(_) => ExpressionType::Entity,
+      Self::Object(_) => ExpressionType::Object,
       Self::Number(_) => ExpressionType::Number,
       Self::Text(_) => ExpressionType::Text,
       Self::Boolean(_) => ExpressionType::Boolean,
@@ -34,7 +34,7 @@ impl ExpressionFieldValue {
 impl Display for ExpressionFieldValue {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     match self {
-      Self::Entity(value) => value.fmt(formatter),
+      Self::Object(value) => value.fmt(formatter),
       Self::Number(value) => value.fmt(formatter),
       Self::Text(value) => value.fmt(formatter),
       Self::Boolean(value) => value.fmt(formatter),

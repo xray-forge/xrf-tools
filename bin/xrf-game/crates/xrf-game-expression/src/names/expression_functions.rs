@@ -11,7 +11,7 @@ pub trait ExpressionFunctions {
   /// Returns the reason a condition cannot call it.
   fn find(&self, name: &str) -> Result<ExpressionFunction, String>;
 
-  /// Binds the function `name` to `arguments`, those after its entity.
+  /// Binds the function `name` to `arguments`, those after its object.
   ///
   /// # Errors
   ///

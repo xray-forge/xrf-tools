@@ -161,6 +161,20 @@ impl GameCustomData {
     given
   }
 
+  /// Returns the story ids that entities give their objects, in their custom data files or by themselves.
+  pub(crate) fn list_story_ids(&self) -> Vec<StoryId> {
+    let of_files = self
+      .files
+      .values()
+      .filter_map(|file| StoryObject::read_story_id(file.as_ref().ok()?));
+    let own = self
+      .entities
+      .iter()
+      .filter_map(|(_, entity)| StoryObject::create_story_id(entity.story_id.as_deref()?));
+
+    of_files.chain(own).collect()
+  }
+
   /// Returns the story id that its entity gives the object of `record`: the one in the custom data file, else its own
   /// (`registerObjectStoryLinks`).
   ///

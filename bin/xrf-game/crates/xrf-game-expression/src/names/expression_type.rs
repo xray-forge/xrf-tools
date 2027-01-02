@@ -9,12 +9,28 @@ pub enum ExpressionType {
   /// Name of a definition, or none.
   Definition,
   /// Object of the game, or none.
-  Entity,
+  Object,
   /// Text, which no condition compares: a misspelt one would never hold, and nothing could tell.
   Text,
 }
 
 impl ExpressionType {
+  /// Returns whether values of it have an order.
+  pub(crate) fn is_number(self) -> bool {
+    matches!(self, Self::Integer | Self::Number)
+  }
+
+  /// Returns the word for it with its article, for a sentence.
+  pub(crate) fn describe(self) -> String {
+    let article: &str = if matches!(self, Self::Integer | Self::Object) {
+      "an"
+    } else {
+      "a"
+    };
+
+    format!("{article} {}", self.get_name())
+  }
+
   /// Returns the word for it, as a definition writes the type of a field.
   pub fn get_name(self) -> &'static str {
     match self {
@@ -22,7 +38,7 @@ impl ExpressionType {
       Self::Integer => "integer",
       Self::Number => "number",
       Self::Definition => "definition",
-      Self::Entity => "entity",
+      Self::Object => "object",
       Self::Text => "text",
     }
   }

@@ -7,7 +7,7 @@ use xrf_game_definition::{
   DefinitionFieldSchema, DefinitionFields, DefinitionItem, DefinitionPart, DefinitionReader, DefinitionSchema,
   DefinitionShape, DefinitionVariant, DefinitionVariants,
 };
-use xrf_game_expression::ExpressionEntity;
+use xrf_game_expression::{ExpressionObject, ExpressionRead};
 use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
@@ -23,16 +23,16 @@ use crate::logic::state_machine::declared::state_machine_entry::StateMachineEntr
 
 /// Action as a definition calls it: `set_health(guide, 0.5)`.
 ///
-/// The load reads it as the record it stands for, `{ action = set_health, entity = guide, health = 0.5 }`. The word of
-/// `action` picks the fields beside it: the entity it is asked of, unless it is about the world, and the parameters its
-/// function declares.
+/// The load reads it as the record it stands for, `{ action = set_health, object = fact.guide, health = 0.5 }`. The
+/// word of `action` picks the fields beside it: the object it is asked of, unless it is about the world, and the
+/// parameters its function declares.
 pub struct GameActionCall {
   /// The call, for tools.
   text: Arc<str>,
-  /// Entity it is asked of.
-  entity: Option<ExpressionEntity>,
-  /// Entities its parameters name.
-  entities: Vec<ExpressionEntity>,
+  /// Object it is asked of.
+  object: Option<ExpressionObject>,
+  /// What it reads: the object it is asked of, and what its parameters do.
+  reads: Vec<ExpressionRead>,
   run: Box<BoundAction>,
   /// What it needs the definition it names to be.
   requirement: Option<GameActionRequirement>,
@@ -49,9 +49,9 @@ impl GameActionCall {
     Arc::clone(&self.text)
   }
 
-  /// Returns whether it names the entity it is asked of.
-  pub(crate) fn has_entity(&self) -> bool {
-    self.entity.is_some()
+  /// Returns whether it names the object it is asked of.
+  pub(crate) fn has_object(&self) -> bool {
+    self.object.is_some()
   }
 
   /// Returns what it needs the definition it names to be, if not any declared one does.
@@ -80,31 +80,29 @@ impl GameActionCall {
     }
   }
 
-  /// Returns the fields by which it names an entity: the one it is asked of and those of its parameters.
+  /// Returns the fields of the event that it reads.
   pub(crate) fn list_fields(&self) -> impl Iterator<Item = &str> {
-    self
-      .entity
-      .iter()
-      .chain(&self.entities)
-      .filter_map(|entity| match entity {
-        ExpressionEntity::Field(field) => Some(&**field),
-        _ => None,
-      })
+    self.reads.iter().filter_map(ExpressionRead::get_field)
   }
 
-  /// Runs the action for the entities `api` holds.
+  /// Returns the objects it names, the one it is asked of among them.
+  pub fn list_objects(&self) -> impl Iterator<Item = &ExpressionObject> {
+    self.reads.iter().filter_map(ExpressionRead::get_object)
+  }
+
+  /// Runs the action for the objects `api` holds.
   ///
   /// # Errors
   ///
-  /// Refuses an entity that is not there, and what the action itself refuses.
+  /// Refuses an object that is not there, and what the action itself refuses.
   pub(crate) fn run(&self, api: &mut GameObjectApi<'_>) -> Result<(), GameActionError> {
-    let entity: Option<ObjectId> = self
-      .entity
+    let object: Option<ObjectId> = self
+      .object
       .as_ref()
-      .map(|entity| api.find_entity(entity).ok_or(GameActionError::EntityNotFound))
+      .map(|object| api.find_object(object).ok_or(GameActionError::ObjectNotFound))
       .transpose()?;
 
-    (self.run)(api, entity)
+    (self.run)(api, object)
   }
 
   /// Writes `fields`, those of its record, as the call it stands for.
@@ -121,12 +119,12 @@ impl GameActionCall {
     DefinitionFieldSchema::new::<GameActionName>("action", "What it does.")
   }
 
-  fn describe_entity() -> DefinitionFieldSchema {
-    DefinitionFieldSchema::new::<ExpressionEntity>("entity", "Entity it is done to.")
+  fn describe_object() -> DefinitionFieldSchema {
+    DefinitionFieldSchema::new::<ExpressionObject>("object", "Object it is done to.")
   }
 
-  fn describe_optional_entity() -> DefinitionFieldSchema {
-    DefinitionFieldSchema::new::<Option<ExpressionEntity>>("entity", "Entity it is done for, if it is for one.")
+  fn describe_optional_object() -> DefinitionFieldSchema {
+    DefinitionFieldSchema::new::<Option<ExpressionObject>>("object", "Object it is done for, if it is for one.")
   }
 
   /// Returns the fields of each action beside its name, in the order of [`GameActionName::list`].
@@ -137,8 +135,8 @@ impl GameActionCall {
         .map(|action| DefinitionSchema {
           fields: match action.subject {
             GameFunctionSubjectKind::None => None,
-            GameFunctionSubjectKind::Entity => Some(GameActionCall::describe_entity()),
-            GameFunctionSubjectKind::OptionalEntity => Some(GameActionCall::describe_optional_entity()),
+            GameFunctionSubjectKind::Object => Some(GameActionCall::describe_object()),
+            GameFunctionSubjectKind::OptionalObject => Some(GameActionCall::describe_optional_object()),
           }
           .into_iter()
           .chain(action.parameters.fields.iter().copied())
@@ -182,24 +180,27 @@ impl DefinitionPart for GameActionCall {
   fn read(reader: &mut DefinitionReader<'_>) -> Option<Self> {
     let GameActionName(function): GameActionName = reader.read(&Self::describe_action())?;
     let GameFunctionDeclaration { subject, action, .. } = function;
-    let entity: Option<Option<ExpressionEntity>> = match subject {
+    let object: Option<Option<ExpressionObject>> = match subject {
       GameFunctionSubjectKind::None => Some(None),
-      GameFunctionSubjectKind::Entity => reader.read(&Self::describe_entity()).map(Some),
-      GameFunctionSubjectKind::OptionalEntity => reader.read(&Self::describe_optional_entity()),
+      GameFunctionSubjectKind::Object => reader.read(&Self::describe_object()).map(Some),
+      GameFunctionSubjectKind::OptionalObject => reader.read(&Self::describe_optional_object()),
     };
-    // Read before a missing entity ends the record, so each issue is reported.
+    // Read before a missing object ends the record, so each issue is reported.
     let read: Option<ReadAction> = action.and_then(|binding| (binding.read)(reader));
 
     let ReadAction {
       run,
-      entities,
+      mut reads,
       requirement,
     } = read?;
+    let object: Option<ExpressionObject> = object?;
+
+    reads.extend(object.clone().map(ExpressionRead::Object));
 
     Some(Self {
       text: Arc::from(Self::write_text(&reader.list_fields())),
-      entity: entity?,
-      entities,
+      object,
+      reads,
       run,
       requirement,
     })

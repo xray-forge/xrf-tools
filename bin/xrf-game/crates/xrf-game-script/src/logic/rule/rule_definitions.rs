@@ -8,7 +8,6 @@ use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::event::declaration::event_id::EventId;
 use crate::function::action::game_action_call::GameActionCall;
 use crate::function::expression::game_expression_functions::GameExpressionFunctions;
-use crate::logic::condition::logic_fields::LogicFields;
 use crate::logic::rule::declared_rule::DeclaredRule;
 use crate::logic::rule::rule_checks::RuleChecks;
 use crate::logic::rule::rule_definition::RuleDefinition;
@@ -63,10 +62,6 @@ impl RuleDefinitions {
 
       match DeclaredRule::new(name.clone(), definition, events) {
         Ok(rule) => {
-          for hidden in LogicFields::new(rule.condition.as_ref(), &rule.actions).list_hidden(facts) {
-            loader.push_warning::<RuleDefinition>(&name, hidden);
-          }
-
           declared.rules.push(name, rule);
         }
         Err(problem) => loader.push_definition_failure::<RuleDefinition>(&name, problem),

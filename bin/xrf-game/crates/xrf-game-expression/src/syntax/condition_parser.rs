@@ -102,7 +102,7 @@ impl<'t, 'n> ConditionParser<'t, 'n> {
     Ok(Self::join(parts, ConditionNode::All))
   }
 
-  /// Reads a bracket, a constant, a call, a fact or an entity, with any `not` before it.
+  /// Reads a bracket, a constant, a call or a value, with any `not` before it.
   fn read_part(&mut self) -> Result<ConditionNode, ExpressionError> {
     let Some(token) = self.peek() else {
       return Err(self.refuse(self.text.len(), "a condition is missing"));
@@ -220,7 +220,7 @@ impl<'t, 'n> ConditionParser<'t, 'n> {
     }
   }
 
-  /// Reads the fact or the entity `name` with the comparison after it, if any.
+  /// Reads the value that `name` stands for with the comparison after it, if any.
   fn read_name(&mut self, name: ExpressionToken<'t>) -> Result<ConditionNode, ExpressionError> {
     let comparison: Option<ExpressionComparison<'t>> = self.read_comparison()?;
     let operand: Result<ConditionOperand, Vec<ExpressionError>> =

@@ -1,13 +1,12 @@
-use std::sync::Arc;
-
 use crate::condition::condition_test::ConditionTest;
-use crate::names::expression_fact::ExpressionFact;
 use crate::names::expression_function::ExpressionFunction;
 use crate::names::expression_functions::ExpressionFunctions;
 use crate::names::expression_scope::ExpressionScope;
 use crate::names::expression_type::ExpressionType;
 use crate::operand::condition_operand::ConditionOperand;
-use crate::operand::expression_entity::ExpressionEntity;
+use crate::operand::condition_value::ConditionValue;
+use crate::operand::expression_object::ExpressionObject;
+use crate::operand::expression_read::ExpressionRead;
 use crate::syntax::comparison_operator::ComparisonOperator;
 use crate::syntax::expression_comparison::ExpressionComparison;
 use crate::syntax::expression_error::ExpressionError;
@@ -25,50 +24,15 @@ impl ConditionBinder<'_, '_> {
   /// Value of what names nothing.
   const NONE: &'static str = "none";
 
-  /// Finds the fact, the field or the entity `name`.
+  /// Finds the value that `name` reads.
   ///
   /// # Errors
   ///
-  /// Returns that the entity is not here, or that nothing declares the fact, with the closest name when one is close.
+  /// Returns that it reads nothing here, with what to write where that is known.
   pub(crate) fn bind_name(&self, name: ExpressionToken<'_>) -> Result<ConditionOperand, ExpressionError> {
-    match self.scope.find_field(name.text) {
-      Some(r#type) if r#type != ExpressionType::Entity => {
-        return Ok(ConditionOperand::Field(Arc::from(name.text), r#type));
-      }
-      field if field.is_some() || ExpressionEntity::is_word(name.text) => {
-        return ExpressionEntity::read(name.text, self.scope)
-          .map(ConditionOperand::Entity)
-          .map_err(|problem| self.refuse(name.start, problem));
-      }
-      _ => {}
-    }
-
-    if self.scope.facts.is_refused(name.text) {
-      return Err(self.refuse(name.start, ExpressionEntity::describe_refused(name.text)));
-    }
-
-    let fact: ExpressionFact = self.scope.facts.find_fact(name.text).ok_or_else(|| {
-      if let Some(problem) = self.scope.describe_elsewhere(name.text) {
-        return self.refuse(name.start, problem);
-      }
-
-      let advice: String = self
-        .scope
-        .facts
-        .find_closest_fact(name.text)
-        .map(|closest| format!("; did you mean '{closest}'?"))
-        .unwrap_or_default();
-
-      self.refuse(
-        name.start,
-        format!("no definition declares a fact '{}'{advice}", name.text),
-      )
-    })?;
-
-    Ok(match fact.r#type {
-      ExpressionType::Entity => ConditionOperand::Entity(ExpressionEntity::Fact(fact.id)),
-      _ => ConditionOperand::Fact(fact),
-    })
+    ExpressionRead::read(name.text, self.scope)
+      .map(ConditionOperand::Read)
+      .map_err(|problem| self.refuse(name.start, problem))
   }
 
   /// Binds the function `name` to `arguments`, in brackets of which the closing one is at `end`.
@@ -90,12 +54,12 @@ impl ConditionBinder<'_, '_> {
     })?;
     let ExpressionFunction {
       r#type,
-      entity: argument,
+      object: argument,
     } = functions
       .find(name.text)
       .map_err(|problem| vec![self.refuse(name.start, problem)])?;
     let mut problems: Vec<ExpressionError> = Vec::new();
-    let mut entity: Option<ExpressionEntity> = None;
+    let mut object: Option<ExpressionObject> = None;
     let mut parameters: &[ExpressionToken<'_>] = arguments;
 
     if argument.is_given(arguments.len()) {
@@ -103,25 +67,46 @@ impl ConditionBinder<'_, '_> {
         return Err(vec![self.refuse(
           end,
           format!(
-            "'{}' is asked of an entity: {}",
+            "'{}' is asked of an object: {}",
             name.text,
-            ExpressionEntity::describe_all(self.scope)
+            ExpressionObject::describe_all(self.scope)
           ),
         )]);
       };
 
       parameters = rest;
 
-      match ExpressionEntity::read(first.text, self.scope) {
-        Ok(bound) => entity = Some(bound),
+      match ExpressionObject::read(first.text, self.scope) {
+        Ok(bound) => object = Some(bound),
         Err(problem) => problems.push(self.refuse(first.start, problem)),
       }
+    }
+
+    // A call tells by its arguments what to watch, so a value that changes cannot stand among them.
+    let read: Vec<ExpressionError> = parameters
+      .iter()
+      .filter(|argument| ExpressionRead::is_read(argument.text))
+      .map(|argument| {
+        self.refuse(
+          argument.start,
+          format!(
+            "'{}' is read while the game plays, and '{}' takes a name or a number here",
+            argument.text, name.text
+          ),
+        )
+      })
+      .collect();
+
+    if !read.is_empty() {
+      problems.extend(read);
+
+      return Err(problems);
     }
 
     let texts: Vec<&str> = parameters.iter().map(|argument| argument.text).collect();
 
     match functions.bind(name.text, &texts) {
-      Ok(call) if problems.is_empty() => Ok(ConditionOperand::Call { call, entity, r#type }),
+      Ok(call) if problems.is_empty() => Ok(ConditionOperand::Call { call, object, r#type }),
       Ok(_) => Err(problems),
       Err(errors) => {
         problems.extend(errors.into_iter().map(|error| {
@@ -146,128 +131,145 @@ impl ConditionBinder<'_, '_> {
     name: ExpressionToken<'_>,
     comparison: Option<ExpressionComparison<'_>>,
   ) -> Result<ConditionTest, ExpressionError> {
-    match (operand.get_type(), comparison) {
-      (ExpressionType::Boolean, None) => Ok(ConditionTest::IsTrue(operand)),
-      (ExpressionType::Boolean, Some(_)) => Err(self.refuse(
-        name.start,
-        format!("'{0}' is a boolean: write '{0}' or 'not {0}'", name.text),
-      )),
-      (ExpressionType::Integer, None) => Err(self.refuse(
-        name.start,
-        format!("'{0}' is an integer: compare it, as in '{0} > 0'", name.text),
-      )),
-      (ExpressionType::Number, None) => Err(self.refuse(
-        name.start,
-        format!("'{0}' is a number: compare it, as in '{0} > 0.5'", name.text),
-      )),
-      (ExpressionType::Text, _) => Err(self.refuse(
+    let r#type: ExpressionType = operand.get_type();
+
+    if r#type == ExpressionType::Text {
+      return Err(self.refuse(
         name.start,
         format!("'{}' is a text, which only a script reads", name.text),
-      )),
-      (ExpressionType::Definition | ExpressionType::Entity, None) => Err(self.refuse(
+      ));
+    }
+
+    let Some(ExpressionComparison { operator, value }) = comparison else {
+      let problem: String = match r#type {
+        ExpressionType::Boolean => return Ok(ConditionTest::IsTrue(operand)),
+        ExpressionType::Integer => format!("'{0}' is an integer: compare it, as in '{0} > 0'", name.text),
+        ExpressionType::Number => format!("'{0}' is a number: compare it, as in '{0} > 0.5'", name.text),
+        _ => format!("'{0}' is no boolean: compare it, as in '{0} != none'", name.text),
+      };
+
+      return Err(self.refuse(name.start, problem));
+    };
+
+    // A definition may be named as the player is, and nothing compares a definition with an object.
+    let is_name: bool = r#type == ExpressionType::Definition && value.text == ExpressionObject::ACTOR;
+    let is_read: bool = !is_name && ExpressionRead::is_read(value.text);
+
+    if r#type == ExpressionType::Boolean && !is_read {
+      return Err(self.refuse(
         name.start,
-        format!("'{0}' is no boolean: compare it, as in '{0} != none'", name.text),
-      )),
-      (ExpressionType::Integer, Some(ExpressionComparison { operator, value })) => value
-        .text
-        .parse()
-        .map(|value| ConditionTest::CompareInteger {
-          operand,
-          operator,
-          value,
-        })
-        .map_err(|_| {
-          self.refuse(
-            value.start,
-            format!(
-              "'{}' takes a whole number from {} to {}, not '{}'",
-              name.text,
-              i32::MIN,
-              i32::MAX,
-              value.text
-            ),
-          )
-        }),
-      (ExpressionType::Number, Some(ExpressionComparison { operator, value })) => Self::read_number(value)
-        .map(|value| ConditionTest::CompareNumber {
-          operand,
-          operator,
-          value,
-        })
-        .ok_or_else(|| {
-          self.refuse(
-            value.start,
-            format!("'{}' takes a number, not '{}'", name.text, value.text),
-          )
-        }),
-      (ExpressionType::Definition, Some(comparison)) => self.bind_definition_test(operand, name, comparison),
-      (ExpressionType::Entity, Some(comparison)) => self.bind_entity_test(operand, name, comparison),
+        format!("'{0}' is a boolean: write '{0}' or 'not {0}'", name.text),
+      ));
     }
+
+    if !r#type.is_number() {
+      self.check_equality(name, operator)?;
+    }
+
+    let value: ConditionValue = if is_read {
+      self.bind_read(&operand, name, value)
+    } else {
+      self.bind_written(&operand, name, value)
+    }?;
+
+    Ok(ConditionTest::Compare {
+      operand,
+      operator,
+      value,
+    })
   }
 
-  /// Returns the test of `operand`, which names a definition.
-  fn bind_definition_test(
+  /// Returns what `value` reads, which `operand`, written as `name`, is compared with.
+  fn bind_read(
     &self,
-    operand: ConditionOperand,
+    operand: &ConditionOperand,
     name: ExpressionToken<'_>,
-    ExpressionComparison { operator, value }: ExpressionComparison<'_>,
-  ) -> Result<ConditionTest, ExpressionError> {
-    self.check_equality(name, operator)?;
+    value: ExpressionToken<'_>,
+  ) -> Result<ConditionValue, ExpressionError> {
+    let refuse = |problem: String| self.refuse(value.start, problem);
+    let read: ExpressionRead = ExpressionRead::read(value.text, self.scope).map_err(refuse)?;
+    let (held, other): (ExpressionType, ExpressionType) = (operand.get_type(), read.get_type());
 
-    let problem: Option<String> = match &operand {
-      _ if value.text == Self::NONE => None,
-      ConditionOperand::Fact(fact) => self.scope.facts.find_definition_problem(fact.id, value.text),
-      _ => Some(format!(
-        "'{}' names a definition no fact declares: compare it with '{}'",
+    if held != other && !(held.is_number() && other.is_number()) {
+      return Err(refuse(format!(
+        "'{}' is {}, and '{}' {}: compare values of one type",
         name.text,
-        Self::NONE
-      )),
-    };
-
-    if let Some(problem) = problem {
-      return Err(self.refuse(value.start, problem));
+        held.describe(),
+        value.text,
+        other.describe()
+      )));
     }
 
-    Ok(ConditionTest::CompareDefinition {
-      operand,
-      is_equal: operator == ComparisonOperator::Equal,
-      definition: (value.text != Self::NONE).then(|| String::from(value.text)),
-    })
+    if held == ExpressionType::Definition {
+      let is_of_one_kind: bool = match (operand, &read) {
+        (ConditionOperand::Read(ExpressionRead::Fact(fact)), ExpressionRead::Fact(other)) => {
+          self.scope.facts.has_same_kind(fact.id, other.id)
+        }
+        _ => false,
+      };
+
+      if !is_of_one_kind {
+        return Err(refuse(format!(
+          "'{}' and '{}' name definitions of different kinds, so they are never the same",
+          name.text, value.text
+        )));
+      }
+    }
+
+    Ok(ConditionValue::Read(read))
   }
 
-  /// Returns the test of `operand`, which is an entity.
-  fn bind_entity_test(
+  /// Returns the `value` written out, which `operand`, written as `name`, is compared with.
+  fn bind_written(
     &self,
-    operand: ConditionOperand,
+    operand: &ConditionOperand,
     name: ExpressionToken<'_>,
-    ExpressionComparison { operator, value }: ExpressionComparison<'_>,
-  ) -> Result<ConditionTest, ExpressionError> {
-    self.check_equality(name, operator)?;
+    value: ExpressionToken<'_>,
+  ) -> Result<ConditionValue, ExpressionError> {
+    let refuse = |problem: String| self.refuse(value.start, problem);
 
-    let other: Option<ExpressionEntity> = match value {
-      _ if value.text == Self::NONE => None,
-      ExpressionToken {
-        kind: ExpressionTokenKind::Number,
-        ..
-      } => {
-        return Err(self.refuse(
-          value.start,
-          format!(
-            "'{}' is an object, whose id belongs to one game: compare it with {}, a fact that holds one or '{}'",
+    match operand.get_type() {
+      ExpressionType::Integer => value.text.parse().map(ConditionValue::Integer).map_err(|_| {
+        refuse(format!(
+          "'{}' takes a whole number from {} to {}, not '{}'",
+          name.text,
+          i32::MIN,
+          i32::MAX,
+          value.text
+        ))
+      }),
+      ExpressionType::Number => Self::read_number(value)
+        .map(ConditionValue::Number)
+        .ok_or_else(|| refuse(format!("'{}' takes a number, not '{}'", name.text, value.text))),
+      _ if value.text == Self::NONE => Ok(ConditionValue::None),
+      ExpressionType::Object if value.kind == ExpressionTokenKind::Number => Err(refuse(format!(
+        "'{}' is an object, whose id belongs to one game: {} or '{}'",
+        name.text,
+        ExpressionObject::describe_all(self.scope),
+        Self::NONE
+      ))),
+      ExpressionType::Object => match ExpressionObject::read(value.text, self.scope) {
+        Ok(object) => Ok(ConditionValue::Read(ExpressionRead::Object(object))),
+        Err(problem) => Err(refuse(problem)),
+      },
+      _ => {
+        let problem: Option<String> = match operand {
+          ConditionOperand::Read(ExpressionRead::Fact(fact)) => {
+            self.scope.facts.find_definition_problem(fact.id, value.text)
+          }
+          _ => Some(format!(
+            "'{}' names a definition no fact declares: compare it with '{}'",
             name.text,
-            ExpressionEntity::list_words(self.scope),
             Self::NONE
-          ),
-        ));
-      }
-      _ => Some(ExpressionEntity::read(value.text, self.scope).map_err(|problem| self.refuse(value.start, problem))?),
-    };
+          )),
+        };
 
-    Ok(ConditionTest::CompareEntity {
-      operand,
-      is_equal: operator == ComparisonOperator::Equal,
-      other,
-    })
+        match problem {
+          Some(problem) => Err(refuse(problem)),
+          None => Ok(ConditionValue::Definition(String::from(value.text))),
+        }
+      }
+    }
   }
 
   /// Checks that `operator` asks no order of `name`, which has none.

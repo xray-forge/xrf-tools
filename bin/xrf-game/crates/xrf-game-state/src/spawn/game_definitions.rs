@@ -8,11 +8,12 @@ use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{ExplosionDefinition, ExplosionDefinitions, ProjectileDefinition, ProjectileDefinitions};
 use xrf_game_behaviour::{CreatureAttackDefinition, CreaturePerceptionDefinition, CreatureStaggerDefinition};
 use xrf_game_collision::CreatureBodyDefinition;
-use xrf_game_config::{ConfigFile, ConfigIssues, SectionNames};
+use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource, SectionNames};
 use xrf_game_contract::{BodyZoneDefinition, BodyZones};
 use xrf_game_death::{LootCountsDefinition, LootCountsDefinitions};
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_effects::{EffectDefinition, EffectDefinitions};
+use xrf_game_expression::{Condition, ExpressionObject};
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 use xrf_game_graph::WorldGraph;
 use xrf_game_health::{
@@ -24,11 +25,12 @@ use xrf_game_inventory::{
   LoadoutDefinition, SlotDefinition, SlotDefinitions,
 };
 use xrf_game_navigation::CreatureLocomotionDefinition;
-use xrf_game_objects::EntityName;
+use xrf_game_objects::{EntityName, StoryId};
 use xrf_game_relations::{FactionDefinition, RelationDefinitions, RelationScaleDefinition, SpeciesDefinition};
 use xrf_game_script::{
-  ConditionReads, EventChecks, EventDefinition, EventDefinitions, LogicDefinitions, QuestDefinition, RuleDefinition,
-  RuleDefinitions, StateMachineDefinition, StateMachineDefinitions, StateMachineGraphChecks, WorldRead,
+  ConditionReads, EventChecks, EventDefinition, EventDefinitions, GameActionCall, LogicDefinitions, QuestDefinition,
+  QuestTarget, RuleDefinition, RuleDefinitions, StateMachineDefinition, StateMachineDefinitions,
+  StateMachineGraphChecks, WorldRead,
 };
 use xrf_game_simulation::SquadDescription;
 use xrf_game_volumes::LevelVolume;
@@ -52,6 +54,7 @@ use crate::spawn::entity::entity_definition::EntityDefinition;
 use crate::spawn::entity::game_entities::GameEntities;
 use crate::spawn::faction_assignment::FactionAssignment;
 use crate::spawn::game_creatures::GameCreatures;
+use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_placements::GamePlacements;
 use crate::spawn::level::level_contents::LevelContents;
 use crate::spawn::level::level_definition::LevelDefinition;
@@ -346,6 +349,65 @@ impl GameDefinitions {
             format!("[{name}] asks for the volume '{volume}', which no level has; did you mean '{closest}'?")
           }
           None => format!("[{name}] asks for the volume '{volume}', which no level has"),
+        },
+      )
+      .collect()
+  }
+
+  /// Returns a line for each object that a rule, a state machine or a quest names as `object.<name>` and that nothing
+  /// has that name of: neither what the whole world and `levels`, the contents of them all, place, nor what an entity
+  /// gives its objects, in a file of `configs` too. A script may still give the name in play.
+  pub fn list_unknown_objects<'a>(
+    &'a self,
+    levels: impl IntoIterator<Item = &'a LevelContents>,
+    configs: &dyn ConfigSource,
+  ) -> Vec<String> {
+    let given: Vec<StoryId> = GameCustomData::new([], &self.entities, configs).list_story_ids();
+    let known: BTreeSet<&str> = levels
+      .into_iter()
+      .flat_map(|contents| contents.placements.list_story_ids())
+      .chain(self.placements.list_story_ids())
+      .chain(given.iter().map(StoryId::as_str))
+      .collect();
+    let of_rules = self.rules.iter().flat_map(|(_, rule)| {
+      rule
+        .condition
+        .iter()
+        .flat_map(Condition::list_objects)
+        .chain(rule.actions.iter().flat_map(GameActionCall::list_objects))
+        .filter_map(ExpressionObject::get_name)
+        .map(|name| (format!("rule.{}", rule.name), name))
+    });
+    let of_state_machines = self.state_machines.iter().flat_map(|(_, declared)| {
+      let conditions = declared.transitions.iter().filter_map(|it| it.condition.as_ref());
+      let targets = declared.states.iter().flat_map(|state| {
+        state.target.iter().chain(
+          state
+            .objectives
+            .iter()
+            .filter_map(|objective| objective.target.as_ref()),
+        )
+      });
+
+      conditions
+        .flat_map(Condition::list_objects)
+        .chain(declared.list_actions().flat_map(GameActionCall::list_objects))
+        .filter_map(ExpressionObject::get_name)
+        .chain(targets.filter_map(QuestTarget::get_object_name))
+        .map(|name| (format!("{}.{}", declared.form.get_kind(), declared.name), name))
+    });
+
+    of_rules
+      .chain(of_state_machines)
+      .filter(|(_, name)| !known.contains(name))
+      .collect::<BTreeSet<(String, &str)>>()
+      .into_iter()
+      .map(
+        |(header, name)| match EditDistance::find_closest(name, known.iter().copied()) {
+          Some(closest) => {
+            format!("[{header}] names 'object.{name}', which no object is; did you mean 'object.{closest}'?")
+          }
+          None => format!("[{header}] names 'object.{name}', which no object is"),
         },
       )
       .collect()

@@ -5,7 +5,7 @@ use xrf_definition::{
   DefinitionEntry, DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionLayer, DefinitionNames,
   DefinitionReferenceUse, DefinitionTree,
 };
-use xrf_game_expression::ExpressionScope;
+use xrf_game_expression::{ExpressionScope, ExpressionSource};
 use xrf_hash::ContentKey;
 use xrf_text::EditDistance;
 
@@ -94,6 +94,16 @@ impl DefinitionLoader {
         kind: String::from(kind),
         name: String::from(name),
       };
+
+      if ExpressionSource::split(name).is_some() {
+        self.issues.push(DefinitionIssue::of_definition(
+          entry.get_location(),
+          &key,
+          "starts with 'fact.', 'event.', 'param.' or 'object.', by which logic reads a value: name it otherwise",
+        ));
+
+        continue;
+      }
 
       let definition: Option<T> =
         DefinitionReader::read_definition(&key, entry, scope, &mut self.issues, &mut self.references);

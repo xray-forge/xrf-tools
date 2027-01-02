@@ -2,7 +2,7 @@ use serde::{Serialize, Serializer};
 use xrf_game_definition::{DefinitionChoiceValue, DefinitionValue, DefinitionValueType};
 use xrf_game_expression::ExpressionType;
 
-/// Type of an event's field, as a definition writes it: `entity`, or `?entity` for one that may hold nothing.
+/// Type of an event's field, as a definition writes it: `object`, or `?object` for one that may hold nothing.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct EventFieldType {
   pub r#type: ExpressionType,
@@ -12,7 +12,7 @@ pub struct EventFieldType {
 impl EventFieldType {
   const WORDS: &'static [DefinitionChoiceValue] = &[
     DefinitionChoiceValue {
-      name: "entity",
+      name: "object",
       help: "An object of the game, such as a creature, an item or a volume.",
     },
     DefinitionChoiceValue {
@@ -28,8 +28,8 @@ impl EventFieldType {
       help: "`true` or `false`.",
     },
     DefinitionChoiceValue {
-      name: "?entity",
-      help: "An entity, or nothing.",
+      name: "?object",
+      help: "An object, or nothing.",
     },
     DefinitionChoiceValue {
       name: "?number",
@@ -46,7 +46,7 @@ impl EventFieldType {
   ];
 
   const TYPES: [ExpressionType; 4] = [
-    ExpressionType::Entity,
+    ExpressionType::Object,
     ExpressionType::Number,
     ExpressionType::Text,
     ExpressionType::Boolean,
@@ -70,7 +70,7 @@ impl DefinitionValue for EventFieldType {
       .map(|r#type| Self { r#type, is_optional })
       .ok_or_else(|| {
         format!(
-          "'{text}' is no type of a field: write 'entity', 'number', 'text' or 'boolean', with '?' before it when it \
+          "'{text}' is no type of a field: write 'object', 'number', 'text' or 'boolean', with '?' before it when it \
            may hold nothing"
         )
       })

@@ -1353,7 +1353,7 @@
               "type": "string"
             },
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1377,7 +1377,7 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1436,7 +1436,7 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1459,7 +1459,7 @@
           "additionalProperties": false,
           "properties": {
             "delay": {
-              "description": "Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped when an entity that the event needs leaves the game meanwhile, in seconds",
+              "description": "Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped when an object that the event needs leaves the game meanwhile, in seconds",
               "minimum": 0.0,
               "type": "number"
             },
@@ -1470,7 +1470,7 @@
               "type": "string"
             },
             "fields": {
-              "description": "What it tells, by field: `scanner = subject, strength = 0.8` in a definition, `scanner=7` in a command. A field may be left out only when the event declares it with a `?`. An entity may be one that the event waited for tells; a number, a text and a yes or no are written out",
+              "description": "What it tells, by field: `scanner = event.subject, strength = 0.8, note = \"near the gate\"` in a definition, `scanner=7` in a command. A field may be left out only when the event declares it with a `?`. A value may be read from a fact or from the event that the action waited for, and a text stands in quotes",
               "items": {
                 "maxLength": 128,
                 "minLength": 1,
@@ -1496,7 +1496,7 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1576,7 +1576,7 @@
               "type": "string"
             },
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1610,7 +1610,7 @@
               "type": "string"
             },
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1640,7 +1640,7 @@
               "type": "integer"
             },
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1687,7 +1687,7 @@
               "type": "string"
             },
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1739,7 +1739,7 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1782,7 +1782,7 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1831,7 +1831,7 @@
               "type": "string"
             },
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1861,7 +1861,7 @@
               "type": "number"
             },
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1890,7 +1890,7 @@
               "type": "string"
             },
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1912,7 +1912,7 @@
       },
       {
         "name": "action set_fact",
-        "about": "sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing",
+        "about": "sets a fact of the world, which saves keep. A value the fact does not take, or an object that is not there, changes nothing",
         "availability": "development",
         "usage": "<fact> [value]",
         "input": {
@@ -1925,7 +1925,7 @@
               "type": "string"
             },
             "value": {
-              "description": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a field of the event such as `subject` in a definition, or an object's id in a command",
+              "description": "New value, as the fact's definition writes its default, or one that is read: `fact.price`, `event.killer`, `actor`. A boolean without one becomes true. A fact that holds an object also takes `none`, and an object's id in a command",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -1954,7 +1954,7 @@
               "type": "number"
             },
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2010,7 +2010,7 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2033,7 +2033,7 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2062,7 +2062,7 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2085,7 +2085,7 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2114,7 +2114,7 @@
               "type": "integer"
             },
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -2167,7 +2167,7 @@
           "additionalProperties": false,
           "properties": {
             "object": {
-              "description": "Object it is done to: its id as `find` shows it, `actor`, or a fact that holds it",
+              "description": "Object it is done to: its id as `find` shows it, `actor`, `fact.<name>` or `object.<story id>`",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -9155,7 +9155,7 @@
               "shape": "value",
               "value": {
                 "schema": {
-                  "format": "entity",
+                  "format": "object",
                   "type": "string"
                 },
                 "unit": null,
@@ -9195,7 +9195,7 @@
               "shape": "value",
               "value": {
                 "schema": {
-                  "format": "entity",
+                  "format": "object",
                   "type": "string"
                 },
                 "unit": null,
@@ -9242,7 +9242,7 @@
             },
             {
               "name": "delay",
-              "about": "Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped when an entity that the event needs leaves the game meanwhile.",
+              "about": "Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped when an object that the event needs leaves the game meanwhile.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -9258,7 +9258,7 @@
             },
             {
               "name": "fields",
-              "about": "What it tells, by field: `scanner = subject, strength = 0.8` in a definition, `scanner=7` in a command. A field may be left out only when the event declares it with a `?`. An entity may be one that the event waited for tells; a number, a text and a yes or no are written out.",
+              "about": "What it tells, by field: `scanner = event.subject, strength = 0.8, note = \"near the gate\"` in a definition, `scanner=7` in a command. A field may be left out only when the event declares it with a `?`. A value may be read from a fact or from the event that the action waited for, and a text stands in quotes.",
               "shape": "named_values",
               "value": {
                 "schema": {
@@ -9384,7 +9384,7 @@
               "shape": "value",
               "value": {
                 "schema": {
-                  "format": "entity",
+                  "format": "object",
                   "type": "string"
                 },
                 "unit": null,
@@ -9650,7 +9650,7 @@
               "shape": "value",
               "value": {
                 "schema": {
-                  "format": "entity",
+                  "format": "object",
                   "type": "string"
                 },
                 "unit": null,
@@ -9670,7 +9670,7 @@
             "type": "GameObject",
             "is_optional": true
           },
-          "about": "Whether a state machine or a quest is in a state. One that runs for a subject is asked with that entity first: `in_state(guide, door, open)`. False for a state machine that has not started. A finished state machine stays in its final state.",
+          "about": "Whether a state machine or a quest is in a state. One that runs for a subject is asked with that object first: `in_state(fact.guide, door, open)`. False for a state machine that has not started. A finished state machine stays in its final state.",
           "parameters": [
             {
               "name": "state_machine",
@@ -10132,7 +10132,7 @@
           "name": "set_fact",
           "kind": "action",
           "subject": null,
-          "about": "Sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing.",
+          "about": "Sets a fact of the world, which saves keep. A value the fact does not take, or an object that is not there, changes nothing.",
           "parameters": [
             {
               "name": "fact",
@@ -10151,7 +10151,7 @@
             },
             {
               "name": "value",
-              "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a field of the event such as `subject` in a definition, or an object's id in a command.",
+              "about": "New value, as the fact's definition writes its default, or one that is read: `fact.price`, `event.killer`, `actor`. A boolean without one becomes true. A fact that holds an object also takes `none`, and an object's id in a command.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -10434,13 +10434,13 @@
           "fields": [
             {
               "name": "subject",
-              "type": "entity",
+              "type": "object",
               "object_type": "Creature",
               "is_optional": false
             },
             {
               "name": "killer",
-              "type": "entity",
+              "type": "object",
               "object_type": "GameObject",
               "is_optional": true
             }
@@ -10453,13 +10453,13 @@
           "fields": [
             {
               "name": "subject",
-              "type": "entity",
+              "type": "object",
               "object_type": "Creature",
               "is_optional": false
             },
             {
               "name": "attacker",
-              "type": "entity",
+              "type": "object",
               "object_type": "GameObject",
               "is_optional": false
             },
@@ -10484,13 +10484,13 @@
           "fields": [
             {
               "name": "subject",
-              "type": "entity",
+              "type": "object",
               "object_type": "Creature",
               "is_optional": false
             },
             {
               "name": "attacker",
-              "type": "entity",
+              "type": "object",
               "object_type": "GameObject",
               "is_optional": false
             },
@@ -10521,13 +10521,13 @@
           "fields": [
             {
               "name": "subject",
-              "type": "entity",
+              "type": "object",
               "object_type": "GameObject",
               "is_optional": false
             },
             {
               "name": "item",
-              "type": "entity",
+              "type": "object",
               "object_type": "Item",
               "is_optional": false
             }
@@ -10540,13 +10540,13 @@
           "fields": [
             {
               "name": "subject",
-              "type": "entity",
+              "type": "object",
               "object_type": "GameObject",
               "is_optional": false
             },
             {
               "name": "item",
-              "type": "entity",
+              "type": "object",
               "object_type": "Item",
               "is_optional": false
             }
@@ -10559,7 +10559,7 @@
           "fields": [
             {
               "name": "subject",
-              "type": "entity",
+              "type": "object",
               "object_type": "Creature",
               "is_optional": false
             }
@@ -10572,7 +10572,7 @@
           "fields": [
             {
               "name": "subject",
-              "type": "entity",
+              "type": "object",
               "object_type": "Creature",
               "is_optional": false
             },
@@ -10591,13 +10591,13 @@
           "fields": [
             {
               "name": "subject",
-              "type": "entity",
+              "type": "object",
               "object_type": "Creature",
               "is_optional": false
             },
             {
               "name": "volume",
-              "type": "entity",
+              "type": "object",
               "object_type": "Volume",
               "is_optional": false
             }
@@ -10610,13 +10610,13 @@
           "fields": [
             {
               "name": "subject",
-              "type": "entity",
+              "type": "object",
               "object_type": "Creature",
               "is_optional": false
             },
             {
               "name": "volume",
-              "type": "entity",
+              "type": "object",
               "object_type": "Volume",
               "is_optional": false
             }
@@ -10629,13 +10629,13 @@
           "fields": [
             {
               "name": "subject",
-              "type": "entity",
+              "type": "object",
               "object_type": "Creature",
               "is_optional": false
             },
             {
               "name": "weapon",
-              "type": "entity",
+              "type": "object",
               "object_type": "Weapon",
               "is_optional": false
             },
@@ -10654,13 +10654,13 @@
           "fields": [
             {
               "name": "subject",
-              "type": "entity",
+              "type": "object",
               "object_type": "Creature",
               "is_optional": false
             },
             {
               "name": "weapon",
-              "type": "entity",
+              "type": "object",
               "object_type": "Weapon",
               "is_optional": false
             }
@@ -14655,16 +14655,16 @@
           "fields": [
             {
               "name": "fields",
-              "about": "What it tells, each under a name with its type: `fields = { subject = entity, strength = number }`. A `?` before the type says that the field may hold nothing. Conditions and actions of what waits for the event read each by its name. An entity named `subject` is whom or what the event is about.",
+              "about": "What it tells, each under a name with its type: `fields = { subject = object, strength = number }`. A `?` before the type says that the field may hold nothing. What waits for the event reads `strength` as `event.strength`. An object named `subject` is whom or what the event is about.",
               "shape": "named_values",
               "value": {
                 "schema": {
                   "enum": [
-                    "entity",
+                    "object",
                     "number",
                     "text",
                     "boolean",
-                    "?entity",
+                    "?object",
                     "?number",
                     "?text",
                     "?boolean"
@@ -14675,7 +14675,7 @@
                 "reference": null,
                 "words": [
                   {
-                    "name": "entity",
+                    "name": "object",
                     "about": "An object of the game, such as a creature, an item or a volume."
                   },
                   {
@@ -14691,8 +14691,8 @@
                     "about": "`true` or `false`."
                   },
                   {
-                    "name": "?entity",
-                    "about": "An entity, or nothing."
+                    "name": "?object",
+                    "about": "An object, or nothing."
                   },
                   {
                     "name": "?number",
@@ -15076,12 +15076,6 @@
               "shape": "value",
               "value": {
                 "schema": {
-                  "enum": [
-                    "boolean",
-                    "integer",
-                    "definition",
-                    "entity"
-                  ],
                   "type": "string"
                 },
                 "unit": null,
@@ -15089,38 +15083,23 @@
                 "words": [
                   {
                     "name": "boolean",
-                    "about": "`true` or `false`, as an info portion the actor has or lacks."
+                    "about": "`true` or `false`."
                   },
                   {
                     "name": "integer",
-                    "about": "Whole number, which may be below 0."
+                    "about": "A whole number, which may be below 0."
                   },
                   {
-                    "name": "definition",
-                    "about": "Name of a definition of the fact's kind, or `none`."
+                    "name": "object",
+                    "about": "An object of the game, or `none`."
                   },
                   {
-                    "name": "entity",
-                    "about": "Object of the game by its id, or `none`."
+                    "name": "definition(entity)",
+                    "about": "The name of a definition of the kind in brackets, any kind, or `none`."
                   }
                 ]
               },
               "default": "boolean",
-              "required": false
-            },
-            {
-              "name": "kind",
-              "about": "Kind of the definitions it names, such as `item`; only for the type `definition`, which needs it.",
-              "shape": "value",
-              "value": {
-                "schema": {
-                  "type": "string"
-                },
-                "unit": null,
-                "reference": null,
-                "words": []
-              },
-              "default": null,
               "required": false
             },
             {
@@ -18422,7 +18401,7 @@
           "fields": [
             {
               "name": "on",
-              "about": "Event it is evaluated at: one of the game's own, such as `death`, or one that a definition declares. Its `if` reads the fields of the event by their names, and its actions name the entities among them, such as `subject`.",
+              "about": "Event it is evaluated at: one of the game's own, such as `death`, or one that a definition declares. Its `if` and its actions read what the event tells, as `event.killer`.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -18796,7 +18775,7 @@
                   },
                   {
                     "name": "set_fact",
-                    "about": "Sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing."
+                    "about": "Sets a fact of the world, which saves keep. A value the fact does not take, or an object that is not there, changes nothing."
                   },
                   {
                     "name": "set_health",
@@ -18881,15 +18860,15 @@
               },
               {
                 "name": "apply_effect",
-                "call": "apply_effect(entity, effect)",
+                "call": "apply_effect(object, effect)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -18918,15 +18897,15 @@
               },
               {
                 "name": "attack",
-                "call": "attack(entity, target)",
+                "call": "attack(object, target)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -18942,7 +18921,7 @@
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -18979,7 +18958,7 @@
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -18993,15 +18972,15 @@
               },
               {
                 "name": "clear_effects",
-                "call": "clear_effects(entity)",
+                "call": "clear_effects(object)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19034,7 +19013,7 @@
                   },
                   {
                     "name": "delay",
-                    "about": "Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped when an entity that the event needs leaves the game meanwhile.",
+                    "about": "Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped when an object that the event needs leaves the game meanwhile.",
                     "shape": "value",
                     "value": {
                       "schema": {
@@ -19050,7 +19029,7 @@
                   },
                   {
                     "name": "fields",
-                    "about": "What it tells, by field: `scanner = subject, strength = 0.8` in a definition, `scanner=7` in a command. A field may be left out only when the event declares it with a `?`. An entity may be one that the event waited for tells; a number, a text and a yes or no are written out.",
+                    "about": "What it tells, by field: `scanner = event.subject, strength = 0.8, note = \"near the gate\"` in a definition, `scanner=7` in a command. A field may be left out only when the event declares it with a `?`. A value may be read from a fact or from the event that the action waited for, and a text stands in quotes.",
                     "shape": "named_values",
                     "value": {
                       "schema": {
@@ -19067,15 +19046,15 @@
               },
               {
                 "name": "enter_state",
-                "call": "enter_state(state_machine, state, entity = …)",
+                "call": "enter_state(state_machine, state, object = …)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done for, if it is for one.",
+                    "name": "object",
+                    "about": "Object it is done for, if it is for one.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19162,7 +19141,7 @@
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19176,15 +19155,15 @@
               },
               {
                 "name": "give_item",
-                "call": "give_item(entity, item)",
+                "call": "give_item(object, item)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19213,15 +19192,15 @@
               },
               {
                 "name": "give_loadout",
-                "call": "give_loadout(entity, loadout, is_replacing)",
+                "call": "give_loadout(object, loadout, is_replacing)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19265,15 +19244,15 @@
               },
               {
                 "name": "give_money",
-                "call": "give_money(entity, amount)",
+                "call": "give_money(object, amount)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19304,15 +19283,15 @@
               },
               {
                 "name": "hit",
-                "call": "hit(entity, damage_type, power, bone, armor_piercing, attacker)",
+                "call": "hit(object, damage_type, power, bone, armor_piercing, attacker)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19390,7 +19369,7 @@
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19425,15 +19404,15 @@
               },
               {
                 "name": "knock_down",
-                "call": "knock_down(entity, velocity, space)",
+                "call": "knock_down(object, velocity, space)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19497,15 +19476,15 @@
               },
               {
                 "name": "launch",
-                "call": "launch(entity, velocity, space)",
+                "call": "launch(object, velocity, space)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19569,15 +19548,15 @@
               },
               {
                 "name": "remove_effect",
-                "call": "remove_effect(entity, effect)",
+                "call": "remove_effect(object, effect)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19606,15 +19585,15 @@
               },
               {
                 "name": "resurrect",
-                "call": "resurrect(entity, health)",
+                "call": "resurrect(object, health)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19645,15 +19624,15 @@
               },
               {
                 "name": "set_attribute",
-                "call": "set_attribute(entity, attribute, value)",
+                "call": "set_attribute(object, attribute, value)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19769,7 +19748,7 @@
                   },
                   {
                     "name": "value",
-                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a field of the event such as `subject` in a definition, or an object's id in a command.",
+                    "about": "New value, as the fact's definition writes its default, or one that is read: `fact.price`, `event.killer`, `actor`. A boolean without one becomes true. A fact that holds an object also takes `none`, and an object's id in a command.",
                     "shape": "value",
                     "value": {
                       "schema": {
@@ -19786,15 +19765,15 @@
               },
               {
                 "name": "set_health",
-                "call": "set_health(entity, health)",
+                "call": "set_health(object, health)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19866,15 +19845,15 @@
               },
               {
                 "name": "stagger",
-                "call": "stagger(entity)",
+                "call": "stagger(object)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19888,15 +19867,15 @@
               },
               {
                 "name": "start_state_machine",
-                "call": "start_state_machine(state_machine, entity = …)",
+                "call": "start_state_machine(state_machine, object = …)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done for, if it is for one.",
+                    "name": "object",
+                    "about": "Object it is done for, if it is for one.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19925,15 +19904,15 @@
               },
               {
                 "name": "stop_attack",
-                "call": "stop_attack(entity)",
+                "call": "stop_attack(object)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19947,15 +19926,15 @@
               },
               {
                 "name": "stop_patrol",
-                "call": "stop_patrol(entity)",
+                "call": "stop_patrol(object)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -19969,15 +19948,15 @@
               },
               {
                 "name": "take_money",
-                "call": "take_money(entity, amount)",
+                "call": "take_money(object, amount)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -20046,15 +20025,15 @@
               },
               {
                 "name": "walk_patrol",
-                "call": "walk_patrol(entity, patrol, route)",
+                "call": "walk_patrol(object, patrol, route)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -20121,7 +20100,7 @@
           "fields": [
             {
               "name": "enter",
-              "about": "Actions run each time the state is entered, in order. They name no entity of an event, as any transition may lead here.",
+              "about": "Actions run each time the state is entered, in order. They name no object of an event, as any transition may lead here.",
               "shape": "records",
               "part": "starts.name.do",
               "default": null,
@@ -20137,7 +20116,7 @@
             },
             {
               "name": "target",
-              "about": "Object that the state leads the player to: a fact that holds an entity, or the story id of an object. A state with `objectives` has a target for each instead.",
+              "about": "Object that the state leads the player to: one placed in the world, as `object.zat_guide`, or one that a fact holds, as `fact.guide`. A state with `objectives` has a target for each instead.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -20185,7 +20164,7 @@
           "fields": [
             {
               "name": "target",
-              "about": "Object it leads the player to: a fact that holds an entity, or the story id of an object.",
+              "about": "Object it leads the player to: one placed in the world, as `object.zat_guide`, or one that a fact holds, as `fact.guide`.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -20219,7 +20198,7 @@
           "fields": [
             {
               "name": "on",
-              "about": "Event it is evaluated at, whose fields its `if` reads by their names.",
+              "about": "Event it is evaluated at. Its `if` reads what the event tells, as `event.killer`.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -20798,7 +20777,7 @@
           "fields": [
             {
               "name": "on",
-              "about": "Event it runs at, once for each: one of the game's own, such as `death`, or one that a definition declares. Its `if` reads the fields of the event by their names, and its actions name the entities among them, such as `subject`.",
+              "about": "Event it runs at, once for each: one of the game's own, such as `death`, or one that a definition declares. Its `if` and its actions read what the event tells, as `event.subject`.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -21022,7 +21001,7 @@
                   },
                   {
                     "name": "set_fact",
-                    "about": "Sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing."
+                    "about": "Sets a fact of the world, which saves keep. A value the fact does not take, or an object that is not there, changes nothing."
                   },
                   {
                     "name": "set_health",
@@ -21107,15 +21086,15 @@
               },
               {
                 "name": "apply_effect",
-                "call": "apply_effect(entity, effect)",
+                "call": "apply_effect(object, effect)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21144,15 +21123,15 @@
               },
               {
                 "name": "attack",
-                "call": "attack(entity, target)",
+                "call": "attack(object, target)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21168,7 +21147,7 @@
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21205,7 +21184,7 @@
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21219,15 +21198,15 @@
               },
               {
                 "name": "clear_effects",
-                "call": "clear_effects(entity)",
+                "call": "clear_effects(object)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21260,7 +21239,7 @@
                   },
                   {
                     "name": "delay",
-                    "about": "Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped when an entity that the event needs leaves the game meanwhile.",
+                    "about": "Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped when an object that the event needs leaves the game meanwhile.",
                     "shape": "value",
                     "value": {
                       "schema": {
@@ -21276,7 +21255,7 @@
                   },
                   {
                     "name": "fields",
-                    "about": "What it tells, by field: `scanner = subject, strength = 0.8` in a definition, `scanner=7` in a command. A field may be left out only when the event declares it with a `?`. An entity may be one that the event waited for tells; a number, a text and a yes or no are written out.",
+                    "about": "What it tells, by field: `scanner = event.subject, strength = 0.8, note = \"near the gate\"` in a definition, `scanner=7` in a command. A field may be left out only when the event declares it with a `?`. A value may be read from a fact or from the event that the action waited for, and a text stands in quotes.",
                     "shape": "named_values",
                     "value": {
                       "schema": {
@@ -21293,15 +21272,15 @@
               },
               {
                 "name": "enter_state",
-                "call": "enter_state(state_machine, state, entity = …)",
+                "call": "enter_state(state_machine, state, object = …)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done for, if it is for one.",
+                    "name": "object",
+                    "about": "Object it is done for, if it is for one.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21388,7 +21367,7 @@
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21402,15 +21381,15 @@
               },
               {
                 "name": "give_item",
-                "call": "give_item(entity, item)",
+                "call": "give_item(object, item)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21439,15 +21418,15 @@
               },
               {
                 "name": "give_loadout",
-                "call": "give_loadout(entity, loadout, is_replacing)",
+                "call": "give_loadout(object, loadout, is_replacing)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21491,15 +21470,15 @@
               },
               {
                 "name": "give_money",
-                "call": "give_money(entity, amount)",
+                "call": "give_money(object, amount)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21530,15 +21509,15 @@
               },
               {
                 "name": "hit",
-                "call": "hit(entity, damage_type, power, bone, armor_piercing, attacker)",
+                "call": "hit(object, damage_type, power, bone, armor_piercing, attacker)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21616,7 +21595,7 @@
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21651,15 +21630,15 @@
               },
               {
                 "name": "knock_down",
-                "call": "knock_down(entity, velocity, space)",
+                "call": "knock_down(object, velocity, space)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21723,15 +21702,15 @@
               },
               {
                 "name": "launch",
-                "call": "launch(entity, velocity, space)",
+                "call": "launch(object, velocity, space)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21795,15 +21774,15 @@
               },
               {
                 "name": "remove_effect",
-                "call": "remove_effect(entity, effect)",
+                "call": "remove_effect(object, effect)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21832,15 +21811,15 @@
               },
               {
                 "name": "resurrect",
-                "call": "resurrect(entity, health)",
+                "call": "resurrect(object, health)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21871,15 +21850,15 @@
               },
               {
                 "name": "set_attribute",
-                "call": "set_attribute(entity, attribute, value)",
+                "call": "set_attribute(object, attribute, value)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -21995,7 +21974,7 @@
                   },
                   {
                     "name": "value",
-                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a field of the event such as `subject` in a definition, or an object's id in a command.",
+                    "about": "New value, as the fact's definition writes its default, or one that is read: `fact.price`, `event.killer`, `actor`. A boolean without one becomes true. A fact that holds an object also takes `none`, and an object's id in a command.",
                     "shape": "value",
                     "value": {
                       "schema": {
@@ -22012,15 +21991,15 @@
               },
               {
                 "name": "set_health",
-                "call": "set_health(entity, health)",
+                "call": "set_health(object, health)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -22092,15 +22071,15 @@
               },
               {
                 "name": "stagger",
-                "call": "stagger(entity)",
+                "call": "stagger(object)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -22114,15 +22093,15 @@
               },
               {
                 "name": "start_state_machine",
-                "call": "start_state_machine(state_machine, entity = …)",
+                "call": "start_state_machine(state_machine, object = …)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done for, if it is for one.",
+                    "name": "object",
+                    "about": "Object it is done for, if it is for one.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -22151,15 +22130,15 @@
               },
               {
                 "name": "stop_attack",
-                "call": "stop_attack(entity)",
+                "call": "stop_attack(object)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -22173,15 +22152,15 @@
               },
               {
                 "name": "stop_patrol",
-                "call": "stop_patrol(entity)",
+                "call": "stop_patrol(object)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -22195,15 +22174,15 @@
               },
               {
                 "name": "take_money",
-                "call": "take_money(entity, amount)",
+                "call": "take_money(object, amount)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -22272,15 +22251,15 @@
               },
               {
                 "name": "walk_patrol",
-                "call": "walk_patrol(entity, patrol, route)",
+                "call": "walk_patrol(object, patrol, route)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -23079,7 +23058,7 @@
             },
             {
               "name": "subject",
-              "about": "Whether it runs for an entity, its subject, and for several at once, each in a state of its own. Its conditions and actions name that entity as `subject`, and an event about another one does not wake it. It ends when the entity leaves the game.",
+              "about": "Whether it runs for an object, its subject, and for several at once, each in a state of its own. Its conditions and actions name that object as `param.subject`, and an event about another one does not wake it. It ends when the object leaves the game.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -23120,7 +23099,7 @@
           "fields": [
             {
               "name": "enter",
-              "about": "Actions run each time the state is entered, in order. They name no entity of an event, as any transition may lead here.",
+              "about": "Actions run each time the state is entered, in order. They name no object of an event, as any transition may lead here.",
               "shape": "records",
               "part": "states.name.enter",
               "default": null,
@@ -23275,7 +23254,7 @@
                   },
                   {
                     "name": "set_fact",
-                    "about": "Sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing."
+                    "about": "Sets a fact of the world, which saves keep. A value the fact does not take, or an object that is not there, changes nothing."
                   },
                   {
                     "name": "set_health",
@@ -23360,15 +23339,15 @@
               },
               {
                 "name": "apply_effect",
-                "call": "apply_effect(entity, effect)",
+                "call": "apply_effect(object, effect)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -23397,15 +23376,15 @@
               },
               {
                 "name": "attack",
-                "call": "attack(entity, target)",
+                "call": "attack(object, target)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -23421,7 +23400,7 @@
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -23458,7 +23437,7 @@
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -23472,15 +23451,15 @@
               },
               {
                 "name": "clear_effects",
-                "call": "clear_effects(entity)",
+                "call": "clear_effects(object)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -23513,7 +23492,7 @@
                   },
                   {
                     "name": "delay",
-                    "about": "Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped when an entity that the event needs leaves the game meanwhile.",
+                    "about": "Real seconds of play until it is heard. It waits through a save, `cancel_event` takes it back, and it is dropped when an object that the event needs leaves the game meanwhile.",
                     "shape": "value",
                     "value": {
                       "schema": {
@@ -23529,7 +23508,7 @@
                   },
                   {
                     "name": "fields",
-                    "about": "What it tells, by field: `scanner = subject, strength = 0.8` in a definition, `scanner=7` in a command. A field may be left out only when the event declares it with a `?`. An entity may be one that the event waited for tells; a number, a text and a yes or no are written out.",
+                    "about": "What it tells, by field: `scanner = event.subject, strength = 0.8, note = \"near the gate\"` in a definition, `scanner=7` in a command. A field may be left out only when the event declares it with a `?`. A value may be read from a fact or from the event that the action waited for, and a text stands in quotes.",
                     "shape": "named_values",
                     "value": {
                       "schema": {
@@ -23546,15 +23525,15 @@
               },
               {
                 "name": "enter_state",
-                "call": "enter_state(state_machine, state, entity = …)",
+                "call": "enter_state(state_machine, state, object = …)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done for, if it is for one.",
+                    "name": "object",
+                    "about": "Object it is done for, if it is for one.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -23641,7 +23620,7 @@
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -23655,15 +23634,15 @@
               },
               {
                 "name": "give_item",
-                "call": "give_item(entity, item)",
+                "call": "give_item(object, item)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -23692,15 +23671,15 @@
               },
               {
                 "name": "give_loadout",
-                "call": "give_loadout(entity, loadout, is_replacing)",
+                "call": "give_loadout(object, loadout, is_replacing)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -23744,15 +23723,15 @@
               },
               {
                 "name": "give_money",
-                "call": "give_money(entity, amount)",
+                "call": "give_money(object, amount)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -23783,15 +23762,15 @@
               },
               {
                 "name": "hit",
-                "call": "hit(entity, damage_type, power, bone, armor_piercing, attacker)",
+                "call": "hit(object, damage_type, power, bone, armor_piercing, attacker)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -23869,7 +23848,7 @@
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -23904,15 +23883,15 @@
               },
               {
                 "name": "knock_down",
-                "call": "knock_down(entity, velocity, space)",
+                "call": "knock_down(object, velocity, space)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -23976,15 +23955,15 @@
               },
               {
                 "name": "launch",
-                "call": "launch(entity, velocity, space)",
+                "call": "launch(object, velocity, space)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -24048,15 +24027,15 @@
               },
               {
                 "name": "remove_effect",
-                "call": "remove_effect(entity, effect)",
+                "call": "remove_effect(object, effect)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -24085,15 +24064,15 @@
               },
               {
                 "name": "resurrect",
-                "call": "resurrect(entity, health)",
+                "call": "resurrect(object, health)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -24124,15 +24103,15 @@
               },
               {
                 "name": "set_attribute",
-                "call": "set_attribute(entity, attribute, value)",
+                "call": "set_attribute(object, attribute, value)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -24248,7 +24227,7 @@
                   },
                   {
                     "name": "value",
-                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a field of the event such as `subject` in a definition, or an object's id in a command.",
+                    "about": "New value, as the fact's definition writes its default, or one that is read: `fact.price`, `event.killer`, `actor`. A boolean without one becomes true. A fact that holds an object also takes `none`, and an object's id in a command.",
                     "shape": "value",
                     "value": {
                       "schema": {
@@ -24265,15 +24244,15 @@
               },
               {
                 "name": "set_health",
-                "call": "set_health(entity, health)",
+                "call": "set_health(object, health)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -24345,15 +24324,15 @@
               },
               {
                 "name": "stagger",
-                "call": "stagger(entity)",
+                "call": "stagger(object)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -24367,15 +24346,15 @@
               },
               {
                 "name": "start_state_machine",
-                "call": "start_state_machine(state_machine, entity = …)",
+                "call": "start_state_machine(state_machine, object = …)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done for, if it is for one.",
+                    "name": "object",
+                    "about": "Object it is done for, if it is for one.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -24404,15 +24383,15 @@
               },
               {
                 "name": "stop_attack",
-                "call": "stop_attack(entity)",
+                "call": "stop_attack(object)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -24426,15 +24405,15 @@
               },
               {
                 "name": "stop_patrol",
-                "call": "stop_patrol(entity)",
+                "call": "stop_patrol(object)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -24448,15 +24427,15 @@
               },
               {
                 "name": "take_money",
-                "call": "take_money(entity, amount)",
+                "call": "take_money(object, amount)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -24525,15 +24504,15 @@
               },
               {
                 "name": "walk_patrol",
-                "call": "walk_patrol(entity, patrol, route)",
+                "call": "walk_patrol(object, patrol, route)",
                 "fields": [
                   {
-                    "name": "entity",
-                    "about": "Entity it is done to.",
+                    "name": "object",
+                    "about": "Object it is done to.",
                     "shape": "value",
                     "value": {
                       "schema": {
-                        "format": "entity",
+                        "format": "object",
                         "type": "string"
                       },
                       "unit": null,
@@ -24601,7 +24580,7 @@
           "fields": [
             {
               "name": "on",
-              "about": "Event it is evaluated at: one of the game's own, such as `death`, or one that a definition declares. Its `if` reads the fields of the event by their names, and its actions name the entities among them, such as `subject`.",
+              "about": "Event it is evaluated at: one of the game's own, such as `death`, or one that a definition declares. Its `if` and its actions read what the event tells, as `event.killer`.",
               "shape": "value",
               "value": {
                 "schema": {

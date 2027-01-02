@@ -19,7 +19,7 @@ pub enum LtxSchemaScalar {
   Condlist,
   Any,
   Condition,
-  EntityExpression,
+  ObjectExpression,
 }
 
 impl LtxSchemaScalar {
@@ -41,7 +41,7 @@ impl LtxSchemaScalar {
     Self::Condlist,
     Self::Any,
     Self::Condition,
-    Self::EntityExpression,
+    Self::ObjectExpression,
   ];
 
   /// Returns the scalar that a schema writes as `name`.
@@ -68,7 +68,7 @@ impl LtxSchemaScalar {
       Self::Condlist => "condlist",
       Self::Any => "any",
       Self::Condition => "condition",
-      Self::EntityExpression => "entity_expression",
+      Self::ObjectExpression => "object_expression",
     }
   }
 
@@ -91,7 +91,7 @@ impl LtxSchemaScalar {
       Self::Condlist => "X-Ray condition list.",
       Self::Any => "Any value, unchecked.",
       Self::Condition => "Condition of the game, which the game alone checks.",
-      Self::EntityExpression => "Text that names an entity, which the game alone checks.",
+      Self::ObjectExpression => "Text that names an object, which the game alone checks.",
     }
   }
 

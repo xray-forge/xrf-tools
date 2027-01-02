@@ -10,6 +10,43 @@ change. Definitions can use the functions and events today.
 
 :::
 
+## Names and values
+
+A word alone is a name. A value says where it is read from:
+
+| Written                 | Means                                                                     |
+| ----------------------- | ------------------------------------------------------------------------- |
+| `medkit`, `robbed`      | The name of a definition or a state. What stands there tells which kind.  |
+| `fact.robbed`           | What the [fact](/game/definitions/fact) `robbed` holds now.               |
+| `event.killer`          | What the [event](/game/scripting/events) tells as `killer`.               |
+| `param.subject`         | The object that a state machine with `subject = true` runs for.           |
+| `object.zat_guide`      | The object with this story id, placed in the world.                       |
+| `actor`                 | The player.                                                               |
+| `none`, `true`, `false` | No value, yes and no.                                                     |
+| `3`, `0.5`              | A number.                                                                 |
+| `"near the gate"`       | A text.                                                                   |
+| `is_alive(fact.guide)`  | A call of a [function](/game/scripting/functions), with what it is given. |
+
+So `set_fact(robbed)` names the fact to change, and `if = fact.robbed` reads it. `set_fact(victim, event.subject)` does
+both. The names of definitions cannot start with `fact.`, `event.`, `param.` or `object.`.
+
+The actions `set_fact` and `emit_event` take a value that is read wherever one is written. Other actions take it only
+for objects, as in `give_item(event.killer, medkit)`. An action whose value is `none` when it runs does nothing, and the
+log tells of it once.
+
+The types of values have the same names everywhere:
+
+| Type               | Holds                                                | Used by       |
+| ------------------ | ---------------------------------------------------- | ------------- |
+| `boolean`          | `true` or `false`                                    | Facts, events |
+| `integer`          | A whole number                                       | Facts         |
+| `number`           | Any number                                           | Events        |
+| `text`             | A text                                               | Events        |
+| `object`           | An object of the game                                | Facts, events |
+| `definition(item)` | The name of a definition of the kind in the brackets | Facts         |
+
+A `?` before the type of an event's field, as in `?object`, means that the field may be left out.
+
 ## Write a rule
 
 The first rule counts whom the player kills. The second gives the player a medkit, once, when there are ten:
@@ -20,17 +57,17 @@ type = integer
 
 [rule.kill_counted]
 on = death
-if = killer == actor and subject != actor
+if = event.killer == actor and event.subject != actor
 do = increment_fact(kills)
 
 [rule.kills_rewarded]
-if = kills >= 10
+if = fact.kills >= 10
 once = true
 do = give_item(actor, medkit)
 ```
 
-- `on` names an [event](/game/scripting/events). Its fields, here `subject` and `killer`, can be used in the rest of the
-  rule. A rule without it runs when its condition becomes true.
+- `on` names an [event](/game/scripting/events). The rest of the rule reads what it tells, here `event.subject` and
+  `event.killer`. A rule without `on` runs when its condition becomes true.
 - `if` is a [condition](/game/conditions). It can call the functions marked **Condition**, and compare the numbers that
   some of those marked **Value** return.
 - `do` calls one or more functions marked **Action**.

@@ -12,8 +12,7 @@ A fact is declared in a definition file, so a misspelled name in another definit
 type = integer
 
 [fact.wanted_item]
-type = definition
-kind = item
+type = definition(item)
 default = af_medusa
 ```
 
@@ -22,13 +21,13 @@ default = af_medusa
 - **`FactDefinition`** (`[fact.<name>]`) gives a fact its type and the value it starts with. The types are:
   - `boolean`, the default type: `true` or `false`, and `false` at first;
   - `integer`: a whole number, and 0 at first;
-  - `definition`: the name of a definition of the fact's `kind`, or `none`;
-  - `entity`: an object of the game, or `none`. An id belongs to one game, so no text gives one but `none`.
+  - `definition(item)`: the name of a definition of the kind in the brackets, any kind, or `none`;
+  - `object`: an object of the game, or `none`. An id belongs to one game, so no text gives one but `none`.
 - **`FactDefinitions`** is the table of a game's facts by name and by `FactId`. It also keeps the names of
   the game's definitions, so a `definition` fact's value and a function's argument are checked wherever text gives them.
 - **`WorldFacts`** keeps the values one game has set, even one that equals the default. When a definition's default
   changes, an old save takes the new one only for facts it never set. Saves name facts, and digests cover them.
-  `set` takes a value as text, `set_entity` an object, and `add` adds to an integer, which stops at the ends of its
+  `set` takes a value as text, `set_object` an object, and `add` adds to an integer, which stops at the ends of its
   range. It also keeps which facts changed until `take_changed` takes them, which the world's rules wake by.
 - **`FactValues`** reads the current values: the one set, or the default.
 

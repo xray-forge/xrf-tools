@@ -20,7 +20,7 @@ impl LtxSchemaSet {
 
         Ok(match scalar {
           LtxSchemaScalar::Section => LtxSchemaMatch::Section { name: text },
-          LtxSchemaScalar::Condition | LtxSchemaScalar::EntityExpression => LtxSchemaMatch::Unchecked,
+          LtxSchemaScalar::Condition | LtxSchemaScalar::ObjectExpression => LtxSchemaMatch::Unchecked,
           _ => LtxSchemaMatch::Checked,
         })
       }

@@ -417,7 +417,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   });
   moves(&["progress.world_rules.rows"], |game| {
     static_data_mut(game).world_rules =
-      read_definitions("[fact.test]\n[rule.test]\nif = test\ndo = set_fact(test)\n").rules;
+      read_definitions("[fact.test]\n[rule.test]\nif = fact.test\ndo = set_fact(test)\n").rules;
     game.step_logic(Duration::from_millis(10), 0);
   });
   moves(&["progress.state_machines.requests"], |game| {
@@ -450,7 +450,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     ],
     |game| {
       let definitions: GameDefinitions = read_definitions(
-        "[fact.test]\n[rule.test]\nif = test\ndo = set_fact(test)\n[state_machine.test]\ninitial = \
+        "[fact.test]\n[rule.test]\nif = fact.test\ndo = set_fact(test)\n[state_machine.test]\ninitial = \
          open\nautostart = true\nstates.open = { final = true }\n",
       );
       let data = static_data_mut(game);

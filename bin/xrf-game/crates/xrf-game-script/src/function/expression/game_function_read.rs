@@ -1,6 +1,6 @@
 use crate::logic::wake::world_read::WorldRead;
 
-/// Dependency of a function's answer, beside the entity it is asked of. It decides whether a rule or a transition can
+/// Dependency of a function's answer, beside the object it is asked of. It decides whether a rule or a transition can
 /// wait for a condition on it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum GameFunctionRead {

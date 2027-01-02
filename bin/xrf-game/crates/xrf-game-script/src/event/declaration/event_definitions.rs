@@ -151,7 +151,7 @@ impl EventDefinitions {
   ///
   /// # Errors
   ///
-  /// Returns an error when an entity it needs is gone, or the event was declared otherwise as it was emitted.
+  /// Returns an error when an object it needs is gone, or the event was declared otherwise as it was emitted.
   pub fn deliver(&self, emitted: &EmittedEvent, is_there: impl Fn(ObjectId) -> bool) -> Result<LogicEvent, EventError> {
     let fields: ExpressionFields = match self.get(emitted.event) {
       Some(event) => event.check_fields(&emitted.fields, is_there)?,
@@ -227,8 +227,8 @@ impl EventDefinitions {
       return Some(String::from("is no name by which a condition can read a field"));
     }
 
-    if field == ExpressionField::SUBJECT && kind.r#type != ExpressionType::Entity {
-      return Some(String::from("is whom or what the event is about, which is an 'entity'"));
+    if field == ExpressionField::SUBJECT && kind.r#type != ExpressionType::Object {
+      return Some(String::from("is whom or what the event is about, which is an 'object'"));
     }
 
     EmitEventAction::describe()

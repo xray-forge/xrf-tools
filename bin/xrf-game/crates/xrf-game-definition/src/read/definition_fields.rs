@@ -75,7 +75,7 @@ impl DefinitionFields {
     self.read_scoped(names, None)
   }
 
-  /// Reads the fields as [`read`](Self::read) does, with conditions and entities that name what is in `scope`.
+  /// Reads the fields as [`read`](Self::read) does, with conditions and objects that name what is in `scope`.
   ///
   /// # Errors
   ///

@@ -22,17 +22,17 @@ The player is asked for a key, finds it and brings it back:
 [fact.fetch.brought]
 
 [fact.fetch.giver]
-type = entity
+type = object
 
 [quest.fetch]
 rewards.money = 500
-starts.asked = { if = fetch.asked, to = search }
+starts.asked = { if = fact.fetch.asked, to = search }
 starts.found = { if = item_count(actor, old_key) > 0, to = bring }
-transitions.giver_died = { on = death, if = subject == fetch.giver, to = failed }
+transitions.giver_died = { on = death, if = event.subject == fact.fetch.giver, to = failed }
 
 [quest.fetch.states]
 search.transitions.found = { if = item_count(actor, old_key) > 0, to = bring }
-bring.transitions.brought = { if = fetch.brought, to = done }
+bring.transitions.brought = { if = fact.fetch.brought, to = done }
 bring.transitions.lost = { if = item_count(actor, old_key) == 0, to = search }
 done.enter = give_item(actor, medkit)
 ```
@@ -71,14 +71,14 @@ Use `objectives` when the player may do several things in any order. `next` is t
 [fact.place.reported]
 
 [quest.place]
-starts.accepted = { if = place.accepted, to = place }
+starts.accepted = { if = fact.place.accepted, to = place }
 
 [quest.place.states]
-place.objectives.scanner_1 = { target = zat_place_1, done = { if = place.first_used } }
-place.objectives.scanner_2 = { target = zat_place_2, done = { if = place.second_used } }
+place.objectives.scanner_1 = { target = object.zat_place_1, done = { if = fact.place.first_used } }
+place.objectives.scanner_2 = { target = object.zat_place_2, done = { if = fact.place.second_used } }
 place.next = report
-report.target = zat_scientist
-report.transitions.reported = { if = place.reported, to = done }
+report.target = object.zat_scientist
+report.transitions.reported = { if = fact.place.reported, to = done }
 ```
 
 - `done` takes the same fields as a transition's trigger: `if`, `on`, `changed`, `after`, `after_game`, `every` and
@@ -88,8 +88,8 @@ report.transitions.reported = { if = place.reported, to = done }
 - A completed objective stays done until the quest leaves the state. Entering the state again opens every objective.
 - A transition of the state can still leave it early, for example when the player is robbed.
 
-`target` names the object to lead the player to: the story id of an object, or a fact that holds an entity. A state
-without objectives can have one `target` of its own.
+`target` names the object to lead the player to: an object placed in the world, as `object.zat_scientist`, or a fact
+that holds one, as `fact.fetch.giver`. A state without objectives can have one `target` of its own.
 
 ## Reward the player
 
@@ -107,9 +107,9 @@ starts.at_once = { to = bring }
 rewards = { money = 3000, items.medkits = { item = medkit, count = 2 } }
 
 [quest.repair.states]
-bring.transitions.brought = { if = repair.brought, to = done }
-bring.transitions.kept = { if = repair.kept, to = failed }
-bring.transitions.sold = { if = repair.sold, to = done, rewards.money = 6000 }
+bring.transitions.brought = { if = fact.repair.brought, to = done }
+bring.transitions.kept = { if = fact.repair.kept, to = failed }
+bring.transitions.sold = { if = fact.repair.sold, to = done, rewards.money = 6000 }
 ```
 
 - Each line of `items` has a name, so a mod can change or add one: `rewards.items.medkits.count = 3`.
@@ -131,17 +131,17 @@ In the middle of a quest, give money with `give_money`, charge it with `take_mon
 
 ```ltx
 [fact.guide]
-type = entity
+type = object
 
 [fact.guide.paid]
 
 [quest.guide]
-starts.accepted = { if = guide.paid and money(actor) >= 500, to = walk }
+starts.accepted = { if = fact.guide.paid and money(actor) >= 500, to = walk }
 
 [quest.guide.states]
 walk.enter = take_money(actor, 500)
 walk.transitions.arrived = { after = 60, to = done }
-walk.transitions.died = { on = death, if = subject == guide, to = failed, do = give_money(actor, 500) }
+walk.transitions.died = { on = death, if = event.subject == fact.guide, to = failed, do = give_money(actor, 500) }
 ```
 
 `take_money` takes the whole amount or nothing. If the player has less, nothing is taken and the actions after it still
@@ -166,7 +166,7 @@ Ask how a quest ended with `has_ended`:
 starts.helped = { if = has_ended(fetch, done), to = offered }
 
 [quest.thanks.states]
-offered.transitions.accepted = { if = thanks.accepted, to = done }
+offered.transitions.accepted = { if = fact.thanks.accepted, to = done }
 offered.transitions.late = { after_game = 86400, to = cancelled }
 ```
 
@@ -180,7 +180,7 @@ A rule or another quest can end one, whether it has started or not:
 [fact.fetch.refused]
 
 [rule.fetch.refused]
-if = fetch.refused and not has_ended(fetch)
+if = fact.fetch.refused and not has_ended(fetch)
 do = enter_state(fetch, cancelled)
 ```
 

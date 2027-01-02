@@ -1,5 +1,5 @@
 use xrf_game_definition::{Definition, DefinitionReference};
-use xrf_game_expression::{ExpressionEntity, ExpressionFact, ExpressionScope, ExpressionType};
+use xrf_game_expression::{ExpressionFact, ExpressionRead, ExpressionScope, ExpressionType};
 use xrf_game_facts::{FactDefinitions, FactKind};
 use xrf_game_objects::ObjectId;
 
@@ -8,38 +8,16 @@ use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
 use crate::function::world::declared_value::DeclaredValue;
 
-/// Sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes
+/// Sets a fact of the world, which saves keep. A value the fact does not take, or an object that is not there, changes
 /// nothing.
 #[derive(Clone, Debug, Definition)]
 pub struct SetFactAction {
   /// Fact to set.
   pub fact: DefinitionReference<FactKind>,
-  /// New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an
-  /// entity takes `none`, `actor` or another fact that holds one, and also a field of the event such as `subject` in a
-  /// definition, or an object's id in a command.
+  /// New value, as the fact's definition writes its default, or one that is read: `fact.price`, `event.killer`,
+  /// `actor`. A boolean without one becomes true. A fact that holds an object also takes `none`, and an object's id in
+  /// a command.
   pub value: Option<DeclaredValue>,
-}
-
-impl SetFactAction {
-  /// Returns whether the fact holds an entity by what `scope` declares.
-  fn takes_entity(&self, scope: ExpressionScope<'_>) -> bool {
-    matches!(
-      scope.facts.find_fact(self.fact.get_name()),
-      Some(ExpressionFact {
-        r#type: ExpressionType::Entity,
-        ..
-      })
-    )
-  }
-
-  /// Returns the entity its value names, if it names one.
-  fn get_entity(&self) -> Option<&ExpressionEntity> {
-    self.value.as_ref()?.entity.as_ref()
-  }
-
-  fn get_text(&self) -> Option<&str> {
-    self.value.as_ref().map(|value| value.text.as_str())
-  }
 }
 
 impl GameAction for SetFactAction {
@@ -49,41 +27,60 @@ impl GameAction for SetFactAction {
 
   fn find_problem(&self, scope: ExpressionScope<'_>) -> Option<String> {
     let fact: &str = self.fact.get_name();
-    let problem: Option<String> = match self.get_text() {
-      Some(text) if text != DeclaredValue::NONE && self.takes_entity(scope) => {
-        ExpressionEntity::read(text, scope).err()
+    let declared: Option<ExpressionFact> = scope.facts.find_fact(fact);
+    let problem: Option<String> = match (&self.value, declared) {
+      (Some(value), Some(declared)) if value.read.is_some() => {
+        value
+          .find_problem(declared.r#type, scope)
+          .or_else(|| match &value.read {
+            Some(ExpressionRead::Fact(other))
+              if declared.r#type == ExpressionType::Definition && !scope.facts.has_same_kind(declared.id, other.id) =>
+            {
+              Some(format!("'{}' names definitions of another kind", value.text))
+            }
+            _ => None,
+          })
       }
-      text => scope.facts.find_value_problem(fact, text),
+      (
+        Some(value),
+        Some(ExpressionFact {
+          r#type: ExpressionType::Object,
+          ..
+        }),
+      ) if value.text != DeclaredValue::NONE => value.find_problem(ExpressionType::Object, scope),
+      (value, _) => scope
+        .facts
+        .find_value_problem(fact, value.as_ref().map(|value| value.text.as_str())),
     };
 
     problem.map(|problem| format!("cannot set the fact '{fact}': {problem}"))
   }
 
-  fn list_undeclared_entities(&self, scope: ExpressionScope<'_>) -> Vec<ExpressionEntity> {
-    self
-      .get_entity()
-      .filter(|_| self.takes_entity(scope))
-      .cloned()
-      .into_iter()
-      .collect()
+  fn list_undeclared_reads(&self) -> Vec<ExpressionRead> {
+    self.value.iter().filter_map(|value| value.read.clone()).collect()
   }
 
   fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> Result<(), GameActionError> {
     let definitions: &FactDefinitions = api.context.fact_definitions;
     let fact: &str = self.fact.get_name();
 
-    // A definition may have the name of an entity, so the fact tells which of the two the text is.
-    match self.get_entity() {
-      Some(entity) if definitions.holds_entity(fact) => {
-        // The event of an item removed names what has left the game.
-        let entity: ObjectId = api
-          .find_entity(entity)
-          .filter(|entity| api.context.objects.get_records().contains(*entity))
-          .ok_or(GameActionError::EntityNotFound)?;
+    match &self.value {
+      Some(DeclaredValue {
+        object: Some(object), ..
+      }) if definitions.holds_object(fact) => {
+        let object: ObjectId = api.require_object(object)?;
 
-        api.context.facts.set_entity(definitions, fact, entity)?;
+        api.context.facts.set_object(definitions, fact, object)?;
       }
-      _ => api.context.facts.set(definitions, fact, self.get_text())?,
+      Some(DeclaredValue { read: Some(read), .. }) => {
+        let text: String = api.find_text(read).ok_or(GameActionError::ValueNotFound)?;
+
+        api.context.facts.set(definitions, fact, Some(&text))?;
+      }
+      value => api
+        .context
+        .facts
+        .set(definitions, fact, value.as_ref().map(|value| value.text.as_str()))?,
     }
 
     Ok(())

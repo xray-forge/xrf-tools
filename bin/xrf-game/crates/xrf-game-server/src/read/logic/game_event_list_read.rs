@@ -16,7 +16,7 @@ impl GameEventListRead {
   pub(crate) const MAX_ROWS: usize = 50;
 
   /// Describes `event`, emitted and told after the seconds `waiting`: `told  emitted by actions and scripts, fields
-  /// 'subject' (entity); 2 to be told, the next in 4.5 s`.
+  /// 'subject' (object); 2 to be told, the next in 4.5 s`.
   fn describe_event(event: &DeclaredEvent, is_waited: bool, waiting: &[f64], width: usize) -> String {
     let origin: &str = if event.native.is_some() {
       "the game's own"

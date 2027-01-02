@@ -1,5 +1,7 @@
 use xrf_game_definition::DefinitionChoice;
-use xrf_game_expression::{Condition, ConditionReport, ExpressionContext, ExpressionEntity, ExpressionFields};
+use xrf_game_expression::{
+  Condition, ConditionReport, ExpressionContext, ExpressionFields, ExpressionObject, ExpressionRead,
+};
 use xrf_game_facts::FactValues;
 use xrf_game_objects::ObjectId;
 use xrf_random::{RandomAddress, RandomStream};
@@ -81,21 +83,26 @@ impl<'w> GameObjectApi<'w> {
     }
   }
 
-  /// Returns the entity that an action names, if it is there now.
-  pub(crate) fn find_entity(&self, entity: &ExpressionEntity) -> Option<ObjectId> {
-    entity.find(&self.get_query_context(), &self.fields)
+  /// Returns the object that an action names, if it is there now.
+  pub(crate) fn find_object(&self, object: &ExpressionObject) -> Option<ObjectId> {
+    object.find(&self.get_query_context(), &self.fields)
   }
 
-  /// Returns the entity that a parameter of an action names.
+  /// Returns the value that an action reads as a definition writes it, if there is one now.
+  pub(crate) fn find_text(&self, read: &ExpressionRead) -> Option<String> {
+    read.find_text(&self.get_query_context(), &self.fields)
+  }
+
+  /// Returns the object that a parameter of an action names.
   ///
   /// # Errors
   ///
   /// Returns an error for a field or a fact that holds none, or one that is gone.
-  pub(crate) fn require_entity(&self, entity: &ExpressionEntity) -> Result<ObjectId, GameActionError> {
+  pub(crate) fn require_object(&self, object: &ExpressionObject) -> Result<ObjectId, GameActionError> {
     self
-      .find_entity(entity)
+      .find_object(object)
       .filter(|id| self.context.objects.get_records().contains(*id))
-      .ok_or(GameActionError::EntityNotFound)
+      .ok_or(GameActionError::ObjectNotFound)
   }
 
   pub fn get_tick(&self) -> u64 {

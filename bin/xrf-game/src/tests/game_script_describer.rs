@@ -150,8 +150,8 @@ fn describes_events_and_the_actor_by_the_types_of_their_objects() {
   assert_eq!(
     serde_json::to_value(events.iter().find(|event| event.name == "death").expect("described")).expect("written")["fields"],
     json!([
-      { "name": "subject", "type": "entity", "object_type": "Creature", "is_optional": false },
-      { "name": "killer", "type": "entity", "object_type": "GameObject", "is_optional": true },
+      { "name": "subject", "type": "object", "object_type": "Creature", "is_optional": false },
+      { "name": "killer", "type": "object", "object_type": "GameObject", "is_optional": true },
     ])
   );
   assert_eq!(

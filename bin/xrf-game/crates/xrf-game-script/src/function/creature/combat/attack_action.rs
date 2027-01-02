@@ -1,6 +1,6 @@
 use xrf_game_behaviour::AttackOrder;
 use xrf_game_definition::Definition;
-use xrf_game_expression::ExpressionEntity;
+use xrf_game_expression::ExpressionObject;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_weapons::WeaponHolder;
 
@@ -17,7 +17,7 @@ use crate::value::script_object_type::ScriptObjectType;
 #[derive(Clone, Debug, Definition)]
 pub struct AttackAction {
   /// Creature to attack.
-  pub target: ExpressionEntity,
+  pub target: ExpressionObject,
 }
 
 impl GameAction for AttackAction {
@@ -30,7 +30,7 @@ impl GameAction for AttackAction {
   fn run(&self, api: &mut GameObjectApi<'_>, subject: ObjectId) -> Result<(), GameActionError> {
     api.ensure_living(subject)?;
 
-    let target: ObjectId = api.require_entity(&self.target)?;
+    let target: ObjectId = api.require_object(&self.target)?;
     let ScriptContext {
       objects,
       combat,

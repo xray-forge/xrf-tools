@@ -8,6 +8,7 @@ use xrf_game_simulation::{SquadDescription, SquadSize};
 
 use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
 use crate::fixtures::definition_fixtures::{DAMAGE_TYPES, SOUNDS, read_definitions, read_level_contents};
+use crate::fixtures::text_config_source::TextConfigSource;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::level::level_contents::LevelContents;
 
@@ -204,7 +205,7 @@ fn warns_of_an_action_whose_entity_is_no_such_thing() {
   assert_eq!(
     list_issues(
       "[entity.door]\nis_solid = true\n[fact.seen]\n\
-       [rule.seen]\nif = seen\n\
+       [rule.seen]\nif = fact.seen\n\
        do = give_item(actor, door), spawn(door), throw(door)\n\
        [state_machine.quest]\ninitial = open\nautostart = true\nstates.open.final = true\n\
        states.open.enter = explode(door, (0, 0, 0))\n"
@@ -269,6 +270,47 @@ states.done.final = true
     [
       "[rule.seen] asks for the volume 'zat_yrad', which no level has; did you mean 'zat_yard'?",
       "[state_machine.quest] asks for the volume 'qqqqqqqqqqqq', which no level has",
+    ]
+  );
+}
+
+#[test]
+fn tells_of_each_named_object_that_nothing_is_with_the_closest_name() {
+  let definitions: GameDefinitions = read_definitions(
+    "\
+[entity.stalker]
+
+[entity.doctor]
+custom_data = doctor.ltx
+
+[fact.seen]
+
+[rule.seen]
+on = death
+if = event.subject == object.zat_guide or event.killer == object.doctor or is_alive(object.zat_gide)
+do = set_fact(seen)
+
+[quest.talk]
+starts.at_once = { to = go }
+
+[quest.talk.states]
+go.target = object.qqqqqqqqqqqq
+go.transitions.seen = { if = fact.seen, to = done }
+",
+  );
+  let (contents, issues): (LevelContents, Vec<String>) = read_level_contents(
+    "[placement.zaton.guide]\nentity = stalker\nposition = 0, 0, 0\nstory_id = zat_guide\n",
+    "zaton",
+    &definitions,
+  );
+  let configs: TextConfigSource = TextConfigSource::new("", &[("doctor.ltx", "[story_object]\nstory_id = doctor\n")]);
+
+  assert!(issues.is_empty(), "{issues:?}");
+  assert_eq!(
+    definitions.list_unknown_objects([&contents], &configs),
+    [
+      "[quest.talk] names 'object.qqqqqqqqqqqq', which no object is",
+      "[rule.seen] names 'object.zat_gide', which no object is; did you mean 'object.zat_guide'?",
     ]
   );
 }

@@ -15,6 +15,9 @@ export const LTX_RULES: Array<ISyntaxRule> = [
   { token: ESyntaxToken.STRING, pattern: '"[^"\\n]*"' },
   // A key is the text before the `=` on its line.
   { token: ESyntaxToken.KEY, pattern: "^[ \\t]*[A-Za-z_$][^=;\\n]*?(?=[ \\t]*=)" },
+  // A condition or an action of a game definition reads `fact.robbed`, and calls `is_alive(...)`.
+  { token: ESyntaxToken.TYPE, pattern: "(?<![\\w.\\\\/-])(?:fact|event|param|object)\\.[A-Za-z_][\\w.-]*" },
+  { token: ESyntaxToken.KEYWORD, pattern: "\\b[A-Za-z_][\\w.]*(?=\\()" },
   { token: ESyntaxToken.NUMBER, pattern: "\\b\\d+(?:\\.\\d+)?\\b" },
   { token: ESyntaxToken.OPERATOR, pattern: "[=,:]" },
 ];

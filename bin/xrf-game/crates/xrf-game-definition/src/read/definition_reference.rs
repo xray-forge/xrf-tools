@@ -3,6 +3,7 @@ use std::marker::PhantomData;
 
 use serde::{Serialize, Serializer};
 use xrf_definition::DefinitionKey;
+use xrf_game_expression::ExpressionSource;
 
 use crate::read::definition_value::DefinitionValue;
 use crate::schema::definition_kind::DefinitionKind;
@@ -30,6 +31,12 @@ impl<K: DefinitionKind> DefinitionValue for DefinitionReference<K> {
   fn parse(text: &str) -> Result<Self, String> {
     if text.is_empty() {
       return Err(format!("names no {}", K::NAME));
+    }
+
+    if ExpressionSource::split(text).is_some() {
+      return Err(format!(
+        "'{text}' reads a value, and only the name of a definition stands here"
+      ));
     }
 
     Ok(Self {

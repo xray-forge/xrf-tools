@@ -49,7 +49,7 @@ fn reads_the_default_of_a_fact_until_it_is_set_and_keeps_every_value_set() {
       Some("medkit"),
       FactValue::Definition(Some(String::from("medkit"))),
     ),
-    ("guide", Some("none"), FactValue::Entity(None)),
+    ("guide", Some("none"), FactValue::Object(None)),
   ] {
     facts.set(&definitions, name, text).expect("set");
     assert_eq!(get(&definitions, &facts, name), value);
@@ -123,7 +123,7 @@ fn loads_the_values_it_saved_and_drops_those_new_definitions_do_not_take() {
   // `open` is gone, `brought` is of another type and `wanted` names an item that is gone.
   let changed: FactDefinitions = declare(
     "[item.bread]\n[fact.added]\n[fact.brought]\n[fact.robbed]\ndefault = true\n[fact.wanted]\ntype = \
-     definition\nkind = item\n",
+     definition(item)\n",
   );
   let (mut loaded, dropped) = load(&changed, &bytes);
   let mut kept: WorldFacts = WorldFacts::default();
@@ -162,7 +162,7 @@ fn moves_only_the_facts_a_save_never_set_to_a_new_default() {
 }
 
 #[test]
-fn adds_to_an_integer_within_its_range_and_sets_an_entity() {
+fn adds_to_an_integer_within_its_range_and_sets_an_object() {
   let definitions: FactDefinitions = declare(FACTS);
   let mut facts: WorldFacts = WorldFacts::default();
 
@@ -175,11 +175,11 @@ fn adds_to_an_integer_within_its_range_and_sets_an_entity() {
   assert_eq!(get(&definitions, &facts, "brought"), FactValue::Integer(i32::MAX));
 
   facts
-    .set_entity(&definitions, "guide", ObjectId::of_index(4))
+    .set_object(&definitions, "guide", ObjectId::of_index(4))
     .expect("set");
   assert_eq!(
     get(&definitions, &facts, "guide"),
-    FactValue::Entity(Some(ObjectId::of_index(4)))
+    FactValue::Object(Some(ObjectId::of_index(4)))
   );
 
   assert_eq!(
@@ -188,7 +188,7 @@ fn adds_to_an_integer_within_its_range_and_sets_an_entity() {
   );
   assert!(
     facts
-      .set_entity(&definitions, "brought", ObjectId::of_index(4))
+      .set_object(&definitions, "brought", ObjectId::of_index(4))
       .is_err()
   );
 }

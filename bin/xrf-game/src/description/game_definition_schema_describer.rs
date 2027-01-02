@@ -156,7 +156,7 @@ impl GameDefinitionSchemaDescriber {
       ]),
       DefinitionValueType::Reference(kind) => LtxSchemaType::Reference(String::from(kind)),
       DefinitionValueType::Condition => LtxSchemaType::scalar(LtxSchemaScalar::Condition),
-      DefinitionValueType::Entity => LtxSchemaType::scalar(LtxSchemaScalar::EntityExpression),
+      DefinitionValueType::Object => LtxSchemaType::scalar(LtxSchemaScalar::ObjectExpression),
     }
   }
 

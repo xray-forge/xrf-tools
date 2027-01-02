@@ -1,7 +1,7 @@
 use xrf_game_ballistics::Explosion;
 use xrf_game_contract::EntityKind;
 use xrf_game_definition::{Definition, DefinitionReference};
-use xrf_game_expression::ExpressionEntity;
+use xrf_game_expression::ExpressionObject;
 use xrf_game_objects::EntityName;
 use xrf_math::glam::Vec3;
 
@@ -21,7 +21,7 @@ pub struct ExplodeAction {
   #[field(unit = "metres")]
   pub position: Vec3,
   /// Object its hits count as dealt by; the player without one.
-  pub attacker: Option<ExpressionEntity>,
+  pub attacker: Option<ExpressionObject>,
 }
 
 impl GameAction for ExplodeAction {
@@ -40,7 +40,7 @@ impl GameAction for ExplodeAction {
       entity: EntityName::new(self.explosive.get_name()),
       position: self.position,
       owner: match &self.attacker {
-        Some(attacker) => api.require_entity(attacker)?,
+        Some(attacker) => api.require_object(attacker)?,
         None => api.context.player,
       },
     };

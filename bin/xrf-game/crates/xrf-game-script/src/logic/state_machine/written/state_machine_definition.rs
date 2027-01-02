@@ -16,9 +16,9 @@ pub struct StateMachineDefinition {
   /// `start_state_machine`.
   #[field(default = false)]
   pub autostart: bool,
-  /// Whether it runs for an entity, its subject, and for several at once, each in a state of its own. Its conditions
-  /// and actions name that entity as `subject`, and an event about another one does not wake it. It ends when the
-  /// entity leaves the game.
+  /// Whether it runs for an object, its subject, and for several at once, each in a state of its own. Its conditions
+  /// and actions name that object as `param.subject`, and an event about another one does not wake it. It ends when the
+  /// object leaves the game.
   #[field(default = false)]
   pub subject: bool,
   /// States of the state machine, at least the initial one.

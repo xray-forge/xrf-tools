@@ -34,6 +34,20 @@ kind = instant
 }
 
 #[test]
+fn refuses_a_name_that_logic_would_read_as_a_value() {
+  let loaded: Loaded = load("[effect.event.shock]\nkind = instant\n\n[effect.events.shock]\nkind = instant\n");
+
+  assert_eq!(
+    loaded.lines(),
+    [
+      "base.ltx:1: failure: [effect.event.shock]: starts with 'fact.', 'event.', 'param.' or 'object.', by which logic \
+       reads a value: name it otherwise"
+    ]
+  );
+  assert_eq!(loaded.effects.keys().collect::<Vec<_>>(), ["events.shock"]);
+}
+
+#[test]
 fn a_reference_names_a_definition_by_its_whole_name() {
   assert_eq!(
     load_mod("[effect.jup_b32.shock]\nkind = instant\n\n![weapon.wpn_ak74]\non_hit = jup_b32.shok\n").lines(),

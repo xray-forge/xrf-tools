@@ -14,8 +14,7 @@ use crate::logic::rule::rule_kind::RuleKind;
 #[definition(kind = RuleKind, event = on)]
 pub struct RuleDefinition {
   /// Event it runs at, once for each: one of the game's own, such as `death`, or one that a definition declares. Its
-  /// `if` reads the fields of the event by their names, and its actions name the entities among them, such as
-  /// `subject`.
+  /// `if` and its actions read what the event tells, as `event.subject`.
   pub on: Option<DefinitionReference<EventKind>>,
   /// Facts whose changes run it while its `if` holds, once a tick however many there were: `changed = brought`. What
   /// the `if` reads beside them does not run it, so it may ask for what nothing tells to have changed, such as health.

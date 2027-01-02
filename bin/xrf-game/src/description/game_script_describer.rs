@@ -82,7 +82,7 @@ impl GameScriptDescriber {
       },
       subject: (function.subject != GameFunctionSubjectKind::None).then(|| GameScriptSubjectDescription {
         r#type: String::from(function.subject_type.get_name()),
-        is_optional: function.subject == GameFunctionSubjectKind::OptionalEntity,
+        is_optional: function.subject == GameFunctionSubjectKind::OptionalObject,
       }),
       about: String::from(function.parameters.help),
       parameters: function

@@ -13,11 +13,11 @@ fn binds_not_before_and_before_or_and_groups_by_brackets() {
     ..Values::EMPTY
   };
 
-  assert!(robbed.holds("robbed or robbed and open"));
-  assert!(!robbed.holds("(robbed or robbed) and open"));
-  assert!(robbed.holds("not open and robbed"));
-  assert!(!robbed.holds("not (open or robbed)"));
-  assert!(robbed.holds("not not robbed"));
+  assert!(robbed.holds("fact.robbed or fact.robbed and fact.open"));
+  assert!(!robbed.holds("(fact.robbed or fact.robbed) and fact.open"));
+  assert!(robbed.holds("not fact.open and fact.robbed"));
+  assert!(!robbed.holds("not (fact.open or fact.robbed)"));
+  assert!(robbed.holds("not not fact.robbed"));
   assert!(robbed.holds("true and not false"));
 }
 
@@ -29,16 +29,16 @@ fn compares_a_fact_by_its_type_with_a_value_or_none() {
   };
 
   for (text, holds) in [
-    ("brought == 3", true),
-    ("brought != 3", false),
-    ("brought < 3", false),
-    ("brought <= 3", true),
-    ("brought > -1", true),
-    ("brought >= 4", false),
-    ("wanted == none", true),
-    ("wanted == bread", false),
-    ("wanted != bread", true),
-    ("guide == none", true),
+    ("fact.brought == 3", true),
+    ("fact.brought != 3", false),
+    ("fact.brought < 3", false),
+    ("fact.brought <= 3", true),
+    ("fact.brought > -1", true),
+    ("fact.brought >= 4", false),
+    ("fact.wanted == none", true),
+    ("fact.wanted == bread", false),
+    ("fact.wanted != bread", true),
+    ("fact.guide == none", true),
   ] {
     assert_eq!(values.holds(text), holds, "{text}");
   }
@@ -49,42 +49,46 @@ fn compares_a_fact_by_its_type_with_a_value_or_none() {
     ..values
   };
 
-  assert!(named.holds("wanted == bread and wanted != none and guide != none"));
+  assert!(named.holds("fact.wanted == bread and fact.wanted != none and fact.guide != none"));
 }
 
 #[test]
-fn asks_a_function_of_the_actor_the_subject_or_the_entity_a_fact_holds() {
+fn asks_a_function_of_the_actor_the_subject_or_the_object_a_fact_holds() {
   let guided: Values = Values {
     guide: Some(Values::get_actor_id()),
     ..Values::EMPTY
   };
 
   for (text, holds) in [
-    ("health(actor) <= 0.5 and health(subject) == 1", true),
+    ("health(actor) <= 0.5 and health(event.subject) == 1", true),
     ("health(actor) > 0.5", false),
-    ("health(guide) == 0.5", true),
+    ("health(fact.guide) == 0.5", true),
     (
-      "item_count(actor, bread) >= 2 and not item_count( subject,bread ) > 0",
+      "item_count(actor, bread) >= 2 and not item_count( event.subject,bread ) > 0",
       true,
     ),
     ("is_night()", false),
     ("is_open(door)", true),
     ("is_open(actor, door)", true),
-    ("is_open(subject, door)", false),
+    ("is_open(event.subject, door)", false),
     // Nobody is asked of, which is not the same as asking of none.
-    ("is_open(killer, door)", false),
+    ("is_open(event.killer, door)", false),
     ("not (is_night() or health(actor) < 0.25)", true),
   ] {
     assert_eq!(guided.holds(text), holds, "{text}");
   }
 
-  for text in ["health(guide) == 0.5", "health(guide) != 0.5", "health(guide) < 2"] {
-    assert!(!Values::EMPTY.holds(text), "{text}: the fact holds no entity");
+  for text in [
+    "health(fact.guide) == 0.5",
+    "health(fact.guide) != 0.5",
+    "health(fact.guide) < 2",
+  ] {
+    assert!(!Values::EMPTY.holds(text), "{text}: the fact holds no object");
   }
 }
 
 #[test]
-fn compares_entities_and_takes_two_missing_ones_as_no_match() {
+fn compares_objects_and_takes_two_missing_ones_as_no_match() {
   let killed: Values = Values {
     guide: Some(Values::get_subject_id()),
     killer: Some(Values::get_actor_id()),
@@ -92,19 +96,47 @@ fn compares_entities_and_takes_two_missing_ones_as_no_match() {
   };
 
   for text in [
-    "killer == actor and actor == killer",
-    "subject == guide and killer != guide",
-    "killer != none and not killer == none",
+    "event.killer == actor and actor == event.killer",
+    "event.subject == fact.guide and event.killer != fact.guide",
+    "event.killer != none and not event.killer == none",
   ] {
     assert!(killed.holds(text), "{text}");
   }
 
   for text in [
-    "killer == none and killer != actor",
-    "killer != guide and not killer == guide",
+    "event.killer == none and event.killer != actor",
+    "event.killer != fact.guide and not event.killer == fact.guide",
   ] {
     assert!(Values::EMPTY.holds(text), "{text}: neither is there");
   }
+}
+
+#[test]
+fn compares_two_values_that_are_read() {
+  let values: Values = Values {
+    brought: 2,
+    wanted: Some("bread"),
+    ..Values::EMPTY
+  };
+
+  for (text, holds) in [
+    ("fact.brought == fact.brought", true),
+    ("event.strength < fact.brought", true),
+    ("fact.brought <= event.strength", false),
+    ("fact.wanted == fact.wanted", true),
+    ("fact.robbed == event.loud", false),
+    ("fact.robbed != event.loud", true),
+    ("health(actor) < event.strength", true),
+    ("object.zat_guide == event.subject", true),
+    ("object.zat_gide == none", true),
+  ] {
+    assert_eq!(values.holds(text), holds, "{text}");
+  }
+
+  assert!(
+    Values::EMPTY.holds("fact.wanted != fact.wanted"),
+    "two missing names are not the same"
+  );
 }
 
 #[test]
@@ -115,8 +147,8 @@ fn reports_every_term_with_its_text_value_and_answer() {
     ..Values::EMPTY
   };
   let ConditionReport { holds, terms } = read(
-    "robbed or not (brought  >= 3) and wanted == none or health( actor ) > 0.75 or health(guide) > 0 \
-     or subject == guide",
+    "fact.robbed or not (fact.brought  >= 3) and fact.wanted == none or health( actor ) > 0.75 or health(fact.guide) > 0 \
+     or event.subject == fact.guide",
   )
   .report(&values.seeded(0));
 
@@ -127,12 +159,12 @@ fn reports_every_term_with_its_text_value_and_answer() {
       .map(|term| format!("{}: {}, {}", term.text, term.value, term.holds))
       .collect::<Vec<String>>(),
     [
-      "robbed: true, true",
-      "brought  >= 3: 2, false",
-      "wanted == none: none, true",
+      "fact.robbed: true, true",
+      "fact.brought  >= 3: 2, false",
+      "fact.wanted == none: none, true",
       "health( actor ) > 0.75: 0.5, false",
-      "health(guide) > 0: none, false",
-      "subject == guide: 1 and none, false",
+      "health(fact.guide) > 0: none, false",
+      "event.subject == fact.guide: 1 and none, false",
     ]
   );
 }
@@ -153,9 +185,9 @@ fn names_a_term_under_a_not_as_what_fails_when_it_holds() {
       .collect()
   };
 
-  assert_eq!(failing("not robbed and brought < 3"), ["not robbed"]);
-  assert_eq!(failing("not (open or robbed)"), ["not robbed"]);
-  assert_eq!(failing("not not robbed and not not open"), ["open"]);
+  assert_eq!(failing("not fact.robbed and fact.brought < 3"), ["not fact.robbed"]);
+  assert_eq!(failing("not (fact.open or fact.robbed)"), ["not fact.robbed"]);
+  assert_eq!(failing("not not fact.robbed and not not fact.open"), ["fact.open"]);
 }
 
 #[test]
@@ -163,11 +195,11 @@ fn picks_the_first_case_that_holds_and_nothing_when_none_does() {
   let select: Select<&str> = Select {
     cases: vec![
       SelectCase {
-        condition: Some(read("robbed")),
+        condition: Some(read("fact.robbed")),
         value: "robbed",
       },
       SelectCase {
-        condition: Some(read("open")),
+        condition: Some(read("fact.open")),
         value: "open",
       },
     ],

@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_expression::ConditionTermValue;
+use xrf_game_expression::{ConditionTermValue, ExpressionFieldValue};
 use xrf_game_facts::{FactDefinitions, FactValue, FactValues};
 use xrf_game_health::LastHit;
 use xrf_game_loop::LoopStepper;
@@ -48,7 +48,7 @@ fn a_rule_hits_a_creature_and_gives_it_an_item() {
       armed_state(),
       &format!(
         "{DAMAGE_TYPES}[fact.robbed]\n[entity.wpn_ak74]\nitem = rifle\n[item.rifle]\ntype = miscellaneous\nweight = 1\n\
-         cost = 1\n[rule.robbery]\nif = robbed\n\
+         cost = 1\n[rule.robbery]\nif = fact.robbed\n\
          do = hit(actor, bullet, 0.2), give_item(actor, wpn_ak74)\n"
       ),
     );
@@ -83,7 +83,10 @@ fn ambush() -> (GameState, ObjectId) {
 
   arm(&mut game, (shooter, 30));
 
-  let game: GameState = with(game, "[rule.ambush]\non = item_added\ndo = attack(subject, actor)\n");
+  let game: GameState = with(
+    game,
+    "[rule.ambush]\non = item_added\ndo = attack(event.subject, actor)\n",
+  );
 
   (game, shooter)
 }
@@ -164,15 +167,14 @@ fn gives_one_reward_when_two_rules_wait_for_one_fact() {
 [fact.due]
 
 [fact.reward]
-type = definition
-kind = fact
+type = definition(fact)
 
 [rule.reward_first]
-if = due
+if = fact.due
 do = set_fact(due, false), set_fact(reward, due)
 
 [rule.reward_second]
-if = due
+if = fact.due
 do = set_fact(due, false), set_fact(reward, reward)
 ",
     ),
@@ -201,11 +203,11 @@ fn wakes_rules_on_the_next_tick_by_the_facts_rules_set_and_not_by_a_value_kept()
 [fact.robbed]
 
 [rule.a_told]
-if = opened
+if = fact.opened
 do = set_fact(robbed, true)
 
 [rule.b_opens]
-if = robbed
+if = fact.robbed
 do = set_fact(opened)
 ",
     ),
@@ -239,7 +241,7 @@ once = true
 do = set_fact(locked)
 
 [rule.start]
-if = locked
+if = fact.locked
 do = set_fact(locked)
 ",
     ),
@@ -261,12 +263,12 @@ fn runs_for_each_death_with_the_dead_creature_as_its_subject() {
     armed_state(),
     "\
 [fact.victim]
-type = entity
+type = object
 
 [rule.mourn]
 on = death
-if = not is_alive(subject)
-do = resurrect(subject, 0.5), set_health(victim, 0.5)
+if = not is_alive(event.subject)
+do = resurrect(event.subject, 0.5), set_health(fact.victim, 0.5)
 ",
   );
   let victim: ObjectId = add_shooter(&mut game);
@@ -288,7 +290,7 @@ do = resurrect(subject, 0.5), set_health(victim, 0.5)
     EventDefinitions::default().find("death").map(LogicCause::Event)
   );
   assert_eq!(fired[0].fields.get_subject(), Some(victim));
-  assert_eq!(&*fired[0].terms[0].text, "is_alive(subject)");
+  assert_eq!(&*fired[0].terms[0].text, "is_alive(event.subject)");
   assert_eq!(
     fired[0]
       .actions
@@ -307,7 +309,7 @@ fn names_the_killer_of_a_creature_that_dies_of_an_earlier_hit_across_a_save() {
 
 [rule.murder]
 on = death
-if = killer == actor
+if = event.killer == actor
 do = set_fact(murdered)
 ";
 
@@ -352,11 +354,11 @@ fn a_load_goes_on_as_the_game_did_and_evaluates_only_a_rule_new_to_the_save() {
 [fact.robbed]
 
 [rule.a_told]
-if = opened
+if = fact.opened
 do = set_fact(robbed, false)
 
 [rule.b_opens]
-if = robbed
+if = fact.robbed
 once = true
 do = set_fact(opened)
 ";
@@ -384,7 +386,9 @@ do = set_fact(opened)
 
   let mut added: LoopStepper<GameState> = LoopStepper::new(
     TICK,
-    load(&format!("{RULES}\n[rule.added]\nif = opened\ndo = set_fact(opened)\n")),
+    load(&format!(
+      "{RULES}\n[rule.added]\nif = fact.opened\ndo = set_fact(opened)\n"
+    )),
   );
 
   added.step([]).expect("a step");
@@ -404,7 +408,7 @@ type = integer
 
 [rule.pays]
 changed = opened
-if = opened
+if = fact.opened
 do = increment_fact(paid)
 ";
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, with(state(), RULES));
@@ -416,7 +420,10 @@ do = increment_fact(paid)
     .take_saved()
     .encode(&game.static_data.get_state_keys())
     .expect("a save");
-  let mut corrected: GameState = with(state(), &RULES.replacen("if = opened", "if = opened\nonce = true", 1));
+  let mut corrected: GameState = with(
+    state(),
+    &RULES.replacen("if = fact.opened", "if = fact.opened\nonce = true", 1),
+  );
   let (saved, _): (GameSaved, Vec<StateReadNote>) = corrected.read_saved(&body).expect("read");
 
   corrected.load_saved(saved).expect("loaded");
@@ -445,12 +452,12 @@ fn events_that_multiply_stop_at_a_limit_and_the_game_goes_on() {
 [event.echo]
 
 [rule.shout]
-if = opened
+if = fact.opened
 do = emit_event(echo)
 
 [rule.answer]
 on = echo
-if = opened
+if = fact.opened
 do = emit_event(echo), emit_event(echo)
 ",
     ),
@@ -482,12 +489,12 @@ fn runs_for_each_shot_hit_and_death_that_handlers_hear_and_knows_who_caused_it()
 
 [rule.died]
 on = death
-if = subject == actor and killer != actor
-do = set_health(killer, 0.5)
+if = event.subject == actor and event.killer != actor
+do = set_health(event.killer, 0.5)
 
 [rule.died_by_itself]
 on = death
-if = killer == subject
+if = event.killer == event.subject
 do = set_fact(told)
 
 [rule.fired]
@@ -496,7 +503,7 @@ do = set_fact(told)
 
 [rule.hit]
 on = hit
-if = attacker != subject and is_alive(attacker)
+if = event.attacker != event.subject and is_alive(event.attacker)
 do = set_fact(told)
 ",
     );
@@ -549,7 +556,7 @@ fn runs_when_a_creature_dies_or_lives_again_long_after_the_facts_were_set() {
     armed_state(),
     "\
 [fact.boss]
-type = entity
+type = object
 
 [fact.doomed]
 
@@ -558,19 +565,19 @@ type = entity
 [fact.hunted]
 
 [rule.a_kills]
-if = doomed
-do = set_health(boss, 0)
+if = fact.doomed
+do = set_health(fact.boss, 0)
 
 [rule.b_heals]
-if = healed
-do = resurrect(boss)
+if = fact.healed
+do = resurrect(fact.boss)
 
 [rule.c_is_dead]
-if = hunted and not is_alive(boss)
+if = fact.hunted and not is_alive(fact.boss)
 do = set_health(actor, 1)
 
 [rule.d_is_back]
-if = healed and is_alive(boss)
+if = fact.healed and is_alive(fact.boss)
 do = set_health(actor, 1)
 ",
   );
@@ -603,15 +610,15 @@ type = integer
 [fact.told]
 
 [rule.a_enough]
-if = brought >= 3 and not (told and due)
+if = fact.brought >= 3 and not (fact.told and fact.due)
 do = set_health(actor, 1)
 
 [rule.b_pays]
-if = due
+if = fact.due
 do = set_fact(due, false)
 
 [rule.c_tells]
-if = brought >= 3
+if = fact.brought >= 3
 do = set_fact(told)
 ";
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, with(armed_state(), RULES));
@@ -669,7 +676,7 @@ type = integer
 
 [rule.counts]
 changed = brought
-if = not closed and health(actor) > 0.5
+if = not fact.closed and health(actor) > 0.5
 do = set_health(actor, 1)
 ",
   );
@@ -693,7 +700,7 @@ fn evaluates_only_the_rules_that_a_change_wakes_however_many_wait() {
 [fact.robbed_{number}]
 
 [rule.told_{number}]
-if = robbed_{number}
+if = fact.robbed_{number}
 do = set_fact(robbed_{number})
 "
     )
@@ -726,18 +733,18 @@ fn an_action_emits_a_declared_event_that_the_next_tick_hears_also_after_a_load()
 [fact.opened]
 
 [fact.finder]
-type = entity
+type = object
 
 [event.jup.signal]
-fields = { subject = ?entity, scanner = entity }
+fields = { subject = ?object, scanner = object }
 
 [rule.send]
-if = opened
-do = emit_event(jup.signal, scanner = actor, subject = finder)
+if = fact.opened
+do = emit_event(jup.signal, scanner = actor, subject = fact.finder)
 
 [rule.receive]
 on = jup.signal
-if = scanner == actor and subject == none
+if = event.scanner == actor and event.subject == none
 do = set_fact(opened, false)
 ";
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, with(state(), RULES));
@@ -767,7 +774,7 @@ do = set_fact(opened, false)
     assert!(stepper.get_state().progress.emitted_events.is_empty());
   }
 
-  let mut without: GameState = with(state(), "[fact.opened]\n[fact.finder]\ntype = entity\n");
+  let mut without: GameState = with(state(), "[fact.opened]\n[fact.finder]\ntype = object\n");
   let (saved, notes): (GameSaved, Vec<StateReadNote>) = without.read_saved(&body).expect("read");
 
   assert!(
@@ -775,6 +782,85 @@ do = set_fact(opened, false)
     "{notes:?}"
   );
   assert!(saved.progress.emitted_events.is_empty());
+}
+
+#[test]
+fn an_action_keeps_and_passes_on_what_it_reads_of_facts_and_events() {
+  const RULES: &str = "\
+[entity.medkit]
+
+[entity.actor]
+
+[fact.opened]
+
+[fact.player]
+type = definition(entity)
+
+[fact.price]
+type = integer
+default = 3
+
+[fact.paid]
+type = integer
+
+[fact.wanted]
+type = definition(entity)
+default = medkit
+
+[fact.found]
+type = definition(entity)
+
+[fact.nothing]
+type = definition(entity)
+
+[fact.buyer]
+type = object
+
+[fact.heard]
+
+[event.offer]
+fields = { price = number, place = text, buyer = ?object }
+
+[event.echo]
+fields = { price = number, place = text }
+
+[rule.send]
+if = fact.opened
+do = set_fact(player, actor), set_fact(paid, fact.price), set_fact(found, fact.wanted), set_fact(found, fact.nothing), emit_event(offer, \
+price = fact.price, place = \"the gate\", buyer = actor)
+
+[rule.pass]
+on = offer
+if = event.price == fact.paid and event.buyer != none
+do = set_fact(buyer, event.buyer), emit_event(echo, price = event.price, place = event.place)
+
+[rule.hear]
+on = echo
+if = event.price == 3 and fact.player == actor
+do = set_fact(heard)
+";
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, with(state(), RULES));
+
+  stepper.step([set("opened", "true")]).expect("a step");
+  stepper.step([]).expect("a step");
+
+  let game: &GameState = stepper.get_state();
+  let text: Option<&ExpressionFieldValue> = game.progress.emitted_events[0].fields.get("place");
+
+  assert_eq!(text, Some(&ExpressionFieldValue::Text("the gate".into())));
+
+  stepper.step([]).expect("a step");
+
+  let game: &GameState = stepper.get_state();
+
+  assert_eq!(get(game, "paid"), FactValue::Integer(3));
+  assert_eq!(get(game, "buyer"), FactValue::Object(Some(player_id())));
+  assert_eq!(get(game, "heard"), FactValue::Boolean(true));
+  assert_eq!(
+    get(game, "found"),
+    FactValue::Definition(Some(String::from("medkit"))),
+    "a value that is none sets nothing"
+  );
 }
 
 #[test]
@@ -787,15 +873,15 @@ fn two_events_of_one_subject_in_a_tick_draw_apart() {
 [fact.opened]
 
 [event.told]
-fields = { subject = entity }
+fields = { subject = object }
 
 [rule.tell]
-if = opened
+if = fact.opened
 do = emit_event(told, subject = actor), emit_event(told, subject = actor)
 
 [rule.hear]
 on = told
-if = chance(0.5) or opened
+if = chance(0.5) or fact.opened
 do = set_fact(opened)
 ",
     ),

@@ -29,8 +29,8 @@ pub enum DefinitionValueType {
   Reference(&'static str),
   /// Condition over the game's facts and functions.
   Condition,
-  /// Entity: `actor`, a field of the event such as `subject`, or a fact that holds one.
-  Entity,
+  /// Object: `actor`, `event.killer`, `fact.guide` or `object.zat_guide`.
+  Object,
 }
 
 impl DefinitionValueType {
@@ -56,7 +56,7 @@ impl DefinitionValueType {
       | Self::OpenChoice(_)
       | Self::Reference(_)
       | Self::Condition
-      | Self::Entity => left == right,
+      | Self::Object => left == right,
     }
   }
 

@@ -26,10 +26,10 @@ fn evaluates_a_condition_over_the_defaults_and_then_over_the_values_set() {
   let mut facts: WorldFacts = WorldFacts::default();
 
   for text in [
-    "open and not robbed",
-    "brought == -2",
-    "wanted == bread and wanted != medkit and wanted != none",
-    "guide == none",
+    "fact.open and not fact.robbed",
+    "fact.brought == -2",
+    "fact.wanted == bread and fact.wanted != medkit and fact.wanted != none",
+    "fact.guide == none",
   ] {
     assert!(holds(&definitions, &facts, text), "{text}");
   }
@@ -39,10 +39,15 @@ fn evaluates_a_condition_over_the_defaults_and_then_over_the_values_set() {
   }
 
   facts
-    .set_entity(&definitions, "guide", ObjectId::of_index(7))
+    .set_object(&definitions, "guide", ObjectId::of_index(7))
     .expect("set");
 
-  for text in ["robbed", "brought >= 3", "wanted == none", "guide != none"] {
+  for text in [
+    "fact.robbed",
+    "fact.brought >= 3",
+    "fact.wanted == none",
+    "fact.guide != none",
+  ] {
     assert!(holds(&definitions, &facts, text), "{text}");
   }
 }
@@ -63,7 +68,7 @@ struct Rule {
 
 #[test]
 fn reads_a_condition_written_unquoted_as_a_definitions_field() {
-  let text: &str = "open and not (robbed or brought >= 3) and chance(1)";
+  let text: &str = "fact.open and not (fact.robbed or fact.brought >= 3) and chance(1)";
   let mut loader: DefinitionLoader = DefinitionLoader::new(
     DefinitionKinds::default().with::<Rule>(),
     &[DefinitionLayer {
@@ -82,17 +87,20 @@ fn reads_a_condition_written_unquoted_as_a_definitions_field() {
 #[test]
 fn refuses_a_fact_nothing_declares_and_a_definition_of_another_kind() {
   let definitions: FactDefinitions = declare(FACTS);
-  let errors: Vec<String> = Condition::read("robed or wanted == vodka", ExpressionScope::of_facts(&definitions))
-    .expect_err("two problems")
-    .iter()
-    .map(ExpressionError::to_string)
-    .collect();
+  let errors: Vec<String> = Condition::read(
+    "fact.robed or fact.wanted == vodka",
+    ExpressionScope::of_facts(&definitions),
+  )
+  .expect_err("two problems")
+  .iter()
+  .map(ExpressionError::to_string)
+  .collect();
 
   assert_eq!(
     errors,
     [
-      "no definition declares a fact 'robed'; did you mean 'robbed'? (character 1)",
-      "nothing declares [item.vodka] (character 20)",
+      "no definition declares a fact 'robed'; did you mean 'fact.robbed'? (character 1)",
+      "nothing declares [item.vodka] (character 30)",
     ]
   );
 }

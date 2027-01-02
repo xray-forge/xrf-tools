@@ -9,7 +9,7 @@ use crate::logic::state_machine::declared::state_machine_id::StateMachineId;
 pub struct StateMachineInstanceId {
   #[state(required)]
   pub state_machine: StateMachineId,
-  /// Entity it runs for; `None` for a state machine that runs for none.
+  /// Object it runs for; `None` for a state machine that runs for none.
   pub subject: Option<ObjectId>,
 }
 

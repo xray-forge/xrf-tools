@@ -231,7 +231,7 @@ pub fn emit_event<'f>(event: &str, fields: impl IntoIterator<Item = (&'f str, u6
     .map(|field| (format!("fields.{}", field.name), field))
     .filter(|(path, _)| fields.iter().all(|(given, _)| given != path))
     .filter_map(|(path, field)| match field.r#type {
-      ExpressionType::Entity => Some((path, fields.first()?.1.clone())),
+      ExpressionType::Object => Some((path, fields.first()?.1.clone())),
       _ => Some((path, String::from("1"))),
     })
     .collect();

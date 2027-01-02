@@ -14,7 +14,7 @@ impl ScriptEventField {
   /// Creates the field `name`, which always holds an object.
   pub(crate) fn of_object(name: &str, object_type: ScriptObjectType) -> Self {
     Self {
-      field: ExpressionField::new(name, ExpressionType::Entity),
+      field: ExpressionField::new(name, ExpressionType::Object),
       object_type: Some(object_type),
     }
   }

@@ -1,6 +1,6 @@
 use xrf_game_contract::{DamageTypeId, DamageTypeKind, HitRequest};
 use xrf_game_definition::{Definition, DefinitionReference};
-use xrf_game_expression::ExpressionEntity;
+use xrf_game_expression::ExpressionObject;
 use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
@@ -25,7 +25,7 @@ pub struct HitAction {
   #[field(default = 0.0, min = 0)]
   pub armor_piercing: f32,
   /// Object the hit counts as dealt by; the creature itself without one.
-  pub attacker: Option<ExpressionEntity>,
+  pub attacker: Option<ExpressionObject>,
 }
 
 impl GameAction for HitAction {
@@ -63,7 +63,7 @@ impl GameAction for HitAction {
       .map(|bone| bodies.find_bone_name(subject, bone).map(String::from))
       .transpose()?;
     let owner: ObjectId = match &self.attacker {
-      Some(attacker) => api.require_entity(attacker)?,
+      Some(attacker) => api.require_object(attacker)?,
       None => subject,
     };
 

@@ -19,7 +19,7 @@ action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear
   action remove_effect <object> <effect> - takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing
   action resurrect <object> [health] - brings a dead creature back to life at once, its wounds closed, with no effect, attack or walk of before. It keeps its items and attributes, such as radiation. One that is alive is left as it is
   action set_attribute <object> <attribute> <value> - sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
-  action set_fact <fact> [value] - sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing
+  action set_fact <fact> [value] - sets a fact of the world, which saves keep. A value the fact does not take, or an object that is not there, changes nothing
   action set_health <object> <health> - sets the health of a living creature at once. One left with none dies in the next health step, and only `resurrect` brings it back
   action spawn <creature> [<x> <y> <z>] - creates a monster or stalker online at full health at once. A stalker gets a character and its supplies
   action stagger <object> - makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not
@@ -161,7 +161,7 @@ action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear
   action remove_effect <object> <effect> - takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing
   action resurrect <object> [health] - brings a dead creature back to life at once, its wounds closed, with no effect, attack or walk of before. It keeps its items and attributes, such as radiation. One that is alive is left as it is
   action set_attribute <object> <attribute> <value> - sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
-  action set_fact <fact> [value] - sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing
+  action set_fact <fact> [value] - sets a fact of the world, which saves keep. A value the fact does not take, or an object that is not there, changes nothing
   action set_health <object> <health> - sets the health of a living creature at once. One left with none dies in the next health step, and only `resurrect` brings it back
   action spawn <creature> [<x> <y> <z>] - creates a monster or stalker online at full health at once. A stalker gets a character and its supplies
   action stagger <object> - makes an online creature stagger, as enough hits do. Its entity must define how, which the player's does not
@@ -230,7 +230,7 @@ action resurrect <object> [health] - brings a dead creature back to life at once
 action set_attribute <object> <attribute> <value> - sets the stored value of an attribute of a living creature online at once, such as how fed, irradiated or drunk it is. The modifiers of its effects still apply
 
 > help action set_fact
-action set_fact <fact> [value] - sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes nothing
+action set_fact <fact> [value] - sets a fact of the world, which saves keep. A value the fact does not take, or an object that is not there, changes nothing
 
 > help action set_health
 action set_health <object> <health> - sets the health of a living creature at once. One left with none dies in the next health step, and only `resurrect` brings it back

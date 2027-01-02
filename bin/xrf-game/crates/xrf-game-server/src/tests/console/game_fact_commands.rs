@@ -64,24 +64,24 @@ fn tests_a_condition_over_the_facts_with_the_value_of_each_term() {
 
   let mut console: ServerConsole = ServerConsole::over(game);
   let mut answer = |line: &str| -> ConsoleAnswer { wait_line(&mut console.ask(line)) };
-  let condition: &str = "facts test robbed and not (brought >= 3)";
+  let condition: &str = "facts test fact.robbed and not (fact.brought >= 3)";
 
   assert_eq!(
     answer(condition).lines,
     [
       "Does not hold",
-      "robbed            false, reads false",
-      "not brought >= 3  true, reads 2",
+      "fact.robbed            false, reads false",
+      "not fact.brought >= 3  true, reads 2",
     ]
   );
   assert_eq!(answer("action set_fact robbed").lines, ["Action set_fact is done"]);
   assert_eq!(answer(condition).lines[0], "Holds");
   assert_eq!(answer("facts test true").lines, ["Holds"]);
   assert_eq!(
-    answer("facts test robed or brought"),
+    answer("facts test fact.robed or fact.brought"),
     ConsoleAnswer::fail(
-      "Not a condition: no definition declares a fact 'robed'; did you mean 'robbed'? (character 1); 'brought' is an \
-       integer: compare it, as in 'brought > 0' (character 10)"
+      "Not a condition: no definition declares a fact 'robed'; did you mean 'fact.robbed'? (character 1); \
+       'fact.brought' is an integer: compare it, as in 'fact.brought > 0' (character 15)"
     )
   );
 }
@@ -100,9 +100,9 @@ fn tests_a_condition_that_asks_functions_of_the_actor() {
     ]
   );
   assert_eq!(
-    answer("facts test is_alive(subject)"),
+    answer("facts test is_alive(event.subject)"),
     ConsoleAnswer::fail(
-      "Not a condition: 'subject' is no entity: write 'actor' or a fact that holds one (character 10)"
+      "Not a condition: 'event.subject' is known only to what waits for an event that has one (character 10)"
     )
   );
 }

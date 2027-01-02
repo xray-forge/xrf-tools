@@ -1,5 +1,5 @@
 use xrf_game_definition::DefinitionPart;
-use xrf_game_expression::{ExpressionEntity, ExpressionScope};
+use xrf_game_expression::{ExpressionRead, ExpressionScope};
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::game_action_error::GameActionError;
@@ -32,9 +32,9 @@ pub trait GameAction: DefinitionPart + Send + Sync + 'static {
     None
   }
 
-  /// Returns the entities that parameters name though their declarations do not tell so, by what `scope` declares.
-  /// Those of parameters that are declared as entities are known without it.
-  fn list_undeclared_entities(&self, _scope: ExpressionScope<'_>) -> Vec<ExpressionEntity> {
+  /// Returns what parameters read though their declarations do not tell so. What those read that are declared as
+  /// objects is known without it.
+  fn list_undeclared_reads(&self) -> Vec<ExpressionRead> {
     Vec::new()
   }
 

@@ -22,12 +22,12 @@ impl DeclaredEvent {
     self.fields.iter().find(|field| &*field.name == name)
   }
 
-  /// Returns `given` as the event tells it, without the optional entities that `is_there` says are gone.
+  /// Returns `given` as the event tells it, without the optional objects that `is_there` says are gone.
   ///
   /// # Errors
   ///
   /// Returns an error for a field it does not have, a value of another type, and a required field that is left out or
-  /// whose entity is gone.
+  /// whose object is gone.
   pub(crate) fn check_fields(
     &self,
     given: &ExpressionFields,
@@ -49,7 +49,7 @@ impl DeclaredEvent {
         });
       }
 
-      match value.filter(|value| !matches!(value, ExpressionFieldValue::Entity(entity) if !is_there(*entity))) {
+      match value.filter(|value| !matches!(value, ExpressionFieldValue::Object(object) if !is_there(*object))) {
         Some(value) => fields.push(ExpressionFieldEntry {
           field: Arc::clone(&field.name),
           value: value.clone(),
@@ -97,7 +97,7 @@ impl DeclaredEvent {
     self.find_field(ExpressionField::SUBJECT).is_some()
   }
 
-  /// Describes its fields with their types: `'subject' (entity), 'killer' (?entity)`; `none` without any.
+  /// Describes its fields with their types: `'subject' (object), 'killer' (?object)`; `none` without any.
   pub fn describe_fields(&self) -> String {
     if self.fields.is_empty() {
       return String::from("none");

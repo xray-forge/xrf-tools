@@ -18,11 +18,10 @@ default = true
 type = integer
 default = -2
 [fact.wanted]
-type = definition
-kind = item
+type = definition(item)
 default = bread
 [fact.guide]
-type = entity
+type = object
 ";
 
 pub(crate) struct ItemKind;

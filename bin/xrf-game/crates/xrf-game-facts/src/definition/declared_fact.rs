@@ -10,7 +10,5 @@ pub struct DeclaredFact {
   #[serde(skip)]
   pub name: String,
   pub r#type: FactType,
-  /// Kind of the definitions its value names; `None` for every other type.
-  pub kind: Option<String>,
   pub default: FactValue,
 }

@@ -1,11 +1,9 @@
 use xrf_collections::BTreeSet;
-use xrf_game_definition::{DefinitionLoader, DefinitionReference};
+use xrf_game_definition::DefinitionLoader;
 use xrf_game_expression::Condition;
 use xrf_text::EditDistance;
 
-use crate::event::declaration::declared_event::DeclaredEvent;
 use crate::event::declaration::event_definitions::EventDefinitions;
-use crate::event::declaration::event_kind::EventKind;
 use crate::function::action::game_action_call::GameActionCall;
 use crate::logic::condition::condition_reads::ConditionReads;
 use crate::logic::condition::logic_fields::LogicFields;
@@ -42,12 +40,12 @@ impl<'m> StateMachineChecks<'m> {
     if self.state_machine.is_autostart && self.state_machine.has_subject {
       failures.push((
         String::from("autostart"),
-        String::from("names no subject to start for: start it by the action 'start_state_machine' with an 'entity'"),
+        String::from("names no subject to start for: start it by the action 'start_state_machine' with an 'object'"),
       ));
     }
 
     for state in &self.state_machine.states {
-      if let Some(problem) = self.find_field_problem(None, &state.enter, None) {
+      if let Some(problem) = self.find_field_problem(None, &state.enter) {
         failures.push((format!("states.{}.enter", state.name), problem));
       }
 
@@ -66,11 +64,7 @@ impl<'m> StateMachineChecks<'m> {
         failures.push((transition.get_target_path(form), problem));
       }
 
-      if let Some(problem) = self.find_field_problem(
-        transition.condition.as_ref(),
-        &transition.actions,
-        transition.trigger.get_event(),
-      ) {
+      if let Some(problem) = self.find_field_problem(transition.condition.as_ref(), &transition.actions) {
         failures.push((path.clone(), problem));
       }
 
@@ -112,26 +106,13 @@ impl<'m> StateMachineChecks<'m> {
     is_sound
   }
 
-  /// Returns the reason `condition` or `actions` ask for a subject that neither the state machine nor `waited`, the
-  /// event they run at, has, or that an action emits what it cannot, if they do.
-  fn find_field_problem(
-    &self,
-    condition: Option<&Condition>,
-    actions: &[GameActionCall],
-    waited: Option<&DefinitionReference<EventKind>>,
-  ) -> Option<String> {
-    let has_subject: bool = self.state_machine.has_subject
-      || waited
-        .and_then(|waited| self.events.get(self.events.find(waited.get_name())?))
-        .is_some_and(DeclaredEvent::has_subject);
-
-    if !has_subject && LogicFields::new(condition, actions).has_subject() {
-      return Some(String::from(match self.state_machine.form {
-        StateMachineForm::StateMachine => {
-          "names 'subject', which only a state machine with 'subject = true' has, or what waits for an event that has one"
-        }
-        StateMachineForm::Quest => "names 'subject', which only what waits for an event that has one knows",
-      }));
+  /// Returns the reason `condition` or `actions` name a subject that the state machine does not have, or that an action
+  /// emits what it cannot, if they do.
+  fn find_field_problem(&self, condition: Option<&Condition>, actions: &[GameActionCall]) -> Option<String> {
+    if !self.state_machine.has_subject && LogicFields::new(condition, actions).has_own_subject() {
+      return Some(String::from(
+        "names 'param.subject', which only a state machine with 'subject = true' has",
+      ));
     }
 
     LogicFields::find_event_problem(actions, self.events)

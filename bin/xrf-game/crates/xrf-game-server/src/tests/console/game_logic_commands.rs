@@ -21,14 +21,14 @@ fn lists_the_world_s_rules_and_shows_why_each_fired() {
   let GameDefinitions { facts, rules, .. } = read_definitions(
     "\
 [fact.guide]
-type = entity
+type = object
 
 [fact.robbed]
 
 [rule.guide_cured]
-if = robbed or guide != none
+if = fact.robbed or fact.guide != none
 once = true
-do = set_fact(robbed, false), set_health(guide, 1)
+do = set_fact(robbed, false), set_health(fact.guide, 1)
 
 [rule.mourning]
 on = death
@@ -36,16 +36,16 @@ do = set_fact(robbed)
 
 [rule.night]
 every = 86400
-if = robbed
+if = fact.robbed
 do = set_fact(robbed)
 
 [rule.searching]
 changed = guide
-if = health(guide) < 0.5
+if = health(fact.guide) < 0.5
 do = set_fact(robbed)
 
 [rule.widowed]
-if = robbed and not is_alive(guide)
+if = fact.robbed and not is_alive(fact.guide)
 do = set_fact(robbed)
 ",
   );
@@ -72,23 +72,25 @@ do = set_fact(robbed)
   assert_eq!(
     trace[1..],
     [
-      "  if robbed: true, reads true",
-      "  if guide != none: false, reads none",
+      "  if fact.robbed: true, reads true",
+      "  if fact.guide != none: false, reads none",
       "  do set_fact(robbed, false): done",
-      "  do set_health(guide, 1): not done, the entity it names is not there",
+      "  do set_health(fact.guide, 1): not done, the object it names is not there",
     ]
   );
   assert_eq!(
     answer("logic rules").lines,
     [
       format!(
-        "guide_cured  when guide or robbed changes, if robbed or guide != none; once, spent; fired at {}",
+        "guide_cured  when guide or robbed changes, if fact.robbed or fact.guide != none; once, spent; fired at {}",
         tick.to_lowercase()
       ),
       String::from("mourning     at each death"),
-      String::from("night        every 86400 s, if robbed"),
-      String::from("searching    at each change of guide, if health(guide) < 0.5"),
-      String::from("widowed      when guide or robbed or who is alive changes, if robbed and not is_alive(guide)"),
+      String::from("night        every 86400 s, if fact.robbed"),
+      String::from("searching    at each change of guide, if health(fact.guide) < 0.5"),
+      String::from(
+        "widowed      when guide or robbed or who is alive changes, if fact.robbed and not is_alive(fact.guide)"
+      ),
     ]
   );
 
@@ -114,9 +116,9 @@ fn shows_where_a_state_machine_stands_and_what_it_waits_for_and_moves_it() {
 [state_machine.quest]
 initial = offered
 autostart = true
-transitions.failed = { on = death, if = subject == actor, to = failed }
+transitions.failed = { on = death, if = event.subject == actor, to = failed }
 states.offered.enter = set_fact(met, false)
-states.offered.transitions.quest_done = { if = met, to = quest_done }
+states.offered.transitions.quest_done = { if = fact.met, to = quest_done }
 states.quest_done.final = true
 states.quest_done.enter = start_state_machine(quest.spare)
 states.failed.final = true
@@ -155,8 +157,8 @@ states.idle.final = true
       "    do set_fact(met, false)",
       "state quest_done (final)",
       "    do start_state_machine(quest.spare)",
-      "> quest_done: offered -> quest_done, if met; met reads false",
-      "> failed: any state -> failed, at each death, if subject == actor",
+      "> quest_done: offered -> quest_done, if fact.met; fact.met reads false",
+      "> failed: any state -> failed, at each death, if event.subject == actor",
     ]
   );
   assert_eq!(answer("action set_fact met").lines, ["Action set_fact is done"]);
@@ -176,7 +178,7 @@ states.idle.final = true
   assert_eq!(
     trace[head + 1..head + 3],
     [
-      "  if met: true, reads true",
+      "  if fact.met: true, reads true",
       "  do start_state_machine(quest.spare): done",
     ]
   );
@@ -195,7 +197,7 @@ fn names_everyone_an_event_concerns() {
   let game: GameState = state();
   // The last is gone from the game since.
   let death: ExpressionFields = [("subject", 7), ("killer", 3), ("item", 9000)]
-    .map(|(field, index)| (field, ExpressionFieldValue::Entity(ObjectId::of_index(index))))
+    .map(|(field, index)| (field, ExpressionFieldValue::Object(ObjectId::of_index(index))))
     .into_iter()
     .chain([("amount", ExpressionFieldValue::Number(0.5))])
     .map(|(field, value)| ExpressionFieldEntry {
@@ -224,11 +226,11 @@ fn emits_an_event_for_the_logic_alone_and_shows_why_it_moved_nothing() {
 [fact.mourned]
 
 [event.told]
-fields = { subject = ?entity, teller = entity }
+fields = { subject = ?object, teller = object }
 
 [rule.mourning]
 on = death
-if = not subject != actor and killer != none
+if = not event.subject != actor and event.killer != none
 do = set_fact(mourned), emit_event(told, teller = actor)
 
 [rule.hear]
@@ -238,7 +240,7 @@ do = set_fact(mourned)
 [state_machine.quest]
 initial = open
 autostart = true
-states.open.transitions.done = { on = death, if = killer == actor, to = done }
+states.open.transitions.done = { on = death, if = event.killer == actor, to = done }
 states.done.final = true
 ",
   );
@@ -273,7 +275,7 @@ states.done.final = true
   assert_eq!(
     answer("action emit_event weapon_fired subject=7 killer=3"),
     [
-      "Not taken: the event 'weapon_fired' has no field 'killer': its fields are 'subject' (entity), 'weapon' (entity), 'rounds' (number)"
+      "Not taken: the event 'weapon_fired' has no field 'killer': its fields are 'subject' (object), 'weapon' (object), 'rounds' (number)"
     ]
   );
   assert_eq!(
@@ -298,7 +300,7 @@ states.done.final = true
   assert_eq!(
     rule[..4],
     [
-      "mourning: at each death, if not subject != actor and killer != none",
+      "mourning: at each death, if not event.subject != actor and event.killer != none",
       "  do set_fact(mourned)",
       "  do emit_event(told, teller = actor)",
       "  triggered 1, evaluated 1, fired 0 since the start or load",
@@ -307,7 +309,7 @@ states.done.final = true
   assert!(rule[4].starts_with("  did not hold at tick "), "{rule:?}");
   assert!(
     rule[4].ends_with(&format!(
-      ", death of 7 stalker_7: not subject != actor reads 7 and {player}, killer != none reads none"
+      ", death of 7 stalker_7: not event.subject != actor reads 7 and {player}, event.killer != none reads none"
     )),
     "{rule:?}"
   );
@@ -317,7 +319,7 @@ states.done.final = true
   assert!(
     quest
       .last()
-      .is_some_and(|line| line.contains("done, at each death, if killer == actor; did not hold at tick")),
+      .is_some_and(|line| line.contains("done, at each death, if event.killer == actor; did not hold at tick")),
     "{quest:?}"
   );
   assert_eq!(
@@ -328,14 +330,14 @@ states.done.final = true
   assert_eq!(
     answer("logic events d")[..2],
     [
-      "death           the game's own, fields 'subject' (entity), 'killer' (?entity)",
-      "hit_refused     the game's own, fields 'subject' (entity), 'attacker' (entity), 'amount' (number), 'bone' (?text), \
+      "death           the game's own, fields 'subject' (object), 'killer' (?object)",
+      "hit_refused     the game's own, fields 'subject' (object), 'attacker' (object), 'amount' (number), 'bone' (?text), \
        'handler' (text); nothing waits for it",
     ]
   );
   assert_eq!(
     answer("logic events told"),
-    ["told  emitted by actions and scripts, fields 'subject' (?entity), 'teller' (entity)"]
+    ["told  emitted by actions and scripts, fields 'subject' (?object), 'teller' (object)"]
   );
 
   for delay in [3600, 7200] {
@@ -350,7 +352,7 @@ states.done.final = true
   let told: Vec<String> = answer("logic events told");
 
   assert!(
-    told[0].contains("'teller' (entity); 2 to be told, the next in 3600.0 s"),
+    told[0].contains("'teller' (object); 2 to be told, the next in 3600.0 s"),
     "{told:?}"
   );
   assert_eq!(
@@ -387,12 +389,12 @@ fn shows_and_moves_a_state_machine_for_each_of_its_subjects() {
 [state_machine.door]
 initial = shut
 subject = true
-states.shut.transitions.open = { if = not locked and subject == actor, to = open }
+states.shut.transitions.open = { if = not fact.locked and param.subject == actor, to = open }
 states.open.final = true
 
 [rule.start]
 on = death
-do = start_state_machine(door, entity = subject)
+do = start_state_machine(door, object = event.subject)
 ",
   );
   let mut game: GameState = state();
@@ -426,7 +428,7 @@ do = start_state_machine(door, entity = subject)
   assert_eq!(
     shown.last().map(String::as_str),
     Some(
-      format!("> open: shut -> open, if not locked and subject == actor; subject == actor reads 7 and {player}")
+      format!("> open: shut -> open, if not fact.locked and param.subject == actor; param.subject == actor reads 7 and {player}")
         .as_str()
     )
   );
@@ -450,10 +452,10 @@ fn tells_how_long_a_transition_waits_on_either_clock() {
 [state_machine.meeting]
 initial = waiting
 autostart = true
-states.waiting.transitions.a = { after = 0.05, if = met, to = done }
-states.waiting.transitions.b = { after_game = 0.5, if = met, to = done }
-states.waiting.transitions.c = { every = 0.05, if = met, to = done }
-states.waiting.transitions.d = { every_game = 0.5, if = met, to = done }
+states.waiting.transitions.a = { after = 0.05, if = fact.met, to = done }
+states.waiting.transitions.b = { after_game = 0.5, if = fact.met, to = done }
+states.waiting.transitions.c = { every = 0.05, if = fact.met, to = done }
+states.waiting.transitions.d = { every_game = 0.5, if = fact.met, to = done }
 states.done.final = true
 ",
   );
@@ -499,14 +501,14 @@ fn lists_quests_apart_from_what_else_is_in_a_state_and_moves_one_until_it_ends()
 [fact.asked]
 
 [quest.fetch]
-starts.asked = { if = asked, to = search }
+starts.asked = { if = fact.asked, to = search }
 
 [quest.fetch.states]
 search.transitions.found = { on = item_added, to = done }
 
 [quest.rescue]
 rewards.money = 30
-starts.asked = { if = asked and not asked, to = done }
+starts.asked = { if = fact.asked and not fact.asked, to = done }
 
 [state_machine.alarm]
 initial = quiet
@@ -586,16 +588,16 @@ fn shows_the_objectives_of_a_quest_what_each_waits_for_and_where_it_leads() {
 [fact.placed]
 
 [fact.guide]
-type = entity
+type = object
 
 [quest.place]
 starts.at_once = { to = place }
 
 [quest.place.states]
-place.objectives.first = { target = zat_place, done = { if = placed } }
-place.objectives.second = { target = guide, done = { on = item_added } }
+place.objectives.first = { target = object.zat_place, done = { if = fact.placed } }
+place.objectives.second = { target = fact.guide, done = { on = item_added } }
 place.next = report
-report.target = guide
+report.target = fact.guide
 report.transitions.told = { on = death, to = done }
 ",
   );
@@ -619,9 +621,9 @@ report.transitions.told = { on = death, to = done }
   let quest: Vec<String> = answer("logic state_machine place");
 
   for line in [
-    "    [x] first to zat_place, no object now: if placed",
-    "    [ ] second to guide, object 1: at each item_added",
-    "    to guide, object 1",
+    "    [x] first to object.zat_place, no object now: if fact.placed",
+    "    [ ] second to fact.guide, object 1: at each item_added",
+    "    to fact.guide, object 1",
     "> next: place -> report, once every objective is done",
   ] {
     assert!(quest.iter().any(|told| told == line), "{line} in {quest:?}");
@@ -665,7 +667,7 @@ items.lucky = { item = bread, count = 3, chance = 0.3 }
 
 [quest.fetch]
 rewards.loadout = thanks
-starts.asked = { if = asked, to = done }
+starts.asked = { if = fact.asked, to = done }
 starts.at_once = { to = done, rewards.loadout = none }
 ",
   );

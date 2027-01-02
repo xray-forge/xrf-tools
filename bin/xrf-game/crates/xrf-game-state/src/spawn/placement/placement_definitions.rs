@@ -193,6 +193,14 @@ impl PlacementDefinitions {
     })
   }
 
+  /// Lists the names that objects have in the world, their story ids.
+  pub(crate) fn list_story_ids(&self) -> impl Iterator<Item = &str> {
+    self
+      .placements
+      .values()
+      .filter_map(|placement| Some(placement.story_id.as_deref()?.trim()))
+  }
+
   /// Lists the names of the objects that have a volume, without their levels.
   pub(crate) fn list_volumes(&self) -> impl Iterator<Item = &str> {
     self

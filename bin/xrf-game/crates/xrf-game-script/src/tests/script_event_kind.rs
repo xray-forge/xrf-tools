@@ -72,6 +72,6 @@ fn an_event_gives_each_field_of_its_kind_a_value_of_its_type() {
       fields,
       "{kind:?}"
     );
-    assert_eq!(values[0], Some(ExpressionFieldValue::Entity(subject)), "{kind:?}");
+    assert_eq!(values[0], Some(ExpressionFieldValue::Object(subject)), "{kind:?}");
   }
 }

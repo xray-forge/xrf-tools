@@ -50,14 +50,14 @@ impl WorldFacts {
     Ok(())
   }
 
-  /// Sets the fact `name` to `entity`.
+  /// Sets the fact `name` to `object`.
   ///
   /// # Errors
   ///
-  /// Returns an error, with nothing changed, when no definition declares the fact or it holds no entity.
-  pub fn set_entity(&mut self, definitions: &FactDefinitions, name: &str, entity: ObjectId) -> Result<(), FactError> {
+  /// Returns an error, with nothing changed, when no definition declares the fact or it holds no object.
+  pub fn set_object(&mut self, definitions: &FactDefinitions, name: &str, object: ObjectId) -> Result<(), FactError> {
     let (fact, declared): (FactId, &DeclaredFact) = Self::find_declared(definitions, name)?;
-    let value: FactValue = FactValue::Entity(Some(entity));
+    let value: FactValue = FactValue::Object(Some(object));
 
     if let Some(problem) = definitions.find_problem(declared, &value) {
       return Err(FactError::Value {
@@ -104,10 +104,10 @@ impl WorldFacts {
       .stored
       .iter()
       .filter_map(|StoredFact { value, .. }| match value {
-        FactValue::Entity(entity) => *entity,
+        FactValue::Object(object) => *object,
         _ => None,
       })
-      .filter(|entity| !objects.get_records().contains(*entity))
+      .filter(|object| !objects.get_records().contains(*object))
       .collect()
   }
 
@@ -120,8 +120,8 @@ impl WorldFacts {
     let mut changed: Vec<FactId> = Vec::new();
 
     for StoredFact { fact, value } in &mut self.stored {
-      if matches!(value, FactValue::Entity(Some(entity)) if gone.contains(entity)) {
-        *value = FactValue::Entity(None);
+      if matches!(value, FactValue::Object(Some(object)) if gone.contains(object)) {
+        *value = FactValue::Object(None);
         changed.push(*fact);
       }
     }

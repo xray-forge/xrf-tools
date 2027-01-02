@@ -25,12 +25,12 @@ states.open.transitions.closed = { after = 0.01, to = shut }
 [state_machine.guard]
 initial = calm
 subject = true
-states.calm.transitions.alarmed = { if = in_state(subject, door, open), to = alert }
-states.alert.transitions.calmed = { if = in_state(subject, door, shut), to = calm }
+states.calm.transitions.alarmed = { if = in_state(param.subject, door, open), to = alert }
+states.alert.transitions.calmed = { if = in_state(param.subject, door, shut), to = calm }
 
 [rule.posted]
 on = death
-do = start_state_machine(door, entity = subject), start_state_machine(guard, entity = subject)
+do = start_state_machine(door, object = event.subject), start_state_machine(guard, object = event.subject)
 ";
 
 /// Creates a game with `guards` creatures on guard, the first `doors` of them at doors that move.

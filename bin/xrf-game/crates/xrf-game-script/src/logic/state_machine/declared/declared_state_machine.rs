@@ -3,11 +3,9 @@ use std::cmp::Reverse;
 use serde::Serialize;
 use xrf_collections::{BTreeMap, BTreeSet, OrderedMap};
 use xrf_game_definition::DefinitionLoader;
-use xrf_game_facts::FactDefinitions;
 
 use crate::function::action::game_action_call::GameActionCall;
 use crate::logic::condition::condition_reads::ConditionReads;
-use crate::logic::condition::logic_fields::LogicFields;
 use crate::logic::quest::quest_reward::QuestReward;
 use crate::logic::quest::written::rewards_definition::RewardsDefinition;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
@@ -175,15 +173,6 @@ impl DeclaredStateMachine {
       .iter()
       .filter_map(|transition| transition.condition.as_ref())
       .flat_map(ConditionReads::list_state_machines)
-      .collect()
-  }
-
-  /// Returns a warning for each field of an event that one of its transitions reads and that hides one of `facts`.
-  pub(crate) fn list_hidden(&self, facts: &FactDefinitions) -> BTreeSet<String> {
-    self
-      .transitions
-      .iter()
-      .flat_map(|transition| LogicFields::new(transition.condition.as_ref(), &transition.actions).list_hidden(facts))
       .collect()
   }
 

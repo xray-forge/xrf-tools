@@ -56,23 +56,23 @@ states.placed.final = true
 
 [rule.item_added]
 on = item_added
-if = subject == actor
-do = set_health(subject, 1)
+if = event.subject == actor
+do = set_health(event.subject, 1)
 
 [rule.item_removed]
 on = item_removed
-if = subject == actor
-do = set_health(subject, 1)
+if = event.subject == actor
+do = set_health(event.subject, 1)
 
 [rule.volume_entered]
 on = volume_entered
-if = subject == actor
-do = set_health(subject, 1)
+if = event.subject == actor
+do = set_health(event.subject, 1)
 
 [rule.volume_exited]
 on = volume_exited
-if = subject == actor
-do = set_health(subject, 1)
+if = event.subject == actor
+do = set_health(event.subject, 1)
 ";
 
 /// Returns the fixture game with [`SCANNER`]'s logic, a zone of 5 m at [`ZONE_AT`], and the scanner within the player's
@@ -206,7 +206,7 @@ fn a_quest_waits_for_an_item_and_a_volume_without_a_time() {
     .iter()
     .find(|firing| describe(game, firing) == "10 volume_entered")
     .expect("the entrance");
-  let volume: ObjectId = entered.fields.get_entity("volume").expect("the zone");
+  let volume: ObjectId = entered.fields.get_object("volume").expect("the zone");
 
   assert_eq!(
     game.world.objects.get_records().get(volume).map(|record| &*record.name),
@@ -462,24 +462,24 @@ container.max_weight = 10
 [state_machine.carrier]
 initial = empty
 subject = true
-states.empty.transitions.full = { if = item_count(subject, scanner) > 0, to = full }
-states.full.transitions.empty = { if = item_count(subject, scanner) == 0, to = empty }
+states.empty.transitions.full = { if = item_count(param.subject, scanner) > 0, to = full }
+states.full.transitions.empty = { if = item_count(param.subject, scanner) == 0, to = empty }
 
 [state_machine.visitor]
 initial = outside
 subject = true
-states.outside.transitions.inside = { if = in_volume(subject, test_zone), to = inside }
-states.inside.transitions.outside = { if = not in_volume(subject, test_zone), to = outside }
+states.outside.transitions.inside = { if = in_volume(param.subject, test_zone), to = inside }
+states.inside.transitions.outside = { if = not in_volume(param.subject, test_zone), to = outside }
 
 [state_machine.patient]
 initial = living
 subject = true
-states.living.transitions.dead = { if = not is_alive(subject), to = dead }
+states.living.transitions.dead = { if = not is_alive(param.subject), to = dead }
 states.dead.final = true
 
 [rule.begin]
 on = weapon_jammed
-do = start_state_machine(carrier, entity = subject), start_state_machine(visitor, entity = subject), start_state_machine(patient, entity = subject)
+do = start_state_machine(carrier, object = event.subject), start_state_machine(visitor, object = event.subject), start_state_machine(patient, object = event.subject)
 ";
   let (mut game, scanner) = open();
   let GameDefinitions {
@@ -605,13 +605,13 @@ weight = 1
 cost = 1
 
 [fact.holder]
-type = entity
+type = object
 
 [state_machine.quest]
 initial = waiting
 autostart = true
-states.waiting.transitions.carried = { changed = holder, if = is_alive(holder), to = carried }
-states.carried.transitions.lost = { if = not item_count(holder, scanner) > 0, to = lost }
+states.waiting.transitions.carried = { changed = holder, if = is_alive(fact.holder), to = carried }
+states.carried.transitions.lost = { if = not item_count(fact.holder, scanner) > 0, to = lost }
 states.lost.final = true
 ",
   );
@@ -653,14 +653,14 @@ fn a_fact_takes_no_item_that_has_left_the_game() {
   let GameDefinitions { facts, rules, .. } = read_definitions(
     "\
 [fact.dropped]
-type = entity
+type = object
 
 [fact.heard]
 
 [rule.item_removed]
 on = item_removed
-if = subject == actor
-do = set_fact(dropped, item), set_fact(heard)
+if = event.subject == actor
+do = set_fact(dropped, event.item), set_fact(heard)
 ",
   );
   let data = static_data_mut(&mut game);
@@ -690,7 +690,7 @@ do = set_fact(dropped, item), set_fact(heard)
   let get = |name: &str| values.get(definitions.find(name).expect("a fact")).cloned();
 
   assert_eq!(get("heard"), Some(FactValue::Boolean(true)));
-  assert_eq!(get("dropped"), Some(FactValue::Entity(None)));
+  assert_eq!(get("dropped"), Some(FactValue::Object(None)));
 }
 
 /// Opens a game in which the player holds the scanner, a fact names it, and a rule waits for it to be used up.
@@ -724,13 +724,13 @@ cost = 1
 items.bread = { item = bread }
 
 [fact.key_item]
-type = entity
+type = object
 
 [fact.is_used]
 
 [rule.used]
 on = item_removed
-if = item == key_item
+if = event.item == fact.key_item
 do = set_fact(is_used)
 ",
   );
@@ -780,7 +780,7 @@ fn a_rule_knows_the_item_that_left_the_game_by_the_fact_that_held_it() {
   step(&mut stepper, 1);
   assert_eq!(
     get_key_facts(&stepper),
-    [Some(FactValue::Boolean(true)), Some(FactValue::Entity(None))]
+    [Some(FactValue::Boolean(true)), Some(FactValue::Object(None))]
   );
 }
 
@@ -837,12 +837,12 @@ fn a_rule_knows_an_item_that_a_handler_of_the_step_before_used_up() {
   );
   assert_eq!(
     get_key_facts(&stepper),
-    [Some(FactValue::Boolean(false)), Some(FactValue::Entity(Some(scanner)))]
+    [Some(FactValue::Boolean(false)), Some(FactValue::Object(Some(scanner)))]
   );
   step(&mut stepper, 1);
   assert_eq!(
     get_key_facts(&stepper),
-    [Some(FactValue::Boolean(true)), Some(FactValue::Entity(None))]
+    [Some(FactValue::Boolean(true)), Some(FactValue::Object(None))]
   );
 }
 
@@ -887,8 +887,8 @@ items.bread = { item = bread, count = 2 }
 
 [rule.captured]
 on = volume_entered
-if = subject == actor
-do = give_loadout(subject, prisoner, true)
+if = event.subject == actor
+do = give_loadout(event.subject, prisoner, true)
 ",
   );
   let (mut game, scanner) = open();

@@ -1,137 +1,127 @@
 use crate::condition::condition_term_value::ConditionTermValue;
 use crate::operand::condition_operand::ConditionOperand;
-use crate::operand::expression_entity::ExpressionEntity;
+use crate::operand::condition_value::ConditionValue;
+use crate::operand::expression_object::ExpressionObject;
+use crate::operand::expression_read::ExpressionRead;
 use crate::syntax::comparison_operator::ComparisonOperator;
 use crate::values::expression_context::ExpressionContext;
 use crate::values::expression_value::ExpressionValue;
 
-/// Test of a term. Only a comparison with a name, an entity or none can hold without a value.
+/// Test of a term.
 #[derive(Clone, Debug)]
 pub(crate) enum ConditionTest {
   /// Boolean that is true.
   IsTrue(ConditionOperand),
-  /// Integer compared with `value`.
-  CompareInteger {
+  /// Value compared with another. A number that is missing satisfies no comparison. A definition or an object that is
+  /// missing equals the word `none` alone, so two missing ones are not the same.
+  Compare {
     operand: ConditionOperand,
     operator: ComparisonOperator,
-    value: i32,
-  },
-  /// Number compared with `value`.
-  CompareNumber {
-    operand: ConditionOperand,
-    operator: ComparisonOperator,
-    value: f32,
-  },
-  /// Operand that names `definition`, or nothing for `None`; one that does not when not `is_equal`.
-  CompareDefinition {
-    operand: ConditionOperand,
-    is_equal: bool,
-    definition: Option<String>,
-  },
-  /// Operand that is the `other` entity, or nobody for `None`; one that is not when not `is_equal`. An operand that is
-  /// nobody equals `None` alone, so two entities missing are not the same.
-  CompareEntity {
-    operand: ConditionOperand,
-    is_equal: bool,
-    other: Option<ExpressionEntity>,
+    value: ConditionValue,
   },
   /// Draw below this share.
   Chance(f64),
 }
 
 impl ConditionTest {
-  /// Returns what the test reads, or `None` for a draw.
+  /// Returns what the test asks about, or `None` for a draw.
   pub(crate) fn get_operand(&self) -> Option<&ConditionOperand> {
     match self {
-      Self::IsTrue(operand)
-      | Self::CompareInteger { operand, .. }
-      | Self::CompareNumber { operand, .. }
-      | Self::CompareDefinition { operand, .. }
-      | Self::CompareEntity { operand, .. } => Some(operand),
+      Self::IsTrue(operand) | Self::Compare { operand, .. } => Some(operand),
       Self::Chance(_) => None,
     }
   }
 
-  /// Returns the entities it names.
-  pub(crate) fn list_entities(&self) -> impl Iterator<Item = &ExpressionEntity> {
-    let compared: Option<&ExpressionEntity> = match self {
-      Self::CompareEntity { other, .. } => other.as_ref(),
+  /// Returns the value that it compares and reads too, if it does.
+  fn get_compared(&self) -> Option<&ExpressionRead> {
+    match self {
+      Self::Compare { value, .. } => value.get_read(),
+      _ => None,
+    }
+  }
+
+  /// Returns the objects it names.
+  pub(crate) fn list_objects(&self) -> impl Iterator<Item = &ExpressionObject> {
+    let asked: Option<&ExpressionObject> = self.get_operand().and_then(ConditionOperand::get_object);
+    let compared: Option<&ExpressionObject> = self.get_compared().and_then(ExpressionRead::get_object);
+
+    asked.into_iter().chain(compared)
+  }
+
+  /// Returns the fields of the event it reads.
+  pub(crate) fn list_fields(&self) -> impl Iterator<Item = &str> {
+    let asked: Option<&str> = self.get_operand().and_then(ConditionOperand::get_field);
+    let compared: Option<&str> = self.get_compared().and_then(ExpressionRead::get_field);
+
+    asked.into_iter().chain(compared)
+  }
+
+  /// Returns the numbers of the facts it reads.
+  pub(crate) fn list_facts(&self) -> impl Iterator<Item = u32> {
+    let asked: Option<u32> = self.get_operand().and_then(ConditionOperand::get_fact);
+    let compared: Option<u32> = self.get_compared().and_then(ExpressionRead::get_fact);
+
+    asked.into_iter().chain(compared)
+  }
+
+  /// Returns the objects it compares by the names they have in the world, which nothing tells to have come or gone.
+  pub(crate) fn list_compared_names(&self) -> impl Iterator<Item = &str> {
+    let asked: Option<&ExpressionObject> = match self {
+      Self::Compare {
+        operand: ConditionOperand::Read(read),
+        ..
+      } => read.get_object(),
       _ => None,
     };
+    let compared: Option<&ExpressionObject> = self.get_compared().and_then(ExpressionRead::get_object);
 
-    self
-      .get_operand()
-      .and_then(ConditionOperand::get_entity)
-      .into_iter()
-      .chain(compared)
+    asked.into_iter().chain(compared).filter_map(ExpressionObject::get_name)
   }
 
   /// Returns whether the test holds.
   pub(crate) fn holds(&self, context: &ExpressionContext<'_>) -> bool {
     match self {
       Self::IsTrue(operand) => operand.read(context) == Some(ExpressionValue::Boolean(true)),
-      Self::CompareInteger {
+      Self::Compare {
         operand,
         operator,
         value,
-      } => match operand.read(context) {
-        Some(ExpressionValue::Integer(held)) => operator.accepts(held.cmp(value)),
-        _ => false,
-      },
-      Self::CompareNumber {
-        operand,
-        operator,
-        value,
-      } => match operand.read(context) {
-        Some(ExpressionValue::Number(held)) => held.partial_cmp(value).is_some_and(|order| operator.accepts(order)),
-        _ => false,
-      },
-      Self::CompareDefinition {
-        operand,
-        is_equal,
-        definition,
-      } => (operand.read(context) == definition.as_deref().map(ExpressionValue::Definition)) == *is_equal,
-      Self::CompareEntity {
-        operand,
-        is_equal,
-        other,
       } => {
         let held: Option<ExpressionValue<'_>> = operand.read(context);
-        let is_same: bool = match other {
-          Some(other) => held.is_some() && held == Self::read_entity(other, context),
-          None => held.is_none(),
+        let other: Option<ExpressionValue<'_>> = value.read(context);
+
+        if operand.get_type().is_number() {
+          return held
+            .and_then(ExpressionValue::as_number)
+            .zip(other.and_then(ExpressionValue::as_number))
+            .and_then(|(held, other)| held.partial_cmp(&other))
+            .is_some_and(|order| operator.accepts(order));
+        }
+
+        let is_same: bool = match value {
+          ConditionValue::None => held.is_none(),
+          _ => held.is_some() && held == other,
         };
 
-        is_same == *is_equal
+        is_same == (*operator == ComparisonOperator::Equal)
       }
       Self::Chance(share) => context.draw() < *share,
     }
   }
 
-  /// Returns the value the test reads, with the entity it compares it with.
+  /// Returns the value the test reads, with the one it compares it with when it reads that too.
   pub(crate) fn read_value(&self, context: &ExpressionContext<'_>) -> ConditionTermValue {
-    let read_entity = |entity: &ExpressionEntity| entity.find(context.values, &context.fields);
+    let Some(operand) = self.get_operand() else {
+      return ConditionTermValue::Draw(context.draw());
+    };
+    let held: ConditionTermValue = operand.read(context).into();
 
-    match self {
-      Self::CompareEntity {
-        operand,
-        other: Some(other),
-        ..
-      } => ConditionTermValue::Entities {
-        held: match operand.read(context) {
-          Some(ExpressionValue::Entity(held)) => Some(held),
-          _ => None,
-        },
-        other: read_entity(other),
+    match self.get_compared() {
+      Some(read) => ConditionTermValue::Pair {
+        held: Box::new(held),
+        other: Box::new(read.find(context.values, &context.fields).into()),
       },
-      Self::Chance(_) => ConditionTermValue::Draw(context.draw()),
-      _ => self.get_operand().and_then(|operand| operand.read(context)).into(),
+      None => held,
     }
-  }
-
-  fn read_entity<'a>(entity: &ExpressionEntity, context: &ExpressionContext<'a>) -> Option<ExpressionValue<'a>> {
-    entity
-      .find(context.values, &context.fields)
-      .map(ExpressionValue::Entity)
   }
 }

@@ -28,7 +28,7 @@ const FACTS: &str = "\
 type = integer
 
 [fact.guide]
-type = entity
+type = object
 
 [fact.robbed]
 ";
@@ -84,8 +84,8 @@ fn refuse(fields: &str) -> String {
 
 #[test]
 fn wakes_by_the_facts_a_condition_reads_unless_it_says_when() {
-  let action: &str = "do = stagger(guide)";
-  let (rules, issues) = read(&format!("if = robbed and is_alive(guide)\n{action}"));
+  let action: &str = "do = stagger(fact.guide)";
+  let (rules, issues) = read(&format!("if = fact.robbed and is_alive(fact.guide)\n{action}"));
 
   assert_eq!(issues, Vec::<String>::new());
   assert!(matches!(
@@ -93,15 +93,15 @@ fn wakes_by_the_facts_a_condition_reads_unless_it_says_when() {
     Some(RuleTrigger::Reads(reads)) if reads.len() == 3 && reads.contains(&WorldRead::Life)
   ));
 
-  let (rules, issues) = read(&format!("every = 0.5\nif = robbed\n{action}"));
+  let (rules, issues) = read(&format!("every = 0.5\nif = fact.robbed\n{action}"));
 
   assert_eq!(issues, Vec::<String>::new());
   assert_eq!(rules.list_intervals().len(), 1);
 }
 
 #[test]
-fn wakes_by_a_fact_an_entity_is_compared_with() {
-  let (rules, issues) = read("if = guide == actor\ndo = stagger(guide)");
+fn wakes_by_a_fact_an_object_is_compared_with() {
+  let (rules, issues) = read("if = fact.guide == actor\ndo = stagger(fact.guide)");
 
   assert_eq!(issues, Vec::<String>::new());
   assert!(matches!(
@@ -120,9 +120,14 @@ fn refuses_a_rule_that_never_runs_or_never_does_anything() {
       "never runs, as its 'if' reads nothing that changes: write 'on', 'changed', 'every' or 'every_game'",
     ),
     (
-      format!("if = robbed and health(actor) < 0.5\n{action}"),
+      format!("if = fact.robbed and health(actor) < 0.5\n{action}"),
       "waits for a change of what its 'if' reads, and nothing tells when 'health' changes: write 'changed' with \
        the facts to wait for, 'on', 'every' or 'every_game'",
+    ),
+    (
+      format!("if = fact.guide == object.zat_guide\n{action}"),
+      "waits for a change of what its 'if' reads, and nothing tells when 'object.zat_guide' changes: write 'changed' \
+       with the facts to wait for, 'on', 'every' or 'every_game'",
     ),
     (
       format!("every = 1\non = death\n{action}"),
@@ -137,24 +142,25 @@ fn refuses_a_rule_that_never_runs_or_never_does_anything() {
       "waits for more than one thing: write one of 'on', 'changed', 'every' and 'every_game'",
     ),
     (
-      format!("changed = robbed\nif = is_alive(subject)\n{action}"),
-      "if: 'subject' is known only to what waits for an event that has one (character 10)",
+      format!("changed = robbed\nif = is_alive(event.subject)\n{action}"),
+      "if: 'event.subject' is known only to what waits for an event that has one (character 10)",
     ),
     (
-      String::from("if = robbed"),
+      String::from("if = fact.robbed"),
       "does nothing: write its actions as 'do = set_fact(name)'",
     ),
     (
-      format!("every = 1\nif = is_alive(subject)\n{action}"),
-      "if: 'subject' is known only to what waits for an event that has one (character 10)",
+      format!("every = 1\nif = is_alive(event.subject)\n{action}"),
+      "if: 'event.subject' is known only to what waits for an event that has one (character 10)",
     ),
     (
-      format!("on = hit\nif = killer == actor\n{action}"),
-      "if: 'killer' is known only to what waits for 'death' (character 1)",
+      format!("on = hit\nif = event.killer == actor\n{action}"),
+      "if: the event waited for does not tell 'killer': it has 'event.subject', 'event.attacker', 'event.amount', \
+       'event.bone' (character 1)",
     ),
     (
-      String::from("on = death\ndo = stagger(attacker)"),
-      "do.1.entity: 'attacker' is known only to what waits for 'hit' or 'hit_refused'",
+      String::from("on = death\ndo = stagger(event.attacker)"),
+      "do.1.object: the event waited for does not tell 'attacker': it has 'event.subject', 'event.killer'",
     ),
   ] {
     assert_eq!(refuse(&fields), issue);
@@ -163,13 +169,21 @@ fn refuses_a_rule_that_never_runs_or_never_does_anything() {
 
 #[test]
 fn checks_an_action_by_the_fields_and_values_its_name_picks() {
-  let tell = |call: &str| -> Vec<String> { read(&format!("if = robbed\ndo = {call}")).1 };
+  let tell = |call: &str| -> Vec<String> { read(&format!("if = fact.robbed\ndo = {call}")).1 };
 
   for (call, issues) in [
-    ("stagger()", ["do.1.entity: is missing"].as_slice()),
+    ("stagger()", ["do.1.object: is missing"].as_slice()),
     (
-      "stagger(gide)",
-      ["do.1.entity: 'gide' is no entity: write 'actor' or a fact that holds one; did you mean 'guide'?"].as_slice(),
+      "stagger(fact.gide)",
+      ["do.1.object: no definition declares a fact 'gide'; did you mean 'fact.guide'?"].as_slice(),
+    ),
+    (
+      "stagger(guide)",
+      ["do.1.object: 'guide' is a name here: write 'fact.guide' to read the fact"].as_slice(),
+    ),
+    (
+      "stagger(event.subject)",
+      ["do.1.object: 'event.subject' is known only to what waits for an event that has one"].as_slice(),
     ),
     (
       "set_health(actor, 2)",
@@ -181,7 +195,24 @@ fn checks_an_action_by_the_fields_and_values_its_name_picks() {
     ),
     (
       "set_fact(guide, 7)",
-      ["do.1: cannot set the fact 'guide': '7' is no entity: write 'actor' or a fact that holds one"].as_slice(),
+      ["do.1: cannot set the fact 'guide': '7' is no object: write 'actor', a fact as 'fact.<name>' or a placed object as 'object.<name>'"].as_slice(),
+    ),
+    (
+      "set_fact(brought, robbed)",
+      ["do.1: cannot set the fact 'brought': 'robbed' is no whole number from -2147483648 to 2147483647"].as_slice(),
+    ),
+    (
+      "set_fact(brought, fact.robbed)",
+      ["do.1: cannot set the fact 'brought': 'fact.robbed' is of the type 'boolean', not 'integer'"].as_slice(),
+    ),
+    ("set_fact(brought, fact.brought)", [].as_slice()),
+    (
+      "set_fact(guide, \"fact.guide\")",
+      ["do.1: cannot set the fact 'guide': '\"fact.guide\"' is a text, and an object stands here"].as_slice(),
+    ),
+    (
+      "set_fact(fact.brought, 1)",
+      ["do.1.fact: 'fact.brought' reads a value, and only the name of a definition stands here"].as_slice(),
     ),
     (
       "increment_fact(robbed)",
@@ -197,8 +228,8 @@ fn checks_an_action_by_the_fields_and_values_its_name_picks() {
       ["do.1.amount: 'two' is no whole number from -2147483648 to 2147483647"].as_slice(),
     ),
     (
-      "set_fact(robbed, entity = actor)",
-      ["do.1.entity: nothing reads it"].as_slice(),
+      "set_fact(robbed, object = actor)",
+      ["do.1.object: nothing reads it"].as_slice(),
     ),
   ] {
     assert_eq!(tell(call), issues, "{call}");
@@ -207,7 +238,7 @@ fn checks_an_action_by_the_fields_and_values_its_name_picks() {
 
 #[test]
 fn checks_a_patched_action_by_the_name_the_patch_leaves_it() {
-  let fields: &str = "if = robbed\ndo = set_health(actor, 0.5)";
+  let fields: &str = "if = fact.robbed\ndo = set_health(actor, 0.5)";
   let (rules, issues) = read_patched(fields, "![rule.test]\ndo.1.health = 1\n");
 
   assert_eq!(issues, Vec::<String>::new());
@@ -233,8 +264,8 @@ fn exports_a_rule_by_its_texts_and_names_no_fact_by_its_number() {
   };
 
   assert_eq!(
-    export("if = robbed"),
-    [r#"["test"].condition = "robbed""#, r#"["test"].trigger = reads"#]
+    export("if = fact.robbed"),
+    [r#"["test"].condition = "fact.robbed""#, r#"["test"].trigger = reads"#]
   );
   assert_eq!(
     export("every = 0.7"),
@@ -248,7 +279,7 @@ fn exports_a_rule_by_its_texts_and_names_no_fact_by_its_number() {
 
 #[test]
 fn tells_once_of_an_action_that_is_not_done() {
-  let (rules, _) = read("if = robbed\ndo = set_fact(brought, 1)");
+  let (rules, _) = read("if = fact.robbed\ndo = set_fact(brought, 1)");
   let machines: StateMachineDefinitions = StateMachineDefinitions::default();
   let mut trace: LogicTrace = LogicTrace::default();
   let mut fail = |tick: u64, error: Option<GameActionError>| -> Vec<String> {
@@ -273,11 +304,11 @@ fn tells_once_of_an_action_that_is_not_done() {
 
   assert_eq!(fail(1, None), Vec::<String>::new());
   assert_eq!(
-    fail(2, Some(GameActionError::EntityNotFound)),
-    ["An action of rule 'test' is not done, 'set_fact(brought, 1)': the entity it names is not there"]
+    fail(2, Some(GameActionError::ObjectNotFound)),
+    ["An action of rule 'test' is not done, 'set_fact(brought, 1)': the object it names is not there"]
   );
   assert_eq!(
-    fail(3, Some(GameActionError::EntityNotFound)),
+    fail(3, Some(GameActionError::ObjectNotFound)),
     Vec::<String>::new(),
     "it runs on every tick"
   );
@@ -287,7 +318,7 @@ fn tells_once_of_an_action_that_is_not_done() {
 
 #[test]
 fn keeps_a_failure_for_the_log_when_later_firings_push_it_out() {
-  let (rules, _) = read("if = robbed\ndo = set_fact(brought, 1)");
+  let (rules, _) = read("if = fact.robbed\ndo = set_fact(brought, 1)");
   let mut trace: LogicTrace = LogicTrace::default();
 
   for number in 0..=LogicTrace::CAPACITY {
@@ -299,7 +330,7 @@ fn keeps_a_failure_for_the_log_when_later_firings_push_it_out() {
       terms: Vec::new(),
       actions: vec![LogicActionOutcome {
         text: Arc::from("set_fact(brought, 1)"),
-        error: (number == 0).then_some(GameActionError::EntityNotFound),
+        error: (number == 0).then_some(GameActionError::ObjectNotFound),
       }],
     });
   }

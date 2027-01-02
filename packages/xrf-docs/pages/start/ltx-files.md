@@ -77,7 +77,7 @@ Some parts have names that you choose, such as the states of a [`state_machine`]
 ```ltx
 [state_machine.my_door]
 initial = closed
-states.closed.transitions.opened = { to = open, if = robbed }
+states.closed.transitions.opened = { to = open, if = fact.robbed }
 states.open.final = true
 ```
 
@@ -85,19 +85,19 @@ states.open.final = true
 
 The page of each kind says what a field takes:
 
-| Type                       | Example               | Rules                                                                    |
-| -------------------------- | --------------------- | ------------------------------------------------------------------------ |
-| Number                     | `0.5`, `-2`, `1e3`    | A dot before the fraction, and no unit: `0.3kg` is an error              |
-| Whole number               | `30`                  | Without a dot: `30.0` is an error                                        |
-| Yes or no                  | `true`                | `true` or `false`, and not `True`, `on` or `1`                           |
-| Word                       | `consumable`          | One of the words that the page lists, in lowercase                       |
-| Text                       | `Old rifle, worn`     | Spaces and commas stay as they are                                       |
-| Name                       | `energised`           | The name of another definition, without its kind                         |
-| Position, rotation, colour | `0, 1.5, 0`           | Three numbers                                                            |
-| [List](#lists)             | `single, automatic`   | Values separated by commas                                               |
-| [Record](#records)         | `{ rate = 570 }`      | Fields in braces, separated by commas                                    |
-| [Call](#calls)             | `set_fact(robbed)`    | The name of an action with its values in parentheses                     |
-| Condition                  | `robbed and not dead` | True or false at a given moment. [Conditions](/game/conditions) explains |
+| Type                       | Example             | Rules                                                                    |
+| -------------------------- | ------------------- | ------------------------------------------------------------------------ |
+| Number                     | `0.5`, `-2`, `1e3`  | A dot before the fraction, and no unit: `0.3kg` is an error              |
+| Whole number               | `30`                | Without a dot: `30.0` is an error                                        |
+| Yes or no                  | `true`              | `true` or `false`, and not `True`, `on` or `1`                           |
+| Word                       | `consumable`        | One of the words that the page lists, in lowercase                       |
+| Text                       | `Old rifle, worn`   | Spaces and commas stay as they are                                       |
+| Name                       | `energised`         | The name of another definition, without its kind                         |
+| Position, rotation, colour | `0, 1.5, 0`         | Three numbers                                                            |
+| [List](#lists)             | `single, automatic` | Values separated by commas                                               |
+| [Record](#records)         | `{ rate = 570 }`    | Fields in braces, separated by commas                                    |
+| [Call](#calls)             | `set_fact(robbed)`  | The name of an action with its values in parentheses                     |
+| Condition                  | `fact.robbed`       | True or false at a given moment. [Conditions](/game/conditions) explains |
 
 Many numbers have limits, such as a chance from 0 to 1. A value outside them is an error.
 
@@ -140,13 +140,16 @@ separated by commas and run in order:
 
 ```ltx
 [rule.robbery_repaid]
-if = robbed
+if = fact.robbed
 do = give_item(actor, medkit), set_fact(robbed, false)
 ```
 
-- The entity that an action needs comes first, then its other values in the order its page lists them.
+- The object that an action needs comes first, then its other values in the order its page lists them.
 - A value can have its name instead: `give_item(actor, item = medkit)`. Values with names stand last.
-- An entity that an action can do without always has its name: `start_state_machine(camp.guard, entity = subject)`.
+- An object that an action can do without always has its name:
+  `start_state_machine(camp.guard, object = event.subject)`.
+- A value can be read from the game, as `event.subject` is.
+  [Names and values](/game/scripting/#names-and-values) explains how.
 - A position takes parentheses of its own: `spawn(dog_weak, (10, 0, -4))`.
 
 Each call is a record of a list, numbered from 1. So a mod can change one value of the first as `do.1.item = bandage`, or

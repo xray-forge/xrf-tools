@@ -33,7 +33,7 @@ impl ExpressionValues for FactValues<'_> {
       FactValue::Boolean(value) => Some(ExpressionValue::Boolean(*value)),
       FactValue::Integer(value) => Some(ExpressionValue::Integer(*value)),
       FactValue::Definition(name) => name.as_deref().map(ExpressionValue::Definition),
-      FactValue::Entity(entity) => entity.map(ExpressionValue::Entity),
+      FactValue::Object(object) => object.map(ExpressionValue::Object),
     }
   }
 }

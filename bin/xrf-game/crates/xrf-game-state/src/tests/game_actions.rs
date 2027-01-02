@@ -3,7 +3,7 @@
 use std::f32::consts::FRAC_PI_2;
 
 use xrf_game_contract::{CreatureIntent, CreatureRequests, MovementHeading};
-use xrf_game_expression::ExpressionEntity;
+use xrf_game_expression::ExpressionObject;
 use xrf_game_facts::{FactValue, FactValues};
 use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_script::{
@@ -146,7 +146,7 @@ fn refuses_an_attack_by_or_on_the_dead_and_on_itself() {
   let attack = |game: &mut GameState, target: ObjectId| {
     let mut api: GameObjectApi<'_> = game.open_scripts(0);
     let outcome = AttackAction {
-      target: ExpressionEntity::Object(target),
+      target: ExpressionObject::Id(target),
     }
     .run(&mut api, stalker);
 
@@ -173,11 +173,11 @@ fn refuses_an_attack_by_or_on_the_dead_and_on_itself() {
 }
 
 #[test]
-fn names_an_entity_by_an_object_s_id_the_actor_or_a_fact_and_by_nothing_else() {
+fn names_an_object_by_its_id_the_actor_or_a_fact_and_by_nothing_else() {
   let (mut game, stalker): (GameState, ObjectId) = shooter();
 
   static_data_mut(&mut game).facts = read_definitions(
-    "[fact.guide]\ntype = entity\n[fact.friend]\ntype = entity\n[fact.none]\ntype = entity\n[fact.robbed]\n",
+    "[fact.guide]\ntype = object\n[fact.friend]\ntype = object\n[fact.none]\ntype = object\n[fact.robbed]\n",
   )
   .facts;
 
@@ -199,7 +199,7 @@ fn names_an_entity_by_an_object_s_id_the_actor_or_a_fact_and_by_nothing_else() {
   };
 
   assert_eq!(set(&mut game, "guide", &stalker.to_string()), Ok(()));
-  assert_eq!(set(&mut game, "friend", "guide"), Ok(()));
+  assert_eq!(set(&mut game, "friend", "fact.guide"), Ok(()));
 
   // The object an action is done to is named the same way.
   let launch = |game: &mut GameState, object: &str| {
@@ -210,24 +210,27 @@ fn names_an_entity_by_an_object_s_id_the_actor_or_a_fact_and_by_nothing_else() {
     )
   };
 
-  assert_eq!(launch(&mut game, "friend"), Ok(()));
+  assert_eq!(launch(&mut game, "fact.friend"), Ok(()));
   assert!(requests(&game, stalker).is_some());
-  assert_eq!(launch(&mut game, "none"), Err(GameActionError::EntityNotFound));
-  assert!(matches!(launch(&mut game, "subject"), Err(GameActionError::Object(_))));
-  assert_eq!(get(&game, "friend"), Some(FactValue::Entity(Some(stalker))));
+  assert_eq!(launch(&mut game, "fact.none"), Err(GameActionError::ObjectNotFound));
+  assert!(matches!(
+    launch(&mut game, "event.subject"),
+    Err(GameActionError::Object(_))
+  ));
+  assert_eq!(get(&game, "friend"), Some(FactValue::Object(Some(stalker))));
   assert_eq!(set(&mut game, "guide", "actor"), Ok(()));
-  assert_eq!(get(&game, "guide"), Some(FactValue::Entity(Some(player_id()))));
+  assert_eq!(get(&game, "guide"), Some(FactValue::Object(Some(player_id()))));
+
+  assert_eq!(
+    set(&mut game, "guide", "event.subject"),
+    Err(String::from(
+      "parameter 'value': 'event.subject' is known only to what waits for an event that has one"
+    ))
+  );
 
   for (value, reason) in [
     ("90000", "the game has no object 90000"),
-    (
-      "subject",
-      "'subject' is known only to what waits for an event that has one",
-    ),
-    (
-      "robbed",
-      "the fact 'robbed' holds no entity: write an object's id, 'actor' or a fact that holds one",
-    ),
+    ("fact.robbed", "'fact.robbed' is of the type 'boolean', not 'object'"),
   ] {
     assert_eq!(
       set(&mut game, "guide", value),
@@ -235,10 +238,10 @@ fn names_an_entity_by_an_object_s_id_the_actor_or_a_fact_and_by_nothing_else() {
     );
   }
 
-  assert_eq!(get(&game, "guide"), Some(FactValue::Entity(Some(player_id()))));
+  assert_eq!(get(&game, "guide"), Some(FactValue::Object(Some(player_id()))));
 
   // It holds nobody by that word, whatever a fact of the name holds.
   assert_eq!(set(&mut game, "none", "actor"), Ok(()));
   assert_eq!(set(&mut game, "guide", "none"), Ok(()));
-  assert_eq!(get(&game, "guide"), Some(FactValue::Entity(None)));
+  assert_eq!(get(&game, "guide"), Some(FactValue::Object(None)));
 }

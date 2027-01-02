@@ -1,4 +1,4 @@
-use crate::names::expression_entity_argument::ExpressionEntityArgument;
+use crate::names::expression_object_argument::ExpressionObjectArgument;
 use crate::names::expression_type::ExpressionType;
 
 /// Function as a condition refers to it.
@@ -6,6 +6,6 @@ use crate::names::expression_type::ExpressionType;
 pub struct ExpressionFunction {
   /// Type of its answer.
   pub r#type: ExpressionType,
-  /// Whether it is asked of an entity, its first argument.
-  pub entity: ExpressionEntityArgument,
+  /// Whether it is asked of an object, its first argument.
+  pub object: ExpressionObjectArgument,
 }

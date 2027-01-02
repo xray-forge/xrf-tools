@@ -5,7 +5,7 @@ use xrf_definition::{
   DefinitionEntry, DefinitionEntryField, DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionLocation,
   DefinitionReferenceUse, DefinitionSyntax,
 };
-use xrf_game_expression::{ExpressionEntity, ExpressionField, ExpressionScope};
+use xrf_game_expression::{ExpressionField, ExpressionObject, ExpressionScope};
 use xrf_ltx::LtxValue;
 
 use crate::read::definition_field::DefinitionField;
@@ -182,16 +182,16 @@ impl<'a> DefinitionReader<'a> {
       .collect()
   }
 
-  /// Returns the entities that the part's own fields name, of those `T` declares to hold entities. Those of the parts
+  /// Returns the objects that the part's own fields name, of those `T` declares to hold objects. Those of the parts
   /// it holds are not among them.
-  pub fn list_entities<T: DefinitionPart>(&self) -> Vec<ExpressionEntity> {
+  pub fn list_objects<T: DefinitionPart>(&self) -> Vec<ExpressionObject> {
     let Some(scope) = self.scope else {
       return Vec::new();
     };
-    let mut entities: Vec<ExpressionEntity> = Vec::new();
+    let mut objects: Vec<ExpressionObject> = Vec::new();
 
     for field in &T::describe().fields {
-      if !field.shape.holds_entities() {
+      if !field.shape.holds_objects() {
         continue;
       }
 
@@ -202,15 +202,15 @@ impl<'a> DefinitionReader<'a> {
         .into_iter()
         .chain(self.entry.list_under(&path).map(|(_, written)| written));
 
-      entities.extend(
+      objects.extend(
         written
           .filter_map(|written| DefinitionSyntax::split_texts(&written.value).ok())
           .flatten()
-          .filter_map(|text| ExpressionEntity::read(&text, scope).ok()),
+          .filter_map(|text| ExpressionObject::read(&text, scope).ok()),
       );
     }
 
-    entities
+    objects
   }
 
   /// Reports a failure of the part as a whole that only its type can find, such as two fields that do not go together.

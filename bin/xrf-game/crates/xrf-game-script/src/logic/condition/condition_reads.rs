@@ -1,5 +1,5 @@
 use xrf_collections::BTreeSet;
-use xrf_game_expression::{Condition, ConditionCall, ExpressionEntity};
+use xrf_game_expression::{Condition, ConditionCall, ExpressionObject};
 
 use crate::function::expression::game_function_call::GameFunctionCall;
 use crate::function::expression::game_function_read::GameFunctionRead;
@@ -14,8 +14,8 @@ pub struct ConditionReads {
   /// Those of `tracked` that it asks of its subject and of nobody else, so a change that concerns another leaves its
   /// answer as it was.
   pub of_subject: BTreeSet<WorldRead>,
-  /// Names of the functions that nothing tells to have changed.
-  pub untracked: BTreeSet<&'static str>,
+  /// Functions, and objects named and compared, that nothing tells to have changed.
+  pub untracked: BTreeSet<String>,
 }
 
 impl ConditionReads {
@@ -23,16 +23,21 @@ impl ConditionReads {
   pub fn of(condition: &Condition) -> Self {
     let mut reads: Self = Self {
       tracked: condition.list_facts().into_iter().map(WorldRead::Fact).collect(),
+      untracked: condition
+        .list_compared_names()
+        .into_iter()
+        .map(|name| format!("object.{name}"))
+        .collect(),
       ..Self::default()
     };
     let mut of_others: BTreeSet<WorldRead> = BTreeSet::new();
 
-    for (call, entity) in Self::list_calls(condition) {
+    for (call, object) in Self::list_calls(condition) {
       match call.get_read() {
         GameFunctionRead::Tracked(read) => {
           reads.tracked.insert(read.clone());
 
-          if entity.is_some_and(ExpressionEntity::is_subject) {
+          if object.is_some_and(ExpressionObject::is_subject) {
             reads.of_subject.insert(read.clone());
           } else {
             of_others.insert(read.clone());
@@ -40,7 +45,7 @@ impl ConditionReads {
         }
         GameFunctionRead::Constant => {}
         GameFunctionRead::Untracked => {
-          reads.untracked.insert(call.get_name());
+          reads.untracked.insert(String::from(call.get_name()));
         }
       }
     }
@@ -52,10 +57,10 @@ impl ConditionReads {
 
   /// Returns the states of state machines that `condition` asks for.
   pub(crate) fn list_states(condition: &Condition) -> impl Iterator<Item = StateRead<'_>> {
-    condition.list_calls().filter_map(|ConditionCall { call, entity }| {
+    condition.list_calls().filter_map(|ConditionCall { call, object }| {
       Some(StateRead {
         condition: call.get::<GameFunctionCall>()?.get_function()?,
-        has_subject: entity.is_some(),
+        has_subject: object.is_some(),
       })
     })
   }
@@ -68,7 +73,7 @@ impl ConditionReads {
     })
   }
 
-  /// Returns the functions that nothing tells to have changed, quoted: `'health'`. `None` without any.
+  /// Returns what nothing tells to have changed, quoted: `'health'`. `None` without any.
   pub(crate) fn describe_untracked(&self) -> Option<String> {
     if self.untracked.is_empty() {
       return None;
@@ -79,10 +84,10 @@ impl ConditionReads {
     Some(names.join(" or "))
   }
 
-  /// Returns the functions that `condition` calls, each with the entity it is asked of.
-  fn list_calls(condition: &Condition) -> impl Iterator<Item = (&GameFunctionCall, Option<&ExpressionEntity>)> {
+  /// Returns the functions that `condition` calls, each with the object it is asked of.
+  fn list_calls(condition: &Condition) -> impl Iterator<Item = (&GameFunctionCall, Option<&ExpressionObject>)> {
     condition
       .list_calls()
-      .filter_map(|ConditionCall { call, entity }| Some((call.get::<GameFunctionCall>()?, entity)))
+      .filter_map(|ConditionCall { call, object }| Some((call.get::<GameFunctionCall>()?, object)))
   }
 }

@@ -6,7 +6,7 @@ use crate::names::expression_functions::ExpressionFunctions;
 use crate::names::expression_names::ExpressionNames;
 use crate::names::expression_type::ExpressionType;
 
-/// Names that a condition or an entity may use where it is written.
+/// Names that a condition or an object may use where it is written.
 #[derive(Clone, Copy)]
 pub struct ExpressionScope<'a> {
   pub facts: &'a dyn ExpressionNames,
@@ -14,9 +14,9 @@ pub struct ExpressionScope<'a> {
   pub functions: Option<&'a dyn ExpressionFunctions>,
   /// Events that what is read may wait for; `None` where nothing waits for one.
   pub events: Option<&'a dyn ExpressionEvents>,
-  /// Fields of the event it is evaluated for, which hide the facts of their names.
+  /// Fields of the event it is evaluated for.
   pub fields: &'a [ExpressionField],
-  /// Whether it runs for a subject of its own, which it may name whatever it waits for.
+  /// Whether it runs for a subject of its own, which it names by `param.subject` whatever it waits for.
   pub has_subject: bool,
   /// Objects that a text may name by raw id; `None` for a definition's, which outlives the game an id belongs to.
   pub objects: Option<&'a ObjectRegistry>,
@@ -35,33 +35,50 @@ impl<'a> ExpressionScope<'a> {
     }
   }
 
-  /// Returns the type of the field `name`, if a condition may name it.
+  /// Returns the type of the event's field `name`, if the event has it.
   pub fn find_field(&self, name: &str) -> Option<ExpressionType> {
     self
       .fields
       .iter()
       .find(|field| &*field.name == name)
       .map(|field| field.r#type)
-      .or_else(|| (self.has_subject && name == ExpressionField::SUBJECT).then_some(ExpressionType::Entity))
   }
 
-  /// Returns the reason `name` is not known here though events have a field of that name, if any do.
-  pub(crate) fn describe_elsewhere(&self, name: &str) -> Option<String> {
+  /// Returns the reason `event.<name>` reads nothing here, where no event with the field `name` is waited for.
+  pub(crate) fn describe_missing_field(&self, name: &str) -> String {
+    if !self.fields.is_empty() {
+      let fields: Vec<String> = self
+        .fields
+        .iter()
+        .map(|field| format!("'event.{}'", field.name))
+        .collect();
+
+      return format!(
+        "the event waited for does not tell '{name}': it has {}",
+        fields.join(", ")
+      );
+    }
+
     let events: Vec<String> = self
-      .events?
-      .list_with_field(name)
+      .events
+      .map(|events| events.list_with_field(name))
+      .unwrap_or_default()
       .into_iter()
       .map(|event| format!("'{event}'"))
       .collect();
 
-    if events.is_empty() {
-      return None;
-    }
+    match events.as_slice() {
+      [] => format!("'event.{name}' is known only to what waits for an event, and none tells '{name}'"),
+      _ if name == ExpressionField::SUBJECT => {
+        let own: &str = if self.has_subject {
+          "; what a state machine runs for is 'param.subject'"
+        } else {
+          ""
+        };
 
-    Some(if name == ExpressionField::SUBJECT {
-      format!("'{name}' is known only to what waits for an event that has one")
-    } else {
-      format!("'{name}' is known only to what waits for {}", events.join(" or "))
-    })
+        format!("'event.{name}' is known only to what waits for an event that has one{own}")
+      }
+      events => format!("'event.{name}' is known only to what waits for {}", events.join(" or ")),
+    }
   }
 }

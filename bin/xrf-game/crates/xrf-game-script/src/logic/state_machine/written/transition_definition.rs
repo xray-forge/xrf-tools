@@ -15,7 +15,7 @@ use crate::logic::quest::written::rewards_definition::RewardsDefinition;
 #[definition(event = on)]
 pub struct TransitionDefinition {
   /// Event it is evaluated at: one of the game's own, such as `death`, or one that a definition declares. Its `if`
-  /// reads the fields of the event by their names, and its actions name the entities among them, such as `subject`.
+  /// and its actions read what the event tells, as `event.killer`.
   pub on: Option<DefinitionReference<EventKind>>,
   /// Facts at whose changes it is evaluated, once a tick however many there were: `changed = brought`. What its `if`
   /// reads beside them does not wake it, so it may ask for what nothing tells to have changed, such as health.

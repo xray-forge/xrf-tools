@@ -1,6 +1,6 @@
-/// Whether a call names an entity before its parameters.
+/// Whether a call names an object before its parameters.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ExpressionEntityArgument {
+pub enum ExpressionObjectArgument {
   /// Never: the function is about the world.
   None,
   Required,
@@ -10,8 +10,8 @@ pub enum ExpressionEntityArgument {
   },
 }
 
-impl ExpressionEntityArgument {
-  /// Returns whether the first of a call's arguments, `count` in all, is the entity. A required one may be missing.
+impl ExpressionObjectArgument {
+  /// Returns whether the first of a call's arguments, `count` in all, is the object. A required one may be missing.
   pub(crate) fn is_given(self, count: usize) -> bool {
     match self {
       Self::None => false,

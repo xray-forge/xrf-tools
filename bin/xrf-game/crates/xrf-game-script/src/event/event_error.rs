@@ -19,7 +19,7 @@ pub enum EventError {
     field: String,
     fields: String,
   },
-  /// A field that always holds a value is left out, or its entity is gone.
+  /// A field that always holds a value is left out, or its object is gone.
   FieldMissing {
     event: String,
     field: String,
@@ -65,10 +65,10 @@ impl Display for EventError {
       Self::FieldMissing {
         event,
         field,
-        r#type: ExpressionType::Entity,
+        r#type: ExpressionType::Object,
       } => write!(
         formatter,
-        "the event '{event}' needs its field '{field}', and no entity is given that is there"
+        "the event '{event}' needs its field '{field}', and no object is given that is there"
       ),
       Self::FieldMissing { event, field, .. } => {
         write!(

@@ -24,15 +24,15 @@ use crate::logic::state_machine::written::state_machine_definition::StateMachine
 /// Event with a rule that emits it and one that waits for it.
 const SIGNAL: &str = "\
 [event.jup.signal]
-fields = { subject = ?entity, scanner = ?entity }
+fields = { subject = ?object, scanner = ?object }
 
 [rule.send]
 on = death
-do = emit_event(jup.signal, subject = killer, scanner = subject)
+do = emit_event(jup.signal, subject = event.killer, scanner = event.subject)
 
 [rule.receive]
 on = jup.signal
-if = scanner != actor and subject == actor
+if = event.scanner != actor and event.subject == actor
 do = set_fact(met)
 ";
 
@@ -83,18 +83,18 @@ fn refuses_an_event_that_nothing_could_name_or_that_is_the_games_own() {
       "fields.one: 'item' is no type of a field",
     ),
     (
-      "[event.a]\nfields.event = entity\n",
+      "[event.a]\nfields.event = object\n",
       "fields.event: is the name of an argument of the action 'emit_event'",
     ),
     (
-      "[event.a]\nfields.fields = entity\n",
+      "[event.a]\nfields.fields = object\n",
       "fields.fields: is the name of an argument of the action 'emit_event'",
     ),
     (
       "[event.a]\nfields.delay = number\n",
       "fields.delay: is the name of an argument of the action 'emit_event'",
     ),
-    ("[event.a]\nfields.actor = entity\n", "fields.actor: is no name"),
+    ("[event.a]\nfields.actor = object\n", "fields.actor: is no name"),
     (
       "[event.a]\nfields.subject = number\n",
       "fields.subject: is whom or what the event is about",
@@ -121,19 +121,19 @@ fn refuses_an_action_or_a_wait_that_the_event_does_not_fit() {
       "emits 'hit', which the game alone tells",
     ),
     (
-      "scanner = subject",
-      "finder = subject",
-      "the event 'jup.signal' has no field 'finder': its fields are 'subject' (?entity), 'scanner' (?entity)",
+      "scanner = event.subject",
+      "finder = event.subject",
+      "the event 'jup.signal' has no field 'finder': its fields are 'subject' (?object), 'scanner' (?object)",
     ),
     (
-      "scanner = subject",
-      "scanner = attacker",
-      "'attacker' is known only to what waits for 'hit' or 'hit_refused'",
+      "scanner = event.subject",
+      "scanner = event.attacker",
+      "the event waited for does not tell 'attacker': it has 'event.subject', 'event.killer'",
     ),
     (
-      "scanner != actor",
-      "killer != actor",
-      "'killer' is known only to what waits for 'death'",
+      "event.scanner != actor",
+      "event.killer != actor",
+      "the event waited for does not tell 'killer': it has 'event.subject', 'event.scanner'",
     ),
   ] {
     assert!(SIGNAL.contains(written), "{written}");
@@ -174,7 +174,7 @@ fn warns_of_an_event_nothing_emits_or_waits_for() {
 
 #[test]
 fn warns_of_a_field_that_what_waits_for_an_event_needs_and_no_action_fills() {
-  let issues: Vec<String> = read(&SIGNAL.replacen(", scanner = subject", "", 1));
+  let issues: Vec<String> = read(&SIGNAL.replacen(", scanner = event.subject", "", 1));
 
   assert_eq!(issues.len(), 1, "{issues:?}");
   assert!(
@@ -184,8 +184,8 @@ fn warns_of_a_field_that_what_waits_for_an_event_needs_and_no_action_fills() {
 
   // A state machine that runs for a subject hears only of its own, though its transition names nobody.
   let issues: Vec<String> = read(
-    "[event.woken]\nfields.subject = ?entity\n[rule.wake]\non = death\n\
-     do = emit_event(woken), start_state_machine(guard, entity = killer)\n[state_machine.guard]\n\
+    "[event.woken]\nfields.subject = ?object\n[rule.wake]\non = death\n\
+     do = emit_event(woken), start_state_machine(guard, object = event.killer)\n[state_machine.guard]\n\
      subject = true\ninitial = asleep\nstates.asleep.transitions.awake = { on = woken, to = awake }\n\
      states.awake.final = true\n",
   );
@@ -224,7 +224,7 @@ do = emit_event(ping)
     "{issues:?}"
   );
 
-  for ended in ["on = pong\nif = met", "on = pong\nonce = true"] {
+  for ended in ["on = pong\nif = fact.met", "on = pong\nonce = true"] {
     assert_eq!(
       read(&ROUND.replacen("on = pong", ended, 1)),
       Vec::<String>::new(),
@@ -237,49 +237,55 @@ do = emit_event(ping)
 /// the event.
 fn typed(condition: &str, given: &str) -> Vec<String> {
   read(&format!(
-    "[event.camp.ambush]\nfields = {{ subject = entity, strength = number, loud = boolean, place = text, \
-     finder = ?entity }}\n[rule.send]\non = death\ndo = emit_event(camp.ambush, {given})\n\
+    "[event.camp.ambush]\nfields = {{ subject = object, strength = number, loud = boolean, place = text, \
+     finder = ?object }}\n[rule.send]\non = death\ndo = emit_event(camp.ambush, {given})\n\
      [rule.receive]\non = camp.ambush\nif = {condition}\ndo = set_fact(met)\n"
   ))
 }
 
 #[test]
 fn a_rule_reads_what_an_event_tells_by_its_types_and_an_action_gives_it_so() {
-  const GIVEN: &str = "subject = subject, strength = 0.8, loud = true, place = bridge, finder = killer";
+  const GIVEN: &str = "subject = event.subject, strength = 0.8, loud = true, place = \"bridge\", finder = event.killer";
 
   assert_eq!(
-    typed("strength > 0.5 and loud and finder != none", GIVEN),
+    typed("event.strength > 0.5 and event.loud and event.finder != none", GIVEN),
     Vec::<String>::new()
   );
 
   for (condition, written, instead, issue) in [
-    ("strength", "", "", "'strength' is a number: compare it"),
+    ("event.strength", "", "", "'event.strength' is a number: compare it"),
     (
-      "place == bridge",
+      "event.place == bridge",
       "",
       "",
-      "'place' is a text, which only a script reads",
+      "'event.place' is a text, which only a script reads",
     ),
     (
-      "loud",
+      "event.loud",
       "strength = 0.8",
       "strength = much",
       "cannot give 'strength' of the event 'camp.ambush': 'much' is no number",
     ),
     (
-      "loud",
+      "event.loud",
       "loud = true",
       "loud = 1",
       "cannot give 'loud' of the event 'camp.ambush'",
     ),
     (
-      "loud",
-      "finder = killer",
+      "event.loud",
+      "finder = event.killer",
       "finder = none",
-      "'none' is no entity: leave the field out",
+      "'none' is no object: leave the field out",
     ),
     (
-      "loud",
+      "event.loud",
+      "\"bridge\"",
+      "bridge",
+      "'bridge' is a name, and a text stands here: write '\"bridge\"'",
+    ),
+    (
+      "event.loud",
       "strength = 0.8, ",
       "",
       "the event 'camp.ambush' needs its field 'strength', which is left out",
@@ -293,26 +299,6 @@ fn a_rule_reads_what_an_event_tells_by_its_types_and_an_action_gives_it_so() {
 }
 
 #[test]
-fn a_field_hides_the_fact_of_its_name_with_a_warning_where_it_is_read_alone() {
-  let hidden = |condition: &str| -> Vec<String> {
-    read(&format!(
-      "[fact.killer]\ntype = entity\n[rule.mourn]\non = death\nif = {condition}\ndo = set_fact(met)\n\
-       [rule.meet]\nif = killer == actor\ndo = set_fact(met)\n"
-    ))
-  };
-
-  assert_eq!(hidden("subject == actor"), Vec::<String>::new());
-
-  let issues: Vec<String> = hidden("killer == actor");
-
-  assert_eq!(issues.len(), 1, "{issues:?}");
-  assert!(
-    issues[0].contains("[rule.mourn]: reads 'killer' of the event, which hides the fact 'killer' here"),
-    "{issues:?}"
-  );
-}
-
-#[test]
 fn a_state_machine_names_a_subject_only_where_it_or_its_event_has_one() {
   let door = |head: &str, transition: &str| -> Vec<String> {
     read(&format!(
@@ -323,35 +309,62 @@ fn a_state_machine_names_a_subject_only_where_it_or_its_event_has_one() {
   };
 
   assert_eq!(
-    door("autostart = true", "on = death, if = subject == actor"),
+    door("autostart = true", "on = death, if = event.subject == actor"),
     Vec::<String>::new()
   );
 
-  let issues: Vec<String> = door("autostart = true", "on = opened, if = subject == actor");
+  let issues: Vec<String> = door("autostart = true", "on = opened, if = param.subject == actor");
 
   assert_eq!(issues.len(), 1, "{issues:?}");
   assert!(
-    issues[0].contains("names 'subject', which only a state machine with 'subject = true' has"),
+    issues[0].contains("names 'param.subject', which only a state machine with 'subject = true' has"),
     "{issues:?}"
   );
 }
 
 #[test]
-fn an_action_passes_on_the_entities_of_an_event_alone() {
+fn an_action_passes_on_what_an_event_tells_or_a_fact_holds_by_its_type() {
   let alarm = |kind: &str, value: &str| -> Vec<String> {
     read(&format!(
-      "[event.alarm]\nfields.told = {kind}\n[rule.send]\non = hit\ndo = emit_event(alarm, told = {value})\n\
+      "[fact.price]\ntype = integer\n[event.alarm]\nfields.told = {kind}\n\
+       [rule.send]\non = hit\ndo = emit_event(alarm, told = {value})\n\
        [rule.receive]\non = alarm\ndo = set_fact(met)\n"
     ))
   };
 
-  assert_eq!(alarm("entity", "attacker"), Vec::<String>::new());
+  for (kind, value) in [
+    ("object", "event.attacker"),
+    ("object", "object.zat_guide"),
+    ("number", "event.amount"),
+    ("number", "fact.price"),
+    ("text", "event.bone"),
+    ("boolean", "fact.met"),
+  ] {
+    assert_eq!(alarm(kind, value), Vec::<String>::new(), "{kind} {value}");
+  }
 
-  for (kind, value) in [("number", "amount"), ("text", "bone")] {
+  for (kind, value, issue) in [
+    (
+      "text",
+      "event.amount",
+      "'event.amount' is of the type 'number', not 'text'",
+    ),
+    (
+      "object",
+      "fact.price",
+      "'fact.price' is of the type 'integer', not 'object'",
+    ),
+    ("number", "price", "'price' is no number"),
+    (
+      "number",
+      "fact.prise",
+      "no definition declares a fact 'prise'; did you mean 'fact.price'?",
+    ),
+  ] {
     let issues: Vec<String> = alarm(kind, value);
 
     assert_eq!(issues.len(), 1, "{issues:?}");
-    assert!(issues[0].contains("of which only entities are passed on"), "{issues:?}");
+    assert!(issues[0].contains(issue), "{issues:?}");
   }
 }
 
@@ -405,24 +418,27 @@ fn rules_may_run_each_other_for_ever_by_an_event_with_a_delay() {
 fn an_action_cancels_an_event_by_its_name_and_the_subject_it_has() {
   let cancel = |event: &str| {
     read(&format!(
-      "[event.timed]\n[event.about]\nfields = {{ subject = entity }}\n\
-       [rule.sends]\non = death\ndo = emit_event(timed, delay = 5), emit_event(about, subject = subject, delay = 5)\n\
+      "[event.timed]\n[event.about]\nfields = {{ subject = object }}\n\
+       [rule.sends]\non = death\ndo = emit_event(timed, delay = 5), emit_event(about, subject = event.subject, delay = 5)\n\
        [rule.hears]\non = timed\ndo = set_fact(met)\n[rule.hears_about]\non = about\ndo = set_fact(met)\n\
        [rule.cancels]\non = death\ndo = cancel_event({event})\n"
     ))
   };
 
-  for event in ["timed", "about, subject = subject"] {
+  for event in ["timed", "about, subject = event.subject"] {
     assert_eq!(cancel(event), Vec::<String>::new());
   }
 
   for (event, issue) in [
     ("tined", "nothing declares [event.tined]; did you mean 'timed'?"),
     (
-      "death, subject = subject",
+      "death, subject = event.subject",
       "cancels 'death', which the game alone tells",
     ),
-    ("timed, subject = subject", "the event 'timed' has no field 'subject'"),
+    (
+      "timed, subject = event.subject",
+      "the event 'timed' has no field 'subject'",
+    ),
     ("about", "the event 'about' needs its field 'subject'"),
   ] {
     let issues: Vec<String> = cancel(event);

@@ -1,4 +1,7 @@
-//! What a term of a condition reads.
+//! What a text reads while the game plays.
 
 pub(crate) mod condition_operand;
-pub(crate) mod expression_entity;
+pub(crate) mod condition_value;
+pub(crate) mod expression_object;
+pub(crate) mod expression_read;
+pub(crate) mod expression_source;

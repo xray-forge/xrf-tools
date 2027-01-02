@@ -76,8 +76,8 @@ fn reads_a_state_machine_with_nested_names_and_wakes_its_transitions_by_what_the
 [state_machine.jup.door]
 initial = shut
 autostart = true
-transitions.shut = { on = death, if = subject == actor, to = shut }
-states.shut.transitions.unlocked = { if = opened, to = open }
+transitions.shut = { on = death, if = event.subject == actor, to = shut }
+states.shut.transitions.unlocked = { if = fact.opened, to = open }
 states.shut.transitions.timeout = { after = 5, to = open }
 states.open.final = true
 
@@ -126,7 +126,7 @@ states.angry.final = true
 fn refuses_what_would_never_run_as_written() {
   for (fields, issue) in [
     (
-      "states.shut.transitions.opem = { if = met, to = opem }",
+      "states.shut.transitions.opem = { if = fact.met, to = opem }",
       "the state machine has no state 'opem'; did you mean 'open'?",
     ),
     (
@@ -134,7 +134,7 @@ fn refuses_what_would_never_run_as_written() {
       "is evaluated only once, as its 'if' reads nothing that changes",
     ),
     (
-      "states.shut.transitions.open = { if = met and health(actor) < 0.5, to = open }",
+      "states.shut.transitions.open = { if = fact.met and health(actor) < 0.5, to = open }",
       "may miss what it waits for, as nothing tells when 'health' changes",
     ),
     (
@@ -143,15 +143,15 @@ fn refuses_what_would_never_run_as_written() {
        'every_game'",
     ),
     (
-      "states.shut.transitions.open = { if = met and is_alive(subject), to = open }",
-      "names 'subject', which only a state machine with 'subject = true' has",
+      "states.shut.transitions.open = { if = fact.met and is_alive(param.subject), to = open }",
+      "names 'param.subject', which only a state machine with 'subject = true' has",
     ),
     (
-      "states.shut.transitions.open = { if = met, to = open }\nstates.open.transitions.shut = { if = met, to = shut }",
+      "states.shut.transitions.open = { if = fact.met, to = open }\nstates.open.transitions.shut = { if = fact.met, to = shut }",
       "leaves a final state, which nothing does",
     ),
     (
-      "states.shut.transitions.open = { if = met, to = open }\nstates.shut.transitions.ajar.to = ajar\n\
+      "states.shut.transitions.open = { if = fact.met, to = open }\nstates.shut.transitions.ajar.to = ajar\n\
        states.ajar.transitions.shut.to = shut",
       "goes round for ever, a state each tick, as nothing waits in 'ajar', 'shut'",
     ),
@@ -166,19 +166,19 @@ fn refuses_what_would_never_run_as_written() {
 fn warns_of_a_state_nothing_reaches_or_leaves_and_of_a_state_machine_nothing_starts() {
   assert!(
     read_issue(
-      "states.shut.transitions.open = { if = met, to = open }\nstates.lost.transitions.open = { if = met, to = open }"
+      "states.shut.transitions.open = { if = fact.met, to = open }\nstates.lost.transitions.open = { if = fact.met, to = open }"
     )
     .contains("has a state 'lost' that nothing leads to")
   );
   assert!(
     read_issue(
-      "states.shut.transitions.stuck = { if = met, to = stuck }\nstates.shut.transitions.open = { if = opened, to = open }\n\
+      "states.shut.transitions.stuck = { if = fact.met, to = stuck }\nstates.shut.transitions.open = { if = fact.opened, to = open }\n\
        states.stuck.enter = set_fact(met)"
     )
     .contains("never leaves its state 'stuck'")
   );
   assert!(
-    read_issue("states.shut.transitions.open.to = open\nstates.shut.transitions.met = { if = met, to = open }")
+    read_issue("states.shut.transitions.open.to = open\nstates.shut.transitions.met = { if = fact.met, to = open }")
       .contains("never takes 'states.shut.transitions.met'")
   );
   assert!(
@@ -191,10 +191,10 @@ fn warns_of_a_state_nothing_reaches_or_leaves_and_of_a_state_machine_nothing_sta
 
   // An action of a rule enters `jammed`, and only from there `forced` is reached.
   let (_, issues) = read(
-    "[state_machine.door]\nautostart = true\ninitial = shut\nstates.shut.transitions.open = { if = met, to = open }\n\
+    "[state_machine.door]\nautostart = true\ninitial = shut\nstates.shut.transitions.open = { if = fact.met, to = open }\n\
      states.open.final = true\nstates.forced.final = true\n\
-     states.jammed.transitions.forced = { if = opened, to = forced }\n\
-     [rule.jam]\nif = met\ndo = enter_state(door, jammed)\n",
+     states.jammed.transitions.forced = { if = fact.opened, to = forced }\n\
+     [rule.jam]\nif = fact.met\ndo = enter_state(door, jammed)\n",
   );
 
   assert!(issues.is_empty(), "{issues:?}");
@@ -202,7 +202,7 @@ fn warns_of_a_state_nothing_reaches_or_leaves_and_of_a_state_machine_nothing_sta
   // A shared transition of a higher priority is taken before the state's own, which alone leads to `lost`.
   let (_, issues) = read(
     "[state_machine.door]\nautostart = true\ninitial = shut\ntransitions.open = { to = open, priority = 5 }\n\
-     states.open.final = true\nstates.lost.final = true\nstates.shut.transitions.lost = { if = met, to = lost }\n",
+     states.open.final = true\nstates.lost.final = true\nstates.shut.transitions.lost = { if = fact.met, to = lost }\n",
   );
 
   assert_eq!(issues.len(), 2, "{issues:?}");
@@ -221,7 +221,7 @@ fn warns_of_a_state_nothing_reaches_or_leaves_and_of_a_state_machine_nothing_sta
 
   let door = "initial = shut\nstates.shut.final = true\n";
   let (_, issues) = read(&format!(
-    "[state_machine.left]\n{door}[state_machine.started]\n{door}[rule.starts]\nif = met\ndo = \
+    "[state_machine.left]\n{door}[state_machine.started]\n{door}[rule.starts]\nif = fact.met\ndo = \
      start_state_machine(started)\n"
   ));
 
@@ -278,11 +278,11 @@ fn tries_transitions_in_the_order_written_with_those_of_a_higher_priority_first(
 [state_machine.siege]
 initial = wave
 autostart = true
-transitions.quit = { if = met, to = lost }
-transitions.killed = { on = death, if = subject == actor, to = lost, priority = 2 }
-states.wave.transitions.won = { if = opened, to = won }
+transitions.quit = { if = fact.met, to = lost }
+transitions.killed = { on = death, if = event.subject == actor, to = lost, priority = 2 }
+states.wave.transitions.won = { if = fact.opened, to = won }
 states.wave.transitions.timeout = { after = 8, to = lost }
-states.wave.transitions.betrayed = { if = met, to = lost, priority = 1 }
+states.wave.transitions.betrayed = { if = fact.met, to = lost, priority = 1 }
 states.won.final = true
 states.lost.final = true
 ",
@@ -310,7 +310,7 @@ states.lost.final = true
 fn refuses_an_action_that_enters_a_state_the_state_machine_does_not_have() {
   let ask = |state: &str| {
     format!(
-      "[state_machine.door]\ninitial = shut\nstates.shut.final = true\n[rule.start]\nif = met\ndo = \
+      "[state_machine.door]\ninitial = shut\nstates.shut.final = true\n[rule.start]\nif = fact.met\ndo = \
        enter_state(door, {state})\n"
     )
   };
@@ -333,11 +333,11 @@ fn holds_one_that_runs_for_a_subject_to_naming_it() {
 [state_machine.door]
 initial = shut
 subject = true
-states.shut.enter = stagger(subject)
-states.shut.transitions.open = { if = is_alive(subject) and met, to = open }
+states.shut.enter = stagger(param.subject)
+states.shut.transitions.open = { if = is_alive(param.subject) and fact.met, to = open }
 states.open.final = true
 ";
-  let start: &str = "[rule.start]\nif = met\ndo = start_state_machine(door, entity = actor)\n";
+  let start: &str = "[rule.start]\nif = fact.met\ndo = start_state_machine(door, object = actor)\n";
   let ask = |condition: &str| format!("{DOOR}{start}[rule.ask]\nif = {condition}\ndo = set_fact(met)\n");
 
   for sound in [format!("{DOOR}{start}"), ask("in_state(actor, door, open)")] {
@@ -347,32 +347,35 @@ states.open.final = true
   for (text, issue) in [
     (
       DOOR.replace("subject = true", "subject = true\nautostart = true"),
-      "names no subject to start for: start it by the action 'start_state_machine' with an 'entity'",
+      "names no subject to start for: start it by the action 'start_state_machine' with an 'object'",
     ),
     (
-      DOOR.replace("stagger(subject)", "stagger(killer)"),
-      "states.shut.enter.1.entity: 'killer' is known only to what waits for 'death'",
+      DOOR.replace("stagger(param.subject)", "stagger(event.killer)"),
+      "states.shut.enter.1.object: 'event.killer' is known only to what waits for 'death'",
     ),
     (
       String::from(DOOR),
-      "never starts: start it by the action 'start_state_machine' with an 'entity'",
+      "never starts: start it by the action 'start_state_machine' with an 'object'",
     ),
     (
-      format!("{DOOR}{}", start.replace(", entity = actor", "")),
-      "names 'door', which runs for a subject: write the 'entity' it runs for",
+      format!("{DOOR}{}", start.replace(", object = actor", "")),
+      "names 'door', which runs for a subject: write the 'object' it runs for",
     ),
     (
       format!(
         "{}{start}",
-        DOOR.replace("subject = true\n", "").replace("subject", "actor")
+        DOOR.replace("subject = true\n", "").replace("param.subject", "actor")
       ),
-      "names 'door' for an entity, and it runs for none: leave 'entity' out",
+      "names 'door' for an object, and it runs for none: leave 'object' out",
     ),
     (
       ask("in_state(door, open)"),
-      "asks for the state of 'door', which runs for a subject: name the entity first, as in in_state(subject, door, open)",
+      "asks for the state of 'door', which runs for a subject: name the object first, as in in_state(fact.<name>, door, open)",
     ),
-    (ask("in_state(nobody, door, open)"), "'nobody' is no entity"),
+    (
+      ask("in_state(nobody, door, open)"),
+      "'nobody' is a name, which reads nothing",
+    ),
   ] {
     let (_, issues) = read(&text);
 

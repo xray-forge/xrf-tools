@@ -14,11 +14,11 @@ pub enum ConditionTermValue {
   Number(f32),
   /// Name of a definition.
   Definition(String),
-  Entity(ObjectId),
-  /// Two entities compared, either of which may be nobody.
-  Entities {
-    held: Option<ObjectId>,
-    other: Option<ObjectId>,
+  Object(ObjectId),
+  /// Two values compared, when both are read.
+  Pair {
+    held: Box<Self>,
+    other: Box<Self>,
   },
   /// Number that a `chance` compares.
   Draw(f64),
@@ -32,23 +32,21 @@ impl From<Option<ExpressionValue<'_>>> for ConditionTermValue {
       Some(ExpressionValue::Integer(value)) => Self::Integer(value),
       Some(ExpressionValue::Number(value)) => Self::Number(value),
       Some(ExpressionValue::Definition(name)) => Self::Definition(String::from(name)),
-      Some(ExpressionValue::Entity(entity)) => Self::Entity(entity),
+      Some(ExpressionValue::Object(object)) => Self::Object(object),
     }
   }
 }
 
 impl Display for ConditionTermValue {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-    let describe = |entity: &Option<ObjectId>| entity.map_or_else(|| String::from("none"), |entity| entity.to_string());
-
     match self {
       Self::None => formatter.write_str("none"),
       Self::Boolean(value) => value.fmt(formatter),
       Self::Integer(value) => value.fmt(formatter),
       Self::Number(value) => value.fmt(formatter),
       Self::Definition(name) => name.fmt(formatter),
-      Self::Entity(entity) => entity.fmt(formatter),
-      Self::Entities { held, other } => write!(formatter, "{} and {}", describe(held), describe(other)),
+      Self::Object(object) => object.fmt(formatter),
+      Self::Pair { held, other } => write!(formatter, "{held} and {other}"),
       Self::Draw(draw) => write!(formatter, "{draw:.3}"),
     }
   }

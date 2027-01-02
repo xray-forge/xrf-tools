@@ -41,15 +41,15 @@ impl DefinitionShape {
     )
   }
 
-  /// Returns whether the field's own values are entities.
-  pub(crate) fn holds_entities(&self) -> bool {
+  /// Returns whether the field's own values are objects.
+  pub(crate) fn holds_objects(&self) -> bool {
     matches!(
       self,
-      Self::Value(DefinitionValueType::Entity)
-        | Self::List(DefinitionValueType::Entity)
-        | Self::NamedValues(DefinitionValueType::Entity)
+      Self::Value(DefinitionValueType::Object)
+        | Self::List(DefinitionValueType::Object)
+        | Self::NamedValues(DefinitionValueType::Object)
         | Self::ReferenceValues {
-          value: DefinitionValueType::Entity,
+          value: DefinitionValueType::Object,
           ..
         }
     )

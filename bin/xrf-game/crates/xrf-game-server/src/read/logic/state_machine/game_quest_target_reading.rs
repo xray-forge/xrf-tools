@@ -7,7 +7,7 @@ use xrf_game_state::GameState;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameQuestTargetReading {
-  /// Fact or story id that names it, as written.
+  /// What names it, as written.
   pub name: String,
   /// Id of the object, or `None` while the game has none.
   pub object: Option<u64>,
@@ -16,14 +16,14 @@ pub struct GameQuestTargetReading {
 impl GameQuestTargetReading {
   pub(crate) fn read(target: &QuestTarget, state: &GameState) -> Self {
     Self {
-      name: String::from(target.get_name()),
+      name: target.to_string(),
       object: target
         .find(&state.progress.facts, &state.world.objects)
         .map(ObjectId::get_raw),
     }
   }
 
-  /// Describes the target: `zat_guide, object 7327`.
+  /// Describes the target: `object.zat_guide, object 7327`.
   pub fn describe(&self) -> String {
     match self.object {
       Some(object) => format!("{}, object {object}", self.name),
