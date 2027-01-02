@@ -1,4 +1,4 @@
-use crate::frame::level_time::LevelTime;
+use crate::frame::scene_time::SceneTime;
 
 /// The level's clock for one view's frame: `now` for animation phases, `previous` (the view's last frame) for
 /// per-frame steps.
@@ -7,8 +7,8 @@ use crate::frame::level_time::LevelTime;
 /// same frame.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ViewTime {
-  pub now: LevelTime,
-  pub previous: Option<LevelTime>,
+  pub now: SceneTime,
+  pub previous: Option<SceneTime>,
 }
 
 impl ViewTime {
@@ -26,7 +26,7 @@ impl ViewTime {
   }
 
   /// Returns the last frame's time, or this frame's on a first frame.
-  pub fn get_previous(&self) -> LevelTime {
+  pub fn get_previous(&self) -> SceneTime {
     self.previous.unwrap_or(self.now)
   }
 }

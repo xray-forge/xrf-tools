@@ -7,7 +7,7 @@ use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_editor_render::{Renderer, TextureReloads, ViewportShows};
 use xrf_renderer_contract::{RenderSceneId, RenderViewportId};
-use xrf_world::WorldLevelSource;
+use xrf_world::WorldSceneSource;
 
 use crate::report::SceneReport;
 use crate::scene::{SceneRenderSource, SelectedScene, SelectedScenes, ShownScenes};
@@ -35,7 +35,7 @@ pub(crate) async fn levels_show_scene(
   session_id: Option<SessionId>,
 ) -> TauriResult<Option<u32>> {
   let ticket: u64 = shows.ask(viewport);
-  let source: Option<Arc<dyn WorldLevelSource>> = match session_id {
+  let source: Option<Arc<dyn WorldSceneSource>> = match session_id {
     Some(session_id) => {
       let scene: Arc<SessionSnapshot<SelectedScene>> = scenes.require(session_id)?;
 

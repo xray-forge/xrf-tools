@@ -5,7 +5,7 @@ use xrf_renderer_contract::CameraFrame;
 
 use crate::host::object::world_host_anchor::WorldHostAnchor;
 use crate::host::object::world_host_socket::WorldHostSocket;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::effects::anchor_place::AnchorPlace;
 use crate::level::streaming::objects::wanted_object::WantedObject;
@@ -15,7 +15,7 @@ use crate::level::streaming::objects::wanted_objects::WantedObjects;
 pub(crate) struct AnchorPlaces<'a> {
   pub objects: &'a WantedObjects,
   pub animation: &'a mut LevelAnimation,
-  pub source: &'a Arc<dyn WorldLevelSource>,
+  pub source: &'a Arc<dyn WorldSceneSource>,
   pub camera: CameraFrame,
 }
 

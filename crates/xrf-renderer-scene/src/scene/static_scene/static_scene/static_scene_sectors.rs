@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_material::Material;
 use xrf_renderer_contract::RenderSector;
 use xrf_renderer_core::{FrameEncoder, ProxyHandle};
 
@@ -26,13 +25,12 @@ impl StaticScene {
   pub(crate) fn place_sector(
     &mut self,
     context: &mut StaticItemContext<'_>,
-    materials: &[Material],
     records: StaticSectorRecords,
   ) -> XrfResult<StaticPlacedSector> {
     let surface_rows: Vec<u32> = {
       xrf_profiler::scope!("put surfaces");
 
-      let rows: Vec<u32> = self.surfaces.resolve_sector(&records.surfaces, materials, context);
+      let rows: Vec<u32> = self.surfaces.resolve_sector(&records, context);
 
       self.surfaces.put(context.device, context.encoder);
 

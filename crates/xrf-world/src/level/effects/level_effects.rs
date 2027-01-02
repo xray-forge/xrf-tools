@@ -5,8 +5,8 @@ use xray_spawn::SpawnId;
 use xrf_collections::HashMap;
 use xrf_math::glam::Mat4;
 use xrf_renderer_contract::{
-  LevelParts, RenderLevelPart, RenderLevelParticles, RenderLightState, RenderParticleSimulation, RenderPlacedLight,
-  RenderSceneUpdate, RenderViewOptions,
+  RenderLightState, RenderParticleSimulation, RenderPlacedLight, RenderSceneParticles, RenderSceneUpdate,
+  RenderViewOptions,
 };
 use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::LoadWorkers;
@@ -14,8 +14,9 @@ use xrf_streaming::LoadWorkers;
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
 use crate::host::particle::world_level_particles::WorldLevelParticles;
 use crate::host::particle::world_particle_source::WorldParticleSource;
+use crate::host::world_level_parts::WorldLevelParts;
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::ambient::ambient_gust::AmbientGust;
 use crate::level::ambient::level_ambient_effects::LevelAmbientEffects;
 use crate::level::effects::anchor_places::AnchorPlaces;
@@ -72,7 +73,7 @@ struct EffectSystems {
 }
 
 impl LevelEffects {
-  pub(crate) fn start(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
+  pub(crate) fn start(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> Self {
     Self {
       pending: Self::read_particles(source, workers),
       systems: None,
@@ -89,10 +90,10 @@ impl LevelEffects {
 
   /// Reads the level's particles on the workers.
   fn read_particles(
-    source: &Arc<dyn WorldLevelSource>,
+    source: &Arc<dyn WorldSceneSource>,
     workers: &LoadWorkers,
   ) -> LoaderOnce<Option<WorldLevelParticles>> {
-    let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
+    let reader: Arc<dyn WorldSceneSource> = Arc::clone(source);
 
     LoaderOnce::spawn(
       workers,
@@ -108,7 +109,7 @@ impl LevelEffects {
   }
 
   /// Reads the camera's hemi estimator again from `source`, whose collision form changed.
-  pub(crate) fn reload_hemi(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) {
+  pub(crate) fn reload_hemi(&mut self, source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) {
     self.hemi = CameraHemi::read(source, workers);
   }
 
@@ -116,7 +117,7 @@ impl LevelEffects {
   ///
   /// Every placement, the ambient effect and a host's effects leave with the next frame, and the new placements start
   /// afresh. The wind, campfires, object motions and a host's lights continue.
-  pub(crate) fn reload(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) {
+  pub(crate) fn reload(&mut self, source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) {
     // The renderer may be stepping them now, so only a frame, which begins with the step joined, empties them.
     if let Some(systems) = self.systems.take() {
       self.replaced = Some(systems);
@@ -144,12 +145,12 @@ impl LevelEffects {
 
   /// Reads object motions from `source`, a newer source of the same level, from now on; those `reload` names are read
   /// again.
-  pub(crate) fn follow_motions(&mut self, source: &Arc<dyn WorldLevelSource>, reload: LevelParts) {
+  pub(crate) fn follow_motions(&mut self, source: &Arc<dyn WorldSceneSource>, reload: WorldLevelParts) {
     self.motions.follow(source, reload);
   }
 
   /// Reads the zones again from `source`, whose spawn changed; the old zones keep switching until then.
-  pub(crate) fn reload_zones(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) {
+  pub(crate) fn reload_zones(&mut self, source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) {
     self.zones.reload(source, workers);
   }
 
@@ -337,12 +338,10 @@ impl LevelEffects {
 
     let simulation: Arc<SharedParticleSimulation> = Arc::new(SharedParticleSimulation::new(simulation));
 
-    updates.push(RenderSceneUpdate::SetPart(RenderLevelPart::Particles(
-      RenderLevelParticles {
-        simulation: Arc::clone(&simulation) as Arc<dyn RenderParticleSimulation>,
-        sprites,
-      },
-    )));
+    updates.push(RenderSceneUpdate::SetParticles(RenderSceneParticles {
+      simulation: Arc::clone(&simulation) as Arc<dyn RenderParticleSimulation>,
+      sprites,
+    }));
     self.systems = Some(EffectSystems { simulation, placed });
   }
 

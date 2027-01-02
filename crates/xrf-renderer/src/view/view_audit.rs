@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use xrf_renderer_scene::LevelAudit;
+use xrf_renderer_scene::SceneAudit;
 
 use crate::view::view_settle::ViewSettle;
 
@@ -8,7 +8,7 @@ use crate::view::view_settle::ViewSettle;
 /// claims, and the first whose histories owed warm-up frames.
 ///
 /// Each is logged once, as is a span in which nothing was owed. A newer cut ends the span unlogged. A level's own late
-/// arrivals are logged by `LevelAudit`.
+/// arrivals are logged by `SceneAudit`.
 #[derive(Debug, Default)]
 pub(crate) struct ViewAudit {
   /// Latest cut seen settled (`ViewSettle::get_drawn`).
@@ -23,7 +23,7 @@ pub(crate) struct ViewAudit {
 
 impl ViewAudit {
   /// Time after a settled cut in which owed work counts as late, the same as for a level's audit.
-  pub(crate) const SPAN: Duration = LevelAudit::SPAN;
+  pub(crate) const SPAN: Duration = SceneAudit::SPAN;
 
   /// Audits a submitted frame at `now`, after it landed in `settle`: a settled cut restarts the span, and a newer cut
   /// ends it.

@@ -11,7 +11,7 @@ use xrf_renderer_contract::StaticSectorSize;
 use xrf_streaming::{LoadHandle, LoadNode, LoadPriority, LoadWorkers};
 
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::loading::level_loader::LevelLoader;
 use crate::level::loading::loaded_sectors::LoadedSectors;
 use crate::level::loading::sector_load::SectorLoad;
@@ -21,11 +21,11 @@ use crate::tests::test_workers::create_workers;
 
 const WAIT: Duration = Duration::from_secs(10);
 
-fn counted_source(sectors: u32, gate: Option<Receiver<()>>) -> (Arc<dyn WorldLevelSource>, Arc<AtomicU32>) {
+fn counted_source(sectors: u32, gate: Option<Receiver<()>>) -> (Arc<dyn WorldSceneSource>, Arc<AtomicU32>) {
   let packed: Arc<AtomicU32> = Arc::new(AtomicU32::new(0));
   let counter: Arc<AtomicU32> = Arc::clone(&packed);
   let gate: Mutex<Option<Receiver<()>>> = Mutex::new(gate);
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     sectors,
     pack: Box::new(move |_| {
       if let Some(gate) = gate.lock().unwrap_or_else(PoisonError::into_inner).as_ref() {
@@ -117,7 +117,7 @@ fn tells_the_source_once_that_its_last_sector_was_packed() {
   let packed: Arc<AtomicU32> = Arc::new(AtomicU32::new(0));
   let counter: Arc<AtomicU32> = Arc::clone(&packed);
   let (finish, finishes): (Sender<u32>, Receiver<u32>) = channel();
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     sectors: 10,
     pack: Box::new(move |sector| {
       // Later sectors of a round end first, so the last to finish is not the last started.
@@ -220,7 +220,7 @@ fn packs_no_sector_before_the_inputs_its_source_names() {
 
   inputs.insert(WorldLevelRead::Sectors, vec![geometry]);
 
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     sectors: 4,
     pack: Box::new(move |sector| source.pack_sector(sector)),
     inputs,

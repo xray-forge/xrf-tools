@@ -1,7 +1,7 @@
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{RenderLight, get_light_specular};
 use xrf_renderer_core::FrameEncoder;
-use xrf_renderer_scene::{LevelLights, LightKey, anchored_light, authored_light};
+use xrf_renderer_scene::{LightKey, SceneLights, anchored_light, authored_light};
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
@@ -21,7 +21,7 @@ impl LightsFeature {
   pub fn write_lights(
     &mut self,
     encoder: &mut FrameEncoder,
-    lights: &LevelLights,
+    lights: &SceneLights,
     shadows: &LevelLightShadows,
     asks: &LightAsks,
   ) {

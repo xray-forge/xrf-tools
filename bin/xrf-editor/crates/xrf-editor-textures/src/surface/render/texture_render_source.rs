@@ -3,19 +3,17 @@ use std::path::PathBuf;
 use xrf_collections::HashMap;
 use xrf_dds::{DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, DdsMipmaps, ImageFormat, Quality};
 use xrf_editor_core::assets::{AssetMountState, FileStamp};
-use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_image::RgbaImage;
 use xrf_material::{Material, StandardMaterial};
 use xrf_material_xray_import::{XrayMaterialBump, XrayMaterialDescriptor};
 use xrf_mesh::Mesh;
 use xrf_mesh_xray_import::XrayMaterialName;
-use xrf_renderer_contract::{RenderAssetSource, RenderLevelGrass, RenderLevelSource, StaticObjectSkyVisibility};
+use xrf_renderer_contract::{RenderAssetSource, StaticObjectSkyVisibility};
 use xrf_vfs::{XrayAsset, XrayRoots};
-use xrf_visual::{LightDescription, VisualPacker, VisualShape};
+use xrf_visual::{VisualPacker, VisualShape};
 use xrf_world::{
-  WorldLevelParticles, WorldLevelSource, WorldLevelSpawn, WorldLevelWeather, WorldSector, WorldSpawnCategory,
-  WorldSpawnModel, WorldSpawnModels, WorldSpawnObject,
+  WorldLevelSpawn, WorldSceneSource, WorldSpawnCategory, WorldSpawnModel, WorldSpawnModels, WorldSpawnObject,
 };
 
 use crate::describe::TextureDescription;
@@ -227,33 +225,7 @@ impl RenderAssetSource for TextureRenderSource {
   }
 }
 
-impl RenderLevelSource for TextureRenderSource {
-  fn get_sector_count(&self) -> u32 {
-    0
-  }
-
-  fn get_materials(&self) -> &[Material] {
-    &[]
-  }
-}
-
-impl WorldLevelSource for TextureRenderSource {
-  fn pack_sector(&self, sector: u32) -> XrfResult<WorldSector> {
-    Err(XrfError::not_found(format!("A texture has no sector {sector}")))
-  }
-
-  fn read_lights(&self) -> XrfResult<Vec<LightDescription>> {
-    Ok(Vec::new())
-  }
-
-  fn read_weather(&self) -> XrfResult<WorldLevelWeather> {
-    Ok(WorldLevelWeather::default())
-  }
-
-  fn read_weather_cycle(&self, name: &str) -> XrfResult<Vec<WeatherDescriptor>> {
-    Err(XrfError::not_found(format!("A texture plays no weather '{name}'")))
-  }
-
+impl WorldSceneSource for TextureRenderSource {
   fn read_spawn(&self) -> XrfResult<WorldLevelSpawn> {
     Ok(WorldLevelSpawn {
       visuals: vec![self.reference.clone()],
@@ -288,13 +260,5 @@ impl WorldLevelSource for TextureRenderSource {
   /// Returns open sky on every side, since no level shades the body.
   fn get_fallback_hemisphere(&self) -> Option<StaticObjectSkyVisibility> {
     Some(StaticObjectSkyVisibility::OPEN)
-  }
-
-  fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {
-    Ok(None)
-  }
-
-  fn read_particles(&self) -> XrfResult<Option<WorldLevelParticles>> {
-    Ok(None)
   }
 }

@@ -16,7 +16,7 @@ use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_renderer_contract::{
   RenderHelperIcon, RenderHelperObject, RenderHelperShape, RenderLevelHelpers, StaticObjectSkyVisibility,
 };
-use xrf_world::{WorldLevelSource, WorldLevelSpawn, WorldSpawnCategory, WorldSpawnModels, WorldSpawnObject};
+use xrf_world::{WorldLevelSpawn, WorldSceneSource, WorldSpawnCategory, WorldSpawnModels, WorldSpawnObject};
 
 use crate::scene::{
   SceneHelperToolCount, SceneHelpers, SceneHelpersPart, SceneObjectId, SceneObjectSphere, SceneRenderId,

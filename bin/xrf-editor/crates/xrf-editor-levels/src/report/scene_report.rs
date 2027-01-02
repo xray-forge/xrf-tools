@@ -2,7 +2,8 @@ use std::fmt::Display;
 use std::time::Instant;
 
 use xrf_editor_core::session::SessionSnapshot;
-use xrf_renderer_contract::{LevelParts, RenderSceneId, RenderViewportId};
+use xrf_renderer_contract::{RenderSceneId, RenderViewportId};
+use xrf_world::WorldLevelParts;
 
 use crate::scene::{SceneSource, SelectedScene};
 
@@ -69,7 +70,7 @@ impl SceneReport {
     scene: &SelectedScene,
     revision: impl Display,
     shown: Option<RenderSceneId>,
-    reload: LevelParts,
+    reload: WorldLevelParts,
   ) {
     log::info!(
       "Scene {} follows revision {revision} in scene {shown:?}: reloading {reload:?}",

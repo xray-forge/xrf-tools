@@ -1,4 +1,4 @@
-use xrf_renderer_scene::LevelTime;
+use xrf_renderer_scene::SceneTime;
 
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 
@@ -11,7 +11,7 @@ pub(crate) struct TranslucentCadence {
   /// Frames followed so far.
   frame: u64,
   /// Level time of the last frame.
-  time: LevelTime,
+  time: SceneTime,
   /// Smoothed seconds between frames; `None` before two frames, or with staggering off.
   interval: Option<f32>,
 }
@@ -24,7 +24,7 @@ impl TranslucentCadence {
   const SMOOTHING: f32 = 0.5;
 
   /// Follows a frame at level time `time`; without `is_staggered` every layer is due on every frame.
-  pub(crate) fn follow(&mut self, time: LevelTime, is_staggered: bool) {
+  pub(crate) fn follow(&mut self, time: SceneTime, is_staggered: bool) {
     let elapsed: f32 = time.get_since(self.time);
     let is_first: bool = self.frame == 0;
 
@@ -47,7 +47,7 @@ impl TranslucentCadence {
   /// Returns whether cascade `index`'s layer, last drawn at `drawn_at`, is drawn this frame.
   ///
   /// It is on the cascade's turn, or once the layer is missing, too old, or from a later time, as after a jump back.
-  pub(crate) fn is_due(&self, index: usize, drawn_at: Option<LevelTime>) -> bool {
+  pub(crate) fn is_due(&self, index: usize, drawn_at: Option<SceneTime>) -> bool {
     let is_kept: bool =
       drawn_at.is_some_and(|drawn_at| drawn_at <= self.time && self.time.get_since(drawn_at) <= Self::KEPT_MOST);
 

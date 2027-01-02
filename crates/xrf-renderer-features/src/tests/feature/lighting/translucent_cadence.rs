@@ -1,6 +1,6 @@
 use xrf_renderer_scene::fixtures::test_context::create_test_context;
 use xrf_renderer_scene::fixtures::test_time::at;
-use xrf_renderer_scene::{LevelTime, SunCascade};
+use xrf_renderer_scene::{SceneTime, SunCascade};
 
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
@@ -10,11 +10,11 @@ use crate::pass::view::view_binding::ViewBinding;
 /// Frames of a run at `rate` a second for two seconds, and which of two cascades each draws.
 fn run(rate: f64, is_staggered: bool) -> Vec<[bool; 2]> {
   let mut cadence: TranslucentCadence = TranslucentCadence::default();
-  let mut drawn_at: [Option<LevelTime>; 2] = [None; 2];
+  let mut drawn_at: [Option<SceneTime>; 2] = [None; 2];
 
   (0..(rate * 2.0) as u32)
     .map(|frame| {
-      let time: LevelTime = at(5.0 + f64::from(frame) / rate);
+      let time: SceneTime = at(5.0 + f64::from(frame) / rate);
 
       cadence.follow(time, is_staggered);
 
@@ -104,7 +104,7 @@ fn a_cascade_s_layer_outlasts_its_map_only_at_the_same_fit() {
   let mut cascade: ShadowCascadeView = ShadowCascadeView::new(&context.device, &layout, 0);
   let held: SunCascade = SunCascade::default();
   let mut moved: SunCascade = held;
-  let drawn: Option<LevelTime> = Some(at(1.0));
+  let drawn: Option<SceneTime> = Some(at(1.0));
 
   moved.version += 1;
 

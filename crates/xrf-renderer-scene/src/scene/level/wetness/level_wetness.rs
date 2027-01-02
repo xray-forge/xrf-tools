@@ -1,6 +1,6 @@
 use xrf_renderer_contract::{RenderLighting, RenderRainSettings};
 
-use crate::frame::level_time::LevelTime;
+use crate::frame::scene_time::SceneTime;
 use crate::scene::level::wetness::puddle_fill::PuddleFill;
 use crate::scene::level::wetness::rain_wetness::RainWetness;
 
@@ -15,7 +15,7 @@ pub struct LevelWetness {
 impl LevelWetness {
   /// Advances both to the scene's real time `time` under the rain in `lighting`, at the pace in `settings`, whatever
   /// the weather clock's speed.
-  pub(crate) fn advance(&mut self, lighting: &RenderLighting, settings: &RenderRainSettings, time: LevelTime) {
+  pub(crate) fn advance(&mut self, lighting: &RenderLighting, settings: &RenderRainSettings, time: SceneTime) {
     let density: f32 = lighting.rain.map_or(0.0, |rain| rain.density);
     let build_up: f32 = if settings.is_puddled() {
       RainWetness::PUDDLED_BUILD_UP

@@ -16,22 +16,23 @@ These loads run at the level's priority, and a released level drops its queued o
 ## What a scene is made of
 
 The renderer reads no file of a game. The application fills these types, in code or with an importer, and
-[xrf-world](../xrf-world/README.md) hands them over in the updates of a `RenderSceneFrame`. Only the materials of a
-level's sectors differ: the renderer asks `RenderLevelSource::get_materials` for them. A skeleton stays with the world,
-which sends the renderer its poses. The weather comes with each view, in `RenderViewFrame`.
+[xrf-world](../xrf-world/README.md) hands them over in the updates of a `RenderSceneFrame`. Each is optional. The frame
+lists the kinds still to come (`RenderStreamingProgress::pending`), and the scene is ready once none is left and it has
+taken in what was sent. A skeleton stays with the world, which sends the renderer its poses. The weather comes with each
+view, in `RenderViewFrame`.
 
 | Content                  | Type                   |
 | ------------------------ | ---------------------- |
 | How a surface is drawn   | `Material`             |
 | A part of a level        | `StaticSector`         |
-| The grass of a level     | `RenderLevelGrass`     |
+| The grass of a level     | `RenderSceneGrass`     |
 | The AI map of a level    | `RenderLevelAiMap`     |
 | A model                  | `StaticModel`          |
 | A light                  | `RenderLight`          |
-| The particles of a level | `RenderLevelParticles` |
+| The particles of a level | `RenderSceneParticles` |
 
 - `Material` belongs to [xrf-material](../xrf-material/README.md); the other types are this crate's. A sector's surface
-  names its material by an index into the level's list. A model carries its own materials, and so do particles.
+  names its material by an index into the list that the level's sectors share. Models and particles carry their own.
 - A vertex of a sector or a model is the 8 words of `VertexLayout`, and a grass slot the 32 bytes of `RenderGrassSlot`.
   Both go to the GPU as they are.
 - `RenderSceneUpdate::SetLight` places a light or moves it for good. `RenderSceneFrame::light_states` changes one for a

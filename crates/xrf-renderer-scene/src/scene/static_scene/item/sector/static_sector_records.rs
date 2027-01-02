@@ -1,3 +1,6 @@
+use std::sync::Arc;
+
+use xrf_material::Material;
 use xrf_math::Aabb;
 use xrf_math::glam::Vec4;
 
@@ -13,6 +16,8 @@ pub struct StaticSectorRecords {
   /// Writer of the sector's records, whose surfaces are counted in `surfaces` from one; zero is none.
   pub writer: StaticSceneWriter<'static>,
   pub surfaces: Vec<StaticSurfaceDescriptor>,
+  /// Materials that its surfaces name by index.
+  pub materials: Arc<[Material]>,
   pub swaying: Vec<StaticSwayingPlace>,
   /// Bounds by which the streamer finds how near its textures are seen.
   pub streaming_bounds: Vec<TextureStreamingBounds>,

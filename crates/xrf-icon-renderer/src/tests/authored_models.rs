@@ -11,7 +11,7 @@ use xrf_math::Vector3d;
 use xrf_model_gltf_import::fixtures::{GltfImageFixture, GltfPartFixture, GltfRiggedFixture};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayLogicalPath, XrayMountMode, XrayRoots, XrayVfsHost};
-use xrf_world::WorldLevelSource;
+use xrf_world::WorldSceneSource;
 
 use crate::picture::{IconFingerprint, IconPicture};
 use crate::scene::{IconModel, ModelFiles, ModelScene, SceneModel};

@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec3;
 
-use crate::frame::level_time::LevelTime;
+use crate::frame::scene_time::SceneTime;
 use crate::lighting::sun::sun_aim::SunAim;
 
 /// Way the sun turns across the sky, followed from frame to frame.
@@ -11,7 +11,7 @@ pub struct SunMotion {
   /// Unit step across the light towards where it last turned, zero until it turns.
   heading: Vec3,
   /// Level time at `from`.
-  since: LevelTime,
+  since: SceneTime,
   /// Radians it last turned a second.
   speed: f32,
 }
@@ -26,7 +26,7 @@ impl SunMotion {
   const JUMPED: f32 = 2e-3;
 
   /// Follows the sun's `direction` at level time `time`, once a frame.
-  pub fn follow(&mut self, direction: Vec3, time: LevelTime) {
+  pub fn follow(&mut self, direction: Vec3, time: SceneTime) {
     let step: Vec3 = direction - self.from;
     let turned: f32 = step.length();
 

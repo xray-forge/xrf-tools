@@ -1,7 +1,6 @@
 use xrf_level_source::{LevelGeometryPart, LevelSurfacesPart};
-use xrf_renderer_contract::{LevelPart, LevelParts};
 use xrf_session::{SessionId, SessionPart, SessionPartId};
-use xrf_world::WorldLevelRead;
+use xrf_world::{WorldLevelPart, WorldLevelParts, WorldLevelRead};
 
 use crate::render::LevelRenderSource;
 
@@ -23,8 +22,8 @@ impl LevelRenderParts {
   ///
   /// Sectors restream instead ([`Self::VIEW_PARTS`]). The map, the texture list and the start select nothing, as they
   /// are no renderer part.
-  pub fn select_reload(stale_parts: &[&str]) -> LevelParts {
-    LevelPart::ALL
+  pub fn select_reload(stale_parts: &[&str]) -> WorldLevelParts {
+    WorldLevelPart::ALL
       .into_iter()
       .filter(|part| {
         WorldLevelRead::list_reloaded_by(*part).iter().any(|read| {

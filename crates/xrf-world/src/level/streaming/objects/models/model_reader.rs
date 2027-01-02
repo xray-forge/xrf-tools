@@ -7,7 +7,7 @@ use xrf_streaming::{LoadHandle, LoadNode, LoadPriority, LoadWorkers, LoaderRecei
 
 use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::streaming::objects::models::asked_visual::AskedVisual;
 use crate::level::streaming::objects::models::model_batch::ModelBatch;
 use crate::level::streaming::objects::models::model_load::ModelLoad;
@@ -17,7 +17,7 @@ use crate::level::streaming::objects::models::model_load::ModelLoad;
 /// Batches are submitted as the render thread takes models each frame. They run under their own handle within the
 /// level's, so dropping the reader drops the batches not started yet.
 pub(crate) struct ModelReader {
-  source: Arc<dyn WorldLevelSource>,
+  source: Arc<dyn WorldSceneSource>,
   workers: LoadWorkers,
   /// Detail level to pack at along the collapse chain: zero is finest, one coarsest.
   detail: f32,
@@ -44,7 +44,7 @@ impl ModelReader {
   /// Visuals per loader batch: enough to share reads, few enough that objects appear while the rest load.
   const VISUALS_PER_BATCH: usize = 16;
 
-  pub(crate) fn new(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
+  pub(crate) fn new(source: Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> Self {
     let (sender, receiver) = LoaderReceiver::channel();
     let handle: LoadHandle = workers.create_handle();
 

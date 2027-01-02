@@ -12,12 +12,10 @@ use xrf_editor_core::session::{SessionChange, SessionPart, SessionRootChange, Se
 use xrf_editor_render::WorldState;
 use xrf_job::testing::create_test_pool;
 use xrf_math::Vector3d;
-use xrf_renderer_contract::{
-  RenderLevelPart, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderViewportId, RenderWorld,
-};
+use xrf_renderer_contract::{RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderViewportId, RenderWorld};
 use xrf_streaming::LoadWorkers;
 use xrf_vfs::{XraySearch, XrayTransaction};
-use xrf_world::WorldLevelSource;
+use xrf_world::WorldSceneSource;
 
 use crate::scene::{
   SceneDrawnObjectsPart, SceneRenderSource, SceneRenderSubscriber, SceneSource, SelectedScene, SelectedScenes,
@@ -69,7 +67,7 @@ impl ShownScene {
 
       world.attach(viewport, Box::new(Silence));
       world
-        .show_level(viewport, Some(Arc::clone(&drawn) as Arc<dyn WorldLevelSource>))
+        .show_level(viewport, Some(Arc::clone(&drawn) as Arc<dyn WorldSceneSource>))
         .expect("the scene shown")
     };
     let shown_scene: Self = Self {
@@ -172,7 +170,7 @@ fn is_model_posted(updates: &[RenderSceneUpdate]) -> bool {
 fn is_helpers_posted(updates: &[RenderSceneUpdate]) -> bool {
   updates
     .iter()
-    .any(|update| matches!(update, RenderSceneUpdate::SetPart(RenderLevelPart::Helpers(_))))
+    .any(|update| matches!(update, RenderSceneUpdate::SetHelpers(_)))
 }
 
 fn table(name: &str, x: f32) -> EditableSceneObject {
@@ -308,7 +306,7 @@ fn closing_a_scene_lets_its_renderer_scene_go_once_no_viewport_shows_it() {
     .get_source(Arc::clone(&opened), &assets);
   let scene: Option<RenderSceneId> = world
     .lock()
-    .show_level(viewport, Some(drawn as Arc<dyn WorldLevelSource>));
+    .show_level(viewport, Some(drawn as Arc<dyn WorldSceneSource>));
 
   scenes.close(&[opened.session_id]);
 

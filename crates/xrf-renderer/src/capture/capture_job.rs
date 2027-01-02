@@ -4,7 +4,7 @@ use std::time::Duration;
 use xrf_error::XrfError;
 use xrf_renderer_contract::{RenderSceneId, RenderTextureFiltering};
 use xrf_renderer_features::ViewBinding;
-use xrf_renderer_scene::{FrameCapture, LevelTime};
+use xrf_renderer_scene::{FrameCapture, SceneTime};
 
 use crate::capture::capture_event::CaptureEvent;
 use crate::capture::capture_plan::CapturePlan;
@@ -137,7 +137,7 @@ impl CaptureJob {
       let (mut view, binding): (SceneView, ViewBinding) = make();
 
       view.step_clock(Some(Self::FRAME_STEP));
-      view.hold_time(LevelTime::new(held_time));
+      view.hold_time(SceneTime::new(held_time));
 
       (view, binding)
     });

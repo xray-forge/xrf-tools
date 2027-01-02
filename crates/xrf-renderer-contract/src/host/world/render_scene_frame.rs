@@ -6,7 +6,7 @@ use xrf_math::glam::Vec3;
 use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::LoadWorkers;
 
-use crate::host::level::render_level_source::RenderLevelSource;
+use crate::host::render_asset_source::RenderAssetSource;
 use crate::host::world::feedback::render_streaming_progress::RenderStreamingProgress;
 use crate::host::world::handle::render_placed_light::RenderPlacedLight;
 use crate::host::world::render_grass_bender::RenderGrassBender;
@@ -17,14 +17,15 @@ use crate::viewport::render_viewport_id::RenderViewportId;
 
 /// State that the world gives a scene each frame.
 pub struct RenderSceneFrame {
-  pub source: Arc<dyn RenderLevelSource>,
+  /// Source of the scene's textures.
+  pub source: Arc<dyn RenderAssetSource>,
   /// Workers of the level's load handle, used to stage its sectors and load its textures.
   ///
   /// These loads run at the level's priority, and a released level drops the queued ones.
   pub workers: LoadWorkers,
   /// Time of the first frame the world played the level on, shown or preloaded.
   ///
-  /// The level's clock (`LevelScene::get_time`), effects, sound and sequence times all count from it.
+  /// The level's clock (`Scene::get_time`), effects, sound and sequence times all count from it.
   pub opened: Instant,
   /// Playing time of the level at this frame, without its pauses; its picture, effects and sound run on it.
   pub level_time: Duration,

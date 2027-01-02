@@ -7,7 +7,7 @@ use xray_level::{
 use xrf_job::parallel::prelude::*;
 use xrf_math::glam::{Vec2, Vec3};
 use xrf_renderer_contract::{
-  RenderGrassLayer, RenderGrassLight, RenderGrassModel, RenderGrassSlot, RenderLevelGrass, StaticVertex,
+  RenderGrassLayer, RenderGrassLight, RenderGrassModel, RenderGrassSlot, RenderSceneGrass, StaticVertex,
 };
 use xrf_visual::{convert_vector, reverse_triangle_winding};
 
@@ -16,7 +16,7 @@ use crate::grass::grass_slot_box::GrassSlotBox;
 use crate::grass::grass_slot_hit::GrassSlotHit;
 
 // The stored slots are of the size of the contract's, and their light is counted in the same steps.
-const _: () = assert!(DETAIL_SLOT_METERS == RenderLevelGrass::SLOT_METERS);
+const _: () = assert!(DETAIL_SLOT_METERS == RenderSceneGrass::SLOT_METERS);
 const _: () = assert!(LevelDetailsLight::MAXIMUM == RenderGrassSlot::FULL);
 
 /// Imports a level's grass: its detail models and planted slots.
@@ -63,7 +63,7 @@ impl<'a> XrayGrassImport<'a> {
   }
 
   /// Imports every model, and each planted slot with the triangles under it.
-  pub fn import(&self) -> RenderLevelGrass {
+  pub fn import(&self) -> RenderSceneGrass {
     let header: &LevelDetailsHeader = &self.details.header;
     let mut bins: GrassBins = self.bin();
     let triangles: Vec<[Vec3; 3]> = self.gather_triangles(&mut bins.faces);
@@ -84,7 +84,7 @@ impl<'a> XrayGrassImport<'a> {
       cells[cell] = slots.len() as u32;
     }
 
-    RenderLevelGrass {
+    RenderSceneGrass {
       size_x: header.size_x,
       size_z: header.size_z,
       offset_x: header.offset_x,

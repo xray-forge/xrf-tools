@@ -5,7 +5,7 @@ use xrf_renderer_core::FrameEncoder;
 use xrf_renderer_scene::fixtures::test_context::create_test_context;
 use xrf_renderer_scene::fixtures::test_time::at;
 use xrf_renderer_scene::{
-  LevelTime, StaticChangeLog, StaticDepthRange, StaticScene, SunAim, SunCascade, SunLevelExtent, SunViewRays,
+  SceneTime, StaticChangeLog, StaticDepthRange, StaticScene, SunAim, SunCascade, SunLevelExtent, SunViewRays,
   TimeSliceJob, TimeSliceScheduler, TimeSliceTicket, TimeSliceTurn,
 };
 
@@ -543,7 +543,7 @@ fn composes_a_far_cascade_s_map_from_its_static_layer_through_sweeps_and_waits()
   let (mut composed_waiting, mut compositions, mut waited_most): (u32, u32, u32) = (0, 0, 0);
 
   for frame in 0..480_u32 {
-    let time: LevelTime = at(f64::from(frame) / 120.0);
+    let time: SceneTime = at(f64::from(frame) / 120.0);
     let has_moving: bool = !(150..200).contains(&frame);
     let moved: usize = (frame / 7) as usize;
 
@@ -569,7 +569,7 @@ fn composes_a_far_cascade_s_map_from_its_static_layer_through_sweeps_and_waits()
       places: &[],
     };
     let is_held: bool = cascade.drawn_static.is_some() && !is_changed;
-    let (started, first): (LevelTime, u32) = cascade.sway_sweep.unwrap_or((time, 0));
+    let (started, first): (SceneTime, u32) = cascade.sway_sweep.unwrap_or((time, 0));
     let state: CascadeSplitState = CascadeSplitState {
       has_moving,
       has_drawn_moving: cascade.has_drawn_moving,
@@ -861,7 +861,7 @@ fn names_the_static_layer_its_map_was_drawn_over() {
   let draw = |cascade: &mut ShadowCascadeView, draw: CascadeDraw| {
     let is_composed: bool = cascade.is_composed_by(draw);
 
-    cascade.note_drawn(draw, fit, 1, LevelTime::default());
+    cascade.note_drawn(draw, fit, 1, SceneTime::default());
 
     if is_composed {
       cascade.note_composed(cascade.static_layer, 1, vec![DrawableKind::Movable]);

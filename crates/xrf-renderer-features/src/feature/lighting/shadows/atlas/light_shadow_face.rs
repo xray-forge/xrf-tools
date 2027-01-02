@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::CameraView;
-use xrf_renderer_scene::{LevelTime, LightBasis, TimeSliceTurn};
+use xrf_renderer_scene::{LightBasis, SceneTime, TimeSliceTurn};
 
 use crate::feature::lighting::shadows::atlas::shadow_tile::ShadowTile;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
@@ -15,7 +15,7 @@ pub(crate) struct LightShadowFace {
   /// Scene contents when its static tile was last drawn; `None` before that or once it is stale.
   pub drawn_static: Option<usize>,
   /// Level time of the last draw.
-  pub drawn_at: LevelTime,
+  pub drawn_at: SceneTime,
   /// Turn of the face at the draws it wants.
   pub turn: TimeSliceTurn,
   /// Drawable kinds drawn into it; it is drawn again when its light casts another set.

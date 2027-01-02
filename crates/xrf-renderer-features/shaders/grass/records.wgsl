@@ -27,7 +27,7 @@ const GRASS_MATERIAL_SLICE: f32 = 32.0 / 93.0;
 // Model of a layer that plants nothing.
 const GRASS_NO_MODEL: u32 = 0xffu;
 
-// Side of a slot in metres, `RenderLevelGrass::SLOT_METERS`.
+// Side of a slot in metres, `RenderSceneGrass::SLOT_METERS`.
 const GRASS_SLOT_METERS: f32 = 2.0;
 
 // Places of the values in a slot's light.

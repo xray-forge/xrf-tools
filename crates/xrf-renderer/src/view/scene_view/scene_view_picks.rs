@@ -1,7 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::RenderLevelHit;
-use xrf_renderer_scene::{LevelScene, StaticImpostorPick, StaticPick, StaticSlotInfo};
+use xrf_renderer_scene::{Scene, StaticImpostorPick, StaticPick, StaticSlotInfo};
 
 use crate::view::scene_view::SceneView;
 
@@ -26,7 +26,7 @@ impl SceneView {
   /// along the view, in metres.
   pub(crate) fn resolve_pick(
     &self,
-    scene: &LevelScene,
+    scene: &Scene,
     [kind, cluster, place, stored]: [u32; 4],
     unproject: impl Fn(f32) -> (Vec3, f32),
   ) -> Option<RenderLevelHit> {

@@ -1,4 +1,4 @@
-use xrf_renderer_scene::{HelperDraws, LevelOverlays};
+use xrf_renderer_scene::{HelperDraws, SceneOverlays};
 
 use crate::feature::page::overlay::overlay_parameters::OverlayParameters;
 use crate::pass::view::view_binding::ViewBinding;
@@ -8,6 +8,6 @@ use crate::pass::view::view_binding::ViewBinding;
 pub struct OverlayDraw<'a> {
   pub view: &'a ViewBinding,
   pub parameters: &'a OverlayParameters,
-  pub overlays: Option<&'a LevelOverlays>,
+  pub overlays: Option<&'a SceneOverlays>,
   pub helpers: HelperDraws<'a>,
 }

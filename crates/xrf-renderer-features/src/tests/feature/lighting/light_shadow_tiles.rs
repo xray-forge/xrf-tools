@@ -15,7 +15,7 @@ use xrf_renderer_scene::fixtures::test_source::EmptySource;
 use xrf_renderer_scene::fixtures::test_time::at;
 use xrf_renderer_scene::fixtures::test_workers::create_workers;
 use xrf_renderer_scene::{
-  LevelLights, LevelTime, LightBasis, LightKey, StaticScene, TextureCache, TimeSliceScheduler, TimeSliceTurn,
+  LightBasis, LightKey, SceneLights, SceneTime, StaticScene, TextureCache, TimeSliceScheduler, TimeSliceTurn,
 };
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
@@ -51,7 +51,7 @@ fn spot(x: f32) -> RenderLight {
 }
 
 /// Picks the lights that a camera at the origin, looking along `z`, sees.
-fn pick(lights: &LevelLights) -> LightAsks {
+fn pick(lights: &SceneLights) -> LightAsks {
   LightAsks::pick(
     lights,
     LightsFrame {
@@ -85,7 +85,7 @@ fn leaves_out_the_lights_that_are_out_and_those_lightmaps_hold() {
   };
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
-  let mut lights: LevelLights = LevelLights::new();
+  let mut lights: SceneLights = SceneLights::new();
   let mut handles: ProxyAllocator<RenderPlacedLight> = ProxyAllocator::new();
   let baked: RenderLight = RenderLight {
     is_baked: true,
@@ -393,7 +393,7 @@ fn gives_the_faces_of_a_placed_light_back_once_it_is_removed() {
   let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
   let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
   let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &ViewBinding::create_layout(device));
-  let mut lights: LevelLights = LevelLights::new();
+  let mut lights: SceneLights = SceneLights::new();
   let statics: StaticScene = StaticScene::new(device);
   let mut handles: ProxyAllocator<RenderPlacedLight> = ProxyAllocator::new();
   let (kept, removed) = (handles.allocate(), handles.allocate());
@@ -439,7 +439,7 @@ fn draws_the_faces_of_a_light_carried_away_again_and_that_of_a_spot_that_turns()
       view: LevelLightShadows::get_face_view(&light, &basis, 0, 0.1, 16.0),
       drawn: None,
       drawn_static: None,
-      drawn_at: LevelTime::default(),
+      drawn_at: SceneTime::default(),
       turn: TimeSliceTurn::default(),
       casting: DrawableKinds::default(),
     };

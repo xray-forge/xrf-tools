@@ -5,7 +5,7 @@ use xrf_collections::HashMap;
 
 use crate::host::sound::world_one_shot_sound::WorldOneShotSound;
 use crate::host::sound::world_sound::WorldSound;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::sound::level::one_shot_request::OneShotRequest;
 
 /// Player of host one-shot sounds for one level, opened by `World::open_one_shot_sounds`.
@@ -13,7 +13,7 @@ use crate::sound::level::one_shot_request::OneShotRequest;
 /// It plays from the host's thread without waiting on render frames. Each sound is read from the level source on first
 /// use, on the calling thread, and starts on the level's next sound frame. Another level needs its own player.
 pub struct WorldOneShotSounds {
-  source: Arc<dyn WorldLevelSource>,
+  source: Arc<dyn WorldSceneSource>,
   /// One-shot sounds by reference, each read once.
   sounds: HashMap<String, WorldSound>,
   queue: Sender<OneShotRequest>,
@@ -21,7 +21,7 @@ pub struct WorldOneShotSounds {
 
 impl WorldOneShotSounds {
   /// Creates a player for the level of `source` that queues its requests on `queue`.
-  pub(crate) fn new(source: Arc<dyn WorldLevelSource>, queue: Sender<OneShotRequest>) -> Self {
+  pub(crate) fn new(source: Arc<dyn WorldSceneSource>, queue: Sender<OneShotRequest>) -> Self {
     Self {
       source,
       sounds: HashMap::new(),

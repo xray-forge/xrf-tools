@@ -3,7 +3,9 @@ use std::time::{Duration, Instant};
 
 use xrf_material::{Material, StandardMaterial};
 use xrf_math::glam::{Vec2, Vec3, Vec4};
-use xrf_renderer_contract::{CameraFrame, RenderAssetSource, RenderSceneId, RenderSector, RenderTextureQuality};
+use xrf_renderer_contract::{
+  CameraFrame, RenderAssetSource, RenderSceneId, RenderSector, RenderTextureQuality, StaticSector,
+};
 use xrf_renderer_core::{FrameEncoder, ProxyAllocator, UploadContext};
 use xrf_streaming::LoadWorkers;
 
@@ -45,14 +47,16 @@ impl<'a> Level<'a> {
     let mut textures: TextureCache = TextureCache::new(device, queue, &workers);
     let mut statics: StaticScene = StaticScene::new(device);
     let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
-    let materials: [Material; 1] = [Material::Standard(StandardMaterial {
-      base_color_texture: Some(String::from("test")),
-      ..StandardMaterial::DEFAULT
-    })];
-    let mut records: StaticSectorRecords =
-      StaticStagedSector::stage(&UploadContext::new(device), create_sector(0), &materials)
-        .unwrap()
-        .records;
+    let sector: StaticSector = StaticSector {
+      materials: Arc::new([Material::Standard(StandardMaterial {
+        base_color_texture: Some(String::from("test")),
+        ..StandardMaterial::DEFAULT
+      })]),
+      ..create_sector(0)
+    };
+    let mut records: StaticSectorRecords = StaticStagedSector::stage(&UploadContext::new(device), sector)
+      .unwrap()
+      .records;
 
     records.streaming_bounds.push(TextureStreamingBounds {
       sphere: Vec4::new(0.0, 0.0, 0.0, 1.0),
@@ -68,7 +72,6 @@ impl<'a> Level<'a> {
         textures: &mut textures,
         source: &source,
       },
-      &materials,
       ProxyAllocator::<RenderSector>::new().allocate(),
       records,
     )

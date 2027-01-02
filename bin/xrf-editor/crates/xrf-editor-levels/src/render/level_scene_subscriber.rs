@@ -5,8 +5,8 @@ use xrf_editor_core::session::{SessionChange, SessionRootChange, SessionSnapshot
 use xrf_editor_render::WorldState;
 use xrf_level_presentation::{LevelPresentationReport, LevelRenderParts, LevelRenderSource};
 use xrf_level_source::SelectedLevel;
-use xrf_renderer_contract::{LevelParts, RenderSceneId};
-use xrf_world::{World, WorldLevelSource};
+use xrf_renderer_contract::RenderSceneId;
+use xrf_world::{World, WorldLevelParts, WorldSceneSource};
 
 use crate::level::SelectedLevels;
 use crate::render::ShownLevels;
@@ -59,7 +59,7 @@ impl LevelSceneSubscriber {
       SceneStep::Afresh => Arc::new(self.shown.build_source(next, assets)),
       SceneStep::Reload(_) => Arc::new(shown.follow(next)),
     };
-    let drawn: Arc<dyn WorldLevelSource> = Arc::clone(&source) as Arc<dyn WorldLevelSource>;
+    let drawn: Arc<dyn WorldSceneSource> = Arc::clone(&source) as Arc<dyn WorldSceneSource>;
     let mut world: MutexGuard<'_, World> = self.world.lock();
     let scene: Option<RenderSceneId> = match step {
       SceneStep::Afresh => world.reopen_scene(&key, drawn),
@@ -88,12 +88,12 @@ enum SceneStep {
   /// Streams the scene from a new source, with its sectors packed again.
   Afresh,
   /// Continues with the next snapshot, reloading only these parts.
-  Reload(LevelParts),
+  Reload(WorldLevelParts),
 }
 
 impl SceneStep {
   /// Returns the reloaded parts, or `None` for a scene streamed again.
-  fn get_reload(self) -> Option<LevelParts> {
+  fn get_reload(self) -> Option<WorldLevelParts> {
     match self {
       Self::Afresh => None,
       Self::Reload(reload) => Some(reload),

@@ -12,13 +12,13 @@ use xrf_renderer_contract::{
 
 use crate::host::world_host_pause::WorldHostPause;
 use crate::host::world_host_view::WorldHostView;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::host::world_view_provider::WorldViewProvider;
 use crate::tests::fixtures::{HeldViewProvider, NoSkies, SilentSink, TestLevelReads, TestLevelSource};
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
 
-fn source(key: Option<&str>) -> Arc<dyn WorldLevelSource> {
+fn source(key: Option<&str>) -> Arc<dyn WorldSceneSource> {
   Arc::new(TestLevelSource {
     key: key.map(String::from),
     ..TestLevelSource::default()
@@ -90,7 +90,7 @@ fn viewports_sharing_a_scene_read_its_weather_once() {
   let mut world: World = World::new(create_workers());
   let reads: Arc<TestLevelReads> = Arc::default();
   let (first, second) = (RenderViewportId(1), RenderViewportId(2));
-  let counted = || -> Arc<dyn WorldLevelSource> {
+  let counted = || -> Arc<dyn WorldSceneSource> {
     Arc::new(TestLevelSource {
       key: Some(String::from("zaton")),
       reads: Arc::clone(&reads),
@@ -160,7 +160,7 @@ fn showing_the_shown_level_again_keeps_its_scene() {
   let mut world: World = World::new(create_workers());
   let reads: Arc<TestLevelReads> = Arc::default();
   let viewport: RenderViewportId = RenderViewportId(1);
-  let counted = |key: Option<&str>| -> Arc<dyn WorldLevelSource> {
+  let counted = |key: Option<&str>| -> Arc<dyn WorldSceneSource> {
     Arc::new(TestLevelSource {
       key: key.map(String::from),
       reads: Arc::clone(&reads),

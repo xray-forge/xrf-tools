@@ -22,7 +22,7 @@ use crate::host::object::world_host_socket::WorldHostSocket;
 use crate::host::object::world_host_sustained_effect::WorldHostSustainedEffect;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::spawn::world_model_skeleton::WorldModelSkeleton;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::animation::skinned_object::SkinnedObject;
 use crate::level::effects::anchor_places::AnchorPlaces;
 use crate::level::effects::host_effect_player::HostEffectPlayer;
@@ -76,7 +76,7 @@ impl SocketFrame {
 
 struct SocketScene {
   streamed: Streamed,
-  source: Arc<dyn WorldLevelSource>,
+  source: Arc<dyn WorldSceneSource>,
   simulation: ParticleSimulation,
   lights: LevelLights,
   effects: HostEffectPlayer,
@@ -89,7 +89,7 @@ struct SocketScene {
 
 impl SocketScene {
   fn start(object: WorldHostObject) -> Self {
-    let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+    let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
       skeletons: HashMap::from([(String::from(VISUAL), TestLevelSource::one_bone_skeleton())]),
       ..TestLevelSource::default()
     });

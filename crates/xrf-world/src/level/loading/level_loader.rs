@@ -6,15 +6,15 @@ use xrf_renderer_contract::StaticSectorSize;
 use xrf_streaming::{LoadNode, LoadPriority, LoadWorkers, LoaderReceiver};
 
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::loading::loaded_sectors::LoadedSectors;
 use crate::level::loading::sector_load::SectorLoad;
 use crate::level::loading::sector_packing::SectorPacking;
 
 /// Packs a level's sectors on the loader threads, largest first, and hands each to the render thread when done.
 ///
-/// The sectors are queued once their sizes (`WorldLevelSource::read_sector_sizes`) and the shared inputs of packing
-/// (`WorldLevelSource::launch_inputs`) are read, so none waits on another's read. The sizes keep the largest sector
+/// The sectors are queued once their sizes (`WorldSceneSource::read_sector_sizes`) and the shared inputs of packing
+/// (`WorldSceneSource::launch_inputs`) are read, so none waits on another's read. The sizes keep the largest sector
 /// from ending the load, and size the scene's geometry before the first sector arrives. Loads run under the level's
 /// handle, so closing the level drops the sectors not yet started. The source is told once the last sector is packed.
 pub(crate) struct LevelLoader {
@@ -27,9 +27,9 @@ pub(crate) struct LevelLoader {
 }
 
 impl LevelLoader {
-  pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
+  pub(crate) fn start(source: Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> Self {
     let (sender, receiver) = LoaderReceiver::channel();
-    let reader: Arc<dyn WorldLevelSource> = Arc::clone(&source);
+    let reader: Arc<dyn WorldSceneSource> = Arc::clone(&source);
     let total: u32 = source.get_sector_count();
     let sizes: LoadNode<Option<Vec<StaticSectorSize>>> =
       workers.launch(LoadPriority::Critical, "the level's sector sizes", &[], move || {

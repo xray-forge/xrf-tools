@@ -9,7 +9,7 @@ use xrf_engine_target::XrayEngine;
 use xrf_geometry::BvhTracer;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{
-  CameraFrame, LevelPart, RenderModel, RenderModelFailure, RenderObject, RenderSceneFeedback, RenderSceneFrame,
+  CameraFrame, RenderContentKind, RenderModel, RenderModelFailure, RenderObject, RenderSceneFeedback, RenderSceneFrame,
   RenderSceneId, RenderSceneUpdate, RenderViewportId, RenderWorld, StaticModelMobility, StaticModelPlace,
   StaticObjectLighting, StaticObjectSkyVisibility, StaticObjectTransform,
 };
@@ -34,7 +34,7 @@ use crate::host::spawn::world_level_spawn::WorldLevelSpawn;
 use crate::host::spawn::world_spawn_category::WorldSpawnCategory;
 use crate::host::spawn::world_spawn_group::WorldSpawnGroup;
 use crate::host::spawn::world_spawn_object::WorldSpawnObject;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::lights::level_lights::LevelLights;
 use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;
@@ -186,7 +186,7 @@ fn advance_until_done(world: &mut World) -> Vec<RenderSceneFrame> {
     let advanced: HashMap<RenderSceneId, RenderSceneFrame> = world.advance_scenes(Instant::now(), HashMap::new());
     let is_done: bool = advanced
       .values()
-      .any(|frame| frame.streaming.done.contains(LevelPart::Spawn));
+      .any(|frame| !frame.streaming.pending.contains(&RenderContentKind::Objects));
 
     frames.extend(advanced.into_values());
 
@@ -436,7 +436,7 @@ fn stands_hosted_objects_in_place_of_the_spawn_once_the_provider_answers() {
 
   // `Waiting` keeps the spawned objects unloaded.
   for frame in advance(&mut world, 20) {
-    assert!(!frame.streaming.done.contains(LevelPart::Spawn));
+    assert!(frame.streaming.pending.contains(&RenderContentKind::Objects));
     assert!(
       frame
         .updates
@@ -791,7 +791,7 @@ pub(super) struct Streamed {
   pub animation: LevelAnimation,
   lights: LevelLights,
   provider: Arc<TestObjectProvider>,
-  source: Arc<dyn WorldLevelSource>,
+  source: Arc<dyn WorldSceneSource>,
   reads: Arc<TestLevelReads>,
   camera: CameraFrame,
 }
@@ -822,7 +822,7 @@ impl Streamed {
       ..TestLevelSource::default()
     };
     let reads: Arc<TestLevelReads> = Arc::clone(&source.reads);
-    let source: Arc<dyn WorldLevelSource> = Arc::new(source);
+    let source: Arc<dyn WorldSceneSource> = Arc::new(source);
     let mut objects: LevelObjects = LevelObjects::start(Arc::clone(&source), &workers);
     let mut animation: LevelAnimation = LevelAnimation::new(&workers);
     let provider: Arc<TestObjectProvider> = Arc::new(TestObjectProvider::default());
@@ -1294,7 +1294,7 @@ fn lights_the_objects_of_a_shown_scene_and_follows_the_provider_and_the_source()
 
   streamed
     .objects
-    .reload_lights(&(Arc::new(newer) as Arc<dyn WorldLevelSource>));
+    .reload_lights(&(Arc::new(newer) as Arc<dyn WorldSceneSource>));
 
   let mut updates: Vec<RenderSceneUpdate> = streamed.stream_until(|streamed| streamed.objects.is_done());
 

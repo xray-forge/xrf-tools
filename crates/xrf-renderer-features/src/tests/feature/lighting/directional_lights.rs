@@ -1,14 +1,14 @@
 use xrf_math::glam;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{CameraView, RenderDirectionalLight, RenderLightsSettings};
-use xrf_renderer_scene::{LevelLights, LevelTime, LightKey};
+use xrf_renderer_scene::{LightKey, SceneLights, SceneTime};
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
 
 fn ask(eye: Vec3, is_enabled: bool, lights: &[RenderDirectionalLight]) -> LightAsks {
   LightAsks::pick(
-    &LevelLights::new(),
+    &SceneLights::new(),
     LightsFrame {
       camera: CameraView::new(
         eye,
@@ -31,7 +31,7 @@ fn ask(eye: Vec3, is_enabled: bool, lights: &[RenderDirectionalLight]) -> LightA
       is_falloff_inverse_square: true,
       light_scale: 1.0,
       is_cut: false,
-      time: LevelTime::default(),
+      time: SceneTime::default(),
     },
   )
   .with_directional(lights)

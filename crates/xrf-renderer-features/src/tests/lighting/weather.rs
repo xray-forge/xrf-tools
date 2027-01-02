@@ -3,7 +3,7 @@ use xrf_renderer_contract::{
   RENDER_STRONGEST_WIND, RenderFoliageSettings, RenderFoliageSway, RenderRainDropsMode, RenderRainfall,
   RenderRefractiveWaterSettings, RenderWind,
 };
-use xrf_renderer_scene::LevelTime;
+use xrf_renderer_scene::SceneTime;
 use xrf_renderer_scene::fixtures::test_time::at;
 use xrf_renderer_scene::fixtures::test_time::frame_at;
 
@@ -282,7 +282,7 @@ fn redraws_a_shadow_drawn_after_the_clock_moved_back() {
     time: at(1.0),
     places: &[],
   };
-  let ahead: LevelTime = at(600.0);
+  let ahead: SceneTime = at(600.0);
 
   assert!(sway.is_redrawn(20.0, 0.1, ahead));
   assert!(!ShadowSway { amplitude: 0.0, ..sway }.is_redrawn(20.0, 0.1, ahead));

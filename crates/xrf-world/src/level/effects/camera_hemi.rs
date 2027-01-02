@@ -7,7 +7,7 @@ use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
 use xrf_visual::{HemiEstimate, HemiEstimator};
 
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::loading::loader_once::LoaderOnce;
 
 /// Hemi below which the camera is indoors, `get_luminocity_hemi() < 0.05` (`CGamePersistent::WeathersUpdate`); it
@@ -26,7 +26,7 @@ const SMOOTHING: f32 = 1.0;
 /// counts: the engine adds the level's lights, which would make a lamplit hall count as outdoors, with gusts and loud
 /// rain under its roof.
 ///
-/// The estimator ([`WorldLevelSource::read_hemi`]) is read apart from the particles, so a level with unreadable
+/// The estimator ([`WorldSceneSource::read_hemi`]) is read apart from the particles, so a level with unreadable
 /// particles still has it.
 pub(crate) struct CameraHemi {
   /// Estimator still being read from the level; empty once taken.
@@ -48,8 +48,8 @@ pub(crate) struct CameraHemi {
 
 impl CameraHemi {
   /// Starts reading the level's estimator from `source` on the workers; nothing is estimated before it arrives.
-  pub(crate) fn read(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
-    let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
+  pub(crate) fn read(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> Self {
+    let reader: Arc<dyn WorldSceneSource> = Arc::clone(source);
 
     Self {
       reading: LoaderOnce::spawn(

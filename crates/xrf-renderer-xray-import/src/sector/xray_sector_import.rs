@@ -1,4 +1,5 @@
 use std::ops::Range;
+use std::sync::Arc;
 
 use xray_chunk::ChunkDataSource;
 use xray_level::{
@@ -7,6 +8,7 @@ use xray_level::{
 use xray_ogf::{OgfGeometryContainerChunk, OgfTreeDefinitionChunk};
 use xrf_collections::btree_map::Entry;
 use xrf_error::{XrfError, XrfResult};
+use xrf_material::Material;
 use xrf_math::glam::Mat4;
 use xrf_renderer_contract::{
   StaticGeometryWords, StaticMeshCluster, StaticMeshRange, StaticSector, StaticSectorMesh, StaticSectorPlace,
@@ -33,6 +35,7 @@ pub struct XraySectorImport<'a, D: ChunkDataSource> {
   visuals: &'a LevelVisualsChunk,
   surfaces: SectorSurfaceTable<'a>,
   source: &'a LevelGeomSource<D>,
+  materials: &'a Arc<[Material]>,
 }
 
 impl<'a, D: ChunkDataSource> XraySectorImport<'a, D> {
@@ -45,13 +48,16 @@ impl<'a, D: ChunkDataSource> XraySectorImport<'a, D> {
   /// Most detail bands of a mesh. Each is a separate draw, and more would differ by only a few triangles.
   const MAX_BANDS: usize = 4;
 
+  /// Creates the import of a level whose `materials` stand in the order of its shader table.
   pub fn new(
     visuals: &'a LevelVisualsChunk,
     shaders: Option<&'a LevelShadersChunk>,
     source: &'a LevelGeomSource<D>,
+    materials: &'a Arc<[Material]>,
   ) -> Self {
     Self {
       source,
+      materials,
       surfaces: SectorSurfaceTable::of(shaders),
       visuals,
     }
@@ -243,6 +249,7 @@ impl<'a, D: ChunkDataSource> XraySectorImport<'a, D> {
     ImportedSector {
       sector: StaticSector {
         sector,
+        materials: Arc::clone(self.materials),
         baked: StaticGeometryWords {
           words: gathering.vertices.into_words(),
           indices,

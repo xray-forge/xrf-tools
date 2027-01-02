@@ -23,11 +23,11 @@ use xrf_level_source::{
   LevelObjectMotionsPart, LevelSectionsPart, LevelSource, LevelSpawnPart, LevelStartPart, LevelSurfacesPart,
   LevelTexturesPart, LevelWeatherPart, OpenedLevel, SelectedLevel,
 };
-use xrf_renderer_contract::{LevelPart, RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
+use xrf_renderer_contract::{RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
 use xrf_streaming::LoadWorkers;
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRevision, XrayRoots, XraySearch, XrayTransaction};
-use xrf_world::WorldLevelSource;
+use xrf_world::WorldSceneSource;
 
 use crate::level::SelectedLevels;
 use crate::render::{LevelSceneSubscriber, ShownLevels};
@@ -165,10 +165,7 @@ fn wait_until(mut is_done: impl FnMut() -> bool) -> bool {
 fn settle(world: &WorldState, snapshot: &SessionSnapshot<SelectedLevel>) {
   let is_settled = || {
     let frames: HashMap<RenderSceneId, RenderSceneFrame> = world.lock().advance_scenes(Instant::now(), HashMap::new());
-    let is_streamed: bool = !frames.is_empty()
-      && frames
-        .values()
-        .all(|frame| frame.streaming.done.contains_all(&LevelPart::LOADED));
+    let is_streamed: bool = !frames.is_empty() && frames.values().all(|frame| frame.streaming.pending.is_empty());
 
     is_streamed
       && snapshot.parts.get::<LevelEnvironmentPart>().is_some()
@@ -203,7 +200,7 @@ fn a_commit_to_a_file_the_level_was_read_from_reads_it_again_and_streams_its_sce
 
     world.attach(viewport, Box::new(Silence));
     world
-      .show_level(viewport, Some(source as Arc<dyn WorldLevelSource>))
+      .show_level(viewport, Some(source as Arc<dyn WorldSceneSource>))
       .expect("the level shown")
   };
 
@@ -268,7 +265,7 @@ fn a_commit_to_a_texture_of_a_shown_level_moves_its_scene_onto_the_next_snapshot
 
     world.attach(viewport, Box::new(Silence));
     world
-      .show_level(viewport, Some(Arc::clone(&source) as Arc<dyn WorldLevelSource>))
+      .show_level(viewport, Some(Arc::clone(&source) as Arc<dyn WorldSceneSource>))
       .expect("the level shown")
   };
 
@@ -318,7 +315,7 @@ fn a_shown_level_that_fails_to_read_again_stays_drawn_as_it_was() {
 
     world.attach(viewport, Box::new(Silence));
     world
-      .show_level(viewport, Some(Arc::clone(&source) as Arc<dyn WorldLevelSource>))
+      .show_level(viewport, Some(Arc::clone(&source) as Arc<dyn WorldSceneSource>))
       .expect("the level shown")
   };
 
@@ -360,7 +357,7 @@ fn a_show_holding_a_snapshot_a_commit_moved_past_draws_the_source_the_commit_mov
 
     world.attach(viewport, Box::new(Silence));
     world
-      .show_level(viewport, Some(Arc::clone(&source) as Arc<dyn WorldLevelSource>))
+      .show_level(viewport, Some(Arc::clone(&source) as Arc<dyn WorldSceneSource>))
       .expect("the level shown");
   }
 
@@ -580,7 +577,7 @@ fn closing_a_level_and_opening_it_again_keeps_one_scene() {
       .get_source(Arc::clone(&opened), &assets);
     let scene: Option<RenderSceneId> = world
       .lock()
-      .show_level(viewport, Some(source as Arc<dyn WorldLevelSource>));
+      .show_level(viewport, Some(source as Arc<dyn WorldSceneSource>));
 
     (opened.session_id, scene.expect("the level shown"))
   };

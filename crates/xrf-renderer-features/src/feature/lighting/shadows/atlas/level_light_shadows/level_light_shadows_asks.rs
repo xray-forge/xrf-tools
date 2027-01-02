@@ -2,8 +2,8 @@ use xrf_math::glam::{Vec3, Vec4};
 use xrf_math::{EPS_S, glam};
 use xrf_renderer_contract::{CameraView, RenderLight, RenderLightSpot};
 use xrf_renderer_scene::{
-  LIGHT_SHADOW_MIN_SIZE, LIGHT_SHADOW_POINT_CONE, LIGHT_SHADOW_POINT_FACES, LIGHT_SHADOW_WIDENING, LevelLights,
-  LevelTime, LightBasis, StaticSwayingPlace, TimeSliceTurn, get_light_shadow_size, get_light_shadow_tile_size,
+  LIGHT_SHADOW_MIN_SIZE, LIGHT_SHADOW_POINT_CONE, LIGHT_SHADOW_POINT_FACES, LIGHT_SHADOW_WIDENING, LightBasis,
+  SceneLights, SceneTime, StaticSwayingPlace, TimeSliceTurn, get_light_shadow_size, get_light_shadow_tile_size,
 };
 
 use crate::feature::lighting::shadows::atlas::level_light_shadows::{
@@ -302,7 +302,7 @@ impl LevelLightShadows {
             view: Self::get_face_view(light, basis, face, near, far),
             drawn: None,
             drawn_static: None,
-            drawn_at: LevelTime::default(),
+            drawn_at: SceneTime::default(),
             turn: TimeSliceTurn::default(),
             casting: DrawableKinds::default(),
           })
@@ -363,7 +363,7 @@ impl LevelLightShadows {
   }
 
   /// Releases the faces of every light that is not among the shadowed ones of `lights`.
-  pub(super) fn release_gone(&mut self, lights: &LevelLights) {
+  pub(super) fn release_gone(&mut self, lights: &SceneLights) {
     let Self { entries, allocator, .. } = self;
 
     entries.retain(|key, entry| {

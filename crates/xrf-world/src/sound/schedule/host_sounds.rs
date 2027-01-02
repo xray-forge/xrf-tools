@@ -11,7 +11,7 @@ use crate::host::object::world_effect_key::WorldEffectKey;
 use crate::host::object::world_host_sustained_sound::WorldHostSustainedSound;
 use crate::host::sound::world_sound::WorldSound;
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::loading::loader_once::LoaderOnce;
 use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::emitters::sound_play::SoundPlay;
@@ -19,7 +19,7 @@ use crate::sound::schedule::hosted_sound::HostedSound;
 
 /// Looped sounds of a host, each playing while it is listed.
 pub(crate) struct HostSounds {
-  source: Arc<dyn WorldLevelSource>,
+  source: Arc<dyn WorldSceneSource>,
   workers: LoadWorkers,
   /// Reads that run, by reference.
   pending: HashMap<Arc<str>, LoaderOnce<WorldSound>>,
@@ -31,7 +31,7 @@ pub(crate) struct HostSounds {
 
 impl HostSounds {
   /// Creates the sounds of a host, read from `source` on `workers`.
-  pub(crate) fn new(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
+  pub(crate) fn new(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> Self {
     Self {
       source: Arc::clone(source),
       workers: workers.clone(),
@@ -42,7 +42,7 @@ impl HostSounds {
   }
 
   /// Reads the recordings not read yet from `source`, a newer source of the same level.
-  pub(crate) fn reload(&mut self, source: &Arc<dyn WorldLevelSource>) {
+  pub(crate) fn reload(&mut self, source: &Arc<dyn WorldSceneSource>) {
     self.source = Arc::clone(source);
   }
 
@@ -99,7 +99,7 @@ impl HostSounds {
 
     if !self.read.contains_key(reference) {
       let pending: &mut LoaderOnce<WorldSound> = self.pending.entry(Arc::clone(reference)).or_insert_with(|| {
-        let (source, reference): (Arc<dyn WorldLevelSource>, Arc<str>) =
+        let (source, reference): (Arc<dyn WorldSceneSource>, Arc<str>) =
           (Arc::clone(&self.source), Arc::clone(reference));
 
         LoaderOnce::spawn(

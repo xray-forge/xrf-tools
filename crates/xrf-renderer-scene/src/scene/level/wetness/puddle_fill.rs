@@ -1,10 +1,10 @@
-use crate::frame::level_time::LevelTime;
+use crate::frame::scene_time::SceneTime;
 
 /// Puddle fill, storminess of the rain and soak of the ground, each in `[0, 1]` and zero before any rain.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct PuddleFill {
   /// Fill, storm, soak and the time of the last advance.
-  state: Option<(f32, f32, f32, LevelTime)>,
+  state: Option<(f32, f32, f32, SceneTime)>,
 }
 
 impl PuddleFill {
@@ -21,7 +21,7 @@ impl PuddleFill {
   const SOAK_DRYING: f32 = 0.0001;
 
   /// Advances to level time `time` under rain of `density` at `pace` times game pace; returns fill, storm and soak.
-  pub(crate) fn advance(&mut self, time: LevelTime, density: f32, pace: f32) -> (f32, f32, f32) {
+  pub(crate) fn advance(&mut self, time: SceneTime, density: f32, pace: f32) -> (f32, f32, f32) {
     let density: f32 = density.clamp(0.0, 1.0);
     let storminess: f32 = Self::get_storminess(density);
     let (fill, storm, soak): (f32, f32, f32) = match self.state {

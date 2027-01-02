@@ -12,7 +12,7 @@ use xrf_ini::IniSection;
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Sphere, Vector2d, Vector3d};
 use xrf_renderer_contract::{RenderHelperIcon, RenderHelperObject, RenderHelperShape, RenderLevelHelpers};
-use xrf_world::WorldLevelSource;
+use xrf_world::WorldSceneSource;
 
 use crate::scene::{
   SCENE_HELPER_TOOLS, SceneDrawPart, SceneHelperToolCount, SceneHelpers, SceneHelpersPart, SceneObjectId,

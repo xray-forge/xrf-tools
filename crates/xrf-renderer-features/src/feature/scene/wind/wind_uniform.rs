@@ -3,7 +3,7 @@ use std::f32::consts::TAU;
 use xrf_math::glam::Vec4;
 use xrf_renderer_contract::RenderFoliageSway;
 use xrf_renderer_core::ShaderStruct;
-use xrf_renderer_scene::LevelTime;
+use xrf_renderer_scene::SceneTime;
 
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
 
@@ -37,7 +37,7 @@ pub struct WindUniform {
 impl WindUniform {
   /// Creates the sway at `time`, still without `sway` or amplitude. The lean's turn and the wave's phase are wrapped
   /// within their periods (`cyclic` in `shaders/static/sway.wgsl`).
-  pub(crate) fn new(sway: Option<&RenderFoliageSway>, time: LevelTime) -> Self {
+  pub(crate) fn new(sway: Option<&RenderFoliageSway>, time: SceneTime) -> Self {
     let Some(sway) = sway.filter(|sway| sway.amplitude > 0.0) else {
       return Self::default();
     };

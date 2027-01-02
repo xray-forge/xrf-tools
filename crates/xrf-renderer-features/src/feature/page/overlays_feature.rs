@@ -1,7 +1,7 @@
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderOverlay, RenderOverlaySegment, RenderSelection, RenderSelectionTarget};
 use xrf_renderer_core::FrameEncoder;
-use xrf_renderer_scene::{LevelOverlays, LevelScene, StaticObjectBox, StaticSelection};
+use xrf_renderer_scene::{Scene, SceneOverlays, StaticObjectBox, StaticSelection};
 
 use crate::feature::view::view_feature::ViewFeature;
 
@@ -9,7 +9,7 @@ use crate::feature::view::view_feature::ViewFeature;
 /// against the scene.
 #[derive(Default)]
 pub struct OverlaysFeature {
-  overlays: Option<LevelOverlays>,
+  overlays: Option<SceneOverlays>,
   /// Selection box the overlays were built with, compared to rebuild them when it moves or appears.
   overlays_box: Option<RenderOverlay>,
   /// Resolved selection, with the target and the scene contents it was resolved for.
@@ -25,7 +25,7 @@ impl OverlaysFeature {
   /// Rebuilds the overlays when the page's overlays or the selection's box changed. The box is drawn after the page's.
   pub fn set(
     &mut self,
-    scene: &LevelScene,
+    scene: &Scene,
     device: &wgpu::Device,
     overlays: &[RenderOverlay],
     version: u64,
@@ -42,13 +42,13 @@ impl OverlaysFeature {
     if self.overlays.as_ref().is_none_or(|it| it.version != version) || self.overlays_box != boxed {
       let all: Vec<RenderOverlay> = overlays.iter().cloned().chain(boxed.clone()).collect();
 
-      self.overlays = Some(LevelOverlays::new(device, &all, version));
+      self.overlays = Some(SceneOverlays::new(device, &all, version));
       self.overlays_box = boxed;
     }
   }
 
   /// Updates the skeleton overlays from the scene.
-  pub fn follow_skeletons(&mut self, scene: &LevelScene, device: &wgpu::Device, encoder: &mut FrameEncoder) {
+  pub fn follow_skeletons(&mut self, scene: &Scene, device: &wgpu::Device, encoder: &mut FrameEncoder) {
     if let Some(overlays) = self.overlays.as_mut().filter(|it| it.skeleton.is_some()) {
       overlays.set_skeleton(device, encoder, &scene.skeleton_segments);
     }
@@ -57,11 +57,7 @@ impl OverlaysFeature {
   /// Resolves the selection against the scene, again only when the target or the scene changed.
   ///
   /// Returns `None` when nothing is selected or the selected object is not in the scene yet.
-  pub fn resolve_selection(
-    &mut self,
-    scene: &LevelScene,
-    selection: Option<&RenderSelection>,
-  ) -> Option<&StaticSelection> {
+  pub fn resolve_selection(&mut self, scene: &Scene, selection: Option<&RenderSelection>) -> Option<&StaticSelection> {
     self.selection_color = None;
 
     let selection: &RenderSelection = selection?;
@@ -92,7 +88,7 @@ impl OverlaysFeature {
   }
 
   /// Returns the overlays, or `None` before they are built.
-  pub fn get_overlays(&self) -> Option<&LevelOverlays> {
+  pub fn get_overlays(&self) -> Option<&SceneOverlays> {
     self.overlays.as_ref()
   }
 

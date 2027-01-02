@@ -9,20 +9,14 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
 use tauri::ipc::Channel;
-use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::create_test_pool;
-use xrf_material::Material;
 use xrf_renderer::{RenderCommand, RenderQueue};
 use xrf_renderer_contract::{
-  LibraryLocator, RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderRetainId, RenderViewportId,
-  RenderWindowHost, SurfaceTargetUnsafe,
+  LibraryLocator, RenderAssetSource, RenderRetainId, RenderViewportId, RenderWindowHost, SurfaceTargetUnsafe,
 };
 use xrf_streaming::LoadWorkers;
-use xrf_visual::LightDescription;
-use xrf_world::{
-  WorldLevelParticles, WorldLevelSource, WorldLevelSpawn, WorldLevelWeather, WorldSector, WorldSpawnModels,
-};
+use xrf_world::{WorldLevelSpawn, WorldSceneSource, WorldSpawnModels};
 
 use crate::renderer::Renderer;
 use crate::viewport::{RenderViewports, ViewportShows};
@@ -69,47 +63,13 @@ impl RenderAssetSource for EmptyLevel {
   }
 }
 
-impl RenderLevelSource for EmptyLevel {
-  fn get_sector_count(&self) -> u32 {
-    0
-  }
-
-  fn get_materials(&self) -> &[Material] {
-    &[]
-  }
-}
-
-impl WorldLevelSource for EmptyLevel {
-  fn pack_sector(&self, _: u32) -> XrfResult<WorldSector> {
-    Err(XrfError::not_found("sector"))
-  }
-
-  fn read_lights(&self) -> XrfResult<Vec<LightDescription>> {
-    Err(XrfError::not_found("lights"))
-  }
-
-  fn read_weather(&self) -> XrfResult<WorldLevelWeather> {
-    Err(XrfError::not_found("weather"))
-  }
-
-  fn read_weather_cycle(&self, _: &str) -> XrfResult<Vec<WeatherDescriptor>> {
-    Err(XrfError::not_found("cycle"))
-  }
-
+impl WorldSceneSource for EmptyLevel {
   fn read_spawn(&self) -> XrfResult<WorldLevelSpawn> {
     Err(XrfError::not_found("spawn"))
   }
 
   fn read_spawn_models(&self, _: &[String], _: Option<&str>) -> XrfResult<WorldSpawnModels> {
     Err(XrfError::not_found("models"))
-  }
-
-  fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {
-    Ok(None)
-  }
-
-  fn read_particles(&self) -> XrfResult<Option<WorldLevelParticles>> {
-    Ok(None)
   }
 }
 
@@ -164,7 +124,7 @@ fn attach(viewports: &RenderViewports, window: &str) -> RenderViewportId {
     .expect("a viewport number")
 }
 
-fn level() -> Option<Arc<dyn WorldLevelSource>> {
+fn level() -> Option<Arc<dyn WorldSceneSource>> {
   Some(Arc::new(EmptyLevel))
 }
 

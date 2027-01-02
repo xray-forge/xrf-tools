@@ -1,7 +1,7 @@
 use xrf_math::glam::{UVec4, Vec3, Vec4};
 use xrf_renderer_contract::{CameraView, RENDER_MAX_SHADOW_CASCADES, RenderRect};
 use xrf_renderer_core::FrameEncoder;
-use xrf_renderer_scene::{LevelTime, SunCascade, TimeSliceScheduler};
+use xrf_renderer_scene::{SceneTime, SunCascade, TimeSliceScheduler};
 
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::received_views::ReceivedViews;
@@ -157,7 +157,7 @@ impl LevelShadows {
   ///
   /// It is drawn at the fit the cascade's map holds, since both are sampled together, so a map drawn at a new fit makes
   /// it due.
-  fn commit_translucents(&mut self, encoder: &mut FrameEncoder, time: LevelTime) {
+  fn commit_translucents(&mut self, encoder: &mut FrameEncoder, time: SceneTime) {
     let resolution: u32 = self.maps.as_ref().map_or(1, |maps| maps.resolution);
 
     self.values.translucent_layers = UVec4::splat(ShadowUniform::NO_LAYER);

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_math::glam::{Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{RenderLevelWeather, RenderRain, RenderRainSettings, RenderRainfall, WeatherTextureKind};
 use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, StorageArray, StorageValue};
-use xrf_renderer_scene::{JitterGuard, LevelTime, ViewTime};
+use xrf_renderer_scene::{JitterGuard, SceneTime, ViewTime};
 
 use crate::feature::effects::over_scene::add_over_scene;
 use crate::feature::effects::rain::draw::rain_counts::RainCounts;
@@ -115,7 +115,7 @@ impl FallingRainFeature {
     self.eased = Some((pace, axis));
     self.clock += f64::from(step * pace);
 
-    let uniform: RainUniform = target.clocked(LevelTime::wrap(self.clock, RainUniform::CLOCK_PERIOD), pace, axis);
+    let uniform: RainUniform = target.clocked(SceneTime::wrap(self.clock, RainUniform::CLOCK_PERIOD), pace, axis);
     let flat = |reference: Option<&str>| weather_textures.get_view(reference, WeatherTextureKind::Flat).clone();
 
     if uniform.is_refractive != 0 {

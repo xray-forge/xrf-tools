@@ -5,7 +5,7 @@ use xrf_math::glam::Vec4;
 /// A view draws effects far to near by the middles of their spheres.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RenderParticleEffect {
-  /// Index of its sprite in [`RenderLevelParticles::sprites`](crate::RenderLevelParticles::sprites).
+  /// Index of its sprite in [`RenderSceneParticles::sprites`](crate::RenderSceneParticles::sprites).
   pub sprite: u32,
   /// First of its particles in [`RenderParticles::particles`](crate::RenderParticles::particles), and how many it has.
   pub first: u32,

@@ -8,13 +8,14 @@ use xrf_collections::HashMap;
 use xrf_math::Vector3d;
 use xrf_math::glam::{Vec2, Vec3};
 use xrf_renderer_contract::{
-  LevelPart, LevelParts, RenderLevelPart, RenderLevelSource, RenderParticleSimulation, RenderParticleStep,
-  RenderParticles, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderStreamingProgress, RenderViewportId,
-  RenderWorld,
+  RenderAssetSource, RenderParticleSimulation, RenderParticleStep, RenderParticles, RenderSceneFrame, RenderSceneId,
+  RenderSceneUpdate, RenderStreamingProgress, RenderViewportId, RenderWorld,
 };
 use xrf_visual::{LightDescription, LightKind, LightSource};
 
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_level_part::WorldLevelPart;
+use crate::host::world_level_parts::WorldLevelParts;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::tests::fixtures::{SilentSink, TestLevelReads, TestLevelSource};
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
@@ -23,7 +24,7 @@ const WAIT: Duration = Duration::from_secs(10);
 
 const QUIET: Duration = Duration::from_millis(100);
 
-fn source(reads: &Arc<TestLevelReads>) -> Arc<dyn WorldLevelSource> {
+fn source(reads: &Arc<TestLevelReads>) -> Arc<dyn WorldSceneSource> {
   Arc::new(TestLevelSource {
     key: Some(String::from("zaton")),
     reads: Arc::clone(reads),
@@ -32,12 +33,7 @@ fn source(reads: &Arc<TestLevelReads>) -> Arc<dyn WorldLevelSource> {
 }
 
 fn is_answered(progress: &RenderStreamingProgress) -> bool {
-  progress.done.contains_all(&[
-    LevelPart::Spawn,
-    LevelPart::Lights,
-    LevelPart::Grass,
-    LevelPart::Particles,
-  ])
+  progress.pending.is_empty()
 }
 
 fn advance_until_read(
@@ -82,25 +78,25 @@ fn advance_until_posted(world: &mut World, is_posted: fn(&[RenderSceneUpdate]) -
 fn is_grass_posted(updates: &[RenderSceneUpdate]) -> bool {
   updates
     .iter()
-    .any(|update| matches!(update, RenderSceneUpdate::SetPart(RenderLevelPart::Grass(_))))
+    .any(|update| matches!(update, RenderSceneUpdate::SetGrass(_)))
 }
 
 fn is_helpers_posted(updates: &[RenderSceneUpdate]) -> bool {
   updates
     .iter()
-    .any(|update| matches!(update, RenderSceneUpdate::SetPart(RenderLevelPart::Helpers(_))))
+    .any(|update| matches!(update, RenderSceneUpdate::SetHelpers(_)))
 }
 
 fn is_particles_posted(updates: &[RenderSceneUpdate]) -> bool {
   updates
     .iter()
-    .any(|update| matches!(update, RenderSceneUpdate::SetPart(RenderLevelPart::Particles(_))))
+    .any(|update| matches!(update, RenderSceneUpdate::SetParticles(_)))
 }
 
 fn is_ai_map_posted(updates: &[RenderSceneUpdate]) -> bool {
   updates
     .iter()
-    .any(|update| matches!(update, RenderSceneUpdate::SetPart(RenderLevelPart::AiMap(_))))
+    .any(|update| matches!(update, RenderSceneUpdate::SetAiMap(_)))
 }
 fn show(reads: &Arc<TestLevelReads>) -> (World, RenderViewportId, RenderSceneId) {
   show_from(reads, source(reads))
@@ -110,7 +106,7 @@ fn show(reads: &Arc<TestLevelReads>) -> (World, RenderViewportId, RenderSceneId)
 // post them in a frame a test reads later.
 fn show_from(
   reads: &Arc<TestLevelReads>,
-  source: Arc<dyn WorldLevelSource>,
+  source: Arc<dyn WorldSceneSource>,
 ) -> (World, RenderViewportId, RenderSceneId) {
   let mut world: World = World::new(create_workers());
   let viewport: RenderViewportId = RenderViewportId(1);
@@ -138,10 +134,10 @@ fn show_from(
 fn a_next_source_keeps_the_scene_its_viewers_and_everything_drawn() {
   let reads: Arc<TestLevelReads> = Arc::default();
   let (mut world, viewport, scene) = show(&reads);
-  let next: Arc<dyn WorldLevelSource> = source(&reads);
+  let next: Arc<dyn WorldSceneSource> = source(&reads);
 
   assert_eq!(
-    world.reload_scene("zaton", Arc::clone(&next), LevelParts::NONE),
+    world.reload_scene("zaton", Arc::clone(&next), WorldLevelParts::NONE),
     Some(scene)
   );
   assert_eq!(world.get_asked_scene(viewport), Some(scene));
@@ -153,7 +149,7 @@ fn a_next_source_keeps_the_scene_its_viewers_and_everything_drawn() {
   assert_eq!(frames.keys().copied().collect::<Vec<_>>(), vec![scene]);
   assert!(Arc::ptr_eq(
     &frames[&scene].source,
-    &(Arc::clone(&next) as Arc<dyn RenderLevelSource>)
+    &(Arc::clone(&next) as Arc<dyn RenderAssetSource>)
   ));
   assert!(frames[&scene].updates.is_empty());
   // A reload without parts reads nothing again.
@@ -164,7 +160,7 @@ fn a_next_source_keeps_the_scene_its_viewers_and_everything_drawn() {
 fn a_reload_naming_nothing_posts_nothing_however_late_the_helpers_came() {
   // The helpers arrive late, as on a loaded machine, but within `QUIET`, so before the frame this test reads.
   let reads: Arc<TestLevelReads> = Arc::default();
-  let slow: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let slow: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     key: Some(String::from("zaton")),
     reads: Arc::clone(&reads),
     helpers_delay: QUIET / 2,
@@ -173,7 +169,7 @@ fn a_reload_naming_nothing_posts_nothing_however_late_the_helpers_came() {
   let (mut world, _, scene) = show_from(&reads, slow);
 
   assert_eq!(
-    world.reload_scene("zaton", source(&reads), LevelParts::NONE),
+    world.reload_scene("zaton", source(&reads), WorldLevelParts::NONE),
     Some(scene)
   );
 
@@ -190,7 +186,7 @@ fn a_reload_naming_nothing_posts_nothing_however_late_the_helpers_came() {
 #[test]
 fn a_reload_naming_nothing_posts_nothing_however_late_the_ai_map_came() {
   let reads: Arc<TestLevelReads> = Arc::default();
-  let slow: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let slow: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     key: Some(String::from("zaton")),
     reads: Arc::clone(&reads),
     ai_map_delay: QUIET / 2,
@@ -199,7 +195,7 @@ fn a_reload_naming_nothing_posts_nothing_however_late_the_ai_map_came() {
   let (mut world, _, scene) = show_from(&reads, slow);
 
   assert_eq!(
-    world.reload_scene("zaton", source(&reads), LevelParts::NONE),
+    world.reload_scene("zaton", source(&reads), WorldLevelParts::NONE),
     Some(scene)
   );
 
@@ -218,14 +214,16 @@ fn a_reload_reads_again_only_what_it_names() {
   let reads: Arc<TestLevelReads> = Arc::default();
   let (mut world, _, scene) = show(&reads);
 
-  let weather: LevelParts = LevelParts::NONE.with(LevelPart::Weather);
+  let weather: WorldLevelParts = WorldLevelParts::NONE.with(WorldLevelPart::Weather);
 
   assert_eq!(world.reload_scene("zaton", source(&reads), weather), Some(scene));
   advance_until_read(&mut world, &reads, [1, 2, 1, 1, 1]);
   std::thread::sleep(QUIET);
   assert_eq!(reads.count(), [1, 2, 1, 1, 1]);
 
-  let spawn_and_lights: LevelParts = LevelParts::NONE.with(LevelPart::Spawn).with(LevelPart::Lights);
+  let spawn_and_lights: WorldLevelParts = WorldLevelParts::NONE
+    .with(WorldLevelPart::Spawn)
+    .with(WorldLevelPart::Lights);
 
   assert_eq!(
     world.reload_scene("zaton", source(&reads), spawn_and_lights),
@@ -235,7 +233,7 @@ fn a_reload_reads_again_only_what_it_names() {
   std::thread::sleep(QUIET);
   assert_eq!(reads.count(), [2, 2, 2, 1, 1]);
 
-  let particles: LevelParts = LevelParts::NONE.with(LevelPart::Particles);
+  let particles: WorldLevelParts = WorldLevelParts::NONE.with(WorldLevelPart::Particles);
 
   assert_eq!(world.reload_scene("zaton", source(&reads), particles), Some(scene));
 
@@ -251,7 +249,7 @@ fn take_simulation(world: &mut World) -> Arc<dyn RenderParticleSimulation> {
   advance_until_posted(world, is_particles_posted)
     .into_iter()
     .find_map(|update| match update {
-      RenderSceneUpdate::SetPart(RenderLevelPart::Particles(particles)) => Some(particles.simulation),
+      RenderSceneUpdate::SetParticles(particles) => Some(particles.simulation),
       _ => None,
     })
     .expect("the level's particles are posted")
@@ -271,8 +269,8 @@ fn count_effects(simulation: &dyn RenderParticleSimulation) -> u32 {
 // The renderer steps the old simulation until the new one reaches it, so a reload leaves it alone outside a frame.
 #[test]
 fn a_reload_ends_the_particles_before_it_with_the_next_frame() {
-  let particles: LevelParts = LevelParts::NONE.with(LevelPart::Particles);
-  let burning: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let particles: WorldLevelParts = WorldLevelParts::NONE.with(WorldLevelPart::Particles);
+  let burning: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     key: Some(String::from("zaton")),
     particles: Some(String::from("fog")),
     ..TestLevelSource::default()
@@ -319,7 +317,7 @@ fn light_at(x: f32, source: LightSource) -> LightDescription {
 #[test]
 fn a_lights_reload_removes_the_old_lights_and_places_the_new_at_handles_of_their_own() {
   let reads: Arc<TestLevelReads> = Arc::default();
-  let lit: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let lit: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     key: Some(String::from("zaton")),
     reads: Arc::clone(&reads),
     lights: Some(vec![
@@ -330,7 +328,7 @@ fn a_lights_reload_removes_the_old_lights_and_places_the_new_at_handles_of_their
   });
   let (mut world, _, _) = show_from(&reads, Arc::clone(&lit));
 
-  world.reload_scene("zaton", lit, LevelParts::NONE.with(LevelPart::Lights));
+  world.reload_scene("zaton", lit, WorldLevelParts::NONE.with(WorldLevelPart::Lights));
 
   let posted: Vec<RenderSceneUpdate> = advance_until_posted(&mut world, |updates| {
     updates
@@ -341,7 +339,7 @@ fn a_lights_reload_removes_the_old_lights_and_places_the_new_at_handles_of_their
   let [
     RenderSceneUpdate::RemoveLight(old_campfire),
     RenderSceneUpdate::RemoveLight(old_lamp),
-    RenderSceneUpdate::SetPart(RenderLevelPart::DrySpots(spots)),
+    RenderSceneUpdate::SetDrySpots(spots),
     RenderSceneUpdate::SetLight { handle: campfire, .. },
     RenderSceneUpdate::SetLight { handle: lamp, .. },
   ] = &posted[..]
@@ -361,7 +359,7 @@ fn a_lights_reload_removes_the_old_lights_and_places_the_new_at_handles_of_their
 fn a_grass_reload_reads_the_grass_alone_and_replaces_it() {
   let reads: Arc<TestLevelReads> = Arc::default();
   let (mut world, viewport, scene) = show(&reads);
-  let grass: LevelParts = LevelParts::NONE.with(LevelPart::Grass);
+  let grass: WorldLevelParts = WorldLevelParts::NONE.with(WorldLevelPart::Grass);
 
   assert_eq!(world.reload_scene("zaton", source(&reads), grass), Some(scene));
 
@@ -378,10 +376,7 @@ fn a_grass_reload_reads_the_grass_alone_and_replaces_it() {
   assert_eq!(world.get_asked_scene(viewport), Some(scene));
   // Only the grass is posted again, and nothing else is removed or read.
   assert!(
-    matches!(
-      posted.as_slice(),
-      [RenderSceneUpdate::SetPart(RenderLevelPart::Grass(None))]
-    ),
+    matches!(posted.as_slice(), [RenderSceneUpdate::SetGrass(None)]),
     "posted {} updates",
     posted.len()
   );
@@ -408,6 +403,9 @@ fn a_key_no_scene_has_moves_nothing() {
   let reads: Arc<TestLevelReads> = Arc::default();
   let (mut world, _, _) = show(&reads);
 
-  assert_eq!(world.reload_scene("jupiter", source(&reads), LevelParts::NONE), None);
+  assert_eq!(
+    world.reload_scene("jupiter", source(&reads), WorldLevelParts::NONE),
+    None
+  );
   assert_eq!(world.reopen_scene("jupiter", source(&reads)), None);
 }

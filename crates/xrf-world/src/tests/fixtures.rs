@@ -7,13 +7,12 @@ use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
-use xrf_material::Material;
 use xrf_math::glam::Mat4;
 use xrf_math::{Aabb, Affine3d, Sphere, Vector3d};
 use xrf_particles::ParticleEngineProfile;
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLoadFailure,
-  RenderSky, RenderSkyTextures, StaticObjectSkyVisibility, StaticSectorSize, WeatherTextureKind,
+  RenderAssetSource, RenderLevelAiMap, RenderLevelHelpers, RenderLoadFailure, RenderSceneGrass, RenderSky,
+  RenderSkyTextures, StaticObjectSkyVisibility, StaticSectorSize, WeatherTextureKind,
 };
 use xrf_skeleton::{Bone, Skeleton};
 use xrf_streaming::{LoadNode, LoadWorkers};
@@ -37,8 +36,8 @@ use crate::host::spawn::world_spawn_models::WorldSpawnModels;
 use crate::host::world_event_sink::WorldEventSink;
 use crate::host::world_host_view::WorldHostView;
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::host::world_sector::WorldSector;
 use crate::host::world_view_provider::WorldViewProvider;
 use crate::host::zone::world_level_zones::WorldLevelZones;
@@ -226,23 +225,17 @@ impl RenderAssetSource for TestLevelSource {
   }
 }
 
-impl RenderLevelSource for TestLevelSource {
-  fn get_sector_count(&self) -> u32 {
-    self.sectors
-  }
-
-  fn get_materials(&self) -> &[Material] {
-    &[]
-  }
-}
-
-impl WorldLevelSource for TestLevelSource {
+impl WorldSceneSource for TestLevelSource {
   fn get_scene_key(&self) -> Option<String> {
     self.key.clone()
   }
 
   fn launch_inputs(&self, _workers: &LoadWorkers, read: WorldLevelRead) -> Vec<LoadNode<()>> {
     self.inputs.get(&read).cloned().unwrap_or_default()
+  }
+
+  fn get_sector_count(&self) -> u32 {
+    self.sectors
   }
 
   fn pack_sector(&self, sector: u32) -> XrfResult<WorldSector> {
@@ -374,7 +367,7 @@ impl WorldLevelSource for TestLevelSource {
     self.skeletons.get(visual).cloned().ok_or_else(Self::none)
   }
 
-  fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {
+  fn read_grass(&self) -> XrfResult<Option<RenderSceneGrass>> {
     self.reads.grass.fetch_add(1, Ordering::SeqCst);
 
     Ok(None)

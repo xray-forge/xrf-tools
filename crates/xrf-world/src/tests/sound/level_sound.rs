@@ -26,8 +26,8 @@ use crate::host::sound::world_sound::WorldSound;
 use crate::host::sound::world_sound_settings::WorldSoundSettings;
 use crate::host::world_host_pause::WorldHostPause;
 use crate::host::world_host_view::WorldHostView;
-use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::host::world_view_provider::WorldViewProvider;
 use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::level_campfires::LevelCampfires;
@@ -167,7 +167,7 @@ impl Heard {
   fn new() -> Self {
     let sink: KeepingSink = KeepingSink::default();
     let sent: Arc<Mutex<Vec<WorldSoundFrame>>> = Arc::clone(&sink.sent);
-    let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+    let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
       sounds: sounds(),
       sound_sink: Mutex::new(Some(Box::new(sink))),
       ..TestLevelSource::default()
@@ -305,7 +305,7 @@ impl Heard {
 fn starts_the_level_sound_once_its_scene_stands_ready_on_the_scenes_clock() {
   let sink: KeepingSink = KeepingSink::default();
   let sent: Arc<Mutex<Vec<WorldSoundFrame>>> = Arc::clone(&sink.sent);
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     sounds: sounds(),
     sound_sink: Mutex::new(Some(Box::new(sink))),
     ..TestLevelSource::default()
@@ -367,7 +367,7 @@ fn starts_the_level_sound_once_its_scene_stands_ready_on_the_scenes_clock() {
 fn silences_the_level_sound_while_its_host_pauses_and_goes_on_from_where_it_held() {
   let sink: KeepingSink = KeepingSink::default();
   let sent: Arc<Mutex<Vec<WorldSoundFrame>>> = Arc::clone(&sink.sent);
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     sounds: sounds(),
     sound_sink: Mutex::new(Some(Box::new(sink))),
     ..TestLevelSource::default()
@@ -738,7 +738,7 @@ fn plays_the_sounds_read_again_on_a_reload() {
     music: Vec::new(),
     ..sounds()
   };
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     sounds: wind,
     ..TestLevelSource::default()
   });
@@ -757,7 +757,7 @@ fn plays_the_sounds_read_again_on_a_reload() {
 fn falls_silent_once_left_resident_with_no_viewport() {
   let sink: KeepingSink = KeepingSink::default();
   let sent: Arc<Mutex<Vec<WorldSoundFrame>>> = Arc::clone(&sink.sent);
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     key: Some(String::from("zaton")),
     sounds: sounds(),
     sound_sink: Mutex::new(Some(Box::new(sink))),
@@ -833,7 +833,7 @@ fn opens_no_sound_for_a_resident_level_until_a_viewport_shows_it() {
     sound_sink: Mutex::new(Some(Box::new(KeepingSink::default()))),
     ..TestLevelSource::default()
   });
-  let shared: Arc<dyn WorldLevelSource> = Arc::<TestLevelSource>::clone(&source);
+  let shared: Arc<dyn WorldSceneSource> = Arc::<TestLevelSource>::clone(&source);
   let mut world: World = World::new(create_workers());
   let viewport: RenderViewportId = RenderViewportId(1);
   let options: RenderViewOptions = RenderViewOptions::default();

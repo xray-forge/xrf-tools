@@ -5,7 +5,7 @@ use std::sync::Arc;
 /// Equal visuals compare by pointer before text, so share one `Arc` per visual.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct WorldObjectModel {
-  /// Visual name, as [`crate::WorldLevelSource::read_spawn_models`] reads it.
+  /// Visual name, as [`crate::WorldSceneSource::read_spawn_models`] reads it.
   pub visual: Arc<str>,
   /// Cycle whose first frame poses the visual; `None` for `idle`.
   pub pose: Option<Arc<str>>,

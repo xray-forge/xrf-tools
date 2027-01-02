@@ -10,13 +10,13 @@ use crate::contract::level::world_model_pose::WorldModelPose;
 use crate::host::object::world_host_cycle::WorldHostCycle;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::spawn::world_model_skeleton::WorldModelSkeleton;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::animation::skinned_object::SkinnedObject;
 use crate::tests::fixtures::TestLevelSource;
 use crate::tests::test_workers::create_workers;
 
-fn count_posed(animation: &mut LevelAnimation, source: &Arc<dyn WorldLevelSource>) -> usize {
+fn count_posed(animation: &mut LevelAnimation, source: &Arc<dyn WorldSceneSource>) -> usize {
   let mut updates: Vec<RenderSceneUpdate> = Vec::new();
 
   animation.pose(&mut updates, source, Duration::from_millis(16));
@@ -48,7 +48,7 @@ fn walk(play: u64) -> WorldHostCycle {
 // The frame after a change also carries the last frame's matrices, so a pose settles one frame later.
 #[test]
 fn posts_a_pose_only_until_it_settles() {
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource::default());
   let mut animation: LevelAnimation = LevelAnimation::new(&create_workers());
   let mut handles: ProxyAllocator<RenderObject> = ProxyAllocator::new();
   let object: ProxyHandle<RenderObject> = handles.allocate();
@@ -75,7 +75,7 @@ fn posts_a_pose_only_until_it_settles() {
 // Only the skeleton overlay reads the segments.
 #[test]
 fn collects_segments_only_while_a_skeleton_is_drawn() {
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource::default());
   let mut animation: LevelAnimation = LevelAnimation::new(&create_workers());
   let mut handles: ProxyAllocator<RenderObject> = ProxyAllocator::new();
   let object: ProxyHandle<RenderObject> = handles.allocate();
@@ -101,7 +101,7 @@ fn collects_segments_only_while_a_skeleton_is_drawn() {
 // The scene's pose and the host's cycles have no effect while the skeleton is missing.
 #[test]
 fn stands_an_animated_object_without_a_skeleton_in_its_bind_pose_once() {
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource::default());
   let mut animation: LevelAnimation = LevelAnimation::new(&create_workers());
   let mut handles: ProxyAllocator<RenderObject> = ProxyAllocator::new();
   let object: ProxyHandle<RenderObject> = handles.allocate();
@@ -123,7 +123,7 @@ fn stands_an_animated_object_without_a_skeleton_in_its_bind_pose_once() {
 // The same `Arc` of bones costs nothing; without bones the host's cycles play again.
 #[test]
 fn stands_an_animated_object_by_the_bones_its_host_gives_until_it_gives_none() {
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource::default());
   let mut animation: LevelAnimation = LevelAnimation::new(&create_workers());
   let mut handles: ProxyAllocator<RenderObject> = ProxyAllocator::new();
   let object: ProxyHandle<RenderObject> = handles.allocate();
@@ -154,7 +154,7 @@ fn stands_an_animated_object_by_the_bones_its_host_gives_until_it_gives_none() {
 // A preloaded skeleton counts as read although nothing poses on it.
 #[test]
 fn takes_in_a_skeleton_read_ahead_though_nothing_poses_on_it() {
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource::default());
   let mut animation: LevelAnimation = LevelAnimation::new(&create_workers());
   let started: Instant = Instant::now();
 

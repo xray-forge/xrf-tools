@@ -2,11 +2,13 @@
 //! drawable tiles of 16² quads in the vertex-lit declaration, 2.9 million vertices in all.
 
 use std::hint::black_box;
+use std::sync::Arc;
 
 use xray_chunk::{ChunkWriter, InMemoryChunkDataSource};
 use xray_level::fixtures::{LevelFloor, LevelFloorFixture};
 use xray_level::{LevelGeomSource, LevelSectorComposition};
 use xrf_bench::{Criterion, Throughput, bench_main};
+use xrf_material::Material;
 use xrf_renderer_xray_import::XraySectorImport;
 
 /// Tiles of the sector.
@@ -21,7 +23,9 @@ fn bench_sector(criterion: &mut Criterion) {
   let source: LevelGeomSource<InMemoryChunkDataSource> =
     LevelGeomSource::open_from_bytes(writer.buffer).expect("readable geometry");
   let composition: LevelSectorComposition = LevelSectorComposition::of(&floor.visuals, FLOOR.get_tiles_count());
-  let import: XraySectorImport<'_, InMemoryChunkDataSource> = XraySectorImport::new(&floor.visuals, None, &source);
+  let materials: Arc<[Material]> = Arc::default();
+  let import: XraySectorImport<'_, InMemoryChunkDataSource> =
+    XraySectorImport::new(&floor.visuals, None, &source, &materials);
 
   assert_eq!(
     composition.drawables.len(),

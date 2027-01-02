@@ -7,7 +7,7 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_streaming::LoadWorkers;
 
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::host::zone::world_level_zones::WorldLevelZones;
 use crate::host::zone::world_zone::WorldZone;
 use crate::level::effects::level_object_motions::LevelObjectMotions;
@@ -38,7 +38,7 @@ impl ZoneFastModes {
   const EXTENDED_DISTANCE: f32 = 100.0;
 
   /// Starts reading the zones of `source` on the workers; every zone is fast until they are read.
-  pub(crate) fn start(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
+  pub(crate) fn start(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> Self {
     Self {
       pending: Self::read(source, workers),
       zones: WorldLevelZones::default(),
@@ -47,12 +47,12 @@ impl ZoneFastModes {
   }
 
   /// Reads the zones again from `source`, whose spawn changed; the old zones keep switching until then.
-  pub(crate) fn reload(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) {
+  pub(crate) fn reload(&mut self, source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) {
     self.pending = Self::read(source, workers);
   }
 
-  fn read(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<WorldLevelZones> {
-    let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
+  fn read(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> LoaderOnce<WorldLevelZones> {
+    let reader: Arc<dyn WorldSceneSource> = Arc::clone(source);
 
     LoaderOnce::spawn(
       workers,

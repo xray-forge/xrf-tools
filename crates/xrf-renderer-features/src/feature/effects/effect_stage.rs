@@ -5,7 +5,7 @@ use xrf_renderer_contract::{
   RenderAppliedReport, RenderAssetSource, RenderLevelWeather, RenderLighting, RenderMeterReading,
 };
 use xrf_renderer_core::{GraphDeclaration, GraphTexture};
-use xrf_renderer_scene::{LevelPrepare, ViewTargetHandles, WeatherTextureCache};
+use xrf_renderer_scene::{ScenePrepare, ViewTargetHandles, WeatherTextureCache};
 
 use crate::feature::effects::flares::flares_feature::FlaresFeature;
 use crate::feature::effects::flares::sun_sprite::SunSprite;
@@ -66,7 +66,7 @@ impl EffectStage {
 
   /// Prepares this frame's units at the view's clock `now` and from what the `level` provides. Returns the sun's sprite
   /// for the sky, or `None` where no sprite is drawn.
-  pub fn prepare(&mut self, frame: &ViewPrepare<'_>, level: &LevelPrepare, now: Instant) -> Option<SunSprite> {
+  pub fn prepare(&mut self, frame: &ViewPrepare<'_>, level: &ScenePrepare, now: Instant) -> Option<SunSprite> {
     let (device, options, lighting) = (frame.device, frame.options, frame.lighting);
     let sun_sprite: Option<SunSprite> = self.flares.prepare(frame, now);
 

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_streaming::LoadWorkers;
 
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::sound::emitters::sound_outlet::SoundOutlet;
 
 /// Outlet of a level's sound frames, opened from its source when a viewport first shows the level.
@@ -17,7 +17,7 @@ pub(crate) enum LevelSoundOutlet {
 
 impl LevelSoundOutlet {
   /// Opens the outlet from `source` unless it is already opened.
-  pub(crate) fn open(&mut self, source: &Arc<dyn WorldLevelSource>) {
+  pub(crate) fn open(&mut self, source: &Arc<dyn WorldSceneSource>) {
     if let Self::Unopened(workers) = self {
       *self = Self::Opened(source.open_sound(workers).map(SoundOutlet::new));
     }

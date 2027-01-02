@@ -4,14 +4,14 @@ use std::sync::mpsc::Sender;
 
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::loading::packed_sector::PackedSector;
 use crate::level::loading::sector_load::SectorLoad;
 use crate::level::streaming::surface_tally::SurfaceTally;
 
 /// Job state shared by the workers that pack a level's sectors: the source, the result channel, and the counts.
 pub(crate) struct SectorPacking {
-  pub source: Arc<dyn WorldLevelSource>,
+  pub source: Arc<dyn WorldSceneSource>,
   pub sender: Sender<SectorLoad>,
   pub total: u32,
   /// Sectors packed or skipped so far.
@@ -26,7 +26,7 @@ impl SectorPacking {
     for &sector in order {
       let total: u32 = self.total;
       let sender: Sender<SectorLoad> = self.sender.clone();
-      let source: Arc<dyn WorldLevelSource> = Arc::clone(&self.source);
+      let source: Arc<dyn WorldSceneSource> = Arc::clone(&self.source);
       let finished: Arc<AtomicU32> = Arc::clone(&self.finished);
 
       workers.submit(LoadPriority::Normal, move || {
@@ -49,7 +49,7 @@ impl SectorPacking {
   }
 
   /// Packs one sector and measures its surfaces.
-  fn pack(source: &dyn WorldLevelSource, sector: u32) -> Result<PackedSector, String> {
+  fn pack(source: &dyn WorldSceneSource, sector: u32) -> Result<PackedSector, String> {
     let pack: Result<PackedSector, String> = source
       .pack_sector(sector)
       .map(|packed| PackedSector {

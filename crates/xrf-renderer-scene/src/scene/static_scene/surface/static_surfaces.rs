@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
 use xrf_collections::HashMap;
-use xrf_material::Material;
 use xrf_renderer_contract::{RenderAssetSource, StaticSectorImpostorSurface};
 use xrf_renderer_core::FrameEncoder;
 
 use crate::scene::static_scene::geometry::growable_buffer::GrowableBuffer;
+use crate::scene::static_scene::item::sector::static_sector_records::StaticSectorRecords;
 use crate::scene::static_scene::item::sector::static_surface_descriptor::StaticSurfaceDescriptor;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
@@ -202,21 +202,20 @@ impl StaticSurfaces {
     }
   }
 
-  /// Returns the row of each of a sector's `surfaces` by its number in the sector, adding the new ones; zero for the
-  /// number zero, which is no surface.
+  /// Returns the row of each surface of a sector's `records` by its number in the sector, adding the new ones; zero for
+  /// the number zero, which is no surface.
   pub(crate) fn resolve_sector(
     &mut self,
-    surfaces: &[StaticSurfaceDescriptor],
-    materials: &[Material],
+    records: &StaticSectorRecords,
     context: &mut StaticItemContext<'_>,
   ) -> Vec<u32> {
     let mut rows: Vec<u32> = vec![0];
 
-    rows.extend(surfaces.iter().map(|surface| {
+    rows.extend(records.surfaces.iter().map(|surface| {
       match surface {
         StaticSurfaceDescriptor::Level(surface) => self
           .resolve_level(
-            &StaticSurfaceRequest::of_level(surface, materials),
+            &StaticSurfaceRequest::of_level(surface, &records.materials),
             context.textures,
             context.source,
           )

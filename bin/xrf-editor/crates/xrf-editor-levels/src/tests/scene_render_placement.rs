@@ -11,7 +11,7 @@ use xrf_fs::DirectorySource;
 use xrf_math::Vector3d;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_visual::convert_vector;
-use xrf_world::{WorldLevelSource, WorldLevelSpawn};
+use xrf_world::{WorldLevelSpawn, WorldSceneSource};
 
 use crate::scene::{SceneRenderSource, SceneSource, SelectedScene, ShownScenes};
 use crate::tests::fixtures::{

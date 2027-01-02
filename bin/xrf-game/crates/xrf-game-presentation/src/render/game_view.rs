@@ -22,8 +22,8 @@ use xrf_renderer_contract::{
 use xrf_renderer_host::{RENDERER_CACHE_CLIENT, RendererLibraries};
 use xrf_streaming::{LoadWorkers, StreamingPriority};
 use xrf_world::{
-  World, WorldLevelSource, WorldMusicCommand, WorldObjectLight, WorldObjectModel, WorldObjectProvider,
-  WorldOneShotSounds, WorldSceneSound, WorldViewProvider, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition,
+  World, WorldMusicCommand, WorldObjectLight, WorldObjectModel, WorldObjectProvider, WorldOneShotSounds,
+  WorldSceneSound, WorldSceneSource, WorldViewProvider, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition,
 };
 
 use crate::render::game_draw_view::GameDrawView;
@@ -363,7 +363,7 @@ impl GameView {
   /// frame shows the level without its providers.
   pub(crate) fn show(
     &self,
-    level: Arc<dyn WorldLevelSource>,
+    level: Arc<dyn WorldSceneSource>,
     view: Arc<dyn WorldViewProvider>,
     objects: Arc<dyn WorldObjectProvider>,
     camera_manager: &GameCameraManager,
@@ -387,7 +387,7 @@ impl GameView {
   /// Loads `level` beside the shown one and returns its scene, which stays loaded until [`Self::unload_level`].
   ///
   /// It has no sounds and no objects, since the simulation has not entered it.
-  pub(crate) fn load_level(&self, level: Arc<dyn WorldLevelSource>) -> RenderSceneId {
+  pub(crate) fn load_level(&self, level: Arc<dyn WorldSceneSource>) -> RenderSceneId {
     self
       .lock_world()
       .load_level(level, Some(Arc::new(GameEmptyObjectProvider)))

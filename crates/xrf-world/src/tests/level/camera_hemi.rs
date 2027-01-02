@@ -11,7 +11,7 @@ use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
 use xrf_visual::HemiEstimator;
 
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::effects::camera_hemi::CameraHemi;
 use crate::tests::fixtures::{SilentSink, TestLevelSource};
 use crate::tests::test_workers::create_workers;
@@ -94,7 +94,7 @@ fn roofed(lights: &[LevelLight]) -> Arc<HemiEstimator> {
 }
 
 fn estimated(hemi: Arc<HemiEstimator>) -> CameraHemi {
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     hemi: Some(hemi),
     ..TestLevelSource::default()
   });

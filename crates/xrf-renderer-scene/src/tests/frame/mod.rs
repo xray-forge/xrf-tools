@@ -11,11 +11,11 @@ mod hitch_detector;
 #[cfg(debug_assertions)]
 mod jitter_guard;
 mod just_in_time_pacer;
-mod level_time;
 mod present_timer;
 mod readback_pool;
 mod recent_times;
 mod reflex_pacer;
+mod scene_time;
 mod screen_tiles;
 mod time_slice_budget;
 mod time_slice_queue;

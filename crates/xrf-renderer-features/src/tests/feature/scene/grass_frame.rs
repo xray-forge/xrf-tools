@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_math::glam::{Mat4, Vec2, Vec3};
 use xrf_renderer_contract::{
   CameraView, RenderAssetSource, RenderFoliageSway, RenderGrassLayer, RenderGrassLight, RenderGrassModel,
-  RenderGrassSettings, RenderGrassSlot, RenderLevelGrass, StaticVertex,
+  RenderGrassSettings, RenderGrassSlot, RenderSceneGrass, StaticVertex,
 };
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphCompileOptions, GraphDeclaration, GraphRuntime, GraphTexture, PipelineCache,
@@ -17,7 +17,7 @@ use xrf_renderer_scene::fixtures::test_source::EmptySource;
 use xrf_renderer_scene::fixtures::test_time::frame_at;
 use xrf_renderer_scene::fixtures::test_workers::create_workers;
 use xrf_renderer_scene::{
-  DepthPyramid, GpuContext, GrassLevel, GrassTextures, LevelGrass, TextureCache, ViewTargetHandles, ViewTargetUses,
+  DepthPyramid, GpuContext, GrassLevel, GrassTextures, SceneGrass, TextureCache, ViewTargetHandles, ViewTargetUses,
   ViewTargets, can_trace,
 };
 use xrf_streaming::LoadWorkers;
@@ -56,7 +56,7 @@ const MODEL_TRIANGLES: [usize; 2] = [3, 1];
 
 /// Every cell of the grid is the same slot over flat ground at no height, over the same two triangles, one facing each
 /// way: a metre high, fully lit, with the first model at full density, and the second too where there are two.
-fn create_level_grass(models: usize) -> RenderLevelGrass {
+fn create_grass(models: usize) -> RenderSceneGrass {
   const EDGE: f32 = 1000.0;
   const FULL: u8 = RenderGrassSlot::FULL;
 
@@ -84,7 +84,7 @@ fn create_level_grass(models: usize) -> RenderLevelGrass {
     Vec3::new(0.0, 0.0, EDGE),
   ];
 
-  RenderLevelGrass {
+  RenderSceneGrass {
     size_x: GRID_SIDE,
     size_z: GRID_SIDE,
     offset_x: (GRID_SIDE / 2).cast_signed(),
@@ -138,7 +138,7 @@ struct GrassFrames {
 
 impl GrassFrames {
   fn create_level(&mut self, context: &GpuContext, models: usize) -> GrassLevel {
-    let grass: RenderLevelGrass = create_level_grass(models);
+    let grass: RenderSceneGrass = create_grass(models);
     let textures: GrassTextures = GrassTextures::request(&grass, &mut self.textures, &self.assets);
 
     GrassLevel::new(&context.device, &grass, textures)
@@ -552,7 +552,7 @@ fn a_replaced_grass_is_planted_again_and_drawn_without_a_validation_error() {
   let scope: wgpu::ErrorScopeGuard = context.device.push_error_scope(wgpu::ErrorFilter::Validation);
   let mut frames: GrassFrames = GrassFrames::new(&context);
   let workers: LoadWorkers = create_workers();
-  let mut scene: LevelGrass = LevelGrass::default();
+  let mut scene: SceneGrass = SceneGrass::default();
   let mut grass: GrassView = GrassView::new(&context.device);
   let mut generations: Vec<u32> = Vec::new();
 
@@ -561,7 +561,7 @@ fn a_replaced_grass_is_planted_again_and_drawn_without_a_validation_error() {
       scene.replace(
         &context.device,
         &workers,
-        Some(create_level_grass(models)),
+        Some(create_grass(models)),
         &mut frames.textures,
         &frames.assets,
       );

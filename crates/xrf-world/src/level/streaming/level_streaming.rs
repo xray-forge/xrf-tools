@@ -4,9 +4,8 @@ use std::time::Instant;
 use xrf_collections::HashMap;
 use xrf_math::glam::Vec2;
 use xrf_renderer_contract::{
-  LevelPart, LevelParts, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelPart, RenderLoadFailure,
-  RenderModel, RenderModelFailure, RenderPlacedLight, RenderSceneUpdate, RenderSector, RenderSectorFailure,
-  RenderStreamingProgress,
+  RenderContentKind, RenderLevelAiMap, RenderLevelHelpers, RenderLoadFailure, RenderModel, RenderModelFailure,
+  RenderPlacedLight, RenderSceneGrass, RenderSceneUpdate, RenderSector, RenderSectorFailure, RenderStreamingProgress,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::LoadWorkers;
@@ -18,8 +17,10 @@ use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
 use crate::host::object::world_object_light::WorldObjectLight;
 use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
+use crate::host::world_level_part::WorldLevelPart;
+use crate::host::world_level_parts::WorldLevelParts;
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::host::world_sector::WorldSector;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::lights::level_lights::LevelLights;
@@ -37,12 +38,12 @@ use crate::level::streaming::surface_tally::SurfaceTally;
 ///
 /// Sectors are posted as soon as they are packed, and the scene paces how fast it takes them in.
 pub(crate) struct LevelStreaming {
-  source: Arc<dyn WorldLevelSource>,
+  source: Arc<dyn WorldSceneSource>,
   sectors: LevelLoader,
   /// Scene objects, from the level's spawn or a host's provider.
   objects: LevelObjects,
   lights: LoaderOnce<Vec<LightDescription>>,
-  grass: LoaderOnce<Option<RenderLevelGrass>>,
+  grass: LoaderOnce<Option<RenderSceneGrass>>,
   helpers: LoaderOnce<RenderLevelHelpers>,
   ai_map: LoaderOnce<Option<RenderLevelAiMap>>,
   /// Lights of the level itself in the scene.
@@ -58,7 +59,7 @@ pub(crate) struct LevelStreaming {
 }
 
 impl LevelStreaming {
-  pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
+  pub(crate) fn start(source: Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> Self {
     Self {
       sectors: LevelLoader::start(Arc::clone(&source), workers),
       objects: LevelObjects::start(Arc::clone(&source), workers),
@@ -78,8 +79,8 @@ impl LevelStreaming {
   }
 
   /// Reads the level's lights on the workers.
-  fn read_lights(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<Vec<LightDescription>> {
-    let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
+  fn read_lights(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> LoaderOnce<Vec<LightDescription>> {
+    let source: Arc<dyn WorldSceneSource> = Arc::clone(source);
 
     LoaderOnce::spawn(
       workers,
@@ -95,8 +96,8 @@ impl LevelStreaming {
   }
 
   /// Reads the level's grass on the workers.
-  fn read_grass(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<Option<RenderLevelGrass>> {
-    let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
+  fn read_grass(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> LoaderOnce<Option<RenderSceneGrass>> {
+    let source: Arc<dyn WorldSceneSource> = Arc::clone(source);
 
     LoaderOnce::spawn(
       workers,
@@ -112,8 +113,8 @@ impl LevelStreaming {
   }
 
   /// Reads the level objects drawn as helpers on the workers.
-  fn read_helpers(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<RenderLevelHelpers> {
-    let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
+  fn read_helpers(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> LoaderOnce<RenderLevelHelpers> {
+    let source: Arc<dyn WorldSceneSource> = Arc::clone(source);
 
     LoaderOnce::spawn(
       workers,
@@ -129,8 +130,8 @@ impl LevelStreaming {
   }
 
   /// Reads the level's AI map on the workers.
-  fn read_ai_map(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<Option<RenderLevelAiMap>> {
-    let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
+  fn read_ai_map(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> LoaderOnce<Option<RenderLevelAiMap>> {
+    let source: Arc<dyn WorldSceneSource> = Arc::clone(source);
 
     LoaderOnce::spawn(
       workers,
@@ -145,7 +146,7 @@ impl LevelStreaming {
     )
   }
 
-  pub(crate) fn get_source(&self) -> &Arc<dyn WorldLevelSource> {
+  pub(crate) fn get_source(&self) -> &Arc<dyn WorldSceneSource> {
     &self.source
   }
 
@@ -157,35 +158,35 @@ impl LevelStreaming {
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     animation: &mut LevelAnimation,
-    source: Arc<dyn WorldLevelSource>,
-    reload: LevelParts,
+    source: Arc<dyn WorldSceneSource>,
+    reload: WorldLevelParts,
     workers: &LoadWorkers,
   ) {
     self.source = source;
 
-    if reload.contains(LevelPart::Spawn) {
+    if reload.contains(WorldLevelPart::Spawn) {
       self.objects.reload(updates, animation, Arc::clone(&self.source));
     }
 
     // Helpers cover both spawned and placed level objects.
-    if reload.contains(LevelPart::Helpers) {
+    if reload.contains(WorldLevelPart::Helpers) {
       self.helpers = Self::read_helpers(&self.source, workers);
     }
 
-    if reload.contains(LevelPart::Lights) {
+    if reload.contains(WorldLevelPart::Lights) {
       self.lights = Self::read_lights(&self.source, workers);
     }
 
     // The bones that object lights hang on are of the spawn's visuals.
-    if reload.contains(LevelPart::Lights) || reload.contains(LevelPart::Spawn) {
+    if reload.contains(WorldLevelPart::Lights) || reload.contains(WorldLevelPart::Spawn) {
       self.objects.reload_lights(&self.source);
     }
 
-    if reload.contains(LevelPart::Grass) {
+    if reload.contains(WorldLevelPart::Grass) {
       self.grass = Self::read_grass(&self.source, workers);
     }
 
-    if reload.contains(LevelPart::AiMap) {
+    if reload.contains(WorldLevelPart::AiMap) {
       self.ai_map = Self::read_ai_map(&self.source, workers);
     }
   }
@@ -265,15 +266,15 @@ impl LevelStreaming {
     xrf_profiler::scope!("stream level");
 
     if let Some(grass) = self.grass.take() {
-      updates.push(RenderSceneUpdate::SetPart(RenderLevelPart::Grass(grass)));
+      updates.push(RenderSceneUpdate::SetGrass(grass));
     }
 
     if let Some(ai_map) = self.ai_map.take() {
-      updates.push(RenderSceneUpdate::SetPart(RenderLevelPart::AiMap(ai_map)));
+      updates.push(RenderSceneUpdate::SetAiMap(ai_map));
     }
 
     if let Some(helpers) = self.helpers.take() {
-      updates.push(RenderSceneUpdate::SetPart(RenderLevelPart::Helpers(helpers)));
+      updates.push(RenderSceneUpdate::SetHelpers(helpers));
     }
 
     if let Some(lights) = self.lights.take() {
@@ -336,19 +337,33 @@ impl LevelStreaming {
       placed.remove(updates, handle);
     }
 
-    updates.push(RenderSceneUpdate::SetPart(RenderLevelPart::DrySpots(
+    updates.push(RenderSceneUpdate::SetDrySpots(
       lights
         .iter()
         .filter(|light| light.source.get_campfire().is_some())
         .map(|light| Vec2::new(light.position.x, light.position.z))
         .collect(),
-    )));
+    ));
 
     for light in lights {
       let handle: ProxyHandle<RenderPlacedLight> = placed.allocate();
 
       placed.place(updates, handle, light);
       self.placed_lights.push(handle);
+    }
+  }
+
+  /// Returns whether a kind of content is still to be posted. The level's own helpers and AI map do not hold it up, and
+  /// its particles are read elsewhere (`LevelEffects`).
+  fn is_pending(&self, kind: RenderContentKind) -> bool {
+    match kind {
+      RenderContentKind::Sectors => {
+        self.posted.len() as u32 + self.failed_sectors.len() as u32 != self.sectors.get_total()
+      }
+      RenderContentKind::Objects => !self.objects.is_done(),
+      RenderContentKind::Lights => self.lights.is_pending(),
+      RenderContentKind::Grass => self.grass.is_pending(),
+      RenderContentKind::Particles | RenderContentKind::Helpers | RenderContentKind::AiMap => false,
     }
   }
 
@@ -364,14 +379,10 @@ impl LevelStreaming {
       sectors_total,
       models,
       models_total,
-      done: LevelParts::NONE
-        .with_if(
-          LevelPart::Sectors,
-          sectors + self.failed_sectors.len() as u32 == sectors_total,
-        )
-        .with_if(LevelPart::Spawn, self.objects.is_done())
-        .with_if(LevelPart::Lights, !self.lights.is_pending())
-        .with_if(LevelPart::Grass, !self.grass.is_pending()),
+      pending: RenderContentKind::ALL
+        .into_iter()
+        .filter(|kind| self.is_pending(*kind))
+        .collect(),
       bytes: self.posted.values().map(|posted| posted.bytes).sum(),
       // Filled in from the level's animation (`WorldLevel::get_progress`).
       skeletons: 0,

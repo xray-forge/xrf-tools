@@ -1,13 +1,13 @@
 use std::cmp::Ordering;
 
-use xrf_renderer_scene::LevelTime;
+use xrf_renderer_scene::SceneTime;
 
 /// Draw priority of a shadow face: a stale face by its light's distance from the eye, nearest first, and a moved or
 /// swaying one by its last draw, oldest first.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum LightFaceRank {
   Distance(f32),
-  DrawnAt(LevelTime),
+  DrawnAt(SceneTime),
 }
 
 impl LightFaceRank {

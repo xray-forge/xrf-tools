@@ -1,4 +1,4 @@
-use xrf_renderer_scene::{LevelTime, SunCascade, TimeSliceTurn};
+use xrf_renderer_scene::{SceneTime, SunCascade, TimeSliceTurn};
 
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::cascade_stray::CascadeStray;
@@ -18,12 +18,12 @@ pub(crate) struct ShadowCascadeView {
   /// Fit version and scene contents when its map was last drawn; `None` before the first draw.
   pub drawn: Option<(u64, usize)>,
   /// Level time its map was last drawn at.
-  pub drawn_at: LevelTime,
+  pub drawn_at: SceneTime,
   /// Fit its map was last drawn at; straying too far from it redraws the map at once.
   pub drawn_fit: SunCascade,
   /// Level time its translucent layer was last drawn at; `None` when it is not at `drawn_fit`, or lacks this frame's
   /// casters.
-  pub drawn_translucent: Option<LevelTime>,
+  pub drawn_translucent: Option<SceneTime>,
   /// Stray of its fit from `drawn_fit`, which predicts that redraw.
   pub stray: CascadeStray,
   /// Turn of the cascade at the draws it wants.
@@ -39,7 +39,7 @@ pub(crate) struct ShadowCascadeView {
   /// Views its trees were last drawn for, when they were drawn only near the camera's view, as in a swaying cascade.
   pub received: Option<ReceivedViews>,
   /// Level time a sweep of the trees' sway started at and its next slice, while one runs.
-  pub sway_sweep: Option<(LevelTime, u32)>,
+  pub sway_sweep: Option<(SceneTime, u32)>,
   /// Static layer its next draw uses, the scene contents that was drawn at, `None` before that or once stale, and its
   /// fit.
   pub static_layer: u32,
@@ -60,7 +60,7 @@ impl ShadowCascadeView {
       view: ViewBinding::new(device, view_layout),
       dynamic_view: ViewBinding::new(device, view_layout),
       drawn: None,
-      drawn_at: LevelTime::default(),
+      drawn_at: SceneTime::default(),
       drawn_fit: SunCascade::default(),
       drawn_translucent: None,
       stray: CascadeStray::default(),
@@ -79,13 +79,13 @@ impl ShadowCascadeView {
   }
 
   /// Records this frame's `draw` at `fit`, with the scene's `contents` and the sway's `time`.
-  pub(crate) fn note_drawn(&mut self, draw: CascadeDraw, fit: SunCascade, contents: usize, time: LevelTime) {
+  pub(crate) fn note_drawn(&mut self, draw: CascadeDraw, fit: SunCascade, contents: usize, time: SceneTime) {
     self.drawn = Some((fit.version, contents));
 
     match draw {
       // A sweep's interval runs from its start, once its last slice is drawn.
       CascadeDraw::Banded(_, last) => {
-        let started: LevelTime = self.sway_sweep.map_or(time, |(started, _)| started);
+        let started: SceneTime = self.sway_sweep.map_or(time, |(started, _)| started);
 
         self.sway_sweep = (last < SWEEP_SLICES).then_some((started, last));
 

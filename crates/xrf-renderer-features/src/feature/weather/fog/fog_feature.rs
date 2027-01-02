@@ -1,6 +1,6 @@
 use xrf_renderer_contract::{RenderAppliedHeightFog, RenderFogSettings, RenderLighting, RenderViewOptions};
 use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor};
-use xrf_renderer_scene::{LevelTime, ViewTargets};
+use xrf_renderer_scene::{SceneTime, ViewTargets};
 
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
@@ -43,7 +43,7 @@ impl FogFeature {
     options: &RenderViewOptions,
     lighting: &RenderLighting,
     size: Option<(u32, u32)>,
-    time: LevelTime,
+    time: SceneTime,
     camera_sky_visibility: Option<f32>,
   ) {
     let fog: &RenderFogSettings = &options.features.fog;

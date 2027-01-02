@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{PassParameters, PipelineMap, RasterContext, RenderPipelineDescription, VertexLayout};
-use xrf_renderer_scene::{HelperIconAtlas, HelperIconInstance, HelperVertex, LevelOverlays};
+use xrf_renderer_scene::{HelperIconAtlas, HelperIconInstance, HelperVertex, SceneOverlays};
 
 use crate::feature::page::overlay::overlay_draw::OverlayDraw;
 use crate::feature::page::overlay::overlay_parameters::OverlayParameters;
@@ -150,7 +150,7 @@ impl OverlayPass {
         fragment: "fs_triangle",
         topology: wgpu::PrimitiveTopology::TriangleList,
         layout: VertexLayout::new(
-          (LevelOverlays::TRIANGLE_VERTEX_FLOATS * size_of::<f32>()) as u64,
+          (SceneOverlays::TRIANGLE_VERTEX_FLOATS * size_of::<f32>()) as u64,
           wgpu::VertexStepMode::Vertex,
           &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4],
         ),
@@ -163,7 +163,7 @@ impl OverlayPass {
         fragment: "fs_line",
         topology: wgpu::PrimitiveTopology::TriangleList,
         layout: VertexLayout::new(
-          (LevelOverlays::LINE_FLOATS * size_of::<f32>()) as u64,
+          (SceneOverlays::LINE_FLOATS * size_of::<f32>()) as u64,
           wgpu::VertexStepMode::Instance,
           &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4, 2 => Float32, 3 => Float32x3, 4 => Float32x4],
         ),
@@ -175,7 +175,7 @@ impl OverlayPass {
         fragment: "fs_sun",
         topology: wgpu::PrimitiveTopology::TriangleList,
         layout: VertexLayout::new(
-          (LevelOverlays::SUN_FLOATS * size_of::<f32>()) as u64,
+          (SceneOverlays::SUN_FLOATS * size_of::<f32>()) as u64,
           wgpu::VertexStepMode::Instance,
           &wgpu::vertex_attr_array![0 => Float32x4],
         ),
@@ -187,7 +187,7 @@ impl OverlayPass {
         fragment: "fs_point",
         topology: wgpu::PrimitiveTopology::TriangleList,
         layout: VertexLayout::new(
-          (LevelOverlays::POINT_FLOATS * size_of::<f32>()) as u64,
+          (SceneOverlays::POINT_FLOATS * size_of::<f32>()) as u64,
           wgpu::VertexStepMode::Instance,
           &wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4],
         ),

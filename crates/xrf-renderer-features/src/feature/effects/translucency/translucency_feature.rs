@@ -6,7 +6,7 @@ use xrf_renderer_core::{
   FrameEncoder, FrameGraph, GraphBuffer, GraphColorAttachment, GraphDeclaration, GraphDepthAttachment,
   RasterPassBuilder, StorageArray,
 };
-use xrf_renderer_scene::{JitterGuard, LevelScene, ScreenTiles, StaticSight, StaticSortedPlace, StaticSurfacePass};
+use xrf_renderer_scene::{JitterGuard, Scene, ScreenTiles, StaticSight, StaticSortedPlace, StaticSurfacePass};
 
 use crate::feature::effects::over_scene::add_over_scene;
 use crate::feature::effects::translucency::glass::glass_uniform::GlassUniform;
@@ -45,7 +45,7 @@ impl TranslucencyFeature {
     &ViewPrepare {
       device, view, options, ..
     }: &ViewPrepare<'_>,
-    scene: &LevelScene,
+    scene: &Scene,
     encoder: &mut FrameEncoder,
     sight: &StaticSight,
   ) {
@@ -71,7 +71,7 @@ impl TranslucencyFeature {
   }
 
   /// Returns the screen tiles touched by the bounding spheres in view whose sight `is_wanted` accepts.
-  fn cover_seen(scene: &LevelScene, view: &CameraView, is_wanted: impl Fn(StaticSight) -> bool) -> ScreenTiles {
+  fn cover_seen(scene: &Scene, view: &CameraView, is_wanted: impl Fn(StaticSight) -> bool) -> ScreenTiles {
     let (frustum, view_projection): (CameraFrustum, Mat4) = (view.get_frustum(), view.get_view_projection());
     let mut tiles: ScreenTiles = ScreenTiles::default();
 
@@ -87,13 +87,7 @@ impl TranslucencyFeature {
   ///
   /// Places go back to front by distance, each place's clusters in their parts' order. Neighbours with one layout form
   /// a run, drawn with that layout's program.
-  fn prepare_sorted(
-    &mut self,
-    scene: &LevelScene,
-    device: &wgpu::Device,
-    encoder: &mut FrameEncoder,
-    view: &CameraView,
-  ) {
+  fn prepare_sorted(&mut self, scene: &Scene, device: &wgpu::Device, encoder: &mut FrameEncoder, view: &CameraView) {
     let frustum: CameraFrustum = view.get_frustum();
     let mut places: Vec<(f32, StaticSortedPlace<'_>)> = scene
       .statics

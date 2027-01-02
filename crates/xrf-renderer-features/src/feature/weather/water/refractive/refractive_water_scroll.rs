@@ -1,5 +1,5 @@
 use xrf_math::glam::{Vec2, Vec4};
-use xrf_renderer_scene::LevelTime;
+use xrf_renderer_scene::SceneTime;
 
 use crate::feature::weather::water::refractive::water_flow::WaterFlow;
 
@@ -38,7 +38,7 @@ impl RefractiveWaterScroll {
 
   /// Computes the offsets from the sums of `flow`.
   pub(crate) fn new(flow: &WaterFlow) -> Self {
-    let wrap = |value: f64| LevelTime::wrap(value, 1.0);
+    let wrap = |value: f64| SceneTime::wrap(value, 1.0);
     // A deep-water wave's speed grows with the root of its length, so by `1 / sqrt(tile)`. Counted in the layer's own
     // repeats rather than over the surface, that is `tile` times more.
     let wave_run = |tile: f32| wrap(flow.waves * Self::WAVE_PACE * f64::from(tile).sqrt());

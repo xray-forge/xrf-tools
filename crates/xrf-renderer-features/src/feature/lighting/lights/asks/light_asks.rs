@@ -3,7 +3,7 @@ use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{
   CameraFrustum, RenderDirectionalLight, RenderLight, RenderLightState, RenderLightVolumetrics,
 };
-use xrf_renderer_scene::{LevelLights, LightBasis, LightKey};
+use xrf_renderer_scene::{LightBasis, LightKey, SceneLights};
 
 use crate::feature::lighting::lights::asks::light_fades::LightFades;
 use crate::feature::lighting::lights::asks::light_in_view::LightInView;
@@ -43,7 +43,7 @@ pub struct LightAsks {
 
 impl LightAsks {
   /// Picks the lights a view sees this frame and the shadowed ones near the eye to keep ready, nearest first.
-  pub fn pick(lights: &LevelLights, frame: LightsFrame) -> Self {
+  pub fn pick(lights: &SceneLights, frame: LightsFrame) -> Self {
     let (mut in_view, mut ready): (Vec<LightInView>, Vec<LightInView>) = if frame.settings.is_enabled {
       let mut in_view: Vec<LightInView> = Self::collect_in_view(lights, &frame);
 
@@ -117,7 +117,7 @@ impl LightAsks {
   /// Collects the lights in the view's frustum and the shadowed ones near the eye, each with its fades.
   ///
   /// It leaves out the lights that are out this frame, and the baked ones unless the settings draw them.
-  fn collect_in_view(lights: &LevelLights, frame: &LightsFrame) -> Vec<LightInView> {
+  fn collect_in_view(lights: &SceneLights, frame: &LightsFrame) -> Vec<LightInView> {
     let LightsFrame {
       camera, settings, lod, ..
     } = *frame;

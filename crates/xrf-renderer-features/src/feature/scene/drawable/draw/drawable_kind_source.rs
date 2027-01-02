@@ -1,5 +1,5 @@
 use xrf_renderer_core::GraphDeclaration;
-use xrf_renderer_scene::{DrawableTraceInstance, LevelScene, StaticScene, StaticTrace};
+use xrf_renderer_scene::{DrawableTraceInstance, Scene, StaticScene, StaticTrace};
 
 use crate::feature::scene::drawable::draw::drawable_kind_readied::DrawableKindReadied;
 use crate::feature::scene::drawable::drawable_kind_traced::DrawableKindTraced;
@@ -31,12 +31,7 @@ pub enum DrawableKindSource<'a> {
 
 impl<'a> DrawableKindSource<'a> {
   /// Lists every drawable kind beside the static scene that a view draws and traces this frame.
-  pub fn list(
-    grass: &'a GrassView,
-    movable: &'a MovableView,
-    scene: &'a LevelScene,
-    passes: LevelPasses<'a>,
-  ) -> [Self; 2] {
+  pub fn list(grass: &'a GrassView, movable: &'a MovableView, scene: &'a Scene, passes: LevelPasses<'a>) -> [Self; 2] {
     [
       Self::Grass {
         view: grass,

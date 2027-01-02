@@ -4,13 +4,12 @@ use std::time::{Duration, Instant};
 use xrf_collections::{HashMap, HashSet};
 use xrf_reflex::ReflexMarker;
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderFrameRate, RenderLoadReport, RenderMemoryReport, RenderSceneFeedback, RenderSceneFrame,
-  RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewOptions, RenderViewSequenceCapture, RenderViewportId,
-  RenderWorld,
+  RenderFrameRate, RenderLoadReport, RenderMemoryReport, RenderSceneFeedback, RenderSceneFrame, RenderSceneId,
+  RenderViewFrame, RenderViewInput, RenderViewOptions, RenderViewSequenceCapture, RenderViewportId, RenderWorld,
 };
 use xrf_renderer_core::{FrameEncoder, GraphOwner, GraphPassTime, GraphTaggedTime};
 use xrf_renderer_scene::{
-  FramePacing, FrameSpan, FrameUpload, GpuMemory, GpuMemoryBudget, LevelScene, SkyTextureRequests, StreamingPool,
+  FramePacing, FrameSpan, FrameUpload, GpuMemory, GpuMemoryBudget, Scene, SkyTextureRequests, StreamingPool,
   StreamingPoolCandidate, TextureUploadPace,
 };
 use xrf_streaming::{LoadPriority, LoadWorkers};
@@ -185,7 +184,7 @@ impl RenderThread {
           .get_world()
           .scene
           .and_then(|scene| self.scenes.get(&scene))
-          .map(|scene| Arc::clone(&scene.level.source) as Arc<dyn RenderAssetSource>),
+          .map(|scene| Arc::clone(&scene.level.source)),
         is_clouded: viewport.get_options().show.is_clouded,
       };
       let sequence: Option<RenderViewSequenceCapture> = viewport
@@ -422,7 +421,7 @@ impl RenderThread {
       let is_held: bool = self.reopening.is_held(asked);
       let is_shown: bool = match is_held {
         true => self.reopening.release(asked, scene, &gpu.textures),
-        false => shown.is_none() || scene.source.get_sector_count() > 0 || scene.is_ready(&gpu.textures),
+        false => shown.is_none() || scene.has_sectors() || scene.is_ready(&gpu.textures),
       };
 
       // A swapchain created right after another backend released the window can present without the window showing it
@@ -580,7 +579,7 @@ impl RenderThread {
       .iter()
       .filter(|(id, _)| self.scenes[id].level.is_released())
       .map(|(id, slots)| {
-        let scene: &LevelScene = &self.scenes[id].level;
+        let scene: &Scene = &self.scenes[id].level;
         let own: u64 = gpu
           .textures
           .count_bytes(slots.iter().filter(|slot| samplers[*slot] == 1));

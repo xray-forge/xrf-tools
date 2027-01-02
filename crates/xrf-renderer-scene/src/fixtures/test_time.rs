@@ -1,11 +1,11 @@
 use std::time::Duration;
 
-use crate::frame::level_time::LevelTime;
+use crate::frame::scene_time::SceneTime;
 use crate::frame::view_time::ViewTime;
 
 /// Returns the level time `seconds` after opening.
-pub fn at(seconds: f64) -> LevelTime {
-  LevelTime::new(Duration::from_secs_f64(seconds))
+pub fn at(seconds: f64) -> SceneTime {
+  SceneTime::new(Duration::from_secs_f64(seconds))
 }
 
 /// Creates a view frame at `seconds` whose last frame was at `previous`, if there was one.

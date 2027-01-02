@@ -22,7 +22,6 @@ xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-editor-core = { workspace = true }
 xrf-editor-render = { workspace = true }
-xrf-environment = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-image = { workspace = true }
@@ -55,7 +54,6 @@ typescript-bindings = [
   "tauri-specta",
   "xrf-editor-core/typescript-bindings",
   "xrf-editor-render/typescript-bindings",
-  "xrf-environment/typescript-bindings",
   "xrf-ipc",
   "xrf-job/typescript-bindings",
   "xrf-material-xray-import/typescript-bindings",

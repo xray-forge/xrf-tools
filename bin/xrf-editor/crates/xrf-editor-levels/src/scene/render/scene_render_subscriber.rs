@@ -3,8 +3,8 @@ use std::sync::{Arc, MutexGuard};
 use xrf_editor_core::assets::{AssetChangeEvent, AssetChangeSubscriber, AssetMountState};
 use xrf_editor_core::session::{SessionChange, SessionRootChange, SessionSnapshot};
 use xrf_editor_render::WorldState;
-use xrf_renderer_contract::{LevelParts, RenderSceneId};
-use xrf_world::{World, WorldLevelSource};
+use xrf_renderer_contract::RenderSceneId;
+use xrf_world::{World, WorldLevelParts, WorldSceneSource};
 
 use crate::render::ShownSource;
 use crate::report::SceneReport;
@@ -27,7 +27,7 @@ impl SceneRenderSubscriber {
     let Some(shown) = self.shown.find_source(change.session_id) else {
       return;
     };
-    let reload: LevelParts = match &change.root {
+    let reload: WorldLevelParts = match &change.root {
       SessionRootChange::Kept => SceneRenderParts::select_reload(&change.stale_parts),
       SessionRootChange::Derived => SceneRenderParts::select_drawn(),
       SessionRootChange::Deriving => {
@@ -52,7 +52,7 @@ impl SceneRenderSubscriber {
     };
     let key: String = SceneRenderSource::format_scene_key(change.session_id);
     let source: Arc<SceneRenderSource> = Arc::new(shown.follow(next));
-    let drawn: Arc<dyn WorldLevelSource> = Arc::clone(&source) as Arc<dyn WorldLevelSource>;
+    let drawn: Arc<dyn WorldSceneSource> = Arc::clone(&source) as Arc<dyn WorldSceneSource>;
     let mut world: MutexGuard<'_, World> = self.world.lock();
     let scene: Option<RenderSceneId> = world.reload_scene(&key, drawn, reload);
 

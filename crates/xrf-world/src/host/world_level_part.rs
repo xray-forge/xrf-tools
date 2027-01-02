@@ -1,0 +1,56 @@
+/// Part of a level that the world reads, and reads again when a reload names it ([`crate::World::reload_scene`]).
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub enum WorldLevelPart {
+  /// Sectors, streamed a few a frame.
+  Sectors,
+  /// Spawned objects and their models, with the sky visibility that lights them.
+  Spawn,
+  Lights,
+  /// Grass; reading it again makes every view plant it again.
+  Grass,
+  /// Level objects that have helpers.
+  Helpers,
+  /// Particle systems; reading them again restarts every one.
+  Particles,
+  /// Assets shared by the level's weathers; reading them again keeps each viewport's clock and requested weather.
+  Weather,
+  /// Object motions of the moving zones, each read again when next needed.
+  Motions,
+  /// AI map of the debug views.
+  AiMap,
+}
+
+impl WorldLevelPart {
+  /// Every part, in declaration order.
+  pub const ALL: [Self; 9] = [
+    Self::Sectors,
+    Self::Spawn,
+    Self::Lights,
+    Self::Grass,
+    Self::Helpers,
+    Self::Particles,
+    Self::Weather,
+    Self::Motions,
+    Self::AiMap,
+  ];
+
+  /// Returns the part's name in logs and reports.
+  pub fn get_name(self) -> &'static str {
+    match self {
+      Self::Sectors => "sectors",
+      Self::Spawn => "spawn",
+      Self::Lights => "lights",
+      Self::Grass => "grass",
+      Self::Helpers => "helpers",
+      Self::Particles => "particles",
+      Self::Weather => "weather",
+      Self::Motions => "motions",
+      Self::AiMap => "ai map",
+    }
+  }
+
+  /// Returns the part's bit in a set of parts.
+  pub(crate) fn get_bit(self) -> u16 {
+    1 << self as u16
+  }
+}

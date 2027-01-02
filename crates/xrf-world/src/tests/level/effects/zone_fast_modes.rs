@@ -12,7 +12,7 @@ use xrf_renderer_contract::{RenderLightState, RenderSceneFrame, RenderSceneId, R
 use xrf_streaming::LoadWorkers;
 use xrf_visual::{LightDescription, LightKind, LightSource};
 
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::host::zone::world_level_zones::WorldLevelZones;
 use crate::host::zone::world_zone::WorldZone;
 use crate::level::effects::level_object_motions::LevelObjectMotions;
@@ -34,7 +34,7 @@ fn zone() -> WorldZone {
   }
 }
 
-fn source(engine: XrayEngine, zones: Vec<WorldZone>) -> Arc<dyn WorldLevelSource> {
+fn source(engine: XrayEngine, zones: Vec<WorldZone>) -> Arc<dyn WorldSceneSource> {
   Arc::new(TestLevelSource {
     zones: WorldLevelZones { engine, zones },
     motions: HashMap::from([(String::from("line.anm"), create_line_motion())]),
@@ -70,7 +70,7 @@ fn outside(metres: f32) -> Vec3 {
 fn slows_a_zone_past_its_engines_fast_distance_outside_its_sphere() {
   for (engine, distance) in [(XrayEngine::Vanilla, 50.0), (XrayEngine::Extended, 100.0)] {
     let workers: LoadWorkers = create_workers();
-    let source: Arc<dyn WorldLevelSource> = source(engine, vec![zone()]);
+    let source: Arc<dyn WorldSceneSource> = source(engine, vec![zone()]);
     let mut modes: ZoneFastModes = ZoneFastModes::start(&source, &workers);
     let mut motions: LevelObjectMotions = LevelObjectMotions::new(&source, &workers);
 
@@ -90,7 +90,7 @@ fn slows_a_zone_past_its_engines_fast_distance_outside_its_sphere() {
 fn stops_a_slow_zones_idle_on_the_extended_engine_alone() {
   for (engine, is_stopped) in [(XrayEngine::Vanilla, false), (XrayEngine::Extended, true)] {
     let workers: LoadWorkers = create_workers();
-    let source: Arc<dyn WorldLevelSource> = source(engine, vec![zone()]);
+    let source: Arc<dyn WorldSceneSource> = source(engine, vec![zone()]);
     let mut modes: ZoneFastModes = ZoneFastModes::start(&source, &workers);
     let mut motions: LevelObjectMotions = LevelObjectMotions::new(&source, &workers);
 
@@ -106,7 +106,7 @@ fn stops_a_slow_zones_idle_on_the_extended_engine_alone() {
 #[test]
 fn runs_every_zone_fast_until_its_zones_are_read() {
   let workers: LoadWorkers = create_workers();
-  let source: Arc<dyn WorldLevelSource> = source(XrayEngine::Extended, vec![zone()]);
+  let source: Arc<dyn WorldSceneSource> = source(XrayEngine::Extended, vec![zone()]);
   let mut modes: ZoneFastModes = ZoneFastModes::start(&source, &workers);
   let mut motions: LevelObjectMotions = LevelObjectMotions::new(&source, &workers);
 
@@ -124,7 +124,7 @@ fn runs_every_zone_fast_until_its_zones_are_read() {
 #[test]
 fn measures_a_moving_zone_where_its_motion_carries_it() {
   let workers: LoadWorkers = create_workers();
-  let source: Arc<dyn WorldLevelSource> = source(
+  let source: Arc<dyn WorldSceneSource> = source(
     XrayEngine::Extended,
     vec![WorldZone {
       transform: Mat4::from_translation(Vec3::new(500.0, 0.0, 0.0)),

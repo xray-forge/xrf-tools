@@ -4,9 +4,10 @@ use std::time::Instant;
 use xrf_definition::DefinitionIssues;
 use xrf_level_source::{LevelReport, LevelSource};
 use xrf_particles::ParticleLibrary;
-use xrf_renderer_contract::{LevelParts, RenderSceneId, RenderViewportId};
+use xrf_renderer_contract::{RenderSceneId, RenderViewportId};
 use xrf_renderer_xray_import::ImportedSector;
 use xrf_sound_definition::SoundDefinitions;
+use xrf_world::WorldLevelParts;
 
 use crate::objects::LevelObjectsDescription;
 
@@ -195,7 +196,7 @@ impl LevelPresentationReport {
     source: &LevelSource,
     revision: impl Display,
     scene: Option<RenderSceneId>,
-    reload: Option<LevelParts>,
+    reload: Option<WorldLevelParts>,
   ) {
     log::info!(
       "Level {} follows revision {revision} in scene {scene:?}: {}",

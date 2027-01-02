@@ -1,7 +1,7 @@
 use xrf_renderer_contract::{RenderOverlay, RenderOverlaySegment};
 
 use crate::fixtures::test_context::create_test_context;
-use crate::scene::level::page::level_overlays::LevelOverlays;
+use crate::scene::level::page::scene_overlays::SceneOverlays;
 
 fn segments(count: usize) -> Vec<RenderOverlaySegment> {
   vec![
@@ -18,7 +18,7 @@ fn packs_segments_triangles_and_the_sun() {
   let Some(context) = create_test_context("to draw with") else {
     return;
   };
-  let overlays: LevelOverlays = LevelOverlays::new(
+  let overlays: SceneOverlays = SceneOverlays::new(
     &context.device,
     &[
       RenderOverlay::Lines {
@@ -49,7 +49,7 @@ fn packs_segments_triangles_and_the_sun() {
   assert_eq!(overlays.triangles.as_ref().map(|(_, count)| *count), Some(6));
   assert!(overlays.sun.is_some());
 
-  let empty: LevelOverlays = LevelOverlays::new(
+  let empty: SceneOverlays = SceneOverlays::new(
     &context.device,
     &[RenderOverlay::Lines {
       segments: segments(0),

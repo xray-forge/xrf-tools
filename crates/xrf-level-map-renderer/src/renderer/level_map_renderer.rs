@@ -10,7 +10,7 @@ use xrf_level_presentation::LevelRenderSource;
 use xrf_renderer::{CaptureEvent, RenderCommand, RenderQueue};
 use xrf_renderer_contract::{RenderMapCapture, RenderViewOptions, RenderViewportId};
 use xrf_renderer_host::OffscreenWindowHost;
-use xrf_world::{World, WorldLevelFindings, WorldLevelSource, WorldWeatherPlay, WorldWeatherTransition};
+use xrf_world::{World, WorldLevelFindings, WorldSceneSource, WorldWeatherPlay, WorldWeatherTransition};
 
 use crate::level::LevelMapSource;
 use crate::picture::LevelMapTiles;

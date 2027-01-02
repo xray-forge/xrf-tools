@@ -156,7 +156,7 @@ fn traces_a_sector_through_its_records() {
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
   let mut staged: StaticStagedSector =
-    StaticStagedSector::stage(&UploadContext::new(device), create_sector(0), &[]).unwrap();
+    StaticStagedSector::stage(&UploadContext::new(device), create_sector(0)).unwrap();
 
   staged.create_structures(device);
 
@@ -172,7 +172,6 @@ fn traces_a_sector_through_its_records() {
       textures: &mut textures,
       source: &source,
     },
-    &[],
     handle,
     records,
   )
@@ -233,9 +232,8 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
         textures: &mut textures,
         source: &source,
       },
-      &[],
       sectors.allocate(),
-      StaticStagedSector::stage(&UploadContext::new(device), sector, &[])
+      StaticStagedSector::stage(&UploadContext::new(device), sector)
         .unwrap()
         .records,
     )
@@ -295,9 +293,8 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
         textures: &mut textures,
         source: &source,
       },
-      &[],
       sectors.allocate(),
-      StaticStagedSector::stage(&UploadContext::new(device), sector, &[])
+      StaticStagedSector::stage(&UploadContext::new(device), sector)
         .unwrap()
         .records,
     )
@@ -350,9 +347,8 @@ fn lists_a_held_scene_once_all_its_structures_are_built() {
         textures: &mut textures,
         source: &source,
       },
-      &[],
       sectors.allocate(),
-      StaticStagedSector::stage(&UploadContext::new(device), sector, &[])
+      StaticStagedSector::stage(&UploadContext::new(device), sector)
         .unwrap()
         .records,
     )
@@ -687,9 +683,8 @@ fn traces_spawned_objects_where_they_stand() {
       textures: &mut textures,
       source: &source,
     },
-    &[],
     sectors.allocate(),
-    StaticStagedSector::stage(&UploadContext::new(device), create_sector(0), &[])
+    StaticStagedSector::stage(&UploadContext::new(device), create_sector(0))
       .unwrap()
       .records,
   )

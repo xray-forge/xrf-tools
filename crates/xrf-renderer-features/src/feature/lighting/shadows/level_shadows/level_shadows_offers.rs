@@ -2,7 +2,7 @@ use xrf_math::Aabb;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{CameraFrustum, CameraView, RENDER_MAX_SHADOW_CASCADES};
 use xrf_renderer_scene::{
-  LevelTime, StaticDepthRange, SunAim, SunCascade, SunLevelExtent, SunViewRays, TimeSliceJob, TimeSliceScheduler,
+  SceneTime, StaticDepthRange, SunAim, SunCascade, SunLevelExtent, SunViewRays, TimeSliceJob, TimeSliceScheduler,
   TimeSliceTurn,
 };
 
@@ -313,7 +313,7 @@ impl LevelShadows {
       .filter(|frames| is_ahead || *frames == 0);
     let interval: f32 = frame.settings.get_sway_interval(index);
     // The sweep under way, or one starting now, draws the slices its interval has reached, on its turns.
-    let (started, first): (LevelTime, u32) = cascade
+    let (started, first): (SceneTime, u32) = cascade
       .sway_sweep
       .unwrap_or_else(|| (frame.sway.get_sweep_start(cascade.drawn_at, interval), 0));
     let due: u32 = Self::get_sweep_due(

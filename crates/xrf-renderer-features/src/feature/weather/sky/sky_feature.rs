@@ -6,7 +6,7 @@ use xrf_renderer_contract::{
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphColorAttachment, GraphDeclaration, StorageValue, UniformBinding,
 };
-use xrf_renderer_scene::{Daylight, LevelTime, LightUnits, TimeSliceScheduler, ViewTargetHandles};
+use xrf_renderer_scene::{Daylight, LightUnits, SceneTime, TimeSliceScheduler, ViewTargetHandles};
 
 use crate::feature::effects::flares::sun_sprite::SunSprite;
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
@@ -64,7 +64,7 @@ impl SkyFeature {
 
   /// Returns how far the layers of `clouds` have drifted at `time`, wrapped to the texture's repeat: the first in `xy`
   /// and the second in `zw`.
-  pub(crate) fn get_cloud_drift(clouds: &RenderClouds, time: LevelTime) -> Vec4 {
+  pub(crate) fn get_cloud_drift(clouds: &RenderClouds, time: SceneTime) -> Vec4 {
     let [first, second] = clouds.drift;
 
     Vec4::from_array([first.x, first.y, second.x, second.y].map(|rate| time.get_turns(f64::from(rate))))
@@ -204,7 +204,7 @@ impl SkyFeature {
       ..
     }: &ViewPrepare<'_>,
     shared: &ViewFrame,
-    time: LevelTime,
+    time: SceneTime,
   ) -> LightingFrame {
     let sky: &RenderSky = &lighting.sky;
     let RenderSkyKind::Cubes(cubes) = &sky.kind;

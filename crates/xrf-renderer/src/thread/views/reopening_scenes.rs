@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::RenderSceneId;
-use xrf_renderer_scene::{LevelScene, TextureCache};
+use xrf_renderer_scene::{Scene, TextureCache};
 
 /// Scenes that were shown when the GPU was released, each held back after recreation until it is complete, so a restart
 /// does not show the level streaming in.
@@ -30,7 +30,7 @@ impl ReopeningScenes {
   /// Returns whether a held scene, recreated as `level`, may be shown: when it is complete or `WAIT_MOST` has passed.
   ///
   /// Releasing it logs the wait and, if it is incomplete, what is missing.
-  pub(crate) fn release(&mut self, scene: RenderSceneId, level: &LevelScene, textures: &TextureCache) -> bool {
+  pub(crate) fn release(&mut self, scene: RenderSceneId, level: &Scene, textures: &TextureCache) -> bool {
     let Some(asked) = self.held.get_mut(&scene) else {
       return true;
     };

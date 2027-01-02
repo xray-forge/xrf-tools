@@ -11,7 +11,7 @@ use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_light::WorldObjectLight;
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::lights::level_lights::LevelLights;
 use crate::level::streaming::objects::lights::object_light_read::ObjectLightRead;
 use crate::level::streaming::objects::lights::placed_object_light::PlacedObjectLight;
@@ -21,7 +21,7 @@ use crate::level::streaming::objects::lights::placed_object_light::PlacedObjectL
 /// Each light is read once on the workers, for its bone, colour animation and projector, and is kept for the objects
 /// that give the same one. An object's light waits for its own read alone, not for the object's model.
 pub(crate) struct ObjectLights {
-  source: Arc<dyn WorldLevelSource>,
+  source: Arc<dyn WorldSceneSource>,
   workers: LoadWorkers,
   reads: Vec<Arc<ObjectLightRead>>,
   /// Reads that no job was started for yet.
@@ -36,7 +36,7 @@ pub(crate) struct ObjectLights {
 }
 
 impl ObjectLights {
-  pub(crate) fn new(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
+  pub(crate) fn new(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> Self {
     Self {
       source: Arc::clone(source),
       workers: workers.clone(),
@@ -51,7 +51,7 @@ impl ObjectLights {
 
   /// Reads every light again from `source`, a newer source of the same level. Those in the scene stay as they are until
   /// they were read.
-  pub(crate) fn reload(&mut self, source: &Arc<dyn WorldLevelSource>) {
+  pub(crate) fn reload(&mut self, source: &Arc<dyn WorldSceneSource>) {
     self.source = Arc::clone(source);
     self.asked.clear();
 
@@ -180,7 +180,7 @@ impl ObjectLights {
   /// Starts the job that reads the lights asked for. Those that cannot be read light nothing.
   fn read_asked(&mut self) {
     let asked: Vec<Arc<ObjectLightRead>> = std::mem::take(&mut self.asked);
-    let source: Arc<dyn WorldLevelSource> = Arc::clone(&self.source);
+    let source: Arc<dyn WorldSceneSource> = Arc::clone(&self.source);
 
     self.workers.after(
       &[&self.source.launch_inputs(&self.workers, WorldLevelRead::Lights)],

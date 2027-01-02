@@ -6,15 +6,13 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
-use xrf_material::Material;
 use xrf_math::glam::{Mat4, Vec3, camera};
 use xrf_renderer_contract::{
-  CameraFrame, CameraJump, CameraJumps, LevelPart, LevelParts, LibraryLocator, RenderAssetSource, RenderCapture,
-  RenderCaptureCopy, RenderFrameRate, RenderHelperIcon, RenderHelperObject, RenderHelperOptions, RenderHelperShape,
-  RenderLevelHelpers, RenderLevelHit, RenderLevelPart, RenderLevelSource, RenderPageBackdrop, RenderPagePlane,
-  RenderPick, RenderRect, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSettings,
-  RenderStreamingProgress, RenderViewFrame, RenderViewInput, RenderViewOptions, RenderViewportId, RenderViewportLayout,
-  RenderWorld,
+  CameraFrame, CameraJump, CameraJumps, LibraryLocator, RenderCapture, RenderCaptureCopy, RenderFrameRate,
+  RenderHelperIcon, RenderHelperObject, RenderHelperOptions, RenderHelperShape, RenderLevelHelpers, RenderLevelHit,
+  RenderPageBackdrop, RenderPagePlane, RenderPick, RenderRect, RenderSceneFeedback, RenderSceneFrame, RenderSceneId,
+  RenderSceneUpdate, RenderSettings, RenderStreamingProgress, RenderViewFrame, RenderViewInput, RenderViewOptions,
+  RenderViewportId, RenderViewportLayout, RenderWorld,
 };
 use xrf_renderer_core::ProxyAllocator;
 use xrf_renderer_scene::GpuContext;
@@ -48,29 +46,6 @@ impl LibraryLocator for CheckoutLibraries {
   }
 }
 
-/// Level of one sector without textures.
-struct SectorSource;
-
-impl RenderAssetSource for SectorSource {
-  fn get_texture_scope(&self, reference: &str) -> &str {
-    EmptySource.get_texture_scope(reference)
-  }
-
-  fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
-    EmptySource.read_texture(reference)
-  }
-}
-
-impl RenderLevelSource for SectorSource {
-  fn get_sector_count(&self) -> u32 {
-    1
-  }
-
-  fn get_materials(&self) -> &[Material] {
-    &[]
-  }
-}
-
 /// World of one level whose sector and the helper above it are posted on its first frame, seen from one side and, once
 /// cut, from the other.
 struct SectorWorld {
@@ -86,7 +61,7 @@ impl SectorWorld {
         handle: ProxyAllocator::new().allocate(),
         sector: Box::new(create_sector(0)),
       },
-      RenderSceneUpdate::SetPart(RenderLevelPart::Helpers(RenderLevelHelpers {
+      RenderSceneUpdate::SetHelpers(RenderLevelHelpers {
         objects: vec![RenderHelperObject {
           id: HELPER,
           kind: 0,
@@ -105,7 +80,7 @@ impl SectorWorld {
           ],
           motion: None,
         }],
-      })),
+      }),
     ]
   }
 }
@@ -151,7 +126,7 @@ impl RenderWorld for SectorWorld {
     HashMap::from_iter([(
       SCENE,
       RenderSceneFrame {
-        source: Arc::new(SectorSource),
+        source: Arc::new(EmptySource),
         workers: self.workers.clone(),
         opened,
         level_time: played,
@@ -162,7 +137,6 @@ impl RenderWorld for SectorWorld {
         streaming: RenderStreamingProgress {
           sectors: 1,
           sectors_total: 1,
-          done: LevelPart::LOADED.into_iter().fold(LevelParts::NONE, LevelParts::with),
           ..RenderStreamingProgress::default()
         },
         skeleton_segments: Arc::default(),

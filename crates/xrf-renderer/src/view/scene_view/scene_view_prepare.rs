@@ -11,7 +11,7 @@ use xrf_renderer_features::{
   SunTraceFeature, SurfaceWindow, TopDownWindows, ViewPrepare, ViewTlasContents, WaterFrame, WetClock,
 };
 use xrf_renderer_scene::{
-  DrawableTraceInstance, LevelPrepare, LevelScene, ScreenTiles, StaticSight, TextureCache, ViewTargets, ViewTime,
+  DrawableTraceInstance, Scene, ScenePrepare, ScreenTiles, StaticSight, TextureCache, ViewTargets, ViewTime,
 };
 
 use crate::view::scene_view::SceneView;
@@ -22,9 +22,9 @@ impl SceneView {
   /// Returns the lighting's sky inputs. The effects' flares give the sky its sun.
   pub(super) fn prepare_weather(
     &mut self,
-    scene: &LevelScene,
+    scene: &Scene,
     frame: &ViewPrepare<'_>,
-    level: &LevelPrepare,
+    level: &ScenePrepare,
     now: Instant,
   ) -> LightingFrame {
     xrf_profiler::scope!("prepare weather");
@@ -109,10 +109,10 @@ impl SceneView {
   /// cascades.
   pub(super) fn prepare_scene(
     &mut self,
-    scene: &LevelScene,
+    scene: &Scene,
     frame: &ViewPrepare<'_>,
     lighting_frame: &LightingFrame,
-    level: &LevelPrepare,
+    level: &ScenePrepare,
   ) -> LightAsks {
     xrf_profiler::scope!("prepare scene");
 
@@ -218,10 +218,10 @@ impl SceneView {
   /// the `level`'s sight, the scene's stage and the image's.
   pub(super) fn prepare_view(
     &mut self,
-    scene: &LevelScene,
+    scene: &Scene,
     encoder: &mut FrameEncoder,
     frame: &ViewPrepare<'_>,
-    level: &LevelPrepare,
+    level: &ScenePrepare,
   ) {
     xrf_profiler::scope!("prepare view units");
 
@@ -269,7 +269,7 @@ impl SceneView {
     &mut self,
     frame: &ViewPrepare<'_>,
     lighting_frame: &LightingFrame,
-    level: &LevelPrepare,
+    level: &ScenePrepare,
   ) {
     self.shared.lighting = LightingUniform::new(frame.lighting, frame.view.view, frame.options, lighting_frame);
     self.shared.lighting.height_fog.w *= FogFeature::get_indoor_share(level.camera_sky_visibility);
@@ -313,7 +313,7 @@ impl SceneView {
   }
 
   /// Returns the screen tiles covered by the bounding spheres of visible water, empty when none is in sight.
-  fn get_water_tiles(scene: &LevelScene, frame: &ViewPrepare<'_>, level: &LevelPrepare) -> ScreenTiles {
+  fn get_water_tiles(scene: &Scene, frame: &ViewPrepare<'_>, level: &ScenePrepare) -> ScreenTiles {
     let mut tiles: ScreenTiles = ScreenTiles::default();
 
     if level.sight.is_water() {
@@ -368,7 +368,7 @@ impl SceneView {
   /// drops write no blue.
   pub(super) fn is_distortion_blurring(
     &self,
-    scene: &LevelScene,
+    scene: &Scene,
     options: &RenderViewOptions,
     textures: &TextureCache,
   ) -> bool {

@@ -24,7 +24,7 @@ pub struct RenderGrassSlot {
   pub light: u32,
   /// Densities of the four layers, two layers a word and sixteen bits a layer, with four bits a corner.
   pub densities: UVec2,
-  /// Run of the slot in [`crate::RenderLevelGrass::slot_triangles`]: its first entry and length.
+  /// Run of the slot in [`crate::RenderSceneGrass::slot_triangles`]: its first entry and length.
   pub first_triangle: u32,
   pub triangle_count: u32,
 }

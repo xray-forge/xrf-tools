@@ -1,7 +1,10 @@
-use xrf_math::glam::Vec4;
+use xrf_math::glam::{Vec2, Vec4};
 use xrf_renderer_core::ProxyHandle;
 
-use crate::host::level::part::render_level_part::RenderLevelPart;
+use crate::host::level::ai_map::render_level_ai_map::RenderLevelAiMap;
+use crate::host::level::grass::render_scene_grass::RenderSceneGrass;
+use crate::host::level::helpers::render_level_helpers::RenderLevelHelpers;
+use crate::host::level::particles::render_scene_particles::RenderSceneParticles;
 use crate::host::world::handle::render_model::RenderModel;
 use crate::host::world::handle::render_object::RenderObject;
 use crate::host::world::handle::render_placed_light::RenderPlacedLight;
@@ -44,8 +47,16 @@ pub enum RenderSceneUpdate {
   ///
   /// Static objects are never updated.
   UpdateLighting(Vec<StaticObjectLighting>),
-  /// Sets a completely read part of the level, replacing the one before.
-  SetPart(RenderLevelPart),
+  /// Sets the grass, or removes it with `None`.
+  SetGrass(Option<RenderSceneGrass>),
+  /// Sets the particles, which the world goes on placing and stopping in the simulation it keeps.
+  SetParticles(RenderSceneParticles),
+  /// Sets the places that stay dry in the rain, as around a fire, in `x` and `z`; puddles keep clear of them.
+  SetDrySpots(Vec<Vec2>),
+  /// Sets the helpers of the level's objects.
+  SetHelpers(RenderLevelHelpers),
+  /// Sets the AI map of the debug views, or removes it with `None`.
+  SetAiMap(Option<RenderLevelAiMap>),
   /// Places a light, or replaces the one at the handle. One that casts shadows keeps its largest range, its cone and its
   /// shadow's near plane at its handle, since its shadow is drawn again only as it moves or turns.
   SetLight {

@@ -11,7 +11,7 @@ use xrf_visual::AnimatedSkeleton;
 use crate::contract::level::world_model_pose::WorldModelPose;
 use crate::host::object::world_host_attachment::WorldHostAttachment;
 use crate::host::object::world_host_cycle::WorldHostCycle;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::animation::attached_object::AttachedObject;
 use crate::level::animation::attachment_bone::AttachmentBone;
 use crate::level::animation::model_animations::ModelAnimations;
@@ -59,12 +59,12 @@ impl LevelAnimation {
 
   /// Starts reading the skeleton of `visual` before any object poses on it; it is taken in once read
   /// ([`Self::take_skeletons`]).
-  pub(crate) fn preload_skeleton(&mut self, source: &Arc<dyn WorldLevelSource>, visual: &str) {
+  pub(crate) fn preload_skeleton(&mut self, source: &Arc<dyn WorldSceneSource>, visual: &str) {
     self.animations.get(source, visual);
   }
 
   /// Returns whether the skeleton of `visual` was read or cannot be, requesting it on the first call.
-  pub(crate) fn is_skeleton_settled(&mut self, source: &Arc<dyn WorldLevelSource>, visual: &str) -> bool {
+  pub(crate) fn is_skeleton_settled(&mut self, source: &Arc<dyn WorldSceneSource>, visual: &str) -> bool {
     self.animations.get(source, visual).is_some() || !self.animations.is_pending(visual)
   }
 
@@ -168,7 +168,7 @@ impl LevelAnimation {
   pub(crate) fn pose(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
-    source: &Arc<dyn WorldLevelSource>,
+    source: &Arc<dyn WorldSceneSource>,
     step: Duration,
   ) {
     xrf_profiler::scope!("pose objects");
@@ -213,7 +213,7 @@ impl LevelAnimation {
   /// moved.
   ///
   /// One whose parent or bone is missing stays in place.
-  fn place_attached(&mut self, updates: &mut Vec<RenderSceneUpdate>, source: &Arc<dyn WorldLevelSource>) -> bool {
+  fn place_attached(&mut self, updates: &mut Vec<RenderSceneUpdate>, source: &Arc<dyn WorldSceneSource>) -> bool {
     let Self {
       objects,
       attached,
@@ -268,7 +268,7 @@ impl LevelAnimation {
     &mut self,
     parent: ProxyHandle<RenderObject>,
     bone: &str,
-    source: &Arc<dyn WorldLevelSource>,
+    source: &Arc<dyn WorldSceneSource>,
   ) -> AttachmentBone {
     let Some(skinned) = self.objects.get(&parent) else {
       return AttachmentBone::Missing;
@@ -294,7 +294,7 @@ impl LevelAnimation {
     &mut self,
     object: ProxyHandle<RenderObject>,
     bone: &str,
-    source: &Arc<dyn WorldLevelSource>,
+    source: &Arc<dyn WorldSceneSource>,
   ) -> Option<Mat4> {
     let skinned: &SkinnedObject = self.objects.get(&object)?;
     let index: usize = self.animations.get(source, &skinned.visual)?.find_bone(bone)?;

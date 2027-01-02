@@ -1,5 +1,6 @@
+use std::sync::Arc;
+
 use xrf_collections::HashMap;
-use xrf_material::Material;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_math::{Aabb, Vector3d};
 use xrf_renderer_contract::{StaticGeometryWords, StaticSector, StaticSectorSection, StaticSectorSurface};
@@ -27,8 +28,6 @@ mod static_sector_sections;
 /// It needs neither the scene nor the GPU, so it runs on a loader thread.
 pub(crate) struct StaticSectorBuilder<'a> {
   sector: &'a StaticSector,
-  /// Level's materials.
-  materials: &'a [Material],
   writer: StaticSceneWriter<'static>,
   surfaces: Vec<StaticSurfaceDescriptor>,
   /// Use of each material met so far, by its index; `None` for one that is never drawn.
@@ -43,13 +42,11 @@ impl<'a> StaticSectorBuilder<'a> {
   /// Builds the records of `sector`, whose staged geometry is `baked` and, in its order, `meshes`.
   pub(crate) fn build(
     sector: &'a StaticSector,
-    materials: &'a [Material],
     baked: StaticGeometrySource<'static>,
     meshes: Vec<StaticGeometrySource<'static>>,
   ) -> StaticSectorRecords {
     let mut builder: Self = Self {
       sector,
-      materials,
       writer: StaticSceneWriter::default(),
       surfaces: Vec::new(),
       uses: HashMap::new(),
@@ -85,6 +82,7 @@ impl<'a> StaticSectorBuilder<'a> {
       sector: sector.sector,
       writer: builder.writer,
       surfaces: builder.surfaces,
+      materials: Arc::clone(&sector.materials),
       swaying: builder.swaying,
       streaming_bounds: builder.streaming_bounds,
       bounds,
@@ -101,7 +99,7 @@ impl<'a> StaticSectorBuilder<'a> {
 
     let planned: Option<StaticSurfaceUse> = StaticSurfaceUse::plan(
       self.surfaces.len() as u32 + 1,
-      &StaticSurfaceRequest::of_level(surface, self.materials),
+      &StaticSurfaceRequest::of_level(surface, &self.sector.materials),
     );
 
     if planned.is_some() {

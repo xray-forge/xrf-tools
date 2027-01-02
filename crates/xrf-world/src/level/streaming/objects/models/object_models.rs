@@ -7,7 +7,7 @@ use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::LoadWorkers;
 
 use crate::host::object::world_object_model::WorldObjectModel;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::streaming::objects::models::model_load::ModelLoad;
 use crate::level::streaming::objects::models::model_reader::ModelReader;
 use crate::level::streaming::objects::models::object_model::ObjectModel;
@@ -41,7 +41,7 @@ impl ObjectModels {
   pub(crate) const LET_GO_PER_FRAME: usize = 16;
 
   /// Creates an empty set that reads requested models from `source` on `workers`.
-  pub(crate) fn new(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
+  pub(crate) fn new(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> Self {
     Self {
       models: HashMap::new(),
       unused: VecDeque::new(),
@@ -56,7 +56,7 @@ impl ObjectModels {
   pub(crate) fn clear(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
-    source: &Arc<dyn WorldLevelSource>,
+    source: &Arc<dyn WorldSceneSource>,
     workers: &LoadWorkers,
   ) {
     for model in self.models.values() {

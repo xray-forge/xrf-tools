@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{CameraFrustum, CameraView, RenderViewOptions};
-use xrf_renderer_scene::{LevelParticles, ParticleBlend, ParticleEffectDraw, ScreenTiles};
+use xrf_renderer_scene::{ParticleBlend, ParticleEffectDraw, SceneParticles, ScreenTiles};
 
 use crate::feature::effects::particles::particle_batch::ParticleBatch;
 use crate::feature::effects::particles::particle_sprite::ParticleSprite;
@@ -18,14 +18,14 @@ struct DrawnEffect<'a> {
 }
 
 impl ParticlesView {
-  /// Fills the quads with the effects of `level` in the view's camera, far to near, after `LevelParticles::settle`;
+  /// Fills the quads with the effects of `level` in the view's camera, far to near, after `SceneParticles::settle`;
   /// none while the view draws no particles.
   ///
   /// A first-person effect is always filled where the view has a `first_person` lens, which can see outside the
   /// camera's frustum, and skipped where it has none.
   pub fn fill(
     &mut self,
-    level: &LevelParticles,
+    level: &SceneParticles,
     view: &CameraView,
     first_person: Option<FirstPersonLens>,
     options: &RenderViewOptions,

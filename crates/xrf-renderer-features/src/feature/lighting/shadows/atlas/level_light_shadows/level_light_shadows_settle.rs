@@ -1,4 +1,4 @@
-use xrf_renderer_scene::{LevelLights, StaticScene};
+use xrf_renderer_scene::{SceneLights, StaticScene};
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
@@ -13,7 +13,7 @@ impl LevelLightShadows {
   /// Every casting view's shadowed lights in view are marked seen first, so a full atlas evicts none of them. Each view
   /// then asks for faces for its lights in view, then for those kept ready, cast from the `statics`. A light that is
   /// gone, was replaced with the level's or casts no shadow any more gives its faces back.
-  pub fn settle(&mut self, views: &[&LightAsks], lights: &LevelLights, statics: &StaticScene) {
+  pub fn settle(&mut self, views: &[&LightAsks], lights: &SceneLights, statics: &StaticScene) {
     self.release_gone(lights);
 
     for asks in views.iter().filter(|asks| asks.frame.is_shadowing()) {

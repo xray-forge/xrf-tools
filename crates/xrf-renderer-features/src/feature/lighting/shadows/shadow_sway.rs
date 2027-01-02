@@ -1,4 +1,4 @@
-use xrf_renderer_scene::{LevelTime, StaticScene, StaticSwayingPlace};
+use xrf_renderer_scene::{SceneTime, StaticScene, StaticSwayingPlace};
 
 use crate::feature::scene::wind::wind_feature::WindFeature;
 
@@ -17,7 +17,7 @@ pub struct ShadowSway<'a> {
   /// Farthest reach of any tree in metres, weighted by its rigidity.
   pub reach: f32,
   /// Level time now, which a map's wait since its last draw is measured to.
-  pub time: LevelTime,
+  pub time: SceneTime,
   /// Every place that sways.
   pub places: &'a [StaticSwayingPlace],
 }
@@ -28,7 +28,7 @@ impl<'a> ShadowSway<'a> {
   pub(crate) const INTERVAL: f32 = 1.0 / 60.0;
 
   /// Creates this frame's sway from the `wind` and the swaying places of `scene`, at level time `time`.
-  pub fn of(scene: &'a StaticScene, wind: &WindFeature, time: LevelTime) -> Self {
+  pub fn of(scene: &'a StaticScene, wind: &WindFeature, time: SceneTime) -> Self {
     Self {
       amplitude: wind.get_sway_amplitude(),
       reach: scene.get_sway_reach(),
@@ -41,12 +41,12 @@ impl<'a> ShadowSway<'a> {
   ///
   /// Its interval must have passed, and a tree reaching `reach` must lean across enough of a texel `texel` wide to
   /// show. Both are in metres, or both per metre of distance from a light.
-  pub(crate) fn is_redrawn(&self, reach: f32, texel: f32, drawn_at: LevelTime) -> bool {
+  pub(crate) fn is_redrawn(&self, reach: f32, texel: f32, drawn_at: SceneTime) -> bool {
     self.is_redrawn_every(reach, texel, drawn_at, Self::INTERVAL)
   }
 
   /// Returns the same as `is_redrawn`, for an `interval` in seconds.
-  pub(crate) fn is_redrawn_every(&self, reach: f32, texel: f32, drawn_at: LevelTime, interval: f32) -> bool {
+  pub(crate) fn is_redrawn_every(&self, reach: f32, texel: f32, drawn_at: SceneTime, interval: f32) -> bool {
     self.amplitude * reach > texel * SWAY_TEXELS
       && self
         .get_waited(drawn_at)
@@ -58,7 +58,7 @@ impl<'a> ShadowSway<'a> {
   ///
   /// The first is due at the start. All are due when the start lies ahead of the clock, so a sweep from an earlier time
   /// finishes.
-  pub(crate) fn get_swept(&self, started: LevelTime, interval: f32, slices: u32) -> u32 {
+  pub(crate) fn get_swept(&self, started: SceneTime, interval: f32, slices: u32) -> u32 {
     let Some(waited) = self.get_waited(started) else {
       return slices;
     };
@@ -71,8 +71,8 @@ impl<'a> ShadowSway<'a> {
   ///
   /// It is an interval after `last` when that is at most an interval ago, so a sweep that waited for its turn keeps its
   /// rate; otherwise it is now.
-  pub(crate) fn get_sweep_start(&self, last: LevelTime, interval: f32) -> LevelTime {
-    let due: LevelTime = last.get_after(interval);
+  pub(crate) fn get_sweep_start(&self, last: SceneTime, interval: f32) -> SceneTime {
+    let due: SceneTime = last.get_after(interval);
 
     if due <= self.time && self.time.get_since(due) < interval {
       due
@@ -83,7 +83,7 @@ impl<'a> ShadowSway<'a> {
 
   /// Returns the seconds since `drawn_at`, or `None` when it lies ahead of the clock, as after a jump to an earlier
   /// time, which makes the map due.
-  fn get_waited(&self, drawn_at: LevelTime) -> Option<f32> {
+  fn get_waited(&self, drawn_at: SceneTime) -> Option<f32> {
     (drawn_at <= self.time).then(|| self.time.get_since(drawn_at))
   }
 }

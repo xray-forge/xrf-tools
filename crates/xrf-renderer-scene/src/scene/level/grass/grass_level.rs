@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use xrf_collections::BTreeSet;
 use xrf_math::glam::{Vec2, Vec3};
-use xrf_renderer_contract::{RenderGrassModel, RenderLevelGrass};
+use xrf_renderer_contract::{RenderGrassModel, RenderSceneGrass};
 use xrf_renderer_core::BufferInit;
 
 use crate::scene::level::grass::grass_model_record::GrassModelRecord;
@@ -49,7 +49,7 @@ impl GrassLevel {
   pub const DRAW_BYTES: u64 = size_of::<wgpu::util::DrawIndexedIndirectArgs>() as u64;
 
   /// Creates the GPU's copy of `grass`, whose models sample `textures`.
-  pub fn new(device: &wgpu::Device, grass: &RenderLevelGrass, textures: GrassTextures) -> Self {
+  pub fn new(device: &wgpu::Device, grass: &RenderSceneGrass, textures: GrassTextures) -> Self {
     let storage = |label: &str, bytes: &[u8], usage: wgpu::BufferUsages| -> wgpu::Buffer {
       BufferInit::create(
         device,

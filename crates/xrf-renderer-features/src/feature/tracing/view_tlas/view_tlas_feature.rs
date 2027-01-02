@@ -5,7 +5,7 @@ use xrf_renderer_core::{
   AccelerationStructureBinding, FrameEncoder, GraphBuffer, GraphBufferAccess, GraphDeclaration, StorageArray,
   StorageArrayMut,
 };
-use xrf_renderer_scene::{LevelScene, StaticTrace, StaticTraceGeometry, StaticTraceGroup, StaticTraceSwaying};
+use xrf_renderer_scene::{Scene, StaticTrace, StaticTraceGeometry, StaticTraceGroup, StaticTraceSwaying};
 
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
 use crate::feature::lighting::shadows::atlas::light_shadow_atlas::LightShadowAtlas;
@@ -424,7 +424,7 @@ impl ViewTlasFeature {
   }
 
   /// Returns the scene's trace when the scene has one and the device traces rays.
-  pub fn get_scene_trace<'a>(scene: &'a LevelScene, passes: LevelPasses<'_>) -> Option<&'a StaticTrace> {
+  pub fn get_scene_trace<'a>(scene: &'a Scene, passes: LevelPasses<'_>) -> Option<&'a StaticTrace> {
     scene.trace.as_ref().filter(|_| passes.tracing.scene_trace.is_traced())
   }
 
@@ -433,7 +433,7 @@ impl ViewTlasFeature {
   /// part, whose bindings the trace's shaders name.
   pub fn add_scene_trace<'a>(
     &'a self,
-    scene: &'a LevelScene,
+    scene: &'a Scene,
     GraphDeclaration {
       graph,
       bindings,

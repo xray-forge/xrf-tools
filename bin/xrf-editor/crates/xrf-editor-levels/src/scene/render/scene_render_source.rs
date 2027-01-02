@@ -5,22 +5,18 @@ use xrf_collections::HashMap;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
-use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level_presentation::convert_texture_reference;
 use xrf_level_source::SpawnVisual;
-use xrf_material::Material;
 use xrf_material_xray_import::{XraySurfaceResolver, XrayTextureScope};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLoadFailure, RenderTextureSequence,
-  StaticObjectSkyVisibility,
+  RenderAssetSource, RenderLevelHelpers, RenderLoadFailure, RenderTextureSequence, StaticObjectSkyVisibility,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_vfs::XraySearch;
-use xrf_visual::{LightDescription, VisualPoser};
+use xrf_visual::VisualPoser;
 use xrf_world::{
-  WorldLevelParticles, WorldLevelSource, WorldLevelSpawn, WorldLevelWeather, WorldSector, WorldSpawnCategory,
-  WorldSpawnModel, WorldSpawnModels, WorldSpawnObject,
+  WorldLevelSpawn, WorldSceneSource, WorldSpawnCategory, WorldSpawnModel, WorldSpawnModels, WorldSpawnObject,
 };
 
 use crate::render::ShownSource;
@@ -187,36 +183,10 @@ impl RenderAssetSource for SceneRenderSource {
   }
 }
 
-impl RenderLevelSource for SceneRenderSource {
-  fn get_sector_count(&self) -> u32 {
-    0
-  }
-
-  fn get_materials(&self) -> &[Material] {
-    &[]
-  }
-}
-
-impl WorldLevelSource for SceneRenderSource {
+impl WorldSceneSource for SceneRenderSource {
   /// Returns the session's key, so every viewport showing the session shares one scene.
   fn get_scene_key(&self) -> Option<String> {
     Some(Self::format_scene_key(self.scene.session_id))
-  }
-
-  fn pack_sector(&self, sector: u32) -> XrfResult<WorldSector> {
-    Err(XrfError::not_found(format!("A scene has no sector {sector}")))
-  }
-
-  fn read_lights(&self) -> XrfResult<Vec<LightDescription>> {
-    Ok(Vec::new())
-  }
-
-  fn read_weather(&self) -> XrfResult<WorldLevelWeather> {
-    Ok(WorldLevelWeather::default())
-  }
-
-  fn read_weather_cycle(&self, name: &str) -> XrfResult<Vec<WeatherDescriptor>> {
-    Err(XrfError::not_found(format!("A scene plays no weather '{name}'")))
   }
 
   /// Lists every scene object, with a model per surface kind ([`SceneSurfaceKind`]), and then every spawn model, each
@@ -353,13 +323,5 @@ impl WorldLevelSource for SceneRenderSource {
   /// Returns an open sky on every side, since no level shades the objects.
   fn get_fallback_hemisphere(&self) -> Option<StaticObjectSkyVisibility> {
     Some(StaticObjectSkyVisibility::OPEN)
-  }
-
-  fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {
-    Ok(None)
-  }
-
-  fn read_particles(&self) -> XrfResult<Option<WorldLevelParticles>> {
-    Ok(None)
   }
 }

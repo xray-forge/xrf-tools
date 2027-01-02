@@ -1,5 +1,7 @@
 //! Synthetic compiled levels built in code.
 
+use std::sync::Arc;
+
 use xray_level::{
   LevelFile, LevelGeomFile, LevelGeomSource, LevelGeomVertexElement, LevelSectorComposition, LevelShadersChunk,
   LevelVisualsChunk,
@@ -522,7 +524,8 @@ pub(crate) fn import_sector(
   table: Option<&LevelShadersChunk>,
   geometry: Vec<u8>,
 ) -> ImportedSector {
-  XraySectorImport::new(run, table, &new_open_geometry(geometry)).import(0, &LevelSectorComposition::of(run, 0))
+  XraySectorImport::new(run, table, &new_open_geometry(geometry), &Arc::default())
+    .import(0, &LevelSectorComposition::of(run, 0))
 }
 
 /// Two windows over four vertices: one triangle first, then the two triangles of the finest level.

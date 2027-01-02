@@ -19,8 +19,8 @@ use xrf_material_xray_import::XraySurfaceDescriptor;
 use xrf_math::Aabb;
 use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelAiMap, RenderLevelGrass, RenderLevelHelpers, RenderLevelSource, RenderLoadFailure,
-  RenderTextureSequence, StaticSectorSize,
+  RenderAssetSource, RenderLevelAiMap, RenderLevelHelpers, RenderLoadFailure, RenderSceneGrass, RenderTextureSequence,
+  StaticSectorSize,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_renderer_xray_import::{ImportedSector, XrayGrassImport, XraySectorImport, XraySectorSize};
@@ -29,8 +29,8 @@ use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_vfs::{XraySearch, XrayVfsHost};
 use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightDescription, VisualPoser};
 use xrf_world::{
-  WorldLevelParticles, WorldLevelRead, WorldLevelSounds, WorldLevelSource, WorldLevelSpawn, WorldLevelWeather,
-  WorldLevelZones, WorldModelSkeleton, WorldObjectLight, WorldSector, WorldSound, WorldSoundSink, WorldSpawnModel,
+  WorldLevelParticles, WorldLevelRead, WorldLevelSounds, WorldLevelSpawn, WorldLevelWeather, WorldLevelZones,
+  WorldModelSkeleton, WorldObjectLight, WorldSceneSource, WorldSector, WorldSound, WorldSoundSink, WorldSpawnModel,
   WorldSpawnModels,
 };
 
@@ -49,7 +49,7 @@ use crate::weather::LevelWorldWeather;
 
 /// Materials of the drawn shader table and the textures they bind.
 struct DrawnSurfaces {
-  materials: Arc<Vec<Material>>,
+  materials: Arc<[Material]>,
   textures: Arc<Vec<LevelTextureReference>>,
 }
 
@@ -60,7 +60,7 @@ pub struct LevelRenderSource {
   level: Arc<SessionSnapshot<SelectedLevel>>,
   host: Arc<XrayVfsHost>,
   /// Materials of the drawn snapshot's shader table.
-  materials: Arc<Vec<Material>>,
+  materials: Arc<[Material]>,
   /// Texture resolutions, shared by the session's later sources.
   ///
   /// Surface textures are resolved at open, those of lights, details, models and particles once read, others on
@@ -162,8 +162,8 @@ impl LevelRenderSource {
     }
   }
 
-  fn list_materials(level: &SessionSnapshot<SelectedLevel>, surfaces: &[XraySurfaceDescriptor]) -> Arc<Vec<Material>> {
-    Arc::new(LevelSurfacesPart::list_materials(&level.level, surfaces))
+  fn list_materials(level: &SessionSnapshot<SelectedLevel>, surfaces: &[XraySurfaceDescriptor]) -> Arc<[Material]> {
+    Arc::from(LevelSurfacesPart::list_materials(&level.level, surfaces))
   }
 
   /// Returns a source drawing `next`, a later snapshot of the same level, that shares the resolved textures.
@@ -331,17 +331,7 @@ impl RenderAssetSource for LevelRenderSource {
   }
 }
 
-impl RenderLevelSource for LevelRenderSource {
-  fn get_sector_count(&self) -> u32 {
-    self.level.get_sectors().len() as u32
-  }
-
-  fn get_materials(&self) -> &[Material] {
-    &self.materials
-  }
-}
-
-impl WorldLevelSource for LevelRenderSource {
+impl WorldSceneSource for LevelRenderSource {
   fn get_engine(&self) -> XrayEngine {
     self.level.engine.engine
   }
@@ -356,6 +346,10 @@ impl WorldLevelSource for LevelRenderSource {
     self.launch_parts(workers, Self::list_dependencies(read))
   }
 
+  fn get_sector_count(&self) -> u32 {
+    self.level.get_sectors().len() as u32
+  }
+
   fn pack_sector(&self, sector: u32) -> XrfResult<WorldSector> {
     let sectors: &[LevelSector] = self.level.get_sectors();
     let root: u32 = sectors
@@ -366,9 +360,13 @@ impl WorldLevelSource for LevelRenderSource {
     let geometry: Arc<LevelGeomSource<InMemoryChunkDataSource>> = self.read_as(WorldLevelRead::Sectors, |search| {
       LevelGeometryPart::get(&self.level, search)
     })?;
-    let imported: ImportedSector =
-      XraySectorImport::new(&self.level.visuals, self.level.level.shaders.as_ref(), &geometry)
-        .import(sector, &composition);
+    let imported: ImportedSector = XraySectorImport::new(
+      &self.level.visuals,
+      self.level.level.shaders.as_ref(),
+      &geometry,
+      &self.materials,
+    )
+    .import(sector, &composition);
 
     LevelPresentationReport::imported_sector(&imported);
 
@@ -457,7 +455,7 @@ impl WorldLevelSource for LevelRenderSource {
     Ok(cycle.list_descriptors(environment.catalog.engine))
   }
 
-  fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {
+  fn read_grass(&self) -> XrfResult<Option<RenderSceneGrass>> {
     let inputs: Option<LevelDetailsInputs> = self.read_as(WorldLevelRead::Grass, |search| {
       LevelDetailsPart::read(&self.level, search)
     })?;

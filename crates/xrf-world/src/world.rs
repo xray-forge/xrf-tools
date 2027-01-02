@@ -4,8 +4,7 @@ use std::time::Instant;
 use xrf_collections::HashMap;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{
-  LevelParts, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewportId,
-  RenderWorld,
+  RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewportId, RenderWorld,
 };
 use xrf_setting_schema::SettingSchema;
 use xrf_streaming::{LoadWorkers, StreamingPriority};
@@ -28,7 +27,8 @@ use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
 use crate::host::world_event_sink::WorldEventSink;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_level_parts::WorldLevelParts;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::host::world_view_provider::WorldViewProvider;
 use crate::level::level_update_context::LevelUpdateContext;
 use crate::level::world_level::WorldLevel;
@@ -235,7 +235,7 @@ impl World {
   pub fn show_level(
     &mut self,
     viewport: RenderViewportId,
-    source: Option<Arc<dyn WorldLevelSource>>,
+    source: Option<Arc<dyn WorldSceneSource>>,
   ) -> Option<RenderSceneId> {
     // A detached viewport shows nothing, since no detach would ever release the scene.
     if !self.viewports.contains_key(&viewport) {
@@ -273,7 +273,7 @@ impl World {
   /// objects from `objects` (the level's spawn for `None`). Nothing in it plays until [`Self::show_level`] shows it.
   pub fn load_level(
     &mut self,
-    source: Arc<dyn WorldLevelSource>,
+    source: Arc<dyn WorldSceneSource>,
     objects: Option<Arc<dyn WorldObjectProvider>>,
   ) -> RenderSceneId {
     let key: Option<String> = source.get_scene_key();
@@ -357,8 +357,8 @@ impl World {
   pub fn reload_scene(
     &mut self,
     key: &str,
-    source: Arc<dyn WorldLevelSource>,
-    reload: LevelParts,
+    source: Arc<dyn WorldSceneSource>,
+    reload: WorldLevelParts,
   ) -> Option<RenderSceneId> {
     let id: RenderSceneId = self.find_scene(key)?;
     let scene: &mut WorldScene = self.scenes.get_mut(&id)?;
@@ -378,7 +378,7 @@ impl World {
   /// its weather read again.
   ///
   /// Returns the new scene, or `None` when none has the key or the old one was already released, which is then dropped.
-  pub fn reopen_scene(&mut self, key: &str, source: Arc<dyn WorldLevelSource>) -> Option<RenderSceneId> {
+  pub fn reopen_scene(&mut self, key: &str, source: Arc<dyn WorldSceneSource>) -> Option<RenderSceneId> {
     let before: RenderSceneId = self.find_scene(key)?;
 
     if self.scenes.get(&before).is_some_and(WorldScene::is_released) {
@@ -528,7 +528,7 @@ impl World {
   /// Finds the scene shared by `key`, or opens a new one for `source` that loads at `priority` from the next frame on.
   fn find_or_open_scene(
     &mut self,
-    source: Arc<dyn WorldLevelSource>,
+    source: Arc<dyn WorldSceneSource>,
     key: Option<String>,
     priority: StreamingPriority,
   ) -> RenderSceneId {
@@ -738,7 +738,7 @@ impl RenderWorld for World {
     self.scenes.retain(|_, scene| !scene.is_released());
 
     for scene in self.scenes.values_mut() {
-      let source: Arc<dyn WorldLevelSource> = Arc::clone(scene.level.get_source());
+      let source: Arc<dyn WorldSceneSource> = Arc::clone(scene.level.get_source());
 
       scene.level = WorldLevel::start(source, &self.workers, scene.get_priority());
       scene.follow_provider();

@@ -4,12 +4,13 @@ use std::time::Duration;
 use xray_animation_envelope::AnimationPlayback;
 use xray_anm::{AnmFile, AnmPose};
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{LevelPart, LevelParts};
 use xrf_streaming::LoadWorkers;
 use xrf_visual::VisualTransform;
 
+use crate::host::world_level_part::WorldLevelPart;
+use crate::host::world_level_parts::WorldLevelParts;
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::effects::object_motion_pose::ObjectMotionPose;
 use crate::level::loading::loader_slot::LoaderSlot;
 use crate::level::loading::loader_slots::LoaderSlots;
@@ -19,7 +20,7 @@ use crate::level::loading::loader_slots::LoaderSlots;
 /// They loop from the moment the level began opening, as `CObjectAnimator::Play(true)` at spawn. All zones share one
 /// clock, so a zone's idle effect and idle light move together.
 pub(crate) struct LevelObjectMotions {
-  source: Arc<dyn WorldLevelSource>,
+  source: Arc<dyn WorldSceneSource>,
   workers: LoadWorkers,
   motions: LoaderSlots<AnmFile>,
   /// Level's clock at this frame and at the last one.
@@ -28,7 +29,7 @@ pub(crate) struct LevelObjectMotions {
 }
 
 impl LevelObjectMotions {
-  pub(crate) fn new(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
+  pub(crate) fn new(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> Self {
     Self {
       source: Arc::clone(source),
       workers: workers.clone(),
@@ -41,10 +42,10 @@ impl LevelObjectMotions {
   /// Reads from `source`, a newer source of the same level, from now on.
   ///
   /// When `reload` names the motions, those already read are dropped and read again on their next request.
-  pub(crate) fn follow(&mut self, source: &Arc<dyn WorldLevelSource>, reload: LevelParts) {
+  pub(crate) fn follow(&mut self, source: &Arc<dyn WorldSceneSource>, reload: WorldLevelParts) {
     self.source = Arc::clone(source);
 
-    if reload.contains(LevelPart::Motions) {
+    if reload.contains(WorldLevelPart::Motions) {
       self.motions = LoaderSlots::default();
     }
   }

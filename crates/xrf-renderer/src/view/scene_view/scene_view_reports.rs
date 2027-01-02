@@ -2,7 +2,7 @@ use xrf_renderer_contract::{
   RenderAntialiasing, RenderAppliedReport, RenderPoolUse, RenderStaticReport, RenderViewOptions,
 };
 use xrf_renderer_features::{PresentUniform, SceneFeatures};
-use xrf_renderer_scene::{LevelScene, StaticBatch};
+use xrf_renderer_scene::{Scene, StaticBatch};
 
 use crate::view::scene_view::SceneView;
 use crate::view::view_reports::ViewReports;
@@ -14,7 +14,7 @@ impl SceneView {
   /// Only the scene's driving view (`is_driving`) resets the simulation's mean.
   pub(crate) fn take_reports(
     &mut self,
-    scene: &mut LevelScene,
+    scene: &mut Scene,
     options: &RenderViewOptions,
     is_driving: bool,
   ) -> ViewReports {
@@ -80,7 +80,7 @@ impl SceneView {
   }
 
   /// Returns the static draws' pools and the kept and hidden counts of the latest counted cull.
-  fn take_static_report(&mut self, scene: &LevelScene) -> RenderStaticReport {
+  fn take_static_report(&mut self, scene: &Scene) -> RenderStaticReport {
     let [kept_clusters, kept_triangles, occluded_clusters, occluded_triangles] = self.features.statics.take_stats();
     let pools: RenderStaticReport = scene.statics.get_pools();
     let phases: u32 = if self.features.statics.get_cull().is_occluding != 0 {

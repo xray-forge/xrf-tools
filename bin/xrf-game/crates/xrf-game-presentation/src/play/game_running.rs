@@ -12,7 +12,7 @@ use xrf_game_weapons::WeaponEventKind;
 use xrf_level_source::LevelEnvironment;
 use xrf_renderer_contract::RenderSceneId;
 use xrf_streaming::StreamingPriority;
-use xrf_world::{WorldLevelSource, WorldOneShotSounds};
+use xrf_world::{WorldOneShotSounds, WorldSceneSource};
 
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
@@ -202,7 +202,7 @@ impl GameRunning {
     &mut self,
     view: &GameView,
     simulation: &GameSimulation,
-    source: Arc<dyn WorldLevelSource>,
+    source: Arc<dyn WorldSceneSource>,
     environment: Option<&LevelEnvironment>,
   ) {
     self.drop_transient_state();

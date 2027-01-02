@@ -1,6 +1,6 @@
 use xrf_renderer_contract::{RenderWaterMode, RenderWaterSettings};
 use xrf_renderer_core::ShaderStruct;
-use xrf_renderer_scene::LevelTime;
+use xrf_renderer_scene::SceneTime;
 
 /// Settings that every water shader reads as `Water`: the clock, the settings that the kinds of water share, and the
 /// brightness the weather gives it.
@@ -33,7 +33,7 @@ impl WaterUniform {
   pub(crate) const PERIOD: f64 = 2000.0 * std::f64::consts::PI;
 
   /// Creates the uniform from the settings at `time`, with the wave still until `following` gives it a last frame.
-  pub(crate) fn new(settings: &RenderWaterSettings, intensity: f32, time: LevelTime) -> Self {
+  pub(crate) fn new(settings: &RenderWaterSettings, intensity: f32, time: SceneTime) -> Self {
     let time: f32 = time.get_phase(Self::PERIOD);
 
     Self {
@@ -62,7 +62,7 @@ impl WaterUniform {
   }
 
   /// Returns the same water with its wave's motion measured from a frame drawn at `previous`.
-  pub(crate) fn following(self, previous: LevelTime) -> Self {
+  pub(crate) fn following(self, previous: SceneTime) -> Self {
     Self {
       previous_time: previous.get_phase(Self::PERIOD),
       ..self

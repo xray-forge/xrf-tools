@@ -6,7 +6,7 @@ use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_render::ViewportShows;
 use xrf_renderer_contract::RenderViewportId;
-use xrf_world::WorldLevelSource;
+use xrf_world::WorldSceneSource;
 
 use crate::describe::TextureDescription;
 use crate::surface::{TextureRenderSource, TexturesShowRequest};
@@ -25,7 +25,7 @@ pub(crate) async fn textures_show_texture(
 ) -> TauriResult<Option<u32>> {
   // Taken before the description is awaited, so a newer request is never replaced by this one.
   let ticket: u64 = shows.ask(viewport);
-  let source: Option<Arc<dyn WorldLevelSource>> = match request {
+  let source: Option<Arc<dyn WorldSceneSource>> = match request {
     Some(request) => {
       log::info!(
         "Showing texture '{}' in native viewport {viewport} on a {:?}",

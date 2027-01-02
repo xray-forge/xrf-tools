@@ -37,29 +37,28 @@ use xrf_engine_target::XrayEngine;
 use xrf_environment::{WeatherDescriptor, WeatherModifier};
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::create_test_pool;
-use xrf_material::Material;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_particles::{ParticleEngineProfile, ParticleLibrary};
 use xrf_renderer_contract::{
-  LevelPart, RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderModel, RenderSceneFeedback,
-  RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSky, RenderSkyTextures, RenderViewFrame, RenderViewInput,
-  RenderViewOptions, RenderViewportId, RenderWorld, WeatherTextureKind,
+  RenderAssetSource, RenderContentKind, RenderModel, RenderSceneFeedback, RenderSceneFrame, RenderSceneId,
+  RenderSceneUpdate, RenderSky, RenderSkyTextures, RenderViewFrame, RenderViewInput, RenderViewOptions,
+  RenderViewportId, RenderWorld, WeatherTextureKind,
 };
 use xrf_renderer_core::ProxyHandle;
 use xrf_skeleton_xray_import::{XrayClipImport, XraySkeletonImport};
 use xrf_streaming::LoadWorkers;
 use xrf_visual::{
-  AnimatedSkeleton, AnimationLibrary, LightDescription, VisualBounds, VisualDescription, VisualDrawRange,
-  VisualGeometry, VisualPackage, VisualSubmesh,
+  AnimatedSkeleton, AnimationLibrary, VisualBounds, VisualDescription, VisualDrawRange, VisualGeometry, VisualPackage,
+  VisualSubmesh,
 };
 use xrf_world::{
   World, WorldEventSink, WorldHostAttachment, WorldHostCycle, WorldHostObject, WorldHostTransform, WorldLevelParticles,
-  WorldLevelSounds, WorldLevelSource, WorldLevelSpawn, WorldLevelWeather, WorldLevelZones, WorldModelSkeleton,
-  WorldObjectFrame, WorldObjectKey, WorldObjectMobility, WorldObjectModel, WorldObjectProvider, WorldObjectRead,
-  WorldParticlePlacement, WorldParticleSource, WorldSector, WorldSound, WorldSoundFrame, WorldSoundInfo,
-  WorldSoundSink, WorldSpawnModel, WorldSpawnModels, WorldStaticSound, WorldViewportEvent, WorldWeatherControl,
-  WorldWeatherPlay, WorldWeatherTransition, WorldZone, WorldZoneSound,
+  WorldLevelSounds, WorldLevelSpawn, WorldLevelWeather, WorldLevelZones, WorldModelSkeleton, WorldObjectFrame,
+  WorldObjectKey, WorldObjectMobility, WorldObjectModel, WorldObjectProvider, WorldObjectRead, WorldParticlePlacement,
+  WorldParticleSource, WorldSceneSource, WorldSound, WorldSoundFrame, WorldSoundInfo, WorldSoundSink, WorldSpawnModel,
+  WorldSpawnModels, WorldStaticSound, WorldViewportEvent, WorldWeatherControl, WorldWeatherPlay,
+  WorldWeatherTransition, WorldZone, WorldZoneSound,
 };
 
 /// Posed creatures, and the motions they play.
@@ -190,25 +189,7 @@ impl RenderAssetSource for Level {
   }
 }
 
-impl RenderLevelSource for Level {
-  fn get_sector_count(&self) -> u32 {
-    0
-  }
-
-  fn get_materials(&self) -> &[Material] {
-    &[]
-  }
-}
-
-impl WorldLevelSource for Level {
-  fn pack_sector(&self, _: u32) -> XrfResult<WorldSector> {
-    Err(Self::none())
-  }
-
-  fn read_lights(&self) -> XrfResult<Vec<LightDescription>> {
-    Err(Self::none())
-  }
-
+impl WorldSceneSource for Level {
   fn read_weather(&self) -> XrfResult<WorldLevelWeather> {
     self.weather.clone().ok_or_else(Self::none)
   }
@@ -226,10 +207,6 @@ impl WorldLevelSource for Level {
       models: names.iter().map(|name| model(name)).collect(),
       failures: Vec::new(),
     })
-  }
-
-  fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {
-    Ok(None)
   }
 
   fn read_particles(&self) -> XrfResult<Option<WorldLevelParticles>> {
@@ -692,7 +669,7 @@ impl Shown {
         _ => None,
       }));
 
-      if frame.streaming.done.contains(LevelPart::Spawn) {
+      if !frame.streaming.pending.contains(&RenderContentKind::Objects) {
         warmed += 1;
       }
 

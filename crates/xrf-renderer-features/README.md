@@ -46,12 +46,12 @@ in a `PipelineSet`.
 **A feature recording in several phases:** a unit in `SceneFeatures`, called from the view's aspects
 (`view/scene_view/` of `xrf-renderer`) in frame order.
 
-**New level data:** the host reads it through `xrf-world`'s `WorldLevelSource` and hands it over as a
-`RenderSceneUpdate`, which `LevelScene` applies.
+**New level data:** the host reads it through `xrf-world`'s `WorldSceneSource` and hands it over as a
+`RenderSceneUpdate`, which `Scene` applies.
 
 - A store a unit draws (statics, grass, lights) is read from the scene by that unit.
 - A value any unit may read while readying a view (the clock, the gust, the wetness, what the view sees, placed
-  volumes) joins `LevelPrepare` (`scene/level/level_prepare.rs`), which the view takes from the scene once per frame
+  volumes) joins `ScenePrepare` (`scene/level/scene_prepare.rs`), which the view takes from the scene once per frame
   and passes to its units and stages.
 
 **A new drawable kind** beside the static scene (such as grass, `feature/scene/grass/`): add a variant to each

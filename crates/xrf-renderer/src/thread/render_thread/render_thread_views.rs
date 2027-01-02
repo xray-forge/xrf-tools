@@ -12,7 +12,7 @@ use xrf_renderer_features::{
   CameraUniform, FirstPersonLens, LightAsks, ShaderLibrary, ViewBinding, ViewMotion, ViewPrepare,
 };
 use xrf_renderer_scene::{
-  FramePhases, HelperSources, LevelScene, StaticSelection, TextureCache, TimeSliceOwner, TimeSliceScheduler, ViewId,
+  FramePhases, HelperSources, Scene, StaticSelection, TextureCache, TimeSliceOwner, TimeSliceScheduler, ViewId,
   WeatherTextureCache,
 };
 
@@ -211,7 +211,7 @@ impl RenderThread {
       let Some(viewport) = self.viewports.get_mut(&id.get_viewport()) else {
         continue;
       };
-      let scene: Option<&LevelScene> = scene_id
+      let scene: Option<&Scene> = scene_id
         .and_then(|scene| self.scenes.get(&scene))
         .map(|scene| &scene.level);
 
@@ -346,7 +346,7 @@ impl RenderThread {
     )
   }
 
-  /// Requests the textures of each viewport whose level opens with drawing skipped (`LevelScene::is_drawing_skipped`),
+  /// Requests the textures of each viewport whose level opens with drawing skipped (`Scene::is_drawing_skipped`),
   /// so the level waits for them before it shows.
   pub(super) fn prefetch_skipped_view_textures(&mut self) {
     xrf_profiler::scope!("request view textures");
@@ -395,7 +395,7 @@ impl RenderThread {
   /// read.
   fn ask_view_textures(
     (textures, weather_textures): (&mut TextureCache, &mut WeatherTextureCache),
-    scene: &LevelScene,
+    scene: &Scene,
     view_state: &mut SceneView,
     options: &RenderViewOptions,
     (lighting, weather): (&RenderLighting, Option<&Arc<RenderLevelWeather>>),
@@ -408,11 +408,11 @@ impl RenderThread {
   /// textures is uploaded or has failed.
   fn ask_sky(
     weather_textures: &mut WeatherTextureCache,
-    scene: &LevelScene,
+    scene: &Scene,
     options: &RenderViewOptions,
     lighting: &RenderLighting,
   ) -> bool {
-    let assets: Arc<dyn RenderAssetSource> = Arc::clone(&scene.source) as Arc<dyn RenderAssetSource>;
+    let assets: Arc<dyn RenderAssetSource> = Arc::clone(&scene.source);
 
     weather_textures.request_sky(&lighting.sky, options.show.is_clouded, &assets)
   }
@@ -523,7 +523,7 @@ impl RenderThread {
   fn ready_view(
     work: &mut ViewWork<'_>,
     viewport: &mut RenderViewport,
-    scene: Option<&LevelScene>,
+    scene: Option<&Scene>,
     rect: &RenderRect,
   ) -> Option<PreparedView> {
     let sequence: Option<&SequenceJob> = viewport.get_sequence();
@@ -632,11 +632,11 @@ impl RenderThread {
   fn ready_capture_view(
     work: &mut ViewWork<'_>,
     viewport: &mut RenderViewport,
-    scene: Option<&LevelScene>,
+    scene: Option<&Scene>,
   ) -> Option<PreparedView> {
     let id: ViewId = ViewId::Capture(viewport.get_id());
     let scale: f32 = viewport.get_scale();
-    let scene: &LevelScene = scene?;
+    let scene: &Scene = scene?;
     let ViewportParts {
       capture,
       world,
@@ -739,7 +739,7 @@ impl RenderThread {
   /// Loading and preparing are timed in the frame's phases. Returns the view's requests to the scene.
   fn prepare_scene_view(
     work: &mut ViewWork<'_>,
-    scene: &LevelScene,
+    scene: &Scene,
     view_state: &mut SceneView,
     binding: &ViewBinding,
     framing: &SceneViewFraming<'_>,

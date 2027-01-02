@@ -9,7 +9,7 @@ use xrf_renderer_features::{
   ReflectionsRecorded, RtgiOutput, ShadowsRecorded, SkyParameters, SkyViews, StaticOcclusionUniform,
   SunShadowMapParameters, TracedScene, ViewRecord, ViewTlasFeature, WaterInputs, WetTargets, WetUniform,
 };
-use xrf_renderer_scene::{LevelScene, ViewTargets};
+use xrf_renderer_scene::{Scene, ViewTargets};
 
 use crate::view::record::lighting_recorded::LightingRecorded;
 use crate::view::record::readied_frame::ReadiedFrame;
@@ -140,7 +140,7 @@ impl SceneView {
   /// Returns the prepared drawable kinds and the pyramid.
   pub(super) fn record_scene<'a>(
     &'a self,
-    scene: &'a LevelScene,
+    scene: &'a Scene,
     GraphDeclaration {
       graph,
       bindings,

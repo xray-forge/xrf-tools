@@ -1,7 +1,7 @@
 # xrf-level-presentation
 
 Draws and plays a level that [xrf-level-source](../xrf-level-source/README.md) opened. It provides the
-`WorldLevelSource` that [xrf-world](../xrf-world/README.md) plays and [xrf-renderer](../xrf-renderer/README.md) draws,
+`WorldSceneSource` that [xrf-world](../xrf-world/README.md) plays and [xrf-renderer](../xrf-renderer/README.md) draws,
 plus the level's sound, objects, helpers and draw-only parts. A host that only simulates needs `xrf-level-source` alone.
 
 ## Show a level

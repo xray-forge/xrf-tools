@@ -42,11 +42,11 @@ from its viewport commands, the game from its play.
 `show_level(viewport, source)` shows a level in a viewport and plays its weather there; `None` shows nothing. It returns
 the `RenderSceneId` that load reports name.
 
-The source is a `WorldLevelSource`, which the editor implements. It extends the renderer's `RenderLevelSource` with
+The source is a `WorldSceneSource`, which the editor implements. It extends the renderer's `RenderAssetSource` with
 every read the world makes: packed sectors, lights, spawns and their models, grass, particles, motions, and the level's
-weather (a `WorldLevelWeather` whose `render` part the renderer draws with). Each read is called from loader threads,
-several at once. The world places each light in the scene and plays what changes of it: colour animations, flicker, and
-campfires and zones that go out. It plays the level's particles (`WorldLevelParticles`) with
+weather (a `WorldLevelWeather` whose `render` part the renderer draws with). A source gives its spawned objects; every
+other read is empty by default. Each is called from loader threads, several at once. The world places each light in the
+scene and plays what changes of it: colour animations, flicker, and campfires and zones that go out. It plays the level's particles (`WorldLevelParticles`) with
 [xrf-particles](../xrf-particles/README.md): what plays where is decided before a frame, and the renderer then steps the
 simulation for the views it draws, as a `RenderParticleSimulation`.
 
@@ -61,7 +61,7 @@ them.
   key is dropped. Any other is released: kept at the lowest priority until the renderer evicts it or a source asks for
   the level again.
 - `reload_scene(key, source, reload)` moves a shared scene to a new source for the same level, keeping its id and
-  viewers. Only the parts `reload` names (the renderer's `LevelParts`) are read again, each replacing what was drawn
+  viewers. Only the parts `reload` names (`WorldLevelParts`) are read again, each replacing what was drawn
   once read.
 - `reopen_scene(key, source)` streams the level afresh as a new scene, which every viewer of the old one then shows.
 

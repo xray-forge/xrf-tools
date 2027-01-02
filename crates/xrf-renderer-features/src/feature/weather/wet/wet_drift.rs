@@ -1,5 +1,5 @@
 use xrf_math::glam::{Vec2, Vec4};
-use xrf_renderer_scene::{LevelTime, ViewTime};
+use xrf_renderer_scene::{SceneTime, ViewTime};
 
 use crate::feature::weather::wet::wet_uniform::WetUniform;
 
@@ -33,9 +33,9 @@ impl WetDrift {
   /// Returns the drift for `WetUniform::drift`: the gusts within `WetUniform::GUST_REPEAT`, the waves within one.
   pub(crate) fn get(&self) -> Vec4 {
     Vec4::new(
-      LevelTime::wrap(self.gusts[0], WetUniform::GUST_REPEAT),
-      LevelTime::wrap(self.gusts[1], WetUniform::GUST_REPEAT),
-      LevelTime::wrap(self.waves, 1.0),
+      SceneTime::wrap(self.gusts[0], WetUniform::GUST_REPEAT),
+      SceneTime::wrap(self.gusts[1], WetUniform::GUST_REPEAT),
+      SceneTime::wrap(self.waves, 1.0),
       0.0,
     )
   }

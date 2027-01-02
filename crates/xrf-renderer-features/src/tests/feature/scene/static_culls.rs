@@ -123,7 +123,7 @@ fn draw_views(
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&gpu.context.device, &gpu.context.queue);
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
-  // Once a frame before any view culls, as `LevelScene::advance` does.
+  // Once a frame before any view culls, as `Scene::advance` does.
   scene.prepare_draws(device, &mut encoder);
 
   let scene: &StaticScene = scene;

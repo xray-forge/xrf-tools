@@ -1,6 +1,6 @@
 use xrf_renderer_contract::{CameraView, RenderAntialiasing, RenderRect, RenderSceneId};
 use xrf_renderer_features::ResolveFeature;
-use xrf_renderer_scene::{LevelScene, TextureStreamingRequest, TextureStreamingView, TextureUploadPace};
+use xrf_renderer_scene::{Scene, TextureStreamingRequest, TextureStreamingView, TextureUploadPace};
 
 use super::RenderThread;
 use crate::capture::capture_job::CaptureJob;
@@ -71,11 +71,7 @@ impl RenderThread {
   ///
   /// An object's picture, such as an item's drawn during play, changes nothing.
   pub(super) fn get_texture_pace(&self) -> TextureUploadPace {
-    let is_loading: bool = self
-      .scenes
-      .values()
-      .map(|scene| &scene.level)
-      .any(LevelScene::is_loading);
+    let is_loading: bool = self.scenes.values().map(|scene| &scene.level).any(Scene::is_loading);
 
     let is_level_captured: bool = self
       .viewports

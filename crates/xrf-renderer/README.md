@@ -17,7 +17,6 @@ The renderer takes what it draws in memory and never opens a file. It knows its 
 
 | Type                | What the host gives                                                                        |
 | ------------------- | ------------------------------------------------------------------------------------------ |
-| `RenderLevelSource` | An open level as a scene draws it: its sector count and its materials                      |
 | `RenderAssetSource` | Texture bytes by reference, within a scope two sources share when they read the same files |
 | `RenderWindowHost`  | A window to draw into: its surface target, if any, client size, and whether it is hidden   |
 | `RenderEventSink`   | A receiver of one viewport's `RenderViewportEvent`s; in the editor, its page's channel     |
@@ -32,7 +31,7 @@ one) until every viewport attached with it is detached and the render thread has
 (`RenderQueue::wait_handled` returns anything but a timeout). The renderer presents into it until then.
 
 Level content (packed sectors, lights, spawns, grass, particles, weather) is read by the host through `xrf-world`'s
-`WorldLevelSource`, which extends `RenderLevelSource`, and handed over each frame. The contract's README lists
+`WorldSceneSource` and handed over each frame. The contract's README lists
 [what a scene is made of](../xrf-renderer-contract/README.md#what-a-scene-is-made-of), type by type, and the importers
 that fill those types from a game's files.
 
@@ -81,7 +80,7 @@ switches, which the renderer honours.
 flowchart TB
   hostNode["Host: commands, windows, level and asset sources"] --> threadNode["Render thread"]
   worldNode["xrf-world: what moves and plays"] --> threadNode
-  threadNode --> sceneNode["LevelScene: statics, lights, grass, particles, weather"]
+  threadNode --> sceneNode["Scene: statics, lights, grass, particles, weather"]
   sceneNode --> viewNode["SceneView, one a viewport"]
   subgraph viewFrame["A view's frame"]
     decideNode["decide: exposure, then resolve, into ViewFrame"] --> prepareNode["prepare: SceneFeatures, then ViewStages"]
@@ -94,7 +93,7 @@ flowchart TB
   frameGraph --> windowPass["Window pass: present, overlays"]
 ```
 
-A scene (`RenderScene`) holds a level's content (`LevelScene`) with its lights' shadows, and is shared by every view of
+A scene (`RenderScene`) holds a level's content (`Scene`) with its lights' shadows, and is shared by every view of
 it. Each viewport draws the scene through a view (`SceneView`), once per frame:
 
 1. **Decide.** The view prepares its exposure and temporal resolve first, and stores what the resolve decided (the

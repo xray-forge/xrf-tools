@@ -4,7 +4,7 @@ use xray_level::{
 use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 use xrf_math::glam::{Vec2, Vec3};
-use xrf_renderer_contract::{RenderGrassLayer, RenderGrassLight, RenderGrassModel, RenderGrassSlot, RenderLevelGrass};
+use xrf_renderer_contract::{RenderGrassLayer, RenderGrassLight, RenderGrassModel, RenderGrassSlot, RenderSceneGrass};
 
 use crate::XrayGrassImport;
 
@@ -81,7 +81,7 @@ fn ground() -> Vec<Vector3d> {
   ]
 }
 
-fn import(cutoffs: &[f32]) -> RenderLevelGrass {
+fn import(cutoffs: &[f32]) -> RenderSceneGrass {
   let details: LevelDetailsFile = details();
   let collision: LevelCformGeometry =
     LevelCformGeometry::new(ground(), vec![face([0, 1, 2], PASSABLE), face([0, 1, 2], 1)]).expect("a valid form");
@@ -91,7 +91,7 @@ fn import(cutoffs: &[f32]) -> RenderLevelGrass {
 
 #[test]
 fn plants_a_slot_over_solid_ground_alone() {
-  let grass: RenderLevelGrass = import(&[]);
+  let grass: RenderSceneGrass = import(&[]);
 
   // The rows turn with `z`, so the planted one is the last before the world's origin.
   assert_eq!((grass.size_x, grass.size_z), (3, 2));
@@ -143,7 +143,7 @@ fn keeps_the_ground_facing_up_in_the_renderers_space() {
 
 #[test]
 fn imports_a_model_at_the_scales_it_is_planted_at() {
-  let grass: RenderLevelGrass = import(&[0.25]);
+  let grass: RenderSceneGrass = import(&[0.25]);
   let model: &RenderGrassModel = &grass.models[0];
 
   assert_eq!(model.texture, "detail\\grass");
@@ -170,7 +170,7 @@ fn takes_a_triangle_reaching_far_past_the_grid_and_skips_one_standing_nowhere() 
     ],
     vec![face([0, 1, 2], 1), face([0, 3, 2], 1)],
   )?;
-  let grass: RenderLevelGrass = XrayGrassImport::new(&details, &[], &collision, &|_: u16| false).import();
+  let grass: RenderSceneGrass = XrayGrassImport::new(&details, &[], &collision, &|_: u16| false).import();
 
   // The wide triangle lies under the first cell; the other one is under none.
   assert_eq!(grass.slots.len(), 1);

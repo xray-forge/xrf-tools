@@ -254,7 +254,7 @@ impl RenderThread {
 
   /// Returns the viewports laid out in window `key` at the given size.
   ///
-  /// A viewport whose level opens under its host's cover (`LevelScene::is_drawing_skipped`) is left out, so only UI
+  /// A viewport whose level opens under its host's cover (`Scene::is_drawing_skipped`) is left out, so only UI
   /// overlays show there.
   fn list_drawn_viewports(&self, key: u64, (width, height): (u32, u32)) -> Vec<WindowViewport> {
     self

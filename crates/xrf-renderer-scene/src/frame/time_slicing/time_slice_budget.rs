@@ -21,7 +21,7 @@ pub struct TimeSliceBudget {
 impl TimeSliceBudget {
   /// Maximum milliseconds per frame, which prevents bursts of deferred work.
   pub(crate) const CEILING: f32 = RENDER_TIME_SLICE_MOST;
-  /// Milliseconds per frame while a scene loads (`LevelScene::is_loading`), which still presents about 15 frames a
+  /// Milliseconds per frame while a scene loads (`Scene::is_loading`), which still presents about 15 frames a
   /// second for the loading view.
   pub(crate) const LOADING: f32 = 64.0;
   /// Smoothing time of the GPU time, in seconds.

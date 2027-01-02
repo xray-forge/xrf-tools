@@ -5,9 +5,10 @@ use xray_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
 use xray_anm::AnmFile;
 use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{LevelPart, LevelParts};
 
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_level_part::WorldLevelPart;
+use crate::host::world_level_parts::WorldLevelParts;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::effects::level_object_motions::LevelObjectMotions;
 use crate::level::effects::object_motion_pose::ObjectMotionPose;
 use crate::tests::fixtures::TestLevelSource;
@@ -49,7 +50,7 @@ pub(crate) fn create_line_motion() -> AnmFile {
   }
 }
 
-fn create_source() -> Arc<dyn WorldLevelSource> {
+fn create_source() -> Arc<dyn WorldSceneSource> {
   Arc::new(TestLevelSource {
     motions: HashMap::from([(String::from("line.anm"), create_line_motion())]),
     ..TestLevelSource::default()
@@ -75,7 +76,7 @@ fn read(motions: &mut LevelObjectMotions, name: &str) -> Option<ObjectMotionPose
 // At 1.5 s the object is 4.5 m along x, having moved 1.5 m in the half second since the last frame.
 #[test]
 fn moves_an_object_along_its_motion_with_its_velocity() {
-  let source: Arc<dyn WorldLevelSource> = create_source();
+  let source: Arc<dyn WorldSceneSource> = create_source();
   let mut motions: LevelObjectMotions = LevelObjectMotions::new(&source, &create_workers());
 
   motions.prepare(Duration::from_millis(1000));
@@ -96,7 +97,7 @@ fn moves_an_object_along_its_motion_with_its_velocity() {
 // The two-second motion wraps between 1.9 s and 2.1 s; the velocity must not point back across the seam.
 #[test]
 fn keeps_an_object_s_velocity_across_its_loop_s_seam() {
-  let source: Arc<dyn WorldLevelSource> = create_source();
+  let source: Arc<dyn WorldSceneSource> = create_source();
   let mut motions: LevelObjectMotions = LevelObjectMotions::new(&source, &create_workers());
 
   motions.prepare(Duration::from_millis(1900));
@@ -107,7 +108,7 @@ fn keeps_an_object_s_velocity_across_its_loop_s_seam() {
   assert!(velocity.abs_diff_eq(Vec3::new(3.0, 0.0, 0.0), 1e-3), "{velocity}");
 }
 
-fn create_still_source() -> Arc<dyn WorldLevelSource> {
+fn create_still_source() -> Arc<dyn WorldSceneSource> {
   let mut still: AnmFile = create_line_motion();
 
   still.channels[0].keys.truncate(1);
@@ -120,13 +121,13 @@ fn create_still_source() -> Arc<dyn WorldLevelSource> {
 
 #[test]
 fn reads_its_motions_again_from_a_next_source_only_when_told() {
-  let source: Arc<dyn WorldLevelSource> = create_source();
+  let source: Arc<dyn WorldSceneSource> = create_source();
   let mut motions: LevelObjectMotions = LevelObjectMotions::new(&source, &create_workers());
 
   motions.prepare(Duration::from_millis(1000));
   read(&mut motions, "line.anm").expect("the motion to be read");
 
-  motions.follow(&create_still_source(), LevelParts::NONE);
+  motions.follow(&create_still_source(), WorldLevelParts::NONE);
 
   let kept: Mat4 = read(&mut motions, "line.anm")
     .expect("the motion read before")
@@ -134,7 +135,10 @@ fn reads_its_motions_again_from_a_next_source_only_when_told() {
 
   assert!(kept.w_axis.truncate().abs_diff_eq(Vec3::new(3.0, 0.0, 0.0), 1e-4));
 
-  motions.follow(&create_still_source(), LevelParts::NONE.with(LevelPart::Motions));
+  motions.follow(
+    &create_still_source(),
+    WorldLevelParts::NONE.with(WorldLevelPart::Motions),
+  );
 
   let reread: Mat4 = read(&mut motions, "line.anm").expect("the motion read again").transform;
 
@@ -143,7 +147,7 @@ fn reads_its_motions_again_from_a_next_source_only_when_told() {
 
 #[test]
 fn leaves_an_object_standing_without_its_motion() {
-  let source: Arc<dyn WorldLevelSource> = create_source();
+  let source: Arc<dyn WorldSceneSource> = create_source();
   let mut motions: LevelObjectMotions = LevelObjectMotions::new(&source, &create_workers());
 
   motions.prepare(Duration::from_millis(1000));

@@ -13,7 +13,7 @@ use crate::host::object::world_host_object_light::WorldHostObjectLight;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_light::WorldObjectLight;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::lights::level_lights::LevelLights;
 use crate::level::streaming::objects::lights::object_lights::ObjectLights;
 use crate::tests::fixtures::{TestLevelReads, TestLevelSource};
@@ -80,7 +80,7 @@ impl Lit {
   fn start() -> Self {
     let source: TestLevelSource = TestLevelSource::default();
     let reads: Arc<TestLevelReads> = Arc::clone(&source.reads);
-    let source: Arc<dyn WorldLevelSource> = Arc::new(source);
+    let source: Arc<dyn WorldSceneSource> = Arc::new(source);
 
     Self {
       lights: ObjectLights::new(&source, &create_workers()),
@@ -199,7 +199,7 @@ fn reads_its_lights_again_from_a_newer_source_and_replaces_one_that_changes() {
 
   lit.lights.merge([hosted(1, &light(5.0, false), 1.0)]);
   lit.post();
-  lit.lights.reload(&(Arc::new(newer) as Arc<dyn WorldLevelSource>));
+  lit.lights.reload(&(Arc::new(newer) as Arc<dyn WorldSceneSource>));
 
   assert_eq!(
     lit.post(),

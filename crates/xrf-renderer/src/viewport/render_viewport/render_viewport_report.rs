@@ -6,7 +6,7 @@ use xrf_renderer_contract::{
   RenderLightScales, RenderLighting, RenderMemoryReport, RenderPassCost, RenderRect, RenderSceneId,
 };
 use xrf_renderer_core::{GraphOwner, GraphPassTime};
-use xrf_renderer_scene::{FrameSummary, LevelScene, PresentedFrame, ViewId};
+use xrf_renderer_scene::{FrameSummary, PresentedFrame, Scene, ViewId};
 
 use super::RenderViewport;
 use crate::view::render_scene::RenderScene;
@@ -54,7 +54,7 @@ impl RenderViewport {
     let Some(summary) = self.statistics.take(now) else {
       return;
     };
-    let shown: Option<(&mut LevelScene, &mut SceneView)> = self
+    let shown: Option<(&mut Scene, &mut SceneView)> = self
       .shown
       .as_mut()
       .and_then(|shown| Some((&mut scenes.get_mut(&shown.scene)?.level, &mut *shown.view)));

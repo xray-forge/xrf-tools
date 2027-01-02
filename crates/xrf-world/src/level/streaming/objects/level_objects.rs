@@ -20,7 +20,7 @@ use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::object::world_object_read::WorldObjectRead;
 use crate::host::spawn::world_level_spawn::WorldLevelSpawn;
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::animation::attachment_bone::AttachmentBone;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::animation::skinned_object::SkinnedObject;
@@ -51,7 +51,7 @@ use crate::level::streaming::streaming_context::StreamingContext;
 /// away and blends to the result. An attached object is placed once its parent stands and has the bone, and takes the
 /// parent's lighting. The light a hosted object gives stands beside it ([`ObjectLights`]).
 pub(crate) struct LevelObjects {
-  source: Arc<dyn WorldLevelSource>,
+  source: Arc<dyn WorldSceneSource>,
   workers: LoadWorkers,
   origin: ObjectOrigin,
   wanted: WantedObjects,
@@ -85,7 +85,7 @@ pub(crate) struct LevelObjects {
 impl LevelObjects {
   /// Creates the objects of the level `source`; the spawn is read from the first frame unless a host provides objects
   /// first.
-  pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
+  pub(crate) fn start(source: Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> Self {
     Self {
       origin: ObjectOrigin::Unread,
       models: ObjectModels::new(&source, workers),
@@ -109,9 +109,9 @@ impl LevelObjects {
   }
 
   /// Reads the spawn on the workers before their other loads, since every object's model waits for it.
-  fn read_spawn(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> ObjectOrigin {
+  fn read_spawn(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> ObjectOrigin {
     let (sender, receiver) = LoaderReceiver::channel();
-    let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
+    let reader: Arc<dyn WorldSceneSource> = Arc::clone(source);
 
     workers.after(
       &[&source.launch_inputs(workers, WorldLevelRead::Spawn)],
@@ -159,7 +159,7 @@ impl LevelObjects {
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     animation: &mut LevelAnimation,
-    source: Arc<dyn WorldLevelSource>,
+    source: Arc<dyn WorldSceneSource>,
   ) {
     self.source = source;
     self.clear(updates, animation);
@@ -519,7 +519,7 @@ impl LevelObjects {
   }
 
   /// Reads the lights of the host's objects again from `source`, a newer source of the same level.
-  pub(crate) fn reload_lights(&mut self, source: &Arc<dyn WorldLevelSource>) {
+  pub(crate) fn reload_lights(&mut self, source: &Arc<dyn WorldSceneSource>) {
     self.lights.reload(source);
   }
 

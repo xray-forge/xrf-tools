@@ -14,7 +14,7 @@ use crate::host::sound::world_one_shot_sound::WorldOneShotSound;
 use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
 use crate::host::sound::world_sound_info::WorldSoundInfo;
 use crate::host::sound::world_sound_settings::WorldSoundSettings;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::level_campfires::LevelCampfires;
 use crate::level::effects::object_motion_pose::ObjectMotionPose;
@@ -136,7 +136,7 @@ fn opens_one_shot_sounds_only_for_a_viewport_showing_a_level_and_takes_them_afte
 fn plays_a_hosts_one_shot_sound_once_from_the_listener_on_the_world_bus() {
   let sink: KeepingSink = KeepingSink::default();
   let sent: Arc<Mutex<Vec<WorldSoundFrame>>> = Arc::clone(&sink.sent);
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     sound_sink: Mutex::new(Some(Box::new(sink))),
     ..TestLevelSource::default()
   });
@@ -193,7 +193,7 @@ fn plays_a_hosts_one_shot_sound_once_from_the_listener_on_the_world_bus() {
 fn stops_the_one_shot_sounds_played_before_a_stop_and_none_played_after_it() {
   let sink: KeepingSink = KeepingSink::default();
   let sent: Arc<Mutex<Vec<WorldSoundFrame>>> = Arc::clone(&sink.sent);
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     sound_sink: Mutex::new(Some(Box::new(sink))),
     ..TestLevelSource::default()
   });
@@ -236,7 +236,7 @@ fn stops_the_one_shot_sounds_played_before_a_stop_and_none_played_after_it() {
 fn plays_a_one_shot_sound_by_the_hosts_settings_and_the_next_by_the_recordings_own() {
   let sink: KeepingSink = KeepingSink::default();
   let sent: Arc<Mutex<Vec<WorldSoundFrame>>> = Arc::clone(&sink.sent);
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     sound_sink: Mutex::new(Some(Box::new(sink))),
     ..TestLevelSource::default()
   });
@@ -300,7 +300,7 @@ fn plays_a_one_shot_sound_by_the_hosts_settings_and_the_next_by_the_recordings_o
 fn holds_a_sound_silent_where_it_stands_while_the_host_holds_it_and_plays_on_from_there() {
   let sink: KeepingSink = KeepingSink::default();
   let sent: Arc<Mutex<Vec<WorldSoundFrame>>> = Arc::clone(&sink.sent);
-  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+  let source: Arc<dyn WorldSceneSource> = Arc::new(TestLevelSource {
     sound_sink: Mutex::new(Some(Box::new(sink))),
     ..TestLevelSource::default()
   });

@@ -1,6 +1,6 @@
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{CameraView, RenderLightsSettings};
-use xrf_renderer_scene::LevelTime;
+use xrf_renderer_scene::SceneTime;
 
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
 
@@ -29,7 +29,7 @@ pub struct LightsFrame {
   /// pre-exposure.
   pub light_scale: f32,
   /// Level clock for the face draw times.
-  pub time: LevelTime,
+  pub time: SceneTime,
   /// Whether the view's camera cut away this frame, so the faces it sees are drawn at once.
   pub is_cut: bool,
 }

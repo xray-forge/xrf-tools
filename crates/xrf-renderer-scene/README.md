@@ -18,7 +18,7 @@ A module uses only itself and those below it, lowest first. A test in `xrf-testi
 | `lighting` | The arithmetic of light: colour spaces, the sun and its cascades, shadow tiles                       |
 | `scene`    | The scene: a level's geometry, lights, grass, particles and weather, and the cache of their textures |
 
-`LevelScene` is the scene's entry point. It takes the types that
+`Scene` is the crate's entry point. It takes the types that
 [xrf-renderer-contract](../xrf-renderer-contract/README.md#what-a-scene-is-made-of) lists, and every view of the scene
 shares it.
 

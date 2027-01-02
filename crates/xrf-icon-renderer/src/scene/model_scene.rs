@@ -1,19 +1,16 @@
 use std::sync::Arc;
 
-use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
-use xrf_material::Material;
 use xrf_material_xray_import::XrayTextureScope;
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelGrass, RenderLevelSource, RenderTextureQuality, RenderTextureSequence,
-  StaticObjectSkyVisibility,
+  RenderAssetSource, RenderTextureQuality, RenderTextureSequence, StaticObjectSkyVisibility,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_vfs::XrayVfsHost;
-use xrf_visual::{AnimatedSkeleton, LightDescription, VisualPackage, VisualPoser};
+use xrf_visual::{AnimatedSkeleton, VisualPackage, VisualPoser};
 use xrf_world::{
-  WorldLevelParticles, WorldLevelSource, WorldLevelSpawn, WorldLevelWeather, WorldModelSkeleton, WorldSector,
-  WorldSpawnCategory, WorldSpawnModel, WorldSpawnModels, WorldSpawnObject,
+  WorldLevelSpawn, WorldModelSkeleton, WorldSceneSource, WorldSpawnCategory, WorldSpawnModel, WorldSpawnModels,
+  WorldSpawnObject,
 };
 
 use crate::scene::SceneModel;
@@ -94,33 +91,7 @@ impl RenderAssetSource for ModelScene {
   }
 }
 
-impl RenderLevelSource for ModelScene {
-  fn get_sector_count(&self) -> u32 {
-    0
-  }
-
-  fn get_materials(&self) -> &[Material] {
-    &[]
-  }
-}
-
-impl WorldLevelSource for ModelScene {
-  fn pack_sector(&self, sector: u32) -> XrfResult<WorldSector> {
-    Err(XrfError::not_found(format!("A model has no sector {sector}")))
-  }
-
-  fn read_lights(&self) -> XrfResult<Vec<LightDescription>> {
-    Ok(Vec::new())
-  }
-
-  fn read_weather(&self) -> XrfResult<WorldLevelWeather> {
-    Ok(WorldLevelWeather::default())
-  }
-
-  fn read_weather_cycle(&self, name: &str) -> XrfResult<Vec<WeatherDescriptor>> {
-    Err(XrfError::not_found(format!("A model plays no weather '{name}'")))
-  }
-
+impl WorldSceneSource for ModelScene {
   fn read_spawn(&self) -> XrfResult<WorldLevelSpawn> {
     Ok(WorldLevelSpawn {
       visuals: vec![self.model.label.clone()],
@@ -161,14 +132,6 @@ impl WorldLevelSource for ModelScene {
   /// Returns open sky on every side, because no level shades the model.
   fn get_fallback_hemisphere(&self) -> Option<StaticObjectSkyVisibility> {
     Some(StaticObjectSkyVisibility::OPEN)
-  }
-
-  fn read_grass(&self) -> XrfResult<Option<RenderLevelGrass>> {
-    Ok(None)
-  }
-
-  fn read_particles(&self) -> XrfResult<Option<WorldLevelParticles>> {
-    Ok(None)
   }
 
   fn read_animations(&self, _: &str) -> XrfResult<Arc<AnimatedSkeleton>> {

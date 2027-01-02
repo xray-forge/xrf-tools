@@ -53,9 +53,8 @@ fn picks_each_sector_through_where_it_was_put() {
         textures: &mut textures,
         source: &source,
       },
-      &[],
       handle,
-      StaticStagedSector::stage(&UploadContext::new(device), create_sector(sector), &[])
+      StaticStagedSector::stage(&UploadContext::new(device), create_sector(sector))
         .unwrap()
         .records,
     )
@@ -125,9 +124,9 @@ fn frees_the_ranges_of_a_sector_it_does_not_add() {
   };
   let handle: ProxyHandle<RenderSector> = sectors.allocate();
   let mut place = |scene: &mut StaticScene, sector: u32| -> StaticPlacedSector {
-    let staged: StaticStagedSector = StaticStagedSector::stage(&uploads, create_sector(sector), &[]).unwrap();
+    let staged: StaticStagedSector = StaticStagedSector::stage(&uploads, create_sector(sector)).unwrap();
 
-    scene.place_sector(&mut context, &[], staged.records).unwrap()
+    scene.place_sector(&mut context, staged.records).unwrap()
   };
 
   // Both are placed before either is added, as two posted in one frame are.

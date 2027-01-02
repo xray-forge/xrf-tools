@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
-  LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderSceneFeedback, RenderSceneFrame, RenderSceneId,
+  RenderAssetSource, RenderContentKind, RenderGrassBender, RenderSceneFeedback, RenderSceneFrame, RenderSceneId,
   RenderSceneUpdate, RenderStreamingProgress, RenderViewSequenceCapture, RenderViewportId,
 };
 use xrf_streaming::{LoadHandle, LoadWorkers, StreamingPriority};
@@ -20,9 +20,11 @@ use crate::host::object::world_object_light::WorldObjectLight;
 use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
+use crate::host::world_level_part::WorldLevelPart;
+use crate::host::world_level_parts::WorldLevelParts;
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::ambient::ambient_gust::AmbientGust;
 use crate::level::ambient::grass_swing::GrassSwing;
 use crate::level::ambient::started_effect::StartedEffect;
@@ -79,7 +81,7 @@ pub(crate) struct WorldLevel {
 
 impl WorldLevel {
   /// Starts reading the level from `source` at `priority`, under a new handle within that of `workers`.
-  pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers, priority: StreamingPriority) -> Self {
+  pub(crate) fn start(source: Arc<dyn WorldSceneSource>, workers: &LoadWorkers, priority: StreamingPriority) -> Self {
     let handle: LoadHandle = workers.create_handle();
     let workers: LoadWorkers = workers.with_handle(&handle);
 
@@ -108,8 +110,8 @@ impl WorldLevel {
   }
 
   /// Reads the level's weather data on the workers.
-  fn read_weather(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderSlot<Arc<WorldLevelWeather>> {
-    let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
+  fn read_weather(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> LoaderSlot<Arc<WorldLevelWeather>> {
+    let source: Arc<dyn WorldSceneSource> = Arc::clone(source);
 
     LoaderSlot::spawn(
       workers,
@@ -125,7 +127,7 @@ impl WorldLevel {
     )
   }
 
-  pub(crate) fn get_source(&self) -> &Arc<dyn WorldLevelSource> {
+  pub(crate) fn get_source(&self) -> &Arc<dyn WorldSceneSource> {
     self.streaming.get_source()
   }
 
@@ -137,30 +139,30 @@ impl WorldLevel {
   /// Switches to `source`, a newer source of the same level, and reads again the parts `reload` names.
   ///
   /// Replaced parts leave the scene with the next frame's updates; everything else stays drawn, and the clock runs on.
-  pub(crate) fn reload(&mut self, source: Arc<dyn WorldLevelSource>, reload: LevelParts) {
+  pub(crate) fn reload(&mut self, source: Arc<dyn WorldSceneSource>, reload: WorldLevelParts) {
     let workers: &LoadWorkers = &self.workers;
 
     self.lights.set_engine(source.get_engine());
 
     // The camera's hemi estimator traces the same collision form as the particles, so it is reloaded with them.
-    if reload.contains(LevelPart::Particles) {
+    if reload.contains(WorldLevelPart::Particles) {
       self.effects.reload(&source, workers);
       self.effects.reload_hemi(&source, workers);
     }
 
-    if reload.contains(LevelPart::Weather) {
+    if reload.contains(WorldLevelPart::Weather) {
       self.weather = Self::read_weather(&source, workers);
     }
 
     self.effects.follow_motions(&source, reload);
 
     // Zones come from the spawn.
-    if reload.contains(LevelPart::Spawn) {
+    if reload.contains(WorldLevelPart::Spawn) {
       self.effects.reload_zones(&source, workers);
     }
 
     // Sounds refer to level objects by helper index, so new helpers need the sounds read again.
-    if reload.contains(LevelPart::Helpers) {
+    if reload.contains(WorldLevelPart::Helpers) {
       self.sound.reload(&source, workers);
     }
 
@@ -370,7 +372,7 @@ impl WorldLevel {
     }
 
     RenderSceneFrame {
-      source: Arc::clone(self.streaming.get_source()) as Arc<dyn RenderLevelSource>,
+      source: Arc::clone(self.streaming.get_source()) as Arc<dyn RenderAssetSource>,
       workers: self.workers.clone(),
       opened: clock.opened,
       level_time: clock.level,
@@ -440,7 +442,7 @@ impl WorldLevel {
     );
 
     RenderSceneFrame {
-      source: Arc::clone(self.streaming.get_source()) as Arc<dyn RenderLevelSource>,
+      source: Arc::clone(self.streaming.get_source()) as Arc<dyn RenderAssetSource>,
       workers: self.workers.clone(),
       opened: clock.opened,
       level_time: clock.level,
@@ -483,15 +485,17 @@ impl WorldLevel {
     self.sound.report(weather.as_deref())
   }
 
-  /// Returns the streaming progress of the level, with its particles counted among the parts.
+  /// Returns the streaming progress of the level, with its particles among what is pending.
   fn get_progress(&self) -> RenderStreamingProgress {
-    let streamed: RenderStreamingProgress = self.streaming.get_progress();
+    let mut progress: RenderStreamingProgress = self.streaming.get_progress();
 
-    RenderStreamingProgress {
-      done: streamed.done.with_if(LevelPart::Particles, self.effects.is_read()),
-      skeletons: self.animation.count_pending_skeletons(),
-      ..streamed
+    if !self.effects.is_read() {
+      progress.pending.push(RenderContentKind::Particles);
     }
+
+    progress.skeletons = self.animation.count_pending_skeletons();
+
+    progress
   }
 
   pub(crate) fn measure_surfaces(&self) -> Vec<WorldSurfaceGeometry> {

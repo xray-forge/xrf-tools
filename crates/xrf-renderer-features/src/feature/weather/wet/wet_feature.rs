@@ -3,7 +3,7 @@ use xrf_renderer_contract::{RenderRainSettings, WeatherTextureKind};
 use xrf_renderer_core::{
   GraphColorAttachment, GraphDeclaration, GraphRuntime, GraphTexture, GraphTextureDescriptor, UniformBinding,
 };
-use xrf_renderer_scene::{LevelTime, LevelWetness, RainWetness};
+use xrf_renderer_scene::{LevelWetness, RainWetness, SceneTime};
 
 use crate::feature::effects::rain::rain_uniform::RainUniform;
 use crate::feature::effects::rain::rings::drop_rings::DropRings;
@@ -89,7 +89,7 @@ impl WetFeature {
 
     self.uniform = WetUniform {
       density,
-      time: LevelTime::wrap(clock.splashes, RainUniform::CLOCK_PERIOD),
+      time: SceneTime::wrap(clock.splashes, RainUniform::CLOCK_PERIOD),
       gloss_gain: wet.gloss_gain,
       is_puddled: f32::from(u8::from(is_puddled)),
       cover: windows.cover,

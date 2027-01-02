@@ -4,7 +4,7 @@ use xrf_streaming::LoadWorkers;
 use xrf_visual::AnimatedSkeleton;
 
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::loading::loader_slot::LoaderSlot;
 use crate::level::loading::loader_slots::LoaderSlots;
 
@@ -39,7 +39,7 @@ impl ModelAnimations {
   }
 
   /// Returns the skeleton of `visual`, requesting it on the first call; `None` while it is read or if it cannot be.
-  pub(crate) fn get(&mut self, source: &Arc<dyn WorldLevelSource>, visual: &str) -> Option<&Arc<AnimatedSkeleton>> {
+  pub(crate) fn get(&mut self, source: &Arc<dyn WorldSceneSource>, visual: &str) -> Option<&Arc<AnimatedSkeleton>> {
     let workers: &LoadWorkers = &self.workers;
 
     self.skeletons.get(visual, || {

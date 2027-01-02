@@ -18,8 +18,8 @@ use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
 use crate::host::sound::world_sound::WorldSound;
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::loading::loader_once::LoaderOnce;
 use crate::sound::emitters::sound_emitters::SoundEmitters;
 use crate::sound::emitters::sound_play::SoundPlay;
@@ -98,7 +98,7 @@ impl LevelSounds {
 }
 
 impl LevelSound {
-  pub(crate) fn start(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
+  pub(crate) fn start(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> Self {
     let (one_shot_queue, one_shot_requests) = mpsc::channel::<OneShotRequest>();
 
     Self {
@@ -126,19 +126,19 @@ impl LevelSound {
 
   /// Opens the sink of the level's sound from `source`, the level's current source, when a viewport first shows the
   /// level.
-  pub(crate) fn open_outlet(&mut self, source: &Arc<dyn WorldLevelSource>) {
+  pub(crate) fn open_outlet(&mut self, source: &Arc<dyn WorldSceneSource>) {
     self.outlet.open(source);
   }
 
   /// Opens a host one-shot sound player that reads from `source`; its sounds start on the frame after they are played.
-  pub(crate) fn open_one_shot_sounds(&self, source: &Arc<dyn WorldLevelSource>) -> WorldOneShotSounds {
+  pub(crate) fn open_one_shot_sounds(&self, source: &Arc<dyn WorldSceneSource>) -> WorldOneShotSounds {
     WorldOneShotSounds::new(Arc::clone(source), self.one_shot_queue.clone())
   }
 
   /// Reads the level's own sounds again from `source`, a newer source of the same level whose spawn or helpers changed.
   ///
   /// Current sounds play on until then; every schedule then restarts, so emitters follow the new helpers.
-  pub(crate) fn reload(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) {
+  pub(crate) fn reload(&mut self, source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) {
     // todo: Reopen the sink when the level's collision changes, so the acoustics' walls follow it. They stay as first
     // opened, since a new sink rebuilds Steam Audio's scene, which takes seconds on a large level.
     self.pending = Self::read_sounds(source, workers);
@@ -329,8 +329,8 @@ impl LevelSound {
   }
 
   /// Reads the level's own sounds from `source` on a worker; `None` when they cannot be read.
-  fn read_sounds(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<WorldLevelSounds> {
-    let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
+  fn read_sounds(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> LoaderOnce<WorldLevelSounds> {
+    let reader: Arc<dyn WorldSceneSource> = Arc::clone(source);
 
     LoaderOnce::spawn(
       workers,

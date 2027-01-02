@@ -5,7 +5,7 @@ use xrf_renderer_contract::{
   RenderBackend, RenderEventSink, RenderFrameReport, RenderLoadReport, RenderMemoryDetail, RenderMemoryReport,
   RenderSceneId, RenderSettings, RenderTextureReport, RenderViewportId, RenderWindowHost,
 };
-use xrf_renderer_scene::{GpuMemory, LevelScene};
+use xrf_renderer_scene::{GpuMemory, Scene};
 
 use super::RenderThread;
 use crate::capture::capture_plan::CapturePlan;
@@ -255,7 +255,7 @@ impl RenderThread {
   }
 
   /// Returns the scene a viewport shows, if any.
-  fn get_shown_scene(&self, viewport: RenderViewportId) -> Option<&LevelScene> {
+  fn get_shown_scene(&self, viewport: RenderViewportId) -> Option<&Scene> {
     let id: RenderSceneId = self.viewports.get(&viewport)?.get_shown_scene()?;
 
     self.scenes.get(&id).map(|scene| &scene.level)

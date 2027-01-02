@@ -1,6 +1,6 @@
 use xrf_math::glam::{DVec3, Vec2, Vec4};
 use xrf_renderer_contract::{RENDER_STRONGEST_WIND, RenderFoliageSettings, RenderWind};
-use xrf_renderer_scene::{LevelTime, ViewTime};
+use xrf_renderer_scene::{SceneTime, ViewTime};
 
 use crate::feature::scene::wind::foliage_motion::FoliageMotion;
 use crate::feature::scene::wind::foliage_wind_values::FoliageWindValues;
@@ -106,8 +106,8 @@ impl FoliageWind {
     Vec4::new(
       settings.gusts,
       settings.gust_spacing,
-      LevelTime::wrap(spacings * broad, Self::GUST_REPEAT),
-      LevelTime::wrap(spacings * middle, Self::GUST_REPEAT),
+      SceneTime::wrap(spacings * broad, Self::GUST_REPEAT),
+      SceneTime::wrap(spacings * middle, Self::GUST_REPEAT),
     )
   }
 
@@ -118,9 +118,9 @@ impl FoliageWind {
     let swing: f64 = std::f64::consts::TAU / f64::from(trunk_speed);
 
     Vec4::new(
-      LevelTime::wrap(anim.x * flow, Self::FLOW_REPEAT),
-      LevelTime::wrap(anim.y * flow, Self::FLOW_REPEAT),
-      LevelTime::wrap(anim.z, swing),
+      SceneTime::wrap(anim.x * flow, Self::FLOW_REPEAT),
+      SceneTime::wrap(anim.y * flow, Self::FLOW_REPEAT),
+      SceneTime::wrap(anim.z, swing),
       0.0,
     )
   }

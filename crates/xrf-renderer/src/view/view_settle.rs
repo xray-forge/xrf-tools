@@ -3,7 +3,7 @@
 ///
 /// A cut empties every history and makes every cache due. It is settled by the first submitted frame that drew every
 /// cache whole (`ShadowCulls::is_whole`), with every history warmed up (`ViewFeature::count_warm_up_frames`), from a
-/// scene that could settle when the frame was prepared (`LevelScene::is_settleable`). That frame shows nothing of the
+/// scene that could settle when the frame was prepared (`Scene::is_settleable`). That frame shows nothing of the
 /// previous place and no unsettled noise.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct ViewSettle {

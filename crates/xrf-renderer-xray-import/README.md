@@ -7,7 +7,7 @@ Turns what X-Ray's files hold into what [xrf-renderer](../xrf-renderer/README.md
 | --------------------------- | ------------------------------------------------------------------------------------ |
 | `XraySectorImport`          | The geometry of one sector of a level, as a `StaticSector`                           |
 | `XraySectorSize`            | An upper bound of that geometry from the visuals' headers, as a `StaticSectorSize`   |
-| `XrayGrassImport`           | The grass of a level, as a `RenderLevelGrass`                                        |
+| `XrayGrassImport`           | The grass of a level, as a `RenderSceneGrass`                                        |
 | `XrayAiMapImport`           | The AI map of a level, as a `RenderLevelAiMap` for the debug views                   |
 | `XrayLightImport`           | A light of a level or an object, as a `RenderLight`                                  |
 | `XrayParticleSpriteImport`  | How the particles of an effect are drawn, as a `RenderParticleSprite`                |
@@ -19,13 +19,21 @@ It needs no graphics device, so a loader thread can run it.
 ## Import a sector
 
 ```rust,no_run
+use std::sync::Arc;
+
 use xray_chunk::ChunkDataSource;
 use xray_level::{LevelGeomSource, LevelSectorComposition, LevelVisualsChunk};
+use xrf_material::Material;
 use xrf_renderer_xray_import::XraySectorImport;
 
-fn print_sector<D: ChunkDataSource>(visuals: &LevelVisualsChunk, geometry: &LevelGeomSource<D>, root: u32) {
+fn print_sector<D: ChunkDataSource>(
+  visuals: &LevelVisualsChunk,
+  geometry: &LevelGeomSource<D>,
+  materials: &Arc<[Material]>,
+  root: u32,
+) {
   let composition = LevelSectorComposition::of(visuals, root);
-  let imported = XraySectorImport::new(visuals, None, geometry).import(0, &composition);
+  let imported = XraySectorImport::new(visuals, None, geometry, materials).import(0, &composition);
 
   println!("{} surfaces", imported.sector.sections.len());
 

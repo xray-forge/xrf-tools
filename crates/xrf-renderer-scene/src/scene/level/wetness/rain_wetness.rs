@@ -1,11 +1,11 @@
-use crate::frame::level_time::LevelTime;
+use crate::frame::scene_time::SceneTime;
 
 /// Wetness of the level, which builds up to the rain's density and dries slowly, with the peak of the current wet
 /// spell.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct RainWetness {
   /// Wetness in `[0, 1]`, the time of the last advance, and the wet spell's peak.
-  state: Option<(f32, LevelTime, f32)>,
+  state: Option<(f32, SceneTime, f32)>,
 }
 
 impl RainWetness {
@@ -20,7 +20,7 @@ impl RainWetness {
 
   /// Advances to level time `time` under rain of `density` at `pace` times game pace, building up by `build_up` per
   /// second of full rain, and returns the wetness.
-  pub(crate) fn advance(&mut self, time: LevelTime, density: f32, pace: f32, build_up: f32) -> f32 {
+  pub(crate) fn advance(&mut self, time: SceneTime, density: f32, pace: f32, build_up: f32) -> f32 {
     let density: f32 = density.clamp(0.0, 1.0);
     let (wetness, peak): (f32, f32) = match self.state {
       None => (0.0, 0.0),

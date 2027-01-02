@@ -8,7 +8,7 @@ use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
 use xrf_visual::{EngineSpace, HemiEstimate, HemiEstimator};
 
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::level::loading::loader_once::LoaderOnce;
 use crate::level::streaming::objects::lighting::estimate_request::EstimateRequest;
 use crate::level::streaming::objects::lighting::object_estimate::ObjectEstimate;
@@ -27,7 +27,7 @@ pub(crate) struct ObjectEstimates {
   reading: LoaderOnce<Arc<HemiEstimator>>,
   /// Level estimator once read; `None` when it is unreadable or the source has no level, so `fallback` applies.
   estimator: Option<Arc<HemiEstimator>>,
-  /// Lighting of objects when there is no level estimator ([`WorldLevelSource::get_fallback_hemisphere`]).
+  /// Lighting of objects when there is no level estimator ([`WorldSceneSource::get_fallback_hemisphere`]).
   fallback: Option<StaticObjectSkyVisibility>,
   /// Requests since the last job started.
   requests: Vec<EstimateRequest>,
@@ -42,8 +42,8 @@ impl ObjectEstimates {
   const RELIGHT_DISTANCE: f32 = 1.0;
 
   /// Starts reading the level estimator from `source` on the workers.
-  pub(crate) fn start(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
-    let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
+  pub(crate) fn start(source: &Arc<dyn WorldSceneSource>, workers: &LoadWorkers) -> Self {
+    let reader: Arc<dyn WorldSceneSource> = Arc::clone(source);
     let (sender, receiver) = LoaderReceiver::channel();
 
     Self {

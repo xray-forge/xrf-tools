@@ -1,3 +1,7 @@
+use std::sync::Arc;
+
+use xrf_material::Material;
+
 use crate::model::sector::impostor::static_sector_impostor::StaticSectorImpostor;
 use crate::model::sector::impostor::static_sector_impostor_surface::StaticSectorImpostorSurface;
 use crate::model::sector::static_sector_mesh::StaticSectorMesh;
@@ -9,6 +13,8 @@ use crate::model::static_geometry_words::StaticGeometryWords;
 pub struct StaticSector {
   /// Index of the sector in its level.
   pub sector: u32,
+  /// Materials that its surfaces name by index, the same list for every sector of a scene.
+  pub materials: Arc<[Material]>,
   /// Geometry that stands in one place, in the baked layout, drawn section by section.
   pub baked: StaticGeometryWords,
   pub sections: Vec<StaticSectorSection>,

@@ -12,7 +12,7 @@ use xrf_renderer_features::{
   ViewStages, WetTargets,
 };
 use xrf_renderer_scene::{
-  FrameClock, LevelPrepare, LevelScene, LevelTime, ScreenTiles, TextureCache, ViewTargetHandles, ViewTargetUses,
+  FrameClock, Scene, ScenePrepare, SceneTime, ScreenTiles, TextureCache, ViewTargetHandles, ViewTargetUses,
   ViewTargets, ViewTime, WeatherTextureCache,
 };
 
@@ -53,9 +53,9 @@ pub(crate) struct SceneView {
   /// Clock of the frames: the scene's, or a fixed step per frame.
   clock: FrameClock,
   /// Level time of the last frame, from which units step; `None` before the first frame and after a motion restart.
-  last_time: Option<LevelTime>,
+  last_time: Option<SceneTime>,
   /// Level time the frames are held at; `None` to follow the level's own.
-  held_time: Option<LevelTime>,
+  held_time: Option<SceneTime>,
   /// Progress of settling after the camera's cuts.
   settle: ViewSettle,
   /// Number of lighting cuts as of the last frame (`RenderViewFrame::lighting_cuts`).
@@ -104,13 +104,13 @@ impl SceneView {
   /// Requests the textures the weather draws with: rain, bolts, flares and sky.
   pub(crate) fn request_textures(
     &mut self,
-    scene: &LevelScene,
+    scene: &Scene,
     weather_textures: &mut WeatherTextureCache,
     lighting: &RenderLighting,
     weather: Option<&Arc<RenderLevelWeather>>,
     options: &RenderViewOptions,
   ) {
-    let assets: Arc<dyn RenderAssetSource> = Arc::clone(&scene.source) as Arc<dyn RenderAssetSource>;
+    let assets: Arc<dyn RenderAssetSource> = Arc::clone(&scene.source);
 
     if let Some(rain) = weather.and_then(|weather| weather.rain.as_ref())
       && lighting.rain.is_some()
@@ -157,12 +157,7 @@ impl SceneView {
   /// the lighting, the scene, the view's own units, then the lighting's stage.
   ///
   /// Returns the lights the view asks for, which the scene settles for all views before `finish_prepare`.
-  pub(crate) fn prepare(
-    &mut self,
-    scene: &LevelScene,
-    encoder: &mut FrameEncoder,
-    frame: &ViewPrepare<'_>,
-  ) -> LightAsks {
+  pub(crate) fn prepare(&mut self, scene: &Scene, encoder: &mut FrameEncoder, frame: &ViewPrepare<'_>) -> LightAsks {
     xrf_profiler::scope!("prepare view");
 
     let (width, height) = frame.drawn;
@@ -180,8 +175,8 @@ impl SceneView {
       targets.fit_previous(frame.device, ReflectionTrace::new(frame.options).is_some());
     }
 
-    let time: LevelTime = self.held_time.unwrap_or_else(|| scene.get_time());
-    let level: LevelPrepare = LevelPrepare::of(
+    let time: SceneTime = self.held_time.unwrap_or_else(|| scene.get_time());
+    let level: ScenePrepare = ScenePrepare::of(
       scene,
       frame.view,
       ViewTime {
@@ -242,7 +237,7 @@ impl SceneView {
   /// blur it.
   pub(crate) fn finish_present(
     &mut self,
-    scene: &LevelScene,
+    scene: &Scene,
     textures: &TextureCache,
     options: &RenderViewOptions,
     output: (RenderRect, f32),

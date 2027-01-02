@@ -12,8 +12,8 @@ use crate::contract::weather::world_weather_report::WorldWeatherReport;
 use crate::contract::weather::world_weather_transition::WorldWeatherTransition;
 use crate::host::world_host_clock::WorldHostClock;
 use crate::host::world_level_read::WorldLevelRead;
-use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
+use crate::host::world_scene_source::WorldSceneSource;
 use crate::weather::played_weather::PlayedWeather;
 use crate::weather::thunder::thunder_play::ThunderPlay;
 use crate::weather::weather_lighting::WeatherLighting;
@@ -31,7 +31,7 @@ const REPORT_INTERVAL: Duration = Duration::from_millis(100);
 pub(crate) struct ViewportWeather {
   player: WeatherPlayer,
   request: WeatherRequest,
-  source: Option<Arc<dyn WorldLevelSource>>,
+  source: Option<Arc<dyn WorldSceneSource>>,
   /// Weather data of the shown level, once read.
   level: Option<Arc<WorldLevelWeather>>,
   /// Counter raised by each level shown and each request, so a late read for an older one is dropped.
@@ -92,7 +92,7 @@ impl ViewportWeather {
   /// Switches to the weather of another level, or of none.
   ///
   /// Nothing plays until the scene has read the level's weather data (`advance`); the last request then plays over it.
-  pub(crate) fn show(&mut self, source: Option<Arc<dyn WorldLevelSource>>) {
+  pub(crate) fn show(&mut self, source: Option<Arc<dyn WorldSceneSource>>) {
     self.level_generation += 1;
     self.level = None;
     self.player.take(None, WorldWeatherTransition::Cut);
@@ -102,7 +102,7 @@ impl ViewportWeather {
   /// Reads cycles from `source`, a newer source of the shown level, from now on.
   ///
   /// The level's weather data follows the scene, which reads it again when a reload names the weather.
-  pub(crate) fn follow(&mut self, source: Arc<dyn WorldLevelSource>) {
+  pub(crate) fn follow(&mut self, source: Arc<dyn WorldSceneSource>) {
     self.source = Some(source);
   }
 

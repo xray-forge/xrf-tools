@@ -11,7 +11,7 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Affine3d, Matrix4x4, Vector3d};
 use xrf_renderer_contract::{RenderHelperObject, RenderHelperShape, RenderLevelHelpers};
 use xrf_visual::convert_vector;
-use xrf_world::WorldLevelSource;
+use xrf_world::WorldSceneSource;
 
 use crate::scene::{SceneRenderSource, SceneSource, SelectedScene, ShownScenes};
 use crate::tests::fixtures::{new_scenes, open_scene, scene_part, write_scene, write_scene_part};

@@ -1,4 +1,4 @@
-use xrf_renderer_scene::LevelPartStaging;
+use xrf_renderer_scene::SceneContentStaging;
 use xrf_streaming::LoadWorkers;
 
 /// One depth atlas of the local lights' faces, made ahead on a loader thread or in the frame that first needs it.
@@ -7,7 +7,7 @@ use xrf_streaming::LoadWorkers;
 pub(crate) struct LightShadowMap {
   label: &'static str,
   view: Option<wgpu::TextureView>,
-  staging: LevelPartStaging<wgpu::TextureView>,
+  staging: SceneContentStaging<wgpu::TextureView>,
 }
 
 impl LightShadowMap {
@@ -16,7 +16,7 @@ impl LightShadowMap {
     Self {
       label,
       view: None,
-      staging: LevelPartStaging::default(),
+      staging: SceneContentStaging::default(),
     }
   }
 

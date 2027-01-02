@@ -1,37 +1,37 @@
-use xrf_renderer_contract::LevelPart;
+use crate::host::world_level_part::WorldLevelPart;
 
-/// Kind of read that a level's loads run on its source ([`crate::WorldLevelSource`]).
+/// Kind of read that a level's loads run on its source ([`crate::WorldSceneSource`]).
 ///
-/// Names the inputs a load needs ([`crate::WorldLevelSource::launch_inputs`]).
+/// Names the inputs a load needs ([`crate::WorldSceneSource::launch_inputs`]).
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub enum WorldLevelRead {
-  /// Packed sectors ([`crate::WorldLevelSource::pack_sector`]).
+  /// Packed sectors ([`crate::WorldSceneSource::pack_sector`]).
   Sectors,
-  /// Lights ([`crate::WorldLevelSource::read_lights`]).
+  /// Lights ([`crate::WorldSceneSource::read_lights`]).
   Lights,
-  /// Weather data and cycles ([`crate::WorldLevelSource::read_weather`]).
+  /// Weather data and cycles ([`crate::WorldSceneSource::read_weather`]).
   Weather,
-  /// Objects of the spawn ([`crate::WorldLevelSource::read_spawn`]).
+  /// Objects of the spawn ([`crate::WorldSceneSource::read_spawn`]).
   Spawn,
-  /// Helpers of the level objects ([`crate::WorldLevelSource::read_helpers`]).
+  /// Helpers of the level objects ([`crate::WorldSceneSource::read_helpers`]).
   Helpers,
-  /// Visuals of the objects ([`crate::WorldLevelSource::read_spawn_models`]).
+  /// Visuals of the objects ([`crate::WorldSceneSource::read_spawn_models`]).
   Models,
-  /// Grass ([`crate::WorldLevelSource::read_grass`]).
+  /// Grass ([`crate::WorldSceneSource::read_grass`]).
   Grass,
-  /// AI map ([`crate::WorldLevelSource::read_ai_map`]).
+  /// AI map ([`crate::WorldSceneSource::read_ai_map`]).
   AiMap,
-  /// Particle systems ([`crate::WorldLevelSource::read_particles`]).
+  /// Particle systems ([`crate::WorldSceneSource::read_particles`]).
   Particles,
-  /// Zones that slow down far from the camera ([`crate::WorldLevelSource::read_zones`]).
+  /// Zones that slow down far from the camera ([`crate::WorldSceneSource::read_zones`]).
   Zones,
-  /// Hemi estimator for objects anywhere ([`crate::WorldLevelSource::read_hemi`]).
+  /// Hemi estimator for objects anywhere ([`crate::WorldSceneSource::read_hemi`]).
   Hemi,
-  /// Skeletons and motions of the skinned visuals ([`crate::WorldLevelSource::read_animations`]).
+  /// Skeletons and motions of the skinned visuals ([`crate::WorldSceneSource::read_animations`]).
   Animations,
-  /// Motions that move objects ([`crate::WorldLevelSource::read_object_motion`]).
+  /// Motions that move objects ([`crate::WorldSceneSource::read_object_motion`]).
   ObjectMotions,
-  /// Static sounds and music ([`crate::WorldLevelSource::read_sounds`]).
+  /// Static sounds and music ([`crate::WorldSceneSource::read_sounds`]).
   Sounds,
 }
 
@@ -75,20 +75,20 @@ impl WorldLevelRead {
   }
 
   /// Lists the reads that a reload of `part` repeats ([`crate::World::reload_scene`]); sectors are restreamed instead.
-  pub fn list_reloaded_by(part: LevelPart) -> &'static [Self] {
+  pub fn list_reloaded_by(part: WorldLevelPart) -> &'static [Self] {
     match part {
-      LevelPart::Sectors => &[],
+      WorldLevelPart::Sectors => &[],
       // Objects, their models and skeletons, the hemi cubes that light them, and the zones placed by the spawn.
-      LevelPart::Spawn => &[Self::Spawn, Self::Models, Self::Animations, Self::Hemi, Self::Zones],
-      LevelPart::Lights => &[Self::Lights],
-      LevelPart::Grass => &[Self::Grass],
+      WorldLevelPart::Spawn => &[Self::Spawn, Self::Models, Self::Animations, Self::Hemi, Self::Zones],
+      WorldLevelPart::Lights => &[Self::Lights],
+      WorldLevelPart::Grass => &[Self::Grass],
       // The level's sounds name their level objects by helper index.
-      LevelPart::Helpers => &[Self::Helpers, Self::Sounds],
+      WorldLevelPart::Helpers => &[Self::Helpers, Self::Sounds],
       // The camera's hemi estimator traces the collision form the particles collide with.
-      LevelPart::Particles => &[Self::Particles, Self::Hemi],
-      LevelPart::Weather => &[Self::Weather],
-      LevelPart::Motions => &[Self::ObjectMotions],
-      LevelPart::AiMap => &[Self::AiMap],
+      WorldLevelPart::Particles => &[Self::Particles, Self::Hemi],
+      WorldLevelPart::Weather => &[Self::Weather],
+      WorldLevelPart::Motions => &[Self::ObjectMotions],
+      WorldLevelPart::AiMap => &[Self::AiMap],
     }
   }
 }

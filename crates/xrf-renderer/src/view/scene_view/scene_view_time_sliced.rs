@@ -2,7 +2,7 @@ use xrf_renderer_core::FrameEncoder;
 use xrf_renderer_features::{
   DrawableKind, DynamicCasters, LevelSurface, RainShadowMap, SceneFeatures, ShadowFrame, ShadowSway,
 };
-use xrf_renderer_scene::{LevelScene, StaticScene, TimeSliceScheduler};
+use xrf_renderer_scene::{Scene, StaticScene, TimeSliceScheduler};
 
 use crate::view::render_scene::RenderScene;
 use crate::view::scene_view::SceneView;
@@ -14,7 +14,7 @@ impl SceneView {
   /// `commit_time_sliced` then prepares what was granted.
   pub(crate) fn offer_time_sliced(
     &mut self,
-    scene: &LevelScene,
+    scene: &Scene,
     device: &wgpu::Device,
     scheduler: &mut TimeSliceScheduler,
     view_layout: &wgpu::BindGroupLayout,
@@ -82,7 +82,7 @@ impl SceneView {
   /// `finish_shadow_culls` culls them once every view of the frame is added.
   pub(crate) fn commit_time_sliced(
     &mut self,
-    scene: &LevelScene,
+    scene: &Scene,
     encoder: &mut FrameEncoder,
     scheduler: &TimeSliceScheduler,
   ) {
@@ -154,7 +154,7 @@ impl SceneView {
 
   /// Sizes the shadow culls' lists for every view added this frame, then culls movable objects into the slots whose
   /// kept lists are outdated.
-  pub(crate) fn finish_shadow_culls(&mut self, scene: &LevelScene, device: &wgpu::Device, encoder: &mut FrameEncoder) {
+  pub(crate) fn finish_shadow_culls(&mut self, scene: &Scene, device: &wgpu::Device, encoder: &mut FrameEncoder) {
     let SceneFeatures {
       shadow_culls,
       shadows,

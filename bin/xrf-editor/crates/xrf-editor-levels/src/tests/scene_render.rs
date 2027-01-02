@@ -14,10 +14,10 @@ use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_image::RgbaImage;
 use xrf_material::{Material, MaterialBlend, StandardMaterial};
 use xrf_math::{Aabb, Vector3d};
-use xrf_renderer_contract::{RenderAssetSource, RenderLevelSource, RenderViewportId};
+use xrf_renderer_contract::{RenderAssetSource, RenderViewportId};
 use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots, XraySearch, XrayTransaction};
 use xrf_visual::{VisualBounds, VisualSubmesh};
-use xrf_world::{WorldLevelSource, WorldLevelSpawn, WorldSpawnCategory, WorldSpawnModel, WorldSpawnModels};
+use xrf_world::{WorldLevelSpawn, WorldSceneSource, WorldSpawnCategory, WorldSpawnModel, WorldSpawnModels};
 
 use crate::commands::scene::show_scene::levels_show_scene;
 use crate::scene::{

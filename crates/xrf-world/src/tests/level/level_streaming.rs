@@ -2,12 +2,15 @@
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
-use xrf_renderer_contract::{LevelPart, RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
+use xrf_renderer_contract::{RenderContentKind, RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
+use xrf_streaming::{LoadNode, LoadPriority, LoadWorkers};
 
 use crate::host::spawn::world_level_spawn::WorldLevelSpawn;
+use crate::host::world_level_read::WorldLevelRead;
 use crate::tests::fixtures::{SilentSink, TestLevelReads, TestLevelSource};
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
@@ -46,8 +49,10 @@ fn finishes_streaming_a_level_whose_sectors_all_fail_counting_each_once() {
     })),
   );
 
-  let done: RenderSceneFrame =
-    advance_until(&mut world, |frame| frame.streaming.done.contains(LevelPart::Sectors)).expect("the sectors done");
+  let done: RenderSceneFrame = advance_until(&mut world, |frame| {
+    !frame.streaming.pending.contains(&RenderContentKind::Sectors)
+  })
+  .expect("the sectors done");
 
   assert_eq!((done.streaming.sectors, done.streaming.sectors_total), (0, 3));
 
@@ -56,6 +61,50 @@ fn finishes_streaming_a_level_whose_sectors_all_fail_counting_each_once() {
   }
 
   assert_eq!(world.describe_findings(viewport).sectors.len(), 3);
+}
+
+// A kind missing from the first frame's list would let the scene count as ready without it.
+#[test]
+fn lists_everything_a_level_loads_as_pending_before_any_of_it_is_read() {
+  let workers: LoadWorkers = create_workers();
+  let (open, held): (Sender<()>, Receiver<()>) = channel();
+  let gate: LoadNode<()> = workers.launch(LoadPriority::Critical, "a held read", &[], move || {
+    let _ = held.recv();
+  });
+  let mut world: World = World::new(workers);
+  let viewport: RenderViewportId = RenderViewportId(1);
+
+  world.attach(viewport, Box::new(SilentSink));
+  world.show_level(
+    viewport,
+    Some(Arc::new(TestLevelSource {
+      sectors: 1,
+      inputs: WorldLevelRead::ALL
+        .into_iter()
+        .map(|read| (read, vec![gate.clone()]))
+        .collect(),
+      ..TestLevelSource::default()
+    })),
+  );
+
+  let first: RenderSceneFrame = world
+    .advance_scenes(Instant::now(), HashMap::new())
+    .into_values()
+    .next()
+    .expect("the level's first frame");
+
+  for kind in [
+    RenderContentKind::Sectors,
+    RenderContentKind::Objects,
+    RenderContentKind::Lights,
+    RenderContentKind::Particles,
+    RenderContentKind::Grass,
+  ] {
+    assert!(first.streaming.pending.contains(&kind), "{kind:?}");
+  }
+
+  open.send(()).expect("the gate still waits");
+  advance_until(&mut world, |frame| frame.streaming.pending.is_empty()).expect("nothing left to read");
 }
 
 #[test]
@@ -109,7 +158,7 @@ fn list_model_counts(source: TestLevelSource) -> Vec<(u32, u32)> {
     for frame in world.advance_scenes(Instant::now(), HashMap::new()).into_values() {
       counts.push((frame.streaming.models, frame.streaming.models_total));
 
-      if frame.streaming.done.contains(LevelPart::Spawn) {
+      if !frame.streaming.pending.contains(&RenderContentKind::Objects) {
         counts.dedup();
 
         return counts;

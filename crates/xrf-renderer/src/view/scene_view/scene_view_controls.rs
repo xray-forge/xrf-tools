@@ -4,7 +4,7 @@ use xrf_dlss::Dlss;
 use xrf_math::glam::{Mat4, Vec2};
 use xrf_renderer_contract::{CameraJumps, CameraView, RenderViewOptions};
 use xrf_renderer_features::{ViewFeature, ViewMotion, ViewRestart};
-use xrf_renderer_scene::LevelTime;
+use xrf_renderer_scene::SceneTime;
 
 use crate::view::scene_view::SceneView;
 use crate::view::view_settle::ViewSettle;
@@ -22,7 +22,7 @@ impl SceneView {
   }
 
   /// Draws the next frames with everything that follows the level's clock held at `time`.
-  pub(crate) fn hold_time(&mut self, time: LevelTime) {
+  pub(crate) fn hold_time(&mut self, time: SceneTime) {
     self.held_time = Some(time);
   }
 

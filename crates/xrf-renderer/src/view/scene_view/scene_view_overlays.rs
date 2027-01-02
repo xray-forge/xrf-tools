@@ -1,5 +1,5 @@
 use xrf_renderer_contract::{RenderOverlay, RenderSelection};
-use xrf_renderer_scene::{HelperDraws, HelperSources, LevelOverlays, LevelScene, StaticSelection};
+use xrf_renderer_scene::{HelperDraws, HelperSources, Scene, SceneOverlays, StaticSelection};
 
 use crate::view::scene_view::SceneView;
 
@@ -7,7 +7,7 @@ impl SceneView {
   /// Rebuilds the overlays drawn over the frame when the page's overlays or the selected spawned object's box changed.
   pub(crate) fn set_overlays(
     &mut self,
-    scene: &LevelScene,
+    scene: &Scene,
     device: &wgpu::Device,
     overlays: &[RenderOverlay],
     version: u64,
@@ -21,14 +21,14 @@ impl SceneView {
   /// Returns `None` when nothing is selected or the selected part is not in the scene yet.
   pub(crate) fn resolve_selection(
     &mut self,
-    scene: &LevelScene,
+    scene: &Scene,
     selection: Option<&RenderSelection>,
   ) -> Option<&StaticSelection> {
     self.features.overlays.resolve_selection(scene, selection)
   }
 
   /// Returns the overlays drawn over the frame, once built.
-  pub(crate) fn get_overlays(&self) -> Option<&LevelOverlays> {
+  pub(crate) fn get_overlays(&self) -> Option<&SceneOverlays> {
     self.features.overlays.get_overlays()
   }
 

@@ -1,8 +1,7 @@
 use xrf_dds::D3DFormat;
 use xrf_dds::fixtures::DdsFileFixture;
 use xrf_error::XrfResult;
-use xrf_material::Material;
-use xrf_renderer_contract::{RenderAssetSource, RenderLevelSource, RenderTextureQuality};
+use xrf_renderer_contract::{RenderAssetSource, RenderTextureQuality};
 
 /// Source of an empty level without textures: every request still takes a slot, which loads as missing.
 pub struct EmptySource;
@@ -14,16 +13,6 @@ impl RenderAssetSource for EmptySource {
 
   fn read_texture(&self, _: &str) -> XrfResult<Option<Vec<u8>>> {
     Ok(None)
-  }
-}
-
-impl RenderLevelSource for EmptySource {
-  fn get_sector_count(&self) -> u32 {
-    0
-  }
-
-  fn get_materials(&self) -> &[Material] {
-    &[]
   }
 }
 

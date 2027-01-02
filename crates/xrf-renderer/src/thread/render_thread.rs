@@ -382,7 +382,7 @@ impl RenderThread {
     !self.is_capturing() && !drawn.is_empty() && drawn.iter().all(|viewport| self.is_viewport_covered(viewport))
   }
 
-  /// Returns whether `viewport` shows nothing of its scene, because its host covers it (`LevelScene::is_covered`), as a
+  /// Returns whether `viewport` shows nothing of its scene, because its host covers it (`Scene::is_covered`), as a
   /// loading view does, or its view has faded fully to black.
   fn is_viewport_covered(&self, viewport: &RenderViewport) -> bool {
     let is_scene_covered: bool = viewport

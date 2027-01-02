@@ -2,7 +2,7 @@
 
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{RenderFog, RenderFogMode, RenderFogSettings, RenderLighting, RenderViewOptions};
-use xrf_renderer_scene::{LevelTime, LightUnits};
+use xrf_renderer_scene::{LightUnits, SceneTime};
 
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::view::frame_lighting::lighting_frame::LightingFrame;
@@ -142,7 +142,7 @@ fn reports_the_height_fog_faded_indoors() {
       &options_with(scattered_height_fog()),
       &fogged(),
       None,
-      LevelTime::default(),
+      SceneTime::default(),
       camera_sky_visibility,
     );
     fog.get_applied().map(|applied| applied.indoor_share)

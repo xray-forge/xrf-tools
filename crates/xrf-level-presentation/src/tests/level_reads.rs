@@ -20,7 +20,7 @@ use xrf_session::{SessionId, SessionPartId, SessionParts, SessionSnapshot};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayInputRecord, XrayMountMode, XrayRoots, XrayVfs, XrayVfsHost};
 use xrf_visual::{LightDescription, LightKind, LightVolumetric, ObjectLight};
-use xrf_world::{WorldLevelRead, WorldLevelSounds, WorldLevelSource, WorldObjectLight};
+use xrf_world::{WorldLevelRead, WorldLevelSounds, WorldObjectLight, WorldSceneSource};
 
 use crate::render::{LevelAudio, LevelRenderSource};
 

@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{RenderSceneId, RenderViewportId};
-use xrf_world::WorldLevelSource;
+use xrf_world::WorldSceneSource;
 
 use crate::world::WorldState;
 
@@ -41,7 +41,7 @@ impl ViewportShows {
     &self,
     viewport: RenderViewportId,
     ticket: u64,
-    source: Option<Arc<dyn WorldLevelSource>>,
+    source: Option<Arc<dyn WorldSceneSource>>,
   ) -> Option<RenderSceneId> {
     let tickets: MutexGuard<'_, HashMap<RenderViewportId, u64>> = self.lock();
 
@@ -59,7 +59,7 @@ impl ViewportShows {
     &self,
     viewport: RenderViewportId,
     ticket: u64,
-    source: Option<Arc<dyn WorldLevelSource>>,
+    source: Option<Arc<dyn WorldSceneSource>>,
     is_open: impl FnOnce() -> bool,
   ) -> Option<RenderSceneId> {
     let key: Option<String> = source.as_ref().and_then(|source| source.get_scene_key());
