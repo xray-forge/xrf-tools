@@ -6,7 +6,9 @@ use std::time::Duration;
 use xrf_game_definition::{DefinitionPart, DefinitionReference, DefinitionValue};
 use xrf_game_facts::{FactDefinitions, FactValue, FactValues};
 use xrf_game_loop::{LoopState, LoopStepper};
-use xrf_game_script::{AddFactAction, DeclaredValue, GameAction, GameActionError, GameObjectApi, SetFactAction};
+use xrf_game_script::{
+  AddFactAction, DeclaredValue, GameAction, GameActionError, GameObjectApi, IncrementFactAction, SetFactAction,
+};
 use xrf_game_serialization::{StateKeyChanges, StateReadNote};
 
 use crate::fixtures::definition_fixtures::read_definitions;
@@ -83,7 +85,14 @@ fn sets_a_fact_by_its_action_and_reports_a_value_the_fact_does_not_take() {
   };
 
   assert_eq!(add("brought", 3).run(&mut api, ()), Ok(()));
-  assert_eq!(add("brought", -1).run(&mut api, ()), Ok(()));
+  assert_eq!(add("brought", -2).run(&mut api, ()), Ok(()));
+  assert_eq!(
+    IncrementFactAction {
+      fact: DefinitionReference::parse("brought").expect("a name")
+    }
+    .run(&mut api, ()),
+    Ok(())
+  );
   assert!(matches!(
     add("robbed", 1).run(&mut api, ()),
     Err(GameActionError::Fact(_))

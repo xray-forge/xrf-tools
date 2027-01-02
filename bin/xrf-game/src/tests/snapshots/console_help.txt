@@ -1,7 +1,7 @@
 > help
 help [name] - lists the commands. With the name of a command or variable, describes it
-action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, knock_down, launch, remove_effect, resurrect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
-  action add_fact <fact> [amount] - adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end
+action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, increment_fact, knock_down, launch, remove_effect, resurrect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
+  action add_fact <fact> <amount> - adds an amount to an integer fact of the world, such as a debt. A sum past the range of an integer stays at its end
   action apply_effect <object> <effect> - puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking
   action attack <object> <target> - orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
   action cancel_event <event> [subject] - cancels an emitted event that is not told yet, such as one with a `delay`. Every one that waits with this name and this subject is cancelled; when none does, nothing happens. One whose time comes in this very tick is told all the same
@@ -12,6 +12,7 @@ action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear
   action give_item <object> <item> - creates an item at once in the inventory of one whose entity has an `inventory`, as creatures do. It is placed as a taken item is. An ammo box is full
   action give_loadout <object> <loadout> [on|off] - gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do
   action hit <object> <damage_type> [power] [bone] [armor_piercing] [attacker] - hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill
+  action increment_fact <fact> - adds 1 to an integer fact of the world, such as a count of items brought
   action knock_down <object> <x> <y> <z> [space] - knocks an online creature down: it falls limp, thrown with a velocity
   action launch <object> <x> <y> <z> [space] - launches an online creature off the ground, as a jump or a blast does
   action remove_effect <object> <effect> - takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing
@@ -138,8 +139,8 @@ window_input [on|off] - shows or sets whether the window's keyboard and mouse co
 help [name] - lists the commands. With the name of a command or variable, describes it
 
 > help action
-action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, knock_down, launch, remove_effect, resurrect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
-  action add_fact <fact> [amount] - adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end
+action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear_effects, emit_event, enter_state, explode, give_item, give_loadout, hit, increment_fact, knock_down, launch, remove_effect, resurrect, set_attribute, set_fact, set_health, spawn, stagger, start_state_machine, stop_attack, stop_patrol, throw, walk_patrol
+  action add_fact <fact> <amount> - adds an amount to an integer fact of the world, such as a debt. A sum past the range of an integer stays at its end
   action apply_effect <object> <effect> - puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking
   action attack <object> <target> - orders a living creature online to attack another until it is told to stop: a monster with its body, and any other with the firearm in its hands, or else the most expensive one it has. One that attacks the target already goes on
   action cancel_event <event> [subject] - cancels an emitted event that is not told yet, such as one with a `delay`. Every one that waits with this name and this subject is cancelled; when none does, nothing happens. One whose time comes in this very tick is told all the same
@@ -150,6 +151,7 @@ action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear
   action give_item <object> <item> - creates an item at once in the inventory of one whose entity has an `inventory`, as creatures do. It is placed as a taken item is. An ammo box is full
   action give_loadout <object> <loadout> [on|off] - gives the items of a loadout at once to one whose entity has an `inventory`, as creatures do
   action hit <object> <damage_type> [power] [bone] [armor_piercing] [attacker] - hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill
+  action increment_fact <fact> - adds 1 to an integer fact of the world, such as a count of items brought
   action knock_down <object> <x> <y> <z> [space] - knocks an online creature down: it falls limp, thrown with a velocity
   action launch <object> <x> <y> <z> [space] - launches an online creature off the ground, as a jump or a blast does
   action remove_effect <object> <effect> - takes an effect off a living creature online with all its stacks, whatever put it on. An effect that is not on changes nothing
@@ -166,7 +168,7 @@ action - lists its commands: add_fact, apply_effect, attack, cancel_event, clear
   action walk_patrol <object> <patrol> [route] - walks an online creature, never the actor, along a patrol from its nearest point. A squad follows its first member in a file
 
 > help action add_fact
-action add_fact <fact> [amount] - adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end
+action add_fact <fact> <amount> - adds an amount to an integer fact of the world, such as a debt. A sum past the range of an integer stays at its end
 
 > help action apply_effect
 action apply_effect <object> <effect> - puts an effect on a living creature online, as an item that names the effect does, by the effect's own stacking
@@ -198,6 +200,9 @@ is_replacing: on, off
 
 > help action hit
 action hit <object> <damage_type> [power] [bone] [armor_piercing] [attacker] - hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill
+
+> help action increment_fact
+action increment_fact <fact> - adds 1 to an integer fact of the world, such as a count of items brought
 
 > help action knock_down
 action knock_down <object> <x> <y> <z> [space] - knocks an online creature down: it falls limp, thrown with a velocity

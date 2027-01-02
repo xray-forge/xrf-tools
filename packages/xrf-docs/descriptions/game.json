@@ -1310,9 +1310,9 @@
     "commands": [
       {
         "name": "action add_fact",
-        "about": "adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end",
+        "about": "adds an amount to an integer fact of the world, such as a debt. A sum past the range of an integer stays at its end",
         "availability": "development",
-        "usage": "<fact> [amount]",
+        "usage": "<fact> <amount>",
         "input": {
           "additionalProperties": false,
           "properties": {
@@ -1330,7 +1330,8 @@
             }
           },
           "required": [
-            "fact"
+            "fact",
+            "amount"
           ],
           "type": "object"
         },
@@ -1670,6 +1671,29 @@
           "required": [
             "object",
             "damage_type"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "action increment_fact",
+        "about": "adds 1 to an integer fact of the world, such as a count of items brought",
+        "availability": "development",
+        "usage": "<fact>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "fact": {
+              "description": "Fact to add 1 to",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "fact"
           ],
           "type": "object"
         },
@@ -8953,7 +8977,7 @@
           "name": "add_fact",
           "kind": "action",
           "subject": null,
-          "about": "Adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end.",
+          "about": "Adds an amount to an integer fact of the world, such as a debt. A sum past the range of an integer stays at its end.",
           "parameters": [
             {
               "name": "fact",
@@ -8982,8 +9006,8 @@
                 "reference": null,
                 "words": []
               },
-              "default": "1",
-              "required": false
+              "default": null,
+              "required": true
             }
           ],
           "result": null
@@ -9513,6 +9537,30 @@
                 },
                 "unit": null,
                 "reference": null,
+                "words": []
+              },
+              "default": null,
+              "required": true
+            }
+          ],
+          "result": null
+        },
+        {
+          "name": "increment_fact",
+          "kind": "action",
+          "subject": null,
+          "about": "Adds 1 to an integer fact of the world, such as a count of items brought.",
+          "parameters": [
+            {
+              "name": "fact",
+              "about": "Fact to add 1 to.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "fact",
                 "words": []
               },
               "default": null,
@@ -18640,6 +18688,7 @@
                     "give_item",
                     "give_loadout",
                     "hit",
+                    "increment_fact",
                     "knock_down",
                     "launch",
                     "remove_effect",
@@ -18662,7 +18711,7 @@
                 "words": [
                   {
                     "name": "add_fact",
-                    "about": "Adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end."
+                    "about": "Adds an amount to an integer fact of the world, such as a debt. A sum past the range of an integer stays at its end."
                   },
                   {
                     "name": "apply_effect",
@@ -18703,6 +18752,10 @@
                   {
                     "name": "hit",
                     "about": "Hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill."
+                  },
+                  {
+                    "name": "increment_fact",
+                    "about": "Adds 1 to an integer fact of the world, such as a count of items brought."
                   },
                   {
                     "name": "knock_down",
@@ -18800,8 +18853,8 @@
                       "reference": null,
                       "words": []
                     },
-                    "default": "1",
-                    "required": false
+                    "default": null,
+                    "required": true
                   }
                 ]
               },
@@ -19286,6 +19339,27 @@
                     },
                     "default": null,
                     "required": false
+                  }
+                ]
+              },
+              {
+                "name": "increment_fact",
+                "call": "increment_fact(fact)",
+                "fields": [
+                  {
+                    "name": "fact",
+                    "about": "Fact to add 1 to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "fact",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
                   }
                 ]
               },
@@ -20779,6 +20853,7 @@
                     "give_item",
                     "give_loadout",
                     "hit",
+                    "increment_fact",
                     "knock_down",
                     "launch",
                     "remove_effect",
@@ -20801,7 +20876,7 @@
                 "words": [
                   {
                     "name": "add_fact",
-                    "about": "Adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at its end."
+                    "about": "Adds an amount to an integer fact of the world, such as a debt. A sum past the range of an integer stays at its end."
                   },
                   {
                     "name": "apply_effect",
@@ -20842,6 +20917,10 @@
                   {
                     "name": "hit",
                     "about": "Hits a living creature without a weapon in the next tick. The hit passes its armour, immunities, the difficulty and scripts as any other does, and may wound, wear and kill."
+                  },
+                  {
+                    "name": "increment_fact",
+                    "about": "Adds 1 to an integer fact of the world, such as a count of items brought."
                   },
                   {
                     "name": "knock_down",
@@ -20939,8 +21018,8 @@
                       "reference": null,
                       "words": []
                     },
-                    "default": "1",
-                    "required": false
+                    "default": null,
+                    "required": true
                   }
                 ]
               },
@@ -21425,6 +21504,27 @@
                     },
                     "default": null,
                     "required": false
+                  }
+                ]
+              },
+              {
+                "name": "increment_fact",
+                "call": "increment_fact(fact)",
+                "fields": [
+                  {
+                    "name": "fact",
+                    "about": "Fact to add 1 to.",
+                    "shape": "value",
+                    "value": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "unit": null,
+                      "reference": "fact",
+                      "words": []
+                    },
+                    "default": null,
+                    "required": true
                   }
                 ]
               },

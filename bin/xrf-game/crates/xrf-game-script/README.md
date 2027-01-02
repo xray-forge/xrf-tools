@@ -190,7 +190,7 @@ states.done.final = true
   [state_machine.guard]
   initial = calm
   subject = true
-  states.calm.transitions.alarmed = { on = hit, to = alarmed, do = add_fact(alarms) }
+  states.calm.transitions.alarmed = { on = hit, to = alarmed, do = increment_fact(alarms) }
   states.alarmed.enter = set_fact(last_alarmed, subject)
   states.alarmed.transitions.calm = { after = 30, to = calm }
 

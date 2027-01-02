@@ -405,7 +405,7 @@ type = integer
 [rule.pays]
 changed = opened
 if = opened
-do = add_fact(paid)
+do = increment_fact(paid)
 ";
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(TICK, with(state(), RULES));
 

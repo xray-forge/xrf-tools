@@ -93,7 +93,7 @@ fn forms() -> Vec<GameRecordedCommand> {
         .with_object(7311)
         .with_parameter("velocity", "0, -1.25, 3.5"),
     ),
-    GameWorldCommand::RunAction(GameActionCommand::new("add_fact").with_parameter("fact", "brought")),
+    GameWorldCommand::RunAction(GameActionCommand::new("increment_fact").with_parameter("fact", "brought")),
     GameWorldCommand::ChangeDifficulty(DifficultyCommand::SetPreset {
       difficulty: String::from("gameplay"),
       preset: String::from("veteran"),

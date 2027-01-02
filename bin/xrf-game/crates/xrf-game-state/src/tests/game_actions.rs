@@ -108,7 +108,7 @@ fn refuses_a_malformed_command_and_requests_nothing() {
     GameActionError::MissingObject.to_string()
   );
   assert_eq!(
-    refuse(GameActionCommand::new("add_fact").with_object(stalker)),
+    refuse(GameActionCommand::new("increment_fact").with_object(stalker)),
     GameActionError::UnexpectedObject.to_string()
   );
   assert_eq!(

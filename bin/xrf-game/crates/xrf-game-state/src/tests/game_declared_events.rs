@@ -441,7 +441,7 @@ do = cancel_event(bomb.timer, subject = actor)
 
 [rule.explode]
 on = bomb.timer
-do = add_fact(exploded, 1)
+do = increment_fact(exploded)
 ";
 
   for (is_stopped, exploded) in [(false, 1), (true, 0)] {

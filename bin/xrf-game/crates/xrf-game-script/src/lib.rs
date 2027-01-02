@@ -87,6 +87,7 @@ pub use crate::function::world::emit_event_action::EmitEventAction;
 pub use crate::function::world::enter_state_action::EnterStateAction;
 pub use crate::function::world::explode_action::ExplodeAction;
 pub use crate::function::world::in_state_condition::InStateCondition;
+pub use crate::function::world::increment_fact_action::IncrementFactAction;
 pub use crate::function::world::set_fact_action::SetFactAction;
 pub use crate::function::world::spawn_action::SpawnAction;
 pub use crate::function::world::start_state_machine_action::StartStateMachineAction;

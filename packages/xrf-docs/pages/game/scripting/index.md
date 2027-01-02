@@ -21,7 +21,7 @@ type = integer
 [rule.kill_counted]
 on = death
 if = killer == actor and subject != actor
-do = add_fact(kills)
+do = increment_fact(kills)
 
 [rule.kills_rewarded]
 if = kills >= 10

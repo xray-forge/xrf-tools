@@ -44,6 +44,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "action give_item",
       "action give_loadout",
       "action hit",
+      "action increment_fact",
       "action knock_down",
       "action launch",
       "action remove_effect",
@@ -201,12 +202,12 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 10 kinds by 2, hud's 3 parts by 2, view debug's 29, panel's 11 by 2, screenshot's 2, 5 switches' 2 each,
-  // bind's 31 actions, crash's 4 kinds, travel's and preload's 2 levels each, and the 81 verbs of the action,
+  // bind's 31 actions, crash's 4 kinds, travel's and preload's 2 levels each, and the 82 verbs of the action,
   // alife, camera, damage, effects, facts, inventory, log, logic, music, patrol, relations, rules, saves,
   // settings, time, timings, weapon and weather groups, without emit_event, whose delay still needs its value.
   assert_eq!(
     lines.len(),
-    20 + 6 + 29 + 22 + 2 + 5 * 2 + 31 + 4 + 2 * 2 + 81,
+    20 + 6 + 29 + 22 + 2 + 5 * 2 + 31 + 4 + 2 * 2 + 82,
     "{lines:?}"
   );
   // Those lines would crash the test.

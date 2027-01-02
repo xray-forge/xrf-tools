@@ -184,9 +184,14 @@ fn checks_an_action_by_the_fields_and_values_its_name_picks() {
       ["do.1: cannot set the fact 'guide': '7' is no entity: write 'actor' or a fact that holds one"].as_slice(),
     ),
     (
-      "add_fact(robbed)",
+      "increment_fact(robbed)",
       ["do.1: cannot add to the fact 'robbed', which is no integer"].as_slice(),
     ),
+    (
+      "add_fact(robbed, 2)",
+      ["do.1: cannot add to the fact 'robbed', which is no integer"].as_slice(),
+    ),
+    ("add_fact(brought)", ["do.1.amount: is missing"].as_slice()),
     (
       "add_fact(brought, two)",
       ["do.1.amount: 'two' is no whole number from -2147483648 to 2147483647"].as_slice(),

@@ -34,7 +34,7 @@ fn declares_a_command_by_the_parameters_of_its_action() {
   assert_eq!(
     usages,
     [
-      "action add_fact <fact> [amount]",
+      "action add_fact <fact> <amount>",
       "action apply_effect <object> <effect>",
       "action attack <object> <target>",
       "action cancel_event <event> [subject]",
@@ -45,6 +45,7 @@ fn declares_a_command_by_the_parameters_of_its_action() {
       "action give_item <object> <item>",
       "action give_loadout <object> <loadout> [on|off]",
       "action hit <object> <damage_type> [power] [bone] [armor_piercing] [attacker]",
+      "action increment_fact <fact>",
       "action knock_down <object> <x> <y> <z> [space]",
       "action launch <object> <x> <y> <z> [space]",
       "action remove_effect <object> <effect>",

@@ -80,7 +80,7 @@ type = integer
 initial = calm
 subject = true
 states.calm.transitions.alarmed = { on = hit, to = alarmed }
-states.alarmed.enter = add_fact(camp.alarms)
+states.alarmed.enter = increment_fact(camp.alarms)
 states.alarmed.transitions.calm = { after = 0.05, to = calm }
 states.dead.final = true
 transitions.died = { on = death, to = dead }
@@ -123,7 +123,7 @@ states.failed.final = true
 [rule.medic.brings]
 on = item_added
 if = subject == medic and in_state(medic.supplies, collecting) and medic.brought < 5
-do = add_fact(medic.brought)
+do = increment_fact(medic.brought)
 
 [state_machine.medic.after]
 initial = waiting

@@ -27,6 +27,7 @@ use crate::function::world::emit_event_action::EmitEventAction;
 use crate::function::world::enter_state_action::EnterStateAction;
 use crate::function::world::explode_action::ExplodeAction;
 use crate::function::world::in_state_condition::InStateCondition;
+use crate::function::world::increment_fact_action::IncrementFactAction;
 use crate::function::world::set_fact_action::SetFactAction;
 use crate::function::world::spawn_action::SpawnAction;
 use crate::function::world::start_state_machine_action::StartStateMachineAction;
@@ -69,6 +70,7 @@ impl GameFunctions {
       GameFunctionDeclaration::of_action::<GiveLoadoutAction>(),
       GameFunctionDeclaration::of_action::<KnockDownAction>(),
       GameFunctionDeclaration::of_action::<LaunchAction>(),
+      GameFunctionDeclaration::of_action::<IncrementFactAction>(),
       GameFunctionDeclaration::of_action::<SetFactAction>(),
       GameFunctionDeclaration::of_action::<ResurrectAction>(),
       GameFunctionDeclaration::of_action::<SetHealthAction>(),

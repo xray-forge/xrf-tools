@@ -420,7 +420,7 @@ initial = shut
 subject = true
 transitions.sealed = { on = alarm, to = sealed }
 states.shut.transitions.open = { on = hit, to = open, do = set_fact(last, subject) }
-states.open.enter = add_fact(opened)
+states.open.enter = increment_fact(opened)
 states.open.transitions.shut = { after = 0.03, if = subject == last, to = shut }
 states.sealed.final = true
 
@@ -569,7 +569,7 @@ type = integer
 initial = shut
 states.shut.transitions.by_first = { on = first, to = took_first }
 states.shut.transitions.by_second = { on = second, to = took_second }
-states.shut.transitions.knocked = { on = knock, to = shut, do = add_fact(knocks) }
+states.shut.transitions.knocked = { on = knock, to = shut, do = increment_fact(knocks) }
 states.took_first.transitions.open = { on = second, to = open }
 states.took_second.transitions.open = { on = first, to = open }
 states.open.final = true

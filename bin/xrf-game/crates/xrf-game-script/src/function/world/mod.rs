@@ -7,6 +7,7 @@ pub(crate) mod emit_event_action;
 pub(crate) mod enter_state_action;
 pub(crate) mod explode_action;
 pub(crate) mod in_state_condition;
+pub(crate) mod increment_fact_action;
 pub(crate) mod set_fact_action;
 pub(crate) mod spawn_action;
 pub(crate) mod start_state_machine_action;

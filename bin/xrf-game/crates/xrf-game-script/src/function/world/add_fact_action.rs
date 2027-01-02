@@ -6,14 +6,12 @@ use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
 
-/// Adds to an integer fact of the world, such as a count of items brought. A sum past the range of an integer stays at
-/// its end.
+/// Adds an amount to an integer fact of the world, such as a debt. A sum past the range of an integer stays at its end.
 #[derive(Clone, Debug, Definition)]
 pub struct AddFactAction {
   /// Fact to add to.
   pub fact: DefinitionReference<FactKind>,
   /// Amount to add, below 0 to take away.
-  #[field(default = 1)]
   pub amount: i32,
 }
 
