@@ -11,6 +11,8 @@ pub struct GameStateReading {
   pub is_final: bool,
   /// Whether the state machine is in it.
   pub is_current: bool,
+  /// What the player gets as a quest enters it, unless the transition has rewards of its own: `3000 money`.
+  pub rewards: Vec<String>,
   /// Actions run as it is entered, as written.
   pub enter: Vec<String>,
   /// Object that a quest leads the player to in it.

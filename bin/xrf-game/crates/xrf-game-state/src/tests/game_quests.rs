@@ -7,7 +7,7 @@ use xrf_game_loop::LoopStepper;
 use xrf_game_serialization::{StateKeyChanges, StateReadNote};
 
 use crate::fixtures::definition_fixtures::read_definitions;
-use crate::fixtures::fixture_states::{emit_event, set_fact, state, static_data_mut};
+use crate::fixtures::fixture_states::{emit_event, player_id, run_action, set_fact, state, static_data_mut};
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_saved::GameSaved;
@@ -259,6 +259,7 @@ impl QuestPlay {
       events,
       rules,
       state_machines,
+      items,
       ..
     } = read_definitions(definitions);
     let mut game: GameState = state();
@@ -268,6 +269,7 @@ impl QuestPlay {
     data.events = events;
     data.world_rules = rules;
     data.state_machines = state_machines;
+    data.items = items;
 
     game
   }
@@ -380,6 +382,20 @@ impl QuestPlay {
       .iter()
       .flat_map(|row| row.done_objectives.iter().map(String::as_str))
       .collect()
+  }
+
+  /// Returns the money of the player and the entities of the items that it has.
+  fn list_had(&self) -> (u32, Vec<&str>) {
+    let game: &GameState = self.stepper.get_state();
+    let objects = &game.world.objects;
+    let items: Vec<&str> = objects
+      .get_children(player_id())
+      .iter()
+      .filter_map(|id| objects.get_entity(*id))
+      .map(|entity| entity.as_str())
+      .collect();
+
+    (game.get_inventory().get_money(player_id()), items)
   }
 
   fn count(&self, fact: &str) -> i32 {
@@ -934,4 +950,76 @@ do = enter_state(place, site)
   play.step(3);
   assert_eq!(play.list_states("place"), ["site"]);
   assert_eq!(play.list_done("place"), Vec::<&str>::new());
+}
+
+/// Quest that pays by how it ends, whose actions take some of what was paid.
+const PAID: &str = "\
+[entity.bread]
+item = bread
+
+[item.bread]
+type = consumable
+weight = 0.3
+cost = 1
+
+[fact.end]
+
+[fact.sold]
+
+[fact.lost]
+
+[fact.given]
+
+[quest.errand]
+starts.at_once = { to = carry }
+rewards = { money = 500, items.bread = { item = bread, count = 2 } }
+transitions.lost = { if = lost, to = failed }
+transitions.sold = { if = sold, to = done, rewards.money = 90, do = take_money(actor, 40) }
+transitions.given = { if = given, to = done, rewards.money = 0 }
+
+[quest.errand.states]
+carry.objectives.end.done = { if = end }
+carry.next = done
+done.enter = take_money(actor, 1)
+";
+
+#[test]
+fn a_quest_pays_once_as_it_ends_by_how_it_ends_and_before_its_actions() {
+  for (fact, had) in [
+    ("end", (499, vec!["bread", "bread"])),
+    ("sold", (49, Vec::new())),
+    ("given", (0, Vec::new())),
+    ("lost", (0, Vec::new())),
+  ] {
+    let mut play: QuestPlay = QuestPlay::start(PAID, &[]);
+
+    assert_eq!(play.list_had(), (0, Vec::new()));
+    play.set(fact, "true");
+    play.step(2);
+    assert_eq!(play.list_had(), had, "{fact}");
+    play.save_and_load();
+    play.step(2);
+
+    for other in ["end", "sold", "given", "lost"] {
+      play.set(other, "true");
+    }
+
+    play.step(2);
+    assert_eq!(play.list_had(), had, "{fact}, and nothing after it");
+  }
+}
+
+#[test]
+fn a_quest_that_an_action_ends_pays_what_it_pays_for_that_end() {
+  for (state, had) in [("done", (499, 2)), ("cancelled", (0, 0))] {
+    let mut play: QuestPlay = QuestPlay::start(PAID, &[]);
+    let enter = || run_action("enter_state", None, &[("state_machine", "errand"), ("state", state)]);
+
+    play.stepper.step([enter()]).expect("a step");
+    play.step(2);
+
+    let (money, items): (u32, Vec<&str>) = play.list_had();
+
+    assert_eq!((money, items.len()), had, "{state}");
+  }
 }

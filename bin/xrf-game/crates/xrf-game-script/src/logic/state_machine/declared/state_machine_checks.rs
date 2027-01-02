@@ -9,6 +9,7 @@ use crate::event::declaration::event_kind::EventKind;
 use crate::function::action::game_action_call::GameActionCall;
 use crate::logic::condition::condition_reads::ConditionReads;
 use crate::logic::condition::logic_fields::LogicFields;
+use crate::logic::quest::quest_ending::QuestEnding;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
@@ -71,6 +72,10 @@ impl<'m> StateMachineChecks<'m> {
         transition.trigger.get_event(),
       ) {
         failures.push((path.clone(), problem));
+      }
+
+      if let Some(problem) = self.find_reward_problem(transition) {
+        failures.push((format!("{path}.rewards"), problem));
       }
 
       if let Some(problem) = self.find_wait_problem(transition) {
@@ -210,6 +215,21 @@ impl<'m> StateMachineChecks<'m> {
       .tracked
       .is_empty()
       .then(|| format!("is evaluated only once, as its 'if' reads nothing that changes: {remedy}"))
+  }
+
+  /// Returns the reason `transition` may not have the rewards it has: only the end of a quest pays.
+  fn find_reward_problem(&self, transition: &DeclaredTransition) -> Option<String> {
+    transition.rewards.as_ref()?;
+
+    match self.state_machine.form {
+      StateMachineForm::StateMachine => Some(String::from("are of a quest alone: give them by 'do'")),
+      StateMachineForm::Quest => QuestEnding::find(&transition.to).is_none().then(|| {
+        format!(
+          "are paid as the quest ends, and '{}' is no ending: give them by 'do'",
+          transition.to
+        )
+      }),
+    }
   }
 
   /// Returns the reason the state machine has no state `name`, if it has none.

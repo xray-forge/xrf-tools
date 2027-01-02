@@ -116,6 +116,7 @@ pub use crate::logic::logic_event::LogicEvent;
 pub use crate::logic::logic_step::LogicStep;
 pub use crate::logic::quest::declared_objective::DeclaredObjective;
 pub use crate::logic::quest::quest_ending::QuestEnding;
+pub use crate::logic::quest::quest_reward::QuestReward;
 pub use crate::logic::quest::quest_states::QuestStates;
 pub use crate::logic::quest::quest_target::QuestTarget;
 pub use crate::logic::quest::written::quest_definition::QuestDefinition;

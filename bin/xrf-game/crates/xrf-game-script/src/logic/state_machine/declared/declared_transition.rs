@@ -3,6 +3,7 @@ use serde::{Serialize, Serializer};
 use xrf_game_expression::Condition;
 
 use crate::function::action::game_action_call::GameActionCall;
+use crate::logic::quest::quest_reward::QuestReward;
 use crate::logic::state_machine::declared::state_machine_form::StateMachineForm;
 use crate::logic::state_machine::declared::transition_trigger::TransitionTrigger;
 
@@ -22,6 +23,8 @@ pub struct DeclaredTransition {
   pub condition: Option<Condition>,
   /// Of transitions that could be taken at once, one of a higher priority is.
   pub priority: u8,
+  /// What a quest pays as it is taken, or `None` for what the state it leads to pays.
+  pub rewards: Option<Vec<QuestReward>>,
   /// Actions run as it is taken, before those of the state it leads to.
   pub actions: Vec<GameActionCall>,
 }
@@ -70,7 +73,7 @@ impl DeclaredTransition {
 impl Serialize for DeclaredTransition {
   /// Writes the text of the condition, from which it was read.
   fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-    let mut transition: S::SerializeStruct = serializer.serialize_struct("DeclaredTransition", 9)?;
+    let mut transition: S::SerializeStruct = serializer.serialize_struct("DeclaredTransition", 10)?;
 
     transition.serialize_field("name", &self.name)?;
     transition.serialize_field("from", &self.from)?;
@@ -80,6 +83,7 @@ impl Serialize for DeclaredTransition {
     transition.serialize_field("trigger", &self.trigger)?;
     transition.serialize_field("condition", &self.condition.as_ref().map(Condition::get_text))?;
     transition.serialize_field("priority", &self.priority)?;
+    transition.serialize_field("rewards", &self.rewards)?;
     transition.serialize_field("actions", &self.actions)?;
     transition.end()
   }

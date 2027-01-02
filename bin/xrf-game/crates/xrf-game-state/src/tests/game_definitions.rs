@@ -169,6 +169,21 @@ fn tells_apart_entities_that_differ_by_a_dot_and_names_each_as_written() {
 }
 
 #[test]
+fn warns_of_a_reward_that_is_no_item() {
+  let rewards: &str = "rewards.items.door.item = door";
+  let quest = |own: &str, all: &str| -> Vec<String> {
+    list_issues(&format!(
+      "[entity.door]\nis_solid = true\n[quest.errand]\nstarts.at_once = {{ to = done{own} }}\n{all}\n"
+    ))
+  };
+  let warning: &str =
+    "game.ltx:3: warning: [quest.errand]: rewards with 'door', an entity that is no item, so nothing is given";
+
+  assert_eq!(quest("", rewards), [warning]);
+  assert_eq!(quest(&format!(", {rewards}"), ""), [warning]);
+}
+
+#[test]
 fn warns_of_a_condition_that_counts_an_entity_that_is_no_item() {
   assert_eq!(
     list_issues(

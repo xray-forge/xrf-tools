@@ -117,6 +117,7 @@ impl QuestObjectives {
           trigger,
           condition,
           priority: 0,
+          rewards: None,
           actions: Vec::new(),
         }),
         Err(problem) => failures.push((path, problem)),
@@ -132,6 +133,7 @@ impl QuestObjectives {
       trigger: TransitionTrigger::Objectives,
       condition: None,
       priority: 0,
+      rewards: None,
       actions: Vec::new(),
     }));
 

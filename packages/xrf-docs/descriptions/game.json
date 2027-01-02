@@ -18385,8 +18385,17 @@
               "required": false
             },
             {
+              "name": "rewards",
+              "about": "What the player gets as the quest enters `done`, before the actions. A transition to an ending may have its own instead.",
+              "shape": "part",
+              "part": "starts.name.rewards",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
               "name": "former",
-              "about": "States that saves of earlier versions may be in, each with the state to go on in: `former.search = find`. A quest whose saved state is neither here nor in `states` is cancelled, and runs no action.",
+              "about": "States that saves of earlier versions may be in, each with the state to go on in: `former.search = find`. A quest whose saved state is neither here nor in `states` is cancelled, and runs no action. Neither pays.",
               "shape": "named_values",
               "value": {
                 "schema": {
@@ -18553,11 +18562,97 @@
               "required": false
             },
             {
+              "name": "rewards",
+              "about": "What the player gets as it is taken, before its actions, in place of all that the quest's own `rewards` give. Only a transition of a quest to `done`, `failed` or `cancelled` has them; give anything else by `do`. `rewards.money = 0` pays nothing.",
+              "shape": "part",
+              "part": "starts.name.rewards",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
               "name": "do",
               "about": "Actions it runs as it is taken, in order, before those of the state it leads to.",
               "shape": "records",
               "part": "starts.name.do",
               "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "starts.name.rewards",
+            "rewards"
+          ],
+          "container": "single",
+          "about": "What the player gets as a quest ends.",
+          "fields": [
+            {
+              "name": "money",
+              "about": "Money given.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 2147483647.0,
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "0",
+              "required": false
+            },
+            {
+              "name": "items",
+              "about": "Items given, each line under a name.",
+              "shape": "map",
+              "part": "starts.name.rewards.items",
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "starts.name.rewards.items"
+          ],
+          "container": "map",
+          "about": "Items of a reward.",
+          "fields": [
+            {
+              "name": "item",
+              "about": "Entity of the item given.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "entity",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "count",
+              "about": "Number of items. Each ammo item is a full box.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1",
               "required": false
             }
           ],
@@ -24631,11 +24726,96 @@
               "required": false
             },
             {
+              "name": "rewards",
+              "about": "What the player gets as it is taken, before its actions, in place of all that the quest's own `rewards` give. Only a transition of a quest to `done`, `failed` or `cancelled` has them; give anything else by `do`. `rewards.money = 0` pays nothing.",
+              "shape": "part",
+              "part": "states.name.transitions.name.rewards",
+              "optional": true,
+              "default": null,
+              "required": false
+            },
+            {
               "name": "do",
               "about": "Actions it runs as it is taken, in order, before those of the state it leads to.",
               "shape": "records",
               "part": "states.name.enter",
               "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "states.name.transitions.name.rewards"
+          ],
+          "container": "single",
+          "about": "What the player gets as a quest ends.",
+          "fields": [
+            {
+              "name": "money",
+              "about": "Money given.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "maximum": 2147483647.0,
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "0",
+              "required": false
+            },
+            {
+              "name": "items",
+              "about": "Items given, each line under a name.",
+              "shape": "map",
+              "part": "states.name.transitions.name.rewards.items",
+              "default": null,
+              "required": false
+            }
+          ],
+          "variants": null
+        },
+        {
+          "paths": [
+            "states.name.transitions.name.rewards.items"
+          ],
+          "container": "map",
+          "about": "Items of a reward.",
+          "fields": [
+            {
+              "name": "item",
+              "about": "Entity of the item given.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "type": "string"
+                },
+                "unit": null,
+                "reference": "entity",
+                "words": []
+              },
+              "default": null,
+              "required": true
+            },
+            {
+              "name": "count",
+              "about": "Number of items. Each ammo item is a full box.",
+              "shape": "value",
+              "value": {
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "unit": null,
+                "reference": null,
+                "words": []
+              },
+              "default": "1",
               "required": false
             }
           ],

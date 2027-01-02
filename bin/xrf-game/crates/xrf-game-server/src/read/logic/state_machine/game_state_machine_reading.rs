@@ -65,6 +65,11 @@ impl GameStateMachineReading {
         to: transition.to.clone(),
         waits: GameLogicText::describe_wait(transition),
         condition: transition.condition.as_ref().map(Condition::get_text).map(String::from),
+        rewards: declared
+          .get_rewards(transition)
+          .iter()
+          .map(ToString::to_string)
+          .collect(),
         actions: list_texts(&transition.actions),
         is_waiting,
         due_in_s: instance
@@ -104,6 +109,7 @@ impl GameStateMachineReading {
           name: declared.name.clone(),
           is_final: declared.is_final,
           is_current: row.state.as_ref() == Some(&declared.name),
+          rewards: declared.rewards.iter().map(ToString::to_string).collect(),
           enter: list_texts(&declared.enter),
           target: declared
             .target
@@ -231,6 +237,7 @@ impl GameStateMachineReading {
           .iter()
           .map(|target| format!("    to {}", target.describe())),
       );
+      lines.extend(state.rewards.iter().map(|reward| format!("    reward {reward}")));
       lines.extend(state.enter.iter().map(|action| format!("    do {action}")));
       lines.extend(
         state
@@ -244,6 +251,7 @@ impl GameStateMachineReading {
       let mark: &str = if transition.is_waiting { ">" } else { " " };
 
       lines.push(format!("{mark} {}", transition.describe()));
+      lines.extend(transition.rewards.iter().map(|reward| format!("    reward {reward}")));
       lines.extend(transition.actions.iter().map(|action| format!("    do {action}")));
     }
 

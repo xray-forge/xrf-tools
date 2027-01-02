@@ -25,6 +25,7 @@ impl QuestStates {
       starts,
       states: written,
       transitions,
+      rewards: _,
       former: _,
     } = definition;
 

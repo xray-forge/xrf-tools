@@ -29,6 +29,7 @@ fn shows_a_long_condition_whole_in_rows_that_never_widen_the_panel() {
       name: String::from("placing"),
       is_final: false,
       is_current: true,
+      rewards: Vec::new(),
       enter: Vec::new(),
       target: None,
       objectives: vec![GameQuestObjectiveReading {
@@ -44,6 +45,7 @@ fn shows_a_long_condition_whole_in_rows_that_never_widen_the_panel() {
           to: String::from("placing"),
           waits: None,
           condition: Some(String::from("placed")),
+          rewards: Vec::new(),
           actions: Vec::new(),
           is_waiting: true,
           due_in_s: None,
@@ -58,6 +60,7 @@ fn shows_a_long_condition_whole_in_rows_that_never_widen_the_panel() {
       to: String::from("done"),
       waits: Some(String::from("after 5 s")),
       condition: Some(condition.clone()),
+      rewards: vec![String::from("30 money")],
       actions: Vec::new(),
       is_waiting: true,
       due_in_s: Some(4.0),
@@ -68,6 +71,8 @@ fn shows_a_long_condition_whole_in_rows_that_never_widen_the_panel() {
     starts: Vec::new(),
   };
   let transitions: DevtoolsTable = GameStateMachinesPanel::create_transitions(&reading);
+  assert_eq!(transitions.get_rows()[0][4], "30 money");
+
   let taken: Vec<&str> = transitions.get_rows().iter().map(|row| row[3].as_str()).collect();
 
   assert_eq!(taken.join(" "), format!("after 5 s, if {condition}"));

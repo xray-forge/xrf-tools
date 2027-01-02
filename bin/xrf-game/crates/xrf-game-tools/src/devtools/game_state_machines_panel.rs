@@ -190,20 +190,21 @@ impl GameStateMachinesPanel {
       DevtoolsTableColumn::text("name"),
       DevtoolsTableColumn::text("to"),
       DevtoolsTableColumn::text("taken"),
+      DevtoolsTableColumn::text("rewards"),
     ]);
 
     for (transition, number) in reading.transitions.iter().zip(1..) {
-      let mut lines = Self::wrap(&transition.describe_need()).into_iter();
+      let needs: Vec<String> = Self::wrap(&transition.describe_need());
 
-      table.push(vec![
-        i32::to_string(&number),
-        transition.name.clone(),
-        transition.to.clone(),
-        lines.next().unwrap_or_default(),
-      ]);
+      for line in 0..needs.len().max(transition.rewards.len()) {
+        let mut row: Vec<String> = if line == 0 {
+          vec![i32::to_string(&number), transition.name.clone(), transition.to.clone()]
+        } else {
+          vec![String::new(); 3]
+        };
 
-      for line in lines {
-        table.push(vec![String::new(), String::new(), String::new(), line]);
+        row.extend([&needs, &transition.rewards].map(|lines| lines.get(line).cloned().unwrap_or_default()));
+        table.push(row);
       }
     }
 

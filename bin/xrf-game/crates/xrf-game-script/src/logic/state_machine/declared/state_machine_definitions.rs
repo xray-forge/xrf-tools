@@ -16,8 +16,10 @@ use crate::function::expression::game_expression_functions::GameExpressionFuncti
 use crate::function::world::in_state_condition::InStateCondition;
 use crate::logic::condition::condition_reads::ConditionReads;
 use crate::logic::condition::state_read::StateRead;
+use crate::logic::quest::quest_ending::QuestEnding;
 use crate::logic::quest::quest_states::QuestStates;
 use crate::logic::quest::written::quest_definition::QuestDefinition;
+use crate::logic::quest::written::rewards_definition::RewardsDefinition;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
@@ -114,7 +116,7 @@ impl StateMachineDefinitions {
       }
     }
 
-    for (name, definition) in loader.read_in::<QuestDefinition>(scope) {
+    for (name, mut definition) in loader.read_in::<QuestDefinition>(scope) {
       if loader.list_names::<StateMachineDefinition>().any(|other| other == name) {
         StateMachineForm::Quest.push_definition_failure(
           loader,
@@ -126,11 +128,21 @@ impl StateMachineDefinitions {
       }
 
       let former: BTreeMap<String, String> = definition.former.0.clone();
+      let rewards: Option<RewardsDefinition> = definition.rewards.take();
 
       if let Some((definition, objectives)) = QuestStates::create_state_machine(loader, &name, definition)
         && let Some(mut quest) = DeclaredStateMachine::new(loader, name.clone(), StateMachineForm::Quest, definition)
       {
         quest.former = former;
+
+        if let Some(rewards) = rewards
+          && let Some(done) = quest
+            .states
+            .iter_mut()
+            .find(|state| state.name == QuestEnding::Done.get_state())
+        {
+          done.rewards = rewards.into_rewards();
+        }
 
         for objectives in objectives {
           objectives.add(loader, &mut quest, facts);

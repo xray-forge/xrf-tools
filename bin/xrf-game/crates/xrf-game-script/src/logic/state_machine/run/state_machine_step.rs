@@ -6,6 +6,7 @@ use crate::api::script_context::ScriptContext;
 use crate::event::declaration::declared_event::DeclaredEvent;
 use crate::logic::logic_event::LogicEvent;
 use crate::logic::logic_tick::LogicTick;
+use crate::logic::quest::quest_reward::QuestReward;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 use crate::logic::state_machine::declared::transition_id::TransitionId;
@@ -162,7 +163,14 @@ impl StateMachineStep<'_> {
       }
 
       let from: Option<String> = api.context.logic.state_machines.get(id).map(|row| row.state.clone());
-      let actions: Vec<LogicActionOutcome> = self.enter(api, tick, id, &state);
+      let rewards: &[QuestReward] = self
+        .definitions
+        .get(id.state_machine)
+        .and_then(|state_machine| state_machine.find_state(&state))
+        .map_or(&[], |state| &state.rewards);
+      let mut actions: Vec<LogicActionOutcome> = QuestReward::pay_all(rewards, api);
+
+      actions.extend(self.enter(api, tick, id, &state));
 
       trace.push(LogicFiring {
         tick: tick.time.now.tick,
@@ -214,7 +222,7 @@ impl StateMachineStep<'_> {
   ) -> bool {
     let WokenTransition { instance, id, wake } = woken;
     let (instance, id): (StateMachineInstanceId, TransitionInstanceId) = (*instance, *id);
-    let Some((_, transition)) = self.definitions.find_transition(id.transition) else {
+    let Some((state_machine, transition)) = self.definitions.find_transition(id.transition) else {
       return false;
     };
     let Some((row, state)) = api
@@ -316,8 +324,13 @@ impl StateMachineStep<'_> {
       });
     }
 
-    let mut actions: Vec<LogicActionOutcome> = api.run_actions(&transition.actions, &wake.fields);
+    let rewards: &[QuestReward] = self
+      .definitions
+      .get(state_machine)
+      .map_or(&[], |state_machine| state_machine.get_rewards(transition));
+    let mut actions: Vec<LogicActionOutcome> = QuestReward::pay_all(rewards, api);
 
+    actions.extend(api.run_actions(&transition.actions, &wake.fields));
     actions.extend(self.enter(api, tick, instance, &transition.to));
 
     trace.fire(

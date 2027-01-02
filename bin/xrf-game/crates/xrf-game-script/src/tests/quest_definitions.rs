@@ -144,6 +144,10 @@ fn warns_of_a_quest_that_never_starts_or_never_ends_or_stays_in_a_state() {
       "[quest.a]\nstarts.met = { if = met, to = done }\nstates.failed.enter = set_fact(opened)",
       "has a state 'failed' that nothing leads to",
     ),
+    (
+      "[quest.a]\nrewards.money = 5\nstarts.met = { if = met, to = done, rewards.money = 9 }",
+      "never pays its 'rewards', as each transition to 'done' has its own",
+    ),
   ] {
     let (_, issues) = read(quest);
 
@@ -326,4 +330,72 @@ place.objectives.mod_third = { target = zat_third, done = { if = mod.found } }
     .collect();
 
   assert_eq!(targets, [Some("zat_first"), None, Some("zat_third")]);
+}
+
+#[test]
+fn refuses_rewards_where_no_quest_ends() {
+  for (fields, problem) in [
+    (
+      "search.transitions.near = { if = met, to = bring, rewards.money = 5 }\nbring.transitions.end = { to = done }",
+      "states.search.transitions.near.rewards: are paid as the quest ends, and 'bring' is no ending: give them by 'do'",
+    ),
+    (
+      "\n[state_machine.door]\ninitial = a\nautostart = true\nstates.b.final = true\n\
+       states.a.transitions.open = { if = met, to = b, rewards.money = 5 }",
+      "states.a.transitions.open.rewards: are of a quest alone: give them by 'do'",
+    ),
+  ] {
+    let issues: Vec<String> = read_issues(fields);
+
+    assert!(
+      issues.iter().any(|issue| issue.contains(problem)),
+      "{problem}: {issues:?}"
+    );
+  }
+}
+
+#[test]
+fn a_mod_changes_a_reward_and_adds_another() {
+  let (state_machines, issues) = read_patched(
+    &format!("{FETCH}[quest.thanks]\nstarts.at_once = {{ to = done }}\nrewards.money = 500\n"),
+    "![quest.thanks]\nrewards.money = 4500\nrewards.items.key = { item = key, count = 2 }\n",
+  );
+
+  // These tests read no kind that declares entities.
+  assert_eq!(
+    issues,
+    ["[quest.thanks] rewards.items.key.item: nothing declares [entity.key]"]
+  );
+
+  let (_, quest) = state_machines
+    .iter()
+    .find(|(_, it)| it.name == "thanks")
+    .expect("the quest");
+  let rewards: Vec<String> = quest.list_rewards().map(ToString::to_string).collect();
+
+  assert_eq!(rewards, ["4500 money", "2 key"]);
+}
+
+#[test]
+fn a_transition_pays_nothing_by_0_money_and_what_the_quest_pays_once_a_mod_removes_its_own() {
+  const SOLD: &str = "[quest.sale]\nrewards.money = 500\nstarts.sold = { if = met, to = done, rewards.money = 90 }\n\
+    starts.given = { if = opened, to = done }\n";
+
+  for (patch, paid) in [
+    ("starts.sold.rewards.money = 70", "70 money"),
+    ("starts.sold.rewards.money = 0", ""),
+    ("!starts.sold.rewards", "500 money"),
+  ] {
+    let (state_machines, issues) = read_patched(SOLD, &format!("![quest.sale]\n{patch}\n"));
+    let (_, quest) = state_machines.iter().next().expect("the quest");
+    let sold = quest
+      .transitions
+      .iter()
+      .find(|it| it.name == "sold")
+      .expect("the transition");
+    let rewards: Vec<String> = quest.get_rewards(sold).iter().map(ToString::to_string).collect();
+
+    assert_eq!(issues, Vec::<String>::new(), "{patch}");
+    assert_eq!(rewards.join(", "), paid, "{patch}");
+  }
 }

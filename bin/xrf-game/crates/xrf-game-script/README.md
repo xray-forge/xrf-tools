@@ -264,6 +264,9 @@ done.enter = give_item(actor, medkit)
 - **`target`**, of an objective or of a state without any, is the object to lead the player to (`QuestTarget`): a fact
   that holds an entity, or a story id. A story id that no object has is no issue, as it may be on another level;
   `logic state_machine` shows whether the game has it now.
+- **`rewards`** of the quest (`QuestReward`) go to the player as it enters `done`, before the `do` of the transition and
+  the `enter` of the state. A transition to an ending may have its own, which replace them whole. Anywhere else they are
+  refused. `logic trace` shows each payment.
 - **Warnings** tell of a quest that never starts, never ends, or stays in a state.
 
 ## Handlers

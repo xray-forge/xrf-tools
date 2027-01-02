@@ -8,8 +8,7 @@ A quest waits until something starts it, moves from state to state, and ends onc
 
 ::: info In development
 
-Quests have no rewards, journal or map markers yet. A developer can see them in the console and the panel of state
-machines.
+Quests have no journal or map markers yet. A developer can see them in the console and the panel of state machines.
 
 :::
 
@@ -26,6 +25,7 @@ The player is asked for a key, finds it and brings it back:
 type = entity
 
 [quest.fetch]
+rewards.money = 500
 starts.asked = { if = fetch.asked, to = search }
 starts.found = { if = item_count(actor, old_key) > 0, to = bring }
 transitions.giver_died = { on = death, if = subject == fetch.giver, to = failed }
@@ -40,6 +40,7 @@ done.enter = give_item(actor, medkit)
 - `starts` are the ways into the quest. This one also starts when the player finds the key before being asked.
 - `states` hold what can happen next. Each transition has a name, a condition and the state it leads to.
 - `transitions` of the quest itself apply in every state after the start, so the quest cannot fail before it starts.
+- `rewards` are what the player gets when the quest is done.
 - `enter` runs actions each time the state is entered.
 - Of two transitions that could be taken at once, the first written is. Here `brought` comes before `lost`, as the
   player has no key left after handing it over. Set `fetch.brought` no later than the key is taken.
@@ -90,11 +91,45 @@ report.transitions.reported = { if = place.reported, to = done }
 `target` names the object to lead the player to: the story id of an object, or a fact that holds an entity. A state
 without objectives can have one `target` of its own.
 
-## Pay and charge the player
+## Reward the player
 
-Give money with `give_money`, charge it with `take_money`, and compare it with `money`:
+Write `rewards` on the quest. The player gets them when the quest enters `done`:
 
 ```ltx
+[fact.repair.brought]
+
+[fact.repair.kept]
+
+[fact.repair.sold]
+
+[quest.repair]
+starts.at_once = { to = bring }
+rewards = { money = 3000, items.medkits = { item = medkit, count = 2 } }
+
+[quest.repair.states]
+bring.transitions.brought = { if = repair.brought, to = done }
+bring.transitions.kept = { if = repair.kept, to = failed }
+bring.transitions.sold = { if = repair.sold, to = done, rewards.money = 6000 }
+```
+
+- Each line of `items` has a name, so a mod can change or add one: `rewards.items.medkits.count = 3`.
+- A transition to `done`, `failed` or `cancelled` can have `rewards` of its own. They replace all of the quest's: here
+  the player who sells what was asked for gets 6000 and no medkits. `rewards.money = 0` pays nothing. Without any line
+  of its own, a transition to `done` pays what the quest does.
+- Without rewards of their own, `failed` and `cancelled` pay nothing.
+- Rewards are paid before the actions of `do` and `enter`, and once, as a quest ends once. An action that enters `done`
+  pays them too.
+
+For anything else to give, such as a fact or an effect, write an action in `enter`.
+
+## Pay and charge the player
+
+In the middle of a quest, give money with `give_money`, charge it with `take_money`, and compare it with `money`:
+
+```ltx
+[fact.guide]
+type = entity
+
 [fact.guide.paid]
 
 [quest.guide]
@@ -103,7 +138,7 @@ starts.accepted = { if = guide.paid and money(actor) >= 500, to = walk }
 [quest.guide.states]
 walk.enter = take_money(actor, 500)
 walk.transitions.arrived = { after = 60, to = done }
-done.enter = give_money(actor, 3000)
+walk.transitions.died = { on = death, if = subject == guide, to = failed, do = give_money(actor, 500) }
 ```
 
 `take_money` takes the whole amount or nothing. If the player has less, nothing is taken and the actions after it still
@@ -157,7 +192,7 @@ If you rename or remove a state, say where a save in the old state goes on:
 former.look_for = search
 ```
 
-Without this, a quest saved in a state that is gone is cancelled. No actions run in either case.
+Without this, a quest saved in a state that is gone is cancelled. In either case no actions run and no rewards are paid.
 
 An objective that you add opens in a save that is in its state. One that you remove is forgotten, and if the others are
 done, the quest goes on. A state renamed with `former` keeps its completed objectives, by their names.

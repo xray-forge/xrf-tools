@@ -4,6 +4,7 @@ use xrf_game_facts::FactKind;
 
 use crate::event::declaration::event_kind::EventKind;
 use crate::function::action::game_action_call::GameActionCall;
+use crate::logic::quest::written::rewards_definition::RewardsDefinition;
 
 /// A transition to another state.
 ///
@@ -41,6 +42,10 @@ pub struct TransitionDefinition {
   /// Priority over others: of transitions that could be taken at once, one of a higher priority is.
   #[field(default = 0)]
   pub priority: u8,
+  /// What the player gets as it is taken, before its actions, in place of all that the quest's own `rewards` give. Only
+  /// a transition of a quest to `done`, `failed` or `cancelled` has them; give anything else by `do`. `rewards.money =
+  /// 0` pays nothing.
+  pub rewards: Option<RewardsDefinition>,
   /// Actions it runs as it is taken, in order, before those of the state it leads to.
   pub r#do: Vec<GameActionCall>,
 }

@@ -13,6 +13,8 @@ pub struct GameTransitionReading {
   pub waits: Option<String>,
   /// Condition as written.
   pub condition: Option<String>,
+  /// What the player gets as it is taken: `3000 money`.
+  pub rewards: Vec<String>,
   /// Actions run as it is taken, as written.
   pub actions: Vec<String>,
   /// Whether the state machine is in a state it leaves.

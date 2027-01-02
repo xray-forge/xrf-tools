@@ -6,8 +6,8 @@ use xrf_game_health::ArmorDefinitions;
 use xrf_game_inventory::{ItemDefinitions, SlotDefinitions};
 use xrf_game_objects::EntityName;
 use xrf_game_script::{
-  ConditionReads, GameActionCall, GameActionRequirement, RuleDefinition, RuleDefinitions, StateMachineDefinitions,
-  WorldRead,
+  ConditionReads, GameActionCall, GameActionRequirement, QuestReward, RuleDefinition, RuleDefinitions,
+  StateMachineDefinitions, WorldRead,
 };
 use xrf_game_weapons::WeaponDefinitions;
 
@@ -60,6 +60,20 @@ impl EntityChecks<'_> {
     for (state_machine, action) in self.state_machines.list_actions() {
       if let Some(warning) = self.find_action_warning(action) {
         state_machine.form.push_warning(loader, &state_machine.name, warning);
+      }
+    }
+
+    for (_, quest) in self.state_machines.iter() {
+      for reward in quest.list_rewards() {
+        if let QuestReward::Item { entity, .. } = reward
+          && self.items.get(entity).is_none()
+        {
+          quest.form.push_warning(
+            loader,
+            &quest.name,
+            format!("rewards with '{entity}', an entity that is no item, so nothing is given"),
+          );
+        }
       }
     }
   }

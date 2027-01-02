@@ -3,6 +3,7 @@ use xrf_game_definition::{Definition, DefinitionNamedValues};
 
 use crate::logic::quest::written::quest_kind::QuestKind;
 use crate::logic::quest::written::quest_state_definition::QuestStateDefinition;
+use crate::logic::quest::written::rewards_definition::RewardsDefinition;
 use crate::logic::state_machine::written::transition_definition::TransitionDefinition;
 
 /// A quest: a state machine that waits until one of its `starts` is taken, and ends once, in `done`, `failed` or
@@ -17,7 +18,10 @@ pub struct QuestDefinition {
   /// Transitions out of every state between the start and the end, but for the state each leads to. Of one priority,
   /// those of the state itself go first.
   pub transitions: OrderedMap<String, TransitionDefinition>,
+  /// What the player gets as the quest enters `done`, before the actions. A transition to an ending may have its own
+  /// instead.
+  pub rewards: Option<RewardsDefinition>,
   /// States that saves of earlier versions may be in, each with the state to go on in: `former.search = find`. A quest
-  /// whose saved state is neither here nor in `states` is cancelled, and runs no action.
+  /// whose saved state is neither here nor in `states` is cancelled, and runs no action. Neither pays.
   pub former: DefinitionNamedValues<String>,
 }

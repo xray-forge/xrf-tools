@@ -8,6 +8,8 @@ use xrf_game_facts::FactDefinitions;
 use crate::function::action::game_action_call::GameActionCall;
 use crate::logic::condition::condition_reads::ConditionReads;
 use crate::logic::condition::logic_fields::LogicFields;
+use crate::logic::quest::quest_reward::QuestReward;
+use crate::logic::quest::written::rewards_definition::RewardsDefinition;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
 use crate::logic::state_machine::declared::state_machine_form::StateMachineForm;
@@ -66,6 +68,7 @@ impl DeclaredStateMachine {
           r#if: condition,
           to,
           priority,
+          rewards,
           r#do: actions,
         } = transition;
 
@@ -80,6 +83,7 @@ impl DeclaredStateMachine {
               trigger,
               condition,
               priority,
+              rewards: rewards.map(RewardsDefinition::into_rewards),
               actions,
             }),
             Err(problem) => {
@@ -100,6 +104,7 @@ impl DeclaredStateMachine {
         name: state,
         enter: definition.enter,
         is_final: definition.r#final,
+        rewards: Vec::new(),
         target: None,
         objectives: Vec::new(),
       });
@@ -144,6 +149,23 @@ impl DeclaredStateMachine {
       .transitions
       .iter()
       .filter(|transition| !state.is_final && transition.leaves(&state.name))
+  }
+
+  /// Returns what taking `transition` pays.
+  pub fn get_rewards<'r>(&'r self, transition: &'r DeclaredTransition) -> &'r [QuestReward] {
+    match &transition.rewards {
+      Some(rewards) => rewards,
+      None => self.find_state(&transition.to).map_or(&[], |state| &state.rewards),
+    }
+  }
+
+  /// Returns everything that it may pay.
+  pub fn list_rewards(&self) -> impl Iterator<Item = &QuestReward> {
+    self
+      .states
+      .iter()
+      .flat_map(|state| &state.rewards)
+      .chain(self.transitions.iter().filter_map(|it| it.rewards.as_ref()).flatten())
   }
 
   /// Returns the names of the state machines whose state its conditions ask for, sorted.

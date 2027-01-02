@@ -34,6 +34,8 @@ impl<'m> StateMachineWarnings<'m> {
         continue;
       } else if !reached.contains(name) {
         format!("has a state '{name}' that nothing leads to")
+      } else if self.is_never_paid(state) {
+        format!("never pays its 'rewards', as each transition to '{name}' has its own")
       } else if !state.is_final
         && self
           .state_machine
@@ -69,6 +71,18 @@ impl<'m> StateMachineWarnings<'m> {
     }
   }
 
+  /// Returns whether the rewards of `state` are never paid, as each way into it has rewards of its own.
+  fn is_never_paid(&self, state: &DeclaredState) -> bool {
+    !state.rewards.is_empty()
+      && !self.entered.contains(&state.name.as_str())
+      && self
+        .state_machine
+        .transitions
+        .iter()
+        .filter(|transition| transition.to == state.name)
+        .all(|transition| transition.rewards.is_some())
+  }
+
   /// Returns the warning of a quest that nothing starts, or that `reached`, the states it can be in, never ends.
   fn find_quest_warning(&self, reached: &BTreeSet<&str>) -> Option<&'static str> {
     if self.state_machine.form != StateMachineForm::Quest {
@@ -85,9 +99,13 @@ impl<'m> StateMachineWarnings<'m> {
       .then_some("never ends: no transition leads to 'done', 'failed' or 'cancelled'")
   }
 
-  /// Returns whether `state` is an ending that a quest has without writing it, so nothing need lead to it.
+  /// Returns whether `state` is an ending that a quest has without writing it or rewards for it, so nothing need lead
+  /// to it.
   fn is_left_out(form: StateMachineForm, state: &DeclaredState) -> bool {
-    form == StateMachineForm::Quest && state.enter.is_empty() && QuestEnding::find(&state.name).is_some()
+    form == StateMachineForm::Quest
+      && state.enter.is_empty()
+      && state.rewards.is_empty()
+      && QuestEnding::find(&state.name).is_some()
   }
 
   /// Returns whether another transition out of the state of `transition`, a shared one or its own, is always taken

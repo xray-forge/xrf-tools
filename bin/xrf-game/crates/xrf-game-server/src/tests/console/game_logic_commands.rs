@@ -504,6 +504,7 @@ starts.asked = { if = asked, to = search }
 search.transitions.found = { on = item_added, to = done }
 
 [quest.rescue]
+rewards.money = 30
 starts.asked = { if = asked and not asked, to = done }
 
 [state_machine.alarm]
@@ -556,6 +557,23 @@ states.quiet.final = true
     answer("logic quests"),
     ["fetch   waiting to start", "rescue  waiting to start"]
   );
+
+  let rescue: Vec<String> = answer("logic state_machine rescue");
+  let done: usize = rescue
+    .iter()
+    .position(|line| line == "state done (final)")
+    .expect("the state");
+
+  assert_eq!(rescue[done + 1], "    reward 30 money");
+
+  assert_eq!(
+    rescue.last().map(String::as_str),
+    Some("    reward 30 money"),
+    "{rescue:?}"
+  );
+  answer("action enter_state rescue done");
+  answer("logic quests");
+  assert!(answer("logic trace rescue").contains(&String::from("  do reward 30 money: done")));
 }
 
 #[test]
