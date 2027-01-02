@@ -10,9 +10,10 @@ use crate::function::action::game_action_call::GameActionCall;
 /// One of `on`, `changed`, `after` and `every` is what it waits for. Without any, it is evaluated as the state is
 /// entered, and then each time a fact or the state of a state machine that its `if` reads changes.
 #[derive(Debug, Definition)]
+#[definition(event = on)]
 pub struct TransitionDefinition {
-  /// Event it is evaluated at: one of the game's own, such as `death`, or one that a definition declares. Its `if` and
-  /// its actions may name the event's entities by their roles, such as `subject`.
+  /// Event it is evaluated at: one of the game's own, such as `death`, or one that a definition declares. Its `if`
+  /// reads the fields of the event by their names, and its actions name the entities among them, such as `subject`.
   pub on: Option<DefinitionReference<EventKind>>,
   /// Facts at whose changes it is evaluated, once a tick however many there were: `changed = brought`. What its `if`
   /// reads beside them does not wake it, so it may ask for what nothing tells to have changed, such as health.

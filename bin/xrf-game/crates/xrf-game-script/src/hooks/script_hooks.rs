@@ -3,16 +3,20 @@ use std::sync::Arc;
 
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_definition::DefinitionValue;
+use xrf_game_definition::DefinitionChoice;
 
 use crate::binder::binder_update::BinderUpdate;
+use crate::event::declaration::declared_event::DeclaredEvent;
+use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::event::script_event_kind::ScriptEventKind;
 use crate::handler::before_hit_handler::BeforeHitHandler;
 use crate::handler::event_handler::EventHandler;
 use crate::handler::handler_definition::HandlerDefinition;
+use crate::handler::handler_id::HandlerId;
 use crate::handler::handler_listing::HandlerListing;
 use crate::handler::handler_scope::HandlerScope;
 use crate::handler::handler_stage::HandlerStage;
+use crate::handler::handler_target::HandlerTarget;
 use crate::handler::handler_trace::HandlerTrace;
 use crate::handler::script_handler::ScriptHandler;
 use crate::module::script_module::ScriptModule;
@@ -24,28 +28,29 @@ use crate::store::script_stores::ScriptStores;
 pub struct ScriptHooks {
   /// Handlers asked before each hit.
   pub(crate) before_hit: Vec<ScriptHandler<BeforeHitHandler>>,
-  /// Handlers told after each event, by event. An event that nothing handles has no list.
-  pub(crate) after: BTreeMap<ScriptEventKind, Vec<ScriptHandler<EventHandler>>>,
+  /// Handlers told after each event, by its name. An event that nothing handles has no list.
+  pub(crate) after: BTreeMap<Arc<str>, Vec<ScriptHandler<EventHandler>>>,
   /// Updates of binder classes, by class name.
   pub(crate) binders: BTreeMap<String, Arc<BinderUpdate>>,
 }
 
 impl ScriptHooks {
-  /// Resolves what `modules` define, in load order.
+  /// Resolves what `modules` define for `events`, in load order.
   ///
   /// The handlers of an event are in load order, those of single objects before those of all. An override takes the
   /// place that the handler has among those of its event.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error for a handler of an unknown event, for a handler or binder class defined twice, and for
-  /// an override of a handler that is not defined before it or that is of the other stage.
-  pub fn resolve(modules: &[ScriptModule]) -> XrfResult<Self> {
+  /// Returns an invalid error for a handler of an unknown event, for one of single objects whose event is about nobody,
+  /// for a handler or binder class defined twice, for several handlers that one module has of an event when one of them
+  /// has no name, and for an override of a handler that is not defined before it or that is of the other stage.
+  pub fn resolve(modules: &[ScriptModule], events: &EventDefinitions) -> XrfResult<Self> {
     let mut hooks: Self = Self::default();
 
     for module in modules {
-      for (name, definition) in &module.handlers {
-        hooks.add_handler(&module.name, name, definition)?;
+      for definition in &module.handlers {
+        hooks.add_handler(&module.name, definition, events)?;
       }
 
       for (class, update) in &module.binders {
@@ -61,24 +66,26 @@ impl ScriptHooks {
     Ok(hooks)
   }
 
-  /// Returns every handler with what `trace` tells of it and how many objects of `stores` are subscribed: by event,
-  /// those asked before it first, each in call order.
+  /// Returns every handler with what `trace` tells of it and how many objects of `stores` are subscribed: those asked
+  /// before a hit, then the others by event, each in call order.
   pub fn list_handlers(&self, trace: &HandlerTrace, stores: &ScriptStores) -> Vec<HandlerListing> {
-    ScriptEventKind::LIST
-      .into_iter()
-      .flat_map(|event| {
-        let before: &[ScriptHandler<BeforeHitHandler>] = match event {
-          ScriptEventKind::Hit => &self.before_hit,
-          _ => &[],
-        };
-        let after = self.after.get(&event).into_iter().flatten();
+    let hit: Arc<str> = Arc::from(ScriptEventKind::Hit.get_name());
+    let before = self
+      .before_hit
+      .iter()
+      .map(|handler| Self::list_handler(handler, &hit, HandlerStage::Before, trace, stores));
+    let after = self.after.iter().flat_map(|(event, handlers)| {
+      handlers
+        .iter()
+        .map(move |handler| Self::list_handler(handler, event, HandlerStage::After, trace, stores))
+    });
 
-        before
-          .iter()
-          .map(move |handler| Self::list_handler(handler, event, HandlerStage::Before, trace, stores))
-          .chain(after.map(move |handler| Self::list_handler(handler, event, HandlerStage::After, trace, stores)))
-      })
-      .collect()
+    before.chain(after).collect()
+  }
+
+  /// Returns whether a script handles the event `event` after it happened.
+  pub fn handles(&self, event: &str) -> bool {
+    self.after.contains_key(event)
   }
 
   /// Returns whether a handler may be asked before a hit, by the subscriptions of `stores`.
@@ -90,22 +97,22 @@ impl ScriptHooks {
   pub fn has_handlers_of(&self, events: &[ScriptEventKind], stores: &ScriptStores) -> bool {
     events
       .iter()
-      .filter_map(|event| self.after.get(event))
+      .filter_map(|event| self.after.get(event.get_name()))
       .any(|handlers| Self::has_callable(handlers, stores))
   }
 
   /// Returns the scope of the handler `name`, in either stage.
   pub(crate) fn find_scope(&self, name: &str) -> Option<HandlerScope> {
-    let before = self.before_hit.iter().map(|handler| (&handler.name, handler.scope));
+    let before = self.before_hit.iter().map(|handler| (&handler.id, handler.scope));
     let after = self
       .after
       .values()
       .flatten()
-      .map(|handler| (&handler.name, handler.scope));
+      .map(|handler| (&handler.id, handler.scope));
 
     before
       .chain(after)
-      .find(|(other, _)| &***other == name)
+      .find(|(id, _)| id.get_name() == Some(name))
       .map(|(_, scope)| scope)
   }
 
@@ -124,89 +131,157 @@ impl ScriptHooks {
     }
   }
 
-  /// Adds what `module` defines as the handler `name`, after the handlers of its scope that the event has.
-  fn add_handler(&mut self, module: &Arc<str>, name: &str, definition: &HandlerDefinition) -> XrfResult<()> {
+  /// Adds what `module` defines by `definition`, a handler after those of its scope that the event has.
+  fn add_handler(
+    &mut self,
+    module: &Arc<str>,
+    definition: &HandlerDefinition,
+    events: &EventDefinitions,
+  ) -> XrfResult<()> {
     match definition {
-      HandlerDefinition::BeforeHit(scope, function) => {
-        self.ensure_new(module, name)?;
-        Self::push(&mut self.before_hit, ScriptHandler::new(name, module, *scope, function));
-      }
-      HandlerDefinition::Event(scope, event, function) => {
-        let kind: ScriptEventKind = ScriptEventKind::parse(event)
-          .map_err(|problem| XrfError::invalid(format!("The event of handler '{name}' of '{module}' {problem}")))?;
+      HandlerDefinition::BeforeHit { name, scope, function } => {
+        let event: Arc<str> = Arc::from(ScriptEventKind::Hit.get_name());
+        let id: HandlerId = self.create_id(module, name.as_deref(), &event, HandlerStage::Before)?;
 
-        self.ensure_new(module, name)?;
         Self::push(
-          self.after.entry(kind).or_default(),
-          ScriptHandler::new(name, module, *scope, function),
-        );
+          &mut self.before_hit,
+          ScriptHandler::new(id, module, *scope, function),
+          module,
+          &event,
+        )
       }
-      HandlerDefinition::OverrideBeforeHit(make) => {
-        let error: XrfError = self.describe_missing(module, name, HandlerStage::Before);
+      HandlerDefinition::Event {
+        name,
+        event,
+        scope,
+        function,
+      } => {
+        let (_, declared): (_, &DeclaredEvent) = events
+          .find_declared(event)
+          .map_err(|error| XrfError::invalid(format!("'{module}' handles '{event}': {error}")))?;
 
-        Self::find(&mut self.before_hit, name)
+        if *scope == HandlerScope::Object && !declared.has_subject() {
+          return Err(XrfError::invalid(format!(
+            "'{module}' handles '{event}' for single objects, and the event is about none: it has no field 'subject'"
+          )));
+        }
+
+        let event: Arc<str> = Arc::from(event.as_str());
+        let id: HandlerId = self.create_id(module, name.as_deref(), &event, HandlerStage::After)?;
+
+        Self::push(
+          self.after.entry(Arc::clone(&event)).or_default(),
+          ScriptHandler::new(id, module, *scope, function),
+          module,
+          &event,
+        )
+      }
+      HandlerDefinition::OverrideBeforeHit(target, make) => {
+        let error: XrfError = self.describe_missing(module, target, HandlerStage::Before);
+
+        Self::find(&mut self.before_hit, target)
           .ok_or(error)?
           .override_with(module, &**make);
-      }
-      HandlerDefinition::OverrideEvent(make) => {
-        let error: XrfError = self.describe_missing(module, name, HandlerStage::After);
 
-        Self::find(self.after.values_mut().flatten(), name)
+        Ok(())
+      }
+      HandlerDefinition::OverrideEvent(target, make) => {
+        let error: XrfError = self.describe_missing(module, target, HandlerStage::After);
+
+        Self::find(self.after.values_mut().flatten(), target)
           .ok_or(error)?
           .override_with(module, &**make);
+
+        Ok(())
       }
     }
-
-    Ok(())
   }
 
-  /// Checks that no handler is named `name` yet, in either stage.
-  fn ensure_new(&self, module: &Arc<str>, name: &str) -> XrfResult<()> {
-    match self.find_described(name) {
+  /// Creates the id of a handler that `module` adds, by its `name` when it has one, which no other handler has in
+  /// either stage.
+  fn create_id(
+    &self,
+    module: &Arc<str>,
+    name: Option<&str>,
+    event: &Arc<str>,
+    stage: HandlerStage,
+  ) -> XrfResult<HandlerId> {
+    let Some(name) = name else {
+      return Ok(HandlerId::Unnamed {
+        module: Arc::clone(module),
+        event: Arc::clone(event),
+        stage,
+      });
+    };
+
+    match self.find_described(&HandlerTarget::from(name)) {
       Some((handler, _)) => Err(XrfError::invalid(format!(
         "{handler} is already defined, and '{module}' defines it again: name it otherwise, or override it"
       ))),
-      None => Ok(()),
+      None => Ok(HandlerId::Name(Arc::from(name))),
     }
   }
 
-  /// Returns the error of `module` overriding `name`, which is no handler of `stage`.
-  fn describe_missing(&self, module: &Arc<str>, name: &str, stage: HandlerStage) -> XrfError {
-    XrfError::invalid(match self.find_described(name) {
+  /// Returns the error of `module` overriding `target`, which is no handler of `stage`.
+  fn describe_missing(&self, module: &Arc<str>, target: &HandlerTarget, stage: HandlerStage) -> XrfError {
+    XrfError::invalid(match self.find_described(target) {
       Some((handler, other)) => format!(
         "{handler} runs {} its event, and '{module}' overrides it as one that runs {} it",
         other.get_name(),
         stage.get_name()
       ),
-      None => format!("'{module}' overrides the handler '{name}', which is not defined before it"),
+      None => format!("'{module}' overrides {target}, which is not defined before it"),
     })
   }
 
-  /// Returns the handler `name` as a message names it, with its stage.
-  fn find_described(&self, name: &str) -> Option<(String, HandlerStage)> {
+  /// Returns the handler `target` as a message names it, with its stage.
+  fn find_described(&self, target: &HandlerTarget) -> Option<(String, HandlerStage)> {
     let before = self
       .before_hit
       .iter()
-      .filter(|handler| &*handler.name == name)
+      .filter(|handler| handler.is_target(target))
       .map(|handler| (handler.to_string(), HandlerStage::Before));
     let after = self
       .after
       .values()
       .flatten()
-      .filter(|handler| &*handler.name == name)
+      .filter(|handler| handler.is_target(target))
       .map(|handler| (handler.to_string(), HandlerStage::After));
 
     before.chain(after).next()
   }
 
-  /// Adds `handler` as the last of its scope, those of single objects standing first.
-  fn push<H: ?Sized>(handlers: &mut Vec<ScriptHandler<H>>, handler: ScriptHandler<H>) {
+  /// Adds `handler` of `module` to those of `event`, as the last of its scope, those of single objects standing first.
+  ///
+  /// Of several that a module has for every object each needs a name, as nothing else would tell which one an override
+  /// means. One for single objects always has one.
+  fn push<H: ?Sized>(
+    handlers: &mut Vec<ScriptHandler<H>>,
+    handler: ScriptHandler<H>,
+    module: &Arc<str>,
+    event: &str,
+  ) -> XrfResult<()> {
+    let is_nameless = |handler: &ScriptHandler<H>| handler.id.get_name().is_none();
+
+    if handler.scope == HandlerScope::Global
+      && handlers
+        .iter()
+        .filter(|other| other.scope == HandlerScope::Global && other.modules.first() == Some(module))
+        .any(|other| is_nameless(other) || is_nameless(&handler))
+    {
+      return Err(XrfError::invalid(format!(
+        "'{module}' has several handlers of '{event}', so each of them needs a name"
+      )));
+    }
+
     let end: usize = match handler.scope {
       HandlerScope::Object => handlers.partition_point(|other| other.scope == HandlerScope::Object),
       HandlerScope::Global => handlers.len(),
     };
 
     handlers.insert(end, handler);
+
+    Ok(())
   }
 
   /// Returns whether one of `handlers` may be called: a global one, or any at all once an object of `stores` has a
@@ -219,25 +294,29 @@ impl ScriptHooks {
 
   fn find<'h, H: ?Sized + 'h>(
     handlers: impl IntoIterator<Item = &'h mut ScriptHandler<H>>,
-    name: &str,
+    target: &HandlerTarget,
   ) -> Option<&'h mut ScriptHandler<H>> {
-    handlers.into_iter().find(|handler| &*handler.name == name)
+    handlers.into_iter().find(|handler| handler.is_target(target))
   }
 
   fn list_handler<H: ?Sized>(
     handler: &ScriptHandler<H>,
-    event: ScriptEventKind,
+    event: &Arc<str>,
     stage: HandlerStage,
     trace: &HandlerTrace,
     stores: &ScriptStores,
   ) -> HandlerListing {
     HandlerListing {
-      event,
+      event: Arc::clone(event),
       stage,
-      name: Arc::clone(&handler.name),
+      id: handler.id.clone(),
       modules: handler.modules.clone(),
-      subscribers: (handler.scope == HandlerScope::Object).then(|| stores.count_subscribers(&handler.name)),
-      stats: trace.get(&handler.name),
+      subscribers: handler
+        .id
+        .get_name()
+        .filter(|_| handler.scope == HandlerScope::Object)
+        .map(|name| stores.count_subscribers(name)),
+      stats: trace.get(&handler.id),
     }
   }
 }

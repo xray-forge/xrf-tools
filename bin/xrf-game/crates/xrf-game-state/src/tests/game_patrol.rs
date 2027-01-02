@@ -4,7 +4,7 @@ use xrf_game_animation::{CreatureCycle, CreatureMotion};
 use xrf_game_loop::LoopState;
 use xrf_game_navigation::PatrolRouteType;
 use xrf_game_objects::{ObjectId, ObjectPlace};
-use xrf_game_script::{GameAction, GameObjectApi, ResurrectAction, ScriptEvent, ScriptModule};
+use xrf_game_script::{EventDefinitions, GameAction, GameObjectApi, ResurrectAction, ScriptEvent, ScriptModule};
 use xrf_math::glam::Vec3;
 use xrf_navigation_mesh::NavigationMesh;
 
@@ -229,14 +229,16 @@ fn a_squad_walks_on_without_a_commander_that_a_script_brings_back_as_a_hit_kills
     let mut game: GameState = squad_state();
     let mut module: ScriptModule = ScriptModule::new("test");
 
-    module.add_handler(
+    module.add_named_handler(
       "resurrect",
       "death",
-      Arc::new(|api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
+      Arc::new(|api: &mut GameObjectApi<'_>, event: &ScriptEvent| {
+        let object: ObjectId = event.get_subject().expect("a subject");
+
         Ok(ResurrectAction { health: 1.0 }.run(api, object)?)
       }),
     );
-    game.hooks = ResolvedHooks::resolve(&[module]).expect("the script's hooks");
+    game.hooks = ResolvedHooks::resolve(&[module], &EventDefinitions::default()).expect("the script's hooks");
 
     let definitions: GameDefinitions = read_definitions(&format!("{DAMAGE_TYPES}{STALKER_DEFINITIONS}"));
     let configs: &mut GameStaticData = static_data_mut(&mut game);

@@ -1,5 +1,5 @@
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_expression::ExpressionRoles;
+use xrf_game_expression::ExpressionFields;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{LogicFiring, LogicSource};
@@ -37,16 +37,16 @@ impl GameLogicTraceRead {
       ),
     };
     // Its own subject stands with the name, and an event that has one is about the same.
-    let roles: ExpressionRoles = match subject {
-      Some(_) => firing.roles.without_subject(),
-      None => firing.roles.clone(),
+    let fields: ExpressionFields = match subject {
+      Some(_) => firing.fields.without_subject(),
+      None => firing.fields.clone(),
     };
     let head: String = format!(
       "Tick {}: {name}{}{moved}, {}{}",
       firing.tick,
       GameLogicText::describe_subject(subject, state),
       GameLogicText::describe_cause(&firing.cause, state),
-      GameLogicText::describe_roles(&roles, state)
+      GameLogicText::describe_fields(&fields, state)
     );
     let terms = firing
       .terms

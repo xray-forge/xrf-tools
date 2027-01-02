@@ -1,20 +1,21 @@
 use xrf_game_definition::{DefinitionValue, DefinitionValueType};
 use xrf_game_expression::{ExpressionEntity, ExpressionScope};
 
-/// Value to set a fact to, as a definition writes it. The type of the fact tells whether it is a text or an entity.
+/// Value given to a fact or to a field of an event, as a definition writes it. The declaration of what it is given to
+/// tells its type.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct FactSetting {
+pub struct DeclaredValue {
   pub(crate) text: String,
   /// Entity that the text names where it is written, if it names one.
   pub(crate) entity: Option<ExpressionEntity>,
 }
 
-impl FactSetting {
-  /// Text that sets a fact to no entity.
+impl DeclaredValue {
+  /// Text that stands for no entity.
   pub(crate) const NONE: &'static str = "none";
 }
 
-impl DefinitionValue for FactSetting {
+impl DefinitionValue for DeclaredValue {
   fn describe() -> DefinitionValueType {
     DefinitionValueType::Text
   }

@@ -29,7 +29,7 @@ pub enum DefinitionValueType {
   Reference(&'static str),
   /// Condition over the game's facts and functions.
   Condition,
-  /// Entity: `actor`, a role such as `subject`, or a fact that holds one.
+  /// Entity: `actor`, a field of the event such as `subject`, or a fact that holds one.
   Entity,
 }
 

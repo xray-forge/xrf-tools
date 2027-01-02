@@ -1,12 +1,13 @@
-use xrf_game_expression::{Condition, ConditionReport, ExpressionContext, ExpressionEntity, ExpressionRoles};
+use xrf_game_definition::DefinitionChoice;
+use xrf_game_expression::{Condition, ConditionReport, ExpressionContext, ExpressionEntity, ExpressionFields};
 use xrf_game_facts::FactValues;
 use xrf_game_objects::ObjectId;
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::api::game_query_context::GameQueryContext;
 use crate::api::script_context::ScriptContext;
+use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::event::script_event::ScriptEvent;
-use crate::event::script_event_kind::ScriptEventKind;
 use crate::function::action::game_action_call::GameActionCall;
 use crate::function::action::game_action_error::GameActionError;
 use crate::handler::handler_answer::HandlerAnswer;
@@ -28,8 +29,8 @@ pub struct GameObjectApi<'w> {
   pub(crate) context: ScriptContext<'w>,
   /// Object the script runs for.
   subject: ObjectId,
-  /// Entities of the event that the actions run for.
-  roles: ExpressionRoles,
+  /// What the event that the actions run for tells.
+  fields: ExpressionFields,
   random: Option<RandomStream>,
   /// Objects created during the yield, completed at its end.
   pub(crate) created: Vec<ObjectId>,
@@ -43,7 +44,7 @@ impl<'w> GameObjectApi<'w> {
   pub fn new(context: ScriptContext<'w>) -> Self {
     Self {
       subject: context.player,
-      roles: ExpressionRoles::default(),
+      fields: ExpressionFields::default(),
       context,
       random: None,
       created: Vec::new(),
@@ -81,14 +82,14 @@ impl<'w> GameObjectApi<'w> {
 
   /// Returns the entity that an action names, if it is there now.
   pub(crate) fn find_entity(&self, entity: &ExpressionEntity) -> Option<ObjectId> {
-    entity.find(&self.get_query_context(), &self.roles)
+    entity.find(&self.get_query_context(), &self.fields)
   }
 
   /// Returns the entity that a parameter of an action names.
   ///
   /// # Errors
   ///
-  /// Returns an error for a role or a fact that holds none, or one that is gone.
+  /// Returns an error for a field or a fact that holds none, or one that is gone.
   pub(crate) fn require_entity(&self, entity: &ExpressionEntity) -> Result<ObjectId, GameActionError> {
     self
       .find_entity(entity)
@@ -114,33 +115,42 @@ impl<'w> GameObjectApi<'w> {
       .next_f64()
   }
 
-  /// Returns whether `handler` is called for the events of `object`. Asked at the handler's turn, so one before it may
-  /// have changed that.
-  pub(crate) fn is_called<H: ?Sized>(&self, handler: &ScriptHandler<H>, object: ObjectId) -> bool {
-    handler.scope == HandlerScope::Global || self.context.stores.is_subscribed(object, &handler.name)
+  /// Returns whether `handler` is called for an event that the subscriptions of `object` hear, if of any. Asked at the
+  /// handler's turn, so one before it may have changed that.
+  pub(crate) fn is_called<H: ?Sized>(&self, handler: &ScriptHandler<H>, object: Option<ObjectId>) -> bool {
+    match (handler.scope, object, handler.id.get_name()) {
+      (HandlerScope::Global, ..) => true,
+      (HandlerScope::Object, Some(object), Some(name)) => self.context.stores.is_subscribed(object, name),
+      _ => false,
+    }
   }
 
-  /// Fires `event` on `object`: every handler of the event that is called for it, in call order. One that fails is
-  /// reported, and the next runs.
-  pub(crate) fn fire(&mut self, object: ObjectId, event: &ScriptEvent) {
-    let kind: ScriptEventKind = event.get_kind();
+  /// Fires `event`: every handler of it that is called for its object, in call order. One that fails is reported, and
+  /// the next runs.
+  pub(crate) fn fire(&mut self, event: &ScriptEvent) {
+    let events: &EventDefinitions = self.context.logic.event_definitions;
     let hooks: &ScriptHooks = self.context.hooks;
+    let object: Option<ObjectId> = event.get_hearer();
+    let name: &str = match event {
+      ScriptEvent::Declared(told) => events.get(told.event).map_or("", |event| event.name.as_str()),
+      _ => event.get_kind().map_or("", |kind| kind.get_name()),
+    };
 
-    for handler in hooks.after.get(&kind).into_iter().flatten() {
+    for handler in hooks.after.get(name).into_iter().flatten() {
       if !self.is_called(handler, object) {
         continue;
       }
 
-      self.enter(object);
+      self.enter(object.unwrap_or(self.context.player));
 
-      match (handler.function)(self, object, event) {
+      match (handler.function)(self, event) {
         Ok(()) => self.context.handler_trace.push_answer(handler, HandlerAnswer::Continue),
         Err(error) => self.context.handler_trace.push_failure(handler, &error),
       }
     }
   }
 
-  /// Evaluates `condition` of `id` for the entities of `wake`; without one it holds.
+  /// Evaluates `condition` of `id` for what `wake` tells; without one it holds.
   ///
   /// The terms are left out of a condition that fails for no event: most do, and a tool can evaluate it again.
   pub(crate) fn evaluate(&self, condition: Option<&Condition>, wake: &LogicWake, id: LogicId) -> ConditionReport {
@@ -153,7 +163,7 @@ impl<'w> GameObjectApi<'w> {
     let values: GameQueryContext<'_> = self.get_query_context();
     let context: ExpressionContext<'_> = ExpressionContext {
       values: &values,
-      roles: wake.roles.clone(),
+      fields: wake.fields.clone(),
       seed: self.context.random.get_seed(),
       address: id.get_draw_address(self.context.tick, wake.event),
     };
@@ -168,10 +178,14 @@ impl<'w> GameObjectApi<'w> {
     condition.report(&context)
   }
 
-  /// Runs `actions` in order for the entities of `roles`, and returns what became of each.
-  pub(crate) fn run_actions(&mut self, actions: &[GameActionCall], roles: &ExpressionRoles) -> Vec<LogicActionOutcome> {
-    self.enter(roles.get_subject().unwrap_or(self.context.player));
-    self.roles = roles.clone();
+  /// Runs `actions` in order for an event that tells `fields`, and returns what became of each.
+  pub(crate) fn run_actions(
+    &mut self,
+    actions: &[GameActionCall],
+    fields: &ExpressionFields,
+  ) -> Vec<LogicActionOutcome> {
+    self.enter(fields.get_subject().unwrap_or(self.context.player));
+    self.fields = fields.clone();
 
     actions
       .iter()

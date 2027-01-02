@@ -35,7 +35,7 @@ fn read(text: &str) -> (StateMachineDefinitions, Vec<String>) {
     &layers,
   );
   let facts: FactDefinitions = FactDefinitions::read(&mut loader);
-  let events: EventDefinitions = EventDefinitions::read(&mut loader, &facts);
+  let events: EventDefinitions = EventDefinitions::read(&mut loader);
   let state_machines: StateMachineDefinitions = StateMachineDefinitions::read(&mut loader, &facts, &events);
   let rules: RuleDefinitions = RuleDefinitions::read(&mut loader, &facts, &events, &state_machines);
 
@@ -135,7 +135,7 @@ fn refuses_what_would_never_run_as_written() {
     ),
     (
       "states.shut.transitions.open = { if = met and is_alive(subject), to = open }",
-      "names 'subject', which only what waits for",
+      "names 'subject', which only a state machine with 'subject = true' has",
     ),
     (
       "states.shut.transitions.open = { if = met, to = open }\nstates.open.transitions.shut = { if = met, to = shut }",
@@ -342,7 +342,7 @@ states.open.final = true
     ),
     (
       DOOR.replace("stagger(subject)", "stagger(killer)"),
-      "names an entity of an event, and any transition may lead here",
+      "states.shut.enter.1.entity: 'killer' is known only to what waits for 'death'",
     ),
     (
       String::from(DOOR),

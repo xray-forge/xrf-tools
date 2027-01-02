@@ -3,8 +3,8 @@ use xrf_game_script::{
   EventDefinitions, GameFunctionDeclaration, GameFunctionKind, GameFunctionSubjectKind, GameFunctions,
 };
 use xrf_game_wire::{
-  GameScriptDescription, GameScriptEventDescription, GameScriptFunctionDescription, GameScriptFunctionKind,
-  GameScriptSideDescription, GameScriptSubject,
+  GameScriptDescription, GameScriptEventDescription, GameScriptEventFieldDescription, GameScriptFunctionDescription,
+  GameScriptFunctionKind, GameScriptSideDescription, GameScriptSubject,
 };
 
 use crate::description::game_field_describer::GameFieldDescriber;
@@ -31,7 +31,15 @@ impl GameScriptDescriber {
         Some(GameScriptEventDescription {
           name: event.name.clone(),
           about: String::from(event.native?.get_help()),
-          roles: event.roles.iter().map(|role| String::from(role.get_name())).collect(),
+          fields: event
+            .fields
+            .iter()
+            .map(|field| GameScriptEventFieldDescription {
+              name: field.name.to_string(),
+              r#type: String::from(field.r#type.get_name()),
+              is_optional: field.is_optional,
+            })
+            .collect(),
         })
       })
       .collect()

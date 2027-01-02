@@ -10,7 +10,7 @@ use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectTransfer, PlacementKey};
 use xrf_game_script::{
-  GameAction, GameObjectApi, GiveLoadoutAction, LogicFiring, LogicSource, ScriptEvent, ScriptModule,
+  EventDefinitions, GameAction, GameObjectApi, GiveLoadoutAction, LogicFiring, LogicSource, ScriptEvent, ScriptModule,
 };
 use xrf_game_serialization::StateReadNote;
 use xrf_game_volumes::{LevelVolume, VolumeIndex, VolumeShape};
@@ -204,7 +204,7 @@ fn a_quest_waits_for_an_item_and_a_volume_without_a_time() {
     .iter()
     .find(|firing| describe(game, firing) == "10 volume_entered")
     .expect("the entrance");
-  let volume: ObjectId = entered.roles.get("volume").expect("the zone");
+  let volume: ObjectId = entered.fields.get_entity("volume").expect("the zone");
 
   assert_eq!(
     game.world.objects.get_records().get(volume).map(|record| &*record.name),
@@ -810,16 +810,18 @@ fn a_rule_knows_an_item_that_a_handler_of_the_step_before_used_up() {
 
       let mut module: ScriptModule = ScriptModule::new("test");
 
-      module.add_handler(
+      module.add_named_handler(
         "strip",
         "item_added",
-        Arc::new(move |api: &mut GameObjectApi<'_>, player: ObjectId, _: &ScriptEvent| {
+        Arc::new(move |api: &mut GameObjectApi<'_>, event: &ScriptEvent| {
+          let player: ObjectId = event.get_subject().expect("a subject");
+
           strip.run(api, player).expect("a loadout");
 
           Ok(())
         }),
       );
-      game.hooks = ResolvedHooks::resolve(&[module]).expect("the script's hooks");
+      game.hooks = ResolvedHooks::resolve(&[module], &EventDefinitions::default()).expect("the script's hooks");
 
       Ok(())
     })

@@ -141,7 +141,11 @@ export interface IGameScript {
   api_version: string;
   simulation: {
     functions: Array<IGameScriptFunction>;
-    events: Array<{ name: string; about: string; roles: Array<string> }>;
+    events: Array<{
+      name: string;
+      about: string;
+      fields: Array<{ name: string; type: string; is_optional: boolean }>;
+    }>;
   };
 }
 

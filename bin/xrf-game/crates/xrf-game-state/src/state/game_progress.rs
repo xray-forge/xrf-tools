@@ -1,6 +1,6 @@
 use xrf_game_facts::WorldFacts;
 use xrf_game_objects::{ObjectId, ObjectTransfer};
-use xrf_game_script::{LogicEvent, RuleStates, WorldStateMachines};
+use xrf_game_script::{EmittedEvent, RuleStates, WorldStateMachines};
 use xrf_game_serialization::StateSerialize;
 
 use crate::time::game_time::GameTime;
@@ -22,7 +22,6 @@ pub struct GameProgress {
   pub transfers: Vec<ObjectTransfer>,
   /// Creatures that died, came to life or left the game alive since the world's logic last ran, saved as well.
   pub life_changes: Vec<ObjectId>,
-  /// Events emitted since the world's logic last ran, which it hears when it next does. Saved, as what waits for them
-  /// is still to wake.
-  pub emitted_events: Vec<LogicEvent>,
+  /// Events emitted, which are told at the ticks they are due. Saved, as what waits for them is still to wake.
+  pub emitted_events: Vec<EmittedEvent>,
 }

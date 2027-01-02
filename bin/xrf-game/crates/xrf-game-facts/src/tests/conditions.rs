@@ -1,6 +1,6 @@
 use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_definition::{Definition, DefinitionKind, DefinitionKinds, DefinitionLoader};
-use xrf_game_expression::{Condition, ExpressionContext, ExpressionError, ExpressionRoles, ExpressionScope};
+use xrf_game_expression::{Condition, ExpressionContext, ExpressionError, ExpressionFields, ExpressionScope};
 use xrf_game_objects::ObjectId;
 use xrf_random::RandomAddress;
 
@@ -14,7 +14,7 @@ fn holds(definitions: &FactDefinitions, facts: &WorldFacts, text: &str) -> bool 
     .expect(text)
     .holds(&ExpressionContext {
       values: &FactValues::new(definitions, facts),
-      roles: ExpressionRoles::default(),
+      fields: ExpressionFields::default(),
       seed: 0,
       address: RandomAddress::default(),
     })

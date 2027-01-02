@@ -7,7 +7,7 @@ use crate::values::expression_value::ExpressionValue;
 /// Value that a term of a condition read, written as text only when a person asks for it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ConditionTermValue {
-  /// Nothing, as a fact that names no definition or a role that nobody has.
+  /// Nothing, as a fact that names no definition or a field that holds nobody.
   None,
   Boolean(bool),
   Integer(i32),

@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 mod definition;
+mod definition_attributes;
 mod definition_choice;
 mod definition_field;
 mod definition_help;

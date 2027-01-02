@@ -11,10 +11,11 @@ use crate::logic::rule::rule_kind::RuleKind;
 /// One of `on`, `changed` and `every` is what it waits for. Without any, it runs each time its `if` becomes true, and
 /// does not run again while that stays true. One that is true as the game first has the rule counts.
 #[derive(Debug, Definition)]
-#[definition(kind = RuleKind)]
+#[definition(kind = RuleKind, event = on)]
 pub struct RuleDefinition {
   /// Event it runs at, once for each: one of the game's own, such as `death`, or one that a definition declares. Its
-  /// `if` and its actions may name the event's entities by their roles, such as `subject`.
+  /// `if` reads the fields of the event by their names, and its actions name the entities among them, such as
+  /// `subject`.
   pub on: Option<DefinitionReference<EventKind>>,
   /// Facts whose changes run it while its `if` holds, once a tick however many there were: `changed = brought`. What
   /// the `if` reads beside them does not run it, so it may ask for what nothing tells to have changed, such as health.

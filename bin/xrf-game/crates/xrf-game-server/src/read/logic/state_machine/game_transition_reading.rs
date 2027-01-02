@@ -20,7 +20,7 @@ pub struct GameTransitionReading {
   /// Time until it is evaluated by the clock; `None` unless it is waiting for one.
   pub due_in_s: Option<f64>,
   /// Terms of its condition that do not hold now, each with the value it reads; empty unless it is waiting, and for one
-  /// that waits for an event, whose entities are not known before it.
+  /// that waits for an event, whose fields are not known before it.
   pub failing: Vec<String>,
   /// Why it was not taken at the latest event since the state was entered; `None` unless it waits for one.
   pub failed: Option<String>,

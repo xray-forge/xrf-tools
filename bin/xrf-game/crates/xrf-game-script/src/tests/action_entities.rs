@@ -4,7 +4,7 @@ use xrf_definition::DefinitionNames;
 use xrf_game_definition::{
   Definition, DefinitionFields, DefinitionNamedValues, DefinitionPart, DefinitionReader, DefinitionSchema,
 };
-use xrf_game_expression::{ExpressionEntity, ExpressionRole, ExpressionScope};
+use xrf_game_expression::{ExpressionEntity, ExpressionField, ExpressionScope, ExpressionType};
 use xrf_game_facts::FactDefinitions;
 
 /// Parameters that hold entities in each written form.
@@ -17,7 +17,7 @@ struct Order {
   /// Who sees it given.
   witnesses: Vec<ExpressionEntity>,
   /// Who else hears it.
-  roles: DefinitionNamedValues<ExpressionEntity>,
+  others: DefinitionNamedValues<ExpressionEntity>,
   /// What is said.
   text: Option<String>,
 }
@@ -40,9 +40,10 @@ impl DefinitionPart for Named {
 #[test]
 fn lists_entities_of_each_form_that_declares_them() {
   let facts: FactDefinitions = FactDefinitions::default();
-  let roles: [ExpressionRole; 2] = ["killer", "subject"].map(ExpressionRole::new);
+  let fields: [ExpressionField; 2] =
+    ["killer", "subject"].map(|name| ExpressionField::new(name, ExpressionType::Entity));
   let scope: ExpressionScope<'_> = ExpressionScope {
-    roles: &roles,
+    fields: &fields,
     ..ExpressionScope::of_facts(&facts)
   };
   let list = |fields: &[(&str, &str)]| -> Vec<ExpressionEntity> {
@@ -58,7 +59,7 @@ fn lists_entities_of_each_form_that_declares_them() {
 
     named.0
   };
-  let [killer, subject] = roles.clone().map(ExpressionEntity::Role);
+  let [killer, subject] = fields.clone().map(|field| ExpressionEntity::Field(field.name));
 
   assert_eq!(
     list(&[("giver", "actor"), ("text", "subject")]),
@@ -70,7 +71,7 @@ fn lists_entities_of_each_form_that_declares_them() {
       ("giver", "subject"),
       ("taker", "killer"),
       ("witnesses", "killer, subject"),
-      ("roles.listener", "actor")
+      ("others.listener", "actor")
     ]),
     [
       subject.clone(),

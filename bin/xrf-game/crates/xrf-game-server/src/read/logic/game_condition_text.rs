@@ -1,4 +1,4 @@
-use xrf_game_expression::{Condition, ConditionTermReport, ExpressionContext, ExpressionRoles};
+use xrf_game_expression::{Condition, ConditionTermReport, ExpressionContext, ExpressionFields};
 use xrf_game_loop::LoopStepper;
 use xrf_game_script::FailedCondition;
 use xrf_game_state::GameState;
@@ -13,12 +13,16 @@ impl GameConditionText {
   /// Random domain of the draws of a `chance` a tool shows. The game draws its own when it evaluates the condition.
   const RANDOM_DOMAIN: u64 = RandomAddress::domain("logic.reading");
 
-  /// Returns the terms of `condition` that do not hold now for `roles`, while it does not: `robbed reads false`.
-  pub(crate) fn list(stepper: &LoopStepper<GameState>, condition: &Condition, roles: &ExpressionRoles) -> Vec<String> {
+  /// Returns the terms of `condition` that do not hold now for `fields`, while it does not: `robbed reads false`.
+  pub(crate) fn list(
+    stepper: &LoopStepper<GameState>,
+    condition: &Condition,
+    fields: &ExpressionFields,
+  ) -> Vec<String> {
     let state: &GameState = stepper.get_state();
     let report = condition.report(&ExpressionContext {
       values: &state.get_query_context(),
-      roles: roles.clone(),
+      fields: fields.clone(),
       seed: state.world.random.get_seed(),
       address: RandomAddress {
         domain: Self::RANDOM_DOMAIN,
@@ -41,7 +45,7 @@ impl GameConditionText {
       "did not hold at tick {}, {}{}: {}",
       failed.tick,
       GameLogicText::describe_cause(&failed.cause, state),
-      GameLogicText::describe_roles(&failed.roles, state),
+      GameLogicText::describe_fields(&failed.fields, state),
       Self::describe_terms(&failed.terms).join(", ")
     )
   }

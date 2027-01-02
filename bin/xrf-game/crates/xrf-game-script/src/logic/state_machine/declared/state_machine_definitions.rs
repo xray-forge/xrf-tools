@@ -52,8 +52,10 @@ impl StateMachineDefinitions {
     let scope: ExpressionScope<'_> = ExpressionScope {
       facts,
       functions: Some(&functions),
-      // Each transition is then held to the roles of the event it waits for.
-      roles: events.get_roles(),
+      events: Some(events),
+      fields: &[],
+      // Whether it runs for one is known once it is read, and checked then.
+      has_subject: true,
       objects: None,
     };
     let mut declared: Self = Self::default();
@@ -72,6 +74,10 @@ impl StateMachineDefinitions {
     declared.index(facts, events);
 
     for (_, state_machine) in declared.iter() {
+      for hidden in state_machine.list_hidden(facts) {
+        loader.push_warning::<StateMachineDefinition>(&state_machine.name, hidden);
+      }
+
       let conditions = state_machine.transitions.iter().filter_map(|it| it.condition.as_ref());
 
       for problem in declared

@@ -1,5 +1,7 @@
+use std::sync::Arc;
+
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_expression::{ExpressionRole, ExpressionRoleEntity, ExpressionRoles};
+use xrf_game_expression::{ExpressionFieldEntry, ExpressionFieldValue, ExpressionFields};
 use xrf_game_objects::ObjectId;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
 use xrf_game_state::fixtures::fixture_states::{state, static_data_mut};
@@ -187,19 +189,21 @@ states.idle.final = true
 fn names_everyone_an_event_concerns() {
   let game: GameState = state();
   // The last is gone from the game since.
-  let death: ExpressionRoles = [("subject", 7), ("killer", 3), ("item", 9000)]
+  let death: ExpressionFields = [("subject", 7), ("killer", 3), ("item", 9000)]
+    .map(|(field, index)| (field, ExpressionFieldValue::Entity(ObjectId::of_index(index))))
     .into_iter()
-    .map(|(role, index)| ExpressionRoleEntity {
-      role: ExpressionRole::new(role),
-      entity: ObjectId::of_index(index),
+    .chain([("amount", ExpressionFieldValue::Number(0.5))])
+    .map(|(field, value)| ExpressionFieldEntry {
+      field: Arc::from(field),
+      value,
     })
     .collect();
 
   assert_eq!(
-    GameLogicText::describe_roles(&death, &game),
-    " of 7 stalker_7, killer 3 stalker_3, item 9000"
+    GameLogicText::describe_fields(&death, &game),
+    " of 7 stalker_7, killer 3 stalker_3, item 9000, amount 0.5"
   );
-  assert_eq!(GameLogicText::describe_roles(&ExpressionRoles::default(), &game), "");
+  assert_eq!(GameLogicText::describe_fields(&ExpressionFields::default(), &game), "");
 }
 
 #[test]
@@ -215,7 +219,7 @@ fn emits_an_event_for_the_logic_alone_and_shows_why_it_moved_nothing() {
 [fact.mourned]
 
 [event.told]
-roles = subject, teller
+fields = { subject = ?entity, teller = entity }
 
 [rule.mourning]
 on = death
@@ -246,8 +250,16 @@ states.done.final = true
   let mut answer = |line: &str| -> Vec<String> { wait_line(&mut console.ask(line)).lines };
 
   assert_eq!(
-    answer("action emit_event hit"),
-    ["Not taken: no rule or state machine waits for 'hit'"]
+    answer("action emit_event hit subject=7 attacker=3"),
+    ["Not taken: the event 'hit' needs its field 'amount', which is left out"]
+  );
+  assert_eq!(
+    answer("action emit_event hit subject=7 attacker=3 amount=much"),
+    ["Not taken: cannot give 'amount' of the event 'hit': 'much' is no number"]
+  );
+  assert_eq!(
+    answer("action emit_event hit subject=7 attacker=3 amount=0.5"),
+    ["Not taken: no rule or state machine waits for 'hit', and script handlers hear it only as the game tells it"]
   );
   assert_eq!(
     answer("action emit_event weapon_fired 7 3"),
@@ -255,7 +267,9 @@ states.done.final = true
   );
   assert_eq!(
     answer("action emit_event weapon_fired subject=7 killer=3"),
-    ["Not taken: the event 'weapon_fired' has no role 'killer': its roles are 'subject'"]
+    [
+      "Not taken: the event 'weapon_fired' has no field 'killer': its fields are 'subject' (entity), 'weapon' (entity), 'rounds' (number)"
+    ]
   );
   assert_eq!(
     answer("action emit_event deth"),
@@ -267,7 +281,7 @@ states.done.final = true
   );
   assert_eq!(
     answer("action emit_event death subject=90000"),
-    ["Not taken: parameter 'roles.subject': the game has no object 90000"]
+    ["Not taken: cannot give 'subject' of the event 'death': the game has no object 90000"]
   );
   assert_eq!(
     answer("action emit_event death subject=7"),
@@ -309,13 +323,14 @@ states.done.final = true
   assert_eq!(
     answer("logic events d")[..2],
     [
-      "death           the game's own, roles 'subject', 'killer'",
-      "hit_refused     the game's own, roles 'subject', 'attacker'; nothing waits for it",
+      "death           the game's own, fields 'subject' (entity), 'killer' (?entity)",
+      "hit_refused     the game's own, fields 'subject' (entity), 'attacker' (entity), 'amount' (number), 'bone' (?text), \
+       'handler' (text); nothing waits for it",
     ]
   );
   assert_eq!(
     answer("logic events told"),
-    ["told  emitted by actions, roles 'subject', 'teller'"]
+    ["told  emitted by actions and scripts, fields 'subject' (?entity), 'teller' (entity)"]
   );
   assert_eq!(
     answer("logic stats"),

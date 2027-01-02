@@ -1,11 +1,17 @@
 use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_expression::ExpressionFields;
 use xrf_game_objects::ObjectId;
 use xrf_game_world::{Persistent, Store};
 
 use crate::api::game_object_api::GameObjectApi;
+use crate::api::script_logic_context::ScriptLogicContext;
 use crate::binder::script_binder::ScriptBinder;
+use crate::event::declaration::declared_event::DeclaredEvent;
+use crate::event::declaration::event_id::EventId;
+use crate::event::emitted_event::EmittedEvent;
+use crate::event::event_error::EventError;
 use crate::handler::handler_scope::HandlerScope;
 use crate::value::named_store::NamedStore;
 use crate::value::script_value::ScriptValue;
@@ -74,6 +80,47 @@ impl GameObjectApi<'_> {
       }
       None => false,
     }
+  }
+
+  /// Emits the event `name`, which tells `fields` to all that waits for it on the next tick.
+  ///
+  /// An entity that is gone counts as nothing: an optional field is then left out.
+  ///
+  /// # Errors
+  ///
+  /// Refuses an event that is not declared or that nothing waits for, a field it does not have, a value of another
+  /// type, a required field without a value, and more than [`EmittedEvent::MAX_WAITING`] events.
+  pub fn emit_event(&mut self, name: &str, fields: &ExpressionFields) -> Result<(), EventError> {
+    let ScriptLogicContext {
+      definitions,
+      event_definitions,
+      emitted_events,
+      ..
+    } = &mut self.context.logic;
+    let (event, declared): (EventId, &DeclaredEvent) = event_definitions.find_declared(name)?;
+    let fields: ExpressionFields =
+      declared.check_fields(fields, |entity| self.context.objects.get_records().contains(entity))?;
+    // Handlers hear the game's own events from the game alone.
+    let is_handled: bool = declared.native.is_none() && self.context.hooks.handles(name);
+
+    if !is_handled && !definitions.waits_for(event) {
+      return Err(EventError::NoListener {
+        event: String::from(name),
+        is_native: declared.native.is_some(),
+      });
+    }
+
+    if emitted_events.len() >= EmittedEvent::MAX_WAITING {
+      return Err(EventError::TooMany);
+    }
+
+    emitted_events.push(EmittedEvent {
+      event,
+      fields,
+      due: self.context.effective_tick,
+    });
+
+    Ok(())
   }
 
   /// Subscribes object `id` to the handler `name`, which then hears the object's events until it is unsubscribed or the

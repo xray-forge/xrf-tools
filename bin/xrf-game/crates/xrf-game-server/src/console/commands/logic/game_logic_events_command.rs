@@ -14,14 +14,15 @@ pub(crate) struct GameLogicEventsArguments {
   pub(crate) text: Option<String>,
 }
 
-/// `logic events [text]`: lists the events that rules and state machines can wait for. Development runs only.
+/// `logic events [text]`: lists the events that rules, state machines and script handlers can wait for. Development
+/// runs only.
 pub(crate) struct GameLogicEventsCommand;
 
 impl CommandDeclaration for GameLogicEventsCommand {
   const NAME: &'static str = "events";
   const GROUP: Option<&'static str> = Some(GameLogicCommands::LOGIC);
-  const ABOUT: &'static str = "lists the events that rules and state machines can wait for, at most 50: the roles of \
-    each, whether the game or an action emits it, and whether anything waits for it";
+  const ABOUT: &'static str = "lists the events that rules, state machines and script handlers can wait for, at most \
+    50: the fields of each, whether the game or an action emits it, and whether anything waits for it";
 
   type Availability = Development;
   type Arguments = GameLogicEventsArguments;

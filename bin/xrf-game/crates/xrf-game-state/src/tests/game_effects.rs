@@ -8,7 +8,8 @@ use xrf_game_effects::{
 use xrf_game_loop::{LoopModelRead, LoopState, LoopStepper, LoopTime};
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
 use xrf_game_script::{
-  CreatureError, GameAction, GameActionError, GameObjectApi, ResurrectAction, ScriptEvent, ScriptModule,
+  CreatureError, EventDefinitions, GameAction, GameActionError, GameObjectApi, ResurrectAction, ScriptEvent,
+  ScriptModule,
 };
 
 use crate::fixtures::definition_fixtures::read_definitions;
@@ -109,14 +110,16 @@ fn a_creature_resurrected_as_it_dies_keeps_no_effect_attack_or_walk() {
     let mut game: GameState = patrol_state();
     let mut module: ScriptModule = ScriptModule::new("test");
 
-    module.add_handler(
+    module.add_named_handler(
       "resurrect",
       "death",
-      Arc::new(|api: &mut GameObjectApi<'_>, object: ObjectId, _: &ScriptEvent| {
+      Arc::new(|api: &mut GameObjectApi<'_>, event: &ScriptEvent| {
+        let object: ObjectId = event.get_subject().expect("a subject");
+
         Ok(ResurrectAction { health: 1.0 }.run(api, object)?)
       }),
     );
-    game.hooks = ResolvedHooks::resolve(&[module]).expect("the script's hooks");
+    game.hooks = ResolvedHooks::resolve(&[module], &EventDefinitions::default()).expect("the script's hooks");
     static_data_mut(&mut game).effects = read_effects(EFFECTS);
     game
       .world

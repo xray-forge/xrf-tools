@@ -5,8 +5,8 @@ use std::sync::Arc;
 use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
 use xrf_game_expression::{
-  Condition, ConditionReport, ConditionTermValue, ExpressionContext, ExpressionError, ExpressionRole,
-  ExpressionRoleEntity, ExpressionScope,
+  Condition, ConditionReport, ConditionTermValue, ExpressionContext, ExpressionError, ExpressionField,
+  ExpressionFieldEntry, ExpressionFieldValue, ExpressionScope,
 };
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 use xrf_game_objects::ObjectId;
@@ -48,7 +48,9 @@ fn read(game: &GameState, text: &str) -> Result<Condition, Vec<ExpressionError>>
     ExpressionScope {
       facts,
       functions: Some(&GameExpressionFunctions::new(facts.get_definition_names())),
-      roles: &[ExpressionRole::new(ExpressionRole::SUBJECT)],
+      events: None,
+      fields: &[],
+      has_subject: true,
       objects: None,
     },
   )
@@ -57,9 +59,9 @@ fn read(game: &GameState, text: &str) -> Result<Condition, Vec<ExpressionError>>
 fn report(game: &GameState, subject: ObjectId, text: &str) -> ConditionReport {
   read(game, text).expect(text).report(&ExpressionContext {
     values: &game.get_query_context(),
-    roles: [ExpressionRoleEntity {
-      role: ExpressionRole::new(ExpressionRole::SUBJECT),
-      entity: subject,
+    fields: [ExpressionFieldEntry {
+      field: Arc::from(ExpressionField::SUBJECT),
+      value: ExpressionFieldValue::Entity(subject),
     }]
     .into_iter()
     .collect(),

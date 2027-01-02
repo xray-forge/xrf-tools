@@ -32,13 +32,13 @@ type = integer
 type = integer
 
 [event.compass.promised]
-roles = receiver
+fields.receiver = entity
 
 [event.compass.refused]
-roles = receiver
+fields.receiver = entity
 
 [event.compass.given]
-roles = receiver
+fields.receiver = entity
 
 [state_machine.compass]
 initial = asked
@@ -196,11 +196,11 @@ impl QuestPlay {
     self.stepper.step([set_fact(fact, Some(value))]).expect("a step");
   }
 
-  /// Emits `event` about `entity` in its `role`, and lets the quest answer.
-  fn emit(&mut self, event: &str, role: &str, entity: u64) {
+  /// Emits `event` about `entity` in its field `field`, and lets the quest answer.
+  fn emit(&mut self, event: &str, field: &str, entity: u64) {
     self
       .stepper
-      .step([emit_event(event, [(role, entity)])])
+      .step([emit_event(event, [(field, entity)])])
       .expect("a step");
     self.step(2);
   }
@@ -312,8 +312,8 @@ fn a_promise_is_kept_crossed_broken_or_outlived() {
       ],
     );
 
-    for (event, (role, entity)) in &told {
-      play.emit(event, role, *entity);
+    for (event, (field, entity)) in &told {
+      play.emit(event, field, *entity);
       play.save_and_load();
     }
 

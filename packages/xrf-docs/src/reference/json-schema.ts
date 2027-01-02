@@ -25,7 +25,7 @@ export interface IJsonSchema {
  */
 const FORMATS: Record<string, string> = {
   condition: "condition",
-  entity: "entity: actor, a role of the event waited for, such as subject, or a fact that holds one",
+  entity: "entity: actor, a field of the event waited for, such as subject, or a fact that holds one",
 };
 
 /**

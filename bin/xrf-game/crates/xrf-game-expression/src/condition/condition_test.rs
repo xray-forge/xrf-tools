@@ -110,7 +110,7 @@ impl ConditionTest {
 
   /// Returns the value the test reads, with the entity it compares it with.
   pub(crate) fn read_value(&self, context: &ExpressionContext<'_>) -> ConditionTermValue {
-    let read_entity = |entity: &ExpressionEntity| entity.find(context.values, &context.roles);
+    let read_entity = |entity: &ExpressionEntity| entity.find(context.values, &context.fields);
 
     match self {
       Self::CompareEntity {
@@ -130,6 +130,8 @@ impl ConditionTest {
   }
 
   fn read_entity<'a>(entity: &ExpressionEntity, context: &ExpressionContext<'a>) -> Option<ExpressionValue<'a>> {
-    entity.find(context.values, &context.roles).map(ExpressionValue::Entity)
+    entity
+      .find(context.values, &context.fields)
+      .map(ExpressionValue::Entity)
   }
 }

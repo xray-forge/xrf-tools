@@ -1,26 +1,67 @@
-use xrf_game_definition::{Definition, DefinitionNamedValues, DefinitionReference};
-use xrf_game_expression::{ExpressionEntity, ExpressionRoles};
+use std::sync::Arc;
+
+use xrf_game_definition::{Definition, DefinitionNamedValues, DefinitionReference, DefinitionValue};
+use xrf_game_expression::{
+  ExpressionEntity, ExpressionField, ExpressionFieldEntry, ExpressionFieldValue, ExpressionFields, ExpressionScope,
+  ExpressionType,
+};
 
 use crate::api::game_object_api::GameObjectApi;
 use crate::event::declaration::declared_event::DeclaredEvent;
-use crate::event::declaration::event_definitions::EventDefinitions;
-use crate::event::declaration::event_id::EventId;
 use crate::event::declaration::event_kind::EventKind;
 use crate::event::event_error::EventError;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::action::game_action_requirement::GameActionRequirement;
 use crate::function::game_action::GameAction;
-use crate::logic::logic_event::LogicEvent;
+use crate::function::world::declared_value::DeclaredValue;
 
-/// Emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else
-/// changes: nobody dies of a death emitted. One that nothing waits for is refused.
+/// Emits an event, which rules, state machines and script handlers hear on the next tick, 1024 events at most. Nothing
+/// else changes: nobody dies of a death emitted. One that nothing waits for is refused.
 #[derive(Clone, Debug, Definition)]
 pub struct EmitEventAction {
   /// Event to emit.
   pub event: DefinitionReference<EventKind>,
-  /// Entities that play its parts, by role: `scanner = subject` in a definition, `scanner=7` in a command. A part
-  /// left out, or given by a fact that holds nobody, is nobody's.
-  pub roles: DefinitionNamedValues<ExpressionEntity>,
+  /// What it tells, by field: `scanner = subject, strength = 0.8` in a definition, `scanner=7` in a command. A field
+  /// may be left out only when the event declares it with a `?`. An entity may be one that the event waited for tells;
+  /// a number, a text and a yes or no are written out.
+  pub fields: DefinitionNamedValues<DeclaredValue>,
+}
+
+impl EmitEventAction {
+  /// Returns the fields it gives that the event declares in `scope`, each with its value.
+  fn list_given<'s>(
+    &'s self,
+    scope: ExpressionScope<'s>,
+  ) -> impl Iterator<Item = (&'s ExpressionField, &'s DeclaredValue)> {
+    scope
+      .events
+      .and_then(|events| events.find_fields(self.event.get_name()))
+      .unwrap_or_default()
+      .iter()
+      .filter_map(|field| Some((field, self.fields.0.get(&*field.name)?)))
+  }
+
+  /// Returns what `value` gives a field of the type `kind`: nothing for an entity that is nobody.
+  ///
+  /// # Errors
+  ///
+  /// Returns the reason the text is no value of the type.
+  fn read_value(
+    kind: ExpressionType,
+    value: &DeclaredValue,
+    api: &GameObjectApi<'_>,
+  ) -> Result<Option<ExpressionFieldValue>, String> {
+    Ok(match kind {
+      ExpressionType::Entity => value
+        .entity
+        .as_ref()
+        .and_then(|entity| api.find_entity(entity))
+        .map(ExpressionFieldValue::Entity),
+      ExpressionType::Number => Some(ExpressionFieldValue::Number(f32::parse(&value.text)?)),
+      ExpressionType::Boolean => Some(ExpressionFieldValue::Boolean(bool::parse(&value.text)?)),
+      _ => Some(ExpressionFieldValue::Text(value.text.as_str().into())),
+    })
+  }
 }
 
 impl GameAction for EmitEventAction {
@@ -28,33 +69,68 @@ impl GameAction for EmitEventAction {
 
   type Subject = ();
 
+  fn find_problem(&self, scope: ExpressionScope<'_>) -> Option<String> {
+    self.list_given(scope).find_map(|(field, value)| {
+      let is_passed_on = |known: &ExpressionField| known.r#type != ExpressionType::Entity && *known.name == *value.text;
+      let problem: String = match field.r#type {
+        _ if scope.fields.iter().any(is_passed_on) => format!(
+          "'{}' is what the event waited for tells, of which only entities are passed on: write the value out",
+          value.text
+        ),
+        ExpressionType::Entity if value.text == DeclaredValue::NONE => {
+          String::from("'none' is no entity: leave the field out")
+        }
+        ExpressionType::Entity => ExpressionEntity::read(&value.text, scope).err()?,
+        ExpressionType::Number => f32::parse(&value.text).err()?,
+        ExpressionType::Boolean => bool::parse(&value.text).err()?,
+        _ => return None,
+      };
+
+      Some(format!(
+        "cannot give '{}' of the event '{}': {problem}",
+        field.name,
+        self.event.get_name()
+      ))
+    })
+  }
+
   fn get_requirement(&self) -> Option<GameActionRequirement> {
     Some(GameActionRequirement::Event(self.clone()))
   }
 
+  fn list_undeclared_entities(&self, scope: ExpressionScope<'_>) -> Vec<ExpressionEntity> {
+    self
+      .list_given(scope)
+      .filter(|(field, _)| field.r#type == ExpressionType::Entity)
+      .filter_map(|(_, value)| value.entity.clone())
+      .collect()
+  }
+
   fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> Result<(), GameActionError> {
-    let events: &EventDefinitions = api.context.logic.event_definitions;
-    let (event, declared): (EventId, &DeclaredEvent) = events.find_declared(self.event.get_name())?;
+    let event: &str = self.event.get_name();
+    let (_, declared): (_, &DeclaredEvent) = api.context.logic.event_definitions.find_declared(event)?;
 
-    declared.ensure_roles(self.roles.0.keys())?;
+    declared.ensure_given(self.fields.0.keys().map(String::as_str))?;
 
-    if !api.context.logic.definitions.waits_for(event) {
-      return Err(
-        EventError::NoListener {
-          event: declared.name.clone(),
-        }
-        .into(),
-      );
+    let mut fields: Vec<ExpressionFieldEntry> = Vec::with_capacity(self.fields.0.len());
+
+    for field in &declared.fields {
+      let Some(value) = self.fields.0.get(&*field.name) else {
+        continue;
+      };
+      let value: Option<ExpressionFieldValue> =
+        Self::read_value(field.r#type, value, api).map_err(|problem| EventError::FieldValue {
+          event: String::from(event),
+          field: field.name.to_string(),
+          problem,
+        })?;
+
+      fields.extend(value.map(|value| ExpressionFieldEntry {
+        field: Arc::clone(&field.name),
+        value,
+      }));
     }
 
-    if api.context.logic.emitted_events.len() >= LogicEvent::MAX_EMITTED {
-      return Err(EventError::TooMany.into());
-    }
-
-    let roles: ExpressionRoles = declared.give_roles(|role| api.find_entity(self.roles.0.get(role)?));
-
-    api.context.logic.emitted_events.push(LogicEvent { event, roles });
-
-    Ok(())
+    Ok(api.emit_event(event, &ExpressionFields::from_iter(fields))?)
   }
 }

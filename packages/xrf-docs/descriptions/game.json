@@ -1422,7 +1422,7 @@
       },
       {
         "name": "action emit_event",
-        "about": "emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused",
+        "about": "emits an event, which rules, state machines and script handlers hear on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused",
         "availability": "development",
         "usage": "<event> [<name>=<value>...]",
         "input": {
@@ -1434,8 +1434,8 @@
               "minLength": 1,
               "type": "string"
             },
-            "roles": {
-              "description": "Entities that play its parts, by role: `scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's",
+            "fields": {
+              "description": "What it tells, by field: `scanner = subject, strength = 0.8` in a definition, `scanner=7` in a command. A field may be left out only when the event declares it with a `?`. An entity may be one that the event waited for tells; a number, a text and a yes or no are written out",
               "items": {
                 "maxLength": 128,
                 "minLength": 1,
@@ -1837,7 +1837,7 @@
               "type": "string"
             },
             "value": {
-              "description": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a role such as `subject` in a definition, or an object's id in a command",
+              "description": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a field of the event such as `subject` in a definition, or an object's id in a command",
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
@@ -3063,7 +3063,7 @@
       },
       {
         "name": "logic events",
-        "about": "lists the events that rules and state machines can wait for, at most 50: the roles of each, whether the game or an action emits it, and whether anything waits for it",
+        "about": "lists the events that rules, state machines and script handlers can wait for, at most 50: the fields of each, whether the game or an action emits it, and whether anything waits for it",
         "availability": "development",
         "usage": "[text]",
         "input": {
@@ -8976,7 +8976,7 @@
           "name": "emit_event",
           "kind": "action",
           "subject": "none",
-          "about": "Emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused.",
+          "about": "Emits an event, which rules, state machines and script handlers hear on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused.",
           "parameters": [
             {
               "name": "event",
@@ -8994,12 +8994,11 @@
               "required": true
             },
             {
-              "name": "roles",
-              "about": "Entities that play its parts, by role: `scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's.",
+              "name": "fields",
+              "about": "What it tells, by field: `scanner = subject, strength = 0.8` in a definition, `scanner=7` in a command. A field may be left out only when the event declares it with a `?`. An entity may be one that the event waited for tells; a number, a text and a yes or no are written out.",
               "shape": "named_values",
               "value": {
                 "schema": {
-                  "format": "entity",
                   "type": "string"
                 },
                 "unit": null,
@@ -9697,7 +9696,7 @@
             },
             {
               "name": "value",
-              "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a role such as `subject` in a definition, or an object's id in a command.",
+              "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a field of the event such as `subject` in a definition, or an object's id in a command.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -9929,85 +9928,202 @@
         {
           "name": "death",
           "about": "A creature died. It is the subject, and `killer` who hit it last since it came online, also when it then bled out or a rule killed it: itself after a fall, nobody when never hit.",
-          "roles": [
-            "subject",
-            "killer"
+          "fields": [
+            {
+              "name": "subject",
+              "type": "entity",
+              "is_optional": false
+            },
+            {
+              "name": "killer",
+              "type": "entity",
+              "is_optional": true
+            }
           ]
         },
         {
           "name": "hit",
-          "about": "A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject, and `attacker` who struck it: itself in a fall.",
-          "roles": [
-            "subject",
-            "attacker"
+          "about": "A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject, `attacker` who struck it: itself in a fall, `amount` the power of the hit and `bone` where it struck, if known.",
+          "fields": [
+            {
+              "name": "subject",
+              "type": "entity",
+              "is_optional": false
+            },
+            {
+              "name": "attacker",
+              "type": "entity",
+              "is_optional": false
+            },
+            {
+              "name": "amount",
+              "type": "number",
+              "is_optional": false
+            },
+            {
+              "name": "bone",
+              "type": "text",
+              "is_optional": true
+            }
           ]
         },
         {
           "name": "hit_refused",
-          "about": "A script refused a hit on a creature, which took no harm. The creature is the subject, and `attacker` who struck.",
-          "roles": [
-            "subject",
-            "attacker"
+          "about": "A script refused a hit on a creature, which took no harm. The creature is the subject, and `attacker`, `amount` and `bone` are those of a hit. `handler` is who refused it.",
+          "fields": [
+            {
+              "name": "subject",
+              "type": "entity",
+              "is_optional": false
+            },
+            {
+              "name": "attacker",
+              "type": "entity",
+              "is_optional": false
+            },
+            {
+              "name": "amount",
+              "type": "number",
+              "is_optional": false
+            },
+            {
+              "name": "bone",
+              "type": "text",
+              "is_optional": true
+            },
+            {
+              "name": "handler",
+              "type": "text",
+              "is_optional": false
+            }
           ]
         },
         {
           "name": "item_added",
           "about": "An object came to hold an item: picked up, traded, given or made there. The holder is the subject, and `item` what it holds.",
-          "roles": [
-            "subject",
-            "item"
+          "fields": [
+            {
+              "name": "subject",
+              "type": "entity",
+              "is_optional": false
+            },
+            {
+              "name": "item",
+              "type": "entity",
+              "is_optional": false
+            }
           ]
         },
         {
           "name": "item_removed",
           "about": "An object no longer holds an item: dropped, traded, taken or used up. Who held it is the subject, and `item` what it held, which is gone from the game when used up.",
-          "roles": [
-            "subject",
-            "item"
+          "fields": [
+            {
+              "name": "subject",
+              "type": "entity",
+              "is_optional": false
+            },
+            {
+              "name": "item",
+              "type": "entity",
+              "is_optional": false
+            }
           ]
         },
         {
           "name": "jumped",
           "about": "A creature jumped. It is the subject.",
-          "roles": [
-            "subject"
+          "fields": [
+            {
+              "name": "subject",
+              "type": "entity",
+              "is_optional": false
+            }
           ]
         },
         {
           "name": "landed",
-          "about": "A creature landed after a jump or a fall, even when dead: a body that falls lands each time it bounces. It is the subject.",
-          "roles": [
-            "subject"
+          "about": "A creature landed after a jump or a fall, even when dead: a body that falls lands each time it bounces. It is the subject, and `speed` how fast it fell, in metres per second.",
+          "fields": [
+            {
+              "name": "subject",
+              "type": "entity",
+              "is_optional": false
+            },
+            {
+              "name": "speed",
+              "type": "number",
+              "is_optional": false
+            }
           ]
         },
         {
           "name": "volume_entered",
           "about": "A creature entered a volume, such as a quest zone or a smart terrain. The creature is the subject, and `volume` what it entered.",
-          "roles": [
-            "subject",
-            "volume"
+          "fields": [
+            {
+              "name": "subject",
+              "type": "entity",
+              "is_optional": false
+            },
+            {
+              "name": "volume",
+              "type": "entity",
+              "is_optional": false
+            }
           ]
         },
         {
           "name": "volume_exited",
           "about": "A creature exited a volume, also by going offline. The creature is the subject, and `volume` what it exited.",
-          "roles": [
-            "subject",
-            "volume"
+          "fields": [
+            {
+              "name": "subject",
+              "type": "entity",
+              "is_optional": false
+            },
+            {
+              "name": "volume",
+              "type": "entity",
+              "is_optional": false
+            }
           ]
         },
         {
           "name": "weapon_fired",
-          "about": "A creature fired a round. It is the subject.",
-          "roles": [
-            "subject"
+          "about": "A creature fired a round. It is the subject, `weapon` what it fired and `rounds` how many are left in the magazine.",
+          "fields": [
+            {
+              "name": "subject",
+              "type": "entity",
+              "is_optional": false
+            },
+            {
+              "name": "weapon",
+              "type": "entity",
+              "is_optional": false
+            },
+            {
+              "name": "rounds",
+              "type": "number",
+              "is_optional": false
+            }
           ]
         },
         {
           "name": "weapon_jammed",
-          "about": "A creature's weapon jammed. The creature is the subject.",
-          "roles": [
-            "subject"
+          "about": "A creature's weapon jammed. The creature is the subject, and `weapon` what jammed.",
+          "fields": [
+            {
+              "name": "subject",
+              "type": "entity",
+              "is_optional": false
+            },
+            {
+              "name": "weapon",
+              "type": "entity",
+              "is_optional": false
+            }
           ]
         }
       ]
@@ -13995,19 +14111,62 @@
             ""
           ],
           "container": "single",
-          "about": "An event of the world beside the game's own, such as a door that opens for somebody. The action `emit_event` tells it to the rules and state machines that wait for it.",
+          "about": "An event of the world beside the game's own, such as a door that opens for somebody. The action `emit_event` tells it to the rules, the state machines and the script handlers that wait for it.",
           "fields": [
             {
-              "name": "roles",
-              "about": "Names of the parts that entities play in it: `roles = subject, scanner`. A condition and an action of what waits for the event name each entity so.",
-              "shape": "list",
+              "name": "fields",
+              "about": "What it tells, each under a name with its type: `fields = { subject = entity, strength = number }`. A `?` before the type says that the field may hold nothing. Conditions and actions of what waits for the event read each by its name. An entity named `subject` is whom or what the event is about.",
+              "shape": "named_values",
               "value": {
                 "schema": {
+                  "enum": [
+                    "entity",
+                    "number",
+                    "text",
+                    "boolean",
+                    "?entity",
+                    "?number",
+                    "?text",
+                    "?boolean"
+                  ],
                   "type": "string"
                 },
                 "unit": null,
                 "reference": null,
-                "words": []
+                "words": [
+                  {
+                    "name": "entity",
+                    "about": "An object of the game, such as a creature, an item or a volume."
+                  },
+                  {
+                    "name": "number",
+                    "about": "A number, whole or with a fraction."
+                  },
+                  {
+                    "name": "text",
+                    "about": "A text, which script handlers read and no condition does."
+                  },
+                  {
+                    "name": "boolean",
+                    "about": "`true` or `false`."
+                  },
+                  {
+                    "name": "?entity",
+                    "about": "An entity, or nothing."
+                  },
+                  {
+                    "name": "?number",
+                    "about": "A number, or nothing."
+                  },
+                  {
+                    "name": "?text",
+                    "about": "A text, or nothing."
+                  },
+                  {
+                    "name": "?boolean",
+                    "about": "`true`, `false` or nothing."
+                  }
+                ]
               },
               "default": null,
               "required": false
@@ -18100,7 +18259,7 @@
           "fields": [
             {
               "name": "on",
-              "about": "Event it runs at, once for each: one of the game's own, such as `death`, or one that a definition declares. Its `if` and its actions may name the event's entities by their roles, such as `subject`.",
+              "about": "Event it runs at, once for each: one of the game's own, such as `death`, or one that a definition declares. Its `if` reads the fields of the event by their names, and its actions name the entities among them, such as `subject`.",
               "shape": "value",
               "value": {
                 "schema": {
@@ -18248,7 +18407,7 @@
                   },
                   {
                     "name": "emit_event",
-                    "about": "Emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused."
+                    "about": "Emits an event, which rules, state machines and script handlers hear on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused."
                   },
                   {
                     "name": "enter_state",
@@ -18488,12 +18647,11 @@
                     "required": true
                   },
                   {
-                    "name": "roles",
-                    "about": "Entities that play its parts, by role: `scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's.",
+                    "name": "fields",
+                    "about": "What it tells, by field: `scanner = subject, strength = 0.8` in a definition, `scanner=7` in a command. A field may be left out only when the event declares it with a `?`. An entity may be one that the event waited for tells; a number, a text and a yes or no are written out.",
                     "shape": "named_values",
                     "value": {
                       "schema": {
-                        "format": "entity",
                         "type": "string"
                       },
                       "unit": null,
@@ -19149,7 +19307,7 @@
                   },
                   {
                     "name": "value",
-                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a role such as `subject` in a definition, or an object's id in a command.",
+                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a field of the event such as `subject` in a definition, or an object's id in a command.",
                     "shape": "value",
                     "value": {
                       "schema": {
@@ -20330,7 +20488,7 @@
                   },
                   {
                     "name": "emit_event",
-                    "about": "Emits an event for rules and state machines alone, which hear it on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused."
+                    "about": "Emits an event, which rules, state machines and script handlers hear on the next tick, 1024 events at most. Nothing else changes: nobody dies of a death emitted. One that nothing waits for is refused."
                   },
                   {
                     "name": "enter_state",
@@ -20570,12 +20728,11 @@
                     "required": true
                   },
                   {
-                    "name": "roles",
-                    "about": "Entities that play its parts, by role: `scanner = subject` in a definition, `scanner=7` in a command. A part left out, or given by a fact that holds nobody, is nobody's.",
+                    "name": "fields",
+                    "about": "What it tells, by field: `scanner = subject, strength = 0.8` in a definition, `scanner=7` in a command. A field may be left out only when the event declares it with a `?`. An entity may be one that the event waited for tells; a number, a text and a yes or no are written out.",
                     "shape": "named_values",
                     "value": {
                       "schema": {
-                        "format": "entity",
                         "type": "string"
                       },
                       "unit": null,
@@ -21231,7 +21388,7 @@
                   },
                   {
                     "name": "value",
-                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a role such as `subject` in a definition, or an object's id in a command.",
+                    "about": "New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an entity takes `none`, `actor` or another fact that holds one, and also a field of the event such as `subject` in a definition, or an object's id in a command.",
                     "shape": "value",
                     "value": {
                       "schema": {
@@ -21545,7 +21702,7 @@
           "fields": [
             {
               "name": "on",
-              "about": "Event it is evaluated at: one of the game's own, such as `death`, or one that a definition declares. Its `if` and its actions may name the event's entities by their roles, such as `subject`.",
+              "about": "Event it is evaluated at: one of the game's own, such as `death`, or one that a definition declares. Its `if` reads the fields of the event by their names, and its actions name the entities among them, such as `subject`.",
               "shape": "value",
               "value": {
                 "schema": {

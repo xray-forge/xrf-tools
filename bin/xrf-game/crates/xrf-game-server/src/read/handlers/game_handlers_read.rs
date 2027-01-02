@@ -1,5 +1,4 @@
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_definition::DefinitionChoice;
 use xrf_game_loop::LoopStepper;
 use xrf_game_script::{HandlerListing, HandlerStats};
 use xrf_game_state::GameState;
@@ -16,7 +15,7 @@ impl GameHandlersRead {
     let HandlerListing {
       event,
       stage,
-      name,
+      id,
       modules,
       subscribers,
       stats: HandlerStats {
@@ -34,10 +33,14 @@ impl GameHandlersRead {
       .map(|error| format!(": {error}"))
       .unwrap_or_default();
 
+    let name: String = match id.get_name() {
+      Some(name) => format!(": {name} of"),
+      None => String::from(" in"),
+    };
+
     format!(
-      "{} {}: {name} of {}{subscribers}, called {called}, refused {refused}, failed {failed}{error}",
+      "{} {event}{name} {}{subscribers}, called {called}, refused {refused}, failed {failed}{error}",
       stage.get_name(),
-      event.get_name(),
       modules.join(", overridden by ")
     )
   }

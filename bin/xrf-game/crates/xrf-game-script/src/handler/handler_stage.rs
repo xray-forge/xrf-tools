@@ -1,5 +1,5 @@
 /// When a handler is called.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum HandlerStage {
   /// Before the event, which it may change or refuse.
   Before,

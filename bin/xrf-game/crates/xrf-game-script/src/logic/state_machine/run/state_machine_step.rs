@@ -142,7 +142,7 @@ impl StateMachineStep<'_> {
         tick: tick.number,
         source: LogicSource::StateMachine { id, from, to: state },
         cause: LogicCause::Request,
-        roles: id.to_roles(),
+        fields: id.to_fields(),
         terms: Vec::new(),
         actions,
       });
@@ -217,7 +217,7 @@ impl StateMachineStep<'_> {
     let mut wake: LogicWake = wake.clone();
 
     if let Some(subject) = id.subject {
-      wake.roles = wake.roles.with_subject(subject);
+      wake.fields = wake.fields.with_subject(subject);
     }
 
     let from: Option<String> = Some(state.name.clone());
@@ -229,7 +229,7 @@ impl StateMachineStep<'_> {
         FailedCondition {
           tick: tick.number,
           cause: wake.cause,
-          roles: wake.roles,
+          fields: wake.fields,
           terms,
         },
       );
@@ -237,7 +237,7 @@ impl StateMachineStep<'_> {
       return false;
     }
 
-    let mut actions: Vec<LogicActionOutcome> = api.run_actions(&transition.actions, &wake.roles);
+    let mut actions: Vec<LogicActionOutcome> = api.run_actions(&transition.actions, &wake.fields);
 
     actions.extend(self.enter(api, instance, &transition.to));
 
@@ -251,7 +251,7 @@ impl StateMachineStep<'_> {
           to: transition.to.clone(),
         },
         cause: wake.cause,
-        roles: wake.roles,
+        fields: wake.fields,
         terms,
         actions,
       },
@@ -271,7 +271,7 @@ impl StateMachineStep<'_> {
       .get(id.state_machine)
       .and_then(|state_machine| state_machine.find_state(state))
     {
-      Some(state) => api.run_actions(&state.enter, &id.to_roles()),
+      Some(state) => api.run_actions(&state.enter, &id.to_fields()),
       None => Vec::new(),
     }
   }
@@ -393,7 +393,7 @@ impl StateMachineStep<'_> {
         .and_then(|(state_machine, _)| self.definitions.get(state_machine))
         .is_some_and(|state_machine| state_machine.has_subject);
     let concerned: Option<TransitionInstanceId> = event
-      .roles
+      .fields
       .get_subject()
       .filter(|_| is_for_one)
       .and_then(|subject| self.find_instance(api, transition, subject));

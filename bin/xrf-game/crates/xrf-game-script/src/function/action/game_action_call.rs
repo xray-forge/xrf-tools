@@ -7,7 +7,7 @@ use xrf_game_definition::{
   DefinitionFieldSchema, DefinitionFields, DefinitionItem, DefinitionPart, DefinitionReader, DefinitionSchema,
   DefinitionShape, DefinitionVariant, DefinitionVariants,
 };
-use xrf_game_expression::{ExpressionEntity, ExpressionRole};
+use xrf_game_expression::ExpressionEntity;
 use xrf_game_objects::ObjectId;
 
 use crate::api::game_object_api::GameObjectApi;
@@ -80,14 +80,14 @@ impl GameActionCall {
     }
   }
 
-  /// Returns the roles by which it names an entity: the one it is asked of and those of its parameters.
-  pub(crate) fn list_roles(&self) -> impl Iterator<Item = &ExpressionRole> {
+  /// Returns the fields by which it names an entity: the one it is asked of and those of its parameters.
+  pub(crate) fn list_fields(&self) -> impl Iterator<Item = &str> {
     self
       .entity
       .iter()
       .chain(&self.entities)
       .filter_map(|entity| match entity {
-        ExpressionEntity::Role(role) => Some(role),
+        ExpressionEntity::Field(field) => Some(&**field),
         _ => None,
       })
   }

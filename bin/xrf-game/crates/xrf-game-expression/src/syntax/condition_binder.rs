@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use crate::condition::condition_test::ConditionTest;
 use crate::names::expression_fact::ExpressionFact;
 use crate::names::expression_function::ExpressionFunction;
@@ -23,16 +25,22 @@ impl ConditionBinder<'_, '_> {
   /// Value of what names nothing.
   const NONE: &'static str = "none";
 
-  /// Finds the fact or the entity `name`.
+  /// Finds the fact, the field or the entity `name`.
   ///
   /// # Errors
   ///
   /// Returns that the entity is not here, or that nothing declares the fact, with the closest name when one is close.
   pub(crate) fn bind_name(&self, name: ExpressionToken<'_>) -> Result<ConditionOperand, ExpressionError> {
-    if ExpressionEntity::is_word(name.text) || self.scope.find_role(name.text).is_some() {
-      return ExpressionEntity::read(name.text, self.scope)
-        .map(ConditionOperand::Entity)
-        .map_err(|problem| self.refuse(name.start, problem));
+    match self.scope.find_field(name.text) {
+      Some(r#type) if r#type != ExpressionType::Entity => {
+        return Ok(ConditionOperand::Field(Arc::from(name.text), r#type));
+      }
+      field if field.is_some() || ExpressionEntity::is_word(name.text) => {
+        return ExpressionEntity::read(name.text, self.scope)
+          .map(ConditionOperand::Entity)
+          .map_err(|problem| self.refuse(name.start, problem));
+      }
+      _ => {}
     }
 
     if self.scope.facts.is_refused(name.text) {
@@ -40,6 +48,10 @@ impl ConditionBinder<'_, '_> {
     }
 
     let fact: ExpressionFact = self.scope.facts.find_fact(name.text).ok_or_else(|| {
+      if let Some(problem) = self.scope.describe_elsewhere(name.text) {
+        return self.refuse(name.start, problem);
+      }
+
       let advice: String = self
         .scope
         .facts
@@ -147,6 +159,10 @@ impl ConditionBinder<'_, '_> {
       (ExpressionType::Number, None) => Err(self.refuse(
         name.start,
         format!("'{0}' is a number: compare it, as in '{0} > 0.5'", name.text),
+      )),
+      (ExpressionType::Text, _) => Err(self.refuse(
+        name.start,
+        format!("'{}' is a text, which only a script reads", name.text),
       )),
       (ExpressionType::Definition | ExpressionType::Entity, None) => Err(self.refuse(
         name.start,

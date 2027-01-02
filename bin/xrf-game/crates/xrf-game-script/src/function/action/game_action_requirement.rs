@@ -8,7 +8,7 @@ use crate::logic::state_machine::declared::state_machine_entry::StateMachineEntr
 pub enum GameActionRequirement {
   /// State machine with the state it is to enter.
   State(StateMachineEntry),
-  /// Event of a definition, with the roles that the action gives.
+  /// Event of a definition, with the fields that the action gives.
   Event(EmitEventAction),
   /// Entity that is an item.
   Item(EntityName),

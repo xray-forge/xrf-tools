@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use serde::Serialize;
-use xrf_game_expression::{Condition, ExpressionRoles};
+use xrf_game_expression::{Condition, ExpressionFields};
 use xrf_game_loop::LoopStepper;
 use xrf_game_script::{
   DeclaredStateMachine, GameActionCall, LogicId, StateMachineId, StateMachineInstance, StateMachineInstanceId,
@@ -48,7 +48,7 @@ impl GameStateMachineReading {
       |actions: &[GameActionCall]| actions.iter().map(|action| String::from(action.get_text())).collect();
     let state: &GameState = stepper.get_state();
     let entered: Option<u64> = state.progress.state_machines.get(id).map(|instance| instance.entered);
-    let roles: ExpressionRoles = id.to_roles();
+    let fields: ExpressionFields = id.to_fields();
     let transitions: Vec<GameTransitionReading> = state
       .static_data
       .state_machines
@@ -70,7 +70,7 @@ impl GameStateMachineReading {
             .and_then(|time| Self::find_due(&transition.trigger, time)),
           failing: match (&transition.condition, &transition.trigger) {
             (Some(condition), trigger) if is_waiting && !matches!(trigger, TransitionTrigger::Event(_)) => {
-              GameConditionText::list(stepper, condition, &roles)
+              GameConditionText::list(stepper, condition, &fields)
             }
             _ => Vec::new(),
           },

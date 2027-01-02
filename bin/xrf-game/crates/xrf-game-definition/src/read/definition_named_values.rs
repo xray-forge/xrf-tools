@@ -7,7 +7,7 @@ use crate::schema::definition_field_schema::DefinitionFieldSchema;
 use crate::schema::definition_presence::DefinitionPresence;
 use crate::schema::definition_shape::DefinitionShape;
 
-/// Values under names of their own: `roles.scanner = actor`.
+/// Values under names of their own: `fields.scanner = actor`.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DefinitionNamedValues<T>(pub BTreeMap<String, T>);
 

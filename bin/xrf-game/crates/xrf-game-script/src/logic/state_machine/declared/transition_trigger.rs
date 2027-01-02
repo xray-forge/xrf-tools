@@ -18,7 +18,7 @@ pub enum TransitionTrigger {
   After(Duration),
   /// Each end of this much time in the state.
   Interval(Duration),
-  /// An event, whose entities the transition is evaluated for.
+  /// An event, whose fields the transition reads.
   Event(DefinitionReference<EventKind>),
 }
 

@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use xrf_collections::BTreeSet;
 use xrf_game_definition::DefinitionReference;
-use xrf_game_expression::{ExpressionRole, ExpressionRoleEntity, ExpressionRoles};
+use xrf_game_expression::{ExpressionField, ExpressionFieldEntry, ExpressionFieldValue, ExpressionFields};
 use xrf_game_facts::{FactDefinitions, FactKind};
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{
@@ -92,14 +92,17 @@ impl GameLogicText {
       .unwrap_or_default()
   }
 
-  /// Describes the entities an event concerns, to follow its cause: ` of 7327 zat_guide, killer 7311 zat_bandit`. Empty
-  /// without any.
-  pub(crate) fn describe_roles(roles: &ExpressionRoles, state: &GameState) -> String {
-    roles
+  /// Describes what an event tells, to follow its cause: ` of 7327 zat_guide, killer 7311 zat_bandit, amount 0.5`.
+  /// Empty for one that tells nothing.
+  pub(crate) fn describe_fields(fields: &ExpressionFields, state: &GameState) -> String {
+    fields
       .iter()
-      .map(|ExpressionRoleEntity { role, entity }| match role.get_name() {
-        ExpressionRole::SUBJECT => format!(" of {}", Self::describe_object(*entity, state)),
-        name => format!(", {name} {}", Self::describe_object(*entity, state)),
+      .map(|ExpressionFieldEntry { field, value }| match (&**field, value) {
+        (ExpressionField::SUBJECT, ExpressionFieldValue::Entity(entity)) => {
+          format!(" of {}", Self::describe_object(*entity, state))
+        }
+        (name, ExpressionFieldValue::Entity(entity)) => format!(", {name} {}", Self::describe_object(*entity, state)),
+        (name, value) => format!(", {name} {value}"),
       })
       .collect()
   }

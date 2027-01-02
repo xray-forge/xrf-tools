@@ -10,7 +10,6 @@ use crate::condition::condition_term_report::ConditionTermReport;
 use crate::names::expression_scope::ExpressionScope;
 use crate::operand::condition_operand::ConditionOperand;
 use crate::operand::expression_entity::ExpressionEntity;
-use crate::operand::expression_role::ExpressionRole;
 use crate::syntax::condition_parser::ConditionParser;
 use crate::syntax::expression_error::ExpressionError;
 use crate::syntax::expression_lexer::ExpressionLexer;
@@ -69,15 +68,18 @@ impl Condition {
     read.chain(named).collect()
   }
 
-  /// Returns the roles whose entity it names.
-  pub fn list_roles(&self) -> BTreeSet<&ExpressionRole> {
-    self
-      .list_entities()
-      .filter_map(|entity| match entity {
-        ExpressionEntity::Role(role) => Some(role),
-        _ => None,
-      })
-      .collect()
+  /// Returns the names of the fields it reads, those that hold an entity included.
+  pub fn list_fields(&self) -> BTreeSet<&str> {
+    let read = self.terms.iter().filter_map(|term| match term.test.get_operand() {
+      Some(ConditionOperand::Field(name, _)) => Some(&**name),
+      _ => None,
+    });
+    let named = self.list_entities().filter_map(|entity| match entity {
+      ExpressionEntity::Field(name) => Some(&**name),
+      _ => None,
+    });
+
+    read.chain(named).collect()
   }
 
   /// Returns the functions it calls, each bound to its arguments.

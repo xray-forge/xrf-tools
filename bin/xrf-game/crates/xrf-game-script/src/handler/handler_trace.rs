@@ -1,9 +1,8 @@
-use std::sync::Arc;
-
 use xrf_collections::HashMap;
 use xrf_error::XrfError;
 
 use crate::handler::handler_answer::HandlerAnswer;
+use crate::handler::handler_id::HandlerId;
 use crate::handler::handler_stats::HandlerStats;
 use crate::handler::script_handler::ScriptHandler;
 
@@ -11,13 +10,13 @@ use crate::handler::script_handler::ScriptHandler;
 /// and nothing in play reads it.
 #[derive(Clone, Debug, Default)]
 pub struct HandlerTrace {
-  handlers: HashMap<Arc<str>, HandlerStats>,
+  handlers: HashMap<HandlerId, HandlerStats>,
 }
 
 impl HandlerTrace {
-  /// Returns what became of the calls of the handler `name`.
-  pub fn get(&self, name: &str) -> HandlerStats {
-    self.handlers.get(name).cloned().unwrap_or_default()
+  /// Returns what became of the calls of the handler `id`.
+  pub fn get(&self, id: &HandlerId) -> HandlerStats {
+    self.handlers.get(id).cloned().unwrap_or_default()
   }
 
   /// Counts a call of `handler` that gave `answer`.
@@ -43,6 +42,6 @@ impl HandlerTrace {
   }
 
   fn enter<H: ?Sized>(&mut self, handler: &ScriptHandler<H>) -> &mut HandlerStats {
-    self.handlers.entry(Arc::clone(&handler.name)).or_default()
+    self.handlers.entry(handler.id.clone()).or_default()
   }
 }

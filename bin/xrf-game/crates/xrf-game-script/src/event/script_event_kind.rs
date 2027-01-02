@@ -1,18 +1,19 @@
 use xrf_game_definition::{DefinitionChoice, DefinitionValue};
-use xrf_game_expression::ExpressionRole;
+use xrf_game_expression::{ExpressionField, ExpressionType};
 
 /// Kind of an event the game tells, which rules name in `on` and scripts handle.
 #[derive(Clone, Copy, Debug, DefinitionChoice, Eq, Ord, PartialEq, PartialOrd)]
 pub enum ScriptEventKind {
-  /// A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject, and
-  /// `attacker` who struck it: itself in a fall.
+  /// A creature was hit, by each bullet of a shot, whatever the harm and even when dead. It is the subject,
+  /// `attacker` who struck it: itself in a fall, `amount` the power of the hit and `bone` where it struck, if known.
   Hit,
   /// A creature died. It is the subject, and `killer` who hit it last since it came online, also when it then bled out
   /// or a rule killed it: itself after a fall, nobody when never hit.
   Death,
-  /// A creature fired a round. It is the subject.
+  /// A creature fired a round. It is the subject, `weapon` what it fired and `rounds` how many are left in the
+  /// magazine.
   WeaponFired,
-  /// A creature's weapon jammed. The creature is the subject.
+  /// A creature's weapon jammed. The creature is the subject, and `weapon` what jammed.
   WeaponJammed,
   /// An object came to hold an item: picked up, traded, given or made there. The holder is the subject, and `item` what
   /// it holds.
@@ -28,9 +29,10 @@ pub enum ScriptEventKind {
   /// A creature jumped. It is the subject.
   Jumped,
   /// A creature landed after a jump or a fall, even when dead: a body that falls lands each time it bounces. It is the
-  /// subject.
+  /// subject, and `speed` how fast it fell, in metres per second.
   Landed,
-  /// A script refused a hit on a creature, which took no harm. The creature is the subject, and `attacker` who struck.
+  /// A script refused a hit on a creature, which took no harm. The creature is the subject, and
+  /// `attacker`, `amount` and `bone` are those of a hit. `handler` is who refused it.
   HitRefused,
 }
 
@@ -49,14 +51,29 @@ impl ScriptEventKind {
     Self::HitRefused,
   ];
 
-  /// Returns the names of the parts that entities play in its events, that of whom or what they are about first.
-  pub(crate) fn get_role_names(self) -> &'static [&'static str] {
+  /// Returns what its events tell, whom or what they are about first.
+  pub(crate) fn list_fields(self) -> Vec<ExpressionField> {
+    let entity = |name: &str| ExpressionField::new(name, ExpressionType::Entity);
+    let number = |name: &str| ExpressionField::new(name, ExpressionType::Number);
+    let subject: ExpressionField = entity(ExpressionField::SUBJECT);
+    let bone: ExpressionField = ExpressionField::optional("bone", ExpressionType::Text);
+
     match self {
-      Self::Hit | Self::HitRefused => &[ExpressionRole::SUBJECT, "attacker"],
-      Self::Death => &[ExpressionRole::SUBJECT, "killer"],
-      Self::WeaponFired | Self::WeaponJammed | Self::Jumped | Self::Landed => &[ExpressionRole::SUBJECT],
-      Self::ItemAdded | Self::ItemRemoved => &[ExpressionRole::SUBJECT, "item"],
-      Self::VolumeEntered | Self::VolumeExited => &[ExpressionRole::SUBJECT, "volume"],
+      Self::Hit => vec![subject, entity("attacker"), number("amount"), bone],
+      Self::Death => vec![subject, ExpressionField::optional("killer", ExpressionType::Entity)],
+      Self::WeaponFired => vec![subject, entity("weapon"), number("rounds")],
+      Self::WeaponJammed => vec![subject, entity("weapon")],
+      Self::ItemAdded | Self::ItemRemoved => vec![subject, entity("item")],
+      Self::VolumeEntered | Self::VolumeExited => vec![subject, entity("volume")],
+      Self::Jumped => vec![subject],
+      Self::Landed => vec![subject, number("speed")],
+      Self::HitRefused => vec![
+        subject,
+        entity("attacker"),
+        number("amount"),
+        bone,
+        ExpressionField::new("handler", ExpressionType::Text),
+      ],
     }
   }
 

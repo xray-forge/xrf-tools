@@ -1,5 +1,5 @@
 use xrf_game_definition::Definition;
-use xrf_game_expression::Condition;
+use xrf_game_expression::{Condition, ExpressionField};
 
 use crate::definition::fact_kind::FactKind;
 use crate::value::fact_type::FactType;
@@ -25,6 +25,12 @@ impl FactDefinition {
   ///
   /// Returns the reason it cannot.
   pub fn check_name(name: &str) -> Result<(), String> {
+    if name == ExpressionField::SUBJECT {
+      return Err(format!(
+        "a condition reads '{name}' as whom an event or a state machine is about: name the fact otherwise"
+      ));
+    }
+
     if Condition::is_fact_name(name) {
       Ok(())
     } else {

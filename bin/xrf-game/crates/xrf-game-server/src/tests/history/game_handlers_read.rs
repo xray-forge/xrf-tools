@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_error::XrfError;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_script::{
-  HandlerAnswer, HandlerListing, HandlerStage, HandlerStats, ScriptEventKind, ScriptHooks, ScriptModule,
+  EventDefinitions, HandlerAnswer, HandlerId, HandlerListing, HandlerStage, HandlerStats, ScriptHooks, ScriptModule,
 };
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::hooked_state;
@@ -18,19 +18,15 @@ fn lists_handlers_by_event_with_those_asked_before_it_first_and_their_modules() 
   let mut base: ScriptModule = ScriptModule::new("base");
   let mut addon: ScriptModule = ScriptModule::new("addon");
 
-  base.add_handler(
-    "on_jump",
-    "jumped",
-    Arc::new(|_, _, _| Err(XrfError::invalid("no ground"))),
-  );
-  base.add_handler("on_hit", "hit", Arc::new(|_, _, _| Ok(())));
-  addon.add_object_handler("boss_hit", "hit", Arc::new(|_, _, _| Ok(())));
-  addon.add_before_hit_handler("armour", Arc::new(|_, _| Ok(HandlerAnswer::Continue)));
+  base.add_handler("jumped", Arc::new(|_, _| Err(XrfError::invalid("no ground"))));
+  base.add_named_handler("on_hit", "hit", Arc::new(|_, _| Ok(())));
+  addon.add_object_handler("boss_hit", "hit", Arc::new(|_, _| Ok(())));
+  addon.add_named_before_hit_handler("armour", Arc::new(|_, _| Ok(HandlerAnswer::Continue)));
   addon.override_handler("on_hit", Arc::new(|previous| previous));
 
   let mut state: GameState = hooked_state();
 
-  state.hooks.scripts = ScriptHooks::resolve(&[base, addon]).expect("modules that fit");
+  state.hooks.scripts = ScriptHooks::resolve(&[base, addon], &EventDefinitions::default()).expect("modules that fit");
 
   let answer: ConsoleAnswer = wait_line(&mut ServerConsole::over(state).ask("handlers"));
 
@@ -40,7 +36,7 @@ fn lists_handlers_by_event_with_those_asked_before_it_first_and_their_modules() 
       "before hit: armour of addon, called 0, refused 0, failed 0",
       "after hit: boss_hit of addon, for 0 subscribed objects, called 0, refused 0, failed 0",
       "after hit: on_hit of base, overridden by addon, called 0, refused 0, failed 0",
-      "after jumped: on_jump of base, called 0, refused 0, failed 0",
+      "after jumped in base, called 0, refused 0, failed 0",
     ]
   );
 }
@@ -48,9 +44,9 @@ fn lists_handlers_by_event_with_those_asked_before_it_first_and_their_modules() 
 #[test]
 fn tells_how_often_a_handler_ran_and_why_it_last_failed() {
   let failing: HandlerListing = HandlerListing {
-    event: ScriptEventKind::Hit,
+    event: Arc::from("hit"),
     stage: HandlerStage::Before,
-    name: Arc::from("armour"),
+    id: HandlerId::Name(Arc::from("armour")),
     modules: vec![Arc::from("addon")],
     subscribers: None,
     stats: HandlerStats {

@@ -1,4 +1,4 @@
-use xrf_game_expression::{ConditionTermReport, ExpressionRoles};
+use xrf_game_expression::{ConditionTermReport, ExpressionFields};
 
 use crate::logic::trace::logic_cause::LogicCause;
 
@@ -7,8 +7,8 @@ use crate::logic::trace::logic_cause::LogicCause;
 pub struct FailedCondition {
   pub tick: u64,
   pub cause: LogicCause,
-  /// Entities of the event that woke it.
-  pub roles: ExpressionRoles,
+  /// What the event that woke it tells.
+  pub fields: ExpressionFields,
   /// Every term of its condition as it was read then.
   pub terms: Vec<ConditionTermReport>,
 }

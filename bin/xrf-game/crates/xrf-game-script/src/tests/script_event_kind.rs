@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
 use xrf_game_definition::{DefinitionChoice, DefinitionValue, DefinitionValueType};
+use xrf_game_expression::{ExpressionFieldValue, ExpressionType};
 use xrf_game_objects::ObjectId;
 
 use crate::event::script_event::ScriptEvent;
 use crate::event::script_event_kind::ScriptEventKind;
-use crate::event::script_object_event::ScriptObjectEvent;
 
 #[test]
 fn names_each_kind_by_the_word_a_definition_writes() {
@@ -23,42 +23,55 @@ fn names_each_kind_by_the_word_a_definition_writes() {
   }
 }
 
+/// Values are paired with the fields by their order alone.
 #[test]
-fn an_event_gives_an_entity_for_each_role_of_its_kind() {
-  let (object, other): (ObjectId, ObjectId) = (ObjectId::of_index(1), ObjectId::of_index(2));
+fn an_event_gives_each_field_of_its_kind_a_value_of_its_type() {
+  let (subject, other): (ObjectId, ObjectId) = (ObjectId::of_index(1), ObjectId::of_index(2));
+  let bone: Option<String> = Some(String::from("head"));
 
   for event in [
     ScriptEvent::Hit {
+      subject,
+      attacker: other,
       amount: 1.0,
-      who: other,
-      bone: None,
+      bone: bone.clone(),
     },
-    ScriptEvent::Death { killer: Some(other) },
+    ScriptEvent::Death {
+      subject,
+      killer: Some(other),
+    },
     ScriptEvent::WeaponFired {
+      subject,
       weapon: other,
       rounds: 1,
     },
-    ScriptEvent::WeaponJammed { weapon: other },
-    ScriptEvent::ItemAdded { item: other },
-    ScriptEvent::ItemRemoved { item: other },
-    ScriptEvent::VolumeEntered { who: other },
-    ScriptEvent::VolumeExited { who: other },
-    ScriptEvent::Jumped,
-    ScriptEvent::Landed { speed: 1.0 },
+    ScriptEvent::WeaponJammed { subject, weapon: other },
+    ScriptEvent::ItemAdded { subject, item: other },
+    ScriptEvent::ItemRemoved { subject, item: other },
+    ScriptEvent::VolumeEntered { subject, volume: other },
+    ScriptEvent::VolumeExited { subject, volume: other },
+    ScriptEvent::Jumped { subject },
+    ScriptEvent::Landed { subject, speed: 1.0 },
     ScriptEvent::HitRefused {
+      subject,
+      attacker: other,
       amount: 1.0,
-      who: other,
-      bone: None,
+      bone,
       handler: Arc::from("god_mode"),
     },
   ] {
-    let kind: ScriptEventKind = event.get_kind();
-    let given: usize = ScriptObjectEvent { object, event }
-      .get_entities()
-      .into_iter()
-      .flatten()
-      .count();
+    let kind: ScriptEventKind = event.get_kind().expect("one of the game's own");
+    let fields: Vec<ExpressionType> = kind.list_fields().iter().map(|field| field.r#type).collect();
+    let values: Vec<Option<ExpressionFieldValue>> = event.list_values();
 
-    assert_eq!(given, kind.get_role_names().len(), "{kind:?}");
+    assert_eq!(
+      values
+        .iter()
+        .map(|value| value.as_ref().expect("a value").get_type())
+        .collect::<Vec<ExpressionType>>(),
+      fields,
+      "{kind:?}"
+    );
+    assert_eq!(values[0], Some(ExpressionFieldValue::Entity(subject)), "{kind:?}");
   }
 }

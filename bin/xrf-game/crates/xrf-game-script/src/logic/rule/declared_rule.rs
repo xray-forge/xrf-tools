@@ -2,8 +2,9 @@ use serde::ser::SerializeStruct;
 use serde::{Serialize, Serializer};
 use xrf_game_expression::Condition;
 
+use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::function::action::game_action_call::GameActionCall;
-use crate::logic::condition::logic_roles::LogicRoles;
+use crate::logic::condition::logic_fields::LogicFields;
 use crate::logic::rule::rule_definition::RuleDefinition;
 use crate::logic::rule::rule_trigger::RuleTrigger;
 
@@ -20,12 +21,12 @@ pub struct DeclaredRule {
 }
 
 impl DeclaredRule {
-  /// Creates the rule `name` from its `definition`, holding what it names to `roles`.
+  /// Creates the rule `name` from its `definition`, whose actions emit `events`.
   ///
   /// # Errors
   ///
   /// Returns the reason it would never run or never do anything.
-  pub(crate) fn new(name: String, definition: RuleDefinition, roles: &LogicRoles<'_>) -> Result<Self, String> {
+  pub(crate) fn new(name: String, definition: RuleDefinition, events: &EventDefinitions) -> Result<Self, String> {
     let RuleDefinition {
       on,
       changed,
@@ -40,7 +41,7 @@ impl DeclaredRule {
       return Err(String::from("does nothing: write its actions as 'do = set_fact(name)'"));
     }
 
-    if let Some(problem) = roles.find_problem(condition.as_ref(), &actions, trigger.get_event()) {
+    if let Some(problem) = LogicFields::find_emit_problem(&actions, events) {
       return Err(problem);
     }
 

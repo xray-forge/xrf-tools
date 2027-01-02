@@ -15,7 +15,7 @@ use xrf_game_effects::{
   ActiveEffect, ActiveEffects, EffectClock, EffectDefinition, EffectDefinitions, EffectDuration, EffectId,
   EffectRequest, EffectRequests, EffectSource, EffectStacking,
 };
-use xrf_game_expression::ExpressionRoles;
+use xrf_game_expression::ExpressionFields;
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_loop::{LoopState, LoopStepper, LoopTime};
 use xrf_game_movement::{CharacterBody, MovementCamera};
@@ -27,7 +27,8 @@ use xrf_game_objects::{
 };
 use xrf_game_relations::FactionId;
 use xrf_game_script::{
-  HandlerAnswer, HandlerSubscriptions, LogicEvent, NamedStore, ScriptBinder, ScriptModule, ScriptValue,
+  EmittedEvent, EventDefinitions, HandlerAnswer, HandlerSubscriptions, NamedStore, ScriptBinder, ScriptModule,
+  ScriptValue,
 };
 use xrf_game_serialization::StateKeyChanges;
 use xrf_game_sound::{
@@ -923,9 +924,10 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     game.progress.life_changes.push(walker_id());
   });
   moves(&["progress.emitted_events"], |game| {
-    game.progress.emitted_events.push(LogicEvent {
+    game.progress.emitted_events.push(EmittedEvent {
       event: game.static_data.events.find("death").expect("the game's own"),
-      roles: ExpressionRoles::default(),
+      fields: ExpressionFields::default(),
+      due: 1,
     });
   });
   moves(&["progress.time.tick"], |game| {
@@ -1107,8 +1109,8 @@ fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
     changed(|game| {
       let mut module: ScriptModule = ScriptModule::new("test");
 
-      module.add_before_hit_handler("harmless", Arc::new(|_, _| Ok(HandlerAnswer::Refuse)));
-      game.hooks = ResolvedHooks::resolve(&[module]).expect("the script's hooks");
+      module.add_before_hit_handler(Arc::new(|_, _| Ok(HandlerAnswer::Refuse)));
+      game.hooks = ResolvedHooks::resolve(&[module], &EventDefinitions::default()).expect("the script's hooks");
     }),
     base
   );

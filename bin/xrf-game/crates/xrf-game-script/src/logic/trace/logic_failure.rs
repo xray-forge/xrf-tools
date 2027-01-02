@@ -2,9 +2,9 @@ use std::sync::Arc;
 
 use log::Level;
 
+use crate::event::emitted_event::EmittedEvent;
 use crate::event::event_error::EventError;
 use crate::function::action::game_action_error::GameActionError;
-use crate::logic::logic_event::LogicEvent;
 use crate::logic::rule::rule_definitions::RuleDefinitions;
 use crate::logic::state_machine::declared::state_machine_definitions::StateMachineDefinitions;
 use crate::logic::trace::logic_source::LogicSource;
@@ -48,7 +48,7 @@ impl LogicFailure {
         "The world's logic emitted more than {} events in a tick, the most that wait for the next, and lost the rest, \
          such as one of {source}: rules or state machines emit what they run at. 'logic stats' lists those that run \
          most",
-        LogicEvent::MAX_EMITTED
+        EmittedEvent::MAX_WAITING
       )
     } else {
       format!("An action of {source} is not done, '{}': {}", self.text, self.error)

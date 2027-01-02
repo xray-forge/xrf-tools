@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_collections::{BTreeMap, HashSet};
-use xrf_game_expression::{ExpressionContext, ExpressionRoles};
+use xrf_game_expression::{ExpressionContext, ExpressionFields};
 use xrf_game_facts::FactValues;
 use xrf_game_graph::{GamePatrol, GamePatrols, LevelId, WorldGraph};
 use xrf_game_objects::{EntityName, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
@@ -175,7 +175,7 @@ impl SimulationStart<'_> {
       .spawn_point
       .pick(&ExpressionContext {
         values: &self.facts,
-        roles: ExpressionRoles::default(),
+        fields: ExpressionFields::default(),
         seed: self.seed,
         address: Self::address(Self::SPAWN_POINT_DOMAIN, id),
       })?

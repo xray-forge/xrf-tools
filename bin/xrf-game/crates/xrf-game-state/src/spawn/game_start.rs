@@ -12,6 +12,7 @@ use xrf_game_graph::{GraphLevel, WorldGraph};
 use xrf_game_inventory::{InventoryConfig, InventoryStores, SupplyList};
 use xrf_game_objects::{ObjectId, ObjectRegistry, Placements};
 use xrf_game_relations::FactionId;
+use xrf_game_script::EventDefinitions;
 use xrf_game_simulation::{SimulationCharacters, SimulationConfig, SimulationConfigParts, SmartSpawn};
 use xrf_game_world::{Persistent, Store};
 
@@ -93,7 +94,7 @@ impl GameStart {
       facts,
     } = parts;
     let facts: WorldFacts = Self::create_facts(&definitions.facts, &facts)?;
-    let hooks: ResolvedHooks = Self::create_hooks()?;
+    let hooks: ResolvedHooks = Self::create_hooks(&definitions.events)?;
     let mut issues: ConfigIssues = ConfigIssues::default();
     let configs: GameStartConfigs = GameStartConfigs::read(
       source,
@@ -238,8 +239,8 @@ impl GameStart {
   /// # Errors
   ///
   /// Returns an invalid error of a script module that the game cannot resolve.
-  pub(crate) fn create_hooks() -> XrfResult<ResolvedHooks> {
-    ResolvedHooks::resolve(&[])
+  pub(crate) fn create_hooks(events: &EventDefinitions) -> XrfResult<ResolvedHooks> {
+    ResolvedHooks::resolve(&[], events)
   }
 
   /// Reads the simulation configs for the levels and smart terrains of `placements`, with conditions over the facts of

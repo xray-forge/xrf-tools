@@ -1,8 +1,9 @@
 use crate::condition::condition::Condition;
+use crate::names::expression_field::ExpressionField;
 use crate::names::expression_scope::ExpressionScope;
-use crate::operand::expression_role::ExpressionRole;
+use crate::names::expression_type::ExpressionType;
 use crate::syntax::expression_error::ExpressionError;
-use crate::tests::fixtures::{Names, scope};
+use crate::tests::fixtures::{Names, Values, scope};
 
 fn refuse(text: &str) -> Vec<String> {
   refuse_in(scope(), text)
@@ -89,25 +90,25 @@ fn refuses_a_call_by_its_function_its_entity_its_arguments_and_the_type_of_its_a
     ("helth(actor) > 1", "'helth' is no function (character 1)"),
     (
       "health() > 1",
-      "'health' is asked of an entity: write 'actor', a role such as 'subject', or a fact that holds one (character 8)",
+      "'health' is asked of an entity: write 'subject', 'killer', 'actor' or a fact that holds one (character 8)",
     ),
     (
       "health(7) > 1",
-      "'7' is no entity: write 'actor', a role such as 'subject', or a fact that holds one (character 8)",
+      "'7' is no entity: write 'subject', 'killer', 'actor' or a fact that holds one (character 8)",
     ),
     (
       "health(robbed) > 1",
-      "the fact 'robbed' holds no entity: write 'actor', a role such as 'subject', or a fact that holds one (character \
+      "the fact 'robbed' holds no entity: write 'subject', 'killer', 'actor' or a fact that holds one (character \
        8)",
     ),
     (
       "health(gide) > 1",
-      "'gide' is no entity: write 'actor', a role such as 'subject', or a fact that holds one; did you mean 'guide'? \
+      "'gide' is no entity: write 'subject', 'killer', 'actor' or a fact that holds one; did you mean 'guide'? \
        (character 8)",
     ),
     (
       "health(robed) > 1",
-      "'robed' is no entity: write 'actor', a role such as 'subject', or a fact that holds one (character 8)",
+      "'robed' is no entity: write 'subject', 'killer', 'actor' or a fact that holds one (character 8)",
     ),
     ("item_count(actor, rope) > 1", "'item_count' refused (character 19)"),
     ("item_count(actor) > 1", "'item_count' refused (character 17)"),
@@ -136,17 +137,17 @@ fn refuses_a_call_by_its_function_its_entity_its_arguments_and_the_type_of_its_a
 
 #[test]
 fn refuses_a_subject_where_there_is_none_and_every_function_where_only_facts_are_read() {
-  let without_subject: ExpressionScope<'_> = ExpressionScope { roles: &[], ..scope() };
+  let without_subject: ExpressionScope<'_> = ExpressionScope { fields: &[], ..scope() };
 
   assert_eq!(
     refuse_in(without_subject, "health(subject) > 0"),
-    ["'subject' is no entity: write 'actor' or a fact that holds one (character 8)"]
+    ["'subject' is known only to what waits for an event that has one (character 8)"]
   );
   assert_eq!(
     refuse_in(without_subject, "guide == killer or killer == actor"),
     [
-      "'killer' is no entity: write 'actor' or a fact that holds one (character 10)",
-      "no definition declares a fact 'killer' (character 20)",
+      "'killer' is known only to what waits for 'death' (character 10)",
+      "'killer' is known only to what waits for 'death' (character 20)",
     ]
   );
   assert_eq!(
@@ -168,12 +169,12 @@ fn refuses_an_entity_that_is_not_compared_with_another() {
     ),
     (
       "subject == gide",
-      "'gide' is no entity: write 'actor', a role such as 'subject', or a fact that holds one; did you mean 'guide'? \
+      "'gide' is no entity: write 'subject', 'killer', 'actor' or a fact that holds one; did you mean 'guide'? \
        (character 12)",
     ),
     (
       "subject == attacker",
-      "'attacker' is no entity: write 'actor', a role such as 'subject', or a fact that holds one (character 12)",
+      "'attacker' is no entity: write 'subject', 'killer', 'actor' or a fact that holds one (character 12)",
     ),
     ("wanted == actor", "'actor' is no item (character 11)"),
   ] {
@@ -182,18 +183,17 @@ fn refuses_an_entity_that_is_not_compared_with_another() {
 }
 
 #[test]
-fn lists_the_facts_and_the_roles_it_names_on_either_side() {
-  let condition: Condition =
-    Condition::read("subject == guide or robbed or health(killer) > 0", scope()).expect("read");
+fn lists_the_facts_and_the_fields_it_names_on_either_side() {
+  let condition: Condition = Condition::read(
+    "subject == guide or robbed or health(killer) > 0 or strength > 0.5",
+    scope(),
+  )
+  .expect("read");
 
   assert_eq!(condition.list_facts().into_iter().collect::<Vec<u32>>(), [0, 4]);
   assert_eq!(
-    condition
-      .list_roles()
-      .into_iter()
-      .map(ExpressionRole::get_name)
-      .collect::<Vec<&str>>(),
-    ["killer", "subject"]
+    condition.list_fields().into_iter().collect::<Vec<&str>>(),
+    ["killer", "strength", "subject"]
   );
 }
 
@@ -243,4 +243,46 @@ fn refuses_nesting_that_would_exhaust_the_stack() {
     assert_eq!(refused.len(), 1);
     assert!(refused[0].starts_with("more than 32 brackets"), "{refused:?}");
   }
+}
+
+#[test]
+fn reads_the_numbers_and_booleans_of_what_it_is_evaluated_for_and_no_text() {
+  let values: Values = Values::EMPTY;
+
+  assert!(values.holds("strength > 0.5 and loud"));
+  assert!(!values.holds("strength > 0.8 or not loud"));
+
+  for (text, refusal) in [
+    (
+      "strength",
+      "'strength' is a number: compare it, as in 'strength > 0.5' (character 1)",
+    ),
+    (
+      "bone == head",
+      "'bone' is a text, which only a script reads (character 1)",
+    ),
+    (
+      "subject == strength",
+      "'strength' is a number, no entity: write 'subject', 'killer', 'actor' or a fact that holds one (character 12)",
+    ),
+  ] {
+    assert_eq!(refuse(text), [refusal], "{text}");
+  }
+}
+
+#[test]
+fn a_field_hides_the_fact_of_its_name_and_a_subject_of_its_own_is_always_known() {
+  let fields: [ExpressionField; 1] = [ExpressionField::new("robbed", ExpressionType::Number)];
+  let hiding: ExpressionScope<'_> = ExpressionScope {
+    fields: &fields,
+    has_subject: true,
+    ..scope()
+  };
+  let condition: Condition = Condition::read("robbed > 1 and subject == actor", hiding).expect("read");
+
+  assert!(condition.list_facts().is_empty());
+  assert_eq!(
+    condition.list_fields().into_iter().collect::<Vec<&str>>(),
+    ["robbed", "subject"]
+  );
 }

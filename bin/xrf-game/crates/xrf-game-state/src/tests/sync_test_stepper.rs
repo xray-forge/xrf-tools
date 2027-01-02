@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use xrf_game_contract::MovementAction;
 use xrf_game_objects::{ObjectCreature, ObjectId};
-use xrf_game_script::{GameActionCommand, GameObjectApi, ScriptModule, ScriptValue};
+use xrf_game_script::{EventDefinitions, GameActionCommand, GameObjectApi, ScriptModule, ScriptValue};
 
 use crate::fixtures::fixture_states::{player_id, press, state, walking_state, world_command};
 use crate::fixtures::sync_test_stepper::SyncTestStepper;
@@ -51,7 +51,8 @@ fn finds_what_a_save_leaves_out() {
   let mut stepper: SyncTestStepper = SyncTestStepper::new(|| {
     let mut game: GameState = walking_state();
 
-    game.hooks = ResolvedHooks::resolve(std::slice::from_ref(&module)).expect("the script's hooks");
+    game.hooks =
+      ResolvedHooks::resolve(std::slice::from_ref(&module), &EventDefinitions::default()).expect("the script's hooks");
 
     let mut api: GameObjectApi<'_> = game.open_scripts(0);
 

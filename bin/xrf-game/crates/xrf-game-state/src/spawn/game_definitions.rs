@@ -180,7 +180,7 @@ impl GameDefinitions {
     );
     // Read after those, as a fact may name a definition of any of them.
     let facts: FactDefinitions = FactDefinitions::read(loader);
-    let events: EventDefinitions = EventDefinitions::read(loader, &facts);
+    let events: EventDefinitions = EventDefinitions::read(loader);
     // Read last, as both name facts, events and what they may name, and a rule asks for states of state machines.
     let state_machines: StateMachineDefinitions = StateMachineDefinitions::read(loader, &facts, &events);
     let rules: RuleDefinitions = RuleDefinitions::read(loader, &facts, &events, &state_machines);

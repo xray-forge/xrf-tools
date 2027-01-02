@@ -1,4 +1,4 @@
-use xrf_game_expression::{ConditionTermReport, ExpressionRoles};
+use xrf_game_expression::{ConditionTermReport, ExpressionFields};
 
 use crate::logic::trace::logic_action_outcome::LogicActionOutcome;
 use crate::logic::trace::logic_cause::LogicCause;
@@ -10,8 +10,8 @@ pub struct LogicFiring {
   pub tick: u64,
   pub source: LogicSource,
   pub cause: LogicCause,
-  /// Entities of the event that woke it, with the subject of a state machine that runs for one.
-  pub roles: ExpressionRoles,
+  /// What the event that woke it tells, with the subject of a state machine that runs for one.
+  pub fields: ExpressionFields,
   /// Terms of its condition as it held; empty without one.
   pub terms: Vec<ConditionTermReport>,
   /// Actions it ran, in order.

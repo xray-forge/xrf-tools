@@ -81,15 +81,15 @@ do = set_fact(medic_died)
 - **Its events** are the game's own, which script handlers hear too, by the same names, and those that definitions
   declare. The game's own come once each (`src/event/`):
 
-  | Event                             | Happens when                                  | Also names |
-  | --------------------------------- | --------------------------------------------- | ---------- |
-  | `hit`                             | a creature is hit                             | `attacker` |
-  | `death`                           | a creature dies                               | `killer`   |
-  | `weapon_fired`, `weapon_jammed`   | a creature's weapon fires or jams             |            |
-  | `item_added`, `item_removed`      | something comes to carry an item, or loses it | `item`     |
-  | `volume_entered`, `volume_exited` | a creature crosses a volume's border          | `volume`   |
-  | `jumped`, `landed`                | a creature jumps; a creature or a body lands  |            |
-  | `hit_refused`                     | a script refuses a hit, which does no harm    | `attacker` |
+  | Event                             | Happens when                                  | Tells beside its `subject`               |
+  | --------------------------------- | --------------------------------------------- | ---------------------------------------- |
+  | `hit`                             | a creature is hit                             | `attacker`, `amount`, `bone`             |
+  | `death`                           | a creature dies                               | `killer`                                 |
+  | `weapon_fired`, `weapon_jammed`   | a creature's weapon fires or jams             | `weapon`, and the `rounds` left if fired |
+  | `item_added`, `item_removed`      | something comes to carry an item, or loses it | `item`                                   |
+  | `volume_entered`, `volume_exited` | a creature crosses a volume's border          | `volume`                                 |
+  | `jumped`, `landed`                | a creature jumps; a creature or a body lands  | `speed`, if it lands                     |
+  | `hit_refused`                     | a script refuses a hit, which does no harm    | as for `hit`, and the `handler` it was   |
 
   Who carries an item has it in a bag too, so a bag comes and goes with all in it, and a move between a bag and the pack
   is no event.
@@ -97,11 +97,11 @@ do = set_fact(medic_died)
   Handlers of items and volumes run just before the rules, and the others right after the movement, the weapons or the
   health of the tick.
 
-- **A definition declares an event** with the roles of the entities it concerns, and the action `emit_event` tells it:
+- **A definition declares an event** with the fields it tells, and the action `emit_event` tells it:
 
   ```ltx
   [event.jup_b32.signal]
-  roles = subject, scanner
+  fields = { subject = entity, scanner = entity, finder = ?entity }
 
   [rule.scanner_found]
   on = item_added
@@ -109,18 +109,23 @@ do = set_fact(medic_died)
   do = emit_event(jup_b32.signal, subject = subject, scanner = item)
   ```
 
-  It is heard on the next tick, and saved until then. A definition may not emit one of the game's own. A role may not
-  have the name of a fact, nor be named `event` or `roles`, as a console line fills those arguments of `emit_event` by
-  name. Three things are warnings: an event nothing emits, one nothing waits for, and a role that a listener names and
-  no action fills. The action refuses to emit an event nothing waits for. `EventDefinitions` holds both sorts.
+  A field is an `entity`, a `number`, a `text` or a `boolean`, and a `?` before the type makes it optional. Conditions
+  read all but texts, which are for scripts. `subject` is whom or what the event is about, always an entity. A field may
+  not be named `event` or `fields`, as a console line fills those arguments of `emit_event` by name.
+
+  It is heard on the next tick, and saved until then, by rules, state machines and script handlers alike. The action
+  refuses an event without a field it needs, and one that nothing waits for. An event whose needed entity leaves the
+  game before it is heard is dropped, and the log says so. A definition may not emit one of the game's own. Three things
+  are warnings: an event nothing emits, one no rule or state machine waits for, and a field that a listener names and no
+  action fills. `EventDefinitions` holds both sorts.
 
 - **Events that never end.** Rules that always emit what the others of a round run at are refused at load. Where an `if`
-  might end the round, nothing can tell before play: then at most `LogicEvent::MAX_EMITTED` events wait for the next
+  might end the round, nothing can tell before play: then at most `EmittedEvent::MAX_WAITING` events wait for the next
   tick, further actions emit none, and the log names the rule that ran last.
 
-- **Whom an event concerns.** Its `if` and its actions name them by role, as in
-  `if = subject == guide and killer == actor`: `subject` in each of the game's own, and those of the table. A rule that
-  names a role its event does not have is refused, and no fact may have the name of one.
+- **What an event tells.** The `if` reads its fields by name, and the actions name its entities, as in
+  `if = subject == guide and killer == actor`. A rule that names a field its event does not have is refused. A field
+  hides a fact of the same name in what waits for its event, with a warning where that is read.
 - **`LogicStep`** runs once a tick. It fixes what the tick woke first, then runs the rules one by one in name order,
   each evaluated on what those before it left, and after them the state machines. Two rules that wait for one fact, and
   each clear it, therefore give one reward.
@@ -132,8 +137,8 @@ do = set_fact(medic_died)
 - **`LogicTrace`** keeps for tools, outside saves and digests, the latest runs of rules and state machines: what woke
   each, each term of its condition, and whether each action was done. For each rule and transition it also counts how
   often it was triggered, evaluated and fired (`LogicStats`), and keeps why the latest event did not fire it.
-- **`LogicEvent`** is an event as the logic hears it: which one, and whom it concerns. The console may emit any
-  (`action emit_event`), the game's own included, and handlers never hear it.
+- **`LogicEvent`** is an event as the logic hears it: which one, and what it tells. The console may emit any
+  (`action emit_event`), the game's own included, of which handlers then hear nothing.
 
 ## State machines
 
@@ -202,8 +207,8 @@ states.done.final = true
 
 ## Handlers
 
-A script handles an event by a function with a name of its own (`src/handler/`). A `ScriptModule` holds what the scripts
-of one mod define, and `ScriptHooks::resolve` joins the modules once at the game's start, in load order:
+A script handles an event, the game's own or a declared one, by a function (`src/handler/`). A `ScriptModule` holds what
+the scripts of one mod define, and `ScriptHooks::resolve` joins the modules once at the game's start, in load order:
 
 ```rust
 use std::sync::Arc;
@@ -212,24 +217,29 @@ use xrf_game_script::{HandlerAnswer, ScriptModule};
 
 let mut module = ScriptModule::new("harder_nights");
 
-module.add_before_hit_handler("helmet_deflects", Arc::new(|game, hit| {
+module.add_before_hit_handler(Arc::new(|game, hit| {
   hit.power *= 0.5;
 
   Ok(HandlerAnswer::Continue)
 }));
-module.add_handler("count_deaths", "death", Arc::new(|game, creature, event| Ok(())));
+module.add_handler("death", Arc::new(|game, event| Ok(())));
 ```
 
 - **Any number of handlers** may share an event. They run in load order, and in the order added within a module.
-- **After an event** (`EventHandler`) a handler is told what happened, and may change the game.
+- **After an event** (`EventHandler`) a handler is told what happened, and may change the game. It may emit a declared
+  event with `emit_event`, which is heard on the next tick as one of an action is.
 - **Before a hit** (`BeforeHitHandler`) a handler may change the hit or refuse it. Each sees the hit as the one before
   it left it, and the first refusal ends the questions: the creature takes nothing, and `hit_refused` names the handler.
   Such a handler only reads the game (`GameReadApi`), since a later one may still refuse. No other event has this stage.
 - **A handler that fails** changes nothing of the hit it was asked about, and the others still run. The log is told of
   its first failure.
+- **A handler needs no name** while it is the only one of its module for its event. Tools then call it by both, as in
+  `death in harder_nights`. Where a module has several for one event, each is added with a name (`add_named_handler`),
+  and a start with one left unnamed fails.
 - **A name is taken once.** A second handler of a name, or a second binder class of one, ends the start of the game with
-  an error. To change a handler defined before, override it: `override_handler` is given the function it replaces, which
-  it may call, and runs in its place.
+  an error. To change a handler defined before, override it by its name, or by
+  `HandlerTarget::of_event("harder_nights", "death")` if it has none. `override_handler` is given the function it
+  replaces, which it may call, and runs in its place.
 - **`HandlerTrace`** counts the calls, refusals and failures of each, outside saves and digests. The console's
   `handlers` lists them in call order, with the modules that made each.
 
@@ -238,8 +248,8 @@ both.
 
 ### Handlers of one object
 
-`add_object_handler` and `add_object_before_hit_handler` add a handler that no object has at first. A script subscribes
-an object to it by name during play, as a quest does that waits for the death of one stalker:
+`add_object_handler` and `add_object_before_hit_handler` add a handler that no object has at first, always with a name.
+A script subscribes an object to it by name during play, as a quest does that waits for the death of one stalker:
 
 ```rust
 use std::sync::Arc;
@@ -250,13 +260,15 @@ use xrf_game_script::{GameObjectApi, ScriptModule};
 
 let mut module = ScriptModule::new("bounty");
 
-module.add_object_handler("target_died", "death", Arc::new(|game, target, event| Ok(())));
+module.add_object_handler("target_died", "death", Arc::new(|game, event| Ok(())));
 
 fn take_bounty(game: &mut GameObjectApi<'_>, target: ObjectId) -> XrfResult<()> {
   game.subscribe(target, "target_died")
 }
 ```
 
+- **Whose events they hear** are those with the object as `subject`, or as `volume` when something enters or exits it.
+  An event without a subject has no such handlers.
 - **They are called before the global ones**, in load order among themselves, whatever order an object was subscribed
   in.
 - **A save keeps the subscription by name** (`HandlerSubscriptions`), until `unsubscribe` or the end of the object. A

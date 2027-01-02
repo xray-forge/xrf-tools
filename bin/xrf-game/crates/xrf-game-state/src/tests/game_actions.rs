@@ -222,7 +222,7 @@ fn names_an_entity_by_an_object_s_id_the_actor_or_a_fact_and_by_nothing_else() {
     ("90000", "the game has no object 90000"),
     (
       "subject",
-      "'subject' is no entity: write an object's id, 'actor' or a fact that holds one",
+      "'subject' is known only to what waits for an event that has one",
     ),
     (
       "robbed",

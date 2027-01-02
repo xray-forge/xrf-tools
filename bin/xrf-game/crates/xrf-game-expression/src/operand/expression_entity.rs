@@ -1,10 +1,12 @@
+use std::sync::Arc;
+
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::names::expression_fact::ExpressionFact;
+use crate::names::expression_field::ExpressionField;
 use crate::names::expression_scope::ExpressionScope;
 use crate::names::expression_type::ExpressionType;
-use crate::operand::expression_role::ExpressionRole;
-use crate::values::expression_roles::ExpressionRoles;
+use crate::values::expression_fields::ExpressionFields;
 use crate::values::expression_value::ExpressionValue;
 use crate::values::expression_values::ExpressionValues;
 
@@ -12,8 +14,8 @@ use crate::values::expression_values::ExpressionValues;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ExpressionEntity {
   Actor,
-  /// Entity of this role in what the condition or the action is for.
-  Role(ExpressionRole),
+  /// Entity that this field of what the condition or the action is for holds.
+  Field(Arc<str>),
   /// Entity that the fact of this number holds.
   Fact(u32),
   /// Object of this id. A definition never names one, as an id belongs to one game.
@@ -30,7 +32,7 @@ impl ExpressionEntity {
 
   /// Returns whether it is whom or what the condition or the action is for.
   pub fn is_subject(&self) -> bool {
-    matches!(self, Self::Role(role) if role.get_name() == ExpressionRole::SUBJECT)
+    matches!(self, Self::Field(field) if &**field == ExpressionField::SUBJECT)
   }
 
   /// Reads the entity that `text` names in `scope`.
@@ -49,8 +51,16 @@ impl ExpressionEntity {
       return Self::read_object(raw, objects);
     }
 
-    if let Some(role) = scope.find_role(text) {
-      return Ok(Self::Role(role.clone()));
+    match scope.find_field(text) {
+      Some(ExpressionType::Entity) => return Ok(Self::Field(Arc::from(text))),
+      Some(r#type) => {
+        return Err(format!(
+          "'{text}' is a {}, no entity: {}",
+          r#type.get_name(),
+          Self::describe_all(scope)
+        ));
+      }
+      None => {}
     }
 
     match scope.facts.find_fact(text) {
@@ -64,6 +74,10 @@ impl ExpressionEntity {
       )),
       None if scope.facts.is_refused(text) => Err(Self::describe_refused(text)),
       None => {
+        if let Some(problem) = scope.describe_elsewhere(text) {
+          return Err(problem);
+        }
+
         let advice: String = scope
           .facts
           .find_closest_fact(text)
@@ -82,10 +96,10 @@ impl ExpressionEntity {
   }
 
   /// Returns the entity now, or `None` when there is none.
-  pub fn find(&self, values: &dyn ExpressionValues, roles: &ExpressionRoles) -> Option<ObjectId> {
+  pub fn find(&self, values: &dyn ExpressionValues, fields: &ExpressionFields) -> Option<ObjectId> {
     match self {
       Self::Actor => values.get_actor(),
-      Self::Role(role) => roles.get(role.get_name()),
+      Self::Field(field) => fields.get_entity(field),
       Self::Fact(fact) => match values.get(*fact) {
         Some(ExpressionValue::Entity(entity)) => Some(entity),
         _ => None,
@@ -107,28 +121,29 @@ impl ExpressionEntity {
   }
 
   /// Returns the ways to write an entity in `scope`, as advice.
-  ///
-  /// The roles in scope are those of every event, so one is only an example.
   pub(crate) fn describe_all(scope: ExpressionScope<'_>) -> String {
-    let role: Option<&ExpressionRole> = scope.find_role(ExpressionRole::SUBJECT).or_else(|| scope.roles.first());
+    let objects: &str = if scope.objects.is_some() {
+      "an object's id, "
+    } else {
+      ""
+    };
 
-    match role {
-      Some(role) => format!(
-        "write '{}', a role such as '{}', or a fact that holds one",
-        Self::ACTOR,
-        role.get_name()
-      ),
-      None if scope.objects.is_some() => format!("write an object's id, '{}' or a fact that holds one", Self::ACTOR),
-      None => format!("write '{}' or a fact that holds one", Self::ACTOR),
-    }
+    format!("write {objects}{} or a fact that holds one", Self::list_words(scope))
   }
 
   /// Returns the words that name an entity in `scope`, quoted: `'subject', 'actor'`.
   pub(crate) fn list_words(scope: ExpressionScope<'_>) -> String {
-    scope
-      .roles
+    let fields = scope
+      .fields
       .iter()
-      .map(ExpressionRole::get_name)
+      .filter(|field| field.r#type == ExpressionType::Entity)
+      .map(|field| &*field.name);
+    let own: Option<&str> = (scope.has_subject && !fields.clone().any(|name| name == ExpressionField::SUBJECT))
+      .then_some(ExpressionField::SUBJECT);
+
+    own
+      .into_iter()
+      .chain(fields)
       .chain([Self::ACTOR])
       .map(|word| format!("'{word}'"))
       .collect::<Vec<String>>()

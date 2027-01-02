@@ -8,7 +8,7 @@ use crate::event::declaration::event_definitions::EventDefinitions;
 use crate::event::declaration::event_id::EventId;
 use crate::function::action::game_action_call::GameActionCall;
 use crate::function::expression::game_expression_functions::GameExpressionFunctions;
-use crate::logic::condition::logic_roles::LogicRoles;
+use crate::logic::condition::logic_fields::LogicFields;
 use crate::logic::rule::declared_rule::DeclaredRule;
 use crate::logic::rule::rule_checks::RuleChecks;
 use crate::logic::rule::rule_definition::RuleDefinition;
@@ -32,7 +32,7 @@ impl RuleDefinitions {
   /// Reads every rule of `loader`, whose conditions and actions name `facts`, `events`, `state_machines` and the native
   /// functions. Read them after those.
   ///
-  /// It is a failure for a rule to wait for nothing or for two things, to do nothing, to name an entity that what it
+  /// It is a failure for a rule to wait for nothing or for two things, to do nothing, to read a field that what it
   /// waits for does not have, to ask for a state that a state machine does not have, or to run at what it emits without
   /// end.
   pub fn read(
@@ -45,8 +45,9 @@ impl RuleDefinitions {
     let scope: ExpressionScope<'_> = ExpressionScope {
       facts,
       functions: Some(&functions),
-      // Each rule is then held to the roles of the event it waits for.
-      roles: events.get_roles(),
+      events: Some(events),
+      fields: &[],
+      has_subject: false,
       objects: None,
     };
     let mut declared: Self = Self::default();
@@ -60,15 +61,12 @@ impl RuleDefinitions {
         loader.push_definition_failure::<RuleDefinition>(&name, problem);
       }
 
-      match DeclaredRule::new(
-        name.clone(),
-        definition,
-        &LogicRoles {
-          events,
-          has_subject: false,
-        },
-      ) {
+      match DeclaredRule::new(name.clone(), definition, events) {
         Ok(rule) => {
+          for hidden in LogicFields::new(rule.condition.as_ref(), &rule.actions).list_hidden(facts) {
+            loader.push_warning::<RuleDefinition>(&name, hidden);
+          }
+
           declared.rules.push(name, rule);
         }
         Err(problem) => loader.push_definition_failure::<RuleDefinition>(&name, problem),

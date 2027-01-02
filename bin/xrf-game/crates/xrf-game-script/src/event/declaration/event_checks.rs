@@ -1,6 +1,5 @@
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_definition::DefinitionLoader;
-use xrf_game_expression::ExpressionRole;
 
 use crate::event::declaration::declared_event::DeclaredEvent;
 use crate::event::declaration::event_definition::EventDefinition;
@@ -15,7 +14,7 @@ pub struct EventChecks<'d> {
 }
 
 impl EventChecks<'_> {
-  /// Warns of each event that no action emits, each that nothing waits for, and each role that what waits for it names
+  /// Warns of each event that no action emits, each that nothing waits for, and each field that what waits for it reads
   /// and no action fills. Skipped after a failure, as what was refused may be what does.
   pub fn check(&self, loader: &mut DefinitionLoader) {
     if loader.has_failures() {
@@ -28,42 +27,46 @@ impl EventChecks<'_> {
       let filled: Option<&BTreeSet<&str>> = emitted.get(event.name.as_str());
 
       if filled.is_none() {
-        loader.push_warning::<EventDefinition>(&event.name, "is never emitted: no action 'emit_event' names it");
+        loader.push_warning::<EventDefinition>(
+          &event.name,
+          "is never emitted, unless a script does: no action 'emit_event' names it",
+        );
       }
 
       if !self.logic.waits_for(id) {
-        loader.push_warning::<EventDefinition>(&event.name, "wakes nothing: no rule or state machine waits for it");
+        loader.push_warning::<EventDefinition>(
+          &event.name,
+          "wakes nothing, unless a script handles it: no rule or state machine waits for it",
+        );
       }
 
-      for (role, listener) in filled
+      for (field, listener) in filled
         .map(|filled| self.list_unfilled(id, event, filled))
         .unwrap_or_default()
       {
-        let role: &str = role.get_name();
-
         loader.push_warning::<EventDefinition>(
           &event.name,
           format!(
-            "is never emitted with the role '{role}', which {listener} asks for: write 'roles.{role}' in the action \
-             'emit_event'"
+            "is never emitted with the field '{field}', which {listener} asks for: give it in the action 'emit_event'"
           ),
         );
       }
     }
   }
 
-  /// Returns the roles of `event` that are not among `filled`, each with a rule or a state machine that asks for it.
+  /// Returns the fields of `event` that are not among `filled`, each with a rule or a state machine that asks for it.
   fn list_unfilled<'e>(
     &self,
     id: EventId,
     event: &'e DeclaredEvent,
     filled: &BTreeSet<&str>,
-  ) -> Vec<(&'e ExpressionRole, String)> {
+  ) -> Vec<(&'e str, String)> {
     event
-      .roles
+      .fields
       .iter()
-      .filter(|role| !filled.contains(role.get_name()))
-      .filter_map(|role| Some((role, self.logic.find_listener(id, role)?)))
+      .map(|field| &*field.name)
+      .filter(|field| !filled.contains(field))
+      .filter_map(|field| Some((field, self.logic.find_listener(id, field)?)))
       .collect()
   }
 }

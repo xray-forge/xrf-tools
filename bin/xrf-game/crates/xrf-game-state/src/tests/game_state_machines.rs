@@ -7,7 +7,7 @@ use xrf_game_facts::{FactValue, FactValues};
 use xrf_game_loop::{LoopState, LoopStepper};
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{
-  EventError, GameAction, GameActionCommand, GameActionError, GameObjectApi, LogicEvent, LogicSource, LogicStats,
+  EmittedEvent, EventError, GameAction, GameActionCommand, GameActionError, GameObjectApi, LogicSource, LogicStats,
   StartStateMachineAction, StateMachineError,
 };
 use xrf_game_serialization::{StateKeyChanges, StateReadNote};
@@ -715,7 +715,7 @@ do = set_fact(raided, false)
   );
   let command: GameActionCommand = GameActionCommand::new("emit_event").with_parameter("event", "alarm");
 
-  for _ in 0..LogicEvent::MAX_EMITTED {
+  for _ in 0..EmittedEvent::MAX_WAITING {
     assert_eq!(game.run_action(&command), Ok(()));
   }
 

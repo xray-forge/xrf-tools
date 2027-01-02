@@ -1,4 +1,4 @@
-use xrf_game_expression::ExpressionRoles;
+use xrf_game_expression::ExpressionFields;
 use xrf_game_loop::LoopStepper;
 use xrf_game_script::{DeclaredRule, LogicId, LogicStats, LogicTraceEntry, RuleId, RuleTrigger};
 use xrf_game_state::GameState;
@@ -13,7 +13,7 @@ pub(crate) struct GameRuleReading {
   /// Actions as written, in the order they run.
   pub(crate) actions: Vec<String>,
   /// Terms of its condition that do not hold now, each with the value it reads; empty for a rule that waits for an
-  /// event, whose entities are not known before it.
+  /// event, whose fields are not known before it.
   pub(crate) failing: Vec<String>,
   /// Whether it waits for its condition to become true anew, which has held since it last ran.
   pub(crate) is_holding: bool,
@@ -37,7 +37,7 @@ impl GameRuleReading {
         .collect(),
       failing: match (&rule.condition, &rule.trigger) {
         (Some(condition), RuleTrigger::Reads(_) | RuleTrigger::Changed(_) | RuleTrigger::Interval(_)) => {
-          GameConditionText::list(stepper, condition, &ExpressionRoles::default())
+          GameConditionText::list(stepper, condition, &ExpressionFields::default())
         }
         _ => Vec::new(),
       },

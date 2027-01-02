@@ -1,69 +1,124 @@
-use xrf_game_expression::{ExpressionRole, ExpressionRoleEntity, ExpressionRoles};
+use std::sync::Arc;
+
+use xrf_game_expression::{ExpressionField, ExpressionFieldEntry, ExpressionFieldValue, ExpressionFields};
 use xrf_game_objects::ObjectId;
 
 use crate::event::event_error::EventError;
 use crate::event::script_event_kind::ScriptEventKind;
 
-/// Event that rules and state machines can wait for.
+/// Event that rules, state machines and script handlers can wait for.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DeclaredEvent {
   pub name: String,
-  /// Parts that entities play in it, in the order declared.
-  pub roles: Vec<ExpressionRole>,
-  /// Event of the game that tells it, or `None` for an event that actions emit.
+  /// What it tells, with whom or what it is about first.
+  pub fields: Vec<ExpressionField>,
+  /// Event of the game that tells it, or `None` for an event that actions and scripts emit.
   pub native: Option<ScriptEventKind>,
 }
 
 impl DeclaredEvent {
-  /// Returns the entity that `find` has for each role by its name, in the order declared.
-  pub fn give_roles(&self, find: impl Fn(&str) -> Option<ObjectId>) -> ExpressionRoles {
-    self
-      .roles
-      .iter()
-      .filter_map(|role| {
-        Some(ExpressionRoleEntity {
-          role: role.clone(),
-          entity: find(role.get_name())?,
-        })
-      })
-      .collect()
+  /// Returns its field `name`.
+  pub fn find_field(&self, name: &str) -> Option<&ExpressionField> {
+    self.fields.iter().find(|field| &*field.name == name)
   }
 
-  /// Checks that it has each of the roles `names`.
+  /// Returns `given` as the event tells it, without the optional entities that `is_there` says are gone.
   ///
   /// # Errors
   ///
-  /// Returns an error for the first it does not have.
-  pub(crate) fn ensure_roles<'n>(&self, names: impl IntoIterator<Item = &'n String>) -> Result<(), EventError> {
-    match names
-      .into_iter()
-      .find(|name| !self.roles.iter().any(|role| role.get_name() == name.as_str()))
+  /// Returns an error for a field it does not have, a value of another type, and a required field that is left out or
+  /// whose entity is gone.
+  pub(crate) fn check_fields(
+    &self,
+    given: &ExpressionFields,
+    is_there: impl Fn(ObjectId) -> bool,
+  ) -> Result<ExpressionFields, EventError> {
+    self.ensure_names(given.iter().map(|entry| &*entry.field))?;
+
+    let mut fields: Vec<ExpressionFieldEntry> = Vec::with_capacity(self.fields.len());
+
+    for field in &self.fields {
+      let value: Option<&ExpressionFieldValue> = given.get(&field.name);
+
+      if let Some(value) = value.filter(|value| value.get_type() != field.r#type) {
+        return Err(EventError::FieldType {
+          event: self.name.clone(),
+          field: field.name.to_string(),
+          r#type: field.r#type,
+          given: value.get_type(),
+        });
+      }
+
+      match value.filter(|value| !matches!(value, ExpressionFieldValue::Entity(entity) if !is_there(*entity))) {
+        Some(value) => fields.push(ExpressionFieldEntry {
+          field: Arc::clone(&field.name),
+          value: value.clone(),
+        }),
+        None if field.is_optional => {}
+        None => return Err(self.describe_missing(field)),
+      }
+    }
+
+    Ok(fields.into_iter().collect())
+  }
+
+  /// Checks that an action that gives the fields `names` can emit it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a field it does not have, and for a required one that is not among them.
+  pub(crate) fn ensure_given<'n>(&self, names: impl Iterator<Item = &'n str> + Clone) -> Result<(), EventError> {
+    self.ensure_names(names.clone())?;
+
+    match self
+      .fields
+      .iter()
+      .find(|field| !field.is_optional && !names.clone().any(|name| name == &*field.name))
     {
-      Some(role) => Err(EventError::RoleNotFound {
-        event: self.name.clone(),
-        role: role.clone(),
-        roles: self.describe_roles(),
-      }),
+      Some(field) => Err(self.describe_missing(field)),
       None => Ok(()),
     }
   }
 
   /// Returns whether it is about somebody or something.
   pub(crate) fn has_subject(&self) -> bool {
-    self.roles.iter().any(|role| role.get_name() == ExpressionRole::SUBJECT)
+    self.find_field(ExpressionField::SUBJECT).is_some()
   }
 
-  /// Describes its roles, quoted: `'subject', 'killer'`; `none` without any.
-  pub fn describe_roles(&self) -> String {
-    if self.roles.is_empty() {
+  /// Describes its fields with their types: `'subject' (entity), 'killer' (?entity)`; `none` without any.
+  pub fn describe_fields(&self) -> String {
+    if self.fields.is_empty() {
       return String::from("none");
     }
 
     self
-      .roles
+      .fields
       .iter()
-      .map(|role| format!("'{}'", role.get_name()))
+      .map(|field| {
+        let optional: &str = if field.is_optional { "?" } else { "" };
+
+        format!("'{}' ({optional}{})", field.name, field.r#type.get_name())
+      })
       .collect::<Vec<String>>()
       .join(", ")
+  }
+
+  fn ensure_names<'n>(&self, mut names: impl Iterator<Item = &'n str>) -> Result<(), EventError> {
+    match names.find(|name| self.find_field(name).is_none()) {
+      Some(field) => Err(EventError::FieldNotFound {
+        event: self.name.clone(),
+        field: String::from(field),
+        fields: self.describe_fields(),
+      }),
+      None => Ok(()),
+    }
+  }
+
+  fn describe_missing(&self, field: &ExpressionField) -> EventError {
+    EventError::FieldMissing {
+      event: self.name.clone(),
+      field: field.name.to_string(),
+      r#type: field.r#type,
+    }
   }
 }

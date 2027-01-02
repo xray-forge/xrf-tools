@@ -7,6 +7,6 @@ use xrf_game_contract::Hit;
 pub struct RefusedHit {
   /// Hit as the handlers asked before left it.
   pub hit: Hit,
-  /// Name of the handler that refused it.
+  /// Handler that refused it, as the log names it.
   pub handler: Arc<str>,
 }

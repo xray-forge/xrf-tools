@@ -2,7 +2,7 @@ import type { IGameScript, IGameScriptFunction, TGameField } from "#/reference/g
 import { describeScriptValue, getValue } from "#/reference/game/game-text";
 import { type IReferenceEntry, writeEntry } from "#/reference/reference-entry";
 import type { IReferencePage } from "#/reference/reference-page";
-import { formatProse, formatWords } from "#/reference/reference-text";
+import { formatProse } from "#/reference/reference-text";
 
 const KINDS: Record<IGameScriptFunction["kind"], string> = {
   condition: "Condition",
@@ -29,8 +29,8 @@ const SEVERAL: Partial<Record<TGameField["shape"], string>> = {
  * Creates the page of the functions that scripts and definitions call by name.
  */
 export function createScriptPage({ api_version: version, simulation }: IGameScript): IReferencePage {
-  const events: Array<string> = simulation.events.map(({ about, name, roles }) =>
-    writeEntry({ name, id: `event-${name}`, about: `${formatProse(about)}\n\nRoles: ${formatWords(roles)}.` }, 3)
+  const events: Array<string> = simulation.events.map(({ about, fields, name }) =>
+    writeEntry({ name, id: `event-${name}`, about: `${formatProse(about)}\n\nFields: ${writeFields(fields)}.` }, 3)
   );
 
   return {
@@ -45,9 +45,16 @@ ${simulation.functions.map(writeFunction).join("")}
 ## Events
 
 Events that the game itself tells. A rule or a transition waits for one by its name, as in \`on = death\`, and
-names its entities by their roles. A definition of the kind [\`event\`](./definitions/event.md) declares more.
+reads its fields by their names. A \`?\` before a type marks a field that may hold nothing. A definition of the kind
+[\`event\`](./definitions/event.md) declares more.
 ${events.join("")}`,
   };
+}
+
+function writeFields(fields: IGameScript["simulation"]["events"][number]["fields"]): string {
+  return fields
+    .map(({ is_optional: isOptional, name, type }) => `\`${name}\` (\`${isOptional ? "?" : ""}${type}\`)`)
+    .join(", ");
 }
 
 function writeFunction({ about, kind, name, parameters, result, subject }: IGameScriptFunction): string {

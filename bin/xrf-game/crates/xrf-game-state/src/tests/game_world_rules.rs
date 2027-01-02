@@ -9,7 +9,7 @@ use xrf_game_health::LastHit;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{
-  EventDefinitions, GameAction, GameObjectApi, LogicCause, LogicEvent, LogicFiring, LogicSource, LogicStats,
+  EmittedEvent, EventDefinitions, GameAction, GameObjectApi, LogicCause, LogicFiring, LogicSource, LogicStats,
   RuleDefinitions, RuleId, SetHealthAction,
 };
 use xrf_game_serialization::StateReadNote;
@@ -287,7 +287,7 @@ do = resurrect(subject, 0.5), set_health(victim, 0.5)
     Some(fired[0].cause.clone()),
     EventDefinitions::default().find("death").map(LogicCause::Event)
   );
-  assert_eq!(fired[0].roles.get_subject(), Some(victim));
+  assert_eq!(fired[0].fields.get_subject(), Some(victim));
   assert_eq!(&*fired[0].terms[0].text, "is_alive(subject)");
   assert_eq!(
     fired[0]
@@ -464,7 +464,7 @@ do = emit_event(echo), emit_event(echo)
 
   assert_eq!(
     stepper.get_state().progress.emitted_events.len(),
-    LogicEvent::MAX_EMITTED
+    EmittedEvent::MAX_WAITING
   );
 
   stepper.step([set("opened", "false")]).expect("a step");
@@ -516,7 +516,7 @@ do = set_fact(told)
     .map(|firing| {
       let rule = game.static_data.world_rules.get(get_rule(firing)).expect("a rule");
 
-      (rule.name.as_str(), firing.roles.get_subject())
+      (rule.name.as_str(), firing.fields.get_subject())
     })
     .collect();
 
@@ -729,7 +729,7 @@ fn an_action_emits_a_declared_event_that_the_next_tick_hears_also_after_a_load()
 type = entity
 
 [event.jup.signal]
-roles = subject, scanner
+fields = { subject = ?entity, scanner = entity }
 
 [rule.send]
 if = opened
@@ -759,7 +759,7 @@ do = set_fact(opened, false)
   loaded.load_saved(saved).expect("loaded");
   assert_eq!(GameStateDigest::of(1, &loaded), GameStateDigest::of(1, game));
 
-  let mut loaded: LoopStepper<GameState> = LoopStepper::new(TICK, loaded);
+  let mut loaded: LoopStepper<GameState> = LoopStepper::at(TICK, 1, loaded);
 
   for stepper in [&mut stepper, &mut loaded] {
     stepper.step([]).expect("a step");
@@ -787,7 +787,7 @@ fn two_events_of_one_subject_in_a_tick_draw_apart() {
 [fact.opened]
 
 [event.told]
-roles = subject
+fields = { subject = entity }
 
 [rule.tell]
 if = opened

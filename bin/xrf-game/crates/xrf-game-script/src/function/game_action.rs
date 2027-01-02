@@ -28,10 +28,10 @@ pub trait GameAction: DefinitionPart + Send + Sync + 'static {
     None
   }
 
-  /// Returns the entity that a parameter names though its declaration does not tell so, by what `scope` declares.
+  /// Returns the entities that parameters name though their declarations do not tell so, by what `scope` declares.
   /// Those of parameters that are declared as entities are known without it.
-  fn find_undeclared_entity(&self, _scope: ExpressionScope<'_>) -> Option<ExpressionEntity> {
-    None
+  fn list_undeclared_entities(&self, _scope: ExpressionScope<'_>) -> Vec<ExpressionEntity> {
+    Vec::new()
   }
 
   /// Changes `subject`.

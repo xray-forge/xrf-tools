@@ -6,7 +6,7 @@ use xrf_game_objects::ObjectId;
 use crate::api::game_object_api::GameObjectApi;
 use crate::function::action::game_action_error::GameActionError;
 use crate::function::game_action::GameAction;
-use crate::function::world::fact_setting::FactSetting;
+use crate::function::world::declared_value::DeclaredValue;
 
 /// Sets a fact of the world, which saves keep. A value the fact does not take, or an entity that is not there, changes
 /// nothing.
@@ -15,9 +15,9 @@ pub struct SetFactAction {
   /// Fact to set.
   pub fact: DefinitionReference<FactKind>,
   /// New value, as the fact's definition writes its default. A boolean without one becomes true. A fact that holds an
-  /// entity takes `none`, `actor` or another fact that holds one, and also a role such as `subject` in a definition, or
-  /// an object's id in a command.
-  pub value: Option<FactSetting>,
+  /// entity takes `none`, `actor` or another fact that holds one, and also a field of the event such as `subject` in a
+  /// definition, or an object's id in a command.
+  pub value: Option<DeclaredValue>,
 }
 
 impl SetFactAction {
@@ -50,15 +50,22 @@ impl GameAction for SetFactAction {
   fn find_problem(&self, scope: ExpressionScope<'_>) -> Option<String> {
     let fact: &str = self.fact.get_name();
     let problem: Option<String> = match self.get_text() {
-      Some(text) if text != FactSetting::NONE && self.takes_entity(scope) => ExpressionEntity::read(text, scope).err(),
+      Some(text) if text != DeclaredValue::NONE && self.takes_entity(scope) => {
+        ExpressionEntity::read(text, scope).err()
+      }
       text => scope.facts.find_value_problem(fact, text),
     };
 
     problem.map(|problem| format!("cannot set the fact '{fact}': {problem}"))
   }
 
-  fn find_undeclared_entity(&self, scope: ExpressionScope<'_>) -> Option<ExpressionEntity> {
-    self.get_entity().filter(|_| self.takes_entity(scope)).cloned()
+  fn list_undeclared_entities(&self, scope: ExpressionScope<'_>) -> Vec<ExpressionEntity> {
+    self
+      .get_entity()
+      .filter(|_| self.takes_entity(scope))
+      .cloned()
+      .into_iter()
+      .collect()
   }
 
   fn run(&self, api: &mut GameObjectApi<'_>, (): ()) -> Result<(), GameActionError> {

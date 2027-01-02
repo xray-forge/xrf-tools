@@ -56,8 +56,8 @@ if = robbed and not (guide == none or artefacts_brought >= 3)
 
 ## Ask about an event
 
-A rule that waits for an [event](/game/script-functions#events) can also ask who took part in it. The event names each of
-them by a role, such as `subject` and `killer`:
+A rule that waits for an [event](/game/script-functions#events) can also read what the event tells. Its fields have
+names, such as `subject` and `killer`:
 
 ```ltx
 [rule.revenge]
@@ -65,6 +65,10 @@ on = death
 if = subject == guide and killer == actor
 do = set_fact(robbed)
 ```
+
+A field that is an entity or a number is compared, a boolean one is true or false by itself, and a text is only for
+scripts. A field marked with `?` may hold nothing. If a fact has the same name as a field, the name means the field in
+this rule, and loading warns of it.
 
 A rule without `on`, `changed` or `every` runs as its condition becomes true. Some values, such as `health`, change
 without the game telling rules about it. A condition that has only these needs one of the three.

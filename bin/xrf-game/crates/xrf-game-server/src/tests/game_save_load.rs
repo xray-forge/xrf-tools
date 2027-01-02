@@ -6,7 +6,7 @@ use xrf_collections::BTreeSet;
 use xrf_error::XrfError;
 use xrf_game_loop::LoopStepper;
 use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SaveName, SavePlayer};
-use xrf_game_script::{HandlerSubscriptions, LogicSource, ScriptHooks, ScriptModule};
+use xrf_game_script::{EventDefinitions, HandlerSubscriptions, LogicSource, ScriptHooks, ScriptModule};
 use xrf_game_serialization::StateReadNote;
 use xrf_game_state::fixtures::definition_fixtures::read_definitions;
 use xrf_game_state::fixtures::fixture_states::{
@@ -251,8 +251,8 @@ fn a_save_of_a_game_with_other_scripts_loses_their_subscriptions_and_stays_kept(
   let mut game: GameState = hooked_state();
   let mut module: ScriptModule = ScriptModule::new("test");
 
-  module.add_object_handler("target_died", "death", Arc::new(|_, _, _| Ok(())));
-  game.hooks.scripts = ScriptHooks::resolve(&[module]).expect("modules that fit");
+  module.add_object_handler("target_died", "death", Arc::new(|_, _| Ok(())));
+  game.hooks.scripts = ScriptHooks::resolve(&[module], &EventDefinitions::default()).expect("modules that fit");
   game.world.stores.scripts.subscriptions.insert(
     game.world.player,
     HandlerSubscriptions {

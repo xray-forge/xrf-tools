@@ -426,13 +426,13 @@ Common commands; `help` lists all of them:
 | `logic rule <name>`                                 | Show one rule: what keeps it from running, and how often it fired.                |
 | `logic state_machines [text]`                       | List the state machines, such as quests, and the state each is in.                |
 | `logic state_machine <name> [subject]`              | Show one state machine: its states, and what each transition still waits for.     |
-| `logic events [text]`                               | List the events rules can wait for, with their roles and who emits each.          |
+| `logic events [text]`                               | List the events rules can wait for, with their fields and who emits each.         |
 | `logic stats [text]`                                | Show how often rules and state machines were triggered, evaluated and fired.      |
 | `facts test <condition>`                            | Show whether a condition holds, with the value of each part of it.                |
 | `relations faction <name> [other]`                  | Show how factions regard each other; `relations species` does for species.        |
 | `patrol list [count]`                               | List the level's patrols, nearest first.                                          |
 | `action set_fact <fact> [value]`                    | Set a fact of the world; without a value, a boolean becomes true.                 |
-| `action emit_event <event> [role=id]..`             | Wake what waits for an event, as if it had happened.                              |
+| `action emit_event <event> [field=value]..`         | Wake what waits for an event, as if it had happened.                              |
 | `action give_loadout <object> <loadout> [on]`       | Give a loadout beside what is held; `on` gives it in place of that.               |
 | `action start_state_machine <name> [object]`        | Start a state machine, for an object if it runs for a subject.                    |
 | `action launch <object> <x> <y> <z> [local]`        | Throw an online creature off its feet, in m/s; `local` is right, up and ahead.    |

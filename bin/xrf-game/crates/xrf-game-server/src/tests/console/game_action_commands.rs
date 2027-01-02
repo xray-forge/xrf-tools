@@ -180,13 +180,13 @@ fn writes_named_values_as_words_and_as_a_list() {
   let read = |line: &str| emit.create_command(&CommandValues::read_words(signature, line).expect("a line"));
   let values: CommandValues = CommandValues::read_json(
     signature,
-    &json!({ "event": "death", "roles": ["subject=7", "killer=actor"] }),
+    &json!({ "event": "death", "fields": ["subject=7", "killer=actor"] }),
   )
   .expect("values");
   let command: GameActionCommand = GameActionCommand::new("emit_event")
     .with_parameter("event", "death")
-    .with_parameter("roles.subject", "7")
-    .with_parameter("roles.killer", "actor");
+    .with_parameter("fields.subject", "7")
+    .with_parameter("fields.killer", "actor");
 
   assert_eq!(read("death subject=7 killer=actor"), Ok(command.clone()));
   assert_eq!(emit.create_command(&values), Ok(command));

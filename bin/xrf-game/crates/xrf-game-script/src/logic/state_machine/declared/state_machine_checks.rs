@@ -1,12 +1,14 @@
 use xrf_collections::BTreeSet;
-use xrf_game_definition::DefinitionLoader;
+use xrf_game_definition::{DefinitionLoader, DefinitionReference};
 use xrf_game_expression::Condition;
 use xrf_text::EditDistance;
 
+use crate::event::declaration::declared_event::DeclaredEvent;
 use crate::event::declaration::event_definitions::EventDefinitions;
+use crate::event::declaration::event_kind::EventKind;
 use crate::function::action::game_action_call::GameActionCall;
 use crate::logic::condition::condition_reads::ConditionReads;
-use crate::logic::condition::logic_roles::LogicRoles;
+use crate::logic::condition::logic_fields::LogicFields;
 use crate::logic::state_machine::declared::declared_state::DeclaredState;
 use crate::logic::state_machine::declared::declared_state_machine::DeclaredStateMachine;
 use crate::logic::state_machine::declared::declared_transition::DeclaredTransition;
@@ -25,13 +27,10 @@ impl<'m> StateMachineChecks<'m> {
   }
 
   /// Reports what is wrong with the state machine to `loader`: states that are not there, transitions that would never
-  /// be evaluated, states that pass to each other for ever, and entities nobody plays. Returns whether nothing is.
+  /// be evaluated, states that pass to each other for ever, and a subject that is not there. Returns whether nothing
+  /// is.
   pub(crate) fn check(&self, loader: &mut DefinitionLoader) -> bool {
     let name: &str = &self.state_machine.name;
-    let roles: LogicRoles<'_> = LogicRoles {
-      events: self.events,
-      has_subject: self.state_machine.has_subject,
-    };
     let mut failures: Vec<(String, String)> = Vec::new();
 
     if let Some(problem) = self.find_state_problem(&self.state_machine.initial) {
@@ -46,20 +45,7 @@ impl<'m> StateMachineChecks<'m> {
     }
 
     for state in &self.state_machine.states {
-      let enter_problem: Option<String> = if state
-        .enter
-        .iter()
-        .flat_map(GameActionCall::list_roles)
-        .any(|role| !roles.is_own_subject(role))
-      {
-        Some(String::from(
-          "names an entity of an event, and any transition may lead here: write it in a transition's 'do'",
-        ))
-      } else {
-        roles.find_problem(None, &state.enter, None)
-      };
-
-      if let Some(problem) = enter_problem {
+      if let Some(problem) = self.find_field_problem(None, &state.enter, None) {
         failures.push((format!("states.{}.enter", state.name), problem));
       }
 
@@ -78,7 +64,7 @@ impl<'m> StateMachineChecks<'m> {
         failures.push((format!("{path}.to"), problem));
       }
 
-      if let Some(problem) = roles.find_problem(
+      if let Some(problem) = self.find_field_problem(
         transition.condition.as_ref(),
         &transition.actions,
         transition.trigger.get_event(),
@@ -106,6 +92,28 @@ impl<'m> StateMachineChecks<'m> {
     }
 
     failures.is_empty()
+  }
+
+  /// Returns the reason `condition` or `actions` ask for a subject that neither the state machine nor `waited`, the
+  /// event they run at, has, or that an action emits what it cannot, if they do.
+  fn find_field_problem(
+    &self,
+    condition: Option<&Condition>,
+    actions: &[GameActionCall],
+    waited: Option<&DefinitionReference<EventKind>>,
+  ) -> Option<String> {
+    let has_subject: bool = self.state_machine.has_subject
+      || waited
+        .and_then(|waited| self.events.get(self.events.find(waited.get_name())?))
+        .is_some_and(DeclaredEvent::has_subject);
+
+    if !has_subject && LogicFields::new(condition, actions).has_subject() {
+      return Some(String::from(
+        "names 'subject', which only a state machine with 'subject = true' has, or what waits for an event that has one",
+      ));
+    }
+
+    LogicFields::find_emit_problem(actions, self.events)
   }
 
   /// Returns the states that pass to each other without waiting for anything, if any do. Each would be left as soon as

@@ -6,10 +6,10 @@ use xrf_game_contract::Hit;
 use xrf_game_facts::FactValues;
 use xrf_game_objects::{ObjectId, ObjectTransfer};
 use xrf_game_script::{
-  AnsweredHits, GameActionCommand, GameActionError, GameObjectApi, GameQueryContext, LogicChanges, LogicEvent,
-  LogicStep, LogicTimers, LogicTrace, RuleDefinitions, RuleStates, ScriptCombatContext, ScriptContext,
-  ScriptEffectContext, ScriptEventKind, ScriptLogicContext, ScriptMovementContext, ScriptNavigationContext,
-  ScriptObjectEvent, StateMachineValues,
+  AnsweredHits, EmittedEvent, GameActionCommand, GameActionError, GameObjectApi, GameQueryContext, LogicChanges,
+  LogicEvent, LogicStep, LogicTimers, LogicTrace, RuleDefinitions, RuleStates, ScriptCombatContext, ScriptContext,
+  ScriptEffectContext, ScriptEvent, ScriptEventKind, ScriptLogicContext, ScriptMovementContext,
+  ScriptNavigationContext, StateMachineValues,
 };
 use xrf_game_volumes::VolumeEvent;
 use xrf_game_world::GameWorld;
@@ -135,7 +135,7 @@ impl GameState {
   /// Fires the handlers of the tick's jumps and landings.
   pub(crate) fn fire_movement_handlers(&mut self, tick: u64) {
     if self.has_handlers_of(&[ScriptEventKind::Jumped, ScriptEventKind::Landed]) {
-      let events: Vec<ScriptObjectEvent> = self.channels.list_movement_events().collect();
+      let events: Vec<ScriptEvent> = self.channels.list_movement_events().collect();
 
       self.open_scripts(tick).fire_all(&events);
     }
@@ -144,7 +144,7 @@ impl GameState {
   /// Fires the handlers of the tick's shots and jams.
   pub(crate) fn fire_weapon_handlers(&mut self, tick: u64) {
     if self.has_handlers_of(&[ScriptEventKind::WeaponFired, ScriptEventKind::WeaponJammed]) {
-      let events: Vec<ScriptObjectEvent> = self.channels.list_weapon_events().collect();
+      let events: Vec<ScriptEvent> = self.channels.list_weapon_events().collect();
 
       self.open_scripts(tick).fire_all(&events);
     }
@@ -157,7 +157,7 @@ impl GameState {
       ScriptEventKind::Hit,
       ScriptEventKind::Death,
     ]) {
-      let events: Vec<ScriptObjectEvent> = self.channels.list_health_events().collect();
+      let events: Vec<ScriptEvent> = self.channels.list_health_events().collect();
 
       self.open_scripts(tick).fire_all(&events);
     }
@@ -168,8 +168,9 @@ impl GameState {
     self.open_scripts(tick).update_binders(step);
   }
 
-  /// Fires the handlers of items that changed holder and of volumes entered and exited, then runs the world's rules
-  /// and state machines on the tick's events, what changed since they last ran and the time.
+  /// Fires the handlers of items that changed holder, of volumes entered and exited and of the events emitted before
+  /// this tick, then runs the world's rules and state machines on the tick's events, what changed since they last ran
+  /// and the time.
   ///
   /// Facts let go of the objects that left the game before it only once all has run, as the events may be about them.
   pub(crate) fn step_logic(&mut self, step: Duration, tick: u64) {
@@ -177,9 +178,8 @@ impl GameState {
     let transfers: Vec<ObjectTransfer> = std::mem::take(&mut self.progress.transfers);
     let life_changes: Vec<ObjectId> = std::mem::take(&mut self.progress.life_changes);
     let volume_events: Vec<VolumeEvent> = self.channels.volume_events.get().to_vec();
-    let emitted: Vec<LogicEvent> = std::mem::take(&mut self.progress.emitted_events);
-
-    let told: Vec<ScriptObjectEvent> = Self::list_item_and_volume_events(&transfers, &volume_events).collect();
+    let emitted: Vec<LogicEvent> = self.take_emitted_events(tick);
+    let told: Vec<ScriptEvent> = Self::list_item_and_volume_events(&transfers, &volume_events).collect();
 
     if self.has_handlers_of(&[
       ScriptEventKind::ItemAdded,
@@ -189,6 +189,8 @@ impl GameState {
     ]) {
       self.open_scripts(tick).fire_all(&told);
     }
+
+    self.fire_declared_handlers(&emitted, tick);
 
     let events: Vec<LogicEvent> = self.list_logic_events(&told, emitted);
 
@@ -205,23 +207,68 @@ impl GameState {
     self.progress.facts.forget(&gone);
   }
 
+  /// Takes the emitted events that are due at `tick`, as they are told now. One that cannot be told any more is
+  /// dropped, and the log tells why.
+  fn take_emitted_events(&mut self, tick: u64) -> Vec<LogicEvent> {
+    let (due, waiting): (Vec<EmittedEvent>, Vec<EmittedEvent>) = std::mem::take(&mut self.progress.emitted_events)
+      .into_iter()
+      .partition(|emitted| emitted.due <= tick);
+
+    self.progress.emitted_events = waiting;
+
+    due
+      .iter()
+      .filter_map(|emitted| {
+        self
+          .static_data
+          .events
+          .deliver(emitted, |entity| self.world.objects.get_records().contains(entity))
+          .inspect_err(|error| log::warn!("An emitted event is dropped, as what it tells of has changed: {error}"))
+          .ok()
+      })
+      .collect()
+  }
+
+  /// Fires the handlers of those of `emitted` that definitions declare. The game's own are fired as they happen.
+  fn fire_declared_handlers(&mut self, emitted: &[LogicEvent], tick: u64) {
+    let events: Vec<ScriptEvent> = emitted
+      .iter()
+      .filter(|told| {
+        self
+          .static_data
+          .events
+          .get(told.event)
+          .is_some_and(|event| event.native.is_none() && self.hooks.scripts.handles(&event.name))
+      })
+      .map(|told| ScriptEvent::Declared(told.clone()))
+      .collect();
+
+    if !events.is_empty() {
+      self.open_scripts(tick).fire_all(&events);
+    }
+  }
+
   /// Returns the events of the tick that a rule or a state machine waits for: those of its channels, then `told`,
-  /// the items' and volumes', and then those `emitted` in the last tick.
-  fn list_logic_events(&self, told: &[ScriptObjectEvent], emitted: Vec<LogicEvent>) -> Vec<LogicEvent> {
+  /// the items' and volumes', and then those `emitted` before it.
+  fn list_logic_events(&self, told: &[ScriptEvent], emitted: Vec<LogicEvent>) -> Vec<LogicEvent> {
     let data: &GameStaticData = &self.static_data;
 
     if !data.world_rules.has_events() && !data.state_machines.has_events() {
       return Vec::new();
     }
 
-    let hear = |told: &ScriptObjectEvent| data.events.hear(told, |event| data.get_logic().waits_for(event));
+    let hear = |told: &ScriptEvent| data.events.hear(told, |event| data.get_logic().waits_for(event));
 
     self
       .channels
       .list_script_events()
       .filter_map(|told| hear(&told))
       .chain(told.iter().filter_map(hear))
-      .chain(emitted)
+      .chain(
+        emitted
+          .into_iter()
+          .filter(|event| data.get_logic().waits_for(event.event)),
+      )
       .collect()
   }
 
@@ -252,11 +299,11 @@ impl GameState {
   fn list_item_and_volume_events(
     transfers: &[ObjectTransfer],
     volumes: &[VolumeEvent],
-  ) -> impl Iterator<Item = ScriptObjectEvent> {
+  ) -> impl Iterator<Item = ScriptEvent> {
     transfers
       .iter()
-      .flat_map(ScriptObjectEvent::list_transfer)
-      .chain(volumes.iter().map(ScriptObjectEvent::of_volume))
+      .flat_map(ScriptEvent::list_transfer)
+      .chain(volumes.iter().map(ScriptEvent::of_volume))
   }
 
   /// Returns whether a handler may hear one of `events`.

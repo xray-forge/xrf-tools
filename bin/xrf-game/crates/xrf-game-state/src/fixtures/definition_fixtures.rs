@@ -62,6 +62,16 @@ pub fn read_definitions(definitions: &str) -> GameDefinitions {
   definitions
 }
 
+/// Reads `definitions` whose events only scripts may emit or hear, of which loading warns.
+pub fn read_script_definitions(definitions: &str) -> GameDefinitions {
+  let mut loader: DefinitionLoader = create_loader(definitions);
+  let definitions: GameDefinitions = GameDefinitions::read(&mut loader, None);
+
+  assert!(!loader.has_failures(), "{:?}", loader.finish());
+
+  definitions
+}
+
 /// Returns the issues of `definitions`, each as a line.
 pub fn list_issues(definitions: &str) -> Vec<String> {
   let mut loader: DefinitionLoader = create_loader(definitions);

@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use xrf_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_definition::{DefinitionKinds, DefinitionLoader};
-use xrf_game_expression::ExpressionRoles;
+use xrf_game_expression::ExpressionFields;
 use xrf_game_facts::{FactDefinition, FactDefinitions};
 use xrf_text::ValueRows;
 
@@ -55,7 +55,7 @@ fn read_patched(fields: &str, patch: &str) -> (RuleDefinitions, Vec<String>) {
     &layers,
   );
   let facts: FactDefinitions = FactDefinitions::read(&mut loader);
-  let events: EventDefinitions = EventDefinitions::read(&mut loader, &facts);
+  let events: EventDefinitions = EventDefinitions::read(&mut loader);
   let rules: RuleDefinitions = RuleDefinitions::read(&mut loader, &facts, &events, &StateMachineDefinitions::default());
   let issues: Vec<String> = loader
     .finish()
@@ -134,7 +134,7 @@ fn refuses_a_rule_that_never_runs_or_never_does_anything() {
     ),
     (
       format!("changed = robbed\nif = is_alive(subject)\n{action}"),
-      "names 'subject', which only what waits for an event has",
+      "if: 'subject' is known only to what waits for an event that has one (character 10)",
     ),
     (
       String::from("if = robbed"),
@@ -142,15 +142,15 @@ fn refuses_a_rule_that_never_runs_or_never_does_anything() {
     ),
     (
       format!("every = 1\nif = is_alive(subject)\n{action}"),
-      "names 'subject', which only what waits for an event has",
+      "if: 'subject' is known only to what waits for an event that has one (character 10)",
     ),
     (
       format!("on = hit\nif = killer == actor\n{action}"),
-      "names 'killer', which only what waits for 'death' has",
+      "if: 'killer' is known only to what waits for 'death' (character 1)",
     ),
     (
       String::from("on = death\ndo = stagger(attacker)"),
-      "names 'attacker', which only what waits for 'hit' or 'hit_refused' has",
+      "do.1.entity: 'attacker' is known only to what waits for 'hit' or 'hit_refused'",
     ),
   ] {
     assert_eq!(refuse(&fields), issue);
@@ -165,11 +165,7 @@ fn checks_an_action_by_the_fields_and_values_its_name_picks() {
     ("stagger()", ["do.1.entity: is missing"].as_slice()),
     (
       "stagger(gide)",
-      [
-        "do.1.entity: 'gide' is no entity: write 'actor', a role such as 'subject', or a fact that holds one; did you \
-         mean 'guide'?",
-      ]
-      .as_slice(),
+      ["do.1.entity: 'gide' is no entity: write 'actor' or a fact that holds one; did you mean 'guide'?"].as_slice(),
     ),
     (
       "set_health(actor, 2)",
@@ -181,11 +177,7 @@ fn checks_an_action_by_the_fields_and_values_its_name_picks() {
     ),
     (
       "set_fact(guide, 7)",
-      [
-        "do.1: cannot set the fact 'guide': '7' is no entity: write 'actor', a role such as 'subject', or a fact that \
-         holds one",
-      ]
-      .as_slice(),
+      ["do.1: cannot set the fact 'guide': '7' is no entity: write 'actor' or a fact that holds one"].as_slice(),
     ),
     (
       "add_fact(robbed)",
@@ -255,7 +247,7 @@ fn tells_once_of_an_action_that_is_not_done() {
       tick,
       source: LogicSource::Rule(rules.find("test").expect("the rule")),
       cause: LogicCause::Start,
-      roles: ExpressionRoles::default(),
+      fields: ExpressionFields::default(),
       terms: Vec::new(),
       actions: vec![LogicActionOutcome {
         text: Arc::from("set_fact(brought, 1)"),
@@ -294,7 +286,7 @@ fn keeps_a_failure_for_the_log_when_later_firings_push_it_out() {
       tick: 1,
       source: LogicSource::Rule(rules.find("test").expect("the rule")),
       cause: LogicCause::Start,
-      roles: ExpressionRoles::default(),
+      fields: ExpressionFields::default(),
       terms: Vec::new(),
       actions: vec![LogicActionOutcome {
         text: Arc::from("set_fact(brought, 1)"),

@@ -145,7 +145,7 @@ impl RuleStep<'_> {
         FailedCondition {
           tick,
           cause: wake.cause,
-          roles: wake.roles,
+          fields: wake.fields,
           terms,
         },
       );
@@ -155,7 +155,7 @@ impl RuleStep<'_> {
 
     self.states.note_run(id);
 
-    let actions: Vec<LogicActionOutcome> = api.run_actions(&rule.actions, &wake.roles);
+    let actions: Vec<LogicActionOutcome> = api.run_actions(&rule.actions, &wake.fields);
 
     // One that ended its own condition runs again as soon as that is true again, be it on the next tick.
     if is_waiting_for_condition {
@@ -170,7 +170,7 @@ impl RuleStep<'_> {
         tick,
         source: LogicSource::Rule(id),
         cause: wake.cause,
-        roles: wake.roles,
+        fields: wake.fields,
         terms,
         actions,
       },

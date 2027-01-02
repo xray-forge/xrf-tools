@@ -25,6 +25,7 @@ use xrf_game_contract::{
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_definition::{DefinitionReference, DefinitionValue};
 use xrf_game_effects::EffectDefinitions;
+use xrf_game_expression::{ExpressionField, ExpressionType};
 use xrf_game_facts::WorldFacts;
 use xrf_game_graph::{
   GamePatrolBuilder, GamePatrolLink, GamePatrolPoint, GamePatrols, GraphEdge, GraphVertex, GraphVertexId, LevelId,
@@ -42,7 +43,9 @@ use xrf_game_objects::{
   EntityName, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports,
   TeleportCause,
 };
-use xrf_game_script::{GameActionCommand, HandlerTrace, LogicTimers, LogicTrace, RuleStates, WorldStateMachines};
+use xrf_game_script::{
+  EventDefinitions, GameActionCommand, HandlerTrace, LogicTimers, LogicTrace, RuleStates, WorldStateMachines,
+};
 use xrf_game_serialization::StateReadNote;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_game_sound::{MaterialSoundsConfig, SoundRangeCache};
@@ -210,14 +213,35 @@ pub fn set_fact(fact: &str, value: Option<&str>) -> GameCommand {
   }
 }
 
-/// Creates the command that emits `event` with the objects of `roles`.
-pub fn emit_event<'r>(event: &str, roles: impl IntoIterator<Item = (&'r str, u64)>) -> GameCommand {
-  let roles: Vec<(String, String)> = roles
+/// Creates the command that emits `event` with the objects of `fields`. What else one of the game's own events needs is
+/// given too: the first of those objects, or a number or text.
+pub fn emit_event<'f>(event: &str, fields: impl IntoIterator<Item = (&'f str, u64)>) -> GameCommand {
+  let fields: Vec<(String, String)> = fields
     .into_iter()
-    .map(|(role, object)| (format!("roles.{role}"), object.to_string()))
+    .map(|(field, object)| (format!("fields.{field}"), object.to_string()))
+    .collect();
+  let events: EventDefinitions = EventDefinitions::default();
+  let needed: &[ExpressionField] = events
+    .find(event)
+    .and_then(|id| events.get(id))
+    .map_or(&[], |event| &event.fields);
+  let missing: Vec<(String, String)> = needed
+    .iter()
+    .filter(|field| !field.is_optional)
+    .map(|field| (format!("fields.{}", field.name), field))
+    .filter(|(path, _)| fields.iter().all(|(given, _)| given != path))
+    .filter_map(|(path, field)| match field.r#type {
+      ExpressionType::Entity => Some((path, fields.first()?.1.clone())),
+      _ => Some((path, String::from("1"))),
+    })
     .collect();
   let parameters: Vec<(&str, &str)> = std::iter::once(("event", event))
-    .chain(roles.iter().map(|(role, object)| (role.as_str(), object.as_str())))
+    .chain(
+      fields
+        .iter()
+        .chain(&missing)
+        .map(|(field, object)| (field.as_str(), object.as_str())),
+    )
     .collect();
 
   run_action("emit_event", None, &parameters)
@@ -561,7 +585,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
 
 /// Returns every hook as a new game resolves it at its start.
 pub fn resolved_hooks() -> ResolvedHooks {
-  GameStart::create_hooks().expect("the game's hooks")
+  GameStart::create_hooks(&EventDefinitions::default()).expect("the game's hooks")
 }
 
 /// Creates the test game with the hooks of a new game.

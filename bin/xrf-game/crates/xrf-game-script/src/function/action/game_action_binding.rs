@@ -40,11 +40,9 @@ impl GameActionBinding {
 
     let mut entities: Vec<ExpressionEntity> = reader.list_entities::<F>();
 
-    entities.extend(
-      reader
-        .get_scope()
-        .and_then(|scope| action.find_undeclared_entity(scope)),
-    );
+    if let Some(scope) = reader.get_scope() {
+      entities.extend(action.list_undeclared_entities(scope));
+    }
 
     Some(ReadAction {
       entities,

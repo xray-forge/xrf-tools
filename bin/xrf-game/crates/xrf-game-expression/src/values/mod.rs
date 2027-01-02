@@ -2,7 +2,8 @@
 
 pub(crate) mod expression_call;
 pub(crate) mod expression_context;
-pub(crate) mod expression_role_entity;
-pub(crate) mod expression_roles;
+pub(crate) mod expression_field_entry;
+pub(crate) mod expression_field_value;
+pub(crate) mod expression_fields;
 pub(crate) mod expression_value;
 pub(crate) mod expression_values;

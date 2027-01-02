@@ -15,19 +15,19 @@ impl GameEventListRead {
   /// Maximum number of rows.
   pub(crate) const MAX_ROWS: usize = 50;
 
-  /// Describes `event`: `death  the game's own, roles 'subject', 'killer'; nothing waits for it`.
+  /// Describes `event`: `told  emitted by actions and scripts, fields 'subject' (entity); nothing waits for it`.
   fn describe_event(event: &DeclaredEvent, is_waited: bool, width: usize) -> String {
     let origin: &str = if event.native.is_some() {
       "the game's own"
     } else {
-      "emitted by actions"
+      "emitted by actions and scripts"
     };
     let waited: &str = if is_waited { "" } else { "; nothing waits for it" };
 
     format!(
-      "{:width$}  {origin}, roles {}{waited}",
+      "{:width$}  {origin}, fields {}{waited}",
       event.name,
-      event.describe_roles()
+      event.describe_fields()
     )
   }
 }
@@ -43,7 +43,11 @@ impl GameRead for GameEventListRead {
       .events
       .iter()
       .filter(|(_, event)| event.name.contains(text))
-      .map(|(id, event)| (event, state.static_data.get_logic().waits_for(id)))
+      .map(|(id, event)| {
+        let is_waited: bool = state.static_data.get_logic().waits_for(id) || state.hooks.scripts.handles(&event.name);
+
+        (event, is_waited)
+      })
       .collect();
     let width: usize = asked
       .iter()

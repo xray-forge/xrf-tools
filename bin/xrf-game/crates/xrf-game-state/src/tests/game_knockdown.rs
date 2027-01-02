@@ -10,7 +10,8 @@ use xrf_game_inventory::ItemDefinitions;
 use xrf_game_movement::{Knockdown, MovementMode, Mover};
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
 use xrf_game_script::{
-  BinderUpdate, CreatureError, GameActionCommand, GameActionError, GameObjectApi, ScriptModule, ScriptValue,
+  BinderUpdate, CreatureError, EventDefinitions, GameActionCommand, GameActionError, GameObjectApi, ScriptModule,
+  ScriptValue,
 };
 use xrf_math::glam::{Mat4, Vec3};
 
@@ -129,7 +130,7 @@ fn a_creature_asked_to_take_a_firearm_in_hand_does_so_only_once_it_is_up() {
         api.set_value(object, "seen", ScriptValue::Bool(true));
       }) as Arc<BinderUpdate>,
     );
-    game.hooks = ResolvedHooks::resolve(&[module]).expect("the script's hooks");
+    game.hooks = ResolvedHooks::resolve(&[module], &EventDefinitions::default()).expect("the script's hooks");
     assert!(game.open_scripts(0).bind(walker_id(), "arming_binder"));
 
     game

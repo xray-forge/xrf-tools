@@ -21,12 +21,14 @@ facts, and [xrf-game-script](../xrf-game-script/README.md) the functions.
   - a fact that names an object by `==` or `!=` with another entity or `none`, never an id, which belongs to one game.
 - `not` binds tighter than `and`, and `and` tighter than `or`. Brackets group.
 - `true` and `false` are conditions too.
-- An entity is `actor`, a role in what the condition is evaluated for, such as `subject`, or a fact that holds one. The
-  scope names the roles (`ExpressionRole`), and the crate knows none but `subject`. Two entities are compared by `==`
-  or `!=`, and are not equal when both are missing. Where the scope has the game's objects (`ExpressionScope::objects`),
+- A field of what the condition is evaluated for, such as the `amount` of a hit, is read by its name and hides the fact
+  of that name. The scope lists the fields with their types (`ExpressionField`), and the crate knows none but `subject`.
+  A text is refused: a misspelt one would never hold, and nothing could tell.
+- An entity is `actor`, a field that holds one, such as `subject`, or a fact that holds one. Two entities are compared by
+  `==` or `!=`, and are not equal when both are missing. Where the scope has the game's objects (`ExpressionScope::objects`),
   as for a command, an entity may also be an object's raw id.
 - No fact can be named by a number, `and`, `or`, `not`, `true`, `false` or `actor`: `Condition::is_fact_name` tells,
-  and `xrf-game-facts` refuses such a definition. Who names a role keeps it apart from the facts.
+  and `xrf-game-facts` refuses such a definition.
 - A function is called with its arguments in brackets, split by commas, and its answer is tested as a fact of the same
   type is. A number with a fraction is compared as an integer is: `health(actor) < 0.5`.
 - A function about an entity takes it first, as in `is_alive(guide)`. Where a function

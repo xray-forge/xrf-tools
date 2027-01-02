@@ -22,6 +22,7 @@ use crate::description::launch::game_launch_option_description::GameLaunchOption
 use crate::description::launch::game_launch_verb_description::GameLaunchVerbDescription;
 use crate::description::script::game_script_description::GameScriptDescription;
 use crate::description::script::game_script_event_description::GameScriptEventDescription;
+use crate::description::script::game_script_event_field_description::GameScriptEventFieldDescription;
 use crate::description::script::game_script_function_description::GameScriptFunctionDescription;
 use crate::description::script::game_script_function_kind::GameScriptFunctionKind;
 use crate::description::script::game_script_side_description::GameScriptSideDescription;
@@ -135,7 +136,18 @@ fn describe() -> GameDescription {
         events: vec![GameScriptEventDescription {
           name: String::from("death"),
           about: String::from("A creature died"),
-          roles: vec![String::from("subject"), String::from("killer")],
+          fields: vec![
+            GameScriptEventFieldDescription {
+              name: String::from("subject"),
+              r#type: String::from("entity"),
+              is_optional: false,
+            },
+            GameScriptEventFieldDescription {
+              name: String::from("killer"),
+              r#type: String::from("entity"),
+              is_optional: true,
+            },
+          ],
         }],
       },
     },
@@ -257,7 +269,14 @@ fn writes_each_section_as_plain_json_in_its_format_version() {
           }],
           "result": null,
         }],
-        "events": [{ "name": "death", "about": "A creature died", "roles": ["subject", "killer"] }],
+        "events": [{
+          "name": "death",
+          "about": "A creature died",
+          "fields": [
+            { "name": "subject", "type": "entity", "is_optional": false },
+            { "name": "killer", "type": "entity", "is_optional": true },
+          ],
+        }],
       },
     })
   );
@@ -344,7 +363,7 @@ fn digests_the_canonical_json_to_one_stable_number_a_change_moves() {
   assert_ne!(digest, GameDescriptionDigest::of(&changed));
   assert_eq!(
     digest.to_string(),
-    "0311b27ddd9bdcfb",
+    "f686edcd0d7d0fb8",
     "pinned: a change of the hash or of the canonical form moves every bridge's digest"
   );
 }

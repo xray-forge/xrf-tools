@@ -1,7 +1,7 @@
 //! A fact of each type with values the tests set, and three functions: about an entity, with a parameter, and about the
 //! world.
 
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use xrf_game_objects::ObjectId;
 use xrf_random::RandomAddress;
@@ -9,29 +9,41 @@ use xrf_random::RandomAddress;
 use crate::condition::condition::Condition;
 use crate::names::expression_argument_error::ExpressionArgumentError;
 use crate::names::expression_entity_argument::ExpressionEntityArgument;
+use crate::names::expression_events::ExpressionEvents;
 use crate::names::expression_fact::ExpressionFact;
+use crate::names::expression_field::ExpressionField;
 use crate::names::expression_function::ExpressionFunction;
 use crate::names::expression_functions::ExpressionFunctions;
 use crate::names::expression_names::ExpressionNames;
 use crate::names::expression_scope::ExpressionScope;
 use crate::names::expression_type::ExpressionType;
-use crate::operand::expression_role::ExpressionRole;
 use crate::values::expression_call::ExpressionCall;
 use crate::values::expression_context::ExpressionContext;
-use crate::values::expression_role_entity::ExpressionRoleEntity;
+use crate::values::expression_field_entry::ExpressionFieldEntry;
+use crate::values::expression_field_value::ExpressionFieldValue;
 use crate::values::expression_value::ExpressionValue;
 use crate::values::expression_values::ExpressionValues;
 
 pub(crate) struct Names;
 
-static ROLES: LazyLock<[ExpressionRole; 2]> = LazyLock::new(|| ["subject", "killer"].map(ExpressionRole::new));
+static FIELDS: LazyLock<[ExpressionField; 5]> = LazyLock::new(|| {
+  [
+    ExpressionField::new("subject", ExpressionType::Entity),
+    ExpressionField::optional("killer", ExpressionType::Entity),
+    ExpressionField::new("strength", ExpressionType::Number),
+    ExpressionField::new("loud", ExpressionType::Boolean),
+    ExpressionField::new("bone", ExpressionType::Text),
+  ]
+});
 
-/// Returns every fact and function, for a condition with a subject and a killer.
+/// Returns every fact and function, for a condition on the event `death`.
 pub(crate) fn scope() -> ExpressionScope<'static> {
   ExpressionScope {
     facts: &Names,
     functions: Some(&Names),
-    roles: &*ROLES,
+    events: Some(&Names),
+    fields: &*FIELDS,
+    has_subject: false,
     objects: None,
   }
 }
@@ -44,6 +56,18 @@ impl Names {
     ("wanted", ExpressionType::Definition),
     ("guide", ExpressionType::Entity),
   ];
+}
+
+impl ExpressionEvents for Names {
+  fn find_fields(&self, name: &str) -> Option<&[ExpressionField]> {
+    (name == "death").then_some(&*FIELDS)
+  }
+
+  fn list_with_field(&self, field: &str) -> Vec<&str> {
+    let has_field: bool = FIELDS.iter().any(|other| &*other.name == field);
+
+    has_field.then_some("death").into_iter().collect()
+  }
 }
 
 impl ExpressionNames for Names {
@@ -148,16 +172,22 @@ impl Values {
   pub(crate) fn seeded(&self, seed: u64) -> ExpressionContext<'_> {
     ExpressionContext {
       values: self,
-      roles: [Some(Self::get_subject_id()), self.killer]
-        .into_iter()
-        .zip(ROLES.iter())
-        .filter_map(|(entity, role)| {
-          Some(ExpressionRoleEntity {
-            role: role.clone(),
-            entity: entity?,
-          })
+      fields: [
+        Some(ExpressionFieldValue::Entity(Self::get_subject_id())),
+        self.killer.map(ExpressionFieldValue::Entity),
+        Some(ExpressionFieldValue::Number(0.75)),
+        Some(ExpressionFieldValue::Boolean(true)),
+        Some(ExpressionFieldValue::Text(Arc::from("head"))),
+      ]
+      .into_iter()
+      .zip(FIELDS.iter())
+      .filter_map(|(value, field)| {
+        Some(ExpressionFieldEntry {
+          field: Arc::clone(&field.name),
+          value: value?,
         })
-        .collect(),
+      })
+      .collect(),
       seed,
       address: RandomAddress::default(),
     }

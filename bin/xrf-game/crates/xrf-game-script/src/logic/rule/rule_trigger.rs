@@ -19,7 +19,7 @@ pub enum RuleTrigger {
   Changed(Vec<DefinitionReference<FactKind>>),
   /// Each end of this much simulated time, counted from the start of the game.
   Interval(Duration),
-  /// An event, whose entities the rule runs for.
+  /// An event, whose fields the rule reads.
   Event(DefinitionReference<EventKind>),
 }
 
@@ -70,14 +70,6 @@ impl RuleTrigger {
     }
 
     Ok(Self::Reads(reads.tracked))
-  }
-
-  /// Returns the event it waits for, if it is one.
-  pub(crate) fn get_event(&self) -> Option<&DefinitionReference<EventKind>> {
-    match self {
-      Self::Event(event) => Some(event),
-      _ => None,
-    }
   }
 }
 

@@ -4,7 +4,7 @@ use xrf_game_death::DeathHooks;
 use xrf_game_health::HealthHooks;
 use xrf_game_hooks::HookListing;
 use xrf_game_inventory::InventoryHooks;
-use xrf_game_script::{ScriptHooks, ScriptModule};
+use xrf_game_script::{EventDefinitions, ScriptHooks, ScriptModule};
 use xrf_game_simulation::CharacterHooks;
 use xrf_game_sound::SoundHooks;
 use xrf_game_weapons::WeaponHooks;
@@ -23,14 +23,14 @@ pub struct ResolvedHooks {
 }
 
 impl ResolvedHooks {
-  /// Resolves what the scripts of `modules` define, in load order, beside the systems' defaults.
+  /// Resolves what the scripts of `modules` define for `events`, in load order, beside the systems' defaults.
   ///
   /// # Errors
   ///
   /// Returns an error of [`ScriptHooks::resolve`].
-  pub fn resolve(modules: &[ScriptModule]) -> XrfResult<Self> {
+  pub fn resolve(modules: &[ScriptModule], events: &EventDefinitions) -> XrfResult<Self> {
     Ok(Self {
-      scripts: ScriptHooks::resolve(modules)?,
+      scripts: ScriptHooks::resolve(modules, events)?,
       ..Self::default()
     })
   }

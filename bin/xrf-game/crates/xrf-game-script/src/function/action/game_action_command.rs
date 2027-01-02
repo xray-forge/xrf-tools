@@ -19,7 +19,7 @@ pub struct GameActionCommand {
   /// Name of the action.
   pub action: String,
   /// Entity it is done to; `None` for an action about the world. Every entity is named by its raw id, by `actor` or
-  /// by a fact that holds one, and never by a role.
+  /// by a fact that holds one, and never by a field of an event.
   pub object: Option<String>,
   /// Parameters by name, each written as in a definition. One left out has its default.
   pub parameters: BTreeMap<String, String>,
@@ -76,6 +76,7 @@ impl GameActionCommand {
 
     let definitions: &FactDefinitions = api.context.fact_definitions;
     let scope: ExpressionScope<'_> = ExpressionScope {
+      events: Some(api.context.logic.event_definitions),
       objects: Some(api.context.objects),
       ..ExpressionScope::of_facts(definitions)
     };

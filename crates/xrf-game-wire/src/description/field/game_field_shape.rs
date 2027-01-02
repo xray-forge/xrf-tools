@@ -24,7 +24,7 @@ pub enum GameFieldShape {
     /// First path of the part among the kind's parts.
     part: String,
   },
-  /// Values under names of their own: `roles.scanner = actor`.
+  /// Values under names of their own: `fields.scanner = actor`.
   #[serde(rename = "named_values")]
   NamedValues { value: GameValueDescription },
   /// Values under the names of definitions: `protection.burn = 0.1`.

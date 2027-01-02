@@ -12,6 +12,8 @@ The derive takes a struct with named fields and implements its schema (`Definiti
 
 - With `#[definition(kind = WeaponKind)]` a kind's definitions read into the struct. Without it, the struct is a part of
   another one.
+- With `#[definition(event = on)]` the field `on` names an event, whose fields the conditions and calls of the other
+  fields may name. It stands beside `kind` or alone.
 - A field has the same name in the file. Its doc comment is its help, and the derive refuses a field or a struct without
   one.
 - The type sets how the field is written: a value, a part, or a `Vec` of either. An `Option` is optional, a missing

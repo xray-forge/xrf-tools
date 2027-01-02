@@ -6,7 +6,9 @@ use xrf_game_effects::{EffectEvent, EffectEventKind, EffectSource};
 use xrf_game_inventory::{InventoryCommand, InventoryError};
 use xrf_game_loop::LoopState;
 use xrf_game_objects::{EntityName, ObjectCreature, ObjectId};
-use xrf_game_script::{BinderUpdate, GameAction, GameObjectApi, ScriptModule, ScriptValue, SetHealthAction};
+use xrf_game_script::{
+  BinderUpdate, EventDefinitions, GameAction, GameObjectApi, ScriptModule, ScriptValue, SetHealthAction,
+};
 use xrf_game_vitals::StaminaConfig;
 
 use crate::fixtures::combat_fixtures::{STALKER_DEFINITIONS, set_health};
@@ -152,7 +154,7 @@ fn death_of_any_cause_ends_in_its_tick_what_a_used_item_put_on() {
         api.set_value(object, "is_doomed", ScriptValue::Bool(true));
       }) as Arc<BinderUpdate>,
     );
-    game.hooks = ResolvedHooks::resolve(&[module]).expect("the script's hooks");
+    game.hooks = ResolvedHooks::resolve(&[module], &EventDefinitions::default()).expect("the script's hooks");
     assert!(game.open_scripts(0).bind(player_id(), "dying_binder"));
 
     (game, medkit)
@@ -306,7 +308,7 @@ fn requests_a_script_makes_after_their_systems_stepped_are_made_next_tick() {
         }
       }) as Arc<BinderUpdate>,
     );
-    game.hooks = ResolvedHooks::resolve(&[module]).expect("the script's hooks");
+    game.hooks = ResolvedHooks::resolve(&[module], &EventDefinitions::default()).expect("the script's hooks");
     assert!(game.open_scripts(0).bind(player_id(), "asking_binder"));
 
     (game, medkit)

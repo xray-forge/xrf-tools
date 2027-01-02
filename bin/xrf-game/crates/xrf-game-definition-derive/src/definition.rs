@@ -2,6 +2,7 @@ use proc_macro2::{Ident, TokenStream};
 use quote::{format_ident, quote};
 use syn::{Data, DataStruct, DeriveInput, Error, Fields, LitStr, Type};
 
+use crate::definition_attributes::DefinitionAttributes;
 use crate::definition_choice::format_snake_case;
 use crate::definition_field::describe_field;
 use crate::definition_help::read_help;
@@ -36,7 +37,9 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   let types: Vec<&Type> = fields.named.iter().map(|field| &field.ty).collect();
   let indexes: Vec<usize> = (0..idents.len()).collect();
   let values: Vec<Ident> = indexes.iter().map(|index| format_ident!("value_{index}")).collect();
-  let kind: Option<TokenStream> = read_kind(input)?.map(|kind| {
+  let DefinitionAttributes { kind, event } = DefinitionAttributes::read(input)?;
+  let event: Option<TokenStream> = event.map(|event| enter_event(&event, &idents, &types)).transpose()?;
+  let kind: Option<TokenStream> = kind.map(|kind| {
     quote! {
       impl #model::DefinitionType for #name {
         type Kind = #kind;
@@ -59,6 +62,8 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
       }
 
       fn read(reader: &mut #model::DefinitionReader<'_>) -> ::std::option::Option<Self> {
+        #event
+
         // Every field is read before a missing one ends the struct, so each issue is reported.
         #(
           let #values: ::std::option::Option<#types> =
@@ -97,23 +102,23 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   })
 }
 
-/// Returns the kind of `#[definition(kind = ..)]`, or `None` for a part.
-fn read_kind(input: &DeriveInput) -> syn::Result<Option<Type>> {
-  let mut kind: Option<Type> = None;
+/// Expands the reading of the field `event`, which names the event whose fields the other fields may name. Of an event
+/// that is not declared only the reference is read, as each name of its fields would be one more mistake.
+fn enter_event(event: &Ident, idents: &[&Ident], types: &[&Type]) -> syn::Result<TokenStream> {
+  let index: usize = idents
+    .iter()
+    .position(|ident| *ident == event)
+    .ok_or_else(|| Error::new_spanned(event, "`event` names a field of the struct"))?;
+  let field_type: &Type = types[index];
 
-  for attr in input.attrs.iter().filter(|attr| attr.path().is_ident("definition")) {
-    attr.parse_nested_meta(|meta| {
-      if !meta.path.is_ident("kind") {
-        return Err(meta.error("expected `kind = ..`"));
-      }
+  Ok(quote! {
+    if !reader.enter_event(&<Self as ::xrf_game_definition::DefinitionPart>::describe().fields[#index]) {
+      let _: ::std::option::Option<#field_type> =
+        reader.read(&<Self as ::xrf_game_definition::DefinitionPart>::describe().fields[#index]);
 
-      kind = Some(meta.value()?.parse()?);
-
-      Ok(())
-    })?;
-  }
-
-  Ok(kind)
+      return ::std::option::Option::None;
+    }
+  })
 }
 
 #[cfg(test)]

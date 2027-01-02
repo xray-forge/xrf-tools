@@ -1,4 +1,4 @@
-use xrf_game_expression::ExpressionRoles;
+use xrf_game_expression::ExpressionFields;
 use xrf_game_objects::ObjectId;
 use xrf_game_serialization::StateSerialize;
 
@@ -14,13 +14,13 @@ pub struct StateMachineInstanceId {
 }
 
 impl StateMachineInstanceId {
-  /// Returns the entities its conditions and actions may name whatever woke them.
-  pub fn to_roles(self) -> ExpressionRoles {
-    let roles: ExpressionRoles = ExpressionRoles::default();
+  /// Returns what its conditions and actions may read whatever woke them.
+  pub fn to_fields(self) -> ExpressionFields {
+    let fields: ExpressionFields = ExpressionFields::default();
 
     match self.subject {
-      Some(subject) => roles.with_subject(subject),
-      None => roles,
+      Some(subject) => fields.with_subject(subject),
+      None => fields,
     }
   }
 }

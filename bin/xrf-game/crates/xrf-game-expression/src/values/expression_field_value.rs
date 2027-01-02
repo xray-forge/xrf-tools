@@ -1,0 +1,43 @@
+use std::fmt::{self, Display, Formatter};
+use std::sync::Arc;
+
+use xrf_game_objects::ObjectId;
+use xrf_game_serialization::StateSerialize;
+
+use crate::names::expression_type::ExpressionType;
+
+/// Value of a field, kept with what it was given to.
+#[derive(Clone, Debug, PartialEq, StateSerialize)]
+pub enum ExpressionFieldValue {
+  #[state(tag = 0)]
+  Entity(ObjectId),
+  #[state(tag = 1)]
+  Number(f32),
+  #[state(tag = 2)]
+  Text(Arc<str>),
+  #[state(tag = 3)]
+  Boolean(bool),
+}
+
+impl ExpressionFieldValue {
+  /// Returns the type of a field that takes it.
+  pub fn get_type(&self) -> ExpressionType {
+    match self {
+      Self::Entity(_) => ExpressionType::Entity,
+      Self::Number(_) => ExpressionType::Number,
+      Self::Text(_) => ExpressionType::Text,
+      Self::Boolean(_) => ExpressionType::Boolean,
+    }
+  }
+}
+
+impl Display for ExpressionFieldValue {
+  fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+    match self {
+      Self::Entity(value) => value.fmt(formatter),
+      Self::Number(value) => value.fmt(formatter),
+      Self::Text(value) => value.fmt(formatter),
+      Self::Boolean(value) => value.fmt(formatter),
+    }
+  }
+}

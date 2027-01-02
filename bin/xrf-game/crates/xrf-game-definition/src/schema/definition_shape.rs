@@ -17,7 +17,7 @@ pub enum DefinitionShape {
   Map(fn() -> &'static DefinitionSchema),
   /// Parts as [`Self::Map`] holds, whose order counts: that in which they are written, a later layer's last.
   OrderedMap(fn() -> &'static DefinitionSchema),
-  /// Values under names of their own: `roles.scanner = actor`.
+  /// Values under names of their own: `fields.scanner = actor`.
   NamedValues(DefinitionValueType),
   /// Values under the names of definitions of `kind`: `protection.burn = 0.1`.
   ReferenceValues {

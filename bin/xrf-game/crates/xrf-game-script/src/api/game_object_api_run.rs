@@ -8,7 +8,7 @@ use crate::api::game_object_api::GameObjectApi;
 use crate::binder::binder_update::BinderUpdate;
 use crate::event::answered_hits::AnsweredHits;
 use crate::event::refused_hit::RefusedHit;
-use crate::event::script_object_event::ScriptObjectEvent;
+use crate::event::script_event::ScriptEvent;
 use crate::function::action::game_action_command::GameActionCommand;
 use crate::function::action::game_action_error::GameActionError;
 use crate::handler::before_hit_handler::BeforeHitHandler;
@@ -52,10 +52,10 @@ impl GameObjectApi<'_> {
     outcome
   }
 
-  /// Fires each of `events` on its object, in order.
-  pub fn fire_all(mut self, events: &[ScriptObjectEvent]) {
-    for ScriptObjectEvent { object, event } in events {
-      self.fire(*object, event);
+  /// Fires each of `events`, in order.
+  pub fn fire_all(mut self, events: &[ScriptEvent]) {
+    for event in events {
+      self.fire(event);
     }
 
     self.close();
@@ -82,12 +82,12 @@ impl GameObjectApi<'_> {
     self.close();
   }
 
-  /// Asks `handlers` about `hit`, which they may change, and returns the name of the one that refused it, if any.
+  /// Asks `handlers` about `hit`, which they may change, and returns the one that refused it, if any.
   fn find_refusal(&mut self, handlers: &[ScriptHandler<BeforeHitHandler>], hit: &mut Hit) -> Option<Arc<str>> {
     let target: ObjectId = hit.target;
 
     for handler in handlers {
-      if !self.is_called(handler, target) {
+      if !self.is_called(handler, Some(target)) {
         continue;
       }
 
@@ -100,7 +100,7 @@ impl GameObjectApi<'_> {
           self.context.handler_trace.push_answer(handler, answer);
 
           if answer == HandlerAnswer::Refuse {
-            return Some(Arc::clone(&handler.name));
+            return Some(Arc::from(handler.id.to_string()));
           }
         }
         Err(error) => {

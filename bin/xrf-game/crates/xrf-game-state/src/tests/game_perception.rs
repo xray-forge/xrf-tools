@@ -10,7 +10,9 @@ use xrf_game_graph::GraphVertexId;
 use xrf_game_health::CreatureDamage;
 use xrf_game_loop::LoopState;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectVisual, TeleportCause};
-use xrf_game_script::{GameAction, GameObjectApi, GameReadApi, HandlerAnswer, ScriptModule, SetHealthAction};
+use xrf_game_script::{
+  EventDefinitions, GameAction, GameObjectApi, GameReadApi, HandlerAnswer, ScriptModule, SetHealthAction,
+};
 use xrf_game_sound::SoundRangeCache;
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_job::testing::create_test_pool;
@@ -32,7 +34,8 @@ fn facing_stalker(module: &ScriptModule) -> (SyncTestStepper, ObjectId) {
     let stalker: ObjectId = add_shooter(&mut game);
 
     arm(&mut game, (player_id(), 30));
-    game.hooks = ResolvedHooks::resolve(std::slice::from_ref(module)).expect("the script's hooks");
+    game.hooks =
+      ResolvedHooks::resolve(std::slice::from_ref(module), &EventDefinitions::default()).expect("the script's hooks");
     game.world.objects.set_visual(
       stalker,
       ObjectVisual::of_name(FixtureSkeletons::VISUAL).expect("a visual"),
@@ -153,7 +156,7 @@ fn a_stalker_shot_by_the_player_remembers_when_where_and_how_hard_until_the_shot
 fn remembers_a_hit_by_the_power_a_handler_left_it_though_it_took_no_health() {
   let mut module: ScriptModule = ScriptModule::new("test");
 
-  module.add_before_hit_handler(
+  module.add_named_before_hit_handler(
     "harmless",
     Arc::new(|_: &mut GameReadApi<'_, '_>, hit: &mut Hit| {
       hit.power = 0.0;

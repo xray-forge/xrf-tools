@@ -5,7 +5,7 @@ use xrf_definition::{
   DefinitionEntry, DefinitionEntryField, DefinitionIssue, DefinitionIssues, DefinitionKey, DefinitionLocation,
   DefinitionReferenceUse, DefinitionSyntax,
 };
-use xrf_game_expression::{ExpressionEntity, ExpressionScope};
+use xrf_game_expression::{ExpressionEntity, ExpressionField, ExpressionScope};
 use xrf_ltx::LtxValue;
 
 use crate::read::definition_field::DefinitionField;
@@ -141,6 +141,31 @@ impl<'a> DefinitionReader<'a> {
     }
 
     self.read_named_values(field)
+  }
+
+  /// Lets the part's conditions and actions name the fields of the event that `field` names, or of none when it is left
+  /// out. Returns `false` for an event that is not declared, whose fields nothing tells.
+  pub fn enter_event(&mut self, field: &DefinitionFieldSchema) -> bool {
+    let Some(scope) = self.scope.as_mut() else {
+      return true;
+    };
+    let path: String = if self.path.is_empty() {
+      String::from(field.name)
+    } else {
+      format!("{}.{}", self.path, field.name)
+    };
+    let fields: Option<&'a [ExpressionField]> = match self.entry.get_field(&path) {
+      Some(DefinitionEntryField {
+        value: LtxValue::Text(name),
+        ..
+      }) => scope.events.and_then(|events| events.find_fields(name)),
+      Some(_) => None,
+      None => Some(&[]),
+    };
+
+    scope.fields = fields.unwrap_or_default();
+
+    fields.is_some()
   }
 
   /// Returns what the part's conditions may name.

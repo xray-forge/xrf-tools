@@ -1,4 +1,4 @@
-use xrf_game_expression::ExpressionRoles;
+use xrf_game_expression::ExpressionFields;
 
 use crate::logic::logic_event::LogicEvent;
 use crate::logic::trace::logic_cause::LogicCause;
@@ -7,8 +7,8 @@ use crate::logic::trace::logic_cause::LogicCause;
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct LogicWake {
   pub(crate) cause: LogicCause,
-  /// Entities of the event that woke it.
-  pub(crate) roles: ExpressionRoles,
+  /// What the event that woke it tells.
+  pub(crate) fields: ExpressionFields,
   /// Place of that event among the tick's, or `None` for one that no event woke.
   pub(crate) event: Option<u64>,
 }
@@ -18,7 +18,7 @@ impl LogicWake {
   pub(crate) fn new(cause: LogicCause) -> Self {
     Self {
       cause,
-      roles: ExpressionRoles::default(),
+      fields: ExpressionFields::default(),
       event: None,
     }
   }
@@ -30,7 +30,7 @@ impl LogicWake {
         told,
         Self {
           cause: LogicCause::Event(told.event),
-          roles: told.roles.clone(),
+          fields: told.fields.clone(),
           event: Some(place),
         },
       )
